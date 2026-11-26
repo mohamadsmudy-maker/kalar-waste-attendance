@@ -54,7 +54,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
       attSnack(context, r == 'ok' ? 'داواکاری نێردرا بۆ ئەدمین' : AttendanceService.message(r), ok: r == 'ok');
       _load();
     } catch (e) {
-      if (mounted) attSnack(context, 'هەڵەیەک ڕوویدا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
     }
   }
 

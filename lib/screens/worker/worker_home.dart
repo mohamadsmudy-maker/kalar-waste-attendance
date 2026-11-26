@@ -18,6 +18,8 @@ import '../../services/duty_service.dart';
 import '../../services/features.dart';
 import '../../services/server_clock.dart';
 import '../admin/admin_screen.dart' show confirmSignOut;
+import '../admin/vehicles_tab.dart';
+import '../../services/ops_service.dart';
 import '../attendance_widgets.dart';
 import '../../theme.dart';
 import '../face_capture_screen.dart';
@@ -36,10 +38,23 @@ class WorkerHome extends StatefulWidget {
 }
 
 class _WorkerHomeState extends State<WorkerHome> {
+  /// شۆفێر: ئەو سەیارەیەی ئەدمین پێی داوە (تابی «سەیارەکەم»)
+  Vehicle? _vehicle;
+
   @override
   void initState() {
     super.initState();
     DutyService.instance.restore();
+    _loadVehicle();
+  }
+
+  Future<void> _loadVehicle() async {
+    try {
+      final v = await VehicleService.vehicles(activeOnly: true);
+      if (mounted && v.isNotEmpty) setState(() => _vehicle = v.first);
+    } catch (_) {
+      // بێ ئینتەرنێت یان سەیارەی نییە
+    }
   }
 
   @override
@@ -47,7 +62,7 @@ class _WorkerHomeState extends State<WorkerHome> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: DefaultTabController(
-        length: 2,
+        length: _vehicle == null ? 2 : 3,
         child: Scaffold(
           appBar: AppBar(
             backgroundColor: attGreen,
@@ -68,13 +83,14 @@ class _WorkerHomeState extends State<WorkerHome> {
                 },
               ),
             ],
-            bottom: const TabBar(
+            bottom: TabBar(
               labelColor: Colors.white,
               unselectedLabelColor: Colors.white70,
               indicatorColor: Colors.white,
               tabs: [
-                Tab(icon: Icon(Icons.touch_app_rounded), text: 'کار'),
-                Tab(icon: Icon(Icons.account_balance_wallet_rounded), text: 'ئەکاونتەکەم'),
+                const Tab(icon: Icon(Icons.touch_app_rounded), text: 'کار'),
+                if (_vehicle != null) const Tab(icon: Icon(Icons.local_shipping_rounded), text: 'سەیارەکەم'),
+                const Tab(icon: Icon(Icons.account_balance_wallet_rounded), text: 'ئەکاونتەکەم'),
               ],
             ),
           ),
@@ -82,6 +98,7 @@ class _WorkerHomeState extends State<WorkerHome> {
             FeatureService.current.value.faceReference && widget.me.workerFaceStatus != 'approved'
                 ? FaceRefGate(me: widget.me, onRefresh: widget.onRefresh)
                 : DutyPanel(me: widget.me),
+            if (_vehicle != null) VehicleScreen(vehicle: _vehicle!, embedded: true),
             _AccountTab(me: widget.me),
           ]),
         ),
@@ -305,6 +322,17 @@ class DutyPanelState extends State<DutyPanel> {
       case DutyStartResult.noHours:
       case DutyStartResult.outsideHours:
         _hoursMessage(r, shift);
+      case DutyStartResult.mockLocation:
+        await showDialog<void>(
+          context: context,
+          builder: (c) => AlertDialog(
+            icon: const Icon(Icons.gps_off_rounded, color: attRed, size: 40),
+            title: const Text('GPSی ساختە دۆزرایەوە'),
+            content: const Text('بەرنامەیەکی گۆڕینی شوێن (Fake GPS) لە مۆبایلەکەتدا کار دەکات. '
+                'بیکوژێنەوە یان بیسڕەوە، پاشان دووبارە هەوڵ بدەوە.\n\nئەم هەوڵە بۆ ئەدمین دەردەکەوێت.'),
+            actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('باشە'))],
+          ),
+        );
       case DutyStartResult.deniedForever:
         attSnack(context, 'لە ڕێکخستنی مۆبایل ڕێگە بە شوێن بدە (Location ← Allow)', ok: false);
         await Geolocator.openAppSettings();

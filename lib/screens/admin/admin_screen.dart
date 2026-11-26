@@ -19,14 +19,18 @@ import '../../services/payroll_excel.dart';
 import '../../services/attendance_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/duty_service.dart';
+import '../../services/ops_service.dart';
 import '../attendance_screen.dart';
 import '../face_review_screen.dart';
 import '../tracking_screen.dart';
+import 'complaints_tab.dart';
 import 'control_tab.dart';
 import 'exchange_rate_card.dart';
 import 'fine_reasons_card.dart';
 import 'holidays_card.dart';
 import 'leaves_tab.dart';
+import 'stats_tab.dart';
+import 'vehicles_tab.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
@@ -49,6 +53,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   bool _error = false;
   int _pending = 0;
   int _pendingLeaves = 0;
+  int _openComplaints = 0;
 
   @override
   void initState() {
@@ -59,8 +64,11 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       _shifts = p.$2;
       _pending = 3;
       _pendingLeaves = 1;
+      _openComplaints = 2;
     } else {
       _loadBase();
+      // سێلفییە کۆنەکان ڕۆژی جارێک دەسڕدرێنەوە (Supabase بێبەرامبەر ١ گیگابایتە)
+      SelfieCleanup.daily();
     }
   }
 
@@ -73,6 +81,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         AttendanceService.shifts(),
         AttendanceService.pendingCount(),
         AttendanceService.leaves(pendingOnly: true).then((l) => l.length).catchError((Object _) => 0),
+        ComplaintService.openCount().catchError((Object _) => 0),
       ]);
       if (!mounted) return;
       setState(() {
@@ -80,6 +89,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _shifts = r[1] as List<AttShift>;
         _pending = r[2] as int;
         _pendingLeaves = r[3] as int;
+        _openComplaints = r[4] as int;
       });
     } catch (e) {
       debugPrint('⚠️ admin attendance: $e');
@@ -89,11 +99,14 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
 
   /// بەشەکانی پانێڵ: ئایکۆن، ناو، ژمارەی چاوەڕوان
   List<(IconData, String, int)> get _sections => [
+    (Icons.insights_rounded, 'ئامار', 0),
     (Icons.inbox_rounded, 'داواکاری', _pending),
     (Icons.event_busy_rounded, 'مۆڵەت', _pendingLeaves),
     (Icons.groups_rounded, 'کرێکاران', 0),
     (Icons.today_rounded, 'ڕۆژانە', 0),
     (Icons.payments_rounded, 'ڕاپۆرتی مانگ', 0),
+    (Icons.campaign_rounded, 'سکاڵاکان', _openComplaints),
+    (Icons.local_shipping_rounded, 'سەیارەکان', 0),
     (Icons.manage_accounts_rounded, 'بەکارهێنەران', 0),
     (Icons.tune_rounded, 'ڕێکخستن', 0),
     (Icons.toggle_on_rounded, 'کۆنترۆڵ', 0),
@@ -110,11 +123,14 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     if (_error) return attErrorView('نەتوانرا بار بکرێت. ئایا فایلی SQL لە Supabase جێبەجێ کراوە؟', _loadBase);
     if (teams == null) return const Center(child: CircularProgressIndicator());
     return TabBarView(children: [
+      StatsTab(teams: teams, shifts: _shifts),
       _RequestsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
       LeavesTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
       _WorkersTab(teams: teams, shifts: _shifts),
       _DailyTab(teams: teams, shifts: _shifts),
       _ReportTab(teams: teams, shifts: _shifts),
+      ComplaintsTab(teams: teams, onChanged: _loadBase),
+      VehiclesTab(shifts: _shifts),
       _UsersTab(teams: teams, shifts: _shifts),
       _SettingsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
       const ControlTab(),
@@ -126,7 +142,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: DefaultTabController(
-        length: 8,
+        length: 11,
         initialIndex: widget.initialTab,
         child: LayoutBuilder(
           builder: (context, c) => c.maxWidth >= 1000 ? _wide() : _narrow(),
@@ -396,7 +412,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
       _load();
       widget.onChanged();
     } catch (e) {
-      if (mounted) attSnack(context, 'هەڵەیەک ڕوویدا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
     }
   }
 
@@ -466,7 +482,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
       _load();
       widget.onChanged();
     } catch (e) {
-      if (mounted) attSnack(context, 'هەڵەیەک ڕوویدا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
     }
   }
 
@@ -612,7 +628,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
       _load();
     } catch (e) {
       debugPrint('⚠️ save worker: $e');
-      if (mounted) attSnack(context, 'پاشەکەوت نەکرا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
     }
   }
 
@@ -642,7 +658,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
       await AttendanceService.setWorkerActive(w.id, active);
       _load();
     } catch (e) {
-      if (mounted) attSnack(context, 'هەڵەیەک ڕوویدا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
     }
   }
 
@@ -981,6 +997,10 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
   bool _error = false;
   bool _pdf = false;
 
+  /// ئەگەر ئەم مانگە داخراوە: کەی و کێ
+  ClosedMonth? _closed;
+  bool _locking = false;
+
   @override
   bool get wantKeepAlive => true;
 
@@ -999,16 +1019,100 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
       final r = await Future.wait<Object>([
         AttendanceService.monthReport(_month),
         AttendanceService.adjustments(_month),
+        MonthLock.list().catchError((Object _) => <ClosedMonth>[]),
       ]);
       if (!mounted) return;
       setState(() {
         _rows = r[0] as List<AttReportRow>;
         _adj = r[1] as List<AttAdjustment>;
+        _closed = (r[2] as List<ClosedMonth>)
+            .where((c) => c.month.year == _month.year && c.month.month == _month.month)
+            .firstOrNull;
       });
     } catch (e) {
       debugPrint('⚠️ att report: $e');
       if (mounted) setState(() => _error = true);
     }
+  }
+
+  Future<void> _toggleLock() async {
+    final ym = '${_month.year}-${_month.month.toString().padLeft(2, '0')}';
+    final closing = _closed == null;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: Icon(closing ? Icons.lock_rounded : Icons.lock_open_rounded, size: 36),
+        title: Text(closing ? 'داخستنی مانگی $ym' : 'کردنەوەی مانگی $ym'),
+        content: Text(closing
+            ? 'دوای داخستن هیچ کەسێک (تەنانەت ئەدمینیش) ناتوانێت غیابات، لێبڕین، ئیزافی، مۆڵەت یان گواستنەوەی ئەم مانگە بگۆڕێت.\n\n'
+                'لیستی مووچەکە وەک ئێستا هەڵدەگیرێت و Excelـەکەی هەمیشە هەمان دەبێت، تەنانەت ئەگەر دواتر مووچەی کەسێک بگۆڕیت.\n\n'
+                'ئەمە دوای دانی مووچە بکە.'
+            : 'ئەگەر بیکەیتەوە گۆڕانکاری دەکرێت و لیستی مووچە دووبارە دەژمێردرێتەوە (بە مووچەی ئێستا). '
+                'ئەمە لە تۆماری گۆڕانکارییەکان دەنووسرێت.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('نەخێر')),
+          FilledButton(
+            style: closing ? null : FilledButton.styleFrom(backgroundColor: attRed),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(closing ? 'دایبخە' : 'بیکەرەوە'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _locking = true);
+    try {
+      final r = closing ? await MonthLock.close(_month) : await MonthLock.reopen(_month);
+      if (!mounted) return;
+      attSnack(
+          context,
+          switch (r) {
+            'ok' => closing ? 'مانگی $ym داخرا 🔒' : 'مانگی $ym کرایەوە',
+            'future' => 'مانگی داهاتوو داناخرێت',
+            'already' => 'پێشتر داخراوە',
+            _ => 'تەنها ئەدمین دەتوانێت',
+          },
+          ok: r == 'ok');
+      await _load();
+    } catch (e) {
+      debugPrint('⚠️ month lock: $e');
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
+    } finally {
+      if (mounted) setState(() => _locking = false);
+    }
+  }
+
+  Widget _lockCard() {
+    final c = _closed;
+    final now = DateTime.now();
+    final future = DateTime(_month.year, _month.month).isAfter(DateTime(now.year, now.month));
+    if (future) return const SizedBox.shrink();
+    return Card(
+      color: c == null ? null : AppColors.asphalt,
+      child: ListTile(
+        leading: Icon(c == null ? Icons.lock_open_rounded : Icons.lock_rounded,
+            color: c == null ? AppColors.muted : AppColors.hiVis),
+        title: Text(c == null ? 'مانگەکە کراوەیە' : 'مانگەکە داخراوە',
+            style: TextStyle(fontWeight: FontWeight.w800, color: c == null ? null : Colors.white)),
+        subtitle: Text(
+          c == null
+              ? 'دوای دانی مووچە دایبخە تا هیچ شتێک نەگۆڕدرێت'
+              : '${c.closedBy.isEmpty ? '' : '${c.closedBy} • '}'
+                  '${c.closedAt == null ? '' : '${c.closedAt!.day}/${c.closedAt!.month}/${c.closedAt!.year}'}'
+                  ' — Excelی مووچە وەک کاتی داخستن دەمێنێتەوە',
+          style: TextStyle(color: c == null ? null : const Color(0xB3FFFFFF)),
+        ),
+        trailing: _locking
+            ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+            : c == null
+                ? FilledButton.tonalIcon(onPressed: _toggleLock, icon: const Icon(Icons.lock_rounded), label: const Text('داخستن'))
+                : TextButton(
+                    onPressed: _toggleLock,
+                    style: TextButton.styleFrom(foregroundColor: Colors.white),
+                    child: const Text('کردنەوە'),
+                  ),
+      ),
+    );
   }
 
   void _shiftMonth(int d) {
@@ -1185,6 +1289,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
                 ]),
               ),
             ),
+            _lockCard(),
             const SizedBox(height: 6),
             FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1D6F42)),
@@ -1335,7 +1440,7 @@ class _SettingsTabState extends State<_SettingsTab> {
       widget.onChanged();
     } catch (e) {
       debugPrint('⚠️ att settings: $e');
-      if (mounted) attSnack(context, 'پاشەکەوت نەکرا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -1556,7 +1661,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
       if (mounted) attSnack(context, r == 'ok' ? 'ئێستا دەتوانێت لە مۆبایلە نوێیەکەی بچێتە ژوورەوە ✅' : 'تەنها ئەدمین', ok: r == 'ok');
       _load();
     } catch (e) {
-      if (mounted) attSnack(context, 'هەڵەیەک ڕوویدا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
     }
   }
 
@@ -1603,7 +1708,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
       );
     } catch (e) {
       debugPrint('⚠️ set password: $e');
-      if (mounted) attSnack(context, 'هەڵەیەک ڕوویدا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
     }
   }
 
@@ -1758,7 +1863,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
           ok: r == 'ok');
       _load();
     } catch (e) {
-      if (mounted) attSnack(context, 'هەڵەیەک ڕوویدا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
     }
   }
 

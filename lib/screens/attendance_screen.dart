@@ -21,6 +21,8 @@ import '../services/attendance_sheet_excel.dart';
 import '../services/features.dart';
 import '../services/supervisor_reminders.dart';
 import 'admin/admin_screen.dart' show confirmSignOut;
+import 'admin/complaints_tab.dart';
+import 'admin/vehicles_tab.dart';
 import 'attendance_requests_screen.dart';
 import 'attendance_widgets.dart';
 import 'face_review_screen.dart';
@@ -316,7 +318,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           );
           if (r == 'ok') _load();
         } catch (e) {
-          if (mounted) attSnack(context, 'هەڵەیەک ڕوویدا', ok: false);
+          if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
         }
       case 'calendar':
         await Navigator.of(context).push(
@@ -370,7 +372,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             attSnack(context, r == 'ok' ? 'داواکاری نێردرا بۆ ئەدمین' : AttendanceService.message(r), ok: r == 'ok');
           }
         } catch (e) {
-          if (mounted) attSnack(context, 'هەڵەیەک ڕوویدا', ok: false);
+          if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
         }
     }
   }
@@ -542,7 +544,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       await _afterAssign(r, '${picked.$1.name} وەک جێگرەوە زیاد کرا ✅');
     } catch (e) {
       debugPrint('⚠️ assign: $e');
-      if (mounted) attSnack(context, 'هەڵەیەک ڕوویدا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
     }
   }
 
@@ -613,7 +615,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       await _afterAssign(r, '${w.name} بۆ ئەمڕۆ گوازرایەوە بۆ «${names[to]}» ✅');
     } catch (e) {
       debugPrint('⚠️ transfer: $e');
-      if (mounted) attSnack(context, 'هەڵەیەک ڕوویدا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
     }
   }
 
@@ -639,7 +641,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       final r = await AttendanceService.cancelAssignment(id);
       await _afterAssign(r, 'هەڵوەشێنرایەوە ✅');
     } catch (e) {
-      if (mounted) attSnack(context, 'هەڵەیەک ڕوویدا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
     }
   }
 
@@ -753,6 +755,31 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 onPressed: _loading ? null : _load,
                 icon: const Icon(Icons.refresh_rounded),
               ),
+              if (!widget.adminMode && (_teams?.isNotEmpty ?? false))
+                PopupMenuButton<String>(
+                  tooltip: 'زیاتر',
+                  onSelected: (v) => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => Directionality(
+                      textDirection: TextDirection.rtl,
+                      child: Scaffold(
+                        appBar: AppBar(title: Text(v == 'complaints' ? 'سکاڵاکان' : 'سەیارەکان')),
+                        body: v == 'complaints'
+                            ? ComplaintsTab(teams: _teams!, isAdmin: false)
+                            : VehiclesTab(isAdmin: false, shifts: _shifts),
+                      ),
+                    ),
+                  )),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'complaints',
+                      child: ListTile(leading: Icon(Icons.campaign_rounded), title: Text('سکاڵاکان')),
+                    ),
+                    PopupMenuItem(
+                      value: 'vehicles',
+                      child: ListTile(leading: Icon(Icons.local_shipping_rounded), title: Text('سەیارەکان')),
+                    ),
+                  ],
+                ),
               if (widget.team == null && !widget.adminMode)
                 IconButton(
                   tooltip: 'چوونەدەرەوە',

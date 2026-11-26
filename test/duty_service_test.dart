@@ -205,12 +205,12 @@ void main() {
   });
 
   testWidgets('admin control tab lists every switch', (tester) async {
-    tester.view.physicalSize = const Size(1080, 9000);
+    tester.view.physicalSize = const Size(1080, 14000);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ControlTab())));
     await tester.pumpAndSettle();
-    expect(find.byType(SwitchListTile), findsNWidgets(18));
+    expect(find.byType(SwitchListTile), findsNWidgets(19));
     expect(find.text('پشکنینی لەناکاو'), findsOneWidget);
     expect(find.text('پاشەکەوتکردن'), findsNothing, reason: 'save appears only after a change');
     await tester.tap(find.text('پشکنینی لەناکاو'));

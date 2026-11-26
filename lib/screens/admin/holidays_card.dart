@@ -92,7 +92,7 @@ class _HolidaysCardState extends State<HolidaysCard> {
       if (day.year != _year) _year = day.year;
       await _load();
     } catch (e) {
-      if (mounted) attSnack(context, 'پاشەکەوت نەکرا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
     }
   }
 

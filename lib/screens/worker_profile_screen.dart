@@ -180,7 +180,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       await _load();
     } catch (e) {
       debugPrint('⚠️ save profile: $e');
-      if (mounted) attSnack(context, 'پاشەکەوت نەکرا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -303,7 +303,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           id: w.id, team: w.team, name: f.name, phone: f.phone, note: f.note, job: f.job, shifts: f.shifts);
       await _load();
     } catch (e) {
-      if (mounted) attSnack(context, 'پاشەکەوت نەکرا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
     }
   }
 

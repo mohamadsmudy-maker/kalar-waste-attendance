@@ -1,0 +1,432 @@
+// lib/screens/admin/complaints_tab.dart
+//
+// 📣 سکاڵاکان: شوێنێک کە زبڵی لێ کۆ نەکراوەتەوە.
+//   ئەدمین یان چاودێر تۆماری دەکات (تەلەفۆنی هاووڵاتی، یان لە مەیدان) و بۆ تیمێک دیاری دەکرێت.
+//   چاودێری ئەو تیمە دوای پاککردنەوە «چارەسەر کرا» دادەگرێت.
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../services/attendance_service.dart';
+import '../../services/ops_service.dart';
+import '../../theme.dart';
+import '../attendance_widgets.dart';
+
+class ComplaintsTab extends StatefulWidget {
+  const ComplaintsTab({super.key, required this.teams, this.isAdmin = true, this.onChanged, this.preview});
+
+  /// تیمەکانی ئەم بەکارهێنەرە (چاودێر: تەنها تیمەکانی خۆی)
+  final List<AttTeam> teams;
+  final bool isAdmin;
+  final VoidCallback? onChanged;
+  final List<Complaint>? preview;
+
+  @override
+  State<ComplaintsTab> createState() => _ComplaintsTabState();
+}
+
+class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveClientMixin {
+  List<Complaint>? _items;
+  bool _error = false;
+  String? _status = 'open';
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _items = widget.preview;
+    if (_items == null) _load();
+  }
+
+  Future<void> _load() async {
+    if (widget.preview != null) return;
+    setState(() {
+      _error = false;
+      _items = null;
+    });
+    try {
+      final l = await ComplaintService.list(status: _status);
+      if (mounted) setState(() => _items = l);
+    } catch (e) {
+      debugPrint('⚠️ complaints: $e');
+      if (mounted) setState(() => _error = true);
+    }
+  }
+
+  String _teamName(String? key) => key == null
+      ? 'بێ تیم'
+      : widget.teams.firstWhere((t) => t.key == key, orElse: () => AttTeam(key: key, name: key)).name;
+
+  static String ago(DateTime t) {
+    final d = DateTime.now().difference(t);
+    if (d.inMinutes < 60) return '${d.inMinutes} خولەک لەمەوبەر';
+    if (d.inHours < 24) return '${d.inHours} کاتژمێر لەمەوبەر';
+    return '${d.inDays} ڕۆژ لەمەوبەر';
+  }
+
+  Future<void> _resolve(Complaint c, String status) async {
+    final note = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(status == 'done' ? 'چارەسەر کرا' : 'ڕەتکردنەوە'),
+        content: TextField(
+          controller: note,
+          maxLength: 300,
+          decoration: InputDecoration(labelText: status == 'done' ? 'تێبینی (بۆ نموونە: پاک کرایەوە)' : 'هۆکار'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('پاشگەزبوونەوە')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('تۆمارکردن')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _run(() => ComplaintService.setStatus(c.id, status, note: note.text),
+        status == 'done' ? 'تۆمار کرا ✅' : 'ڕەتکرایەوە');
+  }
+
+  Future<void> _run(Future<void> Function() f, String done) async {
+    try {
+      await f();
+      if (mounted) attSnack(context, done);
+      widget.onChanged?.call();
+      await _load();
+    } catch (e) {
+      debugPrint('⚠️ complaint: $e');
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
+    }
+  }
+
+  Future<void> _add() async {
+    final added = await showDialog<bool>(
+      context: context,
+      builder: (_) => _ComplaintDialog(teams: widget.teams, isAdmin: widget.isAdmin),
+    );
+    if (added == true) {
+      widget.onChanged?.call();
+      if (_status != 'open') setState(() => _status = 'open');
+      await _load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final items = _items;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'complaint-add',
+        onPressed: _add,
+        icon: const Icon(Icons.add_location_alt_rounded),
+        label: const Text('سکاڵای نوێ'),
+      ),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 96),
+          children: [
+            SegmentedButton<String?>(
+              segments: const [
+                ButtonSegment(value: 'open', label: Text('کراوە'), icon: Icon(Icons.pending_actions_rounded)),
+                ButtonSegment(value: 'done', label: Text('چارەسەرکراو'), icon: Icon(Icons.task_alt_rounded)),
+                ButtonSegment(value: null, label: Text('هەموو')),
+              ],
+              selected: {_status},
+              onSelectionChanged: (v) {
+                setState(() => _status = v.first);
+                _load();
+              },
+            ),
+            const SizedBox(height: 10),
+            if (_error)
+              attErrorView('سکاڵاکان بار نەکران', _load)
+            else if (items == null)
+              const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+            else if (items.isEmpty)
+              attEmptyView(Icons.mark_chat_read_rounded,
+                  _status == 'open' ? 'هیچ سکاڵایەکی کراوە نییە' : 'هیچ سکاڵایەک نییە')
+            else
+              for (final c in items) _card(c),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _card(Complaint c) {
+    final (label, color) = switch (c.status) {
+      'done' => ('چارەسەر کرا', AppColors.present),
+      'rejected' => ('ڕەتکرایەوە', AppColors.muted),
+      _ => ('کراوە', AppColors.hiVis),
+    };
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 5),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(c.area, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                Text('${_teamName(c.team)} • ${complaintSources[c.source] ?? c.source} • ${ago(c.createdAt)}',
+                    style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              ]),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+              child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
+            ),
+          ]),
+          if (c.description.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(c.description),
+          ],
+          if (c.citizenName.isNotEmpty || c.citizenPhone.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text('هاووڵاتی: ${[c.citizenName, c.citizenPhone].where((s) => s.isNotEmpty).join(' — ')}',
+                style: const TextStyle(fontSize: 12.5)),
+          ],
+          if (!c.open) ...[
+            const SizedBox(height: 4),
+            Text(
+              '${c.resolvedBy.isEmpty ? '' : '${c.resolvedBy} • '}'
+              '${c.took == null ? '' : 'لە ${_took(c.took!)}دا'}'
+              '${c.resolvedNote.isEmpty ? '' : ' — ${c.resolvedNote}'}',
+              style: TextStyle(fontSize: 12.5, color: color, fontWeight: FontWeight.w600),
+            ),
+          ],
+          const SizedBox(height: 4),
+          Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            if (c.photo != null)
+              TextButton.icon(onPressed: () => _showPhoto(c.photo!), icon: const Icon(Icons.image_rounded), label: const Text('وێنە')),
+            if (c.lat != null && c.lng != null)
+              TextButton.icon(
+                onPressed: () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}'),
+                    mode: LaunchMode.externalApplication),
+                icon: const Icon(Icons.place_rounded),
+                label: const Text('نەخشە'),
+              ),
+            if (c.citizenPhone.isNotEmpty)
+              TextButton.icon(
+                onPressed: () => launchUrl(Uri(scheme: 'tel', path: c.citizenPhone)),
+                icon: const Icon(Icons.call_rounded),
+                label: const Text('پەیوەندی'),
+              ),
+            if (c.open)
+              FilledButton.tonalIcon(
+                onPressed: () => _resolve(c, 'done'),
+                icon: const Icon(Icons.task_alt_rounded),
+                label: const Text('چارەسەر کرا'),
+              ),
+            if (widget.isAdmin)
+              PopupMenuButton<String>(
+                tooltip: 'زیاتر',
+                onSelected: (v) => switch (v) {
+                  'reject' => _resolve(c, 'rejected'),
+                  'reopen' => _run(() => ComplaintService.setStatus(c.id, 'open'), 'کرایەوە'),
+                  'delete' => _run(() => ComplaintService.delete(c.id), 'سڕایەوە'),
+                  _ => null,
+                },
+                itemBuilder: (_) => [
+                  if (c.open) const PopupMenuItem(value: 'reject', child: Text('ڕەتکردنەوە')),
+                  if (!c.open) const PopupMenuItem(value: 'reopen', child: Text('کردنەوەی دووبارە')),
+                  const PopupMenuItem(value: 'delete', child: Text('سڕینەوە')),
+                ],
+              ),
+          ]),
+        ]),
+      ),
+    );
+  }
+
+  static String _took(Duration d) =>
+      d.inHours < 1 ? '${d.inMinutes} خولەک' : d.inHours < 48 ? '${d.inHours} کاتژمێر' : '${d.inDays} ڕۆژ';
+
+  Future<void> _showPhoto(String path) async {
+    final url = await ComplaintService.photoUrl(path);
+    if (!mounted || url == null) return;
+    await showDialog<void>(
+      context: context,
+      builder: (c) => Dialog(
+        clipBehavior: Clip.antiAlias,
+        child: InteractiveViewer(child: Image.network(url, fit: BoxFit.contain)),
+      ),
+    );
+  }
+}
+
+class _ComplaintDialog extends StatefulWidget {
+  const _ComplaintDialog({required this.teams, required this.isAdmin});
+
+  final List<AttTeam> teams;
+  final bool isAdmin;
+
+  @override
+  State<_ComplaintDialog> createState() => _ComplaintDialogState();
+}
+
+class _ComplaintDialogState extends State<_ComplaintDialog> {
+  final _area = TextEditingController();
+  final _desc = TextEditingController();
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  late String? _team = widget.teams.length == 1 ? widget.teams.first.key : null;
+  String _source = 'phone';
+  Uint8List? _photo;
+  Position? _pos;
+  bool _locating = false;
+  bool _saving = false;
+
+  Future<void> _pickPhoto(ImageSource src) async {
+    try {
+      final x = await ImagePicker().pickImage(source: src, maxWidth: 1280, imageQuality: 70);
+      if (x != null) {
+        final b = await x.readAsBytes();
+        if (mounted) setState(() => _photo = b);
+      }
+    } catch (e) {
+      debugPrint('⚠️ complaint photo: $e');
+    }
+  }
+
+  Future<void> _locate() async {
+    setState(() => _locating = true);
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      final p = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)));
+      if (mounted) setState(() => _pos = p);
+    } catch (e) {
+      debugPrint('⚠️ complaint location: $e');
+      if (mounted) attSnack(context, 'شوێن نەدۆزرایەوە — GPS هەڵبکە', ok: false);
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  Future<void> _save() async {
+    if (_area.text.trim().length < 2) {
+      attSnack(context, 'ناوی شوێنەکە بنووسە', ok: false);
+      return;
+    }
+    if (!widget.isAdmin && _team == null) {
+      attSnack(context, 'تیمێک هەڵبژێرە', ok: false);
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await ComplaintService.add(
+        area: _area.text,
+        description: _desc.text,
+        team: _team,
+        lat: _pos?.latitude,
+        lng: _pos?.longitude,
+        photo: _photo,
+        source: _source,
+        citizenName: _name.text,
+        citizenPhone: _phone.text,
+      );
+      if (mounted) {
+        attSnack(context, 'سکاڵاکە تۆمار کرا ✅');
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      debugPrint('⚠️ add complaint: $e');
+      if (mounted) attSnack(context, friendlyError(e, 'تۆمار نەکرا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('سکاڵای نوێ'),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: _area,
+              maxLength: 120,
+              decoration: const InputDecoration(labelText: 'شوێن (گەڕەک، شەقام، نیشانە) *'),
+            ),
+            TextField(
+              controller: _desc,
+              maxLength: 600,
+              maxLines: 3,
+              minLines: 1,
+              decoration: const InputDecoration(labelText: 'چی ڕوویداوە؟'),
+            ),
+            const SizedBox(height: 6),
+            DropdownButtonFormField<String?>(
+              initialValue: _team,
+              decoration: const InputDecoration(labelText: 'تیم'),
+              items: [
+                if (widget.isAdmin) const DropdownMenuItem(value: null, child: Text('دواتر دیاری دەکرێت')),
+                for (final t in widget.teams) DropdownMenuItem(value: t.key, child: Text(t.name)),
+              ],
+              onChanged: (v) => setState(() => _team = v),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              initialValue: _source,
+              decoration: const InputDecoration(labelText: 'سەرچاوە'),
+              items: [for (final e in complaintSources.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+              onChanged: (v) => setState(() => _source = v ?? 'phone'),
+            ),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: TextField(controller: _name, decoration: const InputDecoration(labelText: 'ناوی هاووڵاتی'))),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(labelText: 'مۆبایل'),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 6, children: [
+              OutlinedButton.icon(
+                onPressed: () => _pickPhoto(ImageSource.camera),
+                icon: Icon(_photo == null ? Icons.photo_camera_rounded : Icons.check_circle_rounded),
+                label: Text(_photo == null ? 'وێنە' : 'وێنە ✓'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _pickPhoto(ImageSource.gallery),
+                icon: const Icon(Icons.photo_library_rounded),
+                label: const Text('لە گەلەری'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _locating ? null : _locate,
+                icon: _locating
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : Icon(_pos == null ? Icons.my_location_rounded : Icons.check_circle_rounded),
+                label: Text(_pos == null ? 'شوێنی ئێستام' : 'شوێن ✓'),
+              ),
+            ]),
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: _saving ? null : () => Navigator.pop(context, false), child: const Text('پاشگەزبوونەوە')),
+        FilledButton(
+          onPressed: _saving ? null : _save,
+          child: _saving
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : const Text('تۆمارکردن'),
+        ),
+      ],
+    );
+  }
+}

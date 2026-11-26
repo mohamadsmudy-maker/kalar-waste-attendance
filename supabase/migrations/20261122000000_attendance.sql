@@ -427,6 +427,9 @@ alter table public.locations add column if not exists time_source text not null 
 alter table public.duty_sessions add column if not exists time_source text not null default 'server'
   check (time_source in ('server', 'device'));
 alter table public.presence_checks add column if not exists liveness boolean;
+-- GPSی ساختە (Fake GPS / mock location) — مۆبایل خۆی دەیناسێتەوە
+alter table public.locations add column if not exists mocked boolean not null default false;
+alter table public.duty_sessions add column if not exists mocked boolean not null default false;
 
 -- «ئەمە ئەو نییە»: چاودێر یان ئەدمین سێلفییەک نیشانە دەکات
 create table if not exists public.face_flags (
@@ -492,7 +495,9 @@ as $$
            'leave_password',         true,   -- پاسۆرد بۆ جێهێشتنی کار پێش کات
            'face_reference',         true,   -- وێنەی سەرەکی پەسەندکراو پێش دەستپێکردنی کار
            'liveness',               true,   -- پشکنینی زیندوویی لە کاتی سێلفی
-           'rest_day_overtime',      false)  -- کارکردن لە هەینی/پشوو = ئیزافی (بنەڕەت: نا، هەینی بەشێکە لە ٣٠ ڕۆژەکە)   -- پشکنینی زیندوویی لە کاتی سێلفی   -- یەک ئەکاونت بۆ یەک مۆبایل (کرێکاران)
+           'rest_day_overtime',      false,  -- کارکردن لە هەینی/پشوو = ئیزافی (بنەڕەت: نا، هەینی بەشێکە لە ٣٠ ڕۆژەکە)
+           'block_mock_location',    true,   -- ڕێگری لە GPSی ساختە (Fake GPS)
+           'selfie_keep_days',       60)     -- سێلفی دوای چەند ڕۆژ خۆکار دەسڕدرێتەوە  -- کارکردن لە هەینی/پشوو = ئیزافی (بنەڕەت: نا، هەینی بەشێکە لە ٣٠ ڕۆژەکە)   -- پشکنینی زیندوویی لە کاتی سێلفی   -- یەک ئەکاونت بۆ یەک مۆبایل (کرێکاران)
          || coalesce((select value from public.app_settings where key = 'features'), '{}');
 $$;
 
@@ -522,6 +527,7 @@ begin
     if k = 'location_interval' then v := to_jsonb(least(greatest(v::int, 5), 120)); end if;
     if k = 'random_checks_count' then v := to_jsonb(least(greatest(v::int, 1), 5)); end if;
     if k = 'random_check_window' then v := to_jsonb(least(greatest(v::int, 3), 60)); end if;
+    if k = 'selfie_keep_days' then v := to_jsonb(least(greatest(v::int, 14), 365)); end if;
     v_clean := v_clean || jsonb_build_object(k, v);
   end loop;
   insert into public.app_settings (key, value) values ('features', v_clean)
@@ -1151,7 +1157,7 @@ as $$ select * from public.report_rows(p_month, null) where public.is_admin(); $
 --   ڕۆژی کار = ٣٠ − ڕۆژانی غیاب؛ مووچەی ڕۆژانە = مووچەی مانگانە ÷ ٣٠
 --   مووچەی وەرگیراو = net ی report_rows (مووچە − غیاب − لێبڕین + ئیزافی)
 drop function if exists public.payroll(date);
-create or replace function public.payroll(p_month date)
+create or replace function public.payroll_live(p_month date)
 returns table (worker_id bigint, name text, job text, title text, foreign_worker boolean, phone text, team text,
                shift text, monthly_salary numeric, days_absent int, days_leave int, work_days int,
                daily numeric, overtime_days numeric, overtime numeric, deductions numeric,
@@ -1226,6 +1232,56 @@ as $$
    where r.active or r.days_present + r.days_absent > 0 or r.deductions + r.overtime > 0
    order by case w.job when 'staff' then 0 when 'supervisor' then 0 else 1 end, s.sort, w.name;
 $$;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 🔒 داخستنی مانگ: دوای دانی مووچە، ئەدمین مانگەکە دادەخات.
+--   • هیچ گۆڕانکارییەک لە غیابات، لێبڕین/ئیزافی، مۆڵەت و گواستنەوەی ئەو مانگەدا ناکرێت
+--   • لیستی مووچەکە لە کاتی داخستندا هەڵدەگیرێت و وەک خۆی دەمێنێتەوە
+--     (تەنانەت ئەگەر دواتر مووچەی کەسێک بگۆڕدرێت)
+--   • ئەدمین دەتوانێت بیکاتەوە (لە تۆماری گۆڕانکارییەکان دەنووسرێت)
+-- ═══════════════════════════════════════════════════════════════════
+create table if not exists public.closed_months (
+  month     date primary key check (month = date_trunc('month', month)::date),
+  closed_at timestamptz not null default now(),
+  closed_by text,
+  payroll   jsonb not null default '[]'
+);
+
+create or replace function public.month_closed(p_day date)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$ select exists (select 1 from public.closed_months where month = date_trunc('month', p_day)::date); $$;
+
+-- مانگی داخراو: لیستە هەڵگیراوەکە؛ ئەگەرنا ژمێردنی ئێستا
+create or replace function public.payroll(p_month date)
+returns table (worker_id bigint, name text, job text, title text, foreign_worker boolean, phone text, team text,
+               shift text, monthly_salary numeric, days_absent int, days_leave int, work_days int,
+               daily numeric, overtime_days numeric, overtime numeric, deductions numeric,
+               net numeric, notes text, food numeric, overtime_money numeric, payroll_group text)
+language plpgsql stable security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    return;
+  end if;
+  if public.month_closed(p_month) then
+    return query
+      select x.worker_id, x.name, x.job, x.title, x.foreign_worker, x.phone, x.team, x.shift, x.monthly_salary, x.days_absent, x.days_leave, x.work_days, x.daily, x.overtime_days, x.overtime, x.deductions, x.net, x.notes, x.food, x.overtime_money, x.payroll_group
+        from public.closed_months c,
+             rows from (jsonb_to_recordset(c.payroll) as (worker_id bigint, name text, job text, title text, foreign_worker boolean, phone text, team text,
+               shift text, monthly_salary numeric, days_absent int, days_leave int, work_days int,
+               daily numeric, overtime_days numeric, overtime numeric, deductions numeric,
+               net numeric, notes text, food numeric, overtime_money numeric, payroll_group text)) with ordinality as x(worker_id, name, job, title, foreign_worker, phone, team, shift, monthly_salary, days_absent, days_leave, work_days, daily, overtime_days, overtime, deductions, net, notes, food, overtime_money, payroll_group, ord)
+       where c.month = date_trunc('month', p_month)::date
+       order by x.ord;
+    return;
+  end if;
+  return query select * from public.payroll_live(p_month);
+end;
+$$;
+revoke all on function public.payroll_live(date) from public, anon, authenticated;
 
 -- کرێکار: تەنها خۆی
 create or replace function public.my_month(p_month date)
@@ -1427,6 +1483,7 @@ begin
          set photo = coalesce(d.photo,
                               case when e->>'photo' like v_worker::text || '/%' then e->>'photo' end),
              time_source = case when e->>'kind' = 'start' then v_src else d.time_source end,
+             mocked = d.mocked or coalesce((e->>'mock')::boolean, false),
              liveness = case when e->>'kind' = 'start' and e ? 'liveness'
                              then (e->>'liveness')::boolean else d.liveness end,
              started_at = least(d.started_at, v_at),
@@ -1455,11 +1512,12 @@ begin
          where c.id = (e->>'check')::uuid and c.worker_id = v_worker;
       end if;
       if e ? 'lat' and e ? 'lng' and e->>'lat' is not null and e->>'lng' is not null then
-        insert into public.locations (id, session_id, worker_id, kind, recorded_at, lat, lng, accuracy, time_source)
+        insert into public.locations (id, session_id, worker_id, kind, recorded_at, lat, lng, accuracy, time_source, mocked)
         values ((e->>'id')::uuid, (e->>'session')::uuid, v_worker,
                 case when e->>'kind' in ('start', 'end') then e->>'kind'
                      when e->>'kind' = 'check_reply' then 'check' else 'track' end, v_at,
-                (e->>'lat')::double precision, (e->>'lng')::double precision, (e->>'acc')::real, v_src)
+                (e->>'lat')::double precision, (e->>'lng')::double precision, (e->>'acc')::real, v_src,
+                coalesce((e->>'mock')::boolean, false))
         on conflict (id) do nothing;
       end if;
       v_n := v_n + 1;
@@ -1478,7 +1536,7 @@ returns table (worker_id bigint, name text, started_at timestamptz, ended_at tim
                points int, last_at timestamptz, last_lat double precision, last_lng double precision,
                photo text, face_ref text, liveness boolean, device_time boolean,
                end_reason text, end_note text, has_phone boolean, on_leave boolean, job text,
-               home_team text)
+               home_team text, mocked int)
 language sql stable security definer
 set search_path = public
 as $$
@@ -1506,7 +1564,12 @@ as $$
          w.job,
          -- تیمی خۆی: ئەگەر یەکێک لە شەفتەکانی سەر بەم تیمە بێت، جێگرەوە نییە
          case when exists (select 1 from public.worker_shifts x where x.worker_id = w.id and coalesce(x.team, w.team) = p_team)
-              then p_team else w.team end
+              then p_team else w.team end,
+         -- چەند خاڵ بە GPSی ساختە نێردراوە
+         (select count(*)::int from public.locations l5
+           join public.duty_sessions d5 on d5.id = l5.session_id
+          where l5.worker_id = w.id and l5.mocked and d5.work_date = coalesce(p_date, public.iraq_now()::date))
+           + case when bool_or(d.mocked) then 1 else 0 end
     from public.workers w
     left join public.duty_sessions d
            on d.worker_id = w.id and d.work_date = coalesce(p_date, public.iraq_now()::date)
@@ -2476,9 +2539,11 @@ begin
     -- ڕێکخستنەکان: پشوو، هۆکارەکانی لێبڕین، سویچەکان، کاتی کار
     s := case tg_table_name when 'holidays' then 'پشوو' when 'fine_reasons' then 'هۆکاری لێبڕین'
                             when 'app_settings' then 'ڕێکخستن' when 'team_shift_hours' then 'کاتی کار'
-                            when 'exchange_rates' then 'نرخی دۆلار' else tg_table_name end
+                            when 'exchange_rates' then 'نرخی دۆلار' when 'vehicles' then 'سەیارە'
+                            when 'vehicle_repairs' then 'چاککردنەوەی سەیارە' when 'complaints' then 'سکاڵا'
+                            else tg_table_name end
          || ' — ' || case tg_op when 'INSERT' then 'زیادکرا' when 'UPDATE' then 'گۆڕا' else 'سڕایەوە' end || ': ' ||
-         coalesce(r->>'name', r->>'title', r->>'key', (r->>'team') || ' ' || (r->>'shift'), r->>'day',
+         coalesce(r->>'name', r->>'title', r->>'area', r->>'description', r->>'key', (r->>'team') || ' ' || (r->>'shift'), r->>'day',
                   (r->>'month') || ' = ' || (r->>'usd_iqd') || ' دینار', '');
   end if;
 
@@ -2520,3 +2585,496 @@ alter table public.audit_log enable row level security;
 drop policy if exists admin_read on public.audit_log;
 create policy admin_read on public.audit_log for select using (public.is_admin());
 grant select on public.audit_log to authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 🔒 داخستنی مانگ (بەردەوام): ڕێگری لە گۆڕانکاری و داخستن/کردنەوە
+-- ═══════════════════════════════════════════════════════════════════
+create or replace function public.guard_closed_month()
+returns trigger
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  r jsonb;
+  d date;
+begin
+  -- سڕینەوە/گۆڕینی زنجیرەیی (بۆ نموونە سڕینەوەی کرێکار یان گۆڕینی کلیلی تیم)
+  if pg_trigger_depth() > 1 then
+    return coalesce(new, old);
+  end if;
+  foreach r in array array[case when tg_op <> 'INSERT' then to_jsonb(old) end,
+                           case when tg_op <> 'DELETE' then to_jsonb(new) end] loop
+    continue when r is null;
+    foreach d in array array[(r->>'work_date')::date, (r->>'from_date')::date, (r->>'to_date')::date] loop
+      if d is not null and public.month_closed(d) then
+        raise exception 'month_closed %', to_char(d, 'YYYY-MM') using errcode = 'P0001',
+          hint = 'ئەم مانگە داخراوە؛ ئەدمین دەبێت سەرەتا بیکاتەوە';
+      end if;
+    end loop;
+  end loop;
+  return coalesce(new, old);
+end;
+$$;
+revoke all on function public.guard_closed_month() from public, anon, authenticated;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['attendance', 'adjustments', 'submissions', 'assignments', 'leaves'] loop
+    execute format('drop trigger if exists guard_closed_month on public.%I', t);
+    execute format('create trigger guard_closed_month before insert or update or delete on public.%I
+                    for each row execute function public.guard_closed_month()', t);
+  end loop;
+end $$;
+
+-- → 'ok' | 'forbidden' | 'future' | 'already'
+create or replace function public.close_month(p_month date)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  m date := date_trunc('month', p_month)::date;
+  snap jsonb;
+begin
+  if not public.is_admin() then return 'forbidden'; end if;
+  if m > date_trunc('month', public.iraq_now())::date then return 'future'; end if;
+  if public.month_closed(m) then return 'already'; end if;
+  select coalesce(jsonb_agg(to_jsonb(x) - 'ordinality' order by x.ordinality), '[]') into snap
+    from public.payroll_live(m) with ordinality as x;
+  insert into public.closed_months (month, closed_by, payroll) values (m, public.my_name(), snap);
+  insert into public.audit_log (actor, actor_name, tbl, action, summary)
+  values (auth.uid(), coalesce(public.my_name(), 'سیستەم'), 'closed_months', 'insert',
+          'مانگی ' || to_char(m, 'YYYY-MM') || ' داخرا (' || jsonb_array_length(snap) || ' ڕیزی مووچە هەڵگیرا)');
+  return 'ok';
+end;
+$$;
+
+create or replace function public.reopen_month(p_month date)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+declare m date := date_trunc('month', p_month)::date;
+begin
+  if not public.is_admin() then return 'forbidden'; end if;
+  delete from public.closed_months where month = m;
+  if not found then return 'not_closed'; end if;
+  insert into public.audit_log (actor, actor_name, tbl, action, summary)
+  values (auth.uid(), coalesce(public.my_name(), 'سیستەم'), 'closed_months', 'delete',
+          'مانگی ' || to_char(m, 'YYYY-MM') || ' کرایەوە');
+  return 'ok';
+end;
+$$;
+
+alter table public.closed_months enable row level security;
+drop policy if exists read_all on public.closed_months;
+-- هەمووان دەزانن کام مانگ داخراوە (بۆ ناردنی غیابات)؛ لیستی مووچە تەنها لە payroll()
+create policy read_all on public.closed_months for select to authenticated using (true);
+revoke all on public.closed_months from anon, authenticated;
+grant select (month, closed_at, closed_by) on public.closed_months to authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 🧹 سێلفی کۆن: دوای selfie_keep_days ڕۆژ دەسڕدرێتەوە (ئەپی ئەدمین ڕۆژانە دەیکات)
+--   وێنەی سەرەکی (worker_docs) و ئەو سێلفییانەی نیشانە کراون («ئەمە ئەو نییە») نامێنن.
+-- ═══════════════════════════════════════════════════════════════════
+create or replace function public.old_selfies(p_limit int default 500)
+returns setof text
+language sql stable security definer
+set search_path = public
+as $$
+  select o.name
+    from storage.objects o
+   where o.bucket_id = 'selfies'
+     and public.is_admin()
+     and o.created_at < now() - make_interval(days => least(greatest(
+           coalesce((public.features()->>'selfie_keep_days')::int, 60), 14), 365))
+     and not exists (select 1 from public.face_flags f where f.photo = o.name)
+   order by o.created_at
+   limit least(greatest(coalesce(p_limit, 500), 1), 1000);
+$$;
+
+drop policy if exists selfies_admin_delete on storage.objects;
+create policy selfies_admin_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'selfies' and public.is_admin());
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 📊 ئاماری مانگ بۆ ئەدمین
+--   teams: ڕێژەی غیابی هەر تیمێک (ئەم مانگ و مانگی پێشوو)، چاودێرەکانی،
+--          پشکنینی لەناکاو کە وەڵام نەدراونەتەوە، GPSی ساختە
+--   top_absent: زۆرترین غیاب؛ days: غیابی هەر ڕۆژێک
+-- ═══════════════════════════════════════════════════════════════════
+create or replace function public.month_stats(p_month date)
+returns jsonb
+language plpgsql stable security definer
+set search_path = public
+as $$
+declare
+  d0 date := date_trunc('month', p_month)::date;
+  d1 date := (date_trunc('month', p_month) + interval '1 month')::date;
+  p0 date := (date_trunc('month', p_month) - interval '1 month')::date;
+  res jsonb;
+begin
+  if not public.is_admin() then return null; end if;
+  with a as (
+    select x.team, x.worker_id, x.work_date, x.present, x.work_date >= d0 as cur
+      from public.attendance x
+     where x.work_date >= p0 and x.work_date < d1
+       and not public.on_leave(x.worker_id, x.shift, x.work_date)
+  ),
+  t as (
+    select tm.key, tm.name, tm.sort,
+           count(*) filter (where a.cur and a.present)          as present,
+           count(*) filter (where a.cur and not a.present)      as absent,
+           count(*) filter (where not a.cur and a.present)      as p_present,
+           count(*) filter (where not a.cur and not a.present)  as p_absent,
+           count(distinct a.worker_id) filter (where a.cur)     as workers
+      from public.teams tm
+      left join a on a.team = tm.key
+     group by tm.key, tm.name, tm.sort
+  ),
+  chk as (
+    select w.team, count(*) as missed
+      from public.presence_checks c
+      join public.workers w on w.id = c.worker_id
+     where c.requested_at >= d0 and c.requested_at < d1
+       and (c.answered_at is null or c.answered_at > c.requested_at + make_interval(mins => c.window_minutes))
+       and now() > c.requested_at + make_interval(mins => c.window_minutes)
+     group by 1
+  ),
+  mock as (
+    select w.team, count(distinct (d.worker_id, d.work_date)) as days
+      from public.duty_sessions d
+      join public.workers w on w.id = d.worker_id
+     where d.work_date >= d0 and d.work_date < d1
+       and (d.mocked or exists (select 1 from public.locations l where l.session_id = d.id and l.mocked))
+     group by 1
+  ),
+  sup as (
+    select st.team, string_agg(coalesce(p.name, p.phone), '، ' order by p.name) as names
+      from public.supervisor_teams st
+      join public.profiles p on p.id = st.user_id and p.role = 'supervisor'
+     group by 1
+  ),
+  top as (
+    select a.worker_id, w.name, w.team, count(*) as absent
+      from a join public.workers w on w.id = a.worker_id
+     where a.cur and not a.present
+     group by 1, 2, 3
+     order by 4 desc, 2
+     limit 15
+  ),
+  days as (
+    select a.work_date, count(*) filter (where not a.present) as absent, count(*) as total
+      from a where a.cur group by 1
+  )
+  select jsonb_build_object(
+    'teams', coalesce((select jsonb_agg(jsonb_build_object(
+                 'team', t.key, 'name', t.name, 'supervisors', sup.names, 'workers', t.workers,
+                 'present', t.present, 'absent', t.absent,
+                 'prev_present', t.p_present, 'prev_absent', t.p_absent,
+                 'missed_checks', coalesce(chk.missed, 0), 'mock_days', coalesce(mock.days, 0))
+               order by t.sort, t.name)
+             from t left join sup on sup.team = t.key
+                    left join chk on chk.team = t.key
+                    left join mock on mock.team = t.key
+            where t.present + t.absent + t.p_present + t.p_absent > 0), '[]'),
+    'top_absent', coalesce((select jsonb_agg(jsonb_build_object('worker_id', worker_id, 'name', name,
+                 'team', team, 'absent', absent) order by absent desc, name) from top), '[]'),
+    'days', coalesce((select jsonb_agg(jsonb_build_object('day', work_date, 'absent', absent, 'total', total)
+                 order by work_date) from days), '[]'),
+    'pending', jsonb_build_object(
+                 'requests', (select count(*) from public.worker_requests where status = 'pending'),
+                 'leaves', (select count(*) from public.leaves where status = 'pending'),
+                 'overtime', (select count(*) from public.adjustments where status = 'pending'),
+                 'faces', (select count(*) from public.workers where face_status = 'pending')),
+    'closed', public.month_closed(d0))
+  into res;
+  return res;
+end;
+$$;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 🚛 سەیارەکان (کابیسە و ...): گەشت، سووتەمەنی و چاککردنەوە
+--   ئەدمین سەیارەکان و شۆفێرەکانیان دیاری دەکات.
+--   شۆفێر بۆ سەیارەکەی خۆی، و چاودێر بۆ هەموو سەیارەکان، تۆمار دەنووسن.
+-- ═══════════════════════════════════════════════════════════════════
+create or replace function public.is_supervisor()
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$ select exists (select 1 from public.profiles where id = auth.uid() and role = 'supervisor'); $$;
+
+create table if not exists public.vehicles (
+  id         bigserial primary key,
+  name       text not null check (length(btrim(name)) between 1 and 60),
+  plate      text check (plate is null or length(plate) <= 30),
+  kind       text not null default 'compactor' check (kind in ('compactor', 'truck', 'loader', 'tanker', 'other')),
+  driver_id  bigint references public.workers(id) on delete set null,
+  active     boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.vehicle_logs (
+  id              bigserial primary key,
+  vehicle_id      bigint not null references public.vehicles(id) on delete cascade,
+  work_date       date not null default (now() at time zone 'Asia/Baghdad')::date,
+  shift           text references public.shifts(key) on update cascade,
+  trips           int not null default 0 check (trips between 0 and 60),
+  fuel_liters     numeric(8, 1) not null default 0 check (fuel_liters between 0 and 2000),
+  fuel_cost       numeric(12, 0) not null default 0 check (fuel_cost >= 0),
+  odometer        int check (odometer is null or odometer >= 0),
+  note            text check (note is null or length(note) <= 300),
+  created_by      uuid default auth.uid() references public.profiles(id) on delete set null,
+  created_by_name text,
+  created_at      timestamptz not null default now()
+);
+create index if not exists vehicle_logs_idx on public.vehicle_logs (vehicle_id, work_date);
+
+create table if not exists public.vehicle_repairs (
+  id              bigserial primary key,
+  vehicle_id      bigint not null references public.vehicles(id) on delete cascade,
+  work_date       date not null default (now() at time zone 'Asia/Baghdad')::date,
+  description     text not null check (length(btrim(description)) between 2 and 500),
+  cost            numeric(12, 0) check (cost is null or cost >= 0),
+  status          text not null default 'open' check (status in ('open', 'done')),
+  done_at         timestamptz,
+  created_by      uuid default auth.uid() references public.profiles(id) on delete set null,
+  created_by_name text,
+  created_at      timestamptz not null default now()
+);
+create index if not exists vehicle_repairs_idx on public.vehicle_repairs (vehicle_id, work_date);
+
+create or replace function public.fill_created_by_name()
+returns trigger
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  new.created_by := auth.uid();
+  new.created_by_name := coalesce(public.my_name(), new.created_by_name);
+  return new;
+end;
+$$;
+revoke all on function public.fill_created_by_name() from public, anon, authenticated;
+
+-- ئەم بەکارهێنەرە دەتوانێت تۆمار بۆ ئەم سەیارەیە بنووسێت؟
+create or replace function public.can_vehicle(p_vehicle bigint)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$
+  select public.is_admin() or public.is_supervisor()
+      or exists (select 1 from public.vehicles v
+                  where v.id = p_vehicle and v.driver_id is not null and v.driver_id = public.my_staff_id());
+$$;
+
+alter table public.vehicles        enable row level security;
+alter table public.vehicle_logs    enable row level security;
+alter table public.vehicle_repairs enable row level security;
+
+drop policy if exists v_read on public.vehicles;
+drop policy if exists v_admin on public.vehicles;
+create policy v_read on public.vehicles for select to authenticated using (public.can_vehicle(id));
+create policy v_admin on public.vehicles for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+do $$
+declare t text;
+begin
+  foreach t in array array['vehicle_logs', 'vehicle_repairs'] loop
+    execute format('drop policy if exists x_read on public.%I', t);
+    execute format('drop policy if exists x_insert on public.%I', t);
+    execute format('drop policy if exists x_change on public.%I', t);
+    execute format('drop policy if exists x_delete on public.%I', t);
+    execute format('create policy x_read on public.%I for select to authenticated using (public.can_vehicle(vehicle_id))', t);
+    execute format('create policy x_insert on public.%I for insert to authenticated
+                    with check (public.can_vehicle(vehicle_id)
+                                and work_date between (now() at time zone ''Asia/Baghdad'')::date - 3
+                                                  and (now() at time zone ''Asia/Baghdad'')::date)', t);
+    -- گۆڕین/سڕینەوە: ئەدمین، یان نووسەرەکەی لە ماوەی ٣ ڕۆژدا
+    execute format('create policy x_change on public.%I for update to authenticated
+                    using (public.is_admin() or (created_by = auth.uid() and created_at > now() - interval ''3 days''))
+                    with check (public.can_vehicle(vehicle_id))', t);
+    execute format('create policy x_delete on public.%I for delete to authenticated
+                    using (public.is_admin() or (created_by = auth.uid() and created_at > now() - interval ''3 days''))', t);
+    execute format('drop trigger if exists fill_name on public.%I', t);
+    execute format('create trigger fill_name before insert on public.%I
+                    for each row execute function public.fill_created_by_name()', t);
+    execute format('drop trigger if exists audit_%1$s on public.%1$I', t);
+  end loop;
+end $$;
+
+-- تەنها ئەدمین دەتوانێت چاککردنەوە تەواو بکات و تێچوو دابنێت
+create or replace function public.vehicle_repairs_guard()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    if tg_op = 'INSERT' then
+      new.status := 'open';
+      new.done_at := null;
+    else
+      new.status := old.status;
+      new.done_at := old.done_at;
+      new.cost := old.cost;
+    end if;
+  elsif new.status = 'done' and new.done_at is null then
+    new.done_at := now();
+  elsif new.status = 'open' then
+    new.done_at := null;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists vehicle_repairs_guard on public.vehicle_repairs;
+create trigger vehicle_repairs_guard before insert or update on public.vehicle_repairs
+  for each row execute function public.vehicle_repairs_guard();
+
+revoke all on public.vehicles, public.vehicle_logs, public.vehicle_repairs from anon;
+grant select, insert, update, delete on public.vehicles, public.vehicle_logs, public.vehicle_repairs to authenticated;
+grant usage, select on sequence public.vehicles_id_seq, public.vehicle_logs_id_seq, public.vehicle_repairs_id_seq
+  to authenticated;
+
+-- کۆی مانگی هەر سەیارەیەک
+create or replace function public.vehicle_month(p_month date)
+returns table (vehicle_id bigint, name text, plate text, kind text, driver text, days int, trips int,
+               fuel_liters numeric, fuel_cost numeric, repairs int, repair_cost numeric, open_repairs int)
+language sql stable security definer
+set search_path = public
+as $$
+  with m as (select date_trunc('month', p_month)::date as d0,
+                    (date_trunc('month', p_month) + interval '1 month')::date as d1)
+  select v.id, v.name, v.plate, v.kind, w.name,
+         (select count(distinct l.work_date)::int from public.vehicle_logs l, m
+           where l.vehicle_id = v.id and l.work_date >= m.d0 and l.work_date < m.d1),
+         (select coalesce(sum(l.trips), 0)::int from public.vehicle_logs l, m
+           where l.vehicle_id = v.id and l.work_date >= m.d0 and l.work_date < m.d1),
+         (select coalesce(sum(l.fuel_liters), 0) from public.vehicle_logs l, m
+           where l.vehicle_id = v.id and l.work_date >= m.d0 and l.work_date < m.d1),
+         (select coalesce(sum(l.fuel_cost), 0) from public.vehicle_logs l, m
+           where l.vehicle_id = v.id and l.work_date >= m.d0 and l.work_date < m.d1),
+         (select count(*)::int from public.vehicle_repairs r, m
+           where r.vehicle_id = v.id and r.work_date >= m.d0 and r.work_date < m.d1),
+         (select coalesce(sum(r.cost), 0) from public.vehicle_repairs r, m
+           where r.vehicle_id = v.id and r.work_date >= m.d0 and r.work_date < m.d1),
+         (select count(*)::int from public.vehicle_repairs r where r.vehicle_id = v.id and r.status = 'open')
+    from public.vehicles v
+    left join public.workers w on w.id = v.driver_id
+   where public.can_vehicle(v.id) and (v.active or exists (
+           select 1 from public.vehicle_logs l, m where l.vehicle_id = v.id and l.work_date >= m.d0 and l.work_date < m.d1))
+   order by v.active desc, v.name;
+$$;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 📣 سکاڵاکان: شوێنێک کە زبڵی لێ کۆ نەکراوەتەوە
+--   ئەدمین یان چاودێر تۆماری دەکات (لە تەلەفۆنی هاووڵاتییەوە یان لە مەیدان)،
+--   بۆ تیمێک دیاری دەکرێت، چاودێری ئەو تیمە دوای چارەسەرکردن «تەواو» دەکات.
+-- ═══════════════════════════════════════════════════════════════════
+create table if not exists public.complaints (
+  id              bigserial primary key,
+  created_at      timestamptz not null default now(),
+  area            text not null check (length(btrim(area)) between 2 and 120),
+  description     text check (description is null or length(description) <= 600),
+  team            text references public.teams(key) on update cascade on delete set null,
+  lat             double precision check (lat is null or lat between -90 and 90),
+  lng             double precision check (lng is null or lng between -180 and 180),
+  photo           text,
+  source          text not null default 'phone' check (source in ('phone', 'field', 'visit', 'other')),
+  citizen_name    text check (citizen_name is null or length(citizen_name) <= 80),
+  citizen_phone   text check (citizen_phone is null or length(citizen_phone) <= 30),
+  status          text not null default 'open' check (status in ('open', 'done', 'rejected')),
+  created_by      uuid default auth.uid() references public.profiles(id) on delete set null,
+  created_by_name text,
+  resolved_at     timestamptz,
+  resolved_by     text,
+  resolved_note   text check (resolved_note is null or length(resolved_note) <= 300)
+);
+create index if not exists complaints_status_idx on public.complaints (status, created_at desc);
+
+drop trigger if exists fill_name on public.complaints;
+create trigger fill_name before insert on public.complaints
+  for each row execute function public.fill_created_by_name();
+
+create or replace function public.complaints_guard()
+returns trigger
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  if tg_op = 'INSERT' then
+    new.status := 'open';
+    new.resolved_at := null;
+    new.resolved_by := null;
+    return new;
+  end if;
+  -- چاودێر تەنها دۆخ و تێبینی دەگۆڕێت
+  if not public.is_admin() then
+    new.area := old.area; new.description := old.description; new.team := old.team;
+    new.lat := old.lat; new.lng := old.lng; new.photo := old.photo; new.source := old.source;
+    new.citizen_name := old.citizen_name; new.citizen_phone := old.citizen_phone;
+    new.created_by := old.created_by; new.created_by_name := old.created_by_name; new.created_at := old.created_at;
+    if new.status = 'rejected' then new.status := old.status; end if;
+  end if;
+  if new.status <> old.status then
+    if new.status = 'open' then
+      new.resolved_at := null; new.resolved_by := null;
+    else
+      new.resolved_at := now(); new.resolved_by := public.my_name();
+    end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists complaints_guard on public.complaints;
+create trigger complaints_guard before insert or update on public.complaints
+  for each row execute function public.complaints_guard();
+
+alter table public.complaints enable row level security;
+drop policy if exists c_read on public.complaints;
+drop policy if exists c_insert on public.complaints;
+drop policy if exists c_update on public.complaints;
+drop policy if exists c_delete on public.complaints;
+create policy c_read on public.complaints for select to authenticated
+  using (public.is_admin() or (public.is_supervisor() and (team is null or public.can_team(team) or created_by = auth.uid())));
+create policy c_insert on public.complaints for insert to authenticated
+  with check (public.is_admin() or (public.is_supervisor() and (team is null or public.can_team(team))));
+create policy c_update on public.complaints for update to authenticated
+  using (public.is_admin() or (public.is_supervisor() and team is not null and public.can_team(team)));
+create policy c_delete on public.complaints for delete to authenticated using (public.is_admin());
+revoke all on public.complaints from anon;
+grant select, insert, update, delete on public.complaints to authenticated;
+grant usage, select on sequence public.complaints_id_seq to authenticated;
+
+-- وێنەی سکاڵا: complaints/<uuid>.jpg — ئەدمین و چاودێران
+insert into storage.buckets (id, name, public) values ('complaints', 'complaints', false)
+on conflict (id) do nothing;
+drop policy if exists complaints_upload on storage.objects;
+drop policy if exists complaints_read on storage.objects;
+create policy complaints_upload on storage.objects for insert to authenticated
+  with check (bucket_id = 'complaints' and (public.is_admin() or public.is_supervisor()));
+create policy complaints_read on storage.objects for select to authenticated
+  using (bucket_id = 'complaints' and (public.is_admin() or public.is_supervisor()));
+
+-- ── تۆماری گۆڕانکاری بۆ خشتە نوێیەکان ─────────────────────────────
+do $$
+declare t text;
+begin
+  foreach t in array array['vehicles', 'vehicle_repairs', 'complaints'] loop
+    execute format('drop trigger if exists audit_%1$s on public.%1$I', t);
+    execute format('create trigger audit_%1$s after insert or update or delete on public.%1$I
+                    for each row execute function public.audit_row()', t);
+  end loop;
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['month_closed(date)', 'close_month(date)', 'reopen_month(date)', 'old_selfies(integer)',
+                           'month_stats(date)', 'is_supervisor()', 'can_vehicle(bigint)', 'vehicle_month(date)'] loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;

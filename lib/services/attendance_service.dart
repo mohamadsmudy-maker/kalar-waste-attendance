@@ -899,7 +899,11 @@ class DutyOverview {
     this.job = 'worker',
     this.team = '',
     this.homeTeam = '',
+    this.mocked = 0,
   });
+
+  /// چەند جار GPSی ساختە بەکارهاتووە (Fake GPS)
+  final int mocked;
 
   /// تیمی سەرەکی کرێکار؛ ئەگەر جیاواز بێت لە [team] ئەوا ئەمڕۆ جێگرەوەیە
   final String homeTeam;
@@ -958,6 +962,7 @@ class DutyOverview {
     job: '${m['job'] ?? 'worker'}',
     team: '${m['team'] ?? ''}',
     homeTeam: '${m['home_team'] ?? ''}',
+    mocked: (m['mocked'] as num?)?.toInt() ?? 0,
   );
 }
 

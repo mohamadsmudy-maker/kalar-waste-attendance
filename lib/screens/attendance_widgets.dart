@@ -233,7 +233,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
       debugPrint('⚠️ adjustment: $e');
       if (mounted) {
         setState(() => _saving = false);
-        attSnack(context, 'تۆمار نەکرا', ok: false);
+        attSnack(context, friendlyError(e, 'تۆمار نەکرا'), ok: false);
       }
     }
   }
@@ -764,4 +764,15 @@ Widget presenceLegend(Map<AppPresence, int> counts) {
     item(AppPresence.leave, 'مۆڵەت'),
     if ((counts[AppPresence.noPhone] ?? 0) > 0) item(AppPresence.noPhone, 'بێ مۆبایل'),
   ]);
+}
+
+/// هەڵەی سێرڤەر بە کوردی (بۆ نموونە مانگی داخراو)؛ ئەگەرنا [fallback]
+String friendlyError(Object e, [String fallback = 'هەڵەیەک ڕوویدا']) {
+  final s = '$e';
+  if (s.contains('month_closed')) return 'ئەم مانگە داخراوە 🔒 — ئەدمین دەبێت سەرەتا لە «ڕاپۆرتی مانگ» بیکاتەوە';
+  if (s.contains('row-level security') || s.contains('42501')) return 'ڕێگەت پێ نەدراوە';
+  if (s.contains('SocketException') || s.contains('Failed host lookup') || s.contains('ClientException')) {
+    return 'ئینتەرنێت نییە';
+  }
+  return fallback;
 }

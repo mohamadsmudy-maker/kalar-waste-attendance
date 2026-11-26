@@ -50,7 +50,7 @@ class WorkerShift {
 }
 
 /// ئەنجامی هەوڵی دەستپێکردن
-enum DutyStartResult { ok, gpsOff, denied, deniedForever, noHours, outsideHours }
+enum DutyStartResult { ok, gpsOff, denied, deniedForever, noHours, outsideHours, mockLocation }
 
 class DutyService extends ChangeNotifier {
   DutyService._();
@@ -238,6 +238,9 @@ class DutyService extends ChangeNotifier {
     if (hours != null) return hours;
     final problem = await _checkPermission();
     if (problem != null) return problem;
+    // شوێن پێش دروستکردنی دەوام: GPSی ساختە ڕێگەی پێ نادرێت
+    final pos = await _currentPosition();
+    if (pos != null && pos.isMocked && _f.blockMockLocation) return DutyStartResult.mockLocation;
 
     _session = newId();
     _workerId = workerId;
@@ -253,7 +256,6 @@ class DutyService extends ChangeNotifier {
     notifyListeners();
     if (_checks.isNotEmpty) unawaited(_askNotificationPermission());
 
-    final pos = await _currentPosition();
     _needFix = pos == null;
     await _enqueue('start', pos, now);
     _startTracking();
@@ -540,6 +542,8 @@ class DutyService extends ChangeNotifier {
         'lat': pos.latitude,
         'lng': pos.longitude,
         'acc': double.parse(pos.accuracy.toStringAsFixed(1)),
+        // GPSی ساختە: هەر تۆمار دەکرێت بەڵام بۆ ئەدمین نیشانە دەکرێت
+        if (pos.isMocked) 'mock': true,
       },
     });
     if (pos != null || kind == 'start' || kind == 'end') _lastPointAt = at;

@@ -38,6 +38,8 @@ class Features {
     'face_reference': true,
     'liveness': true,
     'rest_day_overtime': false,
+    'block_mock_location': true,
+    'selfie_keep_days': 60,
   };
 
   bool on(String key) => (values[key] ?? defaults[key]) == true;
@@ -63,6 +65,12 @@ class Features {
 
   /// کارکردن لە هەینی/پشوو = ئیزافی؟ (بنەڕەت: نا — هەینی بەشێکە لە ٣٠ ڕۆژەکە)
   bool get restDayOvertime => on('rest_day_overtime');
+
+  /// ڕێگری لە GPSی ساختە (Fake GPS)
+  bool get blockMockLocation => on('block_mock_location');
+
+  /// سێلفی دوای چەند ڕۆژ دەسڕدرێتەوە
+  int get selfieKeepDays => number('selfie_keep_days').clamp(14, 365);
 
   Features copyWith(String key, Object value) => Features({...values, key: value});
 }

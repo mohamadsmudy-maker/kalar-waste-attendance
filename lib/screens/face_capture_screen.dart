@@ -36,8 +36,8 @@ Future<FaceCapture?> captureFace(BuildContext context, {required bool liveness, 
       final x = await ImagePicker().pickImage(
         source: ImageSource.camera,
         preferredCameraDevice: CameraDevice.front,
-        maxWidth: 900,
-        imageQuality: 70,
+        maxWidth: 720,
+        imageQuality: 62,
       );
       return x == null ? null : FaceCapture(x.path, liveness: false);
     } catch (e) {
@@ -194,8 +194,8 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       final x = await ImagePicker().pickImage(
         source: ImageSource.camera,
         preferredCameraDevice: CameraDevice.front,
-        maxWidth: 900,
-        imageQuality: 70,
+        maxWidth: 720,
+        imageQuality: 62,
       );
       if (mounted) Navigator.of(context).pop(x == null ? null : FaceCapture(x.path, liveness: false));
     } catch (e) {

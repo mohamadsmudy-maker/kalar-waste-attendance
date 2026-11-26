@@ -117,7 +117,7 @@ Future<void> showFaceCompare(
                   attSnack(context, r == 'ok' ? 'ئاگادارییەک تۆمار کرا' : AttendanceService.message(r), ok: r == 'ok');
                 }
               } catch (e) {
-                if (ctx.mounted) attSnack(context, 'هەڵەیەک ڕوویدا', ok: false);
+                if (ctx.mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
               }
             },
             icon: const Icon(Icons.person_off_rounded),
@@ -168,7 +168,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
           ok: r == 'ok');
       _load();
     } catch (e) {
-      if (mounted) attSnack(context, 'هەڵەیەک ڕوویدا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
     }
   }
 

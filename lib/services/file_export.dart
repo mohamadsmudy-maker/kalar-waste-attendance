@@ -15,12 +15,13 @@ const xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sh
 bool get isDesktop => !kIsWeb && (Platform.isWindows || Platform.isMacOS || Platform.isLinux);
 
 /// → ڕێڕەوی فایلەکە ئەگەر لە کۆمپیوتەر پاشەکەوت کرا، یان null ئەگەر Share کرا
-Future<String?> exportFile(Uint8List bytes, String name, {String mime = xlsxMime, String subject = ''}) async {
+Future<String?> exportFile(Uint8List bytes, String name,
+    {String mime = xlsxMime, String subject = '', bool open = true}) async {
   if (isDesktop) {
     final dir = await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory();
     final file = File('${dir.path}${Platform.pathSeparator}$name');
     await file.writeAsBytes(bytes, flush: true);
-    await launchUrl(Uri.file(file.path));
+    if (open) await launchUrl(Uri.file(file.path));
     return file.path;
   }
   final dir = await getTemporaryDirectory();

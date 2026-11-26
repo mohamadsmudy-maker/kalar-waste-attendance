@@ -309,7 +309,8 @@ extension on _TrackingScreenState {
   Widget _alerts() {
     final badChecks = _checks.where((c) => c.problem).toList();
     final deviceTime = (_items ?? const <DutyOverview>[]).where((i) => i.deviceTime).toList();
-    if (_mismatch.isEmpty && _together.isEmpty && badChecks.isEmpty && _flags.isEmpty && deviceTime.isEmpty) {
+    final mocked = (_items ?? const <DutyOverview>[]).where((i) => i.mocked > 0).toList();
+    if (_mismatch.isEmpty && _together.isEmpty && badChecks.isEmpty && _flags.isEmpty && deviceTime.isEmpty && mocked.isEmpty) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
@@ -329,9 +330,12 @@ extension on _TrackingScreenState {
           Row(children: [
             const Icon(Icons.warning_amber_rounded, color: attRed),
             const SizedBox(width: 8),
-            Text('ئاگادارییەکان (${_mismatch.length + _together.length + badChecks.length + _flags.length + deviceTime.length})',
+            Text('ئاگادارییەکان (${_mismatch.length + _together.length + badChecks.length + _flags.length + deviceTime.length + mocked.length})',
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
           ]),
+          for (final i in mocked)
+            _alertLine(Icons.gps_off_rounded,
+                '${i.name}: GPSی ساختە (Fake GPS) — شوێنی مۆبایلەکەی بە بەرنامە گۆڕدراوە، شوێنەکانی جێی متمانە نین'),
           for (final i in deviceTime)
             _alertLine(Icons.timer_off_rounded,
                 '${i.name}: هەندێک کات بە کاتژمێری مۆبایل تۆمار کراوە نەک سێرڤەر (ئینتەرنێتی نەبووە و ئەپ دووبارە کراوەتەوە) — کاتەکان ڕەنگە ڕاست نەبن'),

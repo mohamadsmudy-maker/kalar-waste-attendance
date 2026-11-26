@@ -1,0 +1,323 @@
+// lib/screens/admin/stats_tab.dart
+//
+// 📊 ئاماری مانگ: ڕێژەی غیابی هەر تیمێک (بەراورد بە مانگی پێشوو)، چاودێرەکان،
+// پشکنینی لەناکاوی وەڵامنەدراو، GPSی ساختە، غیابی ڕۆژانە و زۆرترین غیاب.
+// تیمێک کە هەرگیز غیابی نییە نیشانە دەکرێت — لەوانەیە چاودێرەکەی ڕاستگۆ نەبێت.
+import 'package:flutter/material.dart';
+
+import '../../services/attendance_service.dart';
+import '../../services/ops_service.dart';
+import '../../theme.dart';
+import '../attendance_widgets.dart';
+import '../worker_month_screen.dart';
+
+class StatsTab extends StatefulWidget {
+  const StatsTab({super.key, required this.teams, required this.shifts, this.preview});
+
+  final List<AttTeam> teams;
+  final List<AttShift> shifts;
+
+  /// بۆ تاقیکردنەوە/وێنە
+  final MonthStats? preview;
+
+  @override
+  State<StatsTab> createState() => _StatsTabState();
+}
+
+class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin {
+  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  MonthStats? _s;
+  bool _error = false;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _s = widget.preview;
+    if (_s == null) _load();
+  }
+
+  Future<void> _load() async {
+    if (widget.preview != null) return;
+    setState(() {
+      _error = false;
+      _s = null;
+    });
+    try {
+      final s = await MonthStats.load(_month);
+      if (mounted) setState(() => _s = s ?? const MonthStats(teams: [], topAbsent: [], days: [], pending: {}, closed: false));
+    } catch (e) {
+      debugPrint('⚠️ stats: $e');
+      if (mounted) setState(() => _error = true);
+    }
+  }
+
+  void _shiftMonth(int d) {
+    setState(() => _month = DateTime(_month.year, _month.month + d));
+    _load();
+  }
+
+  String _teamName(String key) =>
+      widget.teams.firstWhere((t) => t.key == key, orElse: () => AttTeam(key: key, name: key)).name;
+
+  static String pct(double? r) => r == null ? '—' : '${(r * 100).toStringAsFixed(r < 0.1 ? 1 : 0)}٪';
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final s = _s;
+    final ym = '${_month.year}-${_month.month.toString().padLeft(2, '0')}';
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 40),
+        children: [
+          Row(children: [
+            IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_right_rounded)),
+            Expanded(
+              child: Center(
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text('مانگی $ym', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                  if (s?.closed ?? false) ...[
+                    const SizedBox(width: 6),
+                    const Icon(Icons.lock_rounded, size: 18, color: AppColors.muted),
+                  ],
+                ]),
+              ),
+            ),
+            IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_left_rounded)),
+          ]),
+          if (_error)
+            attErrorView('ئامار بار نەکرا. ئایا فایلی SQL ـی نوێ لە Supabase جێبەجێ کراوە؟', _load)
+          else if (s == null)
+            const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+          else ...[
+            _headline(s),
+            const SizedBox(height: 10),
+            _pending(s),
+            const SizedBox(height: 10),
+            _teamsCard(s),
+            const SizedBox(height: 10),
+            _daysCard(s),
+            const SizedBox(height: 10),
+            _topCard(s),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// ژمارەی سەرەکی: ڕێژەی غیابی هەموو تیمەکان
+  Widget _headline(MonthStats s) {
+    final r = s.rate, p = s.prevRate;
+    final diff = r == null || p == null ? null : r - p;
+    final better = diff != null && diff < 0;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('ڕێژەی غیاب لەم مانگەدا', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text(pct(r),
+                  style: const TextStyle(
+                      fontFamily: AppTheme.display, fontSize: 40, fontWeight: FontWeight.w800, height: 1.25)),
+              Text('${s.absent} شەفت غیاب لە ${s.present + s.absent} شەفت',
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+            ]),
+          ),
+          if (diff != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: (better ? AppColors.present : AppColors.absent).withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(better ? Icons.trending_down_rounded : Icons.trending_up_rounded,
+                    size: 18, color: better ? AppColors.present : AppColors.absent),
+                const SizedBox(width: 4),
+                Text('مانگی پێشوو ${pct(p)}',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w800, fontSize: 12.5, color: better ? AppColors.present : AppColors.absent)),
+              ]),
+            ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _pending(MonthStats s) {
+    final items = [
+      (Icons.inbox_rounded, 'داواکاری', s.pending['requests'] ?? 0),
+      (Icons.event_busy_rounded, 'مۆڵەت', s.pending['leaves'] ?? 0),
+      (Icons.more_time_rounded, 'ئیزافیی چاوەڕوان', s.pending['overtime'] ?? 0),
+      (Icons.face_retouching_natural_rounded, 'وێنەی سەرەکی', s.pending['faces'] ?? 0),
+    ].where((e) => e.$3 > 0).toList();
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Wrap(spacing: 8, runSpacing: 6, children: [
+      for (final (icon, label, n) in items)
+        Chip(
+          avatar: Icon(icon, size: 18, color: AppColors.hiVis),
+          label: Text('$label: $n چاوەڕوانی بڕیارن', style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
+    ]);
+  }
+
+  /// هەر تیمێک: ڕێژەی غیاب (هێڵی ئاسۆیی)، چاودێر، ئاگادارییەکان
+  Widget _teamsCard(MonthStats s) {
+    final teams = s.teams.where((t) => t.present + t.absent > 0).toList();
+    // پێوەر: لانیکەم ١٠٪، بۆ ئەوەی ڕێژەیەکی بچووک وەک پڕ دەرنەکەوێت
+    final maxRate = teams.fold<double>(0.10, (a, t) => (t.rate ?? 0) * 1.25 > a ? t.rate! * 1.25 : a);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('تیمەکان و چاودێرەکانیان', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 2),
+          const Text('ڕێژەی غیاب بەراورد بە مانگی پێشوو. تیمێک کە هیچ غیابی نییە جێی سەرنجە.',
+              style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          const SizedBox(height: 8),
+          if (teams.isEmpty) attEmptyView(Icons.bar_chart_rounded, 'هیچ غیاباتێک بۆ ئەم مانگە نەنێردراوە'),
+          for (final t in teams) _teamRow(t, maxRate),
+        ]),
+      ),
+    );
+  }
+
+  Widget _teamRow(TeamStat t, double maxRate) {
+    final r = t.rate ?? 0;
+    final suspicious = t.absent == 0 && t.present >= 60;
+    final flags = [
+      if (suspicious) (Icons.help_outline_rounded, 'هیچ غیابێک نییە — پشکنینی بکە'),
+      if (t.missedChecks > 0) (Icons.no_photography_rounded, '${t.missedChecks} پشکنینی لەناکاو وەڵام نەدراوەتەوە'),
+      if (t.mockDays > 0) (Icons.gps_off_rounded, '${t.mockDays} جار GPSی ساختە'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: t.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+              if (t.supervisors.isNotEmpty)
+                TextSpan(text: '  •  ${t.supervisors}', style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+            ])),
+          ),
+          Text(pct(t.rate), style: const TextStyle(fontWeight: FontWeight.w900)),
+          const SizedBox(width: 6),
+          SizedBox(
+            width: 92,
+            child: Text('پێشوو ${pct(t.prevRate)}',
+                textAlign: TextAlign.end, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        Tooltip(
+          message: '${t.absent} غیاب • ${t.present} ئامادە • ${t.workers} کەس',
+          child: LayoutBuilder(
+            builder: (context, c) => Stack(children: [
+              Container(
+                height: 8,
+                decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(4)),
+              ),
+              Container(
+                height: 8,
+                width: r <= 0 ? 0 : (c.maxWidth * (r / maxRate)).clamp(4.0, c.maxWidth),
+                decoration: BoxDecoration(color: AppColors.absent, borderRadius: BorderRadius.circular(4)),
+              ),
+            ]),
+          ),
+        ),
+        for (final (icon, text) in flags)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(children: [
+              Icon(icon, size: 16, color: AppColors.hiVis),
+              const SizedBox(width: 6),
+              Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600))),
+            ]),
+          ),
+      ]),
+    );
+  }
+
+  /// غیابی هەر ڕۆژێک (ستوونی تەنک)
+  Widget _daysCard(MonthStats s) {
+    if (s.days.isEmpty) return const SizedBox.shrink();
+    final maxA = s.days.fold<int>(1, (a, d) => d.$2 > a ? d.$2 : a);
+    final peak = s.days.reduce((a, b) => b.$2 > a.$2 ? b : a);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('غیابی ڕۆژانە', style: Theme.of(context).textTheme.titleMedium),
+          Text('زۆرترین: ${peak.$1.day}/${peak.$1.month} — ${peak.$2} غیاب',
+              style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 110,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              for (final (day, absent, total) in s.days)
+                Expanded(
+                  child: Tooltip(
+                    message: '${day.day}/${day.month}: $absent غیاب لە $total',
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 1),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                        Container(
+                          height: absent == 0 ? 2 : 4 + 86 * absent / maxA,
+                          decoration: BoxDecoration(
+                            color: absent == 0 ? AppColors.line : AppColors.absent,
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(day.day % 5 == 0 || day.day == 1 ? '${day.day}' : '',
+                            style: const TextStyle(fontSize: 10, color: AppColors.muted)),
+                      ]),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _topCard(MonthStats s) {
+    if (s.topAbsent.isEmpty) return const SizedBox.shrink();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text('زۆرترین غیاب', style: Theme.of(context).textTheme.titleMedium),
+          ),
+          for (final (id, name, team, absent) in s.topAbsent)
+            ListTile(
+              dense: true,
+              title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(_teamName(team)),
+              trailing: Text('$absent شەفت',
+                  style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.absent)),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => WorkerMonthScreen(
+                  workerId: id,
+                  name: name,
+                  teamName: _teamName(team),
+                  shifts: widget.shifts,
+                  initialMonth: _month,
+                ),
+              )),
+            ),
+        ]),
+      ),
+    );
+  }
+}

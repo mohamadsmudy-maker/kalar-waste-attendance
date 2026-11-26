@@ -81,7 +81,7 @@ class _ExchangeRateCardState extends State<ExchangeRateCard> {
       if (mounted) attSnack(context, 'نرخی دۆلار بۆ ${_ym(month)} دانرا ✅');
       await _load();
     } catch (e) {
-      if (mounted) attSnack(context, 'پاشەکەوت نەکرا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
     }
   }
 

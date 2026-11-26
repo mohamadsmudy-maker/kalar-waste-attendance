@@ -6,6 +6,8 @@
 import 'package:flutter/material.dart';
 
 import '../../services/features.dart';
+import '../../services/file_export.dart';
+import '../../services/ops_service.dart';
 import '../attendance_widgets.dart';
 import 'audit_screen.dart';
 
@@ -20,6 +22,8 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
   Map<String, dynamic>? _values;
   bool _saving = false;
   bool _dirty = false;
+  bool _cleaning = false;
+  String? _backupProgress;
 
   @override
   bool get wantKeepAlive => true;
@@ -51,9 +55,40 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
       if (r == 'ok') setState(() => _dirty = false);
     } catch (e) {
       debugPrint('⚠️ save features: $e');
-      if (mounted) attSnack(context, 'پاشەکەوت نەکرا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _cleanNow() async {
+    setState(() => _cleaning = true);
+    try {
+      final n = await SelfieCleanup.run();
+      if (mounted) attSnack(context, n == 0 ? 'هیچ سێلفییەکی کۆن نییە' : '$n سێلفی کۆن سڕایەوە ✅');
+    } catch (e) {
+      debugPrint('⚠️ cleanup: $e');
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
+    } finally {
+      if (mounted) setState(() => _cleaning = false);
+    }
+  }
+
+  Future<void> _backup() async {
+    setState(() => _backupProgress = 'ئامادەکردن…');
+    try {
+      final bytes = await Backup.build(onProgress: (t, n) {
+        if (mounted) setState(() => _backupProgress = '$t: $n ڕیز');
+      });
+      final now = DateTime.now();
+      final name = 'backup_${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}.zip';
+      final path = await exportFile(bytes, name, mime: 'application/zip', subject: 'Backup', open: false);
+      if (mounted) attSnack(context, path == null ? 'پشتگیری ئامادەیە ✅' : 'پاشەکەوت کرا ✅ $path');
+    } catch (e) {
+      debugPrint('⚠️ backup: $e');
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
+    } finally {
+      if (mounted) setState(() => _backupProgress = null);
     }
   }
 
@@ -70,7 +105,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         onChanged: (v) => _set(key, v),
       );
 
-  Widget _number(String key, String title, String unit, int min, int max, {bool enabled = true}) {
+  Widget _number(String key, String title, String unit, int min, int max, {bool enabled = true, int step = 1}) {
     final v = (_values![key] as num?)?.toInt() ?? min;
     return ListTile(
       enabled: enabled,
@@ -78,7 +113,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
       title: Text(title, style: const TextStyle(fontSize: 13.5)),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         IconButton(
-          onPressed: !enabled || v <= min ? null : () => _set(key, v - 1),
+          onPressed: !enabled || v <= min ? null : () => _set(key, (v - step).clamp(min, max)),
           icon: const Icon(Icons.remove_circle_outline_rounded),
         ),
         SizedBox(
@@ -86,7 +121,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
           child: Text('$v $unit', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900)),
         ),
         IconButton(
-          onPressed: !enabled || v >= max ? null : () => _set(key, v + 1),
+          onPressed: !enabled || v >= max ? null : () => _set(key, (v + step).clamp(min, max)),
           icon: const Icon(Icons.add_circle_outline_rounded),
         ),
       ]),
@@ -154,6 +189,9 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
               _switch('liveness', 'پشکنینی زیندوویی',
                   'لە کاتی سێلفی دەبێت چاو بتروکێنێت و سەری بسووڕێنێت (وێنەی چاپکراو قبوڵ ناکرێت)',
                   Icons.visibility_rounded),
+              _switch('block_mock_location', 'ڕێگری لە GPSی ساختە',
+                  'ئەگەر بەرنامەی Fake GPS لە مۆبایلەکەدا بێت کرێکار ناتوانێت دەست بە کار بکات؛ هەر هەوڵێک بۆ ئەدمین دەردەکەوێت',
+                  Icons.gps_off_rounded),
               _switch('location_tracking', 'ناردنی شوێن لە کاتی کاردا',
                   'ئەگەر کوژایەوە تەنها شوێنی دەستپێک و کۆتایی دەنێردرێت', Icons.my_location_rounded),
               _number('location_interval', 'هەر چەند خولەک جارێک', 'خولەک', 5, 120,
@@ -189,6 +227,36 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   Icons.phonelink_ring_rounded),
               _switch('mismatch_alerts', 'چاودێر و ئەپ یەک ناڵێن', 'غیاب بەڵام دوگمەی داگرتووە، یان بە پێچەوانەوە',
                   Icons.compare_arrows_rounded),
+            ]),
+            _group('وێنە و داتا', [
+              _number('selfie_keep_days', 'سێلفی دوای چەند ڕۆژ بسڕدرێتەوە', 'ڕۆژ', 14, 365, step: 7),
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(72, 0, 16, 4),
+                child: Text(
+                  'Supabaseی بێبەرامبەر تەنها ١ گیگابایت شوێنی وێنەی هەیە. ئەپی ئەدمین ڕۆژانە سێلفییە کۆنەکان دەسڕێتەوە؛ '
+                  'وێنەی سەرەکی و ئەو سێلفییانەی نیشانە کراون («ئەمە ئەو نییە») نامێنن.',
+                  style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.cleaning_services_rounded),
+                title: const Text('ئێستا پاکی بکەرەوە', style: TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: const Text('سڕینەوەی سێلفییە کۆنەکان بەبێ چاوەڕوانی'),
+                trailing: _cleaning
+                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.chevron_left_rounded),
+                onTap: _cleaning || _dirty ? null : _cleanNow,
+              ),
+              ListTile(
+                leading: const Icon(Icons.backup_rounded, color: attBlue),
+                title: const Text('پشتگیری (Backup)', style: TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text(_backupProgress ??
+                    'هەموو داتاکان (کرێکاران، غیابات، مووچە، پارە، ...) دەکاتە فایلێکی zip. هەفتانە جارێک بیکە و لە شوێنێکی پارێزراو هەڵیبگرە.'),
+                trailing: _backupProgress != null
+                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.download_rounded),
+                onTap: _backupProgress != null ? null : _backup,
+              ),
             ]),
             _group('ئەکاونت', [
               _switch('signup', 'دروستکردنی ئەکاونتی نوێ', 'دوگمەی «دروستکردنی ئەکاونت» لە شاشەی چوونەژوورەوە',

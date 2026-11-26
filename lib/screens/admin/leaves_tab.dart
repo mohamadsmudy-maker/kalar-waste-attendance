@@ -57,7 +57,7 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
       _load();
       widget.onChanged?.call();
     } catch (e) {
-      if (mounted) attSnack(context, 'هەڵەیەک ڕوویدا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
     }
   }
 

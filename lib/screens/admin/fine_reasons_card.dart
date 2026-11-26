@@ -88,7 +88,7 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
       await AttendanceService.saveFineReason(id: r?.id, title: t, amount: a, active: active);
       _load();
     } catch (e) {
-      if (mounted) attSnack(context, 'پاشەکەوت نەکرا', ok: false);
+      if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
     }
   }
 

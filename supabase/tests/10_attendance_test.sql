@@ -875,4 +875,108 @@ select t.check(review_adjustment((select id from adjustments where worker_id = 9
 select t.check((select overtime = 25000 from month_report('2026-12-01') where worker_id = 90), 'now it is paid');
 select t.check(review_adjustment((select id from adjustments where worker_id = 90 and amount = 25000), false) = 'already', 'once');
 
+
+-- ── 🔒 داخستنی مانگ ────────────────────────────────────────────────
+reset role;
+create function t.err(stmt text) returns text language plpgsql as $$
+begin execute stmt; return null; exception when others then return sqlerrm; end $$;
+grant execute on function t.err(text) to authenticated;
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000002');                            -- street supervisor
+select t.check(close_month('2026-10-01') = 'forbidden', 'only the admin closes a month');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(close_month((iraq_now() + interval '2 months')::date) = 'future', 'a future month cannot be closed');
+select t.check(close_month('2026-10-15') = 'ok', 'admin closes October');
+select t.check(close_month('2026-10-01') = 'already', 'once');
+select t.check(month_closed('2026-10-31') and not month_closed('2026-11-01'), 'only October is closed');
+update worker_shifts set monthly_salary = 2000000 where worker_id = 96;
+select t.check((select monthly_salary = 1750000 and net = 1750000 + 100000 + 50000 from payroll('2026-10-01') where worker_id = 96),
+               'a closed month keeps its payroll even after a raise');
+select t.check((select monthly_salary = 2000000 from payroll('2026-11-01') where worker_id = 96), 'the raise counts from November');
+select t.check(t.err($$insert into adjustments(worker_id, kind, amount, shift, work_date) values (96, 'deduction', 1000, 'morning', '2026-10-20')$$)
+               like 'month_closed%', 'no new fines in a closed month');
+select t.check(t.err($$delete from adjustments where worker_id = 96 and work_date = '2026-10-05'$$) like 'month_closed%',
+               'no deleting either');
+select t.check(t.err($$insert into adjustments(worker_id, kind, amount, shift, work_date) values (96, 'deduction', 1000, 'morning', '2026-11-20')$$)
+               is null, 'November is still open');
+select t.check((select count(*) from audit_log where tbl = 'closed_months') = 1, 'closing is in the audit log');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((select count(*) from closed_months where month = '2026-10-01') = 1, 'supervisors see which months are closed');
+select t.check(t.rows($$select payroll from closed_months$$) = -1, '…but not the saved payroll');
+select t.check(t.rows($$delete from closed_months$$) = -1, 'and cannot reopen it');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(reopen_month('2026-10-01') = 'ok', 'admin reopens October');
+select t.check((select monthly_salary = 2000000 from payroll('2026-10-01') where worker_id = 96), 'reopened: live payroll again');
+select t.check(t.err($$insert into adjustments(worker_id, kind, amount, shift, work_date) values (96, 'deduction', 1000, 'morning', '2026-10-20')$$)
+               is null, 'and editable again');
+select t.check(reopen_month('2026-10-01') = 'not_closed', 'reopening an open month');
+
+-- ── 📊 ئامار ──────────────────────────────────────────────────────
+select t.check(jsonb_array_length(month_stats(iraq_now()::date)->'teams') > 0, 'admin gets monthly stats');
+select t.check((month_stats('2026-10-01')->'top_absent'->0->>'absent')::int >= 1, 'top absentees');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(month_stats(iraq_now()::date) is null, 'supervisors do not get the stats');
+
+-- ── 🧹 سێلفی کۆن ──────────────────────────────────────────────────
+reset role;
+insert into storage.objects (bucket_id, name, created_at) values
+  ('selfies', '1/old.jpg', now() - interval '90 days'), ('selfies', '1/new.jpg', now() - interval '5 days'),
+  ('selfies', '1/flagged.jpg', now() - interval '90 days'), ('worker_docs', '1/face_x.jpg', now() - interval '400 days');
+insert into face_flags (worker_id, photo) values (1, '1/flagged.jpg');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select array_agg(x) from old_selfies() x) = '{1/old.jpg}', 'only old, unflagged selfies are cleaned up');
+select t.check(set_features('{"selfie_keep_days": 1}') = 'ok', 'admin sets how long selfies are kept');
+select t.check((features()->>'selfie_keep_days')::int = 14, 'at least 14 days are kept');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((select count(*) from old_selfies()) = 0, 'only the admin');
+
+-- ── 🛰 GPSی ساختە ─────────────────────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000006');                            -- a worker
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000f1', 'session', 'bbbbbbbb-0000-0000-0000-0000000000f1',
+                     'kind', 'start', 'shift', 'morning', 'at', now(), 'lat', 34.6, 'lng', 45.3, 'mock', true))) = 1,
+  'a fake-GPS point is still recorded…');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select mocked > 0 from duty_overview((select team from workers where id = (select worker_id from profiles where id = '00000000-0000-0000-0000-000000000006'))) where worker_id = (select worker_id from profiles where id = '00000000-0000-0000-0000-000000000006')),
+               '…and flagged for the admin');
+
+-- ── 🚛 سەیارەکان ──────────────────────────────────────────────────
+select t.check(t.rows($$insert into vehicles (id, name, plate, driver_id) values (1, 'کابیسە ١', '12345', (select worker_id from profiles where id = '00000000-0000-0000-0000-000000000006')), (2, 'کابیسە ٢', null, null)$$) = 2,
+               'admin adds vehicles');
+select t.as_user('00000000-0000-0000-0000-000000000006');                            -- the driver of vehicle 1
+select t.check((select count(*) from vehicles) = 1, 'a driver sees only their own vehicle');
+select t.check(t.rows($$insert into vehicle_logs (vehicle_id, trips, fuel_liters, fuel_cost) values (1, 4, 60, 75000)$$) = 1,
+               'driver logs trips and fuel');
+select t.check(t.rows($$insert into vehicle_logs (vehicle_id, trips) values (2, 1)$$) = -1, 'not for another vehicle');
+select t.check(t.rows($$insert into vehicle_logs (vehicle_id, trips, work_date) values (1, 1, '2026-01-01')$$) = -1, 'not for old dates');
+select t.check(t.rows($$insert into vehicle_repairs (vehicle_id, description, status, cost) values (1, 'تایەی پەنچەر', 'done', 5)$$) = 1,
+               'driver reports a repair');
+select t.check((select status = 'open' and cost = 5 and created_by_name is not null from vehicle_repairs), 'still open until the admin closes it');
+select t.check(t.rows($$update vehicle_repairs set status = 'done'$$) = 1, 'driver edits own report');
+select t.check((select status = 'open' from vehicle_repairs), 'but cannot close it');
+select t.as_user('00000000-0000-0000-0000-000000000004');                            -- pending
+select t.check((select count(*) from vehicles) = 0, 'others see no vehicles');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(t.rows($$update vehicle_repairs set status = 'done', cost = 25000$$) = 1, 'admin closes the repair');
+select t.check((select done_at is not null from vehicle_repairs), 'with the time it was closed');
+select t.check((select trips = 4 and fuel_liters = 60 and repair_cost = 25000 and open_repairs = 0
+                  from vehicle_month(iraq_now()::date) where vehicle_id = 1), 'monthly vehicle totals');
+
+-- ── 📣 سکاڵاکان ───────────────────────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000002');                            -- street supervisor
+select t.check(t.rows($$insert into complaints (area, team, status) values ('گەڕەکی شەهیدان', 'street', 'done')$$) = 1,
+               'supervisor records a complaint for their team');
+select t.check((select status = 'open' and created_by_name = 'چاودێری جادە' from complaints), 'it starts open');
+select t.check(t.rows($$insert into complaints (area, team) values ('بازاڕ', 'market')$$) = -1, 'not for another team');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(t.rows($$insert into complaints (area, team) values ('کۆگا', 'compactor')$$) = 1, 'admin records one for the compactor team');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((select count(*) from complaints) = 1, 'the street supervisor does not see the compactor complaint');
+select t.check(t.rows($$update complaints set status = 'done', resolved_note = 'پاک کرایەوە', area = 'گۆڕدرا' where team = 'street'$$) = 1,
+               'supervisor marks it done');
+select t.check((select status = 'done' and resolved_by = 'چاودێری جادە' and area = 'گەڕەکی شەهیدان' from complaints where team = 'street'),
+               '…but cannot rewrite it');
+select t.check(t.rows($$delete from complaints$$) = 0, 'only the admin deletes');
+
 \echo 'ALL TESTS PASSED'
