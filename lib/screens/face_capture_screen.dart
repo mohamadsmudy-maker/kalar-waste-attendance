@@ -9,6 +9,7 @@
 // تۆمار دەکرێت و لای ئەدمین ⚠️ دەردەکەوێت.
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
@@ -71,6 +72,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
   String? _error;
   Timer? _timeout;
   bool _timedOut = false;
+  int _badFrames = 0;
 
   @override
   void initState() {
@@ -109,7 +111,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       _desc = front;
       setState(() => _camera = c);
       await c.startImageStream(_onFrame);
-      _timeout = Timer(const Duration(seconds: 40), () {
+      _timeout = Timer(const Duration(seconds: 25), () {
         if (mounted && !_challenge.done) setState(() => _timedOut = true);
       });
     } catch (e) {
@@ -122,20 +124,33 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
     final desc = _desc;
     if (desc == null || image.planes.isEmpty) return null;
     final rotation = InputImageRotationValue.fromRawValue(desc.sensorOrientation) ?? InputImageRotation.rotation0deg;
+    final size = Size(image.width.toDouble(), image.height.toDouble());
+    if (Platform.isAndroid) {
+      // زۆربەی مۆبایلەکان NV21 (یەک بەش) دەنێرن؛ هەندێکیان (CameraX) YUV_420_888 بە سێ بەش.
+      // ML Kit تەنها NV21 وەردەگرێت، بۆیە سێ بەشەکە دەکەینە NV21.
+      if (image.planes.length == 1) {
+        return InputImage.fromBytes(
+          bytes: image.planes.first.bytes,
+          metadata: InputImageMetadata(
+              size: size, rotation: rotation, format: InputImageFormat.nv21, bytesPerRow: image.planes.first.bytesPerRow),
+        );
+      }
+      if (image.planes.length == 3) {
+        return InputImage.fromBytes(
+          bytes: yuv420ToNv21(image.width, image.height, [
+            for (final p in image.planes) (p.bytes, p.bytesPerRow, p.bytesPerPixel ?? 1),
+          ]),
+          metadata: InputImageMetadata(size: size, rotation: rotation, format: InputImageFormat.nv21, bytesPerRow: image.width),
+        );
+      }
+      return null;
+    }
     final format = InputImageFormatValue.fromRawValue(image.format.raw as int);
-    if (format == null) return null;
-    if (Platform.isAndroid && format != InputImageFormat.nv21) return null;
-    if (Platform.isIOS && format != InputImageFormat.bgra8888) return null;
-    if (image.planes.length != 1) return null;
+    if (format != InputImageFormat.bgra8888 || image.planes.length != 1) return null;
     final plane = image.planes.first;
     return InputImage.fromBytes(
       bytes: plane.bytes,
-      metadata: InputImageMetadata(
-        size: Size(image.width.toDouble(), image.height.toDouble()),
-        rotation: rotation,
-        format: format,
-        bytesPerRow: plane.bytesPerRow,
-      ),
+      metadata: InputImageMetadata(size: size, rotation: rotation, format: format!, bytesPerRow: plane.bytesPerRow),
     );
   }
 
@@ -144,7 +159,11 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
     _busy = true;
     try {
       final input = _toInputImage(image);
-      if (input == null) return;
+      if (input == null) {
+        // ئەم مۆبایلە شێوەیەکی وێنەی نەناسراو دەنێرێت
+        if (++_badFrames == 30 && mounted) setState(() => _timedOut = true);
+        return;
+      }
       final faces = await _detector.processImage(input);
       // وێنەی کامێرا لە ئەندرۆید ٩٠ پلە سووڕاوە؛ پانی کورتترین لای وێنەیە
       final imgWidth = image.width < image.height ? image.width : image.height;
@@ -276,4 +295,28 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       ),
     );
   }
+}
+
+/// YUV_420_888 (سێ بەش: Y، U، V) → NV21 (Y + VU بە نۆرە)
+/// [planes]: (bytes, bytesPerRow, bytesPerPixel) بۆ هەر بەشێک
+Uint8List yuv420ToNv21(int width, int height, List<(Uint8List, int, int)> planes) {
+  final (yBytes, yStride, _) = planes[0];
+  final (uBytes, uStride, uPixel) = planes[1];
+  final (vBytes, vStride, vPixel) = planes[2];
+  final out = Uint8List(width * height + 2 * (width ~/ 2) * (height ~/ 2));
+  var i = 0;
+  for (var row = 0; row < height; row++) {
+    final start = row * yStride;
+    out.setRange(i, i + width, yBytes, start);
+    i += width;
+  }
+  for (var row = 0; row < height ~/ 2; row++) {
+    for (var col = 0; col < width ~/ 2; col++) {
+      final vi = row * vStride + col * vPixel;
+      final ui = row * uStride + col * uPixel;
+      out[i++] = vi < vBytes.length ? vBytes[vi] : 128;
+      out[i++] = ui < uBytes.length ? uBytes[ui] : 128;
+    }
+  }
+  return out;
 }

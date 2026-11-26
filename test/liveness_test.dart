@@ -1,7 +1,10 @@
 // test/liveness_test.dart
 //
 // پشکنینی زیندوویی: وێنەی چاپکراو (ڕووخسارێکی نەگۆڕ) هەرگیز تێناپەڕێت.
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/face_capture_screen.dart' show yuv420ToNv21;
 import 'package:kalar_waste_attendance/services/liveness.dart';
 
 const _straight = FaceFrame(faces: 1, leftEye: 0.9, rightEye: 0.9, yaw: 2, widthRatio: 0.4);
@@ -17,6 +20,15 @@ bool _run(LivenessChallenge c, List<FaceFrame> frames) {
 }
 
 void main() {
+  test('YUV_420_888 with padded rows becomes NV21 (Y then V,U pairs)', () {
+    // 4×2 وێنە؛ هەر ڕیزێکی Y ٦ بایتە (٢ بایتی زیادە)، U/V بە pixelStride=2 (وەک زۆربەی مۆبایلەکان)
+    final y = Uint8List.fromList([1, 2, 3, 4, 0, 0, 5, 6, 7, 8, 0, 0]);
+    final u = Uint8List.fromList([10, 0, 11]);
+    final v = Uint8List.fromList([20, 0, 21]);
+    final out = yuv420ToNv21(4, 2, [(y, 6, 1), (u, 4, 2), (v, 4, 2)]);
+    expect(out, [1, 2, 3, 4, 5, 6, 7, 8, 20, 10, 21, 11]);
+  });
+
   test('a live person: look, blink, turn, back to center', () {
     final c = LivenessChallenge();
     expect(_run(c, [_straight, _straight, _straight]), isFalse);
