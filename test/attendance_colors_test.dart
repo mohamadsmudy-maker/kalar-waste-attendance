@@ -84,4 +84,25 @@ void main() {
     expect(find.textContaining('هات — ئیزافی'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('supervisor filters the list: only who came / only who did not', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app());
+    await tester.pump();
+    expect(find.text('هەمووان 4'), findsOneWidget);
+    await tester.tap(find.text('نەهاتوون 1'));
+    await tester.pump();
+    expect(find.text('کەریم'), findsOneWidget);
+    expect(find.text('ئەحمەد'), findsNothing);
+    await tester.tap(find.text('هاتوون 1'));
+    await tester.pump();
+    expect(find.text('ئەحمەد'), findsOneWidget);
+    expect(find.text('کەریم'), findsNothing);
+    await tester.tap(find.text('هەمووان 4'));
+    await tester.pump();
+    expect(find.text('مام ڕەسوڵ'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

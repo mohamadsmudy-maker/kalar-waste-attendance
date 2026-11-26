@@ -100,11 +100,18 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   String? _error;
   String _query = '';
 
+  /// فلتەری لیست بەپێی دوگمەی کاری ئەپ (null = هەمووان)
+  AppPresence? _filter;
+
+  /// هەر خولەکێک لیستەکە نوێ دەبێتەوە تا چاودێر ببینێت کێ ئێستا هات
+  Timer? _live;
+
   bool get _pastDay => widget.date != null;
 
   @override
   void dispose() {
     OfflineQueue.lastResult.removeListener(_onQueuedSent);
+    _live?.cancel();
     super.dispose();
   }
 
@@ -133,6 +140,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     // چاودێر: ئەگەر دەوامەکەی چالاک بوو، ناردنی شوێن بەردەوام دەبێت
     OfflineQueue.lastResult.addListener(_onQueuedSent);
     unawaited(OfflineQueue.flush());
+    if (widget.testData == null && !_pastDay) {
+      _live = Timer.periodic(const Duration(minutes: 1), (_) {
+        // تەنها کاتێک چاودێر هیچی نەگۆڕیوە، بۆ ئەوەی نیشانەکانی تێک نەچن
+        if (mounted && !_dirty && !_loading && !_sending) _load();
+      });
+    }
     if (widget.me?.workerId != null && !widget.adminMode) {
       // چاودێریش وەک کرێکار: ڕێڕەوی ورد و پشکنینی مۆبایلی وەستاو
       DutyService.instance.detailed = widget.me!.detailed;
@@ -835,7 +848,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Widget _body(List<AttTeam> teams) {
     final roster = _roster;
     final q = _query.trim();
-    final shown = roster?.where((r) => q.isEmpty || r.name.contains(q)).toList();
+    final shown = roster
+        ?.where((r) => q.isEmpty || r.name.contains(q))
+        .where((r) => _filter == null || (!r.isLent && _presence(r) == _filter))
+        .toList();
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -949,7 +965,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12.5),
               ),
             const SizedBox(height: 6),
-            for (final w in shown!) _workerTile(w),
+            if (shown!.isEmpty && _filter != null)
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Center(child: Text('کەس لەم بەشەدا نییە', style: TextStyle(color: Theme.of(context).hintColor))),
+              ),
+            for (final w in shown) _workerTile(w),
           ],
         ],
       ),
@@ -1037,7 +1058,35 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            presenceLegend(counts),
+            Text('کێ هاتووە؟ (بەپێی دوگمەی «دەستپێکردنی کار»ی ئەپ)',
+                style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                ChoiceChip(
+                  label: Text('هەمووان ${roster.length}'),
+                  selected: _filter == null,
+                  onSelected: (_) => setState(() => _filter = null),
+                ),
+                for (final (p, label) in const [
+                  (AppPresence.came, 'هاتوون'),
+                  (AppPresence.notCame, 'نەهاتوون'),
+                  (AppPresence.leave, 'مۆڵەت'),
+                  (AppPresence.noPhone, 'بێ مۆبایل'),
+                ])
+                  if ((counts[p] ?? 0) > 0 || p == AppPresence.came || p == AppPresence.notCame)
+                    ChoiceChip(
+                      avatar: CircleAvatar(backgroundColor: presenceColor(p), radius: 6),
+                      label: Text('$label ${counts[p] ?? 0}',
+                          style: TextStyle(color: presenceColor(p), fontWeight: FontWeight.w800)),
+                      selected: _filter == p,
+                      selectedColor: presenceColor(p).withValues(alpha: 0.18),
+                      onSelected: (on) => setState(() => _filter = on ? p : null),
+                    ),
+              ],
+            ),
             if (borrowed > 0 || lent > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
