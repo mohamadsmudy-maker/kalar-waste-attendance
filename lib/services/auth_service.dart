@@ -75,6 +75,9 @@ class AuthService {
     if (m.contains('email_not_confirmed') || m.contains('not confirmed')) {
       return 'ئەکاونت دروست کرا، بەڵام لە Supabase «Confirm email» دەبێت بکوژێنرێتەوە';
     }
+    if (m.contains('email_provider_disabled') || m.contains('email logins are disabled') || m.contains('email signups are disabled')) {
+      return 'لە Supabase چوونەژوورەوە بە Email کوژاوەتەوە: Authentication ← Sign In / Providers ← Email ← «Enable Email provider» هەڵبکە (تەنها «Confirm email» بکوژێنەوە)';
+    }
     if (m.contains('rate limit') || m.contains('over_email_send_rate_limit')) {
       return 'Supabase ئیمەیڵ نانێرێت: لە Authentication ← Sign In / Providers ← Email، «Confirm email» بکوژێنەوە، پاشان چەند خولەکێک چاوەڕێ بکە';
     }
@@ -88,7 +91,7 @@ class AuthService {
       return 'دروستکردنی ئەکاونت لە Supabase ناچالاکە: Authentication ← Sign In / Providers ← «Allow new users to sign up» هەڵبکە';
     }
     if (m.contains('email_address_invalid') || m.contains('email address') && m.contains('invalid')) {
-      return 'Supabase ئیمەیڵی ناوخۆیی قبووڵ ناکات — بە بەڕێوەبەری سیستەم بڵێ';
+      return 'Supabase هەوڵی ناردنی ئیمەیڵ دەدات: لە Authentication ← Sign In / Providers ← Email، «Confirm email» بکوژێنەوە';
     }
     if (m.contains('weak_password') || m.contains('password should') || m.contains('password must')) {
       return 'پاسۆرد دەبێت لانیکەم ٦ پیت بێت';
