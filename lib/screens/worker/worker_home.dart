@@ -17,6 +17,7 @@ import '../../services/auth_service.dart';
 import '../../services/duty_service.dart';
 import '../../services/features.dart';
 import '../../services/server_clock.dart';
+import '../../services/worker_notices.dart';
 import '../admin/admin_screen.dart' show confirmSignOut;
 import '../admin/vehicles_tab.dart';
 import '../../services/battery_guard.dart';
@@ -49,6 +50,14 @@ class _WorkerHomeState extends State<WorkerHome> {
     DutyService.instance.detailed = widget.me.detailed;
     DutyService.instance.restore();
     _loadVehicle();
+    // 🔔 غیاب و غەرامەی نوێ ← ئاگادارکردنەوە
+    WorkerNotices.start();
+  }
+
+  @override
+  void dispose() {
+    WorkerNotices.stop();
+    super.dispose();
   }
 
   Future<void> _loadVehicle() async {
@@ -121,6 +130,49 @@ class _WorkerHomeState extends State<WorkerHome> {
   }
 }
 
+/// 🔔 ئەو ڕۆژانەی غیاب دراوە یان غەرامە کراوە (دوایین ٣٠ ڕۆژ)
+class NoticesCard extends StatelessWidget {
+  const NoticesCard({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<List<WorkerNotice>?>(
+        valueListenable: WorkerNotices.current,
+        builder: (context, list, _) {
+          if (list == null || list.isEmpty) return const SizedBox.shrink();
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Row(children: [
+                  Icon(Icons.notifications_active_rounded, color: attOrange),
+                  SizedBox(width: 8),
+                  Text('غیاب و غەرامەکانت (٣٠ ڕۆژی ڕابردوو)', style: TextStyle(fontWeight: FontWeight.w900)),
+                ]),
+                const SizedBox(height: 6),
+                for (final n in list.take(10))
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(n.isFine ? Icons.receipt_long_rounded : Icons.event_busy_rounded,
+                        color: n.isFine ? attOrange : attRed),
+                    title: Text(n.isFine ? 'غەرامە: ${n.title}' : (n.title == 'غیاب' ? 'غیاب' : 'غیاب: ${n.title}'),
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text([
+                      AttendanceService.ymd(n.date),
+                      if (n.shiftName != null) n.shiftName!,
+                    ].join(' — ')),
+                    trailing: n.amount == null
+                        ? null
+                        : Text(AttendanceService.money(n.amount!),
+                            style: const TextStyle(fontWeight: FontWeight.w900, color: attRed)),
+                  ),
+              ]),
+            ),
+          );
+        },
+      );
+}
+
 /// قۆناغی ١: ئامادەبوون تەنها لەلایەن چاودێرەوە تۆمار دەکرێت
 class Phase1Panel extends StatelessWidget {
   const Phase1Panel({super.key});
@@ -129,7 +181,8 @@ class Phase1Panel extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const SizedBox(height: 30),
+          const NoticesCard(),
+          const SizedBox(height: 20),
           const Icon(Icons.how_to_reg_rounded, size: 84, color: attGreen),
           const SizedBox(height: 16),
           const Text('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت',

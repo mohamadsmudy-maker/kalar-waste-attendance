@@ -161,12 +161,16 @@ class AttRosterEntry {
     this.lentTo,
     this.replacesName,
     this.assignmentId,
+    this.absentNote,
   });
 
   final int workerId;
   final String name;
   final String phone;
   final bool? present;
+
+  /// هۆکاری غیاب (بۆ نموونە «زوو ڕۆیشتەوە — نەخۆش بوو»)
+  final String? absentNote;
 
   /// جێگرەوە: ئەمڕۆ لە تیمێکی ترەوە هاتووە بۆ ئەم تیمە (ناوی تیمی خۆی)
   final String? borrowedFrom;
@@ -210,7 +214,47 @@ class AttRosterEntry {
     lentTo: m['lent_to'] as String?,
     replacesName: m['replaces_name'] as String?,
     assignmentId: (m['assignment_id'] as num?)?.toInt(),
+    absentNote: m['absent_note'] as String?,
   );
+}
+
+/// 🔔 ئاگاداریی کرێکار: ڕۆژێک کە غیاب دراوە یان غەرامە کراوە
+class WorkerNotice {
+  const WorkerNotice({
+    required this.kind,
+    required this.date,
+    required this.title,
+    required this.at,
+    this.shiftName,
+    this.amount,
+  });
+
+  /// `absent` | `fine`
+  final String kind;
+  final DateTime date;
+  final String title;
+  final String? shiftName;
+  final num? amount;
+  final DateTime at;
+
+  bool get isFine => kind == 'fine';
+
+  /// ناسنامەی یەکتا بۆ «بینراوە/نەبینراوە»
+  String get key => '$kind|${AttendanceService.ymd(date)}|$title|${at.toIso8601String()}';
+
+  /// دێڕێک بۆ ئاگادارکردنەوەی مۆبایل
+  String get line => isFine
+      ? 'غەرامە ${AttendanceService.ymd(date)}: $title${amount == null ? '' : ' (${AttendanceService.money(amount!)})'}'
+      : 'غیاب ${AttendanceService.ymd(date)}${shiftName == null ? '' : ' — $shiftName'}${title == 'غیاب' ? '' : ': $title'}';
+
+  factory WorkerNotice.fromMap(Map<String, dynamic> m) => WorkerNotice(
+        kind: '${m['kind']}',
+        date: DateTime.parse('${m['work_date']}'),
+        title: '${m['title'] ?? ''}',
+        shiftName: m['shift_name'] as String?,
+        amount: m['amount'] as num?,
+        at: DateTime.tryParse('${m['at'] ?? ''}')?.toLocal() ?? DateTime.now(),
+      );
 }
 
 /// کرێکارێکی تیمێکی تر کە دەتوانێت ببێتە جێگرەوە
@@ -1413,6 +1457,18 @@ class AttendanceService {
   };
 
   // ── چاودێر ───────────────────────────────────────────────────────
+
+  /// 🚪 ئامادە بوو بەڵام زوو ڕۆیشتەوە ← غیاب بۆ ئەمڕۆ (تەنانەت دوای کۆتا کاتی ناردن)
+  static Future<String> markLeftEarly(int workerId, String shift, {String? note}) async {
+    final r = '${await _db.rpc('mark_left_early', params: {'p_worker': workerId, 'p_shift': shift, 'p_note': note})}';
+    return r == 'leave' ? 'on_leave' : r;
+  }
+
+  /// 🔔 غیاب و غەرامەکانی خۆم (دوایین ٣٠ ڕۆژ)
+  static Future<List<WorkerNotice>> myNotices() async {
+    final rows = await OfflineCache.fetch('my_notices', () => _db.rpc('my_notices')) as List;
+    return [for (final r in rows) WorkerNotice.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
 
   /// ئەو تیمانەی بەکارهێنەر چاودێرییان دەکات (ئەدمین: هەموو)
   static Future<List<AttTeam>> myTeams() async {

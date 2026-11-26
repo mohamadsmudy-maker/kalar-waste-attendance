@@ -1205,4 +1205,34 @@ select t.check(post_track('bbbbbbbb-0000-0000-0000-0000000000f7', jsonb_build_ar
   jsonb_build_array(extract(epoch from now()), 34.709, 45.4, 6))) = 1 and (select count(*) from my_remote_checks()) = 1,
   'not asked twice within the hour');
 
+-- 🚪 زوو ڕۆیشتەوە + 🔔 ئاگادارکردنەوەی کرێکار (کرێکاری 21ی کابیسە، ئەکاونتی 06)
+select t.as_user('00000000-0000-0000-0000-000000000003');                            -- market + street supervisor
+select t.check(mark_left_early(21, 'morning') = 'forbidden', 'a supervisor cannot mark another team''s worker');
+select t.as_user('00000000-0000-0000-0000-000000000009');                            -- compactor supervisor
+select t.check(mark_left_early(21, 'nope') = 'invalid', 'unknown shift');
+select t.check(mark_left_early(21, 'morning', 'نەخۆش بوو') = 'ok', 'supervisor: the worker came but left early → absent');
+select t.check((select not present and note = 'زوو ڕۆیشتەوە — نەخۆش بوو' from attendance
+                 where worker_id = 21 and shift = 'morning' and work_date = iraq_now()::date), 'saved as absent with the reason');
+select t.check((select absent_note from roster('compactor', 'morning') where worker_id = 21) = 'زوو ڕۆیشتەوە — نەخۆش بوو',
+               'the supervisor list shows why');
+select t.check(submit_attendance('compactor', 'morning', '{21}') in ('ok', 'closed'), 'resubmitting keeps it absent');
+select t.check((select note from attendance where worker_id = 21 and shift = 'morning' and work_date = iraq_now()::date)
+               = 'زوو ڕۆیشتەوە — نەخۆش بوو', 'the reason survives a resubmit');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(t.rows($$insert into adjustments(worker_id, shift, kind, amount, note) values (21, 'morning', 'deduction', 5000, 'هێلەک لەبەر نەکردن')$$) = 1,
+               'the worker is fined for not wearing the vest');
+select t.check(set_features('{"worker_sees_fines": false}') = 'ok', 'fines hidden from workers');
+select t.as_user('00000000-0000-0000-0000-000000000006');
+select t.check(not exists (select 1 from my_notices() where kind = 'fine'), 'switch off: no fine notices');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(set_features('{"worker_sees_fines": true}') = 'ok', 'fines shown to workers');
+select t.as_user('00000000-0000-0000-0000-000000000006');                            -- worker 21
+select t.check(exists (select 1 from my_notices() where kind = 'absent' and work_date = iraq_now()::date
+                         and title = 'زوو ڕۆیشتەوە — نەخۆش بوو'), 'the worker is told about the absence');
+select t.check(exists (select 1 from my_notices() where kind = 'fine' and title = 'هێلەک لەبەر نەکردن' and amount = 5000),
+               'the worker is told about the fine and why');
+select t.as_user('00000000-0000-0000-0000-000000000005');
+select t.check(not exists (select 1 from my_notices() where title like 'زوو ڕۆیشتەوە — نەخۆش%' or title = 'هێلەک لەبەر نەکردن'),
+               'other workers do not see them');
+
 \echo 'ALL TESTS PASSED'

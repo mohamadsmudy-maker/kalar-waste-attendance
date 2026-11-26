@@ -415,6 +415,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             !widget.adminMode && action == 'overtime' ? 'پێشنیارەکە نێردرا بۆ ئەدمین ✅' : 'تۆمار کرا ✅',
           );
         }
+      case 'left_early':
+        await _leftEarly(w);
       case 'transfer':
         await _transferOut(w);
       case 'cancel_assign':
@@ -612,6 +614,33 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   /// ناردنی کرێکارێکی ئەم تیمە بۆ تیمێکی تر بۆ ئەمڕۆ
+  /// 🚪 ئامادە بوو بەڵام زوو ڕۆیشتەوە ← غیاب (تەنانەت دوای کۆتا کاتی ناردن، تا کۆتایی ئەمڕۆ)
+  Future<void> _leftEarly(AttRosterEntry w) async {
+    final shift = _shift;
+    if (shift == null) return;
+    final note = await promptText(
+      context,
+      title: '${w.name} زوو ڕۆیشتەوە؟',
+      hint: 'هۆکار (ئارەزوومەندانە) — بۆ نموونە: کاتژمێر ٩ ڕۆیشت',
+      action: 'غیاب بدە',
+    );
+    if (note == null || !mounted) return;
+    try {
+      final r = await AttendanceService.markLeftEarly(w.workerId, shift, note: note.trim().isEmpty ? null : note.trim());
+      if (!mounted) return;
+      attSnack(context, r == 'ok' ? '${w.name}: غیاب تۆمار کرا — زوو ڕۆیشتەوە ✅' : AttendanceService.message(r), ok: r == 'ok');
+      if (r != 'ok') return;
+      if (_dirty) {
+        // گۆڕانکارییە نەنێردراوەکانی چاودێر نەفەوتێن
+        setState(() => _absent.add(w.workerId));
+      } else {
+        await _load();
+      }
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'تۆمار نەکرا'), ok: false);
+    }
+  }
+
   Future<void> _transferOut(AttRosterEntry w) async {
     final team = _team, shift = _shift;
     if (team == null || shift == null) return;
@@ -1330,6 +1359,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       '${appText == null ? '' : '\n'}نیشانەی تۆ: ${absent ? (_restDay != null ? 'نەهات (پشوو)' : 'غیاب') : (_invert ? 'هات — ئیزافی' : 'ئامادە')}',
                   style: TextStyle(color: absent ? attRed : attGreen, fontWeight: FontWeight.w800),
                 ),
+              if (absent && w.absentNote != null)
+                TextSpan(
+                  text: '\n🚪 ${w.absentNote}',
+                  style: const TextStyle(fontSize: 12.5, color: attRed, fontWeight: FontWeight.w800),
+                ),
               if (mismatch)
                 const TextSpan(
                   text: '   ⚠️ ناکۆکە، دڵنیابەرەوە',
@@ -1343,7 +1377,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             ],
           ),
         ),
-        isThreeLine: appText != null || w.isBorrowed || w.endedEarlyAt != null || mismatch,
+        isThreeLine: appText != null || w.isBorrowed || w.endedEarlyAt != null || mismatch || w.absentNote != null,
         trailing: PopupMenuButton<String>(
           onSelected: (a) => _workerMenu(w, a),
           itemBuilder: (_) {
@@ -1352,6 +1386,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             return [
               if (own) const PopupMenuItem(value: 'profile', child: Text('پرۆفایل')),
               const PopupMenuItem(value: 'calendar', child: Text('ڕۆژژمێری غیابات')),
+              // ئامادە بوو بەڵام زوو ڕۆیشتەوە (تەنها ئەمڕۆ)
+              if (!_pastDay && !w.onLeave && !absent)
+                const PopupMenuItem(value: 'left_early', child: Text('🚪 زوو ڕۆیشتەوە — غیاب بدە')),
               if (_canAssign && w.isBorrowed && w.assignmentId != null)
                 const PopupMenuItem(value: 'cancel_assign', child: Text('هەڵوەشاندنەوەی جێگرەوە')),
               if (_canAssign && !w.isBorrowed)
@@ -1360,7 +1397,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 PopupMenuItem(value: 'leave', child: Text(widget.adminMode ? 'زیادکردنی مۆڵەت' : 'داوای مۆڵەت')),
                 if (widget.adminMode || _features.supervisorAdjustments) ...const [
                   PopupMenuItem(value: 'overtime', child: Text('ئیزافی کار')),
-                  PopupMenuItem(value: 'deduction', child: Text('لێبڕین')),
+                  PopupMenuItem(value: 'deduction', child: Text('غەرامە (لێبڕین)')),
                 ],
                 if (!w.isBorrowed && (widget.adminMode || _features.supervisorRequests))
                   const PopupMenuItem(value: 'remove', child: Text('داوای لابردن')),

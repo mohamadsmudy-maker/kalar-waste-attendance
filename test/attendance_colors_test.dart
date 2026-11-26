@@ -150,4 +150,29 @@ void main() {
     expect(find.text('نەهاتوون 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('phase 1: left early — the menu offers it and the reason shows on the card', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: AttendanceScreen(
+        testData: (
+          const [AttTeam(key: 'street', name: 'سەر جادە')],
+          const [AttShift(key: 'morning', name: 'شەفتی بەیانیان')],
+          [
+            const AttRosterEntry(workerId: 1, name: 'ئەحمەد', present: true),
+            const AttRosterEntry(workerId: 2, name: 'کەریم', present: false, absentNote: 'زوو ڕۆیشتەوە — نەخۆش بوو'),
+          ],
+        ),
+      ),
+    ));
+    await tester.pump();
+    expect(find.textContaining('🚪 زوو ڕۆیشتەوە — نەخۆش بوو'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.more_vert).first);
+    await tester.pumpAndSettle();
+    expect(find.text('🚪 زوو ڕۆیشتەوە — غیاب بدە'), findsOneWidget);
+    expect(find.text('غەرامە (لێبڕین)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

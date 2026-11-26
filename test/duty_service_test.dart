@@ -12,6 +12,7 @@ import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/device_id.dart';
 import 'package:kalar_waste_attendance/services/duty_service.dart';
 import 'package:kalar_waste_attendance/services/features.dart';
+import 'package:kalar_waste_attendance/services/worker_notices.dart';
 import 'package:kalar_waste_attendance/screens/admin/control_tab.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -324,5 +325,37 @@ void main() {
     expect(find.text('دەستپێکردنی کار'), findsOneWidget);
     expect(find.text('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('phase 1: the worker sees the days they were marked absent or fined, with the reason', (tester) async {
+    final old = WorkerNotices.loader;
+    WorkerNotices.loader = () async => [
+          WorkerNotice(kind: 'fine', date: DateTime(2026, 11, 26), title: 'هێلەک لەبەر نەکردن', amount: 5000,
+              shiftName: 'بەیانیان', at: DateTime(2026, 11, 26, 8)),
+          WorkerNotice(kind: 'absent', date: DateTime(2026, 11, 25), title: 'زوو ڕۆیشتەوە — نەخۆش بوو',
+              shiftName: 'بەیانیان', at: DateTime(2026, 11, 25, 9)),
+        ];
+    addTearDown(() {
+      WorkerNotices.loader = old;
+      WorkerNotices.current.value = null;
+    });
+    const me = AppUser(id: 'u', role: 'worker', workerId: 1, workerName: 'ئەحمەد');
+    await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('غیاب و غەرامەکانت (٣٠ ڕۆژی ڕابردوو)'), findsOneWidget);
+    expect(find.text('غەرامە: هێلەک لەبەر نەکردن'), findsOneWidget);
+    expect(find.text('غیاب: زوو ڕۆیشتەوە — نەخۆش بوو'), findsOneWidget);
+    expect(find.text('2026-11-25 — بەیانیان'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.takeException(), isNull);
+  });
+
+  test('notice lines for the phone notification', () {
+    final f = WorkerNotice(kind: 'fine', date: DateTime(2026, 11, 26), title: 'کەم و کوڕی کار', amount: 10000, at: DateTime(2026));
+    final a = WorkerNotice(kind: 'absent', date: DateTime(2026, 11, 26), title: 'غیاب', shiftName: 'بەیانیان', at: DateTime(2026));
+    expect(f.line, startsWith('غەرامە 2026-11-26: کەم و کوڕی کار'));
+    expect(a.line, 'غیاب 2026-11-26 — بەیانیان');
+    expect(f.key, isNot(a.key));
   });
 }

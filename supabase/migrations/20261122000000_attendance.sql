@@ -301,6 +301,9 @@ create table if not exists public.attendance (
   primary key (worker_id, shift, work_date)
 );
 create index if not exists attendance_day_idx on public.attendance (team, shift, work_date);
+-- هۆکاری غیاب (بۆ نموونە «زوو ڕۆیشتەوە») و کاتی نیشانەکردن (بۆ ئاگادارکردنەوەی کرێکار)
+alter table public.attendance add column if not exists note text check (note is null or length(note) <= 200);
+alter table public.attendance add column if not exists marked_at timestamptz not null default now();
 create index if not exists attendance_month_idx on public.attendance (work_date);
 
 -- ── لێبڕین و ئیزافی کار (بڕ بە دینار) ─────────────────────────────
@@ -810,10 +813,11 @@ $$;
 -- لیستی کرێکارانی تیم + شەفت لەگەڵ تۆماری ڕۆژەکە (بێ مووچە)
 -- started_at: کاتی دەستپێکردنی دەوام لە ئەپی کرێکار (ئەگەر هەبێت)
 drop function if exists public.roster(text, text, date);
+drop function if exists public.roster(text, text, date);
 create or replace function public.roster(p_team text, p_shift text, p_date date default null)
 returns table (worker_id bigint, name text, phone text, present boolean, started_at timestamptz,
                on_leave boolean, has_phone boolean, ended_early_at timestamptz, end_reason text,
-               borrowed_from text, lent_to text, replaces_name text, assignment_id bigint)
+               borrowed_from text, lent_to text, replaces_name text, assignment_id bigint, absent_note text)
 language sql stable security definer
 set search_path = public
 as $$
@@ -832,7 +836,7 @@ as $$
          -- جێگرەوە: لە تیمێکی ترەوە هاتووە / ئەمڕۆ لە تیمێکی ترە (ناوی تیم)
          case when w.home <> p_team then (select t.name from public.teams t where t.key = w.home) end,
          case when w.home = p_team and w.eff <> p_team then (select t.name from public.teams t where t.key = w.eff) end,
-         asg.replaces_name, asg.id
+         asg.replaces_name, asg.id, case when not a.present then a.note end
     from x w
     join public.worker_shifts ws on ws.worker_id = w.id and ws.shift = p_shift
     left join lateral (
@@ -935,7 +939,10 @@ begin
          not (r.worker_id = any (coalesce(p_absent, '{}'::bigint[])))
     from _roster r
   on conflict (worker_id, shift, work_date)
-    do update set present = excluded.present, team = excluded.team;
+    do update set present = excluded.present, team = excluded.team,
+                  marked_at = case when public.attendance.present is distinct from excluded.present
+                                   then now() else public.attendance.marked_at end,
+                  note = case when excluded.present then null else public.attendance.note end;
 
   select count(*) into v_absent
     from public.attendance a
@@ -949,6 +956,67 @@ begin
                   absent_count = excluded.absent_count, total_count = excluded.total_count;
   return 'ok';
 end;
+$$;
+
+-- 🚪 کرێکارێک کە ئامادە بوو بەڵام زوو ڕۆیشتەوە ← غیاب بۆ ئەمڕۆ (چاودێر، تەنانەت دوای کۆتا کاتی ناردن)
+-- → 'ok' | 'forbidden' | 'invalid' | 'leave' (مۆڵەتی هەیە)
+create or replace function public.mark_left_early(p_worker bigint, p_shift text, p_note text default null)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_date date := public.iraq_now()::date;
+  v_team text;
+begin
+  if not exists (select 1 from public.worker_shifts ws where ws.worker_id = p_worker and ws.shift = p_shift) then
+    return 'invalid';
+  end if;
+  v_team := public.effective_team(p_worker, p_shift, v_date);
+  if v_team is null or not public.can_team(v_team) then
+    return 'forbidden';
+  end if;
+  if public.on_leave(p_worker, p_shift, v_date) then
+    return 'leave';
+  end if;
+  insert into public.attendance (worker_id, shift, work_date, team, present, note, marked_at)
+  values (p_worker, p_shift, v_date, v_team, false,
+          left('زوو ڕۆیشتەوە' || coalesce(' — ' || nullif(btrim(p_note), ''), ''), 200), now())
+  on conflict (worker_id, shift, work_date)
+    do update set present = false, team = excluded.team, note = excluded.note, marked_at = now();
+  update public.submissions sb
+     set absent_count = (select count(*) from public.attendance a
+                          where a.team = sb.team and a.shift = sb.shift and a.work_date = sb.work_date and not a.present)
+   where sb.team = v_team and sb.shift = p_shift and sb.work_date = v_date;
+  return 'ok';
+end;
+$$;
+
+-- 🔔 ئاگادارییەکانی کرێکار: ئەو ڕۆژانەی غیاب دراوە یان غەرامە کراوە (دوایین [p_days] ڕۆژ)
+create or replace function public.my_notices(p_days int default 30)
+returns table (kind text, work_date date, shift_name text, title text, amount numeric, at timestamptz)
+language sql stable security definer
+set search_path = public
+as $$
+  select * from (
+    select 'absent'::text, a.work_date, s.name, coalesce(nullif(a.note, ''), 'غیاب'), null::numeric, a.marked_at
+      from public.attendance a
+      join public.shifts s on s.key = a.shift
+     where a.worker_id = public.my_staff_id() and not a.present
+       and a.work_date >= public.iraq_now()::date - least(greatest(p_days, 1), 90)
+    union all
+    select 'fine', j.work_date, s.name, coalesce(f.title, nullif(btrim(j.note), ''), 'غەرامە')
+             || case when f.title is not null and nullif(btrim(j.note), '') is not null then ' — ' || btrim(j.note) else '' end,
+           j.amount, j.created_at
+      from public.adjustments j
+      left join public.fine_reasons f on f.id = j.reason_id
+      left join public.shifts s on s.key = j.shift
+     where j.worker_id = public.my_staff_id() and j.kind = 'deduction' and j.status = 'approved'
+       and public.feature_on('worker_sees_fines')
+       and j.work_date >= public.iraq_now()::date - least(greatest(p_days, 1), 90)
+  ) x
+  order by 6 desc
+  limit 100;
 $$;
 
 -- داواکاری زیادکردنی کرێکار → 'ok' | 'forbidden' | 'invalid'
@@ -2240,7 +2308,7 @@ begin
   foreach f in array array[
     'iraq_now()', 'is_admin()', 'can_team(text)', 'can_worker(bigint)', 'shift_team(bigint, text)', 'my_name()', 'me()', 'my_teams()',
     'roster(text, text, date)', 'day_status(text, text)',
-    'submit_attendance(text, text, bigint[], date)',
+    'submit_attendance(text, text, bigint[], date)', 'mark_left_early(bigint, text, text)', 'my_notices(int)',
     'request_add_worker(text, text, text, jsonb, text)', 'request_remove_worker(bigint, text)',
     'review_request(bigint, boolean, text, jsonb)', 'set_user_role(uuid, text, text[], bigint)',
     'month_report(date)', 'my_worker_id()', 'my_month(date)', 'post_events(jsonb, text)',
