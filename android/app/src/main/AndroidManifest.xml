@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- بۆ ئەوەی مۆبایل لە کاتی کاردا ئەپەکە نەکوژێنێت (ڕێڕەوی ورد) -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- ئاگادارکردنەوەی کۆتا کاتی غیابات دوای داگیرساندنەوەی مۆبایل -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>

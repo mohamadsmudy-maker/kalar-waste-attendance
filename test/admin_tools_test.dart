@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/services/admin_tools.dart';
+import 'package:kalar_waste_attendance/services/guides_pdf.dart';
 import 'package:kalar_waste_attendance/services/payroll_excel.dart';
 
 void main() {
@@ -29,6 +30,13 @@ void main() {
     expect(String.fromCharCodes(pdf.take(5)), '%PDF-');
     final out = Platform.environment['SHOT_DIR'];
     if (out != null) File('$out/payslips.pdf').writeAsBytesSync(pdf);
+  });
+
+  test('printed guides: worker, phone settings, supervisor', () async {
+    final pdf = await GuidesPdf.build();
+    expect(String.fromCharCodes(pdf.take(5)), '%PDF-');
+    final out = Platform.environment['SHOT_DIR'];
+    if (out != null) File('$out/guides.pdf').writeAsBytesSync(pdf);
   });
 
   test('build number from the APK file name', () {

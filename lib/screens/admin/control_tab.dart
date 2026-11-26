@@ -9,6 +9,7 @@ import 'package:file_selector/file_selector.dart';
 
 import '../../services/admin_tools.dart';
 import '../../services/features.dart';
+import '../../services/guides_pdf.dart';
 import '../../services/file_export.dart';
 import '../../services/ops_service.dart';
 import '../attendance_widgets.dart';
@@ -343,6 +344,20 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                     ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.chevron_left_rounded),
                 onTap: _cleaning || _dirty ? null : _cleanNow,
+              ),
+              ListTile(
+                leading: iconBox(Icons.menu_book_rounded),
+                title: const Text('ڕێنمایی چاپکراو (PDF)', style: TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: const Text('سێ پەڕە: ڕێنمایی کرێکار، ڕێکخستنی مۆبایل (پاتری)، ڕێنمایی چاودێر'),
+                trailing: const Icon(Icons.print_rounded),
+                onTap: () async {
+                  try {
+                    final path = await GuidesPdf.share();
+                    if (path != null && context.mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $path');
+                  } catch (e) {
+                    if (context.mounted) attSnack(context, friendlyError(e, 'PDF دروست نەکرا'), ok: false);
+                  }
+                },
               ),
               ListTile(
                 leading: iconBox(Icons.system_update_rounded),

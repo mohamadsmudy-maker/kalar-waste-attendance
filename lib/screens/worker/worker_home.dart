@@ -19,6 +19,7 @@ import '../../services/features.dart';
 import '../../services/server_clock.dart';
 import '../admin/admin_screen.dart' show confirmSignOut;
 import '../admin/vehicles_tab.dart';
+import '../../services/battery_guard.dart';
 import '../../services/ops_service.dart';
 import '../attendance_widgets.dart';
 import '../../theme.dart';
@@ -316,6 +317,8 @@ class DutyPanelState extends State<DutyPanel> {
     switch (r) {
       case DutyStartResult.ok:
         attSnack(context, 'دەستت بە کار کرد ✅ شوێنەکەت نێردرا');
+        // 🔋 با مۆبایلەکە ئەپەکە لە پشتەوە نەکوژێنێت
+        unawaited(BatteryGuard.askIfNeeded(context));
       case DutyStartResult.gpsOff:
         attSnack(context, 'GPS (Location) ی مۆبایلەکەت هەڵبکە', ok: false);
         await Geolocator.openLocationSettings();
