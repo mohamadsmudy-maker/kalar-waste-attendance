@@ -1139,4 +1139,44 @@ select t.check((select stopped_minutes between 19 and 21 and stops = 1 and detai
 select t.as_user('00000000-0000-0000-0000-000000000004');
 select t.check((select count(*) from worker_stops((select worker_id from profiles where id = '00000000-0000-0000-0000-000000000005'))) = 0, 'strangers see nothing');
 
+
+-- ── 👥 دوو مۆبایل پێکەوە ← پشکنینی هاوکات ──────────────────────────
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000077', '07500000077@x', '{"name": "هاوڕێ", "phone": "07500000077"}');
+insert into workers (id, team, name, phone, face_status) values (401, 'street', 'هاوڕێی کرێکار', '07500000077', 'approved');
+insert into worker_shifts (worker_id, shift, monthly_salary) values (401, 'morning', 330000);
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(set_user_role('00000000-0000-0000-0000-000000000077', 'worker', '{}', 401) = 'ok', 'a second street worker');
+select t.as_user('00000000-0000-0000-0000-000000000005');
+select t.check(post_events(jsonb_build_array(jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000f5',
+  'session', 'bbbbbbbb-0000-0000-0000-0000000000f5', 'kind', 'start', 'shift', 'morning', 'at', now() - interval '35 minutes',
+  'lat', 34.7, 'lng', 45.4))) = 1, 'worker A starts');
+select t.check(post_track('bbbbbbbb-0000-0000-0000-0000000000f5', (select jsonb_agg(jsonb_build_array(extract(epoch from date_trunc('minute', now()) - make_interval(mins => 31 - m)),
+                                     34.7000 + m * 0.0003 + 0, 45.4000, 6)) from generate_series(0, 30) m)) > 25, 'A walks for 30 minutes');
+select t.as_user('00000000-0000-0000-0000-000000000077');
+select t.check(post_events(jsonb_build_array(jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000f7',
+  'session', 'bbbbbbbb-0000-0000-0000-0000000000f7', 'kind', 'start', 'shift', 'morning', 'at', now() - interval '35 minutes',
+  'lat', 34.7, 'lng', 45.4))) = 1, 'worker B starts');
+select t.check(post_track('bbbbbbbb-0000-0000-0000-0000000000f7', (select jsonb_agg(jsonb_build_array(extract(epoch from date_trunc('minute', now()) - make_interval(mins => 31 - m)),
+                                     34.7000 + m * 0.0003 + 3e-05, 45.4000, 6)) from generate_series(0, 30) m)) > 25, 'B walks the same way, 3 m apart');
+select t.check((select count(*) from my_remote_checks()) = 1, 'B''s phone is asked for a selfie now');
+select t.as_user('00000000-0000-0000-0000-000000000005');
+create temp table rcA as select * from my_remote_checks();
+select t.check((select count(*) = 1 and max(window_minutes) = 3 from rcA), '…and A''s phone at the same time (3 minutes)');
+select t.check(post_events(jsonb_build_array(jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000f8',
+  'session', 'bbbbbbbb-0000-0000-0000-0000000000f5', 'kind', 'check_request', 'check', (select id from rcA), 'window', 3,
+  'shift', 'morning', 'at', now()))) = 1, 'A''s phone shows the check');
+select t.check(not exists (select 1 from my_remote_checks()), 'delivered once');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select count(*) from together_checks()) = 2, 'admin sees the pair with both checks');
+select t.check((select status from together_checks() where worker_id = (select worker_id from profiles where id = '00000000-0000-0000-0000-000000000005')) = 'waiting', 'A is still within 3 minutes');
+select t.check((select status from together_checks() where worker_id = 401) = 'waiting', 'B has not opened it yet');
+select t.check((admin_alerts()->>'together')::int = 1, 'it is in the admin alerts');
+select t.as_user('00000000-0000-0000-0000-000000000077');
+select t.check(post_track('bbbbbbbb-0000-0000-0000-0000000000f7', jsonb_build_array(
+  jsonb_build_array(extract(epoch from now()), 34.709, 45.4, 6))) = 1 and (select count(*) from my_remote_checks()) = 1,
+  'not asked twice within the hour');
+
 \echo 'ALL TESTS PASSED'

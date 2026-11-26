@@ -396,7 +396,8 @@ class DutyService extends ChangeNotifier {
   Future<void> _dueChecks(DateTime now) async {
     for (final c in _checks) {
       if (c['requested'] != null || now.isBefore(DateTime.parse('${c['at']}'))) continue;
-      final window = _f.randomCheckWindow;
+      // پشکنینی سێرڤەر (دوو مۆبایل پێکەوە) ماوەی خۆی هەیە (٣ خولەک)
+      final window = (c['window'] as num?)?.toInt() ?? _f.randomCheckWindow;
       c['requested'] = now.toIso8601String();
       c['window'] = window;
       await _enqueue('check_request', null, now, extra: {
@@ -564,6 +565,7 @@ class DutyService extends ChangeNotifier {
       }
     }
     await _answerLocates(now);
+    await _remoteChecks(now);
     if (_queue.isNotEmpty || _photos.isNotEmpty) unawaited(flush());
     if (_trail.isNotEmpty && (_trailSentAt == null || now.difference(_trailSentAt!) >= const Duration(minutes: 5))) {
       unawaited(_uploadTrail());
@@ -606,6 +608,29 @@ class DutyService extends ChangeNotifier {
       debugPrint('📴 trail kept (${_trail.length}): $e');
     } finally {
       _uploadingTrail = false;
+    }
+  }
+
+  /// 👥 پشکنینی سێرڤەر: مۆبایلەکەت و مۆبایلێکی تر ماوەیەک پێکەوە بوون ← هەردووکیان لە هەمان کاتدا سێلفی
+  Future<void> _remoteChecks(DateTime now) async {
+    if (!active || _afterWork(now)) return;
+    try {
+      final rows = await Supabase.instance.client.rpc('my_remote_checks') as List;
+      var added = false;
+      for (final r in rows) {
+        final m = Map<String, dynamic>.from(r as Map);
+        final id = '${m['id']}';
+        if (_checks.any((c) => c['id'] == id)) continue;
+        _checks.add({'id': id, 'at': now.toIso8601String(), 'reason': 'together', 'window': m['window_minutes'] ?? 3});
+        added = true;
+      }
+      if (!added) return;
+      await _dueChecks(now);
+      await _save();
+      notifyListeners();
+      unawaited(flush());
+    } catch (e) {
+      debugPrint('📴 remote checks: $e');
     }
   }
 

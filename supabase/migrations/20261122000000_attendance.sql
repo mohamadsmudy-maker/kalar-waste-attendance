@@ -454,6 +454,10 @@ create index if not exists presence_checks_worker_idx on public.presence_checks 
 alter table public.presence_checks add column if not exists reason text not null default 'random'
   check (reason in ('random', 'stationary'));
 alter table public.presence_checks add column if not exists still_minutes int;
+-- together: دوو مۆبایل پێکەوە بوون ← پشکنینی هاوکات لەسەر هەردووکیان
+alter table public.presence_checks drop constraint if exists presence_checks_reason_check;
+alter table public.presence_checks add constraint presence_checks_reason_check
+  check (reason in ('random', 'stationary', 'together'));
 
 -- 📍 کوژاندنەوە/هەڵکردنەوەی لۆکەیشن لە کاتی کاردا (مۆبایل خۆی دەینێرێت)
 create table if not exists public.gps_events (
@@ -477,6 +481,28 @@ create table if not exists public.track_points (
   primary key (session_id, at)
 );
 create index if not exists track_points_worker_idx on public.track_points (worker_id, at);
+
+create index if not exists track_points_at_idx on public.track_points (at);
+
+-- 👥 دوو مۆبایل پێکەوە (بە ڕێڕەوی ورد) و پشکنینی هاوکات
+create table if not exists public.together_events (
+  id         bigserial primary key,
+  worker_a   bigint not null references public.workers(id) on delete cascade,
+  worker_b   bigint not null references public.workers(id) on delete cascade,
+  at         timestamptz not null default now(),
+  minutes    int not null default 0,
+  work_date  date not null default (now() at time zone 'Asia/Baghdad')::date
+);
+create index if not exists together_events_day_idx on public.together_events (work_date);
+-- پشکنینێک کە سێرڤەر داوای دەکات (مۆبایل هەر خولەکێک دەپرسێت)؛ id = ناسنامەی پشکنینەکە لە presence_checks
+create table if not exists public.remote_checks (
+  id             uuid primary key default gen_random_uuid(),
+  worker_id      bigint not null references public.workers(id) on delete cascade,
+  event_id       bigint references public.together_events(id) on delete cascade,
+  window_minutes int not null default 3,
+  created_at     timestamptz not null default now()
+);
+create index if not exists remote_checks_worker_idx on public.remote_checks (worker_id, created_at desc);
 
 -- 📍 «ئێستا لە کوێیە؟»: ئەدمین/چاودێر داوا دەکات، مۆبایلی کرێکار لە ماوەی خولەکێکدا وەڵام دەداتەوە
 create table if not exists public.locate_requests (
@@ -1579,7 +1605,9 @@ begin
         insert into public.presence_checks (id, session_id, worker_id, requested_at, window_minutes, reason, still_minutes)
         values ((e->>'check')::uuid, (e->>'session')::uuid, v_worker, v_at,
                 least(greatest(coalesce((e->>'window')::int, 10), 1), 120),
-                case when e->>'reason' = 'stationary' then 'stationary' else 'random' end,
+                case when exists (select 1 from public.remote_checks rc
+                                   where rc.id = (e->>'check')::uuid and rc.worker_id = v_worker) then 'together'
+                     when e->>'reason' = 'stationary' then 'stationary' else 'random' end,
                 case when e->>'reason' = 'stationary' then least(greatest(coalesce((e->>'still')::int, 0), 0), 1440) end)
         on conflict (id) do nothing;
         v_n := v_n + 1;
@@ -3373,6 +3401,7 @@ begin
                   and (d2.mocked or exists (select 1 from public.locations l where l.session_id = d2.id and l.mocked))),
     'gps_off', (select count(distinct g.worker_id) from public.location_gaps(d) g where g.kind = 'gps_off'),
     'silent', (select count(*) from public.location_gaps(d) g where g.kind = 'silent'),
+    'together', (select count(*) from public.together_events e where e.work_date = d),
     'missed_checks', (select count(*) from public.presence_checks c
                        join public.duty_sessions d3 on d3.id = c.session_id
                       where d3.work_date = d and c.answered_at is null
@@ -3433,6 +3462,9 @@ begin
       continue;
     end;
   end loop;
+  if v_n > 0 then
+    perform public.detect_together(v_worker);
+  end if;
   return v_n;
 end;
 $$;
@@ -3600,6 +3632,118 @@ do $$
 declare f text;
 begin
   foreach f in array array['worker_stops(bigint, date)', 'idle_report(date)'] loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 👥 دوو مۆبایل پێکەوە ← پشکنینی هاوکات
+--   ئەگەر ڕێڕەوی وردی دوو کەس (لە تیمێک کە works_together نییە) لە ٣٠ خولەکی ڕابردوودا
+--   بە بەردەوامی لە ناو ١٥ مەتر و ٩٠ چرکەدا پێکەوە بوو، هەردوو مۆبایل لە هەمان کاتدا داوای سێلفی دەکەن
+--   (٣ خولەک). هەمان جووت لە هەر کاتژمێرێکدا تەنها یەکجار.
+-- ═══════════════════════════════════════════════════════════════════
+create or replace function public.detect_together(p_worker bigint)
+returns int
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  r record;
+  v_event bigint;
+  v_n int := 0;
+begin
+  for r in
+    with mine as (
+      select tp.at, tp.lat, tp.lng from public.track_points tp
+       where tp.worker_id = p_worker and tp.at > now() - interval '30 minutes'
+    ),
+    near as (
+      select o.worker_id, m.at
+        from mine m
+        join public.track_points o
+          on o.worker_id <> p_worker
+         and o.at between m.at - interval '90 seconds' and m.at + interval '90 seconds'
+         and abs(o.lat - m.lat) < 0.0002 and abs(o.lng - m.lng) < 0.0003
+         and sqrt(power((o.lat - m.lat) * 111320, 2) + power((o.lng - m.lng) * 111320 * cos(radians(m.lat)), 2)) <= 15
+    )
+    select n.worker_id, count(distinct date_trunc('minute', n.at) - make_interval(mins => extract(minute from n.at)::int % 3)) as buckets,
+           extract(epoch from max(n.at) - min(n.at)) / 60 as span
+      from near n
+     group by 1
+    having count(distinct date_trunc('minute', n.at) - make_interval(mins => extract(minute from n.at)::int % 3)) >= 6
+       and extract(epoch from max(n.at) - min(n.at)) / 60 >= 25
+  loop
+    -- تیمی بەیەکەوە (کابیسە) نا؛ هەمان جووت لە کاتژمێری ڕابردوودا نا
+    continue when exists (select 1 from public.workers w join public.teams t on t.key = w.team
+                           where w.id in (p_worker, r.worker_id) and t.works_together);
+    continue when exists (select 1 from public.together_events e
+                           where e.at > now() - interval '60 minutes'
+                             and ((e.worker_a = p_worker and e.worker_b = r.worker_id)
+                               or (e.worker_a = r.worker_id and e.worker_b = p_worker)));
+    -- هەردووکیان ئێستا لە کاردان؟
+    continue when (select count(*) from public.duty_sessions d
+                    where d.worker_id in (p_worker, r.worker_id) and d.ended_at is null
+                      and d.work_date = public.iraq_now()::date) < 2;
+    insert into public.together_events (worker_a, worker_b, minutes)
+    values (least(p_worker, r.worker_id), greatest(p_worker, r.worker_id), round(r.span)::int)
+    returning id into v_event;
+    insert into public.remote_checks (worker_id, event_id) values (p_worker, v_event), (r.worker_id, v_event);
+    v_n := v_n + 1;
+  end loop;
+  return v_n;
+end;
+$$;
+revoke all on function public.detect_together(bigint) from public, anon, authenticated;
+
+-- مۆبایل: پشکنینە نوێیەکانی سێرڤەر (هێشتا نەگەیشتوون)
+create or replace function public.my_remote_checks()
+returns table (id uuid, window_minutes int)
+language sql stable security definer
+set search_path = public
+as $$
+  select rc.id, rc.window_minutes from public.remote_checks rc
+   where rc.worker_id = public.my_staff_id()
+     and rc.created_at > now() - interval '10 minutes'
+     and not exists (select 1 from public.presence_checks c where c.id = rc.id);
+$$;
+
+-- ئەدمین/چاودێر: هەر جووتێک + سێلفی و وێنەی سەرەکیی هەردووکیان
+--   status: answered | late | missed | waiting | no_response (مۆبایلەکە هەرگیز پشکنینەکەی وەرنەگرت)
+create or replace function public.together_checks(p_date date default null)
+returns table (event_id bigint, at timestamptz, minutes int, worker_id bigint, name text, team text,
+               face_ref text, photo text, liveness boolean, status text, answered_at timestamptz)
+language sql stable security definer
+set search_path = public
+as $$
+  select e.id, e.at, e.minutes, w.id, w.name, w.team, w.face_ref, c.photo, c.liveness,
+         case when c.id is null
+                then case when now() > rc.created_at + make_interval(mins => rc.window_minutes + 2)
+                          then 'no_response' else 'waiting' end
+              when c.answered_at is not null
+                then case when c.answered_at <= c.requested_at + make_interval(mins => c.window_minutes)
+                          then 'answered' else 'late' end
+              when now() > c.requested_at + make_interval(mins => c.window_minutes) then 'missed'
+              else 'waiting' end,
+         c.answered_at
+    from public.together_events e
+    join public.remote_checks rc on rc.event_id = e.id
+    join public.workers w on w.id = rc.worker_id
+    left join public.presence_checks c on c.id = rc.id
+   where e.work_date = coalesce(p_date, public.iraq_now()::date)
+     and public.can_worker(w.id)
+     and (public.is_admin() or public.feature_on('supervisor_map'))
+   order by e.at desc, w.name;
+$$;
+
+alter table public.together_events enable row level security;
+alter table public.remote_checks enable row level security;
+revoke all on public.together_events, public.remote_checks from anon, authenticated;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['my_remote_checks()', 'together_checks(date)'] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;

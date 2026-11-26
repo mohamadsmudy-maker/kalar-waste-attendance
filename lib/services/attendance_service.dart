@@ -898,6 +898,51 @@ class AppUser {
   }
 }
 
+/// 👥 یەک لایەنی جووتێک لە پشکنینی هاوکات
+class PairCheck {
+  const PairCheck({
+    required this.eventId,
+    required this.at,
+    required this.minutes,
+    required this.workerId,
+    required this.name,
+    required this.team,
+    this.faceRef,
+    this.photo,
+    this.liveness,
+    required this.status,
+    this.answeredAt,
+  });
+
+  final int eventId;
+  final DateTime at;
+  final int minutes;
+  final int workerId;
+  final String name;
+  final String team;
+  final String? faceRef;
+  final String? photo;
+  final bool? liveness;
+
+  /// answered | late | missed | waiting | no_response
+  final String status;
+  final DateTime? answeredAt;
+
+  factory PairCheck.fromMap(Map<String, dynamic> m) => PairCheck(
+        eventId: (m['event_id'] as num).toInt(),
+        at: DateTime.parse('${m['at']}').toLocal(),
+        minutes: (m['minutes'] as num?)?.toInt() ?? 0,
+        workerId: (m['worker_id'] as num).toInt(),
+        name: '${m['name'] ?? ''}',
+        team: '${m['team'] ?? ''}',
+        faceRef: m['face_ref'] as String?,
+        photo: m['photo'] as String?,
+        liveness: m['liveness'] as bool?,
+        status: '${m['status'] ?? ''}',
+        answeredAt: m['answered_at'] == null ? null : DateTime.tryParse('${m['answered_at']}')?.toLocal(),
+      );
+}
+
 /// ⏸ کۆی کاتی وەستانی کەسێک لە ڕۆژێکدا
 class IdleRow {
   const IdleRow({
@@ -1691,6 +1736,12 @@ class AttendanceService {
     return [
       for (final r in rows) DutyOverview.fromMap({...Map<String, dynamic>.from(r as Map), 'team': team}),
     ];
+  }
+
+  /// 👥 دوو مۆبایل پێکەوە: هەر جووتێک، سێلفی و وێنەی سەرەکیی هەردووکیان
+  static Future<List<PairCheck>> togetherChecks(DateTime date) async {
+    final rows = await _db.rpc('together_checks', params: {'p_date': ymd(date)}) as List;
+    return [for (final r in rows) PairCheck.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
   /// ⏸ کاتی وەستانی هەموو کەسێک بۆ ڕۆژێک

@@ -130,6 +130,80 @@ Future<void> showFaceCompare(
   );
 }
 
+/// 👥 پشکنینی هاوکات: هەردوو کەسەکە لە تەنیشت یەک — سێلفی و وێنەی سەرەکیی هەر یەکێکیان.
+/// ئەگەر هەمان ڕووخسار لە هەردوو سێلفییەکەدا بێت، یەک کەس هەردوو مۆبایلەکەی هەڵگرتووە.
+Future<void> showPairCompare(BuildContext context, List<PairCheck> pair) {
+  String statusText(PairCheck p) => switch (p.status) {
+        'answered' => '✅ لە کاتی خۆیدا وەڵامی دایەوە',
+        'late' => '⏰ درەنگ وەڵامی دایەوە',
+        'missed' => '❌ وەڵامی نەدایەوە',
+        'no_response' => '❌ مۆبایلەکە پشکنینەکەی وەرنەگرت',
+        _ => '⏳ چاوەڕوان',
+      };
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        title: Text('👥 ${pair.first.minutes} خولەک پێکەوە بوون'),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('ئەگەر هەمان ڕووخسار لە هەردوو سێلفییەکەدا بێت، یەک کەس هەردوو مۆبایلەکەی هەڵگرتووە.',
+                  style: TextStyle(fontSize: 12.5)),
+              for (final p in pair) ...[
+                const Divider(),
+                Text(p.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                Text(statusText(p), style: const TextStyle(fontSize: 12.5)),
+                const SizedBox(height: 6),
+                Row(children: [
+                  Expanded(
+                    child: _StoredImage(
+                      url: p.photo == null ? null : AttendanceService.photoUrl(p.photo!),
+                      label: p.answeredAt == null ? 'سێلفی' : 'سێلفی ${attTime(p.answeredAt!)}',
+                      title: p.name,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _StoredImage(
+                      url: p.faceRef == null ? null : AttendanceService.docUrl(p.faceRef!),
+                      label: 'وێنەی سەرەکی',
+                      title: p.name,
+                    ),
+                  ),
+                ]),
+                if (p.photo != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(foregroundColor: attRed),
+                      onPressed: () async {
+                        try {
+                          final r = await AttendanceService.flagFace(p.workerId, p.photo,
+                              note: 'پشکنینی هاوکات — ${pair.map((x) => x.name).join(' و ')}');
+                          if (ctx.mounted) {
+                            attSnack(context, r == 'ok' ? 'ئاگادارییەک تۆمار کرا' : AttendanceService.message(r), ok: r == 'ok');
+                          }
+                        } catch (e) {
+                          if (ctx.mounted) attSnack(context, friendlyError(e), ok: false);
+                        }
+                      },
+                      icon: const Icon(Icons.person_off_rounded),
+                      label: Text('ئەمە ${p.name} نییە'),
+                    ),
+                  ),
+              ],
+            ]),
+          ),
+        ),
+        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('داخستن'))],
+      ),
+    ),
+  );
+}
+
 class FaceReviewScreen extends StatefulWidget {
   const FaceReviewScreen({super.key, this.teams = const []});
 

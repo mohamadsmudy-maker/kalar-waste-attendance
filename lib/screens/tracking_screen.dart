@@ -56,6 +56,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
   List<TogetherItem> _together = const [];
   List<LocationGap> _gaps = const [];
   Map<int, IdleRow> _idle = const {};
+  List<PairCheck> _pairs = const [];
   List<CheckItem> _checks = const [];
   List<FaceFlag> _flags = const [];
   bool _error = false;
@@ -86,6 +87,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
         test ? Future.value(<FaceFlag>[]) : AttendanceService.faceFlags(_date).catchError((Object _) => <FaceFlag>[]),
         test ? Future.value(<LocationGap>[]) : AttendanceService.locationGaps(_date).catchError((Object _) => <LocationGap>[]),
         test ? Future.value(<IdleRow>[]) : AttendanceService.idleReport(_date).catchError((Object _) => <IdleRow>[]),
+        test ? Future.value(<PairCheck>[]) : AttendanceService.togetherChecks(_date).catchError((Object _) => <PairCheck>[]),
       ]);
       if (mounted) {
         setState(() {
@@ -96,6 +98,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
           _flags = (r[4] as List<FaceFlag>).where((f) => _inTeam(f.team)).toList();
           _gaps = (r[5] as List<LocationGap>).where((g) => _inTeam(g.team)).toList();
           _idle = {for (final x in r[6] as List<IdleRow>) x.workerId: x};
+          _pairs = (r[7] as List<PairCheck>).where((p) => _inTeam(p.team)).toList();
         });
       }
     } catch (e) {
@@ -197,6 +200,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 const SizedBox(height: 8),
                 _alerts(),
                 _checksCard(),
+                _pairsCard(),
                 _idleCard(),
                 if (withPos.isNotEmpty)
                   ClipRRect(
@@ -400,6 +404,54 @@ extension on _TrackingScreenState {
           Text('بۆ دڵنیابوون سێلفی و ڕێڕەوی کرێکارەکە ببینە.',
               style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
         ]),
+      ),
+    );
+  }
+
+  /// 👥 دوو مۆبایل پێکەوە ← پشکنینی هاوکات: هەر جووتێک بە سێلفی و وێنەی سەرەکیی هەردووکیان
+  Widget _pairsCard() {
+    final events = <int, List<PairCheck>>{};
+    for (final p in _pairs) {
+      events.putIfAbsent(p.eventId, () => []).add(p);
+    }
+    if (events.isEmpty) return const SizedBox.shrink();
+    Color c(String s) => switch (s) {
+          'answered' => attGreen,
+          'late' => attOrange,
+          'waiting' => attBlue,
+          _ => attRed,
+        };
+    return Card(
+      color: attRed.withValues(alpha: 0.05),
+      child: ExpansionTile(
+        initiallyExpanded: true,
+        leading: const Icon(Icons.people_alt_rounded, color: attRed),
+        title: Text('دوو مۆبایل پێکەوە (${events.length})', style: const TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: const Text('هەردوو مۆبایل لە هەمان کاتدا سێلفییان داوا کرا — بەراوردیان بکە', style: TextStyle(fontSize: 12)),
+        children: [
+          for (final pair in events.values)
+            ListTile(
+              onTap: () => showPairCompare(context, pair),
+              leading: SizedBox(
+                width: 64,
+                child: Stack(children: [
+                  for (final (k, p) in pair.take(2).indexed)
+                    PositionedDirectional(
+                      start: k * 24.0,
+                      child: SelfieAvatar(path: p.photo, name: p.name, radius: 18, warn: p.status != 'answered'),
+                    ),
+                ]),
+              ),
+              title: Text(pair.map((p) => p.name).join(' و '), style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Wrap(spacing: 8, children: [
+                Text('${attClock(pair.first.at)} • ${pair.first.minutes} خولەک پێکەوە'),
+                for (final p in pair)
+                  Text('● ${p.name.split(' ').first}',
+                      style: TextStyle(color: c(p.status), fontWeight: FontWeight.w800, fontSize: 12)),
+              ]),
+              trailing: const Icon(Icons.compare_rounded),
+            ),
+        ],
       ),
     );
   }
