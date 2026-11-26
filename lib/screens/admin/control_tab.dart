@@ -278,6 +278,15 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   enabled: v['detailed_tracking'] == true && v['location_tracking'] == true, step: 15),
               _number('track_keep_days', 'ڕێڕەوی ورد چەند ڕۆژ هەڵبگیرێت', 'ڕۆژ', 7, 90,
                   enabled: v['detailed_tracking'] == true, step: 7),
+              _number('stop_radius', '⏸ وەستان: لە ناو چەند مەتردا', 'م', 3, 100, enabled: v['detailed_tracking'] == true),
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(72, 0, 16, 8),
+                child: Text(
+                  'GPSی مۆبایل کاتێک کەسەکە وەستاوە ±٥–٢٠ مەتر دەلەرزێت. ژمارەی بچووک (وەک ٤) = زۆربەی وەستانەکان '
+                  'وەک جووڵە دەژمێردرێن و کاتی وەستان کەمتر لە ڕاستی دەردەکەوێت. بۆ ئەنجامی ڕاست ١٥–٢٥ م باشترە.',
+                  style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
+                ),
+              ),
               _switch('random_checks', 'پشکنینی لەناکاو', 'لە کاتێکی هەڕەمەکیدا داوای سێلفی لە کرێکار دەکرێت',
                   Icons.notifications_active_rounded),
               _number('random_checks_count', 'چەند جار لە هەر شەفتێکدا', 'جار', 1, 5, enabled: v['random_checks'] == true),

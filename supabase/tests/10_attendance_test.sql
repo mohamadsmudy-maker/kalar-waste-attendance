@@ -1129,7 +1129,7 @@ select t.check(post_events(jsonb_build_array(
 select t.check(post_track('bbbbbbbb-0000-0000-0000-0000000000e1', (
   select jsonb_agg(jsonb_build_array(extract(epoch from date_trunc('minute', now()) - make_interval(mins => 179 - m)),
                                      case when m < 10 then 34.6000 + m * 0.0005
-                                          when m < 30 then 34.6050 + (m % 2) * 0.00005
+                                          when m < 30 then 34.6050 + (m % 2) * 0.00002
                                           else 34.6050 + (m - 29) * 0.0005 end, 45.3000, 8))
     from generate_series(0, 50) m)) > 40, 'the route arrives');
 select t.check((select count(*) = 1 and max(minutes) between 19 and 21 from worker_stops((select worker_id from profiles where id = '00000000-0000-0000-0000-000000000005'))), 'one stop of 20 minutes');

@@ -11,6 +11,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/attendance_service.dart';
+import '../services/features.dart';
 import 'attendance_widgets.dart';
 import 'face_review_screen.dart';
 
@@ -414,7 +415,8 @@ extension on _TrackingScreenState {
       child: ExpansionTile(
         leading: const Icon(Icons.pause_circle_rounded, color: attOrange),
         title: const Text('کاتی وەستان لە کاتی کاردا', style: TextStyle(fontWeight: FontWeight.w800)),
-        subtitle: const Text('وەستان = ٥ خولەک یان زیاتر لە شوێنێکی ٤٠ مەتریدا', style: TextStyle(fontSize: 12)),
+        subtitle: Text('وەستان = ٥ خولەک یان زیاتر لە ناو ${FeatureService.current.value.number('stop_radius')} مەتردا',
+            style: const TextStyle(fontSize: 12)),
         children: [
           for (final x in rows)
             ListTile(

@@ -549,6 +549,7 @@ as $$
            'detailed_tracking',      true,   -- ڕێڕەوی ورد بەسەر کۆڵانەکاندا (تیمەکانی detailed_tracking)
            'detailed_seconds',       45,     -- هەر چەند چرکە جارێک
            'track_keep_days',        30,     -- ڕێڕەوی ورد چەند ڕۆژ هەڵدەگیرێت
+           'stop_radius',            4,      -- ⏸ وەستان: لە ناو چەند مەتردا (GPSی مۆبایل ±٥–٢٠ م هەڵەی هەیە)
            'selfie_keep_days',       60)     -- سێلفی دوای چەند ڕۆژ خۆکار دەسڕدرێتەوە  -- کارکردن لە هەینی/پشوو = ئیزافی (بنەڕەت: نا، هەینی بەشێکە لە ٣٠ ڕۆژەکە)   -- پشکنینی زیندوویی لە کاتی سێلفی   -- یەک ئەکاونت بۆ یەک مۆبایل (کرێکاران)
          || coalesce((select value from public.app_settings where key = 'features'), '{}');
 $$;
@@ -583,6 +584,7 @@ begin
     if k = 'stationary_minutes' then v := to_jsonb(least(greatest(v::int, 10), 120)); end if;
     if k = 'detailed_seconds' then v := to_jsonb(least(greatest(v::int, 15), 300)); end if;
     if k = 'track_keep_days' then v := to_jsonb(least(greatest(v::int, 7), 90)); end if;
+    if k = 'stop_radius' then v := to_jsonb(least(greatest(v::int, 3), 100)); end if;
     v_clean := v_clean || jsonb_build_object(k, v);
   end loop;
   insert into public.app_settings (key, value) values ('features', v_clean)
@@ -3508,7 +3510,7 @@ end $$;
 
 -- ═══════════════════════════════════════════════════════════════════
 -- ⏸ کاتی وەستان لە کاتی کاردا
---   وەستان: هەموو شوێنەکان بۆ ٥ خولەک یان زیاتر لە ناو بازنەیەکی ٤٠ مەتریدا مانەوە.
+--   وەستان: هەموو شوێنەکان بۆ ٥ خولەک یان زیاتر لە ناو بازنەیەکی stop_radius مەتریدا مانەوە (بنەڕەت ٤).
 --   ئەگەر ١٥ خولەک هیچ شوێنێک نەهات (لۆکەیشن/مۆبایل کوژاوە)، وەک وەستان ناژمێردرێت
 --   (ئەوە لە location_gaps دایە). بە ڕێڕەوی ورد (track_points) وردە؛ بە خاڵی ٢٠ خولەکی نا.
 -- ═══════════════════════════════════════════════════════════════════
@@ -3526,6 +3528,7 @@ declare
   last_at timestamptz;
   dist   double precision;
   v_day  date := coalesce(p_date, public.iraq_now()::date);
+  v_r    double precision := least(greatest(coalesce((public.features()->>'stop_radius')::int, 4), 3), 100);
 begin
   if not ((public.can_worker(p_worker) and (public.is_admin() or public.feature_on('supervisor_map')))
           or p_worker = public.my_staff_id()) then
@@ -3547,7 +3550,7 @@ begin
       continue;
     end if;
     dist := sqrt(power((r.y - a_lat) * 111320, 2) + power((r.x - a_lng) * 111320 * cos(radians(a_lat)), 2));
-    if dist <= 40 and r.t - last_at <= interval '15 minutes' then
+    if dist <= v_r and r.t - last_at <= interval '15 minutes' then
       last_at := r.t;
     else
       if last_at - a_at >= interval '5 minutes' then
