@@ -190,12 +190,7 @@ class _BrandMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = dark ? Colors.white : AppColors.ink;
     return Row(children: [
-      Container(
-        width: 52,
-        height: 52,
-        decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(14)),
-        child: const Icon(Icons.cleaning_services_rounded, color: Colors.white, size: 30),
-      ),
+      const AppLogo(size: 68),
       const SizedBox(width: 14),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

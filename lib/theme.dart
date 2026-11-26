@@ -252,3 +252,19 @@ class AppTheme {
     );
   }
 }
+
+/// لۆگۆی ژینگەپارێزی کەلار (هەمان ئایکۆنی ئەپ)
+class AppLogo extends StatelessWidget {
+  const AppLogo({super.key, this.size = 44});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+        'assets/images/logo.png',
+        width: size,
+        height: size,
+        filterQuality: FilterQuality.medium,
+        semanticLabel: 'ژینگەپارێزی کەلار',
+      );
+}

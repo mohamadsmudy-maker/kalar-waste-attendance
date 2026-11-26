@@ -173,12 +173,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
               titleSpacing: 16,
               title: Row(
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(10)),
-                    child: const Icon(Icons.cleaning_services_rounded, color: Colors.white, size: 21),
-                  ),
+                  const AppLogo(size: 42),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -357,12 +352,7 @@ class _AdminSidebar extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
               child: Row(children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(11)),
-                  child: const Icon(Icons.cleaning_services_rounded, color: Colors.white, size: 24),
-                ),
+                const AppLogo(size: 48),
                 const SizedBox(width: 12),
                 const Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
