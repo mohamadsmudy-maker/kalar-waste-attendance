@@ -31,6 +31,7 @@ import 'worker/worker_home.dart' show DutyPanel, FaceRefGate;
 import 'worker_month_screen.dart';
 import 'worker_profile_screen.dart';
 import '../services/duty_service.dart';
+import '../services/offline_cache.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({
@@ -101,6 +102,28 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   bool get _pastDay => widget.date != null;
 
+  @override
+  void dispose() {
+    OfflineQueue.lastResult.removeListener(_onQueuedSent);
+    super.dispose();
+  }
+
+  /// غیاباتێکی دواخراو (بێ ئینتەرنێت) ئێستا نێردرا
+  void _onQueuedSent() {
+    final v = OfflineQueue.lastResult.value;
+    if (v == null || !mounted) return;
+    final (_, r) = v;
+    attSnack(
+        context,
+        r == 'ok'
+            ? 'غیاباتی هەڵگیراو نێردرا ✅'
+            : r == 'error'
+                ? 'غیاباتی هەڵگیراو نەنێردرا — دووبارە بینێرە'
+                : 'غیاباتی هەڵگیراو نەنێردرا: ${AttendanceService.message(r)}',
+        ok: r == 'ok');
+    if (r == 'ok') _load();
+  }
+
   Features get _features => FeatureService.current.value;
 
   @override
@@ -108,6 +131,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     super.initState();
     _init();
     // چاودێر: ئەگەر دەوامەکەی چالاک بوو، ناردنی شوێن بەردەوام دەبێت
+    OfflineQueue.lastResult.addListener(_onQueuedSent);
+    unawaited(OfflineQueue.flush());
     if (widget.me?.workerId != null && !widget.adminMode) DutyService.instance.restore();
   }
 
@@ -268,7 +293,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     try {
       final r = await AttendanceService.submit(team.key, shift, _absent, date: widget.date);
       if (!mounted) return;
-      attSnack(context, AttendanceService.message(r), ok: r == 'ok');
+      attSnack(context, AttendanceService.message(r), ok: r == 'ok' || r == 'queued');
       if (r == 'ok' || r == 'closed') await _load();
       if (r == 'ok') unawaited(_scheduleReminders());
     } catch (e) {

@@ -12,6 +12,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/admin_tools.dart';
 import '../services/attendance_service.dart';
+import '../services/offline_cache.dart';
 import '../services/auth_service.dart';
 import '../services/device_id.dart';
 import '../services/features.dart';
@@ -67,8 +68,13 @@ class _HomeGateState extends State<HomeGate> {
         await ServerClock.sync();
         final f = await FeatureService.load();
         if (me.isWorker && f.deviceLock) {
-          final r = await AttendanceService.bindDevice(await DeviceId.get());
-          if (r == 'other_device' || r == 'device_taken') problem = r;
+          try {
+            final r = await AttendanceService.bindDevice(await DeviceId.get());
+            if (r == 'other_device' || r == 'device_taken') problem = r;
+          } catch (e) {
+            // بێ ئینتەرنێت: پشکنینی مۆبایل دواتر دەکرێت (سێرڤەر خۆی هەر ڕێگری دەکات)
+            if (!isNetworkError(e)) rethrow;
+          }
         }
       }
       if (mounted) {

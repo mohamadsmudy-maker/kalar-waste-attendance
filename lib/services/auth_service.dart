@@ -6,6 +6,8 @@
 // لە Supabase ← Authentication ← Providers ← Email، «Confirm email» بکوژێنەوە.
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'offline_cache.dart';
+
 class AuthService {
   AuthService._();
 
@@ -48,7 +50,11 @@ class AuthService {
     }
   }
 
-  static Future<void> signOut() => _auth.signOut();
+  static Future<void> signOut() async {
+    // زانیاریی هەڵگیراوی ئەم بەکارهێنەرە (بێ ئینتەرنێت) دەسڕدرێتەوە
+    await OfflineCache.clearUser();
+    await _auth.signOut();
+  }
 
   /// دووبارە پشکنینی پاسۆردی بەکارهێنەری ئێستا (بۆ کارە گرنگەکان، وەک جێهێشتنی کار)
   /// true = ڕاستە، false = هەڵەیە. ئەگەر ئینتەرنێت نەبێت هەڵە (exception) دەدات.

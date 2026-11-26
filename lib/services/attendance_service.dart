@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'duty_service.dart' show WorkerShift;
+import 'offline_cache.dart';
 import 'payroll_excel.dart' show PayrollRow;
 
 /// تیمێک (سەر جادە، ناوبازاڕ، سەیارەی کابیسە)
@@ -1203,6 +1204,7 @@ class AttendanceService {
     'ok' => 'نێردرا ✅',
     'forbidden' => 'دەسەڵاتت نییە',
     'closed' => 'کاتی ناردن تەواو بووە',
+    'queued' => '📴 ئینتەرنێت نییە — هەڵگیرا و کاتێک ئینتەرنێت گەڕایەوە خۆکار دەنێردرێت',
     'invalid' => 'زانیارییەکان تەواو نین',
     'empty' => 'هیچ کرێکارێک لەم شەفتەدا نییە',
     'duplicate' => 'پێشتر داواکاری بۆ ئەم کرێکارە نێردراوە',
@@ -1221,7 +1223,7 @@ class AttendanceService {
   /// ئەو تیمانەی بەکارهێنەر چاودێرییان دەکات (ئەدمین: هەموو)
   static Future<List<AttTeam>> myTeams() async {
     try {
-      final rows = await _db.rpc('my_teams') as List;
+      final rows = await OfflineCache.fetch('my_teams', () => _db.rpc('my_teams')) as List;
       return [for (final r in rows) AttTeam.fromMap(Map<String, dynamic>.from(r as Map))];
     } catch (_) {
       return const [];
@@ -1229,16 +1231,38 @@ class AttendanceService {
   }
 
   static Future<List<AttShift>> shifts() async {
-    final rows = await _db.from('shifts').select().order('sort') as List;
+    final rows = await OfflineCache.fetch('shifts', () => _db.from('shifts').select().order('sort')) as List;
     return [for (final r in rows) AttShift.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
   static Future<List<AttRosterEntry>> roster(String team, String shift, {DateTime? date}) async {
-    final rows = await _db.rpc(
-      'roster',
-      params: {'p_team': team, 'p_shift': shift, 'p_date': date == null ? null : ymd(date)},
-    ) as List;
-    return [for (final r in rows) AttRosterEntry.fromMap(Map<String, dynamic>.from(r as Map))];
+    // بێ ئینتەرنێت: دوایین لیستی هەڵگیراو. ئەگەر هی ڕۆژێکی تر بێت، تەنها ناوەکان (نەک نیشانەکانی ئەو ڕۆژە)
+    final day = ymd(date ?? DateTime.now());
+    final data = await OfflineCache.fetch(
+      'roster/$team/$shift/${date == null ? 'today' : day}',
+      () async => {
+        'day': day,
+        'rows': await _db.rpc('roster', params: {'p_team': team, 'p_shift': shift, 'p_date': date == null ? null : ymd(date)}),
+      },
+    ) as Map;
+    final sameDay = data['day'] == day;
+    return [
+      for (final r in data['rows'] as List)
+        AttRosterEntry.fromMap({
+          ...Map<String, dynamic>.from(r as Map),
+          if (!sameDay)
+            ...{
+              'present': null,
+              'started_at': null,
+              'ended_early_at': null,
+              'end_reason': null,
+              'borrowed_from': null,
+              'lent_to': null,
+              'replaces_name': null,
+              'assignment_id': null,
+            },
+        }),
+    ];
   }
 
   // ── جێگرەوە / گواستنەوەی کاتی ─────────────────────────────────────
@@ -1288,18 +1312,45 @@ class AttendanceService {
   }
 
   static Future<AttStatus?> status(String team, String shift) async {
-    final r = await _db.rpc('day_status', params: {'p_team': team, 'p_shift': shift});
+    final today = ymd(DateTime.now());
+    final data = await OfflineCache.fetch('status/$team/$shift',
+        () async => {'day': today, 'status': await _db.rpc('day_status', params: {'p_team': team, 'p_shift': shift})}) as Map;
+    // دۆخی ڕۆژێکی تر بەسەرچووە
+    if (data['day'] != today) return null;
+    final r = data['status'];
     return r is Map ? AttStatus.fromMap(Map<String, dynamic>.from(r)) : null;
   }
 
   /// → 'ok' | 'forbidden' | 'closed' | 'invalid' | 'empty'
   static Future<String> submit(String team, String shift, Iterable<int> absent, {DateTime? date}) async {
+    try {
+      return await _submitNow(team, shift, absent.toList(), date: date);
+    } catch (e) {
+      if (!isNetworkError(e)) rethrow;
+      // بێ ئینتەرنێت: هەڵدەگیرێت و دواتر خۆکار دەنێردرێت
+      await OfflineQueue.add(PendingSubmission(
+        team: team,
+        shift: shift,
+        absent: absent.toList(),
+        // ڕۆژەکە هەڵدەگیرێت: ئەگەر دوای نیوەشەو نێردرا، بۆ ڕۆژی دواتر تۆمار نەکرێت
+        date: ymd(date ?? DateTime.now()),
+        savedAt: DateTime.now(),
+      ));
+      return 'queued';
+    }
+  }
+
+  /// بۆ OfflineQueue: ناردنی غیاباتێکی دواخراو
+  static Future<String> sendPending(PendingSubmission s) =>
+      _submitNow(s.team, s.shift, s.absent, date: s.date == null ? null : DateTime.parse(s.date!));
+
+  static Future<String> _submitNow(String team, String shift, List<int> absent, {DateTime? date}) async {
     final r = await _db.rpc(
       'submit_attendance',
       params: {
         'p_team': team,
         'p_shift': shift,
-        'p_absent': absent.toList(),
+        'p_absent': absent,
         'p_date': date == null ? null : ymd(date),
       },
     );
@@ -1405,7 +1456,7 @@ class AttendanceService {
   static Future<List<Holiday>> holidays({int? year}) async {
     var q = _db.from('holidays').select();
     if (year != null) q = q.gte('day', '$year-01-01').lte('day', '$year-12-31');
-    final rows = await q.order('day') as List;
+    final rows = await OfflineCache.fetch('holidays/${year ?? ''}', () => q.order('day')) as List;
     return [for (final r in rows) Holiday.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
@@ -1416,7 +1467,7 @@ class AttendanceService {
 
   /// ڕۆژی پشوو؟ → «هەینی»، ناوی پشووەکە، یان null
   static Future<String?> restDay(DateTime day) async {
-    final r = await _db.rpc('rest_day', params: {'p_day': ymd(day)});
+    final r = await OfflineCache.fetch('rest_day/${ymd(day)}', () => _db.rpc('rest_day', params: {'p_day': ymd(day)}));
     return r is String && r.isNotEmpty ? r : null;
   }
 
@@ -1428,7 +1479,7 @@ class AttendanceService {
         : '*, workers!inner(name, team), fine_reasons(title)';
     var q = _db.from('adjustments').select(sel).gte('work_date', ymd(from)).lt('work_date', ymd(to));
     if (team != null) q = q.eq('workers.team', team);
-    final rows = await q.order('work_date', ascending: false) as List;
+    final rows = await OfflineCache.fetch('adjustments/${ymd(from)}/${team ?? ''}', () => q.order('work_date', ascending: false)) as List;
     return [for (final r in rows) AttAdjustment.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
@@ -1437,13 +1488,13 @@ class AttendanceService {
   /// پرۆفایل و تیمەکانی بەکارهێنەری ئێستا؛ null ئەگەر نەچووبێتە ژوورەوە
   static Future<AppUser?> me() async {
     if (_db.auth.currentUser == null) return null;
-    final r = await _db.rpc('me');
+    final r = await OfflineCache.fetch('me', () => _db.rpc('me'));
     return r is Map ? AppUser.fromMap(Map<String, dynamic>.from(r)) : null;
   }
 
   static Future<List<AppUser>> users() async {
-    final rows =
-        await _db.from('profiles').select('*, supervisor_teams(team), workers(name, team)').order('created_at') as List;
+    final rows = await OfflineCache.fetch(
+        'users', () => _db.from('profiles').select('*, supervisor_teams(team), workers(name, team)').order('created_at')) as List;
     return [for (final r in rows) AppUser.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
@@ -1474,21 +1525,23 @@ class AttendanceService {
 
   /// مووچە، غیاب، غەرامە و ئیزافی مانگێک (تەنها خۆی)
   static Future<List<AttReportRow>> myMonth(DateTime month) async {
-    final rows = await _db.rpc('my_month', params: {'p_month': ymd(DateTime(month.year, month.month))}) as List;
+    final rows = await OfflineCache.fetch('my_month/${ymd(DateTime(month.year, month.month))}',
+        () => _db.rpc('my_month', params: {'p_month': ymd(DateTime(month.year, month.month))})) as List;
     return [for (final r in rows) AttReportRow.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
   /// ئەو ڕۆژانەی غیاب تۆمار کراوە (کرێکار تەنها هی خۆی دەبینێت)
   static Future<List<(DateTime, String)>> myAbsences(DateTime month) async {
-    final rows =
-        await _db
-                .from('attendance')
-                .select('work_date, shift')
-                .eq('present', false)
-                .gte('work_date', ymd(DateTime(month.year, month.month)))
-                .lt('work_date', ymd(DateTime(month.year, month.month + 1)))
-                .order('work_date')
-            as List;
+    final rows = await OfflineCache.fetch(
+      'my_absences/${ymd(DateTime(month.year, month.month))}',
+      () => _db
+          .from('attendance')
+          .select('work_date, shift')
+          .eq('present', false)
+          .gte('work_date', ymd(DateTime(month.year, month.month)))
+          .lt('work_date', ymd(DateTime(month.year, month.month + 1)))
+          .order('work_date'),
+    ) as List;
     return [for (final r in rows) (DateTime.parse('${(r as Map)['work_date']}'), '${r['shift']}')];
   }
 
@@ -1552,7 +1605,7 @@ class AttendanceService {
     var q = _db.from('leaves').select('*, workers(name, team)');
     if (pendingOnly) q = q.eq('status', 'pending');
     if (workerId != null) q = q.eq('worker_id', workerId);
-    final rows = await q.order('created_at', ascending: false).limit(200) as List;
+    final rows = await OfflineCache.fetch('leaves/$pendingOnly/${workerId ?? ''}', () => q.order('created_at', ascending: false).limit(200)) as List;
     return [for (final r in rows) Leave.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
@@ -1648,7 +1701,7 @@ class AttendanceService {
   }
 
   static Future<List<AttTeam>> teams() async {
-    final rows = await _db.from('teams').select().order('sort') as List;
+    final rows = await OfflineCache.fetch('teams', () => _db.from('teams').select().order('sort')) as List;
     return [for (final r in rows) AttTeam.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
@@ -1660,7 +1713,7 @@ class AttendanceService {
 
   /// کاتەکان: "team/shift" ← TeamHours
   static Future<Map<String, TeamHours>> teamHours() async {
-    final rows = await _db.from('team_shift_hours').select() as List;
+    final rows = await OfflineCache.fetch('team_hours', () => _db.from('team_shift_hours').select()) as List;
     return {
       for (final r in rows)
         '${(r as Map)['team']}/${r['shift']}': TeamHours(
@@ -1686,7 +1739,7 @@ class AttendanceService {
     var q = _db.from('workers').select('*, worker_shifts(shift, monthly_salary, team, currency)');
     if (team != null) q = q.eq('team', team);
     if (!includeInactive) q = q.eq('active', true);
-    final rows = await q.order('name') as List;
+    final rows = await OfflineCache.fetch('workers/${team ?? ''}/$includeInactive', () => q.order('name')) as List;
     return [for (final r in rows) AttWorker.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 

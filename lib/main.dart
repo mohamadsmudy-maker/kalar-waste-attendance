@@ -9,6 +9,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'screens/home_gate.dart';
+import 'services/attendance_service.dart';
+import 'services/offline_cache.dart';
 import 'theme.dart';
 
 const _url = String.fromEnvironment('SUPABASE_URL');
@@ -18,6 +20,9 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (_url.isNotEmpty && _key.isNotEmpty) {
     await Supabase.initialize(url: _url, publishableKey: _key);
+    // ناردنە دواخراوەکانی چاودێر (بێ ئینتەرنێت) کاتێک ئینتەرنێت گەڕایەوە
+    OfflineQueue.sender = AttendanceService.sendPending;
+    await OfflineQueue.init();
   }
   runApp(const WasteAttendanceApp(configured: _url != '' && _key != ''));
 }
@@ -38,6 +43,7 @@ class WasteAttendanceApp extends StatelessWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: AppTheme.light(),
       themeMode: ThemeMode.light,
+      builder: (context, child) => OfflineBanner(child: child ?? const SizedBox.shrink()),
       home: configured
           ? const HomeGate()
           : const Scaffold(
@@ -54,4 +60,44 @@ class WasteAttendanceApp extends StatelessWidget {
             ),
     );
   }
+}
+
+/// 📴 نووسراوێکی بچووک لە خوارەوەی شاشە کاتێک ئینتەرنێت نییە یان ناردنێک چاوەڕوانە
+class OfflineBanner extends StatelessWidget {
+  const OfflineBanner({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([OfflineCache.offline, OfflineQueue.pending]),
+        builder: (context, _) {
+          final off = OfflineCache.offline.value;
+          final queued = OfflineQueue.pending.value;
+          if (!off && queued == 0) return child;
+          final at = OfflineCache.savedAt;
+          final text = [
+            if (off)
+              '📴 ئینتەرنێت نییە — دوایین زانیاریی هەڵگیراو'
+                  '${at == null ? '' : ' (${at.hour}:${at.minute.toString().padLeft(2, '0')} ${at.day}/${at.month})'}',
+            if (queued > 0) '⏳ $queued ناردنی غیابات چاوەڕوانی ئینتەرنێتە',
+          ].join('  •  ');
+          return Column(children: [
+            Expanded(child: child),
+            Material(
+              color: const Color(0xFF8A4B12),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  child: Text(text,
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ),
+          ]);
+        },
+      );
 }
