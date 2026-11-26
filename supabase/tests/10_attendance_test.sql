@@ -1023,4 +1023,31 @@ select t.check(admin_alerts() is null, 'workers get no admin alerts');
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check((admin_alerts() ? 'not_submitted') and (admin_alerts()->>'complaints')::int >= 0, 'admin gets alert counts');
 
+
+-- ── 📍 لۆکەیشنی کوژاو و بێدەنگی ───────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000006');
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000a1', 'session', 'bbbbbbbb-0000-0000-0000-0000000000a1',
+                     'kind', 'start', 'shift', 'morning', 'at', now() - interval '3 hours', 'lat', 34.6, 'lng', 45.3),
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000a2', 'session', 'bbbbbbbb-0000-0000-0000-0000000000a1',
+                     'kind', 'gps_off', 'shift', 'morning', 'at', now() - interval '50 minutes'))) = 2,
+  'the phone reports that location was switched off');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select to_at is null and minutes between 49 and 51 from location_gaps() where worker_id = (select worker_id from profiles where id = '00000000-0000-0000-0000-000000000006') and kind = 'gps_off'),
+               'admin sees: location off for 50 minutes, still off');
+select t.check(not exists (select 1 from location_gaps() where worker_id = (select worker_id from profiles where id = '00000000-0000-0000-0000-000000000006') and kind = 'silent'),
+               'not reported twice as silent');
+select t.check((admin_alerts()->>'gps_off')::int >= 1, 'it is in the admin alerts');
+select t.as_user('00000000-0000-0000-0000-000000000006');
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000a3', 'session', 'bbbbbbbb-0000-0000-0000-0000000000a1',
+                     'kind', 'gps_on', 'shift', 'morning', 'at', now() - interval '20 minutes'))) = 1, 'location back on');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select to_at is not null and minutes between 29 and 31 from location_gaps() where worker_id = (select worker_id from profiles where id = '00000000-0000-0000-0000-000000000006') and kind = 'gps_off'),
+               'the gap is closed: 30 minutes');
+select t.check((select minutes >= 170 from location_gaps() where worker_id = (select worker_id from profiles where id = '00000000-0000-0000-0000-000000000006') and kind = 'silent'),
+               'no location for hours while on duty → silent');
+select t.as_user('00000000-0000-0000-0000-000000000004');
+select t.check((select count(*) from location_gaps()) = 0, 'others see nothing');
+
 \echo 'ALL TESTS PASSED'

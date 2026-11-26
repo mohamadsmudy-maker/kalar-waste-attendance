@@ -445,6 +445,17 @@ create index if not exists face_flags_day_idx on public.face_flags (work_date);
 
 create index if not exists presence_checks_worker_idx on public.presence_checks (worker_id, requested_at);
 
+-- 📍 کوژاندنەوە/هەڵکردنەوەی لۆکەیشن لە کاتی کاردا (مۆبایل خۆی دەینێرێت)
+create table if not exists public.gps_events (
+  id         uuid primary key,
+  session_id uuid not null references public.duty_sessions(id) on delete cascade,
+  worker_id  bigint not null references public.workers(id) on delete cascade,
+  kind       text not null check (kind in ('off', 'on')),
+  at         timestamptz not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists gps_events_session_idx on public.gps_events (session_id, at);
+
 -- ── ڕێکخستنی گشتی (سویچەکانی ئەدمین) ─────────────────────────────
 create table if not exists public.app_settings (
   key        text primary key,
@@ -1495,6 +1506,15 @@ begin
              end_note = case when e->>'kind' = 'end' and e ? 'note'
                              then left(nullif(btrim(e->>'note'), ''), 300) else d.end_note end
        where d.id = (e->>'session')::uuid;
+      -- لۆکەیشن کوژایەوە / هەڵکرایەوە
+      if e->>'kind' in ('gps_off', 'gps_on') then
+        insert into public.gps_events (id, session_id, worker_id, kind, at)
+        values ((e->>'id')::uuid, (e->>'session')::uuid, v_worker,
+                case when e->>'kind' = 'gps_off' then 'off' else 'on' end, v_at)
+        on conflict (id) do nothing;
+        v_n := v_n + 1;
+        continue;
+      end if;
       -- پشکنینی لەناکاو: داواکردن (کاتی خۆی) و وەڵام (سێلفی)
       if e->>'kind' = 'check_request' then
         insert into public.presence_checks (id, session_id, worker_id, requested_at, window_minutes)
@@ -3202,6 +3222,63 @@ create policy releases_admin on storage.objects for all to authenticated
   using (bucket_id = 'releases' and public.is_admin()) with check (bucket_id = 'releases' and public.is_admin());
 
 -- ═══════════════════════════════════════════════════════════════════
+-- 📍 بۆشایی شوێن لە کاتی کاردا
+--   gps_off: کرێکار لۆکەیشنی کوژاندەوە (لە کەیەوە تا کەی؛ to_at = null ← هێشتا کوژاوەیە)
+--   silent:  دەوامەکەی کراوەیە و لە کاتی کاردایە بەڵام ماوەیەکی زۆرە هیچ شوێنێکی نەناردووە
+--            (مۆبایل کوژاوە، ئینتەرنێت نییە، ئەپ داخراوە، ...) — ٢ هێندەی ماوەی ناردنی شوێن + ٥ خولەک
+-- ═══════════════════════════════════════════════════════════════════
+alter table public.gps_events enable row level security;
+drop policy if exists read_own_team on public.gps_events;
+create policy read_own_team on public.gps_events for select to authenticated
+  using (public.can_worker(worker_id) or worker_id = public.my_staff_id());
+revoke all on public.gps_events from anon;
+grant select on public.gps_events to authenticated;
+
+create or replace function public.location_gaps(p_date date default null)
+returns table (worker_id bigint, name text, team text, kind text, from_at timestamptz, to_at timestamptz, minutes int)
+language sql stable security definer
+set search_path = public
+as $$
+  with day as (select coalesce(p_date, public.iraq_now()::date) as d),
+  sess as (
+    select ds.*, w.name as wname, public.effective_team(w.id, ds.shift, ds.work_date) as wteam
+      from public.duty_sessions ds
+      join public.workers w on w.id = ds.worker_id, day
+     where ds.work_date = day.d
+       and public.can_worker(w.id)
+       and (public.is_admin() or public.feature_on('supervisor_map'))
+  ),
+  offs as (
+    select s.worker_id, s.wname, s.wteam, g.at as from_at,
+           coalesce((select min(g2.at) from public.gps_events g2
+                      where g2.session_id = g.session_id and g2.kind = 'on' and g2.at > g.at), s.ended_at) as to_at
+      from public.gps_events g join sess s on s.id = g.session_id
+     where g.kind = 'off'
+  ),
+  silent as (
+    select s.worker_id, s.wname, s.wteam,
+           coalesce((select max(l.recorded_at) from public.locations l where l.session_id = s.id), s.started_at) as last_at
+      from sess s
+     where s.ended_at is null
+       and public.feature_on('location_tracking')
+       and public.in_work_hours(s.wteam, s.shift, now())
+       -- ئەگەر لۆکەیشنی کوژاوە بێت پێشتر وەک gps_off دەردەکەوێت
+       and not exists (select 1 from offs o where o.worker_id = s.worker_id and o.to_at is null)
+  )
+  select o.worker_id, o.wname, o.wteam, 'gps_off', o.from_at, o.to_at,
+         greatest(1, round(extract(epoch from coalesce(o.to_at, now()) - o.from_at) / 60))::int
+    from offs o
+  union all
+  select x.worker_id, x.wname, x.wteam, 'silent', x.last_at, null::timestamptz,
+         round(extract(epoch from now() - x.last_at) / 60)::int
+    from silent x
+   where now() - x.last_at > make_interval(mins => 2 * coalesce((public.features()->>'location_interval')::int, 20) + 5)
+   order by 5 desc;
+$$;
+revoke all on function public.location_gaps(date) from public, anon;
+grant execute on function public.location_gaps(date) to authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════
 -- 🔔 ئاگادارییەکانی ئەدمین (ئەپی ئەدمین هەر چەند خولەکێک دەیپشکنێت)
 -- ═══════════════════════════════════════════════════════════════════
 create or replace function public.admin_alerts()
@@ -3224,6 +3301,8 @@ begin
     'mocked', (select count(distinct d2.worker_id) from public.duty_sessions d2
                 where d2.work_date = d
                   and (d2.mocked or exists (select 1 from public.locations l where l.session_id = d2.id and l.mocked))),
+    'gps_off', (select count(distinct g.worker_id) from public.location_gaps(d) g where g.kind = 'gps_off'),
+    'silent', (select count(*) from public.location_gaps(d) g where g.kind = 'silent'),
     'missed_checks', (select count(*) from public.presence_checks c
                        join public.duty_sessions d3 on d3.id = c.session_id
                       where d3.work_date = d and c.answered_at is null

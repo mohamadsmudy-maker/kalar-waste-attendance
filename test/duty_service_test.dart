@@ -16,6 +16,13 @@ import 'package:kalar_waste_attendance/screens/admin/control_tab.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('an old "last known" location is never sent as the current one', () {
+    final now = DateTime(2026, 11, 26, 10, 0);
+    expect(DutyService.isFresh(now.subtract(const Duration(seconds: 50)), now), isTrue);
+    expect(DutyService.isFresh(now.subtract(const Duration(minutes: 45)), now), isFalse,
+        reason: 'location switched off at work 45 minutes ago, worker went home');
+  });
+
   final duty = DutyService.instance;
   late List<List<Map<String, dynamic>>> sent;
   late List<String> uploaded;

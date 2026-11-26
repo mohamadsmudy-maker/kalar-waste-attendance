@@ -288,6 +288,8 @@ class AdminAlerts {
     'repairs': 'چاککردنەوەی سەیارە',
     'mocked': 'GPSی ساختە ئەمڕۆ',
     'missed_checks': 'پشکنینی لەناکاوی وەڵامنەدراو',
+    'gps_off': 'لۆکەیشنیان کوژاندەوە لە کاتی کاردا',
+    'silent': 'لە کاتی کاردا بێ شوێن (ماوەیەکی زۆر)',
   };
 
   int get total => counts.values.fold(0, (a, b) => a + b) + notSubmitted.length;

@@ -50,6 +50,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
   List<DutyOverview>? _items;
   List<MismatchItem> _mismatch = const [];
   List<TogetherItem> _together = const [];
+  List<LocationGap> _gaps = const [];
   List<CheckItem> _checks = const [];
   List<FaceFlag> _flags = const [];
   bool _error = false;
@@ -78,6 +79,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
         test ? Future.value(<TogetherItem>[]) : AttendanceService.togetherReport(_date).catchError((Object _) => <TogetherItem>[]),
         test ? Future.value(<CheckItem>[]) : AttendanceService.checksReport(_date).catchError((Object _) => <CheckItem>[]),
         test ? Future.value(<FaceFlag>[]) : AttendanceService.faceFlags(_date).catchError((Object _) => <FaceFlag>[]),
+        test ? Future.value(<LocationGap>[]) : AttendanceService.locationGaps(_date).catchError((Object _) => <LocationGap>[]),
       ]);
       if (mounted) {
         setState(() {
@@ -86,6 +88,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
           _together = (r[2] as List<TogetherItem>).where((t) => _inTeam(t.teamA) || _inTeam(t.teamB)).toList();
           _checks = (r[3] as List<CheckItem>).where((c) => _inTeam(c.team)).toList();
           _flags = (r[4] as List<FaceFlag>).where((f) => _inTeam(f.team)).toList();
+          _gaps = (r[5] as List<LocationGap>).where((g) => _inTeam(g.team)).toList();
         });
       }
     } catch (e) {
@@ -310,7 +313,8 @@ extension on _TrackingScreenState {
     final badChecks = _checks.where((c) => c.problem).toList();
     final deviceTime = (_items ?? const <DutyOverview>[]).where((i) => i.deviceTime).toList();
     final mocked = (_items ?? const <DutyOverview>[]).where((i) => i.mocked > 0).toList();
-    if (_mismatch.isEmpty && _together.isEmpty && badChecks.isEmpty && _flags.isEmpty && deviceTime.isEmpty && mocked.isEmpty) {
+    if (_mismatch.isEmpty && _together.isEmpty && badChecks.isEmpty && _flags.isEmpty && deviceTime.isEmpty && mocked.isEmpty &&
+        _gaps.isEmpty) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
@@ -330,9 +334,18 @@ extension on _TrackingScreenState {
           Row(children: [
             const Icon(Icons.warning_amber_rounded, color: attRed),
             const SizedBox(width: 8),
-            Text('ئاگادارییەکان (${_mismatch.length + _together.length + badChecks.length + _flags.length + deviceTime.length + mocked.length})',
+            Text('ئاگادارییەکان (${_mismatch.length + _together.length + badChecks.length + _flags.length + deviceTime.length + mocked.length + _gaps.length})',
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
           ]),
+          for (final g in _gaps)
+            _alertLine(
+              g.gpsOff ? Icons.location_off_rounded : Icons.signal_cellular_connected_no_internet_0_bar_rounded,
+              g.gpsOff
+                  ? '${g.name}: لۆکەیشنی کوژاندەوە ${attClock(g.from)}'
+                      '${g.to == null ? ' — هێشتا کوژاوەیە (${g.minutes} خولەک)' : ' تا ${attClock(g.to!)} (${g.minutes} خولەک)'}'
+                  : '${g.name}: ${g.minutes} خولەکە هیچ شوێنێکی نەناردووە (دوایین ${attClock(g.from)}) — '
+                      'مۆبایل کوژاوە، ئینتەرنێتی نییە یان ئەپەکەی داخستووە',
+            ),
           for (final i in mocked)
             _alertLine(Icons.gps_off_rounded,
                 '${i.name}: GPSی ساختە (Fake GPS) — شوێنی مۆبایلەکەی بە بەرنامە گۆڕدراوە، شوێنەکانی جێی متمانە نین'),

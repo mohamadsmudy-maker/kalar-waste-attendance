@@ -477,6 +477,34 @@ class DutyPanelState extends State<DutyPanel> {
                   ]),
                 ),
               ),
+            if (on && _duty.gpsOffSince != null)
+              Card(
+                color: attRed.withValues(alpha: 0.1),
+                margin: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const Row(children: [
+                      Icon(Icons.location_off_rounded, color: attRed),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text('لۆکەیشن کوژاوەیە — تۆ لە کاتی کاردایت',
+                            style: TextStyle(fontWeight: FontWeight.w800, color: attRed)),
+                      ),
+                    ]),
+                    const SizedBox(height: 4),
+                    Text('لە ${attClock(_duty.gpsOffSince!)} ـەوە کوژاوەیە و بۆ بەڕێوەبەر دەردەکەوێت. هەڵیبکەرەوە.',
+                        style: const TextStyle(fontSize: 13)),
+                    const SizedBox(height: 8),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: attRed),
+                      onPressed: () => Geolocator.openLocationSettings(),
+                      icon: const Icon(Icons.my_location_rounded),
+                      label: const Text('هەڵکردنی لۆکەیشن'),
+                    ),
+                  ]),
+                ),
+              ),
             if (on) _checkBanner(),
             const SizedBox(height: 12),
             Center(

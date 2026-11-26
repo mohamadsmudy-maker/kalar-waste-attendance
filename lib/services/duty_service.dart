@@ -72,6 +72,7 @@ class DutyService extends ChangeNotifier {
   static const _kPhotos = 'duty.photos';
   static const _kChecks = 'duty.checks';
   static const _kWorker = 'duty.worker';
+  static const _kGpsOff = 'duty.gpsoff';
 
   /// بۆ تاقیکردنەوە دەگۆڕدرێت
   @visibleForTesting
@@ -96,7 +97,13 @@ class DutyService extends ChangeNotifier {
   /// سێلفییە بارنەکراوەکان: {name, path}
   List<Map<String, dynamic>> _photos = [];
   StreamSubscription<Position>? _stream;
+  StreamSubscription<ServiceStatus>? _gpsStatus;
   Timer? _timer;
+
+  /// 📍 لۆکەیشن لە کاتی کاردا کوژاوەیە لە کەیەوە (null = هەڵکراوە)
+  DateTime? _gpsOffSince;
+  DateTime? _gpsWarnedAt;
+  DateTime? get gpsOffSince => _gpsOffSince;
   bool _flushing = false;
   bool _restored = false;
   bool _needFix = false;
@@ -163,6 +170,7 @@ class DutyService extends ChangeNotifier {
     _autoEndAt = DateTime.tryParse(p.getString(_kEnd) ?? '');
     _lastPointAt = DateTime.tryParse(p.getString(_kLast) ?? '');
     _lastSentAt = DateTime.tryParse(p.getString(_kSent) ?? '');
+    _gpsOffSince = DateTime.tryParse(p.getString(_kGpsOff) ?? '');
     try {
       _queue = [
         for (final e in (jsonDecode(p.getString(_kQueue) ?? '[]') as List)) Map<String, dynamic>.from(e as Map),
@@ -205,6 +213,7 @@ class DutyService extends ChangeNotifier {
     await put(_kEnd, _autoEndAt?.toIso8601String());
     await put(_kLast, _lastPointAt?.toIso8601String());
     await put(_kSent, _lastSentAt?.toIso8601String());
+    await put(_kGpsOff, _gpsOffSince?.toIso8601String());
     await p.setString(_kQueue, jsonEncode(_queue));
     await p.setString(_kPhotos, jsonEncode(_photos));
     await p.setString(_kChecks, jsonEncode(_checks));
@@ -268,6 +277,8 @@ class DutyService extends ChangeNotifier {
     if (!active) return;
     await _stream?.cancel();
     _stream = null;
+    await _gpsStatus?.cancel();
+    _gpsStatus = null;
     _timer?.cancel();
     _timer = null;
     // کۆتایی خۆکار (دوای کاتی کار): بەبێ شوێن
@@ -282,6 +293,8 @@ class DutyService extends ChangeNotifier {
     _photo = null;
     _liveness = null;
     _checks = [];
+    _gpsOffSince = null;
+    _gpsWarnedAt = null;
     await _save();
     notifyListeners();
     await flush();
@@ -452,6 +465,17 @@ class DutyService extends ChangeNotifier {
   void _startTracking() {
     _stream?.cancel();
     _stream = null;
+    // 📍 هەر کاتێک لۆکەیشن کوژایەوە یان هەڵکرایەوە (ئەندرۆید یەکسەر دەیڵێت)
+    _gpsStatus?.cancel();
+    _gpsStatus = null;
+    try {
+      _gpsStatus = Geolocator.getServiceStatusStream().listen(
+        (_) => unawaited(_checkGps(ServerClock.now())),
+        onError: (Object e) => debugPrint('⚠️ gps status: $e'),
+      );
+    } catch (e) {
+      debugPrint('⚠️ gps status: $e');
+    }
     // ئەگەر ئەدمین ناردنی شوێنی کوژاندبێتەوە، تەنها شوێنی دەستپێک و کۆتایی دەنێردرێت
     if (_f.locationTracking) {
       try {
@@ -477,6 +501,7 @@ class DutyService extends ChangeNotifier {
       return;
     }
     await _dueChecks(now);
+    await _checkGps(now);
     final last = _lastPointAt ?? _startedAt!;
     if (_f.locationTracking && now.difference(last) >= interval + const Duration(minutes: 1)) {
       // stream نەیگەیاندووە؛ ڕاستەوخۆ بپرسە
@@ -511,12 +536,83 @@ class DutyService extends ChangeNotifier {
       );
     } catch (e) {
       debugPrint('⚠️ current position: $e');
+      // دوایین شوێنی ناسراو تەنها ئەگەر تازە بێت (٢ خولەک)؛ شوێنی کۆن هەرگیز وەک شوێنی ئێستا نانێردرێت
       try {
-        return await Geolocator.getLastKnownPosition();
-      } catch (_) {
-        return null;
-      }
+        final last = await Geolocator.getLastKnownPosition();
+        if (last != null && isFresh(last.timestamp, DateTime.now())) return last;
+      } catch (_) {}
+      return null;
     }
+  }
+
+  /// ئایا شوێنەکە تازەیە؟ (کەمتر لە ٢ خولەک)
+  @visibleForTesting
+  static bool isFresh(DateTime positionTime, DateTime now) => now.difference(positionTime).abs() < const Duration(minutes: 2);
+
+  /// لۆکەیشن هەڵکراوە و ڕێگەی پێدراوە؟
+  static Future<bool> _gpsOn() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return false;
+      final p = await Geolocator.checkPermission();
+      return p == LocationPermission.always || p == LocationPermission.whileInUse;
+    } catch (_) {
+      return true; // نەزانراو: ئاگاداری هەڵە مەدە
+    }
+  }
+
+  /// 📍 ئەگەر کرێکار لە کاتی کاردا لۆکەیشن بکوژێنێتەوە: بۆ سێرڤەر دەنێردرێت و کرێکار ئاگادار دەکرێتەوە
+  Future<void> _checkGps(DateTime now) async {
+    if (!active || _afterWork(now)) return;
+    final on = await _gpsOn();
+    if (!on) {
+      if (_gpsOffSince == null) {
+        _gpsOffSince = now;
+        await _enqueue('gps_off', null, now);
+        unawaited(flush());
+      }
+      // هەر ٥ خولەک جارێک بیری دەخرێتەوە
+      if (_gpsWarnedAt == null || now.difference(_gpsWarnedAt!) >= const Duration(minutes: 5)) {
+        _gpsWarnedAt = now;
+        unawaited(gpsNotifier());
+      }
+      notifyListeners();
+    } else if (_gpsOffSince != null) {
+      _gpsOffSince = null;
+      _gpsWarnedAt = null;
+      _needFix = true; // یەکسەر شوێنی نوێ
+      await _enqueue('gps_on', null, now);
+      unawaited(_cancelGpsNotice());
+      final pos = await _currentPosition();
+      if (pos != null) _onPosition(pos);
+      unawaited(flush());
+      notifyListeners();
+    }
+  }
+
+  /// بۆ تاقیکردنەوە دەگۆڕدرێت
+  static Future<void> Function() gpsNotifier = _notifyGpsOff;
+
+  static Future<void> _notifyGpsOff() async {
+    try {
+      await _initNotifications();
+      await _notifications.show(
+        id: 8,
+        title: '📍 لۆکەیشن کوژاوەیە',
+        body: 'تۆ لە کاتی کاردایت — لۆکەیشنی مۆبایلەکەت هەڵبکەرەوە. کاتی کوژاوەبوون بۆ بەڕێوەبەر دەردەکەوێت.',
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails('gps', 'لۆکەیشن', importance: Importance.max, priority: Priority.high),
+          iOS: DarwinNotificationDetails(presentSound: true),
+        ),
+      );
+    } catch (e) {
+      debugPrint('⚠️ gps notice: $e');
+    }
+  }
+
+  static Future<void> _cancelGpsNotice() async {
+    try {
+      await _notifications.cancel(id: 8);
+    } catch (_) {}
   }
 
   Future<void> _enqueue(String kind, Position? pos, DateTime at, {Map<String, dynamic>? extra}) async {
@@ -657,6 +753,9 @@ class DutyService extends ChangeNotifier {
     _timer = null;
     _session = _shift = null;
     _startedAt = _autoEndAt = _lastPointAt = _lastSentAt = null;
+    _gpsOffSince = _gpsWarnedAt = null;
+    await _gpsStatus?.cancel();
+    _gpsStatus = null;
     _queue = [];
     _photos = [];
     _photo = null;

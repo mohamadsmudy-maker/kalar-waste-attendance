@@ -878,6 +878,41 @@ class AppUser {
   }
 }
 
+/// 📍 بۆشایی شوێن: gps_off (لۆکەیشن کوژاوە) یان silent (ماوەیەکی زۆر هیچ شوێنێک نەنێردراوە)
+class LocationGap {
+  const LocationGap({
+    required this.workerId,
+    required this.name,
+    required this.team,
+    required this.kind,
+    required this.from,
+    this.to,
+    required this.minutes,
+  });
+
+  final int workerId;
+  final String name;
+  final String team;
+  final String kind;
+  final DateTime from;
+
+  /// null = هێشتا بەردەوامە
+  final DateTime? to;
+  final int minutes;
+
+  bool get gpsOff => kind == 'gps_off';
+
+  factory LocationGap.fromMap(Map<String, dynamic> m) => LocationGap(
+        workerId: (m['worker_id'] as num).toInt(),
+        name: '${m['name'] ?? ''}',
+        team: '${m['team'] ?? ''}',
+        kind: '${m['kind'] ?? ''}',
+        from: DateTime.parse('${m['from_at']}').toLocal(),
+        to: m['to_at'] == null ? null : DateTime.tryParse('${m['to_at']}')?.toLocal(),
+        minutes: (m['minutes'] as num?)?.toInt() ?? 0,
+      );
+}
+
 /// کرێکارێک لە نەخشەی ڕۆژێکدا
 class DutyOverview {
   const DutyOverview({
@@ -1552,6 +1587,12 @@ class AttendanceService {
     return [
       for (final r in rows) DutyOverview.fromMap({...Map<String, dynamic>.from(r as Map), 'team': team}),
     ];
+  }
+
+  /// 📍 لۆکەیشنی کوژاو و ماوەی بێ شوێن لە کاتی کاردا
+  static Future<List<LocationGap>> locationGaps(DateTime date) async {
+    final rows = await _db.rpc('location_gaps', params: {'p_date': ymd(date)}) as List;
+    return [for (final r in rows) LocationGap.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
   static Future<List<MismatchItem>> mismatchReport(DateTime date) async {
