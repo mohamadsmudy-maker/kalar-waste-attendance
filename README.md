@@ -174,6 +174,12 @@ flutter build apk --release --dart-define-from-file=supabase_config.json
 ```
 APK ـەکە لە `build/app/outputs/flutter-apk/app-release.apk` دایە.
 
+### 🖥️ ئەپی Windows (بۆ ئەدمین لەسەر کۆمپیوتەر)
+هەمان ئەپە بە هەموو پانێڵی ئەدمینەوە، لە پەنجەرەیەکی گەورە. Excel ـەکان لە فۆڵدەری **Downloads** پاشەکەوت دەکرێن و خۆکارانە دەکرێنەوە.
+1. **Visual Studio 2022 Community** دابمەزرێنە (بەخۆڕایی) و لە کاتی دامەزراندندا **Desktop development with C++** هەڵبژێرە.
+2. `powershell -ExecutionPolicy Bypass -File .\build_windows.ps1`
+3. فۆڵدەری `ghiyabat-admin-windows` ← `kalar_waste_attendance.exe`. بۆ کۆمپیوتەرێکی تر: `ghiyabat-admin-windows.zip` کۆپی بکە و بیکەرەوە.
+
 ### ٣. یەکەم ئەدمین
 1. لە ئەپەکە بە ژمارەی مۆبایلی خۆت ئەکاونت دروست بکە.
 2. لە Supabase ← SQL Editor:

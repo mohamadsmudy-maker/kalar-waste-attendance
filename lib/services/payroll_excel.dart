@@ -4,12 +4,10 @@
 // پەڕەکان: ئیدارە، بەیانیان، ئێواران، شۆفێران، شۆفێر ئێواران، ژینگەی بیانی.
 // ستوونەکان: ژ، ناو، ناونیشانی کار، مۆبایل، دەرماڵەی خواردن، مووچەی مانگانە، ڕۆژی کار،
 // مووچەی ڕۆژانە، ڕۆژانی ئیشی زیادە، لێبڕین، تێبینی، مووچەی وەرگیراو، ئیمزا.
-import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
+import 'file_export.dart';
 import 'xlsx_writer.dart';
 
 /// ناوی کۆمپانیا و پرۆژە لە سەرەوەی هەر پەڕەیەک
@@ -293,17 +291,9 @@ Uint8List buildPayrollXlsx(List<PayrollRow> rows, DateTime month, {String Functi
 
 class PayrollExcel {
   /// دروستکردن و ناردنی (Share) فایلەکە
-  static Future<void> share(List<PayrollRow> rows, DateTime month, {String Function(String shift)? shiftName}) async {
+  static Future<String?> share(List<PayrollRow> rows, DateTime month, {String Function(String shift)? shiftName}) async {
     final bytes = buildPayrollXlsx(rows, month, shiftName: shiftName);
-    final dir = await getTemporaryDirectory();
     final name = 'lista_mucha_${month.year}_${month.month.toString().padLeft(2, '0')}.xlsx';
-    final file = File('${dir.path}/$name');
-    await file.writeAsBytes(bytes, flush: true);
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')],
-        subject: 'لیستی مووچەی مانگی ${monthLabel(month)}',
-      ),
-    );
+    return exportFile(bytes, name, subject: 'لیستی مووچەی مانگی ${monthLabel(month)}');
   }
 }

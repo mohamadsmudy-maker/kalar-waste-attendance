@@ -5,13 +5,11 @@
 //   «چاودێری_ ...   لیستی ئامادەبوونی شۆفێر و کرێکار بۆ مانگی 11/2026»
 //   ژ | ناوی سیانی | پیشە | ١ ... ٣٠ | کۆ گشتی — ڕۆژانی هەینی پرتەقاڵین.
 // هەر تیمێک پەڕەیەک. نیشانەکان: ✓ ئامادە، غ غیاب، م مۆڵەت.
-import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import 'attendance_service.dart';
+import 'file_export.dart';
 import 'xlsx_writer.dart';
 
 const attendanceSheetCompany = 'کۆمپانیای ئانزۆ کۆنسترەکشن / زۆنی ٢ کەلار';
@@ -171,7 +169,7 @@ XCell _mark(String code, bool fri) {
 }
 
 class AttendanceSheetExcel {
-  static Future<void> share({
+  static Future<String?> share({
     required DateTime month,
     required List<MonthGridRow> rows,
     required String Function(String team) teamName,
@@ -188,15 +186,7 @@ class AttendanceSheetExcel {
       shiftOrder: shiftOrder,
       teamOrder: teamOrder,
     );
-    final dir = await getTemporaryDirectory();
     final name = 'amadabun_${month.year}_${month.month.toString().padLeft(2, '0')}_$fileSuffix.xlsx';
-    final file = File('${dir.path}/$name');
-    await file.writeAsBytes(bytes, flush: true);
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')],
-        subject: 'لیستی ئامادەبوونی مانگی ${month.month}/${month.year}',
-      ),
-    );
+    return exportFile(bytes, name, subject: 'لیستی ئامادەبوونی مانگی ${month.month}/${month.year}');
   }
 }

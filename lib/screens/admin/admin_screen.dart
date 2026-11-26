@@ -900,7 +900,8 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
         if (mounted) attSnack(context, 'هیچ کەسێک لەم مانگەدا نییە', ok: false);
         return;
       }
-      await PayrollExcel.share(rows, _month, shiftName: (k) => _shiftName(widget.shifts, k));
+      final saved = await PayrollExcel.share(rows, _month, shiftName: (k) => _shiftName(widget.shifts, k));
+      if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $saved');
     } catch (e) {
       debugPrint('⚠️ payroll excel: $e');
       if (mounted) attSnack(context, 'Excel دروست نەکرا', ok: false);
@@ -918,7 +919,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
         if (mounted) attSnack(context, 'هیچ کەسێک نییە', ok: false);
         return;
       }
-      await AttendanceSheetExcel.share(
+      final saved = await AttendanceSheetExcel.share(
         month: _month,
         rows: rows,
         teamName: (k) => _teamName(widget.teams, k),
@@ -927,6 +928,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
         teamOrder: [for (final t in widget.teams) t.key],
         fileSuffix: _team ?? 'all',
       );
+      if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $saved');
     } catch (e) {
       debugPrint('⚠️ attendance excel: $e');
       if (mounted) attSnack(context, 'Excel دروست نەکرا', ok: false);

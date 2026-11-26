@@ -473,7 +473,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         attSnack(context, 'هیچ کەسێک نییە', ok: false);
         return;
       }
-      await AttendanceSheetExcel.share(
+      final saved = await AttendanceSheetExcel.share(
         month: month,
         rows: rows,
         teamName: (_) => team.name,
@@ -481,6 +481,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         shiftOrder: [for (final s in _shifts) s.key],
         fileSuffix: team.key,
       );
+      if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $saved');
     } catch (e) {
       debugPrint('⚠️ attendance excel: $e');
       if (mounted) attSnack(context, 'Excel دروست نەکرا', ok: false);
