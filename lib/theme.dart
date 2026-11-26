@@ -214,6 +214,37 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: r10),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.brand),
+      // خوارەوەی مۆبایل: سپی، هێڵێکی تەنک، نیشانەی هەڵبژێردراو سەوزی کاڵ
+      navigationBarTheme: NavigationBarThemeData(
+        height: 70,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        indicatorColor: const Color(0xFFD5EAE3),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
+              fontFamily: body,
+              fontSize: 12,
+              fontWeight: s.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
+              color: s.contains(WidgetState.selected) ? AppColors.brandDeep : AppColors.muted,
+            )),
+        iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
+              size: 24,
+              color: s.contains(WidgetState.selected) ? AppColors.brandDeep : AppColors.muted,
+            )),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      ),
+      // گواستنەوەی نەرم لە نێوان شاشەکان (وەک ئەندرۆیدی نوێ)
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+      }),
       tooltipTheme: const TooltipThemeData(
         decoration: BoxDecoration(color: AppColors.asphalt, borderRadius: BorderRadius.all(Radius.circular(8))),
         textStyle: TextStyle(fontFamily: body, color: Colors.white, fontSize: 12.5),

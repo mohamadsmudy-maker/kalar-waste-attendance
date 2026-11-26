@@ -478,20 +478,25 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               ),
             ),
           if (_admin) ...[
-            SegmentedButton<String>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: 'worker', label: Text('کرێکار'), icon: Icon(Icons.cleaning_services_rounded)),
-                ButtonSegment(value: 'driver', label: Text('شۆفێر'), icon: Icon(Icons.local_shipping_rounded)),
-                ButtonSegment(value: 'supervisor', label: Text('چاودێر'), icon: Icon(Icons.badge_rounded)),
-                ButtonSegment(value: 'staff', label: Text('ستاف'), icon: Icon(Icons.business_center_rounded)),
-              ],
-              selected: {_job},
-              onSelectionChanged: (s) {
-                setState(() => _job = s.first);
-                _changed();
-              },
-            ),
+            // ChoiceChip لەبری SegmentedButton: لە مۆبایلی بچووکیش وشەکان نابڕدرێن
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final (value, label, icon) in const [
+                ('worker', 'کرێکار', Icons.cleaning_services_rounded),
+                ('driver', 'شۆفێر', Icons.local_shipping_rounded),
+                ('supervisor', 'چاودێر', Icons.badge_rounded),
+                ('staff', 'ستاف', Icons.business_center_rounded),
+              ])
+                ChoiceChip(
+                  avatar: Icon(icon, size: 18),
+                  label: Text(label),
+                  selected: _job == value,
+                  showCheckmark: false,
+                  onSelected: (_) {
+                    setState(() => _job = value);
+                    _changed();
+                  },
+                ),
+            ]),
             if (_job == 'staff')
               const Padding(
                 padding: EdgeInsets.only(top: 4),

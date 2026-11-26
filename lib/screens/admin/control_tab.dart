@@ -109,7 +109,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     final v = (_values![key] as num?)?.toInt() ?? min;
     return ListTile(
       enabled: enabled,
-      contentPadding: const EdgeInsetsDirectional.only(start: 72, end: 12),
+      contentPadding: const EdgeInsetsDirectional.only(start: 56, end: 4),
       title: Text(title, style: const TextStyle(fontSize: 13.5)),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         IconButton(
@@ -173,7 +173,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
               ),
             ),
             const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 6),
+              padding: EdgeInsets.fromLTRB(8, 10, 8, 6),
               child: Text(
                 'هەر شتێک لێرە بکوژێنیتەوە بۆ هەموو کرێکار و چاودێرەکان ناچالاک دەبێت. '
                 'سێرڤەر خۆی ئەمە جێبەجێ دەکات. دوای گۆڕین «پاشەکەوتکردن» دابگرە.',

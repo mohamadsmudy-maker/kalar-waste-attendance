@@ -122,7 +122,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     final teams = _teams;
     if (_error) return attErrorView('نەتوانرا بار بکرێت. ئایا فایلی SQL لە Supabase جێبەجێ کراوە؟', _loadBase);
     if (teams == null) return const Center(child: CircularProgressIndicator());
-    return TabBarView(children: [
+    return TabBarView(physics: const NeverScrollableScrollPhysics(), children: [
       StatsTab(teams: teams, shifts: _shifts),
       _RequestsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
       LeavesTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
@@ -151,23 +151,164 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     );
   }
 
-  /// مۆبایل: سەرەوەی سەوز + تابەکان
-  Widget _narrow() => Scaffold(
-    appBar: AppBar(
-      title: const Text('غیاباتی کرێکاران'),
-      actions: [
-        IconButton(tooltip: 'پەسەندکردنی وێنەی سەرەکی', icon: const Icon(Icons.face_retouching_natural_rounded), onPressed: _openFaces),
-        if (_teams?.isNotEmpty ?? false)
-          IconButton(tooltip: 'شوێنی کرێکاران', icon: const Icon(Icons.map_rounded), onPressed: _openMap),
-        IconButton(tooltip: 'چوونەدەرەوە', icon: const Icon(Icons.logout_rounded), onPressed: () => confirmSignOut(context)),
-      ],
-      bottom: TabBar(
-        isScrollable: true,
-        tabAlignment: TabAlignment.start,
-        tabs: [for (final (_, label, n) in _sections) Tab(text: n > 0 ? '$label ($n)' : label)],
+  /// مۆبایل: بەشە سەرەکییەکان لە خوارەوە (ئامار، ڕۆژانە، کرێکاران، ڕاپۆرت) + «زیاتر» بۆ ئەوانی تر
+  static const _primary = [0, 4, 3, 5];
+
+  Widget _narrow() => Builder(
+    builder: (context) {
+      final tabs = DefaultTabController.of(context);
+      return AnimatedBuilder(
+        animation: tabs,
+        builder: (context, _) {
+          final sections = _sections;
+          final nav = _primary.indexOf(tabs.index);
+          final moreBadge = [
+            for (final (i, s) in sections.indexed)
+              if (!_primary.contains(i)) s.$3,
+          ].fold<int>(0, (a, b) => a + b);
+          return Scaffold(
+            appBar: AppBar(
+              centerTitle: false,
+              toolbarHeight: 66,
+              titleSpacing: 16,
+              title: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(10)),
+                    child: const Icon(Icons.cleaning_services_rounded, color: Colors.white, size: 21),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(sections[tabs.index].$2, style: const TextStyle(fontSize: 18, height: 1.3)),
+                        const Text(
+                          'خۆڵ و خاشاکی کەلار',
+                          style: TextStyle(
+                            fontFamily: AppTheme.body,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xB3FFFFFF),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                IconButton(
+                  tooltip: 'پەسەندکردنی وێنەی سەرەکی',
+                  icon: const Icon(Icons.face_retouching_natural_rounded),
+                  onPressed: _openFaces,
+                ),
+                if (_teams?.isNotEmpty ?? false)
+                  IconButton(tooltip: 'شوێنی کرێکاران', icon: const Icon(Icons.map_rounded), onPressed: _openMap),
+                const SizedBox(width: 4),
+              ],
+              // هێڵی پرتەقاڵی تەنک — وەک هێڵی جلی کرێکاران
+              bottom: const PreferredSize(
+                preferredSize: Size.fromHeight(3),
+                child: SizedBox(
+                  height: 3,
+                  width: double.infinity,
+                  child: ColoredBox(color: AppColors.hiVis),
+                ),
+              ),
+            ),
+            body: _content(),
+            bottomNavigationBar: DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: AppColors.line)),
+              ),
+              child: NavigationBar(
+                selectedIndex: nav < 0 ? _primary.length : nav,
+                onDestinationSelected: (n) =>
+                    n == _primary.length ? _openMore(context, tabs) : tabs.index = _primary[n],
+                destinations: [
+                  for (final i in _primary)
+                    NavigationDestination(
+                      icon: _badged(Icon(sections[i].$1), sections[i].$3),
+                      label: sections[i].$2 == 'ڕاپۆرتی مانگ' ? 'مووچە' : sections[i].$2,
+                    ),
+                  NavigationDestination(
+                    icon: _badged(const Icon(Icons.apps_rounded), moreBadge),
+                    label: nav < 0 ? sections[tabs.index].$2 : 'زیاتر',
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+
+  static Widget _badged(Widget icon, int n) =>
+      n > 0 ? Badge(label: Text('$n'), backgroundColor: AppColors.hiVis, child: icon) : icon;
+
+  /// هەموو بەشەکان وەک تەختەیەک
+  Future<void> _openMore(BuildContext context, TabController tabs) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheet) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('هەموو بەشەکان', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 12),
+                GridView.count(
+                  crossAxisCount: 4,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  childAspectRatio: 0.92,
+                  children: [
+                    for (final (i, (icon, label, n)) in _sections.indexed)
+                      _MoreTile(
+                        icon: icon,
+                        label: label,
+                        badge: n,
+                        active: tabs.index == i,
+                        onTap: () {
+                          Navigator.pop(sheet);
+                          tabs.index = i;
+                        },
+                      ),
+                    _MoreTile(
+                      icon: Icons.face_retouching_natural_rounded,
+                      label: 'وێنەی سەرەکی',
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        _openFaces();
+                      },
+                    ),
+                    _MoreTile(
+                      icon: Icons.logout_rounded,
+                      label: 'چوونەدەرەوە',
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        confirmSignOut(this.context);
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     ),
-    body: _content(),
   );
 
   /// کۆمپیوتەر: لیستی ئاسفاڵتی لای ڕاست + ناوەڕۆک
@@ -238,7 +379,7 @@ class _AdminSidebar extends StatelessWidget {
             Expanded(
               child: ListView(padding: EdgeInsets.zero, children: [
                 for (final (i, (icon, label, n)) in sections.indexed)
-                  _SideItem(icon: icon, label: label, badge: n, active: tabs.index == i, onTap: () => tabs.animateTo(i)),
+                  _SideItem(icon: icon, label: label, badge: n, active: tabs.index == i, onTap: () => tabs.index = i),
               ]),
             ),
             const Divider(color: AppColors.asphaltLine, height: 1),
@@ -252,6 +393,48 @@ class _AdminSidebar extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MoreTile extends StatelessWidget {
+  const _MoreTile({required this.icon, required this.label, required this.onTap, this.badge = 0, this.active = false});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final int badge;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(14),
+    onTap: onTap,
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Badge(
+          isLabelVisible: badge > 0,
+          label: Text('$badge'),
+          backgroundColor: AppColors.hiVis,
+          child: Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: active ? AppColors.brand : const Color(0xFFEAF2EE),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Icon(icon, color: active ? Colors.white : AppColors.brandDeep, size: 25),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          style: TextStyle(fontSize: 12, height: 1.25, fontWeight: active ? FontWeight.w800 : FontWeight.w600),
+        ),
+      ],
+    ),
+  );
 }
 
 class _SideItem extends StatelessWidget {
@@ -423,7 +606,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
       padding: const EdgeInsets.all(10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
-          'ئیزافی: ${a.workerName} — ${a.days != null ? '${a.days} ڕۆژ = ' : ''}${AttendanceService.money(a.amount)} د.',
+          'ئیزافی: ${a.workerName} — ${a.days != null ? '${a.days} ڕۆژ = ' : ''}${AttendanceService.money(a.amount)}\u00A0د.',
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
         Text('${AttendanceService.ymd(a.date)}'
@@ -719,7 +902,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
             if (items != null)
               Text(
                 '${items.where((w) => w.active).length} کرێکاری چالاک'
-                '${total.entries.map((e) => '  •  ${_shiftName(widget.shifts, e.key)}: ${AttendanceService.money(e.value)} د.').join()}',
+                '${total.entries.map((e) => '  •  ${_shiftName(widget.shifts, e.key)}: ${AttendanceService.money(e.value)}\u00A0د.').join()}',
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             const SizedBox(height: 6),
@@ -1277,12 +1460,12 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('کۆی مووچە: ${AttendanceService.money(sum((r) => r.salary))} د.'),
-                  Text('لێبڕینی غیاب: ${AttendanceService.money(sum((r) => r.absenceDeduction))} د.'),
-                  Text('لێبڕینەکانی تر: ${AttendanceService.money(sum((r) => r.deductions))} د.'),
-                  Text('ئیزافی کار: ${AttendanceService.money(sum((r) => r.overtime))} د.'),
+                  Text('کۆی مووچە: ${AttendanceService.money(sum((r) => r.salary))}\u00A0د.'),
+                  Text('لێبڕینی غیاب: ${AttendanceService.money(sum((r) => r.absenceDeduction))}\u00A0د.'),
+                  Text('لێبڕینەکانی تر: ${AttendanceService.money(sum((r) => r.deductions))}\u00A0د.'),
+                  Text('ئیزافی کار: ${AttendanceService.money(sum((r) => r.overtime))}\u00A0د.'),
                   const Divider(),
-                  Text('کۆی پارەی دەدرێت: ${AttendanceService.money(sum((r) => r.net))} د.',
+                  Text('کۆی پارەی دەدرێت: ${AttendanceService.money(sum((r) => r.net))}\u00A0د.',
                       style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
                   const SizedBox(height: 4),
                   const Text('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠', style: TextStyle(fontSize: 11.5)),
@@ -1357,7 +1540,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
                   dense: true,
                   leading: Icon(a.isOvertime ? Icons.add_circle_rounded : Icons.remove_circle_rounded,
                       color: a.isOvertime ? attGreen : attRed),
-                  title: Text('${a.workerName} — ${a.isOvertime ? 'ئیزافی' : 'لێبڕین'} ${AttendanceService.money(a.amount)} د.'
+                  title: Text('${a.workerName} — ${a.isOvertime ? 'ئیزافی' : 'لێبڕین'} ${AttendanceService.money(a.amount)}\u00A0د.'
                       '${a.isPending ? ' (چاوەڕوانی پەسەندکردن)' : a.isRejected ? ' (ڕەتکراوە)' : ''}'),
                   subtitle: Text('${AttendanceService.ymd(a.date)}'
                       '${a.shift == null ? '' : ' • ${_shiftName(widget.shifts, a.shift!)}'}'

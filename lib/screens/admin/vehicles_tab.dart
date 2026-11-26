@@ -115,8 +115,8 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                   child: Wrap(spacing: 28, runSpacing: 10, children: [
                     _kpi('گەشت', '${total((r) => r.trips)}'),
                     _kpi('سووتەمەنی', '${_num(total((r) => r.fuelLiters))} لیتر'),
-                    _kpi('تێچووی سووتەمەنی', '${_money(total((r) => r.fuelCost))} د.'),
-                    _kpi('تێچووی چاککردنەوە', '${_money(total((r) => r.repairCost))} د.'),
+                    _kpi('تێچووی سووتەمەنی', '${_money(total((r) => r.fuelCost))}\u00A0د.'),
+                    _kpi('تێچووی چاککردنەوە', '${_money(total((r) => r.repairCost))}\u00A0د.'),
                   ]),
                 ),
               ),
@@ -147,8 +147,8 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
               style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text(
             '${vehicleKinds[r.kind] ?? r.kind}${r.driver == null ? '' : ' • ${r.driver}'}\n'
-            '${r.days} ڕۆژ • ${r.trips} گەشت • ${_num(r.fuelLiters)} لیتر (${_money(r.fuelCost)} د.)'
-            '${r.repairCost > 0 ? ' • چاککردنەوە ${_money(r.repairCost)} د.' : ''}',
+            '${r.days} ڕۆژ • ${r.trips} گەشت • ${_num(r.fuelLiters)} لیتر (${_money(r.fuelCost)}\u00A0د.)'
+            '${r.repairCost > 0 ? ' • چاککردنەوە ${_money(r.repairCost)}\u00A0د.' : ''}',
           ),
           isThreeLine: true,
           trailing: r.openRepairs > 0
@@ -352,7 +352,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
                       color: r.done ? AppColors.present : AppColors.hiVis),
                   title: Text(r.description),
                   subtitle: Text('${r.date.day}/${r.date.month}${r.by.isEmpty ? '' : ' • ${r.by}'}'
-                      '${r.cost == null ? '' : ' • ${_money(r.cost!)} د.'}'),
+                      '${r.cost == null ? '' : ' • ${_money(r.cost!)}\u00A0د.'}'),
                   trailing: !r.done && widget.isAdmin
                       ? TextButton(onPressed: () => _closeRepair(r), child: const Text('چاککرایەوە'))
                       : Text(r.done ? 'چاککراوە' : 'کراوە',
@@ -374,7 +374,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
                 child: ListTile(
                   title: Text('${l.date.day}/${l.date.month} — ${l.trips} گەشت',
                       style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('${_num(l.fuelLiters)} لیتر • ${_money(l.fuelCost)} د.'
+                  subtitle: Text('${_num(l.fuelLiters)} لیتر • ${_money(l.fuelCost)}\u00A0د.'
                       '${l.odometer == null ? '' : ' • ${l.odometer} کم'}'
                       '${l.by.isEmpty ? '' : ' • ${l.by}'}'
                       '${l.note.isEmpty ? '' : '\n${l.note}'}'),
