@@ -30,8 +30,8 @@ class AppColors {
   static const hiVis = Color(0xFFF26B1D);
 
   /// ئاسفاڵت — لیستی لای ئەدمین
-  static const asphalt = Color(0xFF1F2A2E);
-  static const asphaltLine = Color(0xFF2E3B40);
+  static const asphalt = Color(0xFF0B3D24);
+  static const asphaltLine = Color(0xFF175233);
 
   /// پاشبنەما و هێڵەکان
   static const paper = Color(0xFFF2F7F4);
