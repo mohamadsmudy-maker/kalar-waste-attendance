@@ -1,0 +1,238 @@
+// test/duty_service_test.dart
+//
+// شوێنەکان بێ ئینتەرنێت ون نابن و کاتێک ئینتەرنێت گەڕایەوە دەنێردرێن.
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/attendance_widgets.dart';
+import 'package:kalar_waste_attendance/screens/worker/worker_home.dart';
+import 'package:kalar_waste_attendance/services/attendance_service.dart';
+import 'package:kalar_waste_attendance/services/device_id.dart';
+import 'package:kalar_waste_attendance/services/duty_service.dart';
+import 'package:kalar_waste_attendance/services/features.dart';
+import 'package:kalar_waste_attendance/screens/admin/control_tab.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  final duty = DutyService.instance;
+  late List<List<Map<String, dynamic>>> sent;
+  late List<String> uploaded;
+  late List<int> notified;
+  var online = false;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await duty.resetForTest();
+    sent = [];
+    uploaded = [];
+    notified = [];
+    online = false;
+    DutyService.notifier = (window) async => notified.add(window);
+    DutyService.uploader = (name, path) async {
+      if (!online) throw Exception('SocketException: no internet');
+      uploaded.add(name);
+    };
+    DutyService.poster = (events) async {
+      if (!online) throw Exception('SocketException: no internet');
+      sent.add(events);
+      return events.length;
+    };
+  });
+
+  test('offline events are kept on the phone and sent later', () async {
+    await duty.debugStartWithoutGps('morning');
+    expect(duty.active, isTrue);
+    expect(duty.pending, 1, reason: 'no internet: the start event waits');
+    expect(sent, isEmpty);
+
+    // the queue survives an app restart
+    final saved = (await SharedPreferences.getInstance()).getString('duty.queue');
+    expect(saved, contains('"kind":"start"'));
+
+    online = true;
+    await duty.flush();
+    expect(duty.pending, 0);
+    expect(sent.single.single['kind'], 'start');
+    expect(sent.single.single['shift'], 'morning');
+    expect(duty.lastSentAt, isNotNull);
+  });
+
+  test('the selfie waits offline and is uploaded with the start event', () async {
+    final tmp = File('${Directory.systemTemp.createTempSync('selfie').path}/x.jpg')..writeAsBytesSync([1, 2, 3]);
+    await duty.debugStartWithoutGps('morning', photoPath: tmp.path, workerId: 7);
+    expect(duty.pendingPhotos, 1);
+    expect(uploaded, isEmpty);
+
+    online = true;
+    await duty.flush();
+    expect(duty.pendingPhotos, 0);
+    expect(uploaded.single, matches(RegExp(r'^7/[0-9a-f-]{36}\.jpg$')));
+    final start = sent.single.single;
+    expect(start['kind'], 'start');
+    expect(start['photo'], uploaded.single, reason: 'the server links the selfie to the session');
+  });
+
+  test('restore resumes a saved session and its queue', () async {
+    SharedPreferences.setMockInitialValues({
+      'duty.queue': '[{"id":"a","session":"s","kind":"track","at":"2026-11-23T03:00:00Z","lat":34.6,"lng":45.3}]',
+    });
+    await duty.resetForTest();
+    online = true;
+    await duty.restore();
+    await Future<void>.delayed(Duration.zero);
+    expect(sent.single.single['id'], 'a');
+    expect(duty.pending, 0);
+  });
+
+  test('shift end time', () {
+    final start = DateTime(2026, 11, 23, 5, 10);
+    expect(DutyService.shiftEnd(const WorkerShift(key: 'm', name: 'm', start: '05:00', end: '13:00'), start),
+        DateTime(2026, 11, 23, 13));
+    // night shift ends the next day
+    expect(DutyService.shiftEnd(const WorkerShift(key: 'n', name: 'n', start: '20:00', end: '02:00'), DateTime(2026, 11, 23, 20, 5)),
+        DateTime(2026, 11, 24, 2));
+    expect(DutyService.shiftEnd(const WorkerShift(key: 'x', name: 'x'), start), isNull);
+  });
+
+  test('surprise checks are spread randomly inside the working hours', () {
+    final start = DateTime(2026, 11, 23, 5, 30);
+    final end = DateTime(2026, 11, 23, 11, 30);
+    final plan = DutyService.planChecks(start, end, 3, Random(1));
+    expect(plan, hasLength(3));
+    final times = [for (final c in plan) DateTime.parse(c['at'] as String)];
+    expect(times, orderedEquals([...times]..sort()));
+    for (final t in times) {
+      expect(t.isAfter(start.add(const Duration(minutes: 15))), isTrue);
+      expect(t.isBefore(end.subtract(const Duration(minutes: 14))), isTrue);
+    }
+    expect(DutyService.planChecks(start, start, 2, Random(1)), isEmpty, reason: 'no time left in the shift');
+  });
+
+  test('a due check notifies the worker and the selfie answers it', () async {
+    online = true;
+    final past = DateTime.now().subtract(const Duration(minutes: 1)).toIso8601String();
+    await duty.debugStartWithoutGps('morning', workerId: 7, checks: [
+      {'id': 'c1', 'at': past},
+    ]);
+    expect(duty.activeCheck, isNull, reason: 'not requested yet');
+    await duty.debugTick(DateTime.now());
+    expect(notified, [10]);
+    expect(duty.activeCheck?['id'], 'c1');
+    expect(duty.activeCheckDeadline!.isAfter(DateTime.now()), isTrue);
+
+    final tmp = File('${Directory.systemTemp.createTempSync('check').path}/c.jpg')..writeAsBytesSync([1]);
+    expect(await duty.answerCheck(tmp.path), isTrue);
+    expect(duty.activeCheck, isNull);
+    for (var i = 0; i < 50 && (duty.pending > 0 || duty.pendingPhotos > 0); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await duty.flush();
+    }
+    final kinds = [for (final b in sent) for (final e in b) e['kind']];
+    expect(kinds, containsAllInOrder(['start', 'check_request', 'check_reply']));
+    final reply = [for (final b in sent) for (final e in b) if (e['kind'] == 'check_reply') e].single;
+    expect(reply['check'], 'c1');
+    expect(reply['photo'], '7/check_c1.jpg');
+    expect(uploaded, contains('7/check_c1.jpg'));
+  });
+
+  test('this phone keeps the same id', () async {
+    final a = await DeviceId.get();
+    expect(a.length, greaterThanOrEqualTo(16));
+    expect(await DeviceId.get(), a);
+    expect((await SharedPreferences.getInstance()).getString('device.id'), a);
+  });
+
+  test('admin switches: defaults and overrides', () {
+    const f = Features();
+    expect(f.randomChecks, isTrue);
+    expect(f.locationInterval, const Duration(minutes: 20));
+    final off = f.copyWith('random_checks', false).copyWith('location_interval', 2);
+    expect(off.randomChecks, isFalse);
+    expect(off.locationInterval, const Duration(minutes: 5), reason: 'clamped');
+  });
+
+  test('12-hour times', () {
+    expect(attPretty('05:30'), '5:30 ب.ن');
+    expect(attPretty('13:30'), '1:30 د.ن');
+    expect(attPretty('00:15'), '12:15 ب.ن');
+    expect(attPretty('12:00'), '12:00 د.ن');
+    expect(attPretty(''), '—');
+    expect(attDuration(const Duration(minutes: 135)), '2 کاتژمێر و 15 خولەک');
+    expect(attDuration(const Duration(minutes: 40)), '40 خولەک');
+  });
+
+  test('the button only works during working hours', () {
+    const morning = WorkerShift(key: 'morning', name: 'بەیانیان', start: '05:30', end: '11:30');
+    DutyStartResult? at(int h, int m, [WorkerShift s = morning]) => DutyService.checkHours(s, DateTime(2026, 11, 23, h, m));
+    expect(at(4, 29), DutyStartResult.outsideHours, reason: 'more than an hour early');
+    expect(at(4, 30), isNull, reason: 'an hour early is fine');
+    expect(at(9, 0), isNull);
+    expect(at(11, 29), isNull);
+    expect(at(11, 30), DutyStartResult.outsideHours, reason: 'work is over');
+    expect(at(22, 0), DutyStartResult.outsideHours, reason: 'not at night from home');
+    const night = WorkerShift(key: 'n', name: 'شەو', start: '22:00', end: '06:00');
+    expect(at(21, 30, night), isNull);
+    expect(at(2, 0, night), isNull);
+    expect(at(7, 0, night), DutyStartResult.outsideHours);
+    expect(at(9, 0, const WorkerShift(key: 'x', name: 'x')), DutyStartResult.noHours, reason: 'no hours set: no tracking');
+  });
+
+  test('ids are UUID v4', () {
+    final id = DutyService.newId();
+    expect(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$').hasMatch(id), isTrue);
+    expect(DutyService.newId(), isNot(id));
+  });
+
+  testWidgets('worker sees the big red button', (tester) async {
+    const me = AppUser(
+      id: 'u',
+      role: 'worker',
+      workerId: 1,
+      workerName: 'ئەحمەد',
+      workerShifts: [WorkerShift(key: 'morning', name: 'شەفتی بەیانیان', start: '05:00', end: '13:00')],
+      workerFaceStatus: 'approved',
+    );
+    await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
+    await tester.pump();
+    expect(find.text('دەستپێکردنی کار'), findsOneWidget);
+    expect(find.text('کاتی کارکردنت'), findsOneWidget);
+    expect(find.text('5:00 ب.ن'), findsOneWidget);
+    expect(find.text('1:00 د.ن'), findsOneWidget);
+    expect(find.text('ئەکاونتەکەم'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('admin control tab lists every switch', (tester) async {
+    tester.view.physicalSize = const Size(1080, 9000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ControlTab())));
+    await tester.pumpAndSettle();
+    expect(find.byType(SwitchListTile), findsNWidgets(18));
+    expect(find.text('پشکنینی لەناکاو'), findsOneWidget);
+    expect(find.text('پاشەکەوتکردن'), findsNothing, reason: 'save appears only after a change');
+    await tester.tap(find.text('پشکنینی لەناکاو'));
+    await tester.pump();
+    expect(find.text('پاشەکەوتکردن'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a new worker must take a reference photo first', (tester) async {
+    const me = AppUser(id: 'u', role: 'worker', workerId: 1, workerName: 'نوێ');
+    await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
+    await tester.pump();
+    expect(find.text('وێنەی سەرەکی'), findsOneWidget);
+    expect(find.text('وێنە بگرە'), findsOneWidget);
+    expect(find.text('دەستپێکردنی کار'), findsNothing, reason: 'no work before the photo is approved');
+  });
+
+  testWidgets('a pending photo waits for approval', (tester) async {
+    const me = AppUser(id: 'u', role: 'worker', workerId: 1, workerFaceStatus: 'pending');
+    await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
+    await tester.pump();
+    expect(find.text('چاوەڕێی پەسەندکردن'), findsOneWidget);
+    expect(find.text('وێنە بگرە'), findsNothing);
+  });
+}

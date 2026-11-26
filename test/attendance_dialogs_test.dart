@@ -1,0 +1,117 @@
+// test/attendance_dialogs_test.dart
+//
+// فۆرمی کرێکار و دیالۆگی ئیزافی/لێبڕین بێ هەڵەی ڕووکار دەکرێنەوە.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/attendance_widgets.dart';
+import 'package:kalar_waste_attendance/services/attendance_service.dart';
+
+const _shifts = [
+  AttShift(key: 'morning', name: 'شەفتی بەیانیان'),
+  AttShift(key: 'evening', name: 'شەفتی ئێواران'),
+];
+
+Future<BuildContext> _host(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1080, 3200);
+  tester.view.devicePixelRatio = 2.6;
+  addTearDown(tester.view.reset);
+  late BuildContext ctx;
+  await tester.pumpWidget(MaterialApp(home: Scaffold(body: Builder(builder: (c) {
+    ctx = c;
+    return const SizedBox();
+  }))));
+  return ctx;
+}
+
+void main() {
+  testWidgets('admin worker form returns both shifts with salaries', (tester) async {
+    final ctx = await _host(tester);
+    final result = showWorkerForm(ctx, title: 'کرێکاری نوێ', shifts: _shifts, withSalary: true);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.enterText(find.byType(TextField).first, 'ئەحمەد محەمەد');
+    await tester.tap(find.text('شەفتی ئێواران'));
+    await tester.pumpAndSettle();
+    final salaries = find.widgetWithText(TextField, 'مووچەی مانگانەی شەفتی بەیانیان');
+    await tester.enterText(salaries, '300000');
+    await tester.enterText(find.widgetWithText(TextField, 'مووچەی مانگانەی شەفتی ئێواران'), '300');
+    // ئێواران بە دۆلار
+    await tester.tap(find.text('\$').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('پاشەکەوت'));
+    await tester.pumpAndSettle();
+
+    final f = await result;
+    expect(f!.name, 'ئەحمەد محەمەد');
+    expect([for (final s in f.shifts) '${s.shift}:${s.salary}:${s.currency}'], ['morning:300000:IQD', 'evening:300:USD']);
+    expect(f.job, 'worker', reason: 'admin form returns the job');
+  });
+
+  testWidgets('supervisor form hides salaries', (tester) async {
+    final ctx = await _host(tester);
+    showWorkerForm(ctx, title: 'داوای زیادکردنی کرێکار', shifts: _shifts);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('مووچە'), findsNothing);
+  });
+
+  testWidgets('overtime / deduction dialog opens', (tester) async {
+    final ctx = await _host(tester);
+    showAdjustmentDialog(ctx, workerId: 1, workerName: 'کەریم', kind: 'overtime', shifts: _shifts, shift: 'morning');
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('کەریم'), findsOneWidget);
+    expect(find.text('بە ڕۆژ'), findsOneWidget, reason: 'overtime defaults to days');
+    expect(find.textContaining('ژمارەی ڕۆژ (بۆ نموونە'), findsOneWidget);
+    await tester.tap(find.text('بە پارە'));
+    await tester.pump();
+    expect(find.text('بڕ (دینار)'), findsOneWidget);
+    await tester.tap(find.text('لێبڕین'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('leave request form', (tester) async {
+    final ctx = await _host(tester);
+    final result = showLeaveForm(ctx, title: 'داوای مۆڵەت', today: DateTime(2026, 11, 23), shifts: _shifts);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('نەخۆشی'), findsOneWidget);
+    await tester.tap(find.text('مۆڵەتی ساڵانە'));
+    await tester.pump();
+    await tester.enterText(find.widgetWithText(TextField, 'هۆکار / تێبینی'), 'سەفەر');
+    await tester.tap(find.text('ناردن'));
+    await tester.pumpAndSettle();
+    final f = await result;
+    expect(f!.kind, 'annual');
+    expect(f.note, 'سەفەر');
+    expect(f.from, DateTime(2026, 11, 23));
+    expect(f.shift, isNull, reason: 'all shifts by default');
+  });
+
+  testWidgets('supervisor fine: pick a reason, amount is fixed', (tester) async {
+    final ctx = await _host(tester);
+    showAdjustmentDialog(ctx,
+        workerId: 1,
+        workerName: 'کەریم',
+        kind: 'deduction',
+        shifts: _shifts,
+        reasonsLoader: () async => const [
+              FineReason(id: 1, title: 'هێلەکی لەبەر نەکردووە', amount: 5000),
+              FineReason(id: 2, title: 'کارەکەی بە باشی نەکردووە', amount: 10000),
+            ]);
+    await tester.pumpAndSettle();
+    expect(find.text('هێلەکی لەبەر نەکردووە (5,000)'), findsOneWidget);
+    await tester.tap(find.text('هێلەکی لەبەر نەکردووە (5,000)'));
+    await tester.pump();
+    final amount = tester.widget<TextField>(find.widgetWithText(TextField, 'بڕ (دینار)'));
+    expect(amount.controller!.text, '5000');
+    expect(amount.enabled, isFalse, reason: 'supervisors cannot change the amount');
+    await tester.tap(find.text('هۆکاری تر'));
+    await tester.pump();
+    expect(tester.widget<TextField>(find.widgetWithText(TextField, 'بڕ (دینار)')).enabled, isTrue);
+    expect(find.text('ڕوونکردنەوە (پێویستە)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

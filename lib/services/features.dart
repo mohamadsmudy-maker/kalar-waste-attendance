@@ -1,0 +1,105 @@
+// lib/services/features.dart
+//
+// 🎛️ سویچەکانی ئەدمین: هەموو تایبەتمەندییەک هەڵدەکرێت/دەکوژێنرێتەوە.
+// سێرڤەر خۆی ئەمانە جێبەجێ دەکات (features() و set_features() لە SQL)؛
+// ئەپەکە تەنها بەپێیان دوگمەکان پیشان دەدات یان دەیانشارێتەوە.
+// کۆتا وەشان لە مۆبایل هەڵدەگیرێت، بۆ ئەوەی بێ ئینتەرنێتیش کار بکات.
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class Features {
+  const Features([this.values = const {}]);
+
+  final Map<String, dynamic> values;
+
+  /// هەمان بنەڕەتی سێرڤەر
+  static const defaults = <String, dynamic>{
+    'location_tracking': true,
+    'location_interval': 20,
+    'checkin_selfie': true,
+    'random_checks': true,
+    'random_checks_count': 2,
+    'random_check_window': 10,
+    'absence_deadline': true,
+    'together_alerts': true,
+    'mismatch_alerts': true,
+    'supervisor_requests': true,
+    'supervisor_adjustments': true,
+    'supervisor_map': true,
+    'worker_sees_money': true,
+    'worker_sees_fines': true,
+    'signup': true,
+    'device_lock': true,
+    'leave_requests': true,
+    'leave_password': true,
+    'face_reference': true,
+    'liveness': true,
+    'rest_day_overtime': false,
+  };
+
+  bool on(String key) => (values[key] ?? defaults[key]) == true;
+  int number(String key) => ((values[key] ?? defaults[key]) as num?)?.toInt() ?? 0;
+
+  bool get locationTracking => on('location_tracking');
+  Duration get locationInterval => Duration(minutes: number('location_interval').clamp(5, 120));
+  bool get checkinSelfie => on('checkin_selfie');
+  bool get randomChecks => on('random_checks');
+  int get randomChecksCount => number('random_checks_count').clamp(1, 5);
+  int get randomCheckWindow => number('random_check_window').clamp(3, 60);
+  bool get supervisorRequests => on('supervisor_requests');
+  bool get supervisorAdjustments => on('supervisor_adjustments');
+  bool get supervisorMap => on('supervisor_map');
+  bool get workerSeesMoney => on('worker_sees_money');
+  bool get workerSeesFines => on('worker_sees_fines');
+  bool get signup => on('signup');
+  bool get deviceLock => on('device_lock');
+  bool get faceReference => on('face_reference');
+  bool get leaveRequests => on('leave_requests');
+  bool get leavePassword => on('leave_password');
+  bool get liveness => on('liveness');
+
+  /// کارکردن لە هەینی/پشوو = ئیزافی؟ (بنەڕەت: نا — هەینی بەشێکە لە ٣٠ ڕۆژەکە)
+  bool get restDayOvertime => on('rest_day_overtime');
+
+  Features copyWith(String key, Object value) => Features({...values, key: value});
+}
+
+class FeatureService {
+  FeatureService._();
+
+  static const _kCache = 'features.cache';
+
+  /// دوایین سویچەکان؛ شاشەکان گوێی لێ دەگرن
+  static final ValueNotifier<Features> current = ValueNotifier(const Features());
+
+  /// لە سێرڤەر وەریدەگرێت؛ بێ ئینتەرنێت کۆتا وەشانی هەڵگیراو بەکاردێت.
+  static Future<Features> load() async {
+    final p = await SharedPreferences.getInstance();
+    try {
+      final r = await Supabase.instance.client.rpc('features');
+      if (r is Map) {
+        current.value = Features(Map<String, dynamic>.from(r));
+        await p.setString(_kCache, jsonEncode(current.value.values));
+      }
+    } catch (e) {
+      debugPrint('⚠️ features offline: $e');
+      final cached = p.getString(_kCache);
+      if (cached != null) {
+        try {
+          current.value = Features(Map<String, dynamic>.from(jsonDecode(cached) as Map));
+        } catch (_) {}
+      }
+    }
+    return current.value;
+  }
+
+  /// تەنها ئەدمین → 'ok' | 'forbidden'
+  static Future<String> save(Map<String, dynamic> values) async {
+    final r = await Supabase.instance.client.rpc('set_features', params: {'p_values': values});
+    if ('$r' == 'ok') await load();
+    return '$r';
+  }
+}

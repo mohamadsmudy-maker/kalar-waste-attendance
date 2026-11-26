@@ -1,0 +1,37 @@
+name: kalar_waste_attendance
+description: "غیاباتی کرێکارانی خۆڵ و خاشاکی کەلار"
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  archive: ^4.7.1
+  camera: ^0.12.2
+  flutter:
+    sdk: flutter
+  flutter_local_notifications: ^23.0.3
+  flutter_localizations:
+    sdk: flutter
+  flutter_map: ^8.3.2
+  geolocator: ^14.1.2
+  google_mlkit_face_detection: ^1.0.3
+  image_picker: ^1.2.4
+  latlong2: ^0.10.1
+  path_provider: ^2.1.6
+  pdf: ^3.13.1
+  printing: ^5.15.1
+  share_plus: ^13.3.1
+  shared_preferences: ^2.5.6
+  supabase_flutter: ^2.18.3
+  timezone: ^0.11.2
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,878 @@
+-- Behaviour tests. Any failed check raises, so psql exits non-zero.
+\set ON_ERROR_STOP 1
+create schema t;
+grant usage on schema t to authenticated;
+create function t.rows(stmt text) returns int language plpgsql as $$
+declare n int;
+begin
+  execute stmt; get diagnostics n = row_count; return n;
+exception when insufficient_privilege then return -1; when check_violation then return -2;
+end $$;
+create function t.check(ok boolean, what text) returns void language plpgsql as $$
+begin
+  if not coalesce(ok, false) then raise exception 'FAILED: %', what; end if;
+  raise notice 'ok: %', what;
+end $$;
+create function t.as_user(uid text) returns void language sql as $$ select set_config('test.uid', uid, false); $$;
+grant execute on all functions in schema t to authenticated;
+
+-- sign-ups (the trigger makes pending profiles)
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000001', '07500000001@x', '{"name": "بەڕێوەبەر", "phone": "07500000001"}'),
+  ('00000000-0000-0000-0000-000000000002', '07500000002@x', '{"name": "چاودێری جادە", "phone": "07500000002"}'),
+  ('00000000-0000-0000-0000-000000000003', '07500000003@x', '{"name": "چاودێری بازاڕ", "phone": "07500000003"}'),
+  ('00000000-0000-0000-0000-000000000004', '07500000004@x', '{"name": "نەناسراو", "phone": "07500000004"}');
+select t.check((select count(*) from profiles where role = 'pending') = 4, 'new accounts are pending');
+select t.check((select string_agg(team || ' ' || shift || ' ' || to_char(start_time, 'HH24:MI') || '-' || to_char(end_time, 'HH24:MI'), ', '
+                                  order by team, shift) from team_shift_hours)
+               = 'compactor morning 05:30-09:30, market evening 13:30-17:30, market morning 05:30-11:30, street evening 13:00-16:00, street morning 05:30-11:30, supervisors evening 13:00-17:30, supervisors morning 05:00-12:00',
+               'default working hours');
+update profiles set role = 'admin' where phone = '07500000001';                       -- first admin by SQL
+insert into workers (id, team, name) values (1, 'street', 'ئەحمەد'), (2, 'street', 'کەریم'), (3, 'market', 'سەلام');
+insert into worker_shifts (worker_id, shift, monthly_salary) values
+  (1, 'morning', 300000), (1, 'evening', 150000), (2, 'morning', 300000), (3, 'morning', 300000);
+select setval('workers_id_seq', 10);
+
+set role authenticated;
+-- admin assigns supervisors
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select count(*) from profiles) = 4, 'admin lists users');
+select t.check(set_user_role('00000000-0000-0000-0000-000000000002', 'supervisor', '{street}') = 'ok', 'admin makes street supervisor');
+select t.check(set_user_role('00000000-0000-0000-0000-000000000003', 'supervisor', '{market}') = 'ok', 'admin makes market supervisor');
+select t.check(set_user_role('00000000-0000-0000-0000-000000000001', 'pending') = 'invalid', 'admin cannot demote itself');
+
+-- pending user
+select t.as_user('00000000-0000-0000-0000-000000000004');
+select t.check((me()->>'role') = 'pending', 'pending user sees own role');
+select t.check((select count(*) from profiles) = 1, 'users see only their own profile');
+select t.check((select count(*) from workers) = 0, 'pending user sees no workers');
+select t.check(submit_attendance('street', 'morning', '{}') = 'forbidden', 'pending user cannot submit');
+select t.check(t.rows($$update profiles set role = 'admin'$$) = -1, 'nobody promotes themselves');
+select t.check(set_user_role('00000000-0000-0000-0000-000000000004', 'admin') = 'forbidden', 'only admin sets roles');
+
+-- street supervisor
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((me()->'teams') = '["street"]', 'supervisor sees only own team');
+select t.check((select count(*) from workers) = 2, 'supervisor sees own workers only');
+select t.check((select count(*) from worker_shifts) = 0, 'supervisor cannot read salaries');
+select t.check((select count(*) from roster('market', 'morning')) = 0, 'no roster of another team');
+select t.check(t.rows($$insert into workers(team, name) values ('street', 'نوێ')$$) = -1, 'cannot add workers directly');
+select t.check(submit_attendance('market', 'morning', '{}') = 'forbidden', 'cannot submit for another team');
+
+reset role; update team_shift_hours set deadline = '23:59:59' where team = 'street'; set role authenticated;
+select t.check((day_status('street', 'morning')->>'open')::boolean, 'morning open before the deadline');
+select t.check(submit_attendance('street', 'morning', '{2}') = 'ok', 'supervisor submits absentees');
+select t.check((select count(*) from attendance where work_date = iraq_now()::date) = 2, 'every worker gets a record');
+select t.check((select not present from attendance where worker_id = 2), 'marked worker is absent');
+select t.check((select present from attendance where worker_id = 1 and shift = 'morning'), 'others are present');
+select t.check((select present = false from roster('street', 'morning') where worker_id = 2), 'roster shows today''s marks');
+select t.check((select submitted_by_name = 'چاودێری جادە' from submissions), 'submission records who sent it');
+select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'can resend before the deadline');
+select t.check((select present from attendance where worker_id = 2), 'resend corrects the mark');
+select t.check(submit_attendance('street', 'evening', '{1}') = 'ok', 'second shift is separate');
+select t.check(submit_attendance('street', 'morning', '{}', iraq_now()::date - 1) = 'forbidden', 'cannot edit past days');
+select t.check(t.rows($$update attendance set present = false$$) = 0, 'attendance is not writable directly');
+
+reset role; update team_shift_hours set deadline = '00:00' where team = 'street' and shift = 'morning'; set role authenticated;
+select t.check(not (day_status('street', 'morning')->>'open')::boolean, 'morning closes after the deadline');
+select t.check(submit_attendance('street', 'morning', '{2}') = 'closed', 'late submission refused');
+reset role; update team_shift_hours set deadline = '00:00' where team = 'street' and shift = 'evening'; set role authenticated;
+select t.check(submit_attendance('street', 'evening', '{}') = 'closed', 'evening shift also closes after its deadline');
+reset role; update team_shift_hours set deadline = '13:00' where team = 'street' and shift = 'evening'; set role authenticated;
+
+select t.check(request_add_worker('street', 'هەژار', '0770', '[{"shift": "morning"}]') = 'ok', 'supervisor requests a new worker');
+select t.check(request_add_worker('street', 'x', null, '[]') = 'invalid', 'bad add request');
+select t.check(request_add_worker('market', 'هەژار', null, '[{"shift": "morning"}]') = 'forbidden', 'not for another team');
+select t.check(request_remove_worker(2, 'وازی هێنا') = 'ok', 'supervisor requests removal');
+select t.check(request_remove_worker(2) = 'duplicate', 'one pending removal per worker');
+select t.check(request_remove_worker(3) = 'forbidden', 'cannot remove another team''s worker');
+select t.check(review_request((select min(id) from worker_requests), true) = 'forbidden', 'supervisor cannot approve');
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount) values (1, 'overtime', 20000)$$) = 1, 'supervisor records overtime');
+select t.check((select created_by_name = 'چاودێری جادە' from adjustments), 'overtime records who entered it');
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount) values (3, 'deduction', 5000)$$) = -1, 'not for another team');
+select t.check(t.rows($$delete from adjustments$$) = 0, 'supervisor cannot delete adjustments');
+select t.check((select count(*) from month_report(iraq_now()::date)) = 0, 'report is admin only');
+
+-- admin
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(review_adjustment((select id from adjustments where worker_id = 1 and kind = 'overtime' and amount = 20000), true) = 'ok',
+               'admin approves the supervisor''s overtime');
+select t.check(jsonb_array_length(me()->'teams') = 4, 'admin sees every team (incl. supervisors)');
+select t.check(submit_attendance('street', 'morning', '{1}') = 'ok', 'admin can submit after the deadline');
+select t.check(submit_attendance('market', 'morning', '{3}', iraq_now()::date - 1) = 'ok', 'admin can fill a past day');
+select t.check(review_request((select id from worker_requests where kind = 'add'), true, null,
+               '[{"shift": "morning", "salary": 280000}, {"shift": "evening", "salary": 120000}]') = 'ok',
+               'admin approves a new worker and sets salaries');
+select t.check((select count(*) from worker_shifts ws join workers w on w.id = ws.worker_id where w.name = 'هەژار') = 2,
+               'approved worker gets both shifts');
+select t.check(review_request((select id from worker_requests where kind = 'add'), true) = 'already', 'no double review');
+select t.check(review_request((select id from worker_requests where kind = 'remove'), true) = 'ok', 'admin approves removal');
+select t.check((select not active from workers where id = 2), 'removed worker is inactive');
+select t.check((select days_absent = 1 and absence_deduction = 10000 and overtime = 20000 and net = 310000
+                  from month_report(iraq_now()::date) where worker_id = 1 and shift = 'morning'),
+               'report: 300000 - 1 day (10000) + 20000 overtime');
+select t.check((select days_absent = 1 from month_report(iraq_now()::date) where worker_id = 1 and shift = 'evening'),
+               'second shift reported separately');
+
+select t.check(t.rows($$update team_shift_hours set end_time = '10:00' where team = 'compactor' and shift = 'morning'$$) = 1,
+               'admin changes working hours');
+select t.check((select string_agg(team || ' ' || to_char(deadline, 'HH24:MI'), ', ' order by team)
+                  from team_shift_hours where shift = 'evening') = 'market 13:30, street 13:00',
+               'evening shifts have their own absence deadline');
+select t.check(t.rows($$update team_shift_hours set deadline = '06:00' where team = 'market' and shift = 'morning'$$) = 1,
+               'admin changes the absence deadline of one team');
+select t.check((select deadline = '00:00' from team_shift_hours where team = 'street' and shift = 'morning'),
+               'other teams keep their own deadline');
+
+-- a removed supervisor loses access
+select t.check(set_user_role('00000000-0000-0000-0000-000000000002', 'pending') = 'ok', 'admin removes a supervisor');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((select count(*) from workers) = 0, 'former supervisor sees nothing');
+
+-- ── worker role: duty button, offline locations, own account ─────
+reset role;
+update workers set face_status = 'approved', face_ref = id || '/face_ok.jpg';      -- face tests are further down
+-- کاتی کار هەموو ڕۆژ، تا تاقیکردنەوەکان لە هەر کاتێکدا کار بکەن (تاقیکردنەوەی کاتی کار لە خوارەوەیە)
+insert into team_shift_hours (team, shift, start_time, end_time)
+select t.key, s.key, '00:00', '23:59' from teams t, shifts s
+on conflict (team, shift) do update set start_time = '00:00', end_time = '23:59';
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000005', '07500000005@x', '{"name": "ئەحمەد", "phone": "07500000005"}'),
+  ('00000000-0000-0000-0000-000000000006', '07500000006@x', '{"name": "سەلام", "phone": "07500000006"}');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check(set_user_role('00000000-0000-0000-0000-000000000005', 'worker') = 'invalid', 'worker role needs a worker record');
+select t.check(set_user_role('00000000-0000-0000-0000-000000000005', 'worker', '{}', 1) = 'ok', 'admin links account to worker 1');
+select t.check(set_user_role('00000000-0000-0000-0000-000000000006', 'worker', '{}', 1) = 'taken', 'one account per worker');
+select t.check(set_user_role('00000000-0000-0000-0000-000000000006', 'worker', '{}', 3) = 'ok', 'admin links worker 3');
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount, note) values (1, 'deduction', 5000, 'دواکەوتن')$$) = 1, 'admin fines worker 1');
+
+select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1
+select t.check((me()->'worker'->>'id')::int = 1, 'worker sees own worker record');
+select t.check(jsonb_array_length(me()->'worker'->'shifts') = 2, 'worker sees own two shifts');
+select t.check(me()->'worker'->>'team_name' = 'کرێکارانی سەر جادە', 'worker sees own team name');
+select t.check((select string_agg(x->>'start' || '-' || (x->>'end'), ',') from jsonb_array_elements(me()->'worker'->'shifts') x)
+               = '00:00-23:59,00:00-23:59', 'worker sees the street team''s working hours');
+select t.check(t.rows($$update team_shift_hours set end_time = '12:00'$$) = 0, 'workers cannot change hours');
+select t.check((select count(*) from workers) = 1, 'worker sees only themself');
+select t.check(submit_attendance('street', 'morning', '{}') = 'forbidden', 'workers cannot submit attendance');
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-000000000001', 'session', 'bbbbbbbb-0000-0000-0000-000000000001',
+                     'kind', 'start', 'shift', 'morning', 'at', now() - interval '40 minutes', 'lat', 34.63, 'lng', 45.32, 'acc', 10),
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-000000000002', 'session', 'bbbbbbbb-0000-0000-0000-000000000001',
+                     'kind', 'track', 'shift', 'morning', 'at', now() - interval '20 minutes', 'lat', 34.631, 'lng', 45.321))) = 2,
+  'worker posts a batch saved offline');
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-000000000002', 'session', 'bbbbbbbb-0000-0000-0000-000000000001',
+                     'kind', 'track', 'at', now() - interval '20 minutes', 'lat', 34.631, 'lng', 45.321))) = 1,
+  'resending the same point is harmless');
+select t.check((select count(*) from locations) = 2, 'no duplicate points');
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-000000000003', 'session', 'bbbbbbbb-0000-0000-0000-000000000001',
+                     'kind', 'end', 'at', now(), 'lat', 34.632, 'lng', 45.322))) = 1, 'worker ends the shift');
+select t.check((select ended_at is not null from duty_sessions), 'session is closed');
+select t.check((select count(*) from worker_track(1)) = 3, 'worker sees own track');
+select t.check((select count(*) from worker_track(3)) = 0, 'not someone else''s track');
+select t.check(t.rows($$insert into locations(id, session_id, worker_id, recorded_at, lat, lng)
+               values (gen_random_uuid(), 'bbbbbbbb-0000-0000-0000-000000000001', 3, now(), 1, 1)$$) = -1,
+               'locations only through post_events');
+select t.check((select deductions = 5000 and days_absent = 1 from my_month(iraq_now()::date) where shift = 'morning'),
+               'worker sees own fines and absences');
+select t.check((select count(*) from my_month(iraq_now()::date)) = 2, 'worker report has only their own shifts');
+select t.check((select count(*) from month_report(iraq_now()::date)) = 0, 'worker cannot see the full report');
+select t.check((select count(*) from adjustments) = 2, 'worker sees own overtime and fines');
+
+select t.as_user('00000000-0000-0000-0000-000000000006');                            -- worker 3 (market)
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-000000000009', 'session', 'bbbbbbbb-0000-0000-0000-000000000001',
+                     'kind', 'track', 'at', now(), 'lat', 1, 'lng', 1))) = 0, 'cannot write into another worker''s session');
+select t.check((select count(*) from duty_sessions) = 0, 'workers do not see each other');
+
+select t.as_user('00000000-0000-0000-0000-000000000003');                            -- market supervisor
+select t.check((select count(*) from worker_track(1)) = 0, 'other team''s supervisor cannot see the track');
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check((select points = 3 and started_at is not null from duty_overview('street') where worker_id = 1),
+               'admin sees who started and how many points');
+select t.check((select started_at is not null from roster('street', 'morning') where worker_id = 1),
+               'supervisor list shows the check-in time');
+
+-- ── anti-cheating: selfie, two phones together, supervisor vs app ─
+select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1 (street)
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'cccccccc-0000-0000-0000-000000000001', 'session', 'dddddddd-0000-0000-0000-000000000001',
+                     'kind', 'start', 'shift', 'morning', 'at', now() - interval '60 minutes',
+                     'lat', 34.6400, 'lng', 45.3300, 'photo', '3/fake.jpg'))) = 1, 'start with a photo in someone else''s folder');
+select t.check((select photo is null from duty_sessions where id = 'dddddddd-0000-0000-0000-000000000001'),
+               'a photo outside the worker''s own folder is ignored');
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'cccccccc-0000-0000-0000-000000000002', 'session', 'dddddddd-0000-0000-0000-000000000001',
+                     'kind', 'track', 'at', now() - interval '40 minutes', 'lat', 34.6410, 'lng', 45.3310,
+                     'photo', '1/dddddddd-0000-0000-0000-000000000001.jpg'),
+  jsonb_build_object('id', 'cccccccc-0000-0000-0000-000000000003', 'session', 'dddddddd-0000-0000-0000-000000000001',
+                     'kind', 'track', 'at', now() - interval '20 minutes', 'lat', 34.6420, 'lng', 45.3320))) = 2, 'worker keeps posting');
+select t.check((select photo = '1/dddddddd-0000-0000-0000-000000000001.jpg' from duty_sessions
+                 where id = 'dddddddd-0000-0000-0000-000000000001'), 'own selfie is attached to the session');
+select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('selfies', '1/dddddddd-0000-0000-0000-000000000001.jpg')$$) = 1,
+               'worker uploads own selfie');
+select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('selfies', '3/x.jpg')$$) = -1,
+               'worker cannot upload into another worker''s folder');
+
+select t.as_user('00000000-0000-0000-0000-000000000006');                            -- worker 3 (market) carried with worker 1
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'cccccccc-0000-0000-0000-000000000011', 'session', 'dddddddd-0000-0000-0000-000000000003',
+                     'kind', 'start', 'shift', 'morning', 'at', now() - interval '58 minutes', 'lat', 34.64005, 'lng', 45.33005),
+  jsonb_build_object('id', 'cccccccc-0000-0000-0000-000000000012', 'session', 'dddddddd-0000-0000-0000-000000000003',
+                     'kind', 'track', 'at', now() - interval '39 minutes', 'lat', 34.64105, 'lng', 45.33105),
+  jsonb_build_object('id', 'cccccccc-0000-0000-0000-000000000013', 'session', 'dddddddd-0000-0000-0000-000000000003',
+                     'kind', 'track', 'at', now() - interval '21 minutes', 'lat', 34.64205, 'lng', 45.33205))) = 3,
+  'second phone follows the same path');
+select t.check((select count(*) from storage.objects) = 0, 'workers cannot see other selfies');
+
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check((select count(*) from storage.objects) = 1, 'admin sees selfies');
+select t.check((select photo is not null from duty_overview('street') where worker_id = 1), 'overview shows the selfie');
+select t.check((select together >= 3 from together_report() where worker_a = 1 and worker_b = 3),
+               'two phones moving together are flagged');
+reset role; update teams set works_together = true where key = 'street'; set role authenticated;
+select t.check((select count(*) from together_report()) = 0, 'teams that work together are not flagged');
+reset role; update teams set works_together = false where key = 'street'; set role authenticated;
+select t.check((select kind = 'absent_but_checked_in' from mismatch_report() where worker_id = 1 and shift = 'morning'),
+               'supervisor said absent but the phone checked in');
+select submit_attendance('market', 'morning', '{}');
+select t.check((select count(*) from mismatch_report() where worker_id = 3) = 0, 'present and checked in: no warning');
+select t.check(set_user_role('00000000-0000-0000-0000-000000000006', 'pending') = 'ok', 'worker 3 loses the app account');
+select t.check((select count(*) from mismatch_report() where kind = 'present_no_checkin') = 0,
+               'workers without the app are not reported for not checking in');
+
+select t.as_user('00000000-0000-0000-0000-000000000003');                            -- market supervisor
+select t.check((select count(*) from mismatch_report() where team = 'street') = 0, 'supervisors see only their team''s warnings');
+select t.check((select count(*) from storage.objects where name like '1/%') = 0, 'other team''s supervisor cannot see the selfie');
+
+-- ── surprise checks ──────────────────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'eeeeeeee-0000-0000-0000-000000000001', 'session', 'dddddddd-0000-0000-0000-000000000001',
+                     'kind', 'check_request', 'check', 'ffffffff-0000-0000-0000-000000000001',
+                     'at', now() - interval '30 minutes', 'window', 10),
+  jsonb_build_object('id', 'eeeeeeee-0000-0000-0000-000000000002', 'session', 'dddddddd-0000-0000-0000-000000000001',
+                     'kind', 'check_reply', 'check', 'ffffffff-0000-0000-0000-000000000001',
+                     'at', now() - interval '25 minutes', 'lat', 34.64, 'lng', 45.33,
+                     'photo', '1/check_ffffffff-0000-0000-0000-000000000001.jpg'),
+  jsonb_build_object('id', 'eeeeeeee-0000-0000-0000-000000000003', 'session', 'dddddddd-0000-0000-0000-000000000001',
+                     'kind', 'check_request', 'check', 'ffffffff-0000-0000-0000-000000000002',
+                     'at', now() - interval '15 minutes', 'window', 10),
+  jsonb_build_object('id', 'eeeeeeee-0000-0000-0000-000000000004', 'session', 'dddddddd-0000-0000-0000-000000000001',
+                     'kind', 'check_request', 'check', 'ffffffff-0000-0000-0000-000000000003',
+                     'at', now() - interval '2 minutes', 'window', 10))) = 4, 'worker posts checks offline');
+select t.check((select count(*) from locations where kind = 'check') = 1, 'the reply is also a point on the map');
+
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check((select string_agg(status, ',' order by requested_at) from checks_report()) = 'answered,missed,waiting',
+               'checks: answered in time, missed, still waiting');
+select t.check((select photo like '1/check_%' from checks_report() where status = 'answered'), 'reply selfie is kept');
+
+-- ── admin switches: every feature can be turned off ──────────────
+select t.check((features()->>'random_checks')::boolean, 'features are on by default');
+select t.check(set_features('{"together_alerts": false, "mismatch_alerts": false, "absence_deadline": false,
+                              "supervisor_requests": false, "supervisor_adjustments": false, "supervisor_map": false,
+                              "worker_sees_money": false, "worker_sees_fines": false, "location_interval": 1,
+                              "bogus": true, "random_checks": "yes"}') = 'ok', 'admin turns things off');
+select t.check(not (features()->>'together_alerts')::boolean and (features()->>'random_checks')::boolean
+               and (features()->>'location_interval')::int = 5 and not features() ? 'bogus',
+               'unknown keys and wrong types are ignored, numbers are clamped');
+select t.check((select count(*) from together_report()) = 0, 'together alerts off');
+select t.check((select count(*) from mismatch_report()) = 0, 'mismatch alerts off');
+select t.check(jsonb_array_length(me()->'teams') = 4, 'admin still sees everything');
+select t.check((select count(*) from duty_overview('street')) > 0, 'admin keeps the map');
+
+select t.as_user('00000000-0000-0000-0000-000000000002');                            -- re-made street supervisor
+reset role; update profiles set role = 'supervisor' where id = '00000000-0000-0000-0000-000000000002';
+insert into supervisor_teams values ('00000000-0000-0000-0000-000000000002', 'street') on conflict do nothing;
+update team_shift_hours set deadline = '00:00' where team = 'street' and shift = 'morning'; set role authenticated;
+select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'deadline off: late sending allowed');
+select t.check(request_add_worker('street', 'نوێ', null, '[{"shift": "morning"}]') = 'disabled', 'supervisor requests off');
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount) values (1, 'overtime', 1000)$$) = -1,
+               'supervisor fines/overtime off');
+select t.check((select count(*) from duty_overview('street')) = 0, 'supervisor map off');
+select t.check((select count(*) from checks_report()) = 0, 'supervisor check list off');
+
+select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1
+select t.check((select count(*) from my_month(iraq_now()::date)) = 0, 'worker money hidden');
+select t.check((select count(*) from adjustments) = 0, 'worker fines hidden');
+
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(set_features('{"supervisor_map": true}') = 'forbidden', 'only admin changes switches');
+select t.check(t.rows($$insert into app_settings(key, value) values ('features', '{"supervisor_map": true}')$$) = -1,
+               'settings table is not writable directly');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(set_features('{"supervisor_map": true, "worker_sees_money": true}') = 'ok', 'admin turns things back on');
+select t.check((select count(*) from my_month(iraq_now()::date)) = 0 and (features()->>'worker_sees_money')::boolean,
+               'switch is back on');
+
+-- ── one account, one phone ───────────────────────────────────────
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000007', '07500000007@x', '{"name": "کەریم", "phone": "07500000007"}');
+insert into workers (id, team, name) values (20, 'street', 'کەریم'), (21, 'street', 'هاوڕێ');
+insert into worker_shifts (worker_id, shift) values (20, 'morning'), (21, 'morning');
+update workers set face_status = 'approved' where id in (20, 21);
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select set_user_role('00000000-0000-0000-0000-000000000007', 'worker', '{}', 20);
+select set_user_role('00000000-0000-0000-0000-000000000006', 'worker', '{}', 21);
+select t.check(bind_device('admin-phone-aaaaaaaaaa') = 'ok', 'admins are never locked');
+
+select t.as_user('00000000-0000-0000-0000-000000000007');                            -- worker 20 on phone A
+select t.check(bind_device('short') = 'invalid', 'device id must look real');
+select t.check(bind_device('phone-A-1111111111111') = 'ok', 'first phone binds the account');
+select t.check(bind_device('phone-A-1111111111111') = 'ok', 'same phone keeps working');
+select t.check(post_events(jsonb_build_array(jsonb_build_object('id', gen_random_uuid(), 'session', '99999999-0000-0000-0000-000000000001',
+               'kind', 'start', 'shift', 'morning', 'at', now(), 'lat', 34.6, 'lng', 45.3)), 'phone-A-1111111111111') = 1, 'posting from the bound phone works');
+select t.check(post_events(jsonb_build_array(jsonb_build_object('id', gen_random_uuid(), 'session', '99999999-0000-0000-0000-000000000001',
+               'kind', 'track', 'at', now(), 'lat', 34.6, 'lng', 45.3)), 'phone-B-2222222222222') = -2, 'another phone is refused');
+select t.check(bind_device('phone-B-2222222222222') = 'other_device', 'the account cannot be opened on a friend''s phone');
+
+select t.as_user('00000000-0000-0000-0000-000000000006');                            -- worker 21 tries phone A
+select t.check(bind_device('phone-A-1111111111111') = 'device_taken', 'one phone cannot carry two worker accounts');
+
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check((select device_blocked_at is not null from profiles where id = '00000000-0000-0000-0000-000000000007'),
+               'admin sees the blocked attempt');
+select t.check(reset_device('00000000-0000-0000-0000-000000000007') = 'ok', 'admin allows a new phone');
+select t.as_user('00000000-0000-0000-0000-000000000007');
+select t.check(reset_device('00000000-0000-0000-0000-000000000007') = 'forbidden', 'only admin resets');
+select t.check(bind_device('phone-B-2222222222222') = 'ok', 'after reset the new phone binds');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select set_features('{"device_lock": false}');
+select t.as_user('00000000-0000-0000-0000-000000000007');
+select t.check(bind_device('phone-C-3333333333333') = 'ok' and device_ok('phone-C-3333333333333'), 'switch off: any phone works');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select set_features('{"device_lock": true}');
+
+-- ── worker profiles ──────────────────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check(t.rows($$update workers set job = 'driver', photo = '1/photo_a.jpg', hire_date = '2024-01-01' where id = 1$$) = 1,
+               'admin sets job, photo and hire date');
+select t.check(t.rows($$update workers set job = 'boss' where id = 1$$) = -2, 'job is worker or driver');
+select t.check(t.rows($$insert into worker_private(worker_id, national_id, address, extra)
+               values (1, '199012345678', 'کەلار، گەڕەکی شەهیدان', '[{"label": "جۆری خوێن", "value": "O+"}]')$$) = 1,
+               'admin saves private details and custom fields');
+select t.check(t.rows($$insert into worker_documents(worker_id, title, path) values (1, 'کارتی نیشتمانی - پێشەوە', '1/id-front.jpg')$$) = 1,
+               'admin adds a document');
+select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('worker_docs', '1/photo_a.jpg'), ('worker_docs', '1/id-front.jpg')$$) = 2,
+               'admin uploads photo and ID card');
+
+select t.as_user('00000000-0000-0000-0000-000000000003');                            -- market supervisor (other team)
+select t.check((select count(*) from storage.objects where bucket_id = 'worker_docs') = 0, 'other team sees no files');
+reset role; insert into supervisor_teams values ('00000000-0000-0000-0000-000000000003', 'street') on conflict do nothing; set role authenticated;
+select t.check((select job = 'driver' and photo is not null from workers where id = 1), 'supervisor sees job and photo');
+select t.check((select array_agg(name) from storage.objects where bucket_id = 'worker_docs') = '{1/photo_a.jpg}',
+               'supervisor sees the profile photo but not the ID card');
+select t.check((select count(*) from worker_private) = 0, 'supervisor cannot read private details');
+select t.check((select count(*) from worker_documents) = 0, 'supervisor cannot list documents');
+select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('worker_docs', '1/x.jpg')$$) = -1,
+               'supervisor cannot upload documents');
+
+select t.as_user('00000000-0000-0000-0000-000000000006');                            -- worker 21 (not worker 1)
+select t.check((select count(*) from worker_private) = 0, 'workers cannot read each other''s details');
+reset role; update profiles set role = 'worker', worker_id = 1 where id = '00000000-0000-0000-0000-000000000005'; set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1 himself
+select t.check((select extra->0->>'value' = 'O+' from worker_private), 'worker sees own details');
+select t.check((select count(*) from worker_documents) = 1, 'worker sees own documents');
+select t.check((select count(*) from storage.objects where bucket_id = 'worker_docs') = 2, 'worker sees own files');
+select t.check(t.rows($$update worker_private set national_id = 'x'$$) = 0, 'worker cannot change own details');
+
+-- ── supervisor profiles ──────────────────────────────────────────
+reset role;
+insert into workers (id, team, name, phone, job) values (30, 'street', 'چاودێری جادە', '07500000002', 'supervisor');
+insert into worker_shifts (worker_id, shift, monthly_salary) values (30, 'morning', 600000);
+update profiles set role = 'supervisor' where id = '00000000-0000-0000-0000-000000000002';
+insert into supervisor_teams values ('00000000-0000-0000-0000-000000000002', 'street') on conflict do nothing;
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check(set_user_role('00000000-0000-0000-0000-000000000002', 'supervisor', '{street}', 30) = 'ok',
+               'admin links the supervisor account to its profile');
+select t.check(t.rows($$insert into worker_private(worker_id, national_id) values (30, '198001010101')$$) = 1, 'supervisor ID saved');
+select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('worker_docs', '30/doc_id.jpg')$$) = 1, 'supervisor ID card uploaded');
+select t.check((select count(*) from roster('street', 'morning') where worker_id = 30) = 0, 'supervisors are not in the absence list');
+select t.check((select count(*) from duty_overview('street') where worker_id = 30 and job = 'supervisor') = 1, 'supervisors are on the map, labelled');
+select t.check((select team from workers where id = 30) = 'supervisors', 'supervisors live in the supervisors team');
+select t.check((select count(*) from roster('supervisors', 'morning') where worker_id = 30) = 1, 'admin marks supervisors absent too');
+select t.check((select count(*) from duty_overview('supervisors') where worker_id = 30) = 1, 'and sees them on the supervisors map');
+select t.check((select count(*) from month_report(iraq_now()::date) where worker_id = 30 and monthly_salary = 600000) = 1,
+               'supervisor salary is in the monthly report');
+select t.as_user('00000000-0000-0000-0000-000000000002');                            -- the supervisor
+select t.check((me()->'staff'->>'id')::int = 30, 'supervisor knows its own profile');
+select t.check((me()->'teams') = '["street"]', 'still supervises street');
+select t.check((select national_id = '198001010101' from worker_private where worker_id = 30), 'supervisor sees own ID');
+select t.check((select count(*) from worker_private where worker_id <> 30) = 0, 'but not the workers'' private details');
+select t.check((select count(*) from storage.objects where name = '30/doc_id.jpg') = 1, 'supervisor sees own documents');
+select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'supervisor still sends absences');
+select t.check((select count(*) from attendance where worker_id = 30) = 0, 'supervisor is not recorded in attendance');
+
+-- ── face reference, liveness, "this is not them" ─────────────────
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000008', '07500000008@x', '{"name": "نوێ", "phone": "07500000008"}');
+insert into workers (id, team, name) values (40, 'street', 'کرێکاری نوێ');
+insert into worker_shifts (worker_id, shift) values (40, 'morning');
+update profiles set role = 'worker', worker_id = 40 where id = '00000000-0000-0000-0000-000000000008';
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000008');                            -- new worker 40
+select t.check(me()->'worker'->>'face_status' = 'none', 'a new worker has no reference photo');
+select t.check(post_events(jsonb_build_array(jsonb_build_object('id', gen_random_uuid(), 'session', '88888888-0000-0000-0000-000000000001',
+               'kind', 'start', 'shift', 'morning', 'at', now(), 'lat', 34.6, 'lng', 45.3))) = -3, 'cannot start work before the photo is approved');
+select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('worker_docs', '40/face_1.jpg')$$) = 1,
+               'worker uploads own reference photo');
+select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('worker_docs', '40/doc_1.jpg')$$) = -1,
+               'but no other documents');
+select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('worker_docs', '1/face_1.jpg')$$) = -1,
+               'and not into another worker''s folder');
+select t.check(submit_face_ref('1/face_1.jpg') = 'invalid', 'cannot claim someone else''s photo');
+select t.check(submit_face_ref('40/face_1.jpg') = 'ok', 'reference photo submitted');
+select t.check(review_face_ref(40, true) = 'forbidden', 'workers cannot approve themselves');
+
+select t.as_user('00000000-0000-0000-0000-000000000002');                            -- street supervisor
+select t.check((select count(*) from pending_faces() where worker_id = 40) = 1, 'supervisor sees the pending photo');
+select t.check((select count(*) from storage.objects where name = '40/face_1.jpg') = 1, 'supervisor can open it');
+select t.check(review_face_ref(40, false) = 'ok', 'supervisor rejects an unclear photo');
+select t.as_user('00000000-0000-0000-0000-000000000008');
+select t.check(me()->'worker'->>'face_status' = 'rejected', 'worker is told to retake');
+select t.check(submit_face_ref('40/face_1.jpg') = 'ok', 'worker retakes');
+select t.as_user('00000000-0000-0000-0000-000000000003');                            -- market + street supervisor
+select t.check(review_face_ref(40, true) = 'ok', 'supervisor approves');
+select t.as_user('00000000-0000-0000-0000-000000000008');
+select t.check(submit_face_ref('40/face_2.jpg') = 'forbidden', 'an approved photo cannot be swapped by the worker');
+select t.check(post_events(jsonb_build_array(jsonb_build_object('id', gen_random_uuid(), 'session', '88888888-0000-0000-0000-000000000001',
+               'kind', 'start', 'shift', 'morning', 'at', now(), 'lat', 34.6, 'lng', 45.3, 'photo', '40/88888888-0000-0000-0000-000000000001.jpg',
+               'liveness', false))) = 1, 'after approval work can start');
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check((select face_ref = '40/face_1.jpg' and liveness = false from duty_overview('street') where worker_id = 40),
+               'map shows the reference photo and that liveness was not checked');
+select t.check(flag_face(40, '40/88888888-0000-0000-0000-000000000001.jpg', 'ڕووخسارەکە جیاوازە') = 'ok', 'admin flags "this is not them"');
+select t.check((select count(*) from face_flags_report() where worker_id = 40) = 1, 'the flag is in the report');
+select t.check(reset_face_ref(40) = 'ok', 'admin asks for a new reference photo');
+select t.as_user('00000000-0000-0000-0000-000000000006');                            -- a worker
+select t.check(flag_face(40, null) = 'forbidden', 'workers cannot flag');
+select t.check(reset_face_ref(40) = 'forbidden', 'only admin resets');
+
+-- ── server time, not phone time ──────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1
+select t.check(abs(extract(epoch from (server_clock(now() + interval '2 hours')->>'now')::timestamptz - now())) < 5,
+               'the app gets the real server time');
+reset role;
+select t.check((select clock_skew between 7190 and 7210 from profiles where id = '00000000-0000-0000-0000-000000000005'),
+               'a phone two hours ahead is recorded');
+update profiles set device_id = null where id = '00000000-0000-0000-0000-000000000005';
+set role authenticated;
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', '77777777-0000-0000-0000-000000000001', 'session', '66666666-0000-0000-0000-000000000001',
+                     'kind', 'start', 'shift', 'morning', 'at', now() + interval '1 day', 'trusted', true, 'lat', 34.6, 'lng', 45.3),
+  jsonb_build_object('id', '77777777-0000-0000-0000-000000000002', 'session', '66666666-0000-0000-0000-000000000001',
+                     'kind', 'track', 'at', now() - interval '30 days', 'lat', 34.6, 'lng', 45.3))) = 2,
+  'events with a manipulated clock are accepted but corrected');
+select t.check((select recorded_at <= now() + interval '2 minutes' from locations where id = '77777777-0000-0000-0000-000000000001'),
+               'a time in the future is pulled back to now');
+select t.check((select recorded_at >= now() - interval '3 days 1 minute' and time_source = 'device'
+                  from locations where id = '77777777-0000-0000-0000-000000000002'),
+               'a phone-clock time is limited and marked');
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check((select device_time from duty_overview('street') where worker_id = 1), 'admin sees that the phone clock was used');
+select t.check((select clock_skew > 7000 from profiles where id = '00000000-0000-0000-0000-000000000005'), 'admin sees the wrong phone clock');
+
+-- ── no location outside working hours ────────────────────────────
+reset role;
+-- کاتی کاری بەیانیانی جادە: ٤ کاتژمێر پێش ئێستا تا ٢ کاتژمێر پێش ئێستا
+update team_shift_hours
+   set start_time = ((now() at time zone 'Asia/Baghdad') - interval '4 hours')::time,
+       end_time   = ((now() at time zone 'Asia/Baghdad') - interval '2 hours')::time
+ where team = 'street' and shift = 'morning';
+delete from team_shift_hours where team = 'compactor' and shift = 'evening';
+update profiles set device_id = null where id = '00000000-0000-0000-0000-000000000005';
+set role authenticated;
+select t.check(not in_work_hours('street', 'morning', now()), 'now is outside the street morning hours');
+select t.check(in_work_hours('street', 'morning', now() - interval '3 hours'), 'three hours ago was inside');
+select t.check(in_work_hours('street', 'morning', now() - interval '4 hours 30 minutes'), 'up to an hour early is allowed');
+select t.check(not in_work_hours('compactor', 'evening', now()), 'no hours set means never');
+select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1 (street)
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', '55555555-0000-0000-0000-000000000001', 'session', '44444444-0000-0000-0000-000000000001',
+                     'kind', 'start', 'shift', 'morning', 'at', now(), 'trusted', true, 'lat', 34.6, 'lng', 45.3))) = 0,
+  'starting work outside working hours is refused');
+select t.check((select count(*) from duty_sessions where id = '44444444-0000-0000-0000-000000000001') = 0, 'no session was created');
+select t.check((select count(*) from locations where id = '55555555-0000-0000-0000-000000000001') = 0, 'and no location stored');
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', '55555555-0000-0000-0000-000000000002', 'session', '44444444-0000-0000-0000-000000000002',
+                     'kind', 'start', 'shift', 'morning', 'at', now() - interval '3 hours', 'trusted', true, 'lat', 34.6, 'lng', 45.3),
+  jsonb_build_object('id', '55555555-0000-0000-0000-000000000003', 'session', '44444444-0000-0000-0000-000000000002',
+                     'kind', 'track', 'at', now(), 'trusted', true, 'lat', 34.7, 'lng', 45.4),
+  jsonb_build_object('id', '55555555-0000-0000-0000-000000000004', 'session', '44444444-0000-0000-0000-000000000002',
+                     'kind', 'end', 'at', now(), 'trusted', true, 'lat', 34.7, 'lng', 45.4))) = 2,
+  'inside hours accepted; after hours only the end is accepted');
+select t.check((select count(*) from locations where session_id = '44444444-0000-0000-0000-000000000002') = 1,
+               'only the location inside working hours is stored');
+select t.check((select ended_at is not null from duty_sessions where id = '44444444-0000-0000-0000-000000000002'),
+               'the session is closed without storing where the worker went');
+
+-- ── leave, leaving early, workers without a phone ────────────────
+reset role;
+update team_shift_hours set start_time = '00:00', end_time = '23:59' where team = 'street';
+update profiles set device_id = null;
+insert into workers (id, team, name, has_phone) values (50, 'street', 'مام ڕەسوڵ', false);
+insert into worker_shifts (worker_id, shift, monthly_salary) values (50, 'morning', 300000);
+set role authenticated;
+
+select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1 asks for sick leave
+select t.check(request_leave(null, iraq_now()::date, iraq_now()::date, 'sick', 'تا') = 'ok', 'worker requests sick leave');
+select t.check(request_leave(null, iraq_now()::date, iraq_now()::date, 'sick') = 'overlap', 'no overlapping requests');
+select t.check(request_leave(3, iraq_now()::date, iraq_now()::date, 'sick') = 'forbidden', 'not for someone else');
+select t.check(request_leave(null, iraq_now()::date, iraq_now()::date - 1, 'sick') = 'invalid', 'dates must make sense');
+select t.check(review_leave((select max(id) from leaves), true) = 'forbidden', 'workers cannot approve');
+
+select t.as_user('00000000-0000-0000-0000-000000000002');                            -- street supervisor
+select t.check(request_leave(50, iraq_now()::date, iraq_now()::date + 2, 'personal', 'بۆ مام ڕەسوڵ') = 'ok',
+               'supervisor requests leave for an elderly worker without a phone');
+select t.check(review_leave((select max(id) from leaves), true) = 'forbidden', 'supervisors cannot approve');
+
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check((select count(*) from leaves where status = 'pending') = 2, 'admin sees the pending requests');
+select t.check(review_leave((select id from leaves where worker_id = 1), true, 'شیفای بێت') = 'ok', 'admin approves');
+select t.check(review_leave((select id from leaves where worker_id = 1), true) = 'already', 'no double review');
+select t.check(review_leave((select id from leaves where worker_id = 50), false, 'هەفتەی داهاتوو') = 'ok', 'admin rejects');
+select t.check(on_leave(1, 'morning', iraq_now()::date), 'worker 1 is on leave today');
+select t.check(not on_leave(50, 'morning', iraq_now()::date), 'a rejected leave does not count');
+select t.check((select on_leave from roster('street', 'morning') where worker_id = 1), 'the absence list shows the leave');
+select t.check((select has_phone = false from roster('street', 'morning') where worker_id = 50), 'the list shows who has no phone');
+select t.check(submit_attendance('street', 'morning', '{1, 50}', iraq_now()::date) = 'ok', 'supervisor sends; worker 1 marked absent by mistake');
+select t.check((select count(*) from attendance where worker_id = 1 and work_date = iraq_now()::date and shift = 'morning' and not present) <= 1,
+               'leave is not recorded as a new absence');
+select t.check((select days_leave >= 1 from month_report(iraq_now()::date) where worker_id = 1 and shift = 'morning'),
+               'the report counts leave days');
+select t.check((select r.days_absent from month_report(iraq_now()::date) r where r.worker_id = 1 and r.shift = 'morning')
+               = (select count(*)::int from attendance a
+                   where a.worker_id = 1 and a.shift = 'morning' and not a.present
+                     and a.work_date <> iraq_now()::date
+                     and date_trunc('month', a.work_date) = date_trunc('month', iraq_now()::date)),
+               'a day on approved leave is never an absence (no deduction)');
+select t.check((select days_absent = 1 from month_report(iraq_now()::date) where worker_id = 50), 'the elderly worker absent without leave is counted');
+select t.check(request_leave(50, iraq_now()::date + 10, iraq_now()::date + 11, 'annual') = 'ok', 'admin adds a leave');
+select t.check((select status = 'approved' from leaves where worker_id = 50 and kind = 'annual'), 'admin leaves are approved at once');
+select t.check(cancel_leave((select id from leaves where worker_id = 50 and kind = 'annual')) = 'ok', 'admin can cancel a leave');
+
+-- leaving work early
+select t.as_user('00000000-0000-0000-0000-000000000006');                            -- worker 21 (account 006)
+reset role; update profiles set device_id = null where id = '00000000-0000-0000-0000-000000000006'; set role authenticated;
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', '33333333-0000-0000-0000-000000000001', 'session', '22222222-0000-0000-0000-000000000001',
+                     'kind', 'start', 'shift', 'morning', 'at', now() - interval '1 hour', 'trusted', true, 'lat', 34.6, 'lng', 45.3),
+  jsonb_build_object('id', '33333333-0000-0000-0000-000000000002', 'session', '22222222-0000-0000-0000-000000000001',
+                     'kind', 'end', 'at', now(), 'trusted', true, 'reason', 'sick', 'note', 'سەرم دێشێت'))) = 2,
+  'worker leaves early because of sickness');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select end_reason = 'sick' and end_note = 'سەرم دێشێت' from duty_overview('street') where worker_id = 21),
+               'admin sees why the worker left early');
+select t.check((select end_reason = 'sick' from roster('street', 'morning') where worker_id = 21), 'supervisor list shows it too');
+
+-- ── fine reasons: supervisor picks, amount is fixed ──────────────
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check(t.rows($$insert into fine_reasons(id, title, amount) values
+  (1, 'هێلەکی لەبەر نەکردووە', 5000), (2, 'کارەکەی بە باشی نەکردووە', 10000)$$) = 2, 'admin adds fine reasons');
+select t.check(t.rows($$insert into fine_reasons(title, amount) values ('x', 0)$$) = -2, 'amount must be positive');
+select set_features('{"supervisor_adjustments": true}');
+select t.as_user('00000000-0000-0000-0000-000000000002');                            -- street supervisor
+select t.check((select count(*) from fine_reasons) = 2, 'supervisor sees the reasons');
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount, reason_id) values (1, 'deduction', 5000, 1)$$) = 1,
+               'supervisor fines with a reason and its amount');
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount, reason_id) values (1, 'deduction', 50000, 1)$$) = -1,
+               'supervisor cannot change the amount');
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount) values (1, 'deduction', 2000)$$) = -1,
+               'a fine without a reason needs an explanation');
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount, note) values (1, 'deduction', 2000, 'شووشەی شکاند')$$) = 1,
+               'other reason with an explanation is allowed');
+select t.check(t.rows($$insert into fine_reasons(title, amount) values ('هی من', 1)$$) = -1, 'supervisors cannot edit the list');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(t.rows($$update fine_reasons set active = false where id = 1$$) = 1, 'admin turns a reason off');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount, reason_id) values (1, 'deduction', 5000, 1)$$) = -1,
+               'an inactive reason cannot be used');
+
+-- ── supervisors on the map ───────────────────────────────────────
+reset role;
+update team_shift_hours set start_time = '00:00', end_time = '23:59' where team = 'street';
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000002');                            -- street supervisor, staff profile 30
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', '11111111-0000-0000-0000-000000000001', 'session', '11111111-1111-0000-0000-000000000001',
+                     'kind', 'start', 'shift', 'morning', 'at', now(), 'trusted', true, 'lat', 34.6401, 'lng', 45.3301,
+                     'photo', '30/11111111-1111-0000-0000-000000000001.jpg'))) = 1,
+  'a supervisor starts work without a reference photo');
+select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('selfies', '30/11111111-1111-0000-0000-000000000001.jpg')$$) = 1,
+               'supervisor uploads own selfie');
+select t.check((select count(*) from worker_track(30)) = 1, 'supervisor sees own track');
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check((select job = 'supervisor' and started_at is not null and photo is not null
+                  from duty_overview('street') where worker_id = 30), 'admin sees the supervisor on the map');
+select t.check((select count(*) from worker_track(30)) = 1, 'and the supervisor''s route');
+select t.check((select count(*) from together_report() where worker_a = 30 or worker_b = 30) = 0,
+               'supervisors walking with workers are not flagged');
+select t.check((select count(*) from roster('street', 'morning') where worker_id = 30) = 0, 'still not in the absence list');
+
+-- ── monthly calendar of one worker ───────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check((select count(*) from worker_month(1, iraq_now()::date)) =
+               2 * extract(day from (date_trunc('month', iraq_now()) + interval '1 month - 1 day'))::int,
+               'one row per day of the month for each of the two shifts');
+select t.check((select status from worker_month(1, iraq_now()::date) where day = iraq_now()::date and shift = 'morning') = 'leave',
+               'today is shown as leave');
+select t.check((select status = 'absent' from worker_month(50, iraq_now()::date) where day = iraq_now()::date and shift = 'morning'),
+               'an absence is red');
+select t.check((select status from worker_month(1, iraq_now()::date) where day = iraq_now()::date + 40) is null,
+               'only days of the asked month');
+select t.check((select ended_early and end_reason = 'sick' from worker_month(21, iraq_now()::date)
+                 where day = iraq_now()::date and shift = 'morning'), 'leaving early is shown on the day');
+select t.as_user('00000000-0000-0000-0000-000000000003');                            -- market + street supervisor
+select t.check((select count(*) from worker_month(1, iraq_now()::date)) > 0, 'supervisor sees own team calendars');
+select t.as_user('00000000-0000-0000-0000-000000000006');                            -- a worker
+select t.check((select count(*) from worker_month(1, iraq_now()::date)) = 0, 'workers cannot see other calendars');
+
+-- ── all workers, one month (sheet) ───────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check((select count(*) from month_grid(iraq_now()::date)) >= 5, 'one row per worker and shift');
+select t.check((select length(codes) from month_grid(iraq_now()::date) limit 1)
+               = extract(day from (date_trunc('month', iraq_now()) + interval '1 month - 1 day'))::int,
+               'one letter per day of the month');
+select t.check((select substr(codes, extract(day from iraq_now())::int, 1) from month_grid(iraq_now()::date)
+                 where worker_id = 1 and shift = 'morning') = 'L', 'leave is L');
+select t.check((select substr(codes, extract(day from iraq_now())::int, 1) from month_grid(iraq_now()::date, 'street')
+                 where worker_id = 50) = 'A', 'absence is A');
+select t.check((select extract(day from iraq_now())::int = any(early) from month_grid(iraq_now()::date)
+                 where worker_id = 21 and shift = 'morning'), 'early leave days are listed');
+select t.check((select count(*) from month_grid(iraq_now()::date) where worker_id = 30 and team <> 'supervisors') = 0, 'supervisors only in their own sheet');
+select t.check((select count(*) from month_grid(iraq_now()::date, 'street', true) where worker_id = 30) = 1, 'and named at the top of their team sheet on request');
+select t.check((select count(*) from month_grid(iraq_now()::date, null, true) where worker_id = 30) >= 1 or not exists (select 1 from worker_shifts where worker_id = 30), 'supervisors on request');
+select t.check((select count(*) from month_grid(iraq_now()::date, 'market') where team <> 'market') = 0, 'team filter');
+select t.as_user('00000000-0000-0000-0000-000000000006');                            -- a worker
+select t.check((select count(*) from month_grid(iraq_now()::date)) = 0, 'workers cannot see the sheet');
+
+-- ── temporary transfer (substitute) ──────────────────────────────
+reset role;
+insert into workers (id, team, name) values (60, 'compactor', 'کابیسە ١'), (61, 'compactor', 'کابیسە ٢'), (62, 'street', 'جادە ٦٢');
+insert into worker_shifts (worker_id, shift, monthly_salary) values (60, 'morning', 300000), (61, 'morning', 300000), (62, 'morning', 300000);
+update team_shift_hours set start_time = '00:00', end_time = '23:59' where shift = 'morning';
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000009', '07500000009@x', '{"name": "چاودێری کابیسە", "phone": "07500000009"}'),
+  ('00000000-0000-0000-0000-000000000010', '07500000010@x', '{"name": "جادە ٦٢", "phone": "07500000010"}');
+update profiles set role = 'supervisor' where id = '00000000-0000-0000-0000-000000000009';
+insert into supervisor_teams values ('00000000-0000-0000-0000-000000000009', 'compactor');
+update workers set face_status = 'approved' where id = 62;
+update profiles set role = 'worker', worker_id = 62 where id = '00000000-0000-0000-0000-000000000010';
+set role authenticated;
+
+select t.as_user('00000000-0000-0000-0000-000000000009');                            -- compactor supervisor
+select t.check((select count(*) from available_workers('compactor', 'morning') where worker_id = 62) = 1,
+               'compactor supervisor sees street workers who can help');
+select t.check((select count(*) from available_workers('compactor', 'morning') where team = 'compactor') = 0,
+               'not its own workers');
+select t.check((select count(*) from all_teams()) = 3, 'supervisors can list team names');
+select t.check(assign_worker(62, 'compactor', iraq_now()::date - 3, 'morning') = 'invalid', 'supervisors cannot change the past');
+select t.check(assign_worker(60, 'compactor', iraq_now()::date, 'morning') = 'same_team', 'already in that team');
+select t.check(assign_worker(62, 'compactor', iraq_now()::date, 'morning', 61, 'کابیسە ٢ نەهات') = 'ok',
+               'street worker 62 replaces compactor worker 61 today');
+select t.check((select borrowed_from = 'کرێکارانی سەر جادە' and replaces_name = 'کابیسە ٢' from roster('compactor', 'morning') where worker_id = 62),
+               'the substitute is on the compactor list, marked');
+select t.check(submit_attendance('compactor', 'morning', '{61}') = 'ok', 'compactor supervisor sends');
+select t.check((select team = 'compactor' and present from attendance
+                 where worker_id = 62 and work_date = iraq_now()::date and shift = 'morning'), 'substitute recorded with the compactor');
+select t.check((select count(*) from available_workers('compactor', 'morning') where worker_id = 62) = 0,
+               'an assigned worker is no longer available');
+
+select t.as_user('00000000-0000-0000-0000-000000000002');                            -- street supervisor
+select t.check((select lent_to = 'سەیارەی کابیسە' from roster('street', 'morning') where worker_id = 62),
+               'the street list shows the worker is with the compactor today');
+select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'street supervisor sends');
+reset role;
+select t.check((select team = 'compactor' from attendance where worker_id = 62 and work_date = iraq_now()::date and shift = 'morning'),
+               'the street list does not overwrite the substitute');
+set role authenticated;
+
+select t.as_user('00000000-0000-0000-0000-000000000010');                            -- worker 62
+select t.check(effective_team(62, 'morning', iraq_now()::date) = 'compactor', 'today the worker belongs to the compactor');
+select t.check(effective_team(62, 'morning', iraq_now()::date + 1) = 'street', 'tomorrow back to the street');
+select t.check(post_events(jsonb_build_array(jsonb_build_object('id', gen_random_uuid(), 'session', gen_random_uuid(),
+               'kind', 'start', 'shift', 'morning', 'at', now(), 'trusted', true, 'lat', 34.6, 'lng', 45.3))) = 1,
+               'the substitute starts work under the compactor hours');
+select t.as_user('00000000-0000-0000-0000-000000000009');
+select t.check((select home_team = 'street' from duty_overview('compactor') where worker_id = 62), 'the compactor map shows the substitute');
+select t.check(cancel_assignment((select id from assignments where worker_id = 62)) = 'ok', 'the transfer can be cancelled');
+select t.as_user('00000000-0000-0000-0000-000000000006');                            -- a worker
+select t.check(assign_worker(62, 'market', iraq_now()::date) = 'forbidden', 'workers cannot move people');
+
+-- ── 💰 لیستی مووچە ───────────────────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+insert into workers (id, team, name, job) values (70, 'street', 'ژمێریار', 'staff');
+insert into workers (id, team, name, job, foreign_worker) values (71, 'street', 'JOHN SAMPLE', 'worker', true);
+insert into worker_shifts values (70, 'morning', 500000), (71, 'morning', 300000), (71, 'evening', 150000);
+select t.check((select count(*) from roster('street', 'morning') where worker_id = 70) = 0, 'staff are not on the attendance list');
+select t.check((select count(*) from roster('street', 'morning') where worker_id = 71) = 1, 'foreign workers are');
+select t.as_user('00000000-0000-0000-0000-000000000002');                            -- street supervisor
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount, days, shift, note)
+                       values (71, 'overtime', 1, 6, 'morning', '5 هەینی + 1 پشوو')$$) = 1, 'supervisor records overtime in days');
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount, days, shift)
+                       values (71, 'overtime', 1, 2, 'evening')$$) = 1, 'evening overtime in days');
+select t.check((select count(*) from payroll(iraq_now()::date)) = 0, 'payroll is admin only');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select count(*) from adjustments where worker_id = 71 and status = 'pending') = 2, 'supervisor overtime days wait');
+select review_adjustment(id, true) from adjustments where worker_id = 71 and status = 'pending';
+select t.check((select amount = 60000 from adjustments where worker_id = 71 and shift = 'morning'),
+               'overtime amount = morning salary / 30 x days');
+select t.check((select amount = 10000 from adjustments where worker_id = 71 and shift = 'evening'),
+               'evening days use the evening salary');
+select t.check((select overtime_days = 6 and net = 360000 and work_days = 30 and daily = 10000 and foreign_worker
+                       and notes like '%ئیزافی 6 ڕۆژ (5 هەینی + 1 پشوو)%'
+                  from payroll(iraq_now()::date) where worker_id = 71 and shift = 'morning'), 'payroll row for the foreign worker');
+select t.check((select job = 'staff' and net = 500000 from payroll(iraq_now()::date) where worker_id = 70), 'staff are paid in full');
+select t.check((select net from payroll(iraq_now()::date) where worker_id = 1 and shift = 'morning')
+             = (select net from month_report(iraq_now()::date) where worker_id = 1 and shift = 'morning'),
+               'payroll agrees with the monthly report');
+
+-- ── تیمی جیاواز بۆ هەر شەفتێک ─────────────────────────────────────
+-- عماد: بەیانیان شۆفێری کابیسە، ئێواران کرێکاری ناوبازاڕ
+select t.as_user('00000000-0000-0000-0000-000000000001');
+insert into workers (id, team, name, job) values (80, 'compactor', 'عماد لطيف', 'driver');
+insert into worker_shifts (worker_id, shift, monthly_salary, team) values (80, 'morning', 400000, null), (80, 'evening', 150000, 'market');
+select t.check(shift_team(80, 'evening') = 'market' and shift_team(80, 'morning') = 'compactor', 'team per shift');
+select t.check((select count(*) from roster('market', 'evening') where worker_id = 80 and borrowed_from is null and lent_to is null) = 1,
+               'on the market evening list as a regular member');
+select t.check((select count(*) from roster('compactor', 'evening') where worker_id = 80) = 0, 'not on the compactor evening list');
+select t.check((select count(*) from roster('compactor', 'morning') where worker_id = 80) = 1, 'on the compactor morning list');
+select t.check((select team from month_report(iraq_now()::date) where worker_id = 80 and shift = 'evening') = 'market',
+               'the report shows the evening under the market');
+select t.check((select team from month_grid(iraq_now()::date) where worker_id = 80 and shift = 'evening') = 'market', 'grid too');
+
+-- ── 🔑 گۆڕینی پاسۆرد ───────────────────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000006');                            -- a worker
+select t.check(admin_set_password('00000000-0000-0000-0000-000000000002', 'x123456') = 'forbidden', 'only admin');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(admin_set_password('00000000-0000-0000-0000-000000000002', '123') = 'invalid', 'too short');
+select t.check(admin_set_password('00000000-0000-0000-0000-000000000099', '1234567') = 'not_found', 'unknown user');
+select t.check(admin_set_password('00000000-0000-0000-0000-000000000002', 'نوێ-123456') = 'ok', 'admin resets');
+reset role;
+select t.check((select encrypted_password = extensions.crypt('نوێ-123456', encrypted_password) and encrypted_password like '$2a$%'
+                  from auth.users where id = '00000000-0000-0000-0000-000000000002'), 'bcrypt hash that Supabase accepts');
+set role authenticated;
+
+-- ── 📅 هەینی و پشوو ────────────────────────────────────────────────
+-- کرێکار 90: مووچە 300,000 (ڕۆژێک = 10,000). مانگی ١٢/٢٠٢٦:
+--   هەینی 4: کاری کرد (ئیزافی) · هەینی 11: نەهات (غیاب نییە)
+--   شەممە 12: غیاب ← هەینی 11 یش غیاب (کۆ ٢)
+--   هەینی 18: کاری کرد، شەممە 19: غیاب ← هەینی غیاب نییە چونکە کاری کردووە (کۆ ١)
+--   پشووی 25 (سێشەممە): نەهات (غیاب نییە)، 31 (پشوو): کاری کرد (ئیزافی)
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(t.rows($$insert into holidays values ('2026-12-25', 'پشووی تاقیکردنەوە'), ('2026-12-31', 'سەری ساڵ')$$) = 2, 'admin adds holidays');
+select t.check(rest_day('2026-12-04') = 'هەینی' and rest_day('2026-12-25') = 'پشووی تاقیکردنەوە'
+               and rest_day('2026-12-07') is null, 'rest days');
+reset role;
+insert into workers (id, team, name) values (90, 'street', 'کرێکاری هەینی');
+insert into worker_shifts values (90, 'morning', 300000, null);
+insert into attendance (worker_id, team, shift, work_date, present) values
+  (90, 'street', 'morning', '2026-12-04', true),  (90, 'street', 'morning', '2026-12-11', false),
+  (90, 'street', 'morning', '2026-12-12', false), (90, 'street', 'morning', '2026-12-18', true),
+  (90, 'street', 'morning', '2026-12-19', false), (90, 'street', 'morning', '2026-12-25', false),
+  (90, 'street', 'morning', '2026-12-31', true),  (90, 'street', 'morning', '2026-12-07', true);
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+-- بنەڕەت: هەینی بەشێکە لە ٣٠ ڕۆژەکە ← کارکردن تیایدا ئیزافی نییە
+select t.check((select days_absent = 3 and saturday_penalty = 1 and rest_days_worked = 0
+                       and overtime = 0 and net = 300000 - 30000
+                  from month_report('2026-12-01') where worker_id = 90), 'Friday / Saturday / holiday rules (no Friday overtime)');
+select t.check((select notes like '%1 هەینی بە هۆی غیابی شەممە%' from payroll('2026-12-01') where worker_id = 90), 'payroll explains it');
+-- ئەگەر ئەدمین سویچی «ئیزافی هەینی» هەڵبکات
+select set_features('{"rest_day_overtime": true}');
+select t.check((select rest_days_worked = 3 and overtime = 30000 and net = 300000 from month_report('2026-12-01') where worker_id = 90),
+               'optional: Friday/holiday work as overtime');
+select t.check((select overtime_days = 3 and notes like '%3 ڕۆژ کار لە هەینی/پشوو%' from payroll('2026-12-01') where worker_id = 90),
+               'payroll shows it when on');
+select set_features('{"rest_day_overtime": false}');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(t.rows($$insert into holidays values ('2026-12-26', 'نا')$$) = -1, 'supervisors cannot add holidays');
+
+-- ── 🧾 تۆماری گۆڕانکارییەکان ───────────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000001');
+update attendance set present = true where worker_id = 90 and work_date = '2026-12-12';
+select t.check((select summary from audit_log where tbl = 'attendance' order by id desc limit 1)
+               = 'کرێکاری هەینی — ئامادەبوون 2026-12-12 (شەفتی بەیانیان): غیاب ← ئامادە', 'attendance change logged');
+update worker_shifts set monthly_salary = 350000 where worker_id = 90;
+select t.check((select summary from audit_log where tbl = 'worker_shifts' order by id desc limit 1)
+               = 'کرێکاری هەینی — شەفتی بەیانیان: مووچە: 300,000 ← 350,000', 'salary change logged');
+select t.check((select actor_name is not null from audit_log order by id desc limit 1), 'who did it');
+select t.check((select count(*) from audit_log where summary like 'پاسۆردی نوێ%') = 1, 'password reset logged');
+update workers set face_status = face_status where id = 90;
+select t.check((select tbl from audit_log order by id desc limit 1) <> 'workers', 'no-op profile updates are not logged');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((select count(*) from audit_log) = 0, 'supervisors cannot read the log');
+select t.check(t.rows($$delete from audit_log$$) <= 0, 'nobody can erase it');
+
+-- ── 💵 مووچەی دۆلاری ──────────────────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000001');
+insert into workers (id, team, name, foreign_worker) values (95, 'street', 'JOHN SAMPLE', true);
+insert into worker_shifts (worker_id, shift, monthly_salary, currency) values (95, 'morning', 300, 'USD');
+select t.check((select monthly_salary = 0 and notes like '%نرخی دۆلار%دیاری نەکراوە%'
+                  from payroll('2026-10-01') where worker_id = 95), 'no rate yet: warned, not paid by mistake');
+select t.check(t.rows($$insert into exchange_rates values ('2026-10-01', 1450), ('2026-11-01', 1500)$$) = 2, 'admin sets monthly rates');
+select t.check((select monthly_salary = 435000 and notes like '300$ × 1,450%' from payroll('2026-10-01') where worker_id = 95),
+               'October at 1,450');
+select t.check((select monthly_salary = 450000 from payroll('2026-11-01') where worker_id = 95), 'November at 1,500');
+select t.check((select monthly_salary = 450000 from payroll('2027-01-01') where worker_id = 95), 'no new rate: last one is used');
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount, days, shift, work_date)
+                       values (95, 'overtime', 1, 3, 'morning', '2026-11-10')$$) = 1, 'overtime days for a dollar salary');
+select t.check((select amount = 45000 from adjustments where worker_id = 95), '3 days x (450,000 / 30)');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(t.rows($$insert into exchange_rates values ('2026-12-01', 1)$$) = -1, 'supervisors cannot set the rate');
+
+-- ── 🍽 دەرماڵەی خواردن، پاداشت، پەڕەی شارەوانی ────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000001');
+insert into workers (id, team, name, job, food_allowance, title) values (96, 'street', 'سەرپەرشتیار', 'staff', 100000, 'سەرپەرشتیار');
+insert into workers (id, team, name, job, payroll_group) values (97, 'street', 'کارمەندی شارەوانی', 'staff', 'شارەوانی');
+insert into worker_shifts (worker_id, shift, monthly_salary) values (96, 'morning', 1750000), (97, 'morning', 300000);
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount, shift, work_date) values (96, 'overtime', 50000, 'morning', '2026-10-05')$$) = 1, 'bonus');
+select t.check((select net = 1750000 + 100000 + 50000 and food = 100000 and overtime_money = 50000
+                  from payroll('2026-10-01') where worker_id = 96), 'food allowance + bonus in the net');
+select t.check((select payroll_group = 'شارەوانی' from payroll('2026-10-01') where worker_id = 97), 'municipality sheet');
+select t.check((select food = 100000 from month_report('2026-10-01') where worker_id = 96), 'worker account sees the allowance too');
+
+-- ── 🔒 شێوەی مووچە ─────────────────────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000001');
+update workers set pay_mode = 'fixed' where id = 96;     -- ئیدارە: جێگیر بەڵام لێبڕین/ئیزافی هەیە
+update workers set pay_mode = 'locked' where id = 97;    -- شارەوانی: هیچ ناگۆڕێت
+reset role;
+insert into attendance (worker_id, team, shift, work_date, present) values
+  (96, 'street', 'morning', '2026-10-06', false), (97, 'street', 'morning', '2026-10-06', false);
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount, shift, work_date) values (97, 'deduction', 9000, 'morning', '2026-10-07')$$) = 1, 'a fine on a locked salary is recorded…');
+select t.check((select days_absent = 0 and net = 1750000 + 100000 + 50000 from payroll('2026-10-01') where worker_id = 96),
+               'fixed: absence not deducted, bonus still counts');
+select t.check((select days_absent = 0 and deductions = 0 and net = 300000 from payroll('2026-10-01') where worker_id = 97),
+               '…but a locked salary never changes');
+update workers set pay_mode = 'attendance' where id = 96;
+select t.check((select days_absent = 1 from payroll('2026-10-01') where worker_id = 96), 'back to attendance: absence counts');
+update workers set pay_mode = 'fixed' where id = 96;
+
+-- ── ⏳ ئیزافیی چاودێر = پێشنیار ─────────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000002');                            -- street supervisor
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount, shift, work_date, note)
+                       values (90, 'overtime', 25000, 'morning', '2026-12-08', 'کاری زیادە')$$) = 1, 'supervisor proposes overtime');
+select t.check((select status from adjustments where worker_id = 90 and amount = 25000) = 'pending', 'it waits for the admin');
+select t.check(t.rows($$insert into adjustments(worker_id, kind, amount, shift, work_date, note)
+                       values (90, 'deduction', 7000, 'morning', '2026-12-08', 'کاری خراپ')$$) = 1, 'supervisor fines directly');
+select t.check((select status from adjustments where worker_id = 90 and amount = 7000) = 'approved', 'a fine applies at once');
+select t.check(review_adjustment((select id from adjustments where worker_id = 90 and amount = 25000), true) = 'forbidden',
+               'supervisors cannot approve');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select overtime = 0 and deductions = 7000 from month_report('2026-12-01') where worker_id = 90),
+               'pending overtime is not paid yet');
+select t.check(review_adjustment((select id from adjustments where worker_id = 90 and amount = 25000), true) = 'ok', 'admin approves');
+select t.check((select overtime = 25000 from month_report('2026-12-01') where worker_id = 90), 'now it is paid');
+select t.check(review_adjustment((select id from adjustments where worker_id = 90 and amount = 25000), false) = 'already', 'once');
+
+\echo 'ALL TESTS PASSED'

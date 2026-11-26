@@ -1,0 +1,2522 @@
+-- ═══════════════════════════════════════════════════════════════════
+-- 🧹 غیاباتی کرێکارانی خۆڵ و خاشاکی کەلار — داتابەیس
+-- ═══════════════════════════════════════════════════════════════════
+-- Supabase ← SQL Editor ← ئەم فایلە هەمووی پەیست بکە ← Run.
+-- ئاسایە دووبارە جێبەجێ بکرێت.
+--
+--  • بەکارهێنەران بە ژمارەی مۆبایل و پاسۆرد خۆیان تۆمار دەکەن (Supabase Auth).
+--    هەتا ئەدمین ڕۆڵیان پێ نەدات هیچ نابینن.
+--  • سێ تیم: سەر جادە، ناوبازاڕ، سەیارەی کابیسە. هەر چاودێرێک بە تیمێک
+--    (یان زیاتر) دەبەسترێتەوە (supervisor_teams).
+--  • چاودێر تەنها غیابەکان نیشانە دەکات و دەینێرێت؛ ئەوانی تر «ئامادە».
+--  • شەفتی بەیانیان دوای ٥:٣٠ ی بەیانی (کاتی عێراق) دادەخرێت.
+--  • هەر کرێکارێک دەتوانێت دوو شەفتی هەبێت بە دوو مووچەی مانگانەی جیا.
+--  • زیادکردن/لابردنی کرێکار: داواکاری چاودێر ← پەسەندکردنی ئەدمین.
+--  • لێبڕین و ئیزافی کار، ڕاپۆرتی مانگانە (تەنها ئەدمین).
+--  • دژی فێڵ: سێلفی لە کاتی دەستپێکردن، پشکنینی لەناکاو (سێلفی لە کاتی کاردا)،
+--    دۆزینەوەی «دوو مۆبایل پێکەوە»، و بەراوردی غیاباتی چاودێر لەگەڵ ئەپ.
+--  • وێنەی سەرەکی (face reference): کرێکار دوای دامەزراندن وێنەیەکی ڕوون دەگرێت و
+--    ئەدمین/چاودێر پەسەندی دەکات؛ هەموو سێلفییەک لە تەنیشتیەوە بەراورد دەکرێت و
+--    «ئەمە ئەو نییە» ئاگادارییەک دروست دەکات. ئەپ زیندوویی دەپشکنێت (چاوتروکاندن،
+--    سووڕاندنی سەر) و ئەنجامەکەی لەگەڵ سێلفی دەنێرێت.
+--  • گواستنەوەی کاتی (جێگرەوە): کرێکارێکی تیمێک بۆ ڕۆژێک (و شەفتێک) دەچێتە تیمێکی تر، بۆ
+--    نموونە کرێکارێکی سەر جادە لە جیاتی کرێکارێکی غیابی کابیسە. ئەو ڕۆژە لە لیستی تیمە
+--    نوێیەکەدایە، کاتی کار و یاساکانی ئەو تیمە بەسەریدا دەچەسپێت، مووچەکەی خۆی دەمێنێت.
+--  • چاودێریش دوگمەی کاری هەیە: لە کاتی کاردا شوێنی دەنێردرێت و لەسەر نەخشە دەردەکەوێت
+--    (لە «دوو مۆبایل پێکەوە» دەردەهێنرێت، چونکە لەگەڵ کرێکاران دەڕوات).
+--  • هۆکارەکانی لێبڕین (fine_reasons): ئەدمین لیستی هۆکار و بڕ دادەنێت؛ چاودێر تەنها
+--    هۆکار هەڵدەبژێرێت و بڕەکە ناگۆڕێت (سێرڤەر دەیپشکنێت). «هۆکاری تر» ڕوونکردنەوەی دەوێت.
+--  • جێهێشتنی کار پێش کات (نەخۆشی، کاری تایبەت): هۆکار و کاتەکەی تۆمار دەکرێت.
+--  • مۆڵەت: کرێکار/چاودێر داوا دەکات، ئەدمین پەسەندی دەکات؛ ڕۆژانی مۆڵەتی پەسەندکراو
+--    بە غیاب هەژمار ناکرێن و لە مووچە نابڕدرێن.
+--  • کرێکاری بێ مۆبایل (بەتەمەن): چاودێر بە دەست غیاباتیان تۆمار دەکات؛ پێویستیان بە ئەپ نییە.
+--  • شوێن تەنها لە کاتی کاردا: سێرڤەر هیچ شوێنێک لە دەرەوەی کاتی کاری تیم و شەفتەکە
+--    (یەک کاتژمێر پێش دەستپێک تا ٥ خولەک دوای کۆتایی) وەرناگرێت.
+--  • کات و بەروار لە سێرڤەرەوە: ئەپ کاتژمێری خۆی لە سێرڤەر وەردەگرێت (server_clock)؛
+--    گۆڕینی کاتی مۆبایل کاری لێ ناکات. ئەو خاڵانەی بە کاتی مۆبایل تۆمار کراون
+--    (time_source = 'device') و مۆبایلانەی کاتیان هەڵەیە بۆ ئەدمین دیار دەبن.
+--  • یەک ئەکاونت بۆ یەک مۆبایل: ئەکاونتی کرێکار بە یەکەم مۆبایلەوە دەبەسترێتەوە؛
+--    لە مۆبایلێکی تر ناکرێتەوە و یەک مۆبایل بۆ دوو ئەکاونت بەکارنایەت.
+--  • پرۆفایلی کرێکار و چاودێر: وێنە، پیشە (کرێکار/شۆفێر/چاودێر)، کارتی نیشتمانی و بەڵگەنامەکان،
+--    زانیاری کەسی و خانەی زیادەی ئارەزوومەندانە. زانیارییە هەستیارەکان تەنها
+--    بۆ ئەدمین و خودی کرێکارەکەن.
+--  • کۆنترۆڵ: هەموو تایبەتمەندییەک لە پانێڵی ئەدمین هەڵدەکرێت/دەکوژێنرێتەوە
+--    (app_settings ← features). سێرڤەر خۆی ئەمانە جێبەجێ دەکات، نەک تەنها ئەپ.
+--  • کرێکار: ئەکاونتی خۆی هەیە، دوگمەی «دەستپێکردنی کار» دادەگرێت، شوێنەکەی
+--    لە سەرەتادا و هەر ٢٠ خولەک جارێک دەنێردرێت (بێ ئینتەرنێت هەڵدەگیرێت
+--    و دواتر دەنێردرێت). مووچە، غیاب، غەرامە و ئیزافی خۆی دەبینێت.
+--
+-- یەکەم ئەدمین: پاش ئەوەی لە ئەپەکە ئەکاونتت دروست کرد، ئەمە جێبەجێ بکە:
+--   update public.profiles set role = 'admin' where phone = '07XXXXXXXXX';
+-- ═══════════════════════════════════════════════════════════════════
+
+-- ── تیم و شەفت ──────────────────────────────────────────────────
+-- works_together: کرێکارەکانی بەیەکەوە کار دەکەن (وەک سەیارەی کابیسە)، بۆیە
+-- لە ڕاپۆرتی «دوو مۆبایل پێکەوە» دەردەهێنرێن.
+create table if not exists public.teams (
+  key            text primary key check (key ~ '^[a-z_]{2,30}$'),
+  name           text not null check (length(btrim(name)) between 2 and 60),
+  sort           int not null default 0,
+  works_together boolean not null default false
+);
+insert into public.teams (key, name, sort, works_together) values
+  ('street',    'کرێکارانی سەر جادە', 1, false),
+  ('market',    'ناوبازاڕ',           2, false),
+  ('compactor', 'سەیارەی کابیسە',     3, true),
+  -- چاودێرانیش وەک کرێکار چاودێری دەکرێن: غیاباتیان ئەدمین دەینێرێت، دوگمەی کار و شوێن و پشکنینیان هەیە
+  ('supervisors', 'چاودێران',          4, false)
+on conflict (key) do nothing;
+
+create table if not exists public.shifts (
+  key  text primary key check (key ~ '^[a-z_]{2,30}$'),
+  name text not null check (length(btrim(name)) between 2 and 60),
+  sort int not null default 0
+);
+insert into public.shifts (key, name, sort) values
+  ('morning', 'شەفتی بەیانیان', 1),
+  ('evening', 'شەفتی ئێواران',  2)
+on conflict (key) do nothing;
+
+-- کاتەکانی هەر تیمێک لە هەر شەفتێکدا (کاتی عێراق). ئەدمین لە ئەپەکەوە دەیگۆڕێت.
+--   start_time / end_time: کاتی کار؛ دوای end_time ناردنی شوێنی کرێکار ڕادەوەستێت.
+--   deadline: دوایین کاتی ناردنی غیابات بۆ چاودێر؛ null = تا کۆتایی ڕۆژ.
+create table if not exists public.team_shift_hours (
+  team       text not null references public.teams(key) on update cascade on delete cascade,
+  shift      text not null references public.shifts(key) on update cascade on delete cascade,
+  start_time time,
+  end_time   time,
+  deadline   time,
+  primary key (team, shift)
+);
+insert into public.team_shift_hours (team, shift, start_time, end_time, deadline) values
+  ('market',    'morning', '05:30', '11:30', '05:30'),
+  ('street',    'morning', '05:30', '11:30', '05:30'),
+  ('compactor', 'morning', '05:30', '09:30', '05:30'),
+  ('market',    'evening', '13:30', '17:30', '13:30'),
+  ('street',    'evening', '13:00', '16:00', '13:00'),
+  ('supervisors', 'morning', '05:00', '12:00', null),
+  ('supervisors', 'evening', '13:00', '17:30', null)
+on conflict (team, shift) do nothing;
+
+-- ── بەکارهێنەران ────────────────────────────────────────────────
+create table if not exists public.profiles (
+  id         uuid primary key references auth.users(id) on delete cascade,
+  name       text,
+  phone      text,
+  role       text not null default 'pending' check (role in ('pending', 'worker', 'supervisor', 'admin')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.supervisor_teams (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  team    text not null references public.teams(key) on update cascade on delete cascade,
+  primary key (user_id, team)
+);
+
+-- هەر ئەکاونتێکی نوێ پرۆفایلێکی «چاوەڕوان» وەردەگرێت
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, name, phone)
+  values (new.id,
+          nullif(btrim(coalesce(new.raw_user_meta_data->>'name', '')), ''),
+          nullif(btrim(coalesce(new.raw_user_meta_data->>'phone', '')), ''))
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ── کرێکاران ─────────────────────────────────────────────────────
+create table if not exists public.workers (
+  id         bigserial primary key,
+  team       text not null references public.teams(key) on update cascade,
+  name       text not null check (length(btrim(name)) between 2 and 120),
+  phone      text check (phone is null or length(phone) <= 30),
+  note       text check (note is null or length(note) <= 300),
+  active     boolean not null default true,
+  created_at timestamptz not null default now(),
+  removed_at timestamptz
+);
+create index if not exists workers_team_idx on public.workers (team, active, name);
+
+-- پرۆفایل (ئەمانە چاودێریش دەیانبینێت): پیشە، وێنە، ڕۆژی دامەزراندن
+-- چاودێر (supervisor): پرۆفایل و مووچەی هەیە بەڵام لە لیستی غیابات و نەخشەدا نییە
+alter table public.workers add column if not exists job text not null default 'worker'
+  check (job in ('worker', 'driver', 'supervisor', 'staff'));
+-- staff = ستافی ئیدارە (ژمێریار، فیتەر، پاسەوان...): تەنها لە لیستی مووچەدان، نەک غیابات و نەخشە
+alter table public.workers drop constraint if exists workers_job_check;
+alter table public.workers add constraint workers_job_check
+  check (job in ('worker', 'driver', 'supervisor', 'staff'));
+-- کرێکاری بیانی: لە لیستی مووچەدا پەڕەیەکی جیای هەیە
+alter table public.workers add column if not exists foreign_worker boolean not null default false;
+-- ناونیشانی کار لە لیستی مووچەدا (بۆ نموونە «ژمێریار»، «پاسەوان»)؛ بەتاڵ = بە پێی پیشە
+alter table public.workers add column if not exists title text check (title is null or length(title) <= 60);
+-- دەرماڵەی خواردن (مانگانە، دینار) — دەخرێتە سەر مووچەی وەرگیراو
+alter table public.workers add column if not exists food_allowance numeric(12, 0) not null default 0
+  check (food_allowance >= 0);
+-- پەڕەی لیستی مووچە ئەگەر جیاواز بێت (بۆ نموونە «شارەوانی»)؛ بەتاڵ = بە پێی پیشە و شەفت
+alter table public.workers add column if not exists payroll_group text
+  check (payroll_group is null or length(payroll_group) <= 40);
+-- شێوەی مووچە:
+--   attendance = بە پێی ڕۆژانی کار (غیاب لێی دەبڕدرێت) — کرێکاران و شۆفێران
+--   fixed      = جێگیر: غیاب لێی نابڕدرێت، بەڵام لێبڕین و ئیزافی دەستی هەیە — ئیدارە، کرێکارانی بیانی
+--   locked     = جێگیر بە تەواوی: هیچ ناگۆڕێت — شارەوانی
+alter table public.workers add column if not exists pay_mode text not null default 'attendance'
+  check (pay_mode in ('attendance', 'fixed', 'locked'));
+alter table public.workers add column if not exists photo text;            -- worker_docs/<id>/photo_*.jpg
+alter table public.workers add column if not exists hire_date date;
+
+-- وێنەی سەرەکی بۆ بەراوردکردن: worker_docs/<id>/face_*.jpg
+alter table public.workers add column if not exists face_ref text;
+alter table public.workers add column if not exists face_status text not null default 'none'
+  check (face_status in ('none', 'pending', 'approved', 'rejected'));
+alter table public.workers add column if not exists face_submitted_at timestamptz;
+alter table public.workers add column if not exists face_reviewed_at timestamptz;
+alter table public.workers add column if not exists face_reviewed_by text;
+
+-- مۆبایلی نییە (بۆ نموونە کرێکاری بەتەمەن): ئەپ بەکارنایەنێت؛ چاودێر غیاباتی تۆمار دەکات
+alter table public.workers add column if not exists has_phone boolean not null default true;
+
+-- زانیاری هەستیار: تەنها ئەدمین و خودی کرێکارەکە
+create table if not exists public.worker_private (
+  worker_id       bigint primary key references public.workers(id) on delete cascade,
+  national_id     text check (national_id is null or length(national_id) <= 40),
+  birth_date      date,
+  address         text check (address is null or length(address) <= 300),
+  emergency_name  text check (emergency_name is null or length(emergency_name) <= 120),
+  emergency_phone text check (emergency_phone is null or length(emergency_phone) <= 30),
+  -- خانەی زیادە: [{"label": "جۆری خوێن", "value": "O+"}, ...]
+  extra           jsonb not null default '[]' check (jsonb_typeof(extra) = 'array'),
+  updated_at      timestamptz not null default now()
+);
+
+-- بەڵگەنامەکان (کارتی نیشتمانی، بڕوانامە، ...) لە Storage: worker_docs/<id>/<uuid>.jpg
+create table if not exists public.worker_documents (
+  id         uuid primary key default gen_random_uuid(),
+  worker_id  bigint not null references public.workers(id) on delete cascade,
+  title      text not null check (length(btrim(title)) between 1 and 120),
+  path       text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists worker_documents_worker_idx on public.worker_documents (worker_id, created_at);
+
+-- ئەکاونتی کرێکار ← تۆماری کرێکار
+-- مۆبایلی بەستراو (ناسنامەیەکی هەڕەمەکی کە ئەپ لە مۆبایلەکەدا دروستی دەکات)
+alter table public.profiles add column if not exists device_id text;
+alter table public.profiles add column if not exists device_bound_at timestamptz;
+-- دوایین هەوڵی چوونەژوورەوە لە مۆبایلێکی تر
+alter table public.profiles add column if not exists device_blocked_at timestamptz;
+-- جیاوازی کاتی مۆبایل لەگەڵ سێرڤەر (چرکە؛ موجەب = مۆبایل لە پێشە)
+alter table public.profiles add column if not exists clock_skew int;
+alter table public.profiles add column if not exists clock_checked_at timestamptz;
+create unique index if not exists profiles_device_idx on public.profiles (device_id) where device_id is not null;
+
+alter table public.profiles add column if not exists worker_id bigint unique
+  references public.workers(id) on delete set null;
+
+-- شەفتەکانی هەر کرێکارێک و مووچەی مانگانەی هەر شەفتێک (دینار)
+create table if not exists public.worker_shifts (
+  worker_id      bigint not null references public.workers(id) on delete cascade,
+  shift          text not null references public.shifts(key) on update cascade,
+  monthly_salary numeric(12, 0) not null default 0 check (monthly_salary >= 0),
+  primary key (worker_id, shift)
+);
+-- چاودێر هەمیشە لە تیمی «چاودێران» ە (دەسەڵاتەکانی لە supervisor_teams ەوە دێت، نەک workers.team)
+create or replace function public.workers_supervisor_team()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.job = 'supervisor' then new.team := 'supervisors'; end if;
+  return new;
+end;
+$$;
+drop trigger if exists workers_supervisor_team on public.workers;
+create trigger workers_supervisor_team before insert or update of job, team on public.workers
+  for each row execute function public.workers_supervisor_team();
+update public.workers set team = 'supervisors' where job = 'supervisor' and team <> 'supervisors';
+
+-- تیمی ئەم شەفتە ئەگەر جیاواز بێت لە تیمی سەرەکی (بۆ نموونە بەیانیان شۆفێری کابیسە، ئێواران کرێکاری ناوبازاڕ)
+alter table public.worker_shifts add column if not exists team text references public.teams(key) on update cascade;
+-- دراوی مووچە: دینار (IQD) یان دۆلار (USD — بۆ نموونە کرێکارانی بیانی). دۆلار بە نرخی هەر مانگێک دەکرێتە دینار.
+alter table public.worker_shifts add column if not exists currency text not null default 'IQD'
+  check (currency in ('IQD', 'USD'));
+
+-- ── داواکاری زیادکردن / لابردن ───────────────────────────────────
+create table if not exists public.worker_requests (
+  id                bigserial primary key,
+  team              text not null references public.teams(key) on update cascade,
+  kind              text not null check (kind in ('add', 'remove')),
+  worker_id         bigint references public.workers(id) on delete cascade,
+  name              text check (name is null or length(btrim(name)) between 2 and 120),
+  phone             text check (phone is null or length(phone) <= 30),
+  shifts            jsonb,               -- [{"shift": "morning", "salary": 350000}]
+  reason            text check (reason is null or length(reason) <= 500),
+  status            text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  requested_by      uuid references public.profiles(id) on delete set null,
+  requested_by_name text,
+  created_at        timestamptz not null default now(),
+  reviewed_by       uuid references public.profiles(id) on delete set null,
+  reviewed_at       timestamptz,
+  review_note       text check (review_note is null or length(review_note) <= 500),
+  check ((kind = 'add' and name is not null) or (kind = 'remove' and worker_id is not null))
+);
+create index if not exists worker_requests_status_idx on public.worker_requests (status, created_at desc);
+
+-- ── ناردنی ڕۆژانە و تۆماری هەر کرێکارێک ──────────────────────────
+create table if not exists public.submissions (
+  team              text not null references public.teams(key) on update cascade,
+  shift             text not null references public.shifts(key) on update cascade,
+  work_date         date not null,
+  submitted_by      uuid references public.profiles(id) on delete set null,
+  submitted_by_name text,
+  submitted_at      timestamptz not null default now(),
+  absent_count      int not null default 0,
+  total_count       int not null default 0,
+  primary key (team, shift, work_date)
+);
+
+create table if not exists public.attendance (
+  worker_id bigint not null references public.workers(id) on delete cascade,
+  shift     text not null references public.shifts(key) on update cascade,
+  work_date date not null,
+  team      text not null references public.teams(key) on update cascade,
+  present   boolean not null,
+  primary key (worker_id, shift, work_date)
+);
+create index if not exists attendance_day_idx on public.attendance (team, shift, work_date);
+create index if not exists attendance_month_idx on public.attendance (work_date);
+
+-- ── لێبڕین و ئیزافی کار (بڕ بە دینار) ─────────────────────────────
+create table if not exists public.adjustments (
+  id              bigserial primary key,
+  worker_id       bigint not null references public.workers(id) on delete cascade,
+  shift           text references public.shifts(key) on update cascade,
+  work_date       date not null default (now() at time zone 'Asia/Baghdad')::date,
+  kind            text not null check (kind in ('deduction', 'overtime')),
+  amount          numeric(12, 0) not null check (amount > 0),
+  note            text check (note is null or length(note) <= 300),
+  created_by      uuid default auth.uid() references public.profiles(id) on delete set null,
+  created_by_name text,
+  created_at      timestamptz not null default now()
+);
+create index if not exists adjustments_month_idx on public.adjustments (work_date, worker_id);
+
+-- هۆکارەکانی لێبڕین و بڕەکانیان (ئەدمین دیاری دەکات)
+create table if not exists public.fine_reasons (
+  id         bigserial primary key,
+  title      text not null check (length(btrim(title)) between 2 and 120),
+  amount     numeric(12, 0) not null check (amount > 0),
+  active     boolean not null default true,
+  sort       int not null default 0,
+  created_at timestamptz not null default now()
+);
+alter table public.adjustments add column if not exists reason_id bigint
+  references public.fine_reasons(id) on delete set null;
+-- ئیزافی بە ڕۆژ (بۆ نموونە ٥ هەینی + ١ پشووی سەری ساڵ = ٦ ڕۆژ):
+-- بڕەکە خۆکارانە = مووچەی ڕۆژێک (مووچەی مانگانەی ئەو شەفتە ÷ ٣٠) × ژمارەی ڕۆژەکان
+-- ئیزافیی چاودێر پێشنیارە تا ئەدمین پەسەندی دەکات؛ لێبڕین ڕاستەوخۆ جێبەجێ دەبێت
+alter table public.adjustments add column if not exists status text not null default 'approved'
+  check (status in ('pending', 'approved', 'rejected'));
+alter table public.adjustments add column if not exists reviewed_by text;
+alter table public.adjustments add column if not exists reviewed_at timestamptz;
+alter table public.adjustments add column if not exists review_note text check (review_note is null or length(review_note) <= 300);
+alter table public.adjustments add column if not exists days numeric(4, 1)
+  check (days is null or (days > 0 and days <= 31));
+
+-- ── مۆڵەت ────────────────────────────────────────────────────────
+-- shift = null: هەموو شەفتەکانی ئەو ڕۆژانە
+create table if not exists public.leaves (
+  id                bigserial primary key,
+  worker_id         bigint not null references public.workers(id) on delete cascade,
+  from_date         date not null,
+  to_date           date not null,
+  shift             text references public.shifts(key) on update cascade,
+  kind              text not null default 'other' check (kind in ('sick', 'annual', 'personal', 'other')),
+  note              text check (note is null or length(note) <= 500),
+  status            text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'cancelled')),
+  requested_by      uuid references public.profiles(id) on delete set null,
+  requested_by_name text,
+  created_at        timestamptz not null default now(),
+  reviewed_by       text,
+  reviewed_at       timestamptz,
+  review_note       text check (review_note is null or length(review_note) <= 500),
+  check (to_date >= from_date and to_date - from_date <= 90)
+);
+create index if not exists leaves_worker_idx on public.leaves (worker_id, from_date, to_date);
+create index if not exists leaves_status_idx on public.leaves (status, created_at desc);
+
+-- ── گواستنەوەی کاتی (جێگرەوە) ──────────────────────────────────────
+-- shift = null: هەموو شەفتەکانی ئەو ڕۆژە
+create table if not exists public.assignments (
+  id                bigserial primary key,
+  worker_id         bigint not null references public.workers(id) on delete cascade,
+  from_team         text not null references public.teams(key) on update cascade,
+  to_team           text not null references public.teams(key) on update cascade,
+  work_date         date not null,
+  shift             text references public.shifts(key) on update cascade,
+  replaces_worker   bigint references public.workers(id) on delete set null,
+  note              text check (note is null or length(note) <= 300),
+  created_by        uuid references public.profiles(id) on delete set null,
+  created_by_name   text,
+  created_at        timestamptz not null default now(),
+  check (from_team <> to_team)
+);
+create index if not exists assignments_day_idx on public.assignments (work_date, worker_id);
+
+-- ── دەوامی کرێکار و شوێنەکانی ────────────────────────────────────
+-- هەر دەوامێک (دوگمەی سەوز) ناسنامەیەکی UUID ی هەیە کە مۆبایل دروستی
+-- دەکات، بۆ ئەوەی بێ ئینتەرنێتیش دەست پێ بکات و دواتر بنێردرێت.
+create table if not exists public.duty_sessions (
+  id         uuid primary key,
+  worker_id  bigint not null references public.workers(id) on delete cascade,
+  shift      text references public.shifts(key) on update cascade,
+  work_date  date not null,
+  started_at timestamptz not null,
+  ended_at   timestamptz,
+  photo      text,                     -- سێلفی لە Storage: selfies/<worker_id>/<session>.jpg
+  liveness   boolean,                  -- ئەپ زیندوویی پشکنی (چاوتروکاندن/سووڕاندنی سەر)؟
+  created_at timestamptz not null default now()
+);
+create index if not exists duty_sessions_day_idx on public.duty_sessions (work_date, worker_id);
+
+-- kind: start = دەستپێکردن، track = هەر ٢٠ خولەک، end = کۆتایی
+create table if not exists public.locations (
+  id          uuid primary key,
+  session_id  uuid not null references public.duty_sessions(id) on delete cascade,
+  worker_id   bigint not null references public.workers(id) on delete cascade,
+  kind        text not null default 'track' check (kind in ('start', 'track', 'end', 'check')),
+  recorded_at timestamptz not null,            -- کاتی مۆبایل
+  received_at timestamptz not null default now(),
+  lat         double precision not null check (lat between -90 and 90),
+  lng         double precision not null check (lng between -180 and 180),
+  accuracy    real
+);
+create index if not exists locations_worker_idx on public.locations (worker_id, recorded_at);
+create index if not exists locations_session_idx on public.locations (session_id, recorded_at);
+
+-- پشکنینی لەناکاو: لە کاتێکی هەڕەمەکیدا ئەپ داوای سێلفی دەکات؛ ئەگەر لە ماوەی
+-- window_minutes دا وەڵام نەدرایەوە، ئاگادارییەک بۆ ئەدمین و چاودێر دەردەکەوێت.
+create table if not exists public.presence_checks (
+  id             uuid primary key,
+  session_id     uuid not null references public.duty_sessions(id) on delete cascade,
+  worker_id      bigint not null references public.workers(id) on delete cascade,
+  requested_at   timestamptz not null,
+  window_minutes int not null default 10 check (window_minutes between 1 and 120),
+  answered_at    timestamptz,
+  photo          text,
+  liveness       boolean
+);
+alter table public.duty_sessions   add column if not exists liveness boolean;
+-- جێهێشتنی کار پێش کات
+alter table public.duty_sessions add column if not exists ended_early boolean not null default false;
+alter table public.duty_sessions add column if not exists end_reason text
+  check (end_reason is null or end_reason in ('sick', 'personal', 'other'));
+alter table public.duty_sessions add column if not exists end_note text
+  check (end_note is null or length(end_note) <= 300);
+-- کاتەکە لە کوێوە هات: server = کاتژمێری سێرڤەر لە ئەپدا، device = کاتی مۆبایل (⚠️)
+alter table public.locations add column if not exists time_source text not null default 'server'
+  check (time_source in ('server', 'device'));
+alter table public.duty_sessions add column if not exists time_source text not null default 'server'
+  check (time_source in ('server', 'device'));
+alter table public.presence_checks add column if not exists liveness boolean;
+
+-- «ئەمە ئەو نییە»: چاودێر یان ئەدمین سێلفییەک نیشانە دەکات
+create table if not exists public.face_flags (
+  id         bigserial primary key,
+  worker_id  bigint not null references public.workers(id) on delete cascade,
+  photo      text,                     -- ئەو سێلفییەی نیشانە کراوە
+  note       text check (note is null or length(note) <= 300),
+  work_date  date not null default (now() at time zone 'Asia/Baghdad')::date,
+  flagged_by text,
+  created_at timestamptz not null default now()
+);
+create index if not exists face_flags_day_idx on public.face_flags (work_date);
+
+create index if not exists presence_checks_worker_idx on public.presence_checks (worker_id, requested_at);
+
+-- ── ڕێکخستنی گشتی (سویچەکانی ئەدمین) ─────────────────────────────
+create table if not exists public.app_settings (
+  key        text primary key,
+  value      jsonb not null default '{}',
+  updated_at timestamptz not null default now()
+);
+
+-- ═══════════════════════════════════════════════════════════════════
+-- فەنکشنەکان
+-- ═══════════════════════════════════════════════════════════════════
+
+-- ئێستا بە کاتی عێراق
+create or replace function public.iraq_now()
+returns timestamp
+language sql stable
+as $$ select now() at time zone 'Asia/Baghdad'; $$;
+
+create or replace function public.is_admin()
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$ select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin'); $$;
+
+-- سویچەکان: بنەڕەت + ئەوەی ئەدمین گۆڕیویەتی
+create or replace function public.features()
+returns jsonb
+language sql stable security definer
+set search_path = public
+as $$
+  select jsonb_build_object(
+           'location_tracking',      true,   -- ناردنی شوێن لە کاتی کاردا
+           'location_interval',      20,     -- هەر چەند خولەک جارێک
+           'checkin_selfie',         true,   -- سێلفی لە کاتی دەستپێکردن
+           'random_checks',          true,   -- پشکنینی لەناکاو
+           'random_checks_count',    2,      -- چەند جار لە هەر شەفتێکدا
+           'random_check_window',    10,     -- چەند خولەک بۆ وەڵامدانەوە
+           'absence_deadline',       true,   -- کۆتا کاتی غیاب جێبەجێ بکرێت
+           'together_alerts',        true,   -- ئاگاداری «دوو مۆبایل پێکەوە»
+           'mismatch_alerts',        true,   -- ئاگاداری «چاودێر و ئەپ یەک ناڵێن»
+           'supervisor_requests',    true,   -- چاودێر داوای زیادکردن/لابردن دەنێرێت
+           'supervisor_adjustments', true,   -- چاودێر ئیزافی/غەرامە تۆمار دەکات
+           'supervisor_map',         true,   -- چاودێر نەخشە و ئاگادارییەکان دەبینێت
+           'worker_sees_money',      true,   -- کرێکار مووچە و پارەی خۆی دەبینێت
+           'worker_sees_fines',      true,   -- کرێکار غەرامە و ئیزافی خۆی دەبینێت
+           'signup',                 true,   -- دروستکردنی ئەکاونتی نوێ
+           'device_lock',            true,   -- یەک ئەکاونت بۆ یەک مۆبایل (کرێکاران)
+           'leave_requests',         true,   -- کرێکار لە ئەپەکەی خۆیەوە داوای مۆڵەت دەکات
+           'leave_password',         true,   -- پاسۆرد بۆ جێهێشتنی کار پێش کات
+           'face_reference',         true,   -- وێنەی سەرەکی پەسەندکراو پێش دەستپێکردنی کار
+           'liveness',               true,   -- پشکنینی زیندوویی لە کاتی سێلفی
+           'rest_day_overtime',      false)  -- کارکردن لە هەینی/پشوو = ئیزافی (بنەڕەت: نا، هەینی بەشێکە لە ٣٠ ڕۆژەکە)   -- پشکنینی زیندوویی لە کاتی سێلفی   -- یەک ئەکاونت بۆ یەک مۆبایل (کرێکاران)
+         || coalesce((select value from public.app_settings where key = 'features'), '{}');
+$$;
+
+create or replace function public.feature_on(p_key text)
+returns boolean
+language sql stable
+as $$ select coalesce((public.features()->>p_key)::boolean, false); $$;
+
+-- تەنها ئەدمین؛ تەنها کلیلە ناسراوەکان و جۆری دروست وەردەگیرێن → 'ok' | 'forbidden'
+create or replace function public.set_features(p_values jsonb)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_clean jsonb := '{}';
+  k text;
+  v jsonb;
+begin
+  if not public.is_admin() then
+    return 'forbidden';
+  end if;
+  for k, v in select * from jsonb_each(coalesce(p_values, '{}')) loop
+    if not (public.features() ? k) or jsonb_typeof(v) <> jsonb_typeof(public.features()->k) then
+      continue;
+    end if;
+    if k = 'location_interval' then v := to_jsonb(least(greatest(v::int, 5), 120)); end if;
+    if k = 'random_checks_count' then v := to_jsonb(least(greatest(v::int, 1), 5)); end if;
+    if k = 'random_check_window' then v := to_jsonb(least(greatest(v::int, 3), 60)); end if;
+    v_clean := v_clean || jsonb_build_object(k, v);
+  end loop;
+  insert into public.app_settings (key, value) values ('features', v_clean)
+  on conflict (key) do update set value = public.app_settings.value || excluded.value, updated_at = now();
+  return 'ok';
+end;
+$$;
+
+-- ئەدمین، یان چاودێری ئەم تیمە
+create or replace function public.can_team(p_team text)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$
+  select public.is_admin()
+      or exists (select 1
+                   from public.supervisor_teams st
+                   join public.profiles p on p.id = st.user_id and p.role = 'supervisor'
+                  where st.user_id = auth.uid() and st.team = p_team);
+$$;
+
+-- تیمی کرێکار لەم شەفتەدا (بێ گواستنەوەی ڕۆژانە): تیمی شەفتەکە، یان تیمی سەرەکی
+create or replace function public.shift_team(p_worker bigint, p_shift text)
+returns text
+language sql stable security definer
+set search_path = public
+as $$
+  select coalesce((select ws.team from public.worker_shifts ws where ws.worker_id = p_worker and ws.shift = p_shift),
+                  (select w.team from public.workers w where w.id = p_worker));
+$$;
+
+-- بەکارهێنەر دەسەڵاتی هەیە بەسەر ئەم کرێکارەدا؟ (تیمی سەرەکی یان تیمی یەکێک لە شەفتەکانی)
+create or replace function public.can_worker(p_worker bigint)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.workers w where w.id = p_worker and public.can_team(w.team))
+      or exists (select 1 from public.worker_shifts ws
+                  where ws.worker_id = p_worker and ws.team is not null and public.can_team(ws.team));
+$$;
+
+create or replace function public.my_name()
+returns text
+language sql stable security definer
+set search_path = public
+as $$ select coalesce(name, phone) from public.profiles where id = auth.uid(); $$;
+
+-- کرێکاری بەستراو بەم ئەکاونتە (تەنها بۆ ڕۆڵی worker)
+create or replace function public.my_worker_id()
+returns bigint
+language sql stable security definer
+set search_path = public
+as $$ select worker_id from public.profiles where id = auth.uid() and role = 'worker'; $$;
+
+-- پرۆفایلی ستافی ئەم ئەکاونتە (کرێکار یان چاودێر) — بۆ بینینی پرۆفایل و بەڵگەنامەکانی خۆی
+create or replace function public.my_staff_id()
+returns bigint
+language sql stable security definer
+set search_path = public
+as $$ select worker_id from public.profiles where id = auth.uid() and role in ('worker', 'supervisor'); $$;
+
+-- پرۆفایلی بەکارهێنەری ئێستا + تیمەکانی (+ زانیاری کرێکار)
+create or replace function public.me()
+returns jsonb
+language sql stable security definer
+set search_path = public
+as $$
+  select jsonb_build_object(
+           'id', p.id, 'name', p.name, 'phone', p.phone, 'role', p.role,
+           'teams', coalesce((select jsonb_agg(t.key order by t.sort)
+                                from public.teams t where public.can_team(t.key)), '[]'::jsonb),
+           'staff', (select jsonb_build_object('id', w.id, 'name', w.name, 'photo', w.photo, 'job', w.job)
+                       from public.workers w where w.id = p.worker_id and p.role in ('worker', 'supervisor')),
+           'worker', (select jsonb_build_object(
+                               'id', w.id, 'name', w.name, 'team', w.team, 'active', w.active, 'phone', w.phone,
+                               'job', w.job, 'photo', w.photo,
+                               'face_ref', w.face_ref, 'face_status', w.face_status,
+                               'team_name', (select t.name from public.teams t where t.key = w.team),
+                               'shifts', coalesce((select jsonb_agg(jsonb_build_object(
+                                                     'key', s.key, 'name', s.name,
+                                                     'start', to_char(h.start_time, 'HH24:MI'),
+                                                     'end', to_char(h.end_time, 'HH24:MI')) order by s.sort)
+                                                    from public.worker_shifts ws
+                                                    join public.shifts s on s.key = ws.shift
+                                                    left join public.team_shift_hours h
+                                                           on h.team = coalesce(ws.team, w.team) and h.shift = ws.shift
+                                                   where ws.worker_id = w.id), '[]'::jsonb))
+                        from public.workers w
+                       where w.id = p.worker_id and p.role in ('worker', 'supervisor')))
+    from public.profiles p where p.id = auth.uid();
+$$;
+
+create or replace function public.my_teams()
+returns table (key text, name text)
+language sql stable security definer
+set search_path = public
+as $$
+  select t.key, t.name from public.teams t where public.can_team(t.key) order by t.sort, t.key;
+$$;
+
+-- تیمی ئەو ڕۆژەی کرێکار: ئەگەر گوازرابێتەوە تیمە نوێیەکە، ئەگەرنا تیمی خۆی
+create or replace function public.effective_team(p_worker bigint, p_shift text, p_date date)
+returns text
+language sql stable security definer
+set search_path = public
+as $$
+  select coalesce(
+    (select a.to_team from public.assignments a
+      where a.worker_id = p_worker and a.work_date = p_date
+        and (a.shift is null or p_shift is null or a.shift = p_shift)
+      order by a.created_at desc limit 1),
+    public.shift_team(p_worker, p_shift));
+$$;
+
+-- ئایا کرێکار لەم ڕۆژە و شەفتەدا مۆڵەتی پەسەندکراوی هەیە؟
+create or replace function public.on_leave(p_worker bigint, p_shift text, p_date date)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.leaves l
+                  where l.worker_id = p_worker and l.status = 'approved'
+                    and p_date between l.from_date and l.to_date
+                    and (l.shift is null or l.shift = p_shift));
+$$;
+
+-- ── پشووە فەرمییەکان (ئەدمین دیاری دەکات) ──────────────────────────
+create table if not exists public.holidays (
+  day  date primary key,
+  name text not null check (length(btrim(name)) between 2 and 80)
+);
+
+-- ڕۆژی پشوو؟ → ناوی پشووەکە، «هەینی»، یان null
+--   هەینی و پشوو: نەهاتن غیاب نییە؛ هاتن = ڕۆژێکی ئیزافی.
+create or replace function public.rest_day(p_day date)
+returns text
+language sql stable security definer
+set search_path = public
+as $$
+  select coalesce((select h.name from public.holidays h where h.day = p_day),
+                  case when extract(isodow from p_day) = 5 then 'هەینی' end);
+$$;
+
+-- ── 💵 نرخی دۆلار بۆ هەر مانگێک (ئەدمین دایدەنێت) ─────────────────
+create table if not exists public.exchange_rates (
+  month      date primary key check (extract(day from month) = 1),
+  usd_iqd    numeric(10, 2) not null check (usd_iqd > 0),
+  updated_at timestamptz not null default now()
+);
+
+-- نرخی ئەم مانگە؛ ئەگەر دانەنرابێت، دوایین نرخی پێشوو
+create or replace function public.usd_rate(p_month date)
+returns numeric
+language sql stable security definer
+set search_path = public
+as $$
+  select r.usd_iqd from public.exchange_rates r
+   where r.month <= date_trunc('month', p_month)::date
+   order by r.month desc limit 1;
+$$;
+
+-- مووچە بە دینار
+create or replace function public.salary_iqd(p_amount numeric, p_currency text, p_month date)
+returns numeric
+language sql stable security definer
+set search_path = public
+as $$
+  select case when p_currency = 'USD' then round(coalesce(p_amount, 0) * coalesce(public.usd_rate(p_month), 0))
+              else coalesce(p_amount, 0) end;
+$$;
+
+-- لیستی کرێکارانی تیم + شەفت لەگەڵ تۆماری ڕۆژەکە (بێ مووچە)
+-- started_at: کاتی دەستپێکردنی دەوام لە ئەپی کرێکار (ئەگەر هەبێت)
+drop function if exists public.roster(text, text, date);
+create or replace function public.roster(p_team text, p_shift text, p_date date default null)
+returns table (worker_id bigint, name text, phone text, present boolean, started_at timestamptz,
+               on_leave boolean, has_phone boolean, ended_early_at timestamptz, end_reason text,
+               borrowed_from text, lent_to text, replaces_name text, assignment_id bigint)
+language sql stable security definer
+set search_path = public
+as $$
+  with x as (
+    select w.*, public.effective_team(w.id, p_shift, coalesce(p_date, public.iraq_now()::date)) as eff,
+           public.shift_team(w.id, p_shift) as home
+      from public.workers w
+  )
+  select w.id, w.name, w.phone, a.present,
+         (select min(d.started_at) from public.duty_sessions d
+           where d.worker_id = w.id and d.work_date = coalesce(p_date, public.iraq_now()::date)
+             and (d.shift = p_shift or d.shift is null)),
+         public.on_leave(w.id, p_shift, coalesce(p_date, public.iraq_now()::date)),
+         w.has_phone,
+         ee.ended_at, ee.end_reason,
+         -- جێگرەوە: لە تیمێکی ترەوە هاتووە / ئەمڕۆ لە تیمێکی ترە (ناوی تیم)
+         case when w.home <> p_team then (select t.name from public.teams t where t.key = w.home) end,
+         case when w.home = p_team and w.eff <> p_team then (select t.name from public.teams t where t.key = w.eff) end,
+         asg.replaces_name, asg.id
+    from x w
+    join public.worker_shifts ws on ws.worker_id = w.id and ws.shift = p_shift
+    left join lateral (
+           select g.id, r.name as replaces_name from public.assignments g
+             left join public.workers r on r.id = g.replaces_worker
+            where g.worker_id = w.id and g.work_date = coalesce(p_date, public.iraq_now()::date)
+              and (g.shift is null or g.shift = p_shift)
+            order by g.created_at desc limit 1) asg on true
+    left join public.attendance a
+           on a.worker_id = w.id and a.shift = p_shift
+          and a.work_date = coalesce(p_date, public.iraq_now()::date)
+    left join lateral (
+           select d.ended_at, d.end_reason from public.duty_sessions d
+            where d.worker_id = w.id and d.work_date = coalesce(p_date, public.iraq_now()::date)
+              and (d.shift = p_shift or d.shift is null) and d.ended_early
+            order by d.ended_at desc limit 1) ee on true
+   where (w.home = p_team or w.eff = p_team)
+     and public.can_team(p_team)
+     and (w.job in ('worker', 'driver') or (w.job = 'supervisor' and p_team = 'supervisors'))
+     and (w.active or a.worker_id is not null)
+   order by (w.home <> p_team), w.name;
+$$;
+
+-- دۆخی ناردنی ئەمڕۆ (کاتی سێرڤەر، نەک مۆبایل)
+create or replace function public.day_status(p_team text, p_shift text)
+returns jsonb
+language sql stable security definer
+set search_path = public
+as $$
+  select jsonb_build_object(
+           'date',         public.iraq_now()::date,
+           'now',          to_char(public.iraq_now(), 'HH24:MI'),
+           'deadline',     case when public.feature_on('absence_deadline') then to_char(h.deadline, 'HH24:MI') end,
+           'open',         h.deadline is null or public.iraq_now()::time <= h.deadline
+                           or not public.feature_on('absence_deadline'),
+           'submitted_at', sub.submitted_at,
+           'absent_count', sub.absent_count,
+           'total_count',  sub.total_count,
+           'rest_day',     public.rest_day(public.iraq_now()::date))
+    from public.shifts s
+    left join public.team_shift_hours h on h.team = p_team and h.shift = s.key
+    left join public.submissions sub
+           on sub.team = p_team and sub.shift = s.key and sub.work_date = public.iraq_now()::date
+   where s.key = p_shift and public.can_team(p_team);
+$$;
+
+-- ناردنی غیابات → 'ok' | 'forbidden' | 'closed' | 'invalid' | 'empty'
+-- چاودێر: تەنها ئەمڕۆ و پێش deadline (دەتوانێت تا ئەو کاتە دووبارە بینێرێت).
+-- ئەدمین: هەر ڕۆژێک و هەر کاتێک.
+create or replace function public.submit_attendance(
+  p_team text, p_shift text, p_absent bigint[], p_date date default null)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_admin    boolean := public.is_admin();
+  v_now      timestamp := public.iraq_now();
+  v_date     date := coalesce(p_date, public.iraq_now()::date);
+  v_deadline time;
+  v_total    int;
+  v_absent   int;
+begin
+  if not public.can_team(p_team) then
+    return 'forbidden';
+  end if;
+  if not exists (select 1 from public.shifts s where s.key = p_shift) then
+    return 'invalid';
+  end if;
+  select h.deadline into v_deadline from public.team_shift_hours h where h.team = p_team and h.shift = p_shift;
+  if not v_admin then
+    if v_date <> v_now::date then
+      return 'forbidden';
+    end if;
+    if v_deadline is not null and v_now::time > v_deadline and public.feature_on('absence_deadline') then
+      return 'closed';
+    end if;
+  end if;
+
+  -- کرێکارانی چالاک، یان ئەوانەی پێشتر بۆ ئەو ڕۆژە تۆمار کراون
+  create temporary table if not exists _roster (worker_id bigint primary key) on commit drop;
+  truncate _roster;
+  insert into _roster
+  select w.id
+    from public.workers w
+    join public.worker_shifts ws on ws.worker_id = w.id and ws.shift = p_shift
+   where public.effective_team(w.id, p_shift, v_date) = p_team   -- جێگرەوەکانیش؛ گوازراوەکان نا
+     and (w.job in ('worker', 'driver') or (w.job = 'supervisor' and p_team = 'supervisors'))
+     and not public.on_leave(w.id, p_shift, v_date)       -- مۆڵەتی پەسەندکراو: غیاب نییە
+     and (w.active or exists (select 1 from public.attendance a
+                               where a.worker_id = w.id and a.shift = p_shift and a.work_date = v_date));
+
+  select count(*) into v_total from _roster;
+  if v_total = 0 then
+    return 'empty';
+  end if;
+
+  insert into public.attendance (worker_id, shift, work_date, team, present)
+  select r.worker_id, p_shift, v_date, p_team,
+         not (r.worker_id = any (coalesce(p_absent, '{}'::bigint[])))
+    from _roster r
+  on conflict (worker_id, shift, work_date)
+    do update set present = excluded.present, team = excluded.team;
+
+  select count(*) into v_absent
+    from public.attendance a
+   where a.team = p_team and a.shift = p_shift and a.work_date = v_date and not a.present;
+
+  insert into public.submissions (team, shift, work_date, submitted_by, submitted_by_name, submitted_at, absent_count, total_count)
+  values (p_team, p_shift, v_date, auth.uid(), public.my_name(), now(), v_absent, v_total)
+  on conflict (team, shift, work_date)
+    do update set submitted_by = excluded.submitted_by, submitted_by_name = excluded.submitted_by_name,
+                  submitted_at = excluded.submitted_at,
+                  absent_count = excluded.absent_count, total_count = excluded.total_count;
+  return 'ok';
+end;
+$$;
+
+-- داواکاری زیادکردنی کرێکار → 'ok' | 'forbidden' | 'invalid'
+create or replace function public.request_add_worker(
+  p_team text, p_name text, p_phone text, p_shifts jsonb, p_reason text default null)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  if not public.can_team(p_team) then
+    return 'forbidden';
+  end if;
+  if not public.is_admin() and not public.feature_on('supervisor_requests') then
+    return 'disabled';
+  end if;
+  if length(btrim(coalesce(p_name, ''))) < 2
+     or jsonb_typeof(p_shifts) <> 'array' or jsonb_array_length(p_shifts) = 0
+     or exists (select 1 from jsonb_array_elements(p_shifts) e
+                 where not exists (select 1 from public.shifts s where s.key = e->>'shift')) then
+    return 'invalid';
+  end if;
+  insert into public.worker_requests (team, kind, name, phone, shifts, reason, requested_by, requested_by_name)
+  values (p_team, 'add', btrim(p_name), nullif(btrim(coalesce(p_phone, '')), ''), p_shifts,
+          nullif(btrim(coalesce(p_reason, '')), ''), auth.uid(), public.my_name());
+  return 'ok';
+end;
+$$;
+
+-- داواکاری لابردنی کرێکار → 'ok' | 'forbidden' | 'not_found' | 'duplicate'
+create or replace function public.request_remove_worker(p_worker_id bigint, p_reason text default null)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_team text;
+begin
+  select w.team into v_team from public.workers w where w.id = p_worker_id and w.active;
+  if not found then
+    return 'not_found';
+  end if;
+  if not public.can_team(v_team) then
+    return 'forbidden';
+  end if;
+  if not public.is_admin() and not public.feature_on('supervisor_requests') then
+    return 'disabled';
+  end if;
+  if exists (select 1 from public.worker_requests r
+              where r.worker_id = p_worker_id and r.kind = 'remove' and r.status = 'pending') then
+    return 'duplicate';
+  end if;
+  insert into public.worker_requests (team, kind, worker_id, reason, requested_by, requested_by_name)
+  values (v_team, 'remove', p_worker_id, nullif(btrim(coalesce(p_reason, '')), ''), auth.uid(), public.my_name());
+  return 'ok';
+end;
+$$;
+
+-- پەسەندکردن / ڕەتکردنەوەی داواکاری (تەنها ئەدمین)
+-- p_shifts: ئەدمین دەتوانێت شەفت و مووچە پێش پەسەندکردن دیاری بکات.
+-- → 'ok' | 'forbidden' | 'not_found' | 'already' | 'invalid'
+create or replace function public.review_request(
+  p_id bigint, p_approve boolean, p_note text default null, p_shifts jsonb default null)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  r     public.worker_requests%rowtype;
+  v_wid bigint;
+  v_sh  jsonb;
+begin
+  if not public.is_admin() then
+    return 'forbidden';
+  end if;
+  select * into r from public.worker_requests where id = p_id for update;
+  if not found then
+    return 'not_found';
+  end if;
+  if r.status <> 'pending' then
+    return 'already';
+  end if;
+
+  if p_approve then
+    if r.kind = 'add' then
+      v_sh := coalesce(p_shifts, r.shifts);
+      if jsonb_typeof(v_sh) <> 'array' or jsonb_array_length(v_sh) = 0 then
+        return 'invalid';
+      end if;
+      insert into public.workers (team, name, phone) values (r.team, r.name, r.phone) returning id into v_wid;
+      insert into public.worker_shifts (worker_id, shift, monthly_salary)
+      select v_wid, e->>'shift', greatest(coalesce((e->>'salary')::numeric, 0), 0)
+        from jsonb_array_elements(v_sh) e
+       where exists (select 1 from public.shifts s where s.key = e->>'shift')
+      on conflict do nothing;
+      update public.worker_requests set worker_id = v_wid, shifts = v_sh where id = r.id;
+    else
+      update public.workers set active = false, removed_at = now() where id = r.worker_id;
+    end if;
+  end if;
+
+  update public.worker_requests
+     set status = case when p_approve then 'approved' else 'rejected' end,
+         reviewed_by = auth.uid(), reviewed_at = now(),
+         review_note = nullif(btrim(coalesce(p_note, '')), '')
+   where id = r.id;
+  return 'ok';
+end;
+$$;
+
+-- ڕۆڵی بەکارهێنەر (تەنها ئەدمین) → 'ok' | 'forbidden' | 'not_found' | 'invalid' | 'taken'
+-- worker: دەبێت p_worker_id بدرێت (هەر کرێکارێک یەک ئەکاونت).
+-- 🔑 ئەدمین پاسۆردی بەکارهێنەرێک دەگۆڕێت (کرێکار پاسۆردەکەی بیر چووە؛ ئیمەیڵی ڕاستەقینە نییە بۆ گەڕاندنەوە)
+-- → 'ok' | 'forbidden' | 'invalid' (کەمتر لە ٦ پیت) | 'not_found'
+create or replace function public.admin_set_password(p_user uuid, p_password text)
+returns text
+language plpgsql security definer
+set search_path = public, extensions, auth
+as $$
+begin
+  if not public.is_admin() then return 'forbidden'; end if;
+  if p_password is null or length(p_password) < 6 or length(p_password) > 72 then return 'invalid'; end if;
+  update auth.users
+     set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf')),
+         updated_at = now()
+   where id = p_user;
+  if not found then return 'not_found'; end if;
+  if to_regprocedure('public.audit_password(uuid)') is not null then
+    execute 'select public.audit_password($1)' using p_user;
+  end if;
+  return 'ok';
+end;
+$$;
+
+drop function if exists public.set_user_role(uuid, text, text[]);
+create or replace function public.set_user_role(
+  p_user uuid, p_role text, p_teams text[] default '{}', p_worker_id bigint default null)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    return 'forbidden';
+  end if;
+  if p_role not in ('pending', 'worker', 'supervisor', 'admin') then
+    return 'invalid';
+  end if;
+  if p_user = auth.uid() and p_role <> 'admin' then
+    return 'invalid';                 -- ئەدمین خۆی لا نابات
+  end if;
+  -- worker: پێویستە؛ supervisor: ئارەزوومەندانە (پرۆفایلی ستافی چاودێرەکە)
+  if p_role = 'worker' and p_worker_id is null then
+    return 'invalid';
+  end if;
+  if p_role in ('worker', 'supervisor') and p_worker_id is not null then
+    if not exists (select 1 from public.workers where id = p_worker_id) then
+      return 'invalid';
+    end if;
+    if exists (select 1 from public.profiles where worker_id = p_worker_id and id <> p_user) then
+      return 'taken';
+    end if;
+  end if;
+  update public.profiles
+     set role = p_role,
+         worker_id = case when p_role in ('worker', 'supervisor') then p_worker_id end
+   where id = p_user;
+  if not found then
+    return 'not_found';
+  end if;
+  delete from public.supervisor_teams where user_id = p_user;
+  if p_role = 'supervisor' then
+    insert into public.supervisor_teams (user_id, team)
+    select p_user, t from unnest(coalesce(p_teams, '{}')) t
+     where exists (select 1 from public.teams where key = t)
+    on conflict do nothing;
+  end if;
+  return 'ok';
+end;
+$$;
+
+do $$ begin
+  create type public.report_type as (
+    worker_id bigint, name text, team text, shift text, active boolean,
+    monthly_salary numeric, days_present int, days_absent int, days_leave int,
+    absence_deduction numeric, deductions numeric, overtime numeric, net numeric);
+exception when duplicate_object then null; end $$;
+-- ڕۆژانی هەینی/پشوو کە کاری کردووە (ئیزافی) و هەینییەکان کە بە هۆی غیابی شەممە بوونە غیاب
+do $$ begin
+  alter type public.report_type add attribute rest_days_worked int;
+exception when duplicate_column then null; end $$;
+do $$ begin
+  alter type public.report_type add attribute saturday_penalty int;
+exception when duplicate_column then null; end $$;
+-- مووچەی دۆلاری و نرخەکە (بۆ تێبینی لیستی مووچە)
+do $$ begin
+  alter type public.report_type add attribute salary_usd numeric;
+exception when duplicate_column then null; end $$;
+do $$ begin
+  alter type public.report_type add attribute usd_rate numeric;
+exception when duplicate_column then null; end $$;
+do $$ begin
+  alter type public.report_type add attribute food numeric;
+exception when duplicate_column then null; end $$;
+
+
+-- ڕاپۆرتی مانگانە (ناوخۆیی؛ لە month_report و my_month بەکاردێت). مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠
+--   net = مووچە − (ڕۆژانی غیاب × مووچەی ڕۆژێک) − لێبڕینەکان + ئیزافی
+-- لێبڕین/ئیزافییەک بێ شەفت دەخرێتە سەر یەکەم شەفتی کرێکارەکە.
+create or replace function public.report_rows(p_month date, p_worker bigint default null)
+returns setof public.report_type
+language sql stable security definer
+set search_path = public
+as $$
+  with m as (
+    select date_trunc('month', p_month)::date as d0,
+           (date_trunc('month', p_month) + interval '1 month')::date as d1
+  ),
+  base as (
+    select w.id, w.name, coalesce(ws.team, w.team) as team, ws.shift, w.active,
+           public.salary_iqd(ws.monthly_salary, ws.currency, p_month) as monthly_salary,
+           case when ws.currency = 'USD' then ws.monthly_salary end as salary_usd,
+           w.food_allowance, w.pay_mode,
+           row_number() over (partition by w.id order by s.sort, ws.shift) as rn
+      from public.workers w
+      join public.worker_shifts ws on ws.worker_id = w.id
+      join public.shifts s on s.key = ws.shift
+  ),
+  att as (
+    -- غیابێک کە دواتر مۆڵەتی بۆ پەسەندکرا، غیاب نییە
+    select a.worker_id, a.shift, a.work_date, a.present,
+           public.rest_day(a.work_date) is not null as rest,
+           (not a.present and not public.on_leave(a.worker_id, a.shift, a.work_date)) as missed
+      from public.attendance a, m
+     where a.work_date >= m.d0 and a.work_date < m.d1
+  ),
+  rec as (
+    select x.worker_id, x.shift,
+           count(*) filter (where x.present)::int as p,
+           -- نەهاتن لە هەینی/پشوودا غیاب نییە
+           count(*) filter (where x.missed and not x.rest)::int as a0,
+           -- هاتن لە هەینی/پشوودا = ڕۆژی ئیزافی (تەنها ئەگەر سویچی «ئیزافی هەینی» هەڵکرابێت)
+           case when public.feature_on('rest_day_overtime')
+                then count(*) filter (where x.present and x.rest) else 0 end::int as ot_days,
+           -- غیابی شەممە: هەینی پێشووتریش غیابە (ئەگەر لە هەینییەکەدا کاری نەکردبێت)
+           count(*) filter (where x.missed and not x.rest and extract(isodow from x.work_date) = 6
+                              and not exists (select 1 from public.attendance f
+                                               where f.worker_id = x.worker_id and f.shift = x.shift
+                                                 and f.work_date = x.work_date - 1 and f.present))::int as sat
+      from att x
+     group by 1, 2
+  ),
+  lv as (
+    -- ڕۆژانی مۆڵەتی پەسەندکراو لەم مانگەدا (بۆ هەر شەفتێک)
+    select b.id, b.shift, count(distinct g.d)::int as n
+      from base b
+      join public.leaves l on l.worker_id = b.id and l.status = 'approved'
+                          and (l.shift is null or l.shift = b.shift),
+           m,
+           generate_series(greatest(l.from_date, m.d0), least(l.to_date, m.d1 - 1), interval '1 day') g(d)
+     group by 1, 2
+  ),
+  adj as (
+    select b.id, b.shift,
+           coalesce(sum(j.amount) filter (where j.kind = 'deduction'), 0) as ded,
+           coalesce(sum(j.amount) filter (where j.kind = 'overtime'), 0)  as ot
+      from base b
+      join public.adjustments j
+        on j.worker_id = b.id
+       and (j.shift = b.shift
+            or (b.rn = 1 and (j.shift is null
+                              or not exists (select 1 from public.worker_shifts x
+                                              where x.worker_id = b.id and x.shift = j.shift)))),
+           m
+     where j.work_date >= m.d0 and j.work_date < m.d1 and j.status = 'approved'
+     group by 1, 2
+  )
+  select b.id, b.name, b.team, b.shift, b.active, b.monthly_salary,
+         coalesce(rec.p, 0), c.absent, coalesce(lv.n, 0),
+         round(b.monthly_salary / 30.0 * c.absent),
+         c.ded,
+         c.ot + round(b.monthly_salary / 30.0 * c.rest_ot),
+         b.monthly_salary - round(b.monthly_salary / 30.0 * c.absent)
+           - c.ded + c.ot + round(b.monthly_salary / 30.0 * c.rest_ot)
+           + case when b.rn = 1 then b.food_allowance else 0 end,
+         c.rest_ot, c.sat,
+         b.salary_usd, case when b.salary_usd is not null then public.usd_rate(p_month) end,
+         case when b.rn = 1 then b.food_allowance else 0 end
+    from base b
+    left join rec on rec.worker_id = b.id and rec.shift = b.shift
+    left join adj on adj.id = b.id and adj.shift = b.shift
+    left join lv on lv.id = b.id and lv.shift = b.shift
+    -- شێوەی مووچە: جێگیر ← غیاب لێی نابڕدرێت؛ جێگیری تەواو ← لێبڕین و ئیزافیش نا
+    cross join lateral (
+      select case when b.pay_mode = 'attendance' then coalesce(rec.a0 + rec.sat, 0) else 0 end as absent,
+             case when b.pay_mode = 'attendance' then coalesce(rec.sat, 0) else 0 end as sat,
+             case when b.pay_mode = 'attendance' then coalesce(rec.ot_days, 0) else 0 end as rest_ot,
+             case when b.pay_mode = 'locked' then 0 else coalesce(adj.ded, 0) end as ded,
+             case when b.pay_mode = 'locked' then 0 else coalesce(adj.ot, 0) end as ot) c
+   where (p_worker is null or b.id = p_worker)
+     and (b.active or rec.worker_id is not null or adj.id is not null)
+   order by b.team, b.name, b.rn;
+$$;
+
+-- ئەدمین: هەموو کرێکاران
+create or replace function public.month_report(p_month date)
+returns setof public.report_type
+language sql stable security definer
+set search_path = public
+as $$ select * from public.report_rows(p_month, null) where public.is_admin(); $$;
+
+-- 💰 لیستی مووچەی مانگانە (هەمان شێوەی لیستی ئێکسڵی کۆمپانیا). تەنها ئەدمین.
+--   ڕۆژی کار = ٣٠ − ڕۆژانی غیاب؛ مووچەی ڕۆژانە = مووچەی مانگانە ÷ ٣٠
+--   مووچەی وەرگیراو = net ی report_rows (مووچە − غیاب − لێبڕین + ئیزافی)
+drop function if exists public.payroll(date);
+create or replace function public.payroll(p_month date)
+returns table (worker_id bigint, name text, job text, title text, foreign_worker boolean, phone text, team text,
+               shift text, monthly_salary numeric, days_absent int, days_leave int, work_days int,
+               daily numeric, overtime_days numeric, overtime numeric, deductions numeric,
+               net numeric, notes text, food numeric, overtime_money numeric, payroll_group text)
+language sql stable security definer
+set search_path = public
+as $$
+  with m as (
+    select date_trunc('month', p_month)::date as d0,
+           (date_trunc('month', p_month) + interval '1 month')::date as d1
+  ),
+  r as (select * from public.report_rows(p_month, null) where public.is_admin()),
+  first_shift as (
+    select distinct on (ws.worker_id) ws.worker_id, ws.shift
+      from public.worker_shifts ws join public.shifts s on s.key = ws.shift
+     order by ws.worker_id, s.sort, ws.shift
+  ),
+  adj as (
+    -- لێبڕین/ئیزافییەک بێ شەفت (یان شەفتێک کە کرێکار نییەتی) دەچێتە سەر یەکەم شەفت — وەک report_rows
+    select j.*, case when exists (select 1 from public.worker_shifts x where x.worker_id = j.worker_id and x.shift = j.shift)
+                     then j.shift else f.shift end as eff_shift,
+           f2.title as reason
+      from public.adjustments j
+      join first_shift f on f.worker_id = j.worker_id
+      left join public.fine_reasons f2 on f2.id = j.reason_id, m
+     where j.work_date >= m.d0 and j.work_date < m.d1 and j.status = 'approved'
+  ),
+  agg as (
+    select a.worker_id, a.eff_shift,
+           coalesce(sum(a.days) filter (where a.kind = 'overtime'), 0) as ot_days,
+           -- پاداشت: ئیزافی بە پارە (نەک بە ڕۆژ)
+           coalesce(sum(a.amount) filter (where a.kind = 'overtime' and a.days is null), 0) as ot_money,
+           string_agg(
+             case when a.kind = 'overtime'
+                  then 'ئیزافی ' || coalesce(trim_scale(a.days)::text || ' ڕۆژ', to_char(a.amount, 'FM999,999,999'))
+                  else coalesce(a.reason, 'لێبڕین') || ' ' || to_char(a.amount, 'FM999,999,999') end
+             || coalesce(' (' || nullif(btrim(a.note), '') || ')', ''),
+             '، ' order by a.work_date, a.id) as txt
+      from adj a
+     group by 1, 2
+  )
+  select r.worker_id, r.name, w.job,
+         coalesce(nullif(btrim(w.title), ''), case w.job
+           when 'driver' then 'شۆفێر'
+           -- چاودێر: تیمەکانی کە چاودێرییان دەکات (نەک تیمی «چاودێران»)
+           when 'supervisor' then coalesce('چاودێر/' || (select string_agg(t.name, '+' order by t.sort)
+                                                            from public.supervisor_teams st
+                                                            join public.profiles p on p.id = st.user_id
+                                                            join public.teams t on t.key = st.team
+                                                           where p.worker_id = w.id), 'چاودێر')
+           when 'staff' then 'ستاف'
+           else 'ژینگەپارێز' end),
+         w.foreign_worker, w.phone, r.team, r.shift, r.monthly_salary,
+         r.days_absent, r.days_leave, greatest(0, 30 - r.days_absent),
+         round(r.monthly_salary / 30.0), coalesce(agg.ot_days, 0) + r.rest_days_worked, r.overtime, r.deductions, r.net,
+         nullif(concat_ws('، ',
+           case when r.salary_usd is not null then
+             case when r.usd_rate is null then '⚠️ نرخی دۆلار بۆ ئەم مانگە دیاری نەکراوە'
+                  else trim_scale(r.salary_usd)::text || '$ × ' ||
+                       case when r.usd_rate = trunc(r.usd_rate) then to_char(r.usd_rate, 'FM999,999')
+                            else to_char(r.usd_rate, 'FM999,999.0#') end end end,
+           case when r.days_absent > 0 then r.days_absent || ' ڕۆژ غیاب' end,
+           case when r.saturday_penalty > 0 then r.saturday_penalty || ' هەینی بە هۆی غیابی شەممە' end,
+           case when r.rest_days_worked > 0 then r.rest_days_worked || ' ڕۆژ کار لە هەینی/پشوو' end,
+           case when r.days_leave > 0 then r.days_leave || ' ڕۆژ مۆڵەت' end,
+           agg.txt), ''),
+         r.food, coalesce(agg.ot_money, 0), nullif(btrim(w.payroll_group), '')
+    from r
+    join public.workers w on w.id = r.worker_id
+    join public.shifts s on s.key = r.shift
+    left join agg on agg.worker_id = r.worker_id and agg.eff_shift = r.shift
+   where r.active or r.days_present + r.days_absent > 0 or r.deductions + r.overtime > 0
+   order by case w.job when 'staff' then 0 when 'supervisor' then 0 else 1 end, s.sort, w.name;
+$$;
+
+-- کرێکار: تەنها خۆی
+create or replace function public.my_month(p_month date)
+returns setof public.report_type
+language sql stable security definer
+set search_path = public
+as $$
+  select * from public.report_rows(p_month, public.my_staff_id())
+   where public.my_staff_id() is not null and public.feature_on('worker_sees_money');
+$$;
+
+-- ── دەوام و شوێن ─────────────────────────────────────────────────
+
+-- ناردنی ڕووداوەکانی ئەپی کرێکار (یەکجار یان بە کۆمەڵ دوای گەڕانەوەی ئینتەرنێت).
+-- p_events: [{"id": uuid, "session": uuid, "kind": "start|track|end", "shift": "morning",
+--             "at": "2026-11-23T05:02:00Z", "lat": 34.6, "lng": 45.3, "acc": 12}]
+-- دووبارە ناردن زیانی نییە (id ی هەر ڕووداوێک یەکجار تۆمار دەکرێت).
+-- → ژمارەی ئەو ڕووداوانەی وەرگیران، یان -1 ئەگەر کرێکار نەبێت
+-- ── کاتی کار ───────────────────────────────────────────────────────
+
+-- ئایا [p_at] لە کاتی کاری ئەم تیم و شەفتەدایە؟ (کاتی عێراق)
+-- یەک کاتژمێر پێش دەستپێک تا ٥ خولەک دوای کۆتایی. شەفتی شەو (کۆتایی < دەستپێک) پشتگیری دەکرێت.
+-- ئەگەر کاتی کار دیاری نەکرابێت: false (شوێن نانێردرێت).
+create or replace function public.in_work_hours(p_team text, p_shift text, p_at timestamptz)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+      from public.team_shift_hours h,
+           (select (p_at at time zone 'Asia/Baghdad') as l) x,
+           generate_series(-1, 0) g(off)
+     where h.team = p_team and h.shift = p_shift
+       and h.start_time is not null and h.end_time is not null
+       and x.l between (x.l::date + g.off + h.start_time) - interval '60 minutes'
+                   and (x.l::date + g.off + h.end_time
+                        + case when h.end_time <= h.start_time then interval '1 day' else interval '0' end)
+                       + interval '5 minutes');
+$$;
+
+-- ── کاتی سێرڤەر ────────────────────────────────────────────────────
+
+-- ئەپ کاتی مۆبایلی خۆی دەنێرێت و کاتی ڕاستەقینەی سێرڤەر وەردەگرێتەوە.
+-- جیاوازییەکە بۆ ئەدمین تۆمار دەکرێت (کاتی مۆبایل دەستکاری کراوە؟).
+create or replace function public.server_clock(p_device_time timestamptz default null)
+returns jsonb
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_now timestamptz := now();
+begin
+  if p_device_time is not null and auth.uid() is not null then
+    update public.profiles
+       set clock_skew = round(extract(epoch from p_device_time - v_now))::int,
+           clock_checked_at = v_now
+     where id = auth.uid();
+  end if;
+  return jsonb_build_object('now', v_now, 'iraq', to_char(v_now at time zone 'Asia/Baghdad', 'YYYY-MM-DD"T"HH24:MI:SS'));
+end;
+$$;
+
+-- ── یەک ئەکاونت بۆ یەک مۆبایل ───────────────────────────────────
+
+-- ئایا ئەم مۆبایلە ڕێگەپێدراوە؟ (تەنها بۆ کرێکاران و کاتێک سویچەکە هەڵکرابێت)
+create or replace function public.device_ok(p_device text)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$
+  select coalesce((select p.role <> 'worker' or not public.feature_on('device_lock')
+                          or p.device_id is null or p.device_id = p_device
+                     from public.profiles p where p.id = auth.uid()), false);
+$$;
+
+-- لە کاتی کردنەوەی ئەپ: ئەکاونتەکە بەم مۆبایلەوە دەبەستێتەوە (یەکەم جار)
+-- → 'ok' | 'other_device' (ئەکاونتەکە هی مۆبایلێکی ترە)
+--   | 'device_taken' (ئەم مۆبایلە هی ئەکاونتێکی ترە) | 'invalid' | 'not_found'
+create or replace function public.bind_device(p_device text)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_cur  text;
+  v_role text;
+begin
+  select device_id, role into v_cur, v_role from public.profiles where id = auth.uid();
+  if not found then
+    return 'not_found';
+  end if;
+  if v_role <> 'worker' or not public.feature_on('device_lock') then
+    return 'ok';
+  end if;
+  if length(coalesce(p_device, '')) < 16 or length(p_device) > 100 then
+    return 'invalid';
+  end if;
+  if v_cur = p_device then
+    return 'ok';
+  end if;
+  if v_cur is not null then
+    update public.profiles set device_blocked_at = now() where id = auth.uid();
+    return 'other_device';
+  end if;
+  if exists (select 1 from public.profiles where device_id = p_device and id <> auth.uid()) then
+    update public.profiles set device_blocked_at = now() where id = auth.uid();
+    return 'device_taken';
+  end if;
+  update public.profiles set device_id = p_device, device_bound_at = now() where id = auth.uid();
+  return 'ok';
+end;
+$$;
+
+-- ئەدمین: ڕێگە بە مۆبایلی نوێ دەدات (کرێکار مۆبایلەکەی گۆڕیوە) → 'ok' | 'forbidden'
+create or replace function public.reset_device(p_user uuid)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    return 'forbidden';
+  end if;
+  update public.profiles set device_id = null, device_bound_at = null, device_blocked_at = null where id = p_user;
+  return 'ok';
+end;
+$$;
+
+drop function if exists public.post_events(jsonb);
+create or replace function public.post_events(p_events jsonb, p_device text default null)
+returns int
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  -- کرێکار یان چاودێر (پرۆفایلی ستافەکەی)
+  v_worker bigint := public.my_staff_id();
+  e        jsonb;
+  v_at     timestamptz;
+  v_n      int := 0;
+  v_src    text;
+  v_team   text;
+  v_shift  text;
+  v_exists boolean;
+begin
+  if v_worker is null then
+    return -1;
+  end if;
+  -- مۆبایلێکی تر: هیچ وەرناگیرێت
+  if not public.device_ok(p_device) then
+    update public.profiles set device_blocked_at = now() where id = auth.uid();
+    return -2;
+  end if;
+  -- وێنەی سەرەکی هێشتا پەسەند نەکراوە
+  if public.feature_on('face_reference')
+     and exists (select 1 from public.profiles where id = auth.uid() and role = 'worker')
+     and (select face_status from public.workers where id = v_worker) <> 'approved' then
+    return -3;
+  end if;
+  if jsonb_typeof(p_events) <> 'array' then
+    return 0;
+  end if;
+  select team into v_team from public.workers where id = v_worker;
+  for e in select * from jsonb_array_elements(p_events) loop
+    begin
+      -- کات: ئەپ کاتی سێرڤەری بەکارهێناوە (trusted)، یان کاتی مۆبایل (device).
+      -- هەرگیز لە داهاتوودا نییە و لە ٣ ڕۆژ کۆنتر نییە.
+      v_at := least(greatest((e->>'at')::timestamptz, now() - interval '3 days'), now() + interval '2 minutes');
+      v_src := case when coalesce((e->>'trusted')::boolean, false) then 'server' else 'device' end;
+      -- تەنها لە کاتی کاردا: لە دەرەوەی کاتی کار هیچ شوێنێک وەرناگیرێت
+      select d.shift, true into v_shift, v_exists
+        from public.duty_sessions d where d.id = (e->>'session')::uuid and d.worker_id = v_worker;
+      if v_exists is null then
+        v_shift := (select key from public.shifts where key = e->>'shift');
+      end if;
+      v_team := public.effective_team(v_worker, v_shift, (v_at at time zone 'Asia/Baghdad')::date);
+      if not public.in_work_hours(v_team, v_shift, v_at) then
+        if coalesce(v_exists, false) and e->>'kind' = 'end' then
+          -- داخستنی دەوام دوای کاتی کار: بەبێ شوێن
+          update public.duty_sessions set ended_at = coalesce(ended_at, now()) where id = (e->>'session')::uuid;
+          v_n := v_n + 1;
+        end if;
+        v_exists := null;
+        continue;
+      end if;
+      v_exists := null;
+      -- دەوامەکە دروست دەکرێت (ئەگەر «start» هێشتا نەگەیشتبێت، یەکەم ڕووداو دروستی دەکات)
+      insert into public.duty_sessions (id, worker_id, shift, work_date, started_at, time_source)
+      values ((e->>'session')::uuid, v_worker,
+              (select key from public.shifts where key = e->>'shift'),
+              (v_at at time zone 'Asia/Baghdad')::date, v_at, v_src)
+      on conflict (id) do nothing;
+      if not exists (select 1 from public.duty_sessions d
+                      where d.id = (e->>'session')::uuid and d.worker_id = v_worker) then
+        continue;                     -- دەوامی کەسێکی تر
+      end if;
+      update public.duty_sessions d
+         set photo = coalesce(d.photo,
+                              case when e->>'photo' like v_worker::text || '/%' then e->>'photo' end),
+             time_source = case when e->>'kind' = 'start' then v_src else d.time_source end,
+             liveness = case when e->>'kind' = 'start' and e ? 'liveness'
+                             then (e->>'liveness')::boolean else d.liveness end,
+             started_at = least(d.started_at, v_at),
+             ended_at = case when e->>'kind' = 'end' then greatest(coalesce(d.ended_at, v_at), v_at) else d.ended_at end,
+             ended_early = case when e->>'kind' = 'end' and e->>'reason' in ('sick', 'personal', 'other')
+                                then true else d.ended_early end,
+             end_reason = case when e->>'kind' = 'end' and e->>'reason' in ('sick', 'personal', 'other')
+                               then e->>'reason' else d.end_reason end,
+             end_note = case when e->>'kind' = 'end' and e ? 'note'
+                             then left(nullif(btrim(e->>'note'), ''), 300) else d.end_note end
+       where d.id = (e->>'session')::uuid;
+      -- پشکنینی لەناکاو: داواکردن (کاتی خۆی) و وەڵام (سێلفی)
+      if e->>'kind' = 'check_request' then
+        insert into public.presence_checks (id, session_id, worker_id, requested_at, window_minutes)
+        values ((e->>'check')::uuid, (e->>'session')::uuid, v_worker, v_at,
+                least(greatest(coalesce((e->>'window')::int, 10), 1), 120))
+        on conflict (id) do nothing;
+        v_n := v_n + 1;
+        continue;
+      end if;
+      if e->>'kind' = 'check_reply' then
+        update public.presence_checks c
+           set answered_at = coalesce(c.answered_at, v_at),
+               photo = coalesce(c.photo, case when e->>'photo' like v_worker::text || '/%' then e->>'photo' end),
+               liveness = coalesce(c.liveness, (e->>'liveness')::boolean)
+         where c.id = (e->>'check')::uuid and c.worker_id = v_worker;
+      end if;
+      if e ? 'lat' and e ? 'lng' and e->>'lat' is not null and e->>'lng' is not null then
+        insert into public.locations (id, session_id, worker_id, kind, recorded_at, lat, lng, accuracy, time_source)
+        values ((e->>'id')::uuid, (e->>'session')::uuid, v_worker,
+                case when e->>'kind' in ('start', 'end') then e->>'kind'
+                     when e->>'kind' = 'check_reply' then 'check' else 'track' end, v_at,
+                (e->>'lat')::double precision, (e->>'lng')::double precision, (e->>'acc')::real, v_src)
+        on conflict (id) do nothing;
+      end if;
+      v_n := v_n + 1;
+    exception when others then
+      raise warning 'post_events: skipped bad event %: %', e, sqlerrm;
+    end;
+  end loop;
+  return v_n;
+end;
+$$;
+
+-- کرێکارانی تیمێک بۆ ڕۆژێک: کەی دەستی پێکرد، سێلفی، دوایین شوێن، ژمارەی خاڵەکان
+drop function if exists public.duty_overview(text, date);
+create or replace function public.duty_overview(p_team text, p_date date default null)
+returns table (worker_id bigint, name text, started_at timestamptz, ended_at timestamptz,
+               points int, last_at timestamptz, last_lat double precision, last_lng double precision,
+               photo text, face_ref text, liveness boolean, device_time boolean,
+               end_reason text, end_note text, has_phone boolean, on_leave boolean, job text,
+               home_team text)
+language sql stable security definer
+set search_path = public
+as $$
+  select w.id, w.name,
+         min(d.started_at), max(d.ended_at),
+         (select count(*)::int from public.locations l
+           join public.duty_sessions d2 on d2.id = l.session_id
+          where l.worker_id = w.id and d2.work_date = coalesce(p_date, public.iraq_now()::date)),
+         last.recorded_at, last.lat, last.lng,
+         (array_agg(d.photo order by d.started_at) filter (where d.photo is not null))[1],
+         w.face_ref,
+         (array_agg(d.liveness order by d.started_at) filter (where d.photo is not null))[1],
+         -- هیچ کاتێک بە کاتی مۆبایل تۆمار کراوە؟
+         coalesce(bool_or(d.time_source = 'device'), false)
+           or exists (select 1 from public.locations l2
+                       join public.duty_sessions d4 on d4.id = l2.session_id
+                      where l2.worker_id = w.id and l2.time_source = 'device'
+                        and d4.work_date = coalesce(p_date, public.iraq_now()::date)),
+         (array_agg(d.end_reason order by d.ended_at desc) filter (where d.ended_early))[1],
+         (array_agg(d.end_note order by d.ended_at desc) filter (where d.ended_early))[1],
+         w.has_phone,
+         public.on_leave(w.id, null, coalesce(p_date, public.iraq_now()::date))
+           or exists (select 1 from public.worker_shifts x
+                       where x.worker_id = w.id and public.on_leave(w.id, x.shift, coalesce(p_date, public.iraq_now()::date))),
+         w.job,
+         -- تیمی خۆی: ئەگەر یەکێک لە شەفتەکانی سەر بەم تیمە بێت، جێگرەوە نییە
+         case when exists (select 1 from public.worker_shifts x where x.worker_id = w.id and coalesce(x.team, w.team) = p_team)
+              then p_team else w.team end
+    from public.workers w
+    left join public.duty_sessions d
+           on d.worker_id = w.id and d.work_date = coalesce(p_date, public.iraq_now()::date)
+    left join lateral (
+           select l.recorded_at, l.lat, l.lng
+             from public.locations l
+             join public.duty_sessions d3 on d3.id = l.session_id
+            where l.worker_id = w.id and d3.work_date = coalesce(p_date, public.iraq_now()::date)
+            order by l.recorded_at desc limit 1) last on true
+   where (public.effective_team(w.id, null, coalesce(p_date, public.iraq_now()::date)) = p_team
+          or exists (select 1 from public.worker_shifts x where x.worker_id = w.id
+                       and public.effective_team(w.id, x.shift, coalesce(p_date, public.iraq_now()::date)) = p_team)
+          -- چاودێری ئەم تیمە لەسەر نەخشەی تیمەکەشی
+          or (w.job = 'supervisor' and exists (select 1 from public.supervisor_teams st
+                                                 join public.profiles p on p.id = st.user_id and p.role = 'supervisor'
+                                                where p.worker_id = w.id and st.team = p_team)))
+     and w.active and public.can_team(p_team) and w.job <> 'staff'
+     and (public.is_admin() or public.feature_on('supervisor_map'))
+   group by w.id, w.name, w.face_ref, w.has_phone, w.job, w.team, last.recorded_at, last.lat, last.lng
+   order by min(d.started_at) nulls last, w.name;
+$$;
+
+-- ── دژی فێڵ ──────────────────────────────────────────────────────
+
+-- دوو مۆبایل پێکەوە: ئەگەر مۆبایلی دوو کرێکار زۆربەی کاتەکە لە یەک شوێن
+-- (≤ ٣٠ مەتر، ≤ ١٠ خولەک جیاوازی) بوون، لەوانەیە یەک کەس هەردوو مۆبایلەکەی
+-- هەڵگرتبێت. تیمەکانی works_together دەرهێنراون.
+create or replace function public.together_report(p_date date default null)
+returns table (worker_a bigint, name_a text, team_a text, worker_b bigint, name_b text, team_b text,
+               together int, points int)
+language sql stable security definer
+set search_path = public
+as $$
+  with pts as (
+    select l.worker_id, l.recorded_at, l.lat, l.lng
+      from public.locations l
+      join public.duty_sessions d on d.id = l.session_id
+      join public.workers w on w.id = l.worker_id
+      join public.teams t on t.key = public.effective_team(w.id, d.shift, d.work_date)
+     where d.work_date = coalesce(p_date, public.iraq_now()::date)
+       and not t.works_together
+       and w.job in ('worker', 'driver')
+       and public.can_worker(w.id)
+  ),
+  cnt as (select worker_id, count(*) as n from pts group by 1),
+  pairs as (
+    select a.worker_id as wa, b.worker_id as wb, count(distinct a.recorded_at) as m
+      from pts a
+      join pts b
+        on a.worker_id < b.worker_id
+       and abs(extract(epoch from a.recorded_at - b.recorded_at)) <= 600
+       and sqrt(power((a.lat - b.lat) * 111320, 2)
+                + power((a.lng - b.lng) * 111320 * cos(radians(a.lat)), 2)) <= 30
+     group by 1, 2
+  )
+  select p.wa, wa.name, wa.team, p.wb, wb.name, wb.team, p.m::int, least(ca.n, cb.n)::int
+    from pairs p
+    join public.workers wa on wa.id = p.wa
+    join public.workers wb on wb.id = p.wb
+    join cnt ca on ca.worker_id = p.wa
+    join cnt cb on cb.worker_id = p.wb
+   where p.m >= 3 and p.m >= 0.7 * least(ca.n, cb.n)
+     and public.feature_on('together_alerts')
+     and (public.is_admin() or public.feature_on('supervisor_map'))
+   order by p.m desc;
+$$;
+
+-- چاودێر و ئەپ یەک ناڵێن:
+--   absent_but_checked_in: چاودێر نووسیویەتی غیاب، بەڵام مۆبایلەکەی دوگمەی داگرتووە
+--   present_no_checkin:    چاودێر نووسیویەتی ئامادە، بەڵام دوگمەی دانەگرتووە
+-- تەنها بۆ کرێکارانێک کە ئەکاونتی ئەپیان هەیە.
+create or replace function public.mismatch_report(p_date date default null)
+returns table (worker_id bigint, name text, team text, shift text, kind text, started_at timestamptz)
+language sql stable security definer
+set search_path = public
+as $$
+  select a.worker_id, w.name, a.team, a.shift,
+         case when not a.present then 'absent_but_checked_in' else 'present_no_checkin' end,
+         ds.started
+    from public.attendance a
+    join public.workers w on w.id = a.worker_id
+    left join lateral (
+           select min(d.started_at) as started from public.duty_sessions d
+            where d.worker_id = a.worker_id and d.work_date = a.work_date
+              and (d.shift = a.shift or d.shift is null)) ds on true
+   where a.work_date = coalesce(p_date, public.iraq_now()::date)
+     and public.can_team(a.team)
+     and ((not a.present and ds.started is not null) or (a.present and ds.started is null))
+     and exists (select 1 from public.profiles p where p.worker_id = a.worker_id and p.role = 'worker')
+     and w.has_phone
+     and not public.on_leave(a.worker_id, a.shift, a.work_date)
+     and public.feature_on('mismatch_alerts')
+     and (public.is_admin() or public.feature_on('supervisor_map'))
+   order by 5, w.name;
+$$;
+
+-- پشکنینە لەناکاوەکانی ڕۆژێک
+--   status: answered (لە کاتی خۆیدا)، late (درەنگ)، missed (وەڵام نەدراوە)، waiting (هێشتا کاتی ماوە)
+drop function if exists public.checks_report(date);
+create or replace function public.checks_report(p_date date default null)
+returns table (id uuid, worker_id bigint, name text, team text, requested_at timestamptz,
+               answered_at timestamptz, window_minutes int, photo text, status text,
+               face_ref text, liveness boolean)
+language sql stable security definer
+set search_path = public
+as $$
+  select c.id, w.id, w.name, w.team, c.requested_at, c.answered_at, c.window_minutes, c.photo,
+         case when c.answered_at is not null
+                then case when c.answered_at <= c.requested_at + make_interval(mins => c.window_minutes)
+                          then 'answered' else 'late' end
+              when now() > c.requested_at + make_interval(mins => c.window_minutes) then 'missed'
+              else 'waiting' end,
+         w.face_ref, c.liveness
+    from public.presence_checks c
+    join public.duty_sessions d on d.id = c.session_id
+    join public.workers w on w.id = c.worker_id
+   where d.work_date = coalesce(p_date, public.iraq_now()::date)
+     and public.can_worker(w.id)
+     and (public.is_admin() or public.feature_on('supervisor_map'))
+   order by c.requested_at;
+$$;
+
+-- ── ڕۆژژمێری مانگانەی کرێکارێک ──────────────────────────────────────
+-- بۆ هەر ڕۆژێکی مانگ و هەر شەفتێکی کرێکارەکە:
+--   status: present | absent | leave | none (هیچ تۆمارێک نییە)
+-- ئەدمین، چاودێری تیمەکە، یان خودی کرێکارەکە.
+create or replace function public.worker_month(p_worker bigint, p_month date)
+returns table (day date, shift text, status text, started_at timestamptz, ended_early boolean, end_reason text)
+language sql stable security definer
+set search_path = public
+as $$
+  with m as (
+    select date_trunc('month', p_month)::date as d0,
+           (date_trunc('month', p_month) + interval '1 month' - interval '1 day')::date as d1
+  ),
+  w as (
+    select x.id from public.workers x
+     where x.id = p_worker and (public.can_team(x.team) or x.id = public.my_staff_id())
+  )
+  select g.d::date, ws.shift,
+         case when public.on_leave(w.id, ws.shift, g.d::date) then 'leave'
+              when a.present then 'present'
+              when a.present = false then 'absent'
+              else 'none' end,
+         ds.started, coalesce(ds.early, false), ds.reason
+    from w
+    join public.worker_shifts ws on ws.worker_id = w.id
+    cross join m
+    cross join generate_series(m.d0, m.d1, interval '1 day') g(d)
+    left join public.attendance a
+           on a.worker_id = w.id and a.shift = ws.shift and a.work_date = g.d::date
+    left join lateral (
+           select min(d.started_at) as started, bool_or(d.ended_early) as early,
+                  (array_agg(d.end_reason) filter (where d.ended_early))[1] as reason
+             from public.duty_sessions d
+            where d.worker_id = w.id and d.work_date = g.d::date and (d.shift = ws.shift or d.shift is null)) ds on true
+   order by 1, 2;
+$$;
+
+-- خشتەی غیاباتی هەموو کرێکاران بۆ مانگێک (بۆ PDF): هەر ڕیزێک کرێکار × شەفت،
+--   codes: یەک پیت بۆ هەر ڕۆژێک — P ئامادە، A غیاب، L مۆڵەت، - تۆمار نییە
+--   early: ئەو ڕۆژانەی زوو ڕۆیشتووە
+-- یەک ڕیز بۆ هەر کرێکارێک، بۆیە ٢٠٠ کرێکار تەنها ٢٠٠ ڕیزە.
+-- p_supervisors: چاودێرانیش (بۆ لیستی ئامادەبوونی Excel) — ڕۆژێک P ە ئەگەر دوگمەی کاری داگرتبێت
+drop function if exists public.month_grid(date, text);
+create or replace function public.month_grid(p_month date, p_team text default null, p_supervisors boolean default false)
+returns table (worker_id bigint, name text, team text, shift text, codes text, early int[], job text, title text)
+language sql stable security definer
+set search_path = public
+as $$
+  with m as (
+    select date_trunc('month', p_month)::date as d0,
+           (date_trunc('month', p_month) + interval '1 month' - interval '1 day')::date as d1
+  ),
+  ws as (
+    select w.id, w.name, coalesce(x.team, w.team) as team, x.shift, s.sort, w.job, w.title
+      from public.workers w
+      join public.worker_shifts x on x.worker_id = w.id
+      join public.shifts s on s.key = x.shift
+      cross join m
+     where (w.job in ('worker', 'driver') or (w.job = 'supervisor' and coalesce(x.team, w.team) = 'supervisors'))
+       and public.can_team(coalesce(x.team, w.team))
+       and (p_team is null or coalesce(x.team, w.team) = p_team)
+       and (w.active or exists (select 1 from public.attendance a
+                                 where a.worker_id = w.id and a.work_date between m.d0 and m.d1))
+    union all
+    -- p_supervisors: چاودێری هەر تیمێک لە سەرەوەی لیستی ئەو تیمە (بۆ Excel)
+    select distinct on (w.id, st.team) w.id, w.name, st.team, x.shift, s.sort, w.job, w.title
+      from public.supervisor_teams st
+      join public.profiles p on p.id = st.user_id and p.role = 'supervisor'
+      join public.workers w on w.id = p.worker_id and w.active
+      join public.worker_shifts x on x.worker_id = w.id
+      join public.shifts s on s.key = x.shift
+     where p_supervisors and st.team <> 'supervisors'
+       and public.can_team(st.team)
+       and (p_team is null or st.team = p_team)
+     order by 1, 3, 5
+  )
+  select ws.id, ws.name, ws.team, ws.shift,
+         string_agg(case when public.on_leave(ws.id, ws.shift, g.d::date) then 'L'
+                         when a.present then 'P'
+                         when a.present = false then 'A'
+                         -- چاودێرێک کە ئەدمین هێشتا غیاباتی بۆ نەناردووە: دوگمەی کاری داگرتووە؟
+                         when ws.job = 'supervisor' and exists (select 1 from public.duty_sessions d
+                                              where d.worker_id = ws.id and d.work_date = g.d::date) then 'P'
+                         else '-' end, '' order by g.d),
+         coalesce(array_remove(array_agg(
+           case when exists (select 1 from public.duty_sessions d
+                              where d.worker_id = ws.id and d.work_date = g.d::date and d.ended_early
+                                and (d.shift = ws.shift or d.shift is null))
+                then extract(day from g.d)::int end order by g.d), null), '{}'),
+         ws.job, ws.title
+    from ws
+    cross join m
+    cross join generate_series(m.d0, m.d1, interval '1 day') g(d)
+    left join public.attendance a
+           on a.worker_id = ws.id and a.shift = ws.shift and a.work_date = g.d::date
+   group by ws.id, ws.name, ws.team, ws.shift, ws.sort, ws.job, ws.title
+   order by ws.team, ws.name, ws.sort;
+$$;
+
+-- ── گواستنەوەی کاتی (جێگرەوە) ──────────────────────────────────────
+
+-- کرێکارانی تیمەکانی تر کە دەتوانن ئەو ڕۆژە جێگرەوە بن (مۆڵەتیان نییە، گوازراونەتەوە نین)
+drop function if exists public.available_workers(text, text, date);
+create or replace function public.available_workers(p_to_team text, p_shift text, p_date date default null)
+returns table (worker_id bigint, name text, team text, has_phone boolean, started_at timestamptz, team_name text)
+language sql stable security definer
+set search_path = public
+as $$
+  select w.id, w.name, coalesce(ws.team, w.team), w.has_phone,
+         (select min(d.started_at) from public.duty_sessions d
+           where d.worker_id = w.id and d.work_date = coalesce(p_date, public.iraq_now()::date)),
+         (select t.name from public.teams t where t.key = coalesce(ws.team, w.team))
+    from public.workers w
+    join public.worker_shifts ws on ws.worker_id = w.id and ws.shift = p_shift
+   where w.active and w.job in ('worker', 'driver')
+     and coalesce(ws.team, w.team) <> p_to_team
+     and (public.is_admin() or public.can_team(p_to_team))
+     and not public.on_leave(w.id, p_shift, coalesce(p_date, public.iraq_now()::date))
+     and public.effective_team(w.id, p_shift, coalesce(p_date, public.iraq_now()::date)) = coalesce(ws.team, w.team)
+   order by 3, w.name;
+$$;
+
+-- ناوی هەموو تیمەکان (بۆ هەڵبژاردنی تیم لە گواستنەوەدا؛ نهێنی نییە)
+create or replace function public.all_teams()
+returns table (key text, name text)
+language sql stable security definer
+set search_path = public
+as $$ select t.key, t.name from public.teams t where auth.uid() is not null and t.key <> 'supervisors' order by t.sort, t.key; $$;
+
+-- گواستنەوەی کرێکارێک بۆ تیمێکی تر بۆ ڕۆژێک
+-- ئەدمین، چاودێری تیمی خۆی (قەرزدەر)، یان چاودێری تیمە نوێیەکە (وەرگر).
+-- → 'ok' | 'forbidden' | 'invalid' | 'same_team' | 'on_leave'
+create or replace function public.assign_worker(
+  p_worker bigint, p_to_team text, p_date date, p_shift text default null,
+  p_replaces bigint default null, p_note text default null)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_team text;
+begin
+  select team into v_team from public.workers where id = p_worker and active;
+  if not found or p_to_team = 'supervisors' or not exists (select 1 from public.teams where key = p_to_team)
+     or (p_shift is not null and not exists (select 1 from public.shifts where key = p_shift)) then
+    return 'invalid';
+  end if;
+  if v_team = p_to_team then
+    return 'same_team';
+  end if;
+  if not (public.is_admin() or public.can_team(v_team) or public.can_team(p_to_team)) then
+    return 'forbidden';
+  end if;
+  -- چاودێر: تەنها ئەمڕۆ و سبەی
+  if not public.is_admin() and (p_date < public.iraq_now()::date or p_date > public.iraq_now()::date + 1) then
+    return 'invalid';
+  end if;
+  if public.on_leave(p_worker, p_shift, p_date) then
+    return 'on_leave';
+  end if;
+  delete from public.assignments
+   where worker_id = p_worker and work_date = p_date
+     and (shift is null or p_shift is null or shift = p_shift);
+  insert into public.assignments (worker_id, from_team, to_team, work_date, shift, replaces_worker, note,
+                                  created_by, created_by_name)
+  values (p_worker, v_team, p_to_team, p_date, p_shift, p_replaces, nullif(btrim(coalesce(p_note, '')), ''),
+          auth.uid(), public.my_name());
+  return 'ok';
+end;
+$$;
+
+create or replace function public.cancel_assignment(p_id bigint)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  delete from public.assignments a
+   where a.id = p_id
+     and (public.is_admin() or public.can_team(a.from_team) or public.can_team(a.to_team));
+  return case when found then 'ok' else 'forbidden' end;
+end;
+$$;
+
+-- ── مۆڵەت ─────────────────────────────────────────────────────────
+
+-- داواکردنی مۆڵەت: کرێکار بۆ خۆی ([p_worker] = null)، چاودێر بۆ کرێکارانی تیمەکەی،
+-- ئەدمین بۆ هەر کەسێک (ڕاستەوخۆ پەسەندکراو).
+-- → 'ok' | 'forbidden' | 'disabled' | 'invalid' | 'overlap'
+create or replace function public.request_leave(
+  p_worker bigint, p_from date, p_to date, p_kind text, p_note text default null, p_shift text default null)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_worker bigint := coalesce(p_worker, public.my_staff_id());
+  v_team   text;
+  v_admin  boolean := public.is_admin();
+begin
+  if v_worker is null then
+    return 'forbidden';
+  end if;
+  select team into v_team from public.workers where id = v_worker;
+  if not found then
+    return 'invalid';
+  end if;
+  -- کرێکار: تەنها بۆ خۆی؛ چاودێر/ئەدمین: بۆ تیمەکەی
+  if not (v_worker = public.my_staff_id() or public.can_team(v_team)) then
+    return 'forbidden';
+  end if;
+  if not v_admin and v_worker = public.my_worker_id() and not public.feature_on('leave_requests') then
+    return 'disabled';
+  end if;
+  if p_from is null or p_to is null or p_to < p_from or p_to - p_from > 90
+     or p_kind not in ('sick', 'annual', 'personal', 'other')
+     or (p_shift is not null and not exists (select 1 from public.shifts where key = p_shift))
+     or (not v_admin and p_from < public.iraq_now()::date - 7) then
+    return 'invalid';
+  end if;
+  if exists (select 1 from public.leaves l
+              where l.worker_id = v_worker and l.status in ('pending', 'approved')
+                and l.from_date <= p_to and l.to_date >= p_from
+                and (l.shift is null or p_shift is null or l.shift = p_shift)) then
+    return 'overlap';
+  end if;
+  insert into public.leaves (worker_id, from_date, to_date, shift, kind, note, status,
+                             requested_by, requested_by_name, reviewed_by, reviewed_at)
+  values (v_worker, p_from, p_to, p_shift, p_kind, nullif(btrim(coalesce(p_note, '')), ''),
+          case when v_admin then 'approved' else 'pending' end,
+          auth.uid(), public.my_name(),
+          case when v_admin then public.my_name() end, case when v_admin then now() end);
+  return 'ok';
+end;
+$$;
+
+-- ئەدمین: پەسەندکردن یان ڕەتکردنەوە → 'ok' | 'forbidden' | 'not_found' | 'already'
+create or replace function public.review_leave(p_id bigint, p_approve boolean, p_note text default null)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    return 'forbidden';
+  end if;
+  if not exists (select 1 from public.leaves where id = p_id) then
+    return 'not_found';
+  end if;
+  update public.leaves
+     set status = case when p_approve then 'approved' else 'rejected' end,
+         reviewed_by = public.my_name(), reviewed_at = now(),
+         review_note = nullif(btrim(coalesce(p_note, '')), '')
+   where id = p_id and status = 'pending';
+  return case when found then 'ok' else 'already' end;
+end;
+$$;
+
+-- هەڵوەشاندنەوە: داواکار (ئەگەر هێشتا چاوەڕوان بێت) یان ئەدمین → 'ok' | 'forbidden'
+create or replace function public.cancel_leave(p_id bigint)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  update public.leaves set status = 'cancelled'
+   where id = p_id
+     and (public.is_admin() or (requested_by = auth.uid() and status = 'pending'));
+  return case when found then 'ok' else 'forbidden' end;
+end;
+$$;
+
+-- ── وێنەی سەرەکی ──────────────────────────────────────────────────
+
+-- کرێکار وێنەی سەرەکیی خۆی دەنێرێت (دوای بارکردن بۆ worker_docs/<id>/face_*.jpg)
+-- → 'ok' | 'forbidden' | 'invalid'
+create or replace function public.submit_face_ref(p_path text)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_worker bigint := public.my_worker_id();
+begin
+  if v_worker is null then
+    return 'forbidden';
+  end if;
+  if p_path is null or p_path not like v_worker::text || '/face\_%' then
+    return 'invalid';
+  end if;
+  if (select face_status from public.workers where id = v_worker) = 'approved' then
+    return 'forbidden';               -- پەسەندکراو تەنها ئەدمین دەیگۆڕێت
+  end if;
+  update public.workers
+     set face_ref = p_path, face_status = 'pending', face_submitted_at = now(),
+         face_reviewed_at = null, face_reviewed_by = null
+   where id = v_worker;
+  return 'ok';
+end;
+$$;
+
+-- ئەدمین یان چاودێری تیمەکە: پەسەندکردن/ڕەتکردنەوە → 'ok' | 'forbidden' | 'not_found'
+-- ڕەتکردنەوە = کرێکار دەبێت دووبارە وێنە بگرێت. ئەدمین دەتوانێت دواتریش بیگەڕێنێتەوە بۆ 'none'.
+create or replace function public.review_face_ref(p_worker bigint, p_approve boolean)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_team text;
+begin
+  select team into v_team from public.workers where id = p_worker;
+  if not found then
+    return 'not_found';
+  end if;
+  if not public.can_team(v_team) then
+    return 'forbidden';
+  end if;
+  update public.workers
+     set face_status = case when p_approve then 'approved' else 'rejected' end,
+         face_reviewed_at = now(), face_reviewed_by = public.my_name()
+   where id = p_worker and face_ref is not null;
+  return case when found then 'ok' else 'not_found' end;
+end;
+$$;
+
+-- ئەدمین: داوا لە کرێکار دەکات وێنەی سەرەکی نوێ بگرێت
+create or replace function public.reset_face_ref(p_worker bigint)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    return 'forbidden';
+  end if;
+  update public.workers set face_status = 'none', face_reviewed_at = null, face_reviewed_by = null
+   where id = p_worker;
+  return 'ok';
+end;
+$$;
+
+-- وێنە سەرەکییەکانی چاوەڕێی پەسەندکردن
+create or replace function public.pending_faces()
+returns table (worker_id bigint, name text, team text, face_ref text, photo text, submitted_at timestamptz)
+language sql stable security definer
+set search_path = public
+as $$
+  select w.id, w.name, w.team, w.face_ref, w.photo, w.face_submitted_at
+    from public.workers w
+   where w.face_status = 'pending' and w.active and public.can_worker(w.id)
+   order by w.face_submitted_at;
+$$;
+
+-- «ئەمە ئەو نییە» → 'ok' | 'forbidden'
+create or replace function public.flag_face(p_worker bigint, p_photo text, p_note text default null)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  if not exists (select 1 from public.workers w where w.id = p_worker and public.can_worker(w.id)) then
+    return 'forbidden';
+  end if;
+  insert into public.face_flags (worker_id, photo, note, flagged_by)
+  values (p_worker, p_photo, nullif(btrim(coalesce(p_note, '')), ''), public.my_name());
+  return 'ok';
+end;
+$$;
+
+create or replace function public.face_flags_report(p_date date default null)
+returns table (worker_id bigint, name text, team text, photo text, note text, flagged_by text, created_at timestamptz)
+language sql stable security definer
+set search_path = public
+as $$
+  select f.worker_id, w.name, w.team, f.photo, f.note, f.flagged_by, f.created_at
+    from public.face_flags f
+    join public.workers w on w.id = f.worker_id
+   where f.work_date = coalesce(p_date, public.iraq_now()::date) and public.can_worker(w.id)
+   order by f.created_at;
+$$;
+
+-- ڕێڕەوی کرێکارێک لە ڕۆژێکدا (بۆ نەخشە)
+create or replace function public.worker_track(p_worker bigint, p_date date default null)
+returns table (recorded_at timestamptz, received_at timestamptz, kind text,
+               lat double precision, lng double precision, accuracy real)
+language sql stable security definer
+set search_path = public
+as $$
+  select l.recorded_at, l.received_at, l.kind, l.lat, l.lng, l.accuracy
+    from public.locations l
+    join public.duty_sessions d on d.id = l.session_id
+    join public.workers w on w.id = l.worker_id
+   where l.worker_id = p_worker
+     and d.work_date = coalesce(p_date, public.iraq_now()::date)
+     and ((public.can_worker(w.id) and (public.is_admin() or public.feature_on('supervisor_map')))
+          or p_worker = public.my_staff_id())
+   order by l.recorded_at;
+$$;
+
+-- فەنکشنەکان تەنها بۆ بەکارهێنەری چووەژوورەوە
+do $$
+declare f text;
+begin
+  foreach f in array array[
+    'iraq_now()', 'is_admin()', 'can_team(text)', 'can_worker(bigint)', 'shift_team(bigint, text)', 'my_name()', 'me()', 'my_teams()',
+    'roster(text, text, date)', 'day_status(text, text)',
+    'submit_attendance(text, text, bigint[], date)',
+    'request_add_worker(text, text, text, jsonb, text)', 'request_remove_worker(bigint, text)',
+    'review_request(bigint, boolean, text, jsonb)', 'set_user_role(uuid, text, text[], bigint)',
+    'month_report(date)', 'my_worker_id()', 'my_month(date)', 'post_events(jsonb, text)',
+    'device_ok(text)', 'bind_device(text)', 'reset_device(uuid)', 'my_staff_id()',
+    'submit_face_ref(text)', 'review_face_ref(bigint, boolean)', 'reset_face_ref(bigint)', 'pending_faces()',
+    'flag_face(bigint, text, text)', 'face_flags_report(date)', 'server_clock(timestamptz)',
+    'in_work_hours(text, text, timestamptz)', 'on_leave(bigint, text, date)', 'worker_month(bigint, date)', 'month_grid(date, text, boolean)',
+    'effective_team(bigint, text, date)', 'available_workers(text, text, date)',
+    'assign_worker(bigint, text, date, text, bigint, text)', 'cancel_assignment(bigint)', 'all_teams()',
+    'payroll(date)', 'rest_day(date)', 'usd_rate(date)', 'salary_iqd(numeric, text, date)', 'admin_set_password(uuid, text)',
+    'request_leave(bigint, date, date, text, text, text)', 'review_leave(bigint, boolean, text)', 'cancel_leave(bigint)',
+    'duty_overview(text, date)', 'worker_track(bigint, date)',
+    'together_report(date)', 'mismatch_report(date)', 'checks_report(date)',
+    'feature_on(text)', 'set_features(jsonb)']
+  loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.report_rows(date, bigint) from public, anon, authenticated;
+-- سویچەکان نهێنی نین؛ شاشەی چوونەژوورەوەش پێویستی پێیانە (signup)
+grant execute on function public.features() to anon, authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- RLS
+-- ═══════════════════════════════════════════════════════════════════
+alter table public.teams            enable row level security;
+alter table public.shifts           enable row level security;
+alter table public.profiles         enable row level security;
+alter table public.supervisor_teams enable row level security;
+alter table public.workers          enable row level security;
+alter table public.worker_shifts    enable row level security;
+alter table public.worker_requests  enable row level security;
+alter table public.submissions      enable row level security;
+alter table public.attendance       enable row level security;
+alter table public.adjustments      enable row level security;
+alter table public.duty_sessions    enable row level security;
+alter table public.team_shift_hours enable row level security;
+alter table public.presence_checks  enable row level security;
+alter table public.app_settings     enable row level security;
+alter table public.worker_private   enable row level security;
+alter table public.worker_documents enable row level security;
+alter table public.face_flags       enable row level security;
+alter table public.leaves           enable row level security;
+alter table public.fine_reasons     enable row level security;
+alter table public.holidays         enable row level security;
+alter table public.exchange_rates   enable row level security;
+alter table public.assignments      enable row level security;
+alter table public.locations        enable row level security;
+
+drop policy if exists read_team   on public.teams;
+drop policy if exists admin_write on public.teams;
+create policy read_team   on public.teams for select using (public.can_team(key));
+create policy admin_write on public.teams for all using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists read_all    on public.team_shift_hours;
+drop policy if exists admin_write on public.team_shift_hours;
+create policy read_all    on public.team_shift_hours for select using (auth.uid() is not null);
+create policy admin_write on public.team_shift_hours for all using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists read_all    on public.shifts;
+drop policy if exists admin_write on public.shifts;
+create policy read_all    on public.shifts for select using (auth.uid() is not null);
+create policy admin_write on public.shifts for all using (public.is_admin()) with check (public.is_admin());
+
+-- هەر کەس پرۆفایلی خۆی؛ ئەدمین هەموو. ڕۆڵ تەنها لە set_user_role دەگۆڕێت.
+drop policy if exists read_own   on public.profiles;
+drop policy if exists update_own on public.profiles;
+create policy read_own on public.profiles for select using (id = auth.uid() or public.is_admin());
+
+drop policy if exists read_own on public.supervisor_teams;
+create policy read_own on public.supervisor_teams for select using (user_id = auth.uid() or public.is_admin());
+
+drop policy if exists read_team   on public.workers;
+drop policy if exists admin_write on public.workers;
+create policy read_team   on public.workers for select using (public.can_worker(id) or id = public.my_staff_id());
+create policy admin_write on public.workers for all using (public.is_admin()) with check (public.is_admin());
+
+-- مووچە: تەنها ئەدمین (چاودێر لیستەکە لە roster() وەردەگرێت)
+drop policy if exists admin_all on public.worker_shifts;
+drop policy if exists read_own  on public.worker_shifts;
+create policy admin_all on public.worker_shifts for all using (public.is_admin()) with check (public.is_admin());
+create policy read_own  on public.worker_shifts for select using (worker_id = public.my_staff_id());
+
+drop policy if exists read_team   on public.worker_requests;
+drop policy if exists admin_write on public.worker_requests;
+create policy read_team   on public.worker_requests for select using (public.can_team(team));
+create policy admin_write on public.worker_requests for all using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists read_team   on public.submissions;
+drop policy if exists admin_write on public.submissions;
+create policy read_team   on public.submissions for select using (public.can_team(team));
+create policy admin_write on public.submissions for all using (public.is_admin()) with check (public.is_admin());
+
+-- ناردن تەنها لە ڕێگەی submit_attendance() (کە کاتەکە دەپشکنێت)
+drop policy if exists read_team   on public.attendance;
+drop policy if exists admin_write on public.attendance;
+create policy read_team   on public.attendance for select using (public.can_team(team) or worker_id = public.my_staff_id());
+create policy admin_write on public.attendance for all using (public.is_admin()) with check (public.is_admin());
+
+-- لێبڕین و ئیزافی: چاودێر بۆ کرێکارانی تیمی خۆی تۆماری دەکات؛ ئەدمین هەمووی
+drop policy if exists read_team    on public.adjustments;
+drop policy if exists team_insert  on public.adjustments;
+drop policy if exists admin_change on public.adjustments;
+drop policy if exists admin_delete on public.adjustments;
+create policy read_team on public.adjustments for select
+  using ((worker_id = public.my_staff_id() and public.feature_on('worker_sees_fines'))
+         or public.can_worker(worker_id));
+create policy team_insert on public.adjustments for insert
+  with check (public.can_worker(worker_id)
+              and created_by = auth.uid()
+              and (public.is_admin() or public.feature_on('supervisor_adjustments'))
+              -- چاودێر: لێبڕین تەنها بە هۆکارێکی لیستەکە و هەمان بڕ، یان «هۆکاری تر» بە ڕوونکردنەوە
+              and (public.is_admin() or kind <> 'deduction'
+                   or (reason_id is not null
+                       and amount = (select f.amount from public.fine_reasons f where f.id = reason_id and f.active))
+                   or (reason_id is null and length(btrim(coalesce(note, ''))) >= 3)));
+create policy admin_change on public.adjustments for update using (public.is_admin()) with check (public.is_admin());
+create policy admin_delete on public.adjustments for delete using (public.is_admin());
+
+-- دەوام و شوێن: کرێکار هی خۆی، چاودێر هی تیمەکەی، ئەدمین هەمووی. نووسین تەنها لە post_events()
+drop policy if exists read_team on public.duty_sessions;
+drop policy if exists read_team on public.locations;
+create policy read_team on public.duty_sessions for select
+  using (worker_id = public.my_staff_id()
+         or public.can_worker(worker_id));
+create policy read_team on public.locations for select
+  using (worker_id = public.my_staff_id()
+         or public.can_worker(worker_id));
+
+drop policy if exists read_team on public.presence_checks;
+create policy read_team on public.presence_checks for select
+  using (worker_id = public.my_staff_id()
+         or public.can_worker(worker_id));
+-- app_settings: تەنها لە ڕێگەی features() و set_features(); هیچ دەستڕاگەیشتنێکی ڕاستەوخۆ نییە
+
+-- گواستنەوەکان: هەردوو تیمەکە دەیبینن؛ نووسین تەنها لە assign_worker()/cancel_assignment()
+drop policy if exists read_team on public.assignments;
+create policy read_team on public.assignments for select
+  using (public.can_team(from_team) or public.can_team(to_team) or worker_id = public.my_staff_id());
+
+-- هۆکارەکانی لێبڕین: هەموو دەیبینن، تەنها ئەدمین دەیگۆڕێت
+drop policy if exists read_all    on public.fine_reasons;
+drop policy if exists admin_write on public.fine_reasons;
+create policy read_all    on public.fine_reasons for select using (auth.uid() is not null);
+create policy admin_write on public.fine_reasons for all using (public.is_admin()) with check (public.is_admin());
+drop policy if exists read_all    on public.holidays;
+drop policy if exists admin_write on public.holidays;
+create policy read_all    on public.holidays for select using (auth.uid() is not null);
+create policy admin_write on public.holidays for all using (public.is_admin()) with check (public.is_admin());
+drop policy if exists read_all    on public.exchange_rates;
+drop policy if exists admin_write on public.exchange_rates;
+create policy read_all    on public.exchange_rates for select using (auth.uid() is not null);
+create policy admin_write on public.exchange_rates for all using (public.is_admin()) with check (public.is_admin());
+
+-- مۆڵەت: کرێکار هی خۆی، چاودێر هی تیمەکەی، ئەدمین هەمووی. نووسین تەنها لە request_leave()/review_leave()
+drop policy if exists read_team on public.leaves;
+create policy read_team on public.leaves for select
+  using (worker_id = public.my_staff_id()
+         or public.can_worker(worker_id));
+
+-- face_flags: تەنها لە ڕێگەی flag_face() و face_flags_report()؛ ئەدمین دەتوانێت بیسڕێتەوە
+drop policy if exists admin_all on public.face_flags;
+create policy admin_all on public.face_flags for all using (public.is_admin()) with check (public.is_admin());
+
+-- پرۆفایل: ئەدمین دەینووسێت؛ کرێکار تەنها هی خۆی دەبینێت؛ چاودێر نایبینێت
+drop policy if exists admin_all on public.worker_private;
+drop policy if exists read_own  on public.worker_private;
+create policy admin_all on public.worker_private for all using (public.is_admin()) with check (public.is_admin());
+create policy read_own  on public.worker_private for select using (worker_id = public.my_staff_id());
+drop policy if exists admin_all on public.worker_documents;
+drop policy if exists read_own  on public.worker_documents;
+create policy admin_all on public.worker_documents for all using (public.is_admin()) with check (public.is_admin());
+create policy read_own  on public.worker_documents for select using (worker_id = public.my_staff_id());
+
+-- ناوی تۆمارکەر خۆکارانە
+create or replace function public.adjustments_fill_name()
+returns trigger
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  new.created_by_name := public.my_name();
+  return new;
+end;
+$$;
+-- ئیزافی بە ڕۆژ: بڕەکە لە مووچەی شەفتەکەوە (چاودێر مووچە نابینێت، بۆیە سێرڤەر دەیژمێرێت)
+create or replace function public.adjustments_days_amount()
+returns trigger
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_salary numeric;
+begin
+  if new.days is null then return new; end if;
+  if new.kind <> 'overtime' then
+    new.days := null;
+    return new;
+  end if;
+  select public.salary_iqd(ws.monthly_salary, ws.currency, new.work_date) into v_salary
+    from public.worker_shifts ws join public.shifts s on s.key = ws.shift
+   where ws.worker_id = new.worker_id
+   order by (ws.shift = new.shift) desc, s.sort
+   limit 1;
+  new.amount := round(coalesce(v_salary, 0) / 30.0 * new.days);
+  if new.amount <= 0 then
+    raise exception 'no_salary' using hint = 'مووچەی ئەم کرێکارە دیاری نەکراوە';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists adjustments_days_amount on public.adjustments;
+create trigger adjustments_days_amount before insert or update on public.adjustments
+  for each row execute function public.adjustments_days_amount();
+
+-- چاودێر ئیزافی تۆمار بکات ← «چاوەڕوان» تا ئەدمین پەسەندی دەکات
+create or replace function public.adjustments_status()
+returns trigger
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  if tg_op = 'INSERT' then
+    new.status := case when new.kind = 'overtime' and not public.is_admin() then 'pending' else 'approved' end;
+    new.reviewed_by := null; new.reviewed_at := null;
+  elsif not public.is_admin() then
+    new.status := old.status;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists adjustments_status on public.adjustments;
+create trigger adjustments_status before insert or update on public.adjustments
+  for each row execute function public.adjustments_status();
+
+-- ئەدمین: پەسەندکردن/ڕەتکردنەوەی ئیزافیی پێشنیارکراو → 'ok' | 'forbidden' | 'not_found' | 'already'
+create or replace function public.review_adjustment(p_id bigint, p_approve boolean, p_note text default null)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then return 'forbidden'; end if;
+  if not exists (select 1 from public.adjustments where id = p_id) then return 'not_found'; end if;
+  update public.adjustments
+     set status = case when p_approve then 'approved' else 'rejected' end,
+         reviewed_by = public.my_name(), reviewed_at = now(),
+         review_note = nullif(btrim(coalesce(p_note, '')), '')
+   where id = p_id and status = 'pending';
+  if not found then return 'already'; end if;
+  return 'ok';
+end;
+$$;
+revoke all on function public.review_adjustment(bigint, boolean, text) from public, anon;
+grant execute on function public.review_adjustment(bigint, boolean, text) to authenticated;
+
+drop trigger if exists adjustments_fill_name on public.adjustments;
+create trigger adjustments_fill_name before insert on public.adjustments
+  for each row execute function public.adjustments_fill_name();
+
+revoke all on public.teams, public.shifts, public.profiles, public.supervisor_teams, public.workers,
+  public.worker_shifts, public.worker_requests, public.submissions, public.attendance, public.adjustments,
+  public.duty_sessions, public.locations, public.team_shift_hours, public.presence_checks, public.app_settings,
+  public.worker_private, public.worker_documents, public.face_flags, public.leaves, public.fine_reasons,
+  public.assignments
+  from anon;
+grant select on public.assignments to authenticated;
+grant select, insert, update, delete on public.fine_reasons to authenticated;
+grant select, insert, update, delete on public.holidays to authenticated;
+grant select, insert, update, delete on public.exchange_rates to authenticated;
+grant usage, select on sequence public.fine_reasons_id_seq to authenticated;
+grant select on public.leaves to authenticated;
+grant select, delete on public.face_flags to authenticated;
+grant select, insert, update, delete on public.worker_private, public.worker_documents to authenticated;
+revoke all on public.app_settings from authenticated;
+grant select on public.presence_checks to authenticated;
+grant select, insert, update, delete on public.team_shift_hours to authenticated;
+grant select on public.duty_sessions, public.locations to authenticated;
+grant select, insert, update, delete on public.teams, public.shifts, public.workers, public.worker_shifts,
+  public.worker_requests, public.submissions, public.attendance, public.adjustments to authenticated;
+grant select on public.profiles, public.supervisor_teams to authenticated;
+grant usage, select on sequence public.workers_id_seq, public.worker_requests_id_seq,
+  public.adjustments_id_seq to authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 📸 سێلفییەکان (Supabase Storage، تایبەت — نەک گشتی)
+--    selfies/<worker_id>/<session>.jpg
+--    کرێکار تەنها لە بوخچەی خۆی بار دەکات؛ ئەدمین و چاودێری تیمەکەی دەیبینن.
+-- ═══════════════════════════════════════════════════════════════════
+insert into storage.buckets (id, name, public) values ('selfies', 'selfies', false)
+on conflict (id) do nothing;
+
+drop policy if exists selfies_upload on storage.objects;
+drop policy if exists selfies_read   on storage.objects;
+create policy selfies_upload on storage.objects for insert to authenticated
+  with check (bucket_id = 'selfies'
+              and public.my_staff_id() is not null
+              and (storage.foldername(objects.name))[1] = public.my_staff_id()::text);
+create policy selfies_read on storage.objects for select to authenticated
+  using (bucket_id = 'selfies'
+         and ((storage.foldername(objects.name))[1] = public.my_staff_id()::text
+              or exists (select 1 from public.workers w
+                          where w.id::text = (storage.foldername(objects.name))[1]
+                            and public.can_worker(w.id))));
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 🪪 وێنە و بەڵگەنامەکانی کرێکار (Storage، تایبەت)
+--    worker_docs/<worker_id>/photo_*.jpg  ← وێنەی پرۆفایل (چاودێری تیمەکەش دەیبینێت)
+--    worker_docs/<worker_id>/<uuid>.jpg   ← بەڵگەنامە (تەنها ئەدمین و خودی کرێکار)
+-- ═══════════════════════════════════════════════════════════════════
+insert into storage.buckets (id, name, public) values ('worker_docs', 'worker_docs', false)
+on conflict (id) do nothing;
+
+drop policy if exists worker_docs_admin on storage.objects;
+drop policy if exists worker_docs_read  on storage.objects;
+drop policy if exists worker_docs_face  on storage.objects;
+-- کرێکار تەنها وێنەی سەرەکیی خۆی بار دەکات
+create policy worker_docs_face on storage.objects for insert to authenticated
+  with check (bucket_id = 'worker_docs'
+              and public.my_worker_id() is not null
+              and (storage.foldername(objects.name))[1] = public.my_worker_id()::text
+              and storage.filename(objects.name) like 'face\_%');
+create policy worker_docs_admin on storage.objects for all to authenticated
+  using (bucket_id = 'worker_docs' and public.is_admin())
+  with check (bucket_id = 'worker_docs' and public.is_admin());
+create policy worker_docs_read on storage.objects for select to authenticated
+  using (bucket_id = 'worker_docs'
+         and ((storage.foldername(objects.name))[1] = public.my_staff_id()::text
+              or ((storage.filename(objects.name) like 'photo\_%' or storage.filename(objects.name) like 'face\_%')
+                  and exists (select 1 from public.workers w
+                               where w.id::text = (storage.foldername(objects.name))[1]
+                                 and public.can_worker(w.id)))));
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 🧾 تۆماری گۆڕانکارییەکان (Audit log): کێ، کەی، چی گۆڕی — تەنها ئەدمین دەیبینێت
+--   ناردنی ئاسایی غیاباتی چاودێر تۆمار ناکرێت (لە submissions دایە)؛
+--   گۆڕینی غیاب ← ئامادە (یان بە پێچەوانە)، هەر گۆڕانکارییەکی ئەدمین، پارە، مۆڵەت،
+--   کرێکاران، مووچە، ڕۆڵ و ڕێکخستنەکان تۆمار دەکرێن.
+-- ═══════════════════════════════════════════════════════════════════
+create table if not exists public.audit_log (
+  id         bigserial primary key,
+  at         timestamptz not null default now(),
+  actor      uuid,
+  actor_name text,
+  tbl        text not null,
+  action     text not null check (action in ('insert', 'update', 'delete')),
+  worker_id  bigint,
+  summary    text not null,
+  old_row    jsonb,
+  new_row    jsonb
+);
+create index if not exists audit_log_at_idx on public.audit_log (at desc);
+create index if not exists audit_log_worker_idx on public.audit_log (worker_id, at desc);
+
+create or replace function public.audit_money(v text)
+returns text language sql immutable as $$ select to_char(coalesce(v, '0')::numeric, 'FM999,999,999'); $$;
+
+create or replace function public.audit_shift(k text)
+returns text language sql stable security definer set search_path = public
+as $$ select coalesce((select name from public.shifts where key = k), k); $$;
+create or replace function public.audit_team(k text)
+returns text language sql stable security definer set search_path = public
+as $$ select coalesce((select name from public.teams where key = k), k); $$;
+
+create or replace function public.audit_row()
+returns trigger
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  o jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) end;
+  n jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) end;
+  r jsonb := coalesce(n, o);
+  act text := lower(tg_op);
+  w bigint;
+  who text;
+  s text;
+  parts text[] := '{}';
+  k text;
+  labels jsonb := '{"name":"ناو","phone":"مۆبایل","team":"تیم","job":"پیشە","active":"چالاک","has_phone":"مۆبایلی زیرەک",
+                    "title":"ناونیشانی کار","foreign_worker":"بیانی","food_allowance":"دەرماڵەی خواردن","payroll_group":"پەڕەی مووچە","pay_mode":"شێوەی مووچە","hire_date":"دامەزراندن","monthly_salary":"مووچە",
+                    "status":"دۆخ","amount":"بڕ","days":"ڕۆژ","role":"ڕۆڵ","value":"بەها","start_time":"دەستپێک",
+                    "end_time":"کۆتایی","deadline":"کۆتا کاتی غیاب","note":"تێبینی","currency":"دراو","status":"دۆخ"}';
+  pres text;
+begin
+  w := case tg_table_name when 'workers' then (r->>'id')::bigint else (r->>'worker_id')::bigint end;
+  who := coalesce((select name from public.workers where id = w), '');
+
+  if tg_table_name = 'attendance' then
+    pres := case when (n->>'present')::boolean then 'ئامادە' else 'غیاب' end;
+    if tg_op = 'UPDATE' and (o->>'present') is not distinct from (n->>'present') then return null; end if;
+    -- ناردنی ئاسایی چاودێر تۆمار ناکرێت؛ تەنها ئەدمین یان گۆڕینی نیشانە
+    if tg_op = 'INSERT' and not public.is_admin() then return null; end if;
+    s := 'ئامادەبوون ' || (r->>'work_date') || ' (' || public.audit_shift(r->>'shift') || '): ' ||
+         case tg_op when 'INSERT' then pres
+                    when 'UPDATE' then case when (o->>'present')::boolean then 'ئامادە' else 'غیاب' end || ' ← ' || pres
+                    else 'سڕایەوە' end;
+  elsif tg_table_name = 'adjustments' then
+    s := case when r->>'kind' = 'deduction' then 'لێبڕین' else 'ئیزافی' end || ' ' ||
+         coalesce((r->>'days') || ' ڕۆژ = ', '') || public.audit_money(r->>'amount') || ' د. (' || (r->>'work_date') || ')' ||
+         coalesce(' — ' || nullif(r->>'note', ''), '') ||
+         case tg_op when 'DELETE' then ' — سڕایەوە' when 'UPDATE' then ' — گۆڕا' else '' end;
+  elsif tg_table_name = 'leaves' then
+    if tg_op = 'UPDATE' and (o->>'status') is not distinct from (n->>'status') then return null; end if;
+    s := 'مۆڵەت ' || (r->>'from_date') || ' → ' || (r->>'to_date') || ': ' ||
+         case tg_op when 'INSERT' then 'داواکرا (' || (r->>'status') || ')'
+                    when 'UPDATE' then (o->>'status') || ' ← ' || (n->>'status')
+                    else 'سڕایەوە' end;
+  elsif tg_table_name = 'assignments' then
+    s := case tg_op when 'DELETE' then 'هەڵوەشاندنەوەی گواستنەوە ' else 'گواستنەوە ' end ||
+         public.audit_team(r->>'from_team') || ' → ' || public.audit_team(r->>'to_team') || ' بۆ ' || (r->>'work_date');
+  elsif tg_table_name in ('workers', 'worker_shifts') then
+    if tg_op = 'UPDATE' then
+      for k in select jsonb_object_keys(labels) loop
+        if n ? k and (o->k) is distinct from (n->k) then
+          parts := parts || ((labels->>k) || ': ' || coalesce(case when k = 'monthly_salary' then public.audit_money(o->>k) else o->>k end, '—')
+                             || ' ← ' || coalesce(case when k = 'monthly_salary' then public.audit_money(n->>k) else n->>k end, '—'));
+        end if;
+      end loop;
+      if cardinality(parts) = 0 then return null; end if;   -- بۆ نموونە تەنها وێنەکە گۆڕا
+      s := case when tg_table_name = 'worker_shifts' then public.audit_shift(r->>'shift') || ': ' else '' end || array_to_string(parts, '، ');
+    elsif tg_table_name = 'workers' then
+      s := case tg_op when 'INSERT' then 'زیادکرا' else 'سڕایەوە' end || ' (' || (r->>'job') || ')';
+    else
+      s := public.audit_shift(r->>'shift') || ': ' || case tg_op when 'INSERT' then 'زیادکرا، مووچە ' || public.audit_money(r->>'monthly_salary')
+                                                       else 'لابرا' end;
+    end if;
+  elsif tg_table_name = 'profiles' then
+    if tg_op <> 'UPDATE' or (o->>'role') is not distinct from (n->>'role') then return null; end if;
+    s := 'ڕۆڵی ' || coalesce(n->>'name', n->>'phone', '') || ': ' || (o->>'role') || ' ← ' || (n->>'role');
+  elsif tg_table_name = 'supervisor_teams' then
+    s := 'چاودێری تیمی ' || public.audit_team(r->>'team') || ' — ' || coalesce((select coalesce(p.name, p.phone) from public.profiles p where p.id = (r->>'user_id')::uuid), '') ||
+         case tg_op when 'DELETE' then ': لابرا' else ': زیادکرا' end;
+  else
+    -- ڕێکخستنەکان: پشوو، هۆکارەکانی لێبڕین، سویچەکان، کاتی کار
+    s := case tg_table_name when 'holidays' then 'پشوو' when 'fine_reasons' then 'هۆکاری لێبڕین'
+                            when 'app_settings' then 'ڕێکخستن' when 'team_shift_hours' then 'کاتی کار'
+                            when 'exchange_rates' then 'نرخی دۆلار' else tg_table_name end
+         || ' — ' || case tg_op when 'INSERT' then 'زیادکرا' when 'UPDATE' then 'گۆڕا' else 'سڕایەوە' end || ': ' ||
+         coalesce(r->>'name', r->>'title', r->>'key', (r->>'team') || ' ' || (r->>'shift'), r->>'day',
+                  (r->>'month') || ' = ' || (r->>'usd_iqd') || ' دینار', '');
+  end if;
+
+  insert into public.audit_log (actor, actor_name, tbl, action, worker_id, summary, old_row, new_row)
+  values (auth.uid(), coalesce(public.my_name(), 'سیستەم'), tg_table_name, act, w,
+          case when who <> '' and tg_table_name not in ('profiles', 'supervisor_teams') then who || ' — ' else '' end || s,
+          o, n);
+  return null;
+end;
+$$;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['attendance', 'adjustments', 'leaves', 'assignments', 'workers', 'worker_shifts',
+                           'profiles', 'supervisor_teams', 'holidays', 'fine_reasons', 'app_settings', 'team_shift_hours', 'exchange_rates']
+  loop
+    execute format('drop trigger if exists audit_%1$s on public.%1$I', t);
+    execute format('create trigger audit_%1$s after insert or update or delete on public.%1$I
+                    for each row execute function public.audit_row()', t);
+  end loop;
+end $$;
+
+-- پاسۆرد گۆڕین لە ناو admin_set_password ـەوە تۆمار دەکرێت
+create or replace function public.audit_password(p_user uuid)
+returns void
+language sql security definer
+set search_path = public
+as $$
+  insert into public.audit_log (actor, actor_name, tbl, action, summary)
+  select auth.uid(), coalesce(public.my_name(), 'سیستەم'), 'auth', 'update',
+         'پاسۆردی نوێ بۆ ' || coalesce(p.name, p.phone, '')
+    from public.profiles p where p.id = p_user;
+$$;
+revoke all on function public.audit_password(uuid) from public, anon, authenticated;
+revoke all on function public.audit_row() from public, anon, authenticated;
+
+alter table public.audit_log enable row level security;
+drop policy if exists admin_read on public.audit_log;
+create policy admin_read on public.audit_log for select using (public.is_admin());
+grant select on public.audit_log to authenticated;

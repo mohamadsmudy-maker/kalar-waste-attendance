@@ -1,0 +1,205 @@
+// lib/screens/admin/control_tab.dart
+//
+// 🎛️ کۆنترۆڵی تەواو: هەموو تایبەتمەندییەک لێرە هەڵدەکرێت یان دەکوژێنرێتەوە.
+// سێرڤەر خۆی ئەمانە جێبەجێ دەکات، بۆیە ئەپێکی کۆن یان دەستکاریکراو ناتوانێت
+// تێیان بپەڕێنێت.
+import 'package:flutter/material.dart';
+
+import '../../services/features.dart';
+import '../attendance_widgets.dart';
+import 'audit_screen.dart';
+
+class ControlTab extends StatefulWidget {
+  const ControlTab({super.key});
+
+  @override
+  State<ControlTab> createState() => _ControlTabState();
+}
+
+class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMixin {
+  Map<String, dynamic>? _values;
+  bool _saving = false;
+  bool _dirty = false;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final f = await FeatureService.load();
+    if (mounted) {
+      setState(() {
+        _values = {...Features.defaults, ...f.values};
+        _dirty = false;
+      });
+    }
+  }
+
+  Future<void> _save() async {
+    final v = _values;
+    if (v == null) return;
+    setState(() => _saving = true);
+    try {
+      final r = await FeatureService.save(v);
+      if (!mounted) return;
+      attSnack(context, r == 'ok' ? 'پاشەکەوت کرا ✅ — بۆ هەمووان جێبەجێ دەبێت' : 'تەنها ئەدمین دەتوانێت', ok: r == 'ok');
+      if (r == 'ok') setState(() => _dirty = false);
+    } catch (e) {
+      debugPrint('⚠️ save features: $e');
+      if (mounted) attSnack(context, 'پاشەکەوت نەکرا', ok: false);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _set(String key, Object value) => setState(() {
+        _values![key] = value;
+        _dirty = true;
+      });
+
+  Widget _switch(String key, String title, String subtitle, IconData icon) => SwitchListTile(
+        secondary: Icon(icon, color: _values![key] == true ? attGreen : Colors.grey),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12.5)),
+        value: _values![key] == true,
+        onChanged: (v) => _set(key, v),
+      );
+
+  Widget _number(String key, String title, String unit, int min, int max, {bool enabled = true}) {
+    final v = (_values![key] as num?)?.toInt() ?? min;
+    return ListTile(
+      enabled: enabled,
+      contentPadding: const EdgeInsetsDirectional.only(start: 72, end: 12),
+      title: Text(title, style: const TextStyle(fontSize: 13.5)),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(
+          onPressed: !enabled || v <= min ? null : () => _set(key, v - 1),
+          icon: const Icon(Icons.remove_circle_outline_rounded),
+        ),
+        SizedBox(
+          width: 64,
+          child: Text('$v $unit', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900)),
+        ),
+        IconButton(
+          onPressed: !enabled || v >= max ? null : () => _set(key, v + 1),
+          icon: const Icon(Icons.add_circle_outline_rounded),
+        ),
+      ]),
+    );
+  }
+
+  Widget _group(String title, List<Widget> children) => Card(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: attGreen)),
+          ),
+          ...children,
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final v = _values;
+    if (v == null) return const Center(child: CircularProgressIndicator());
+    return Scaffold(
+      floatingActionButton: _dirty
+          ? FloatingActionButton.extended(
+              heroTag: 'control-save',
+              backgroundColor: attGreen,
+              foregroundColor: Colors.white,
+              onPressed: _saving ? null : _save,
+              icon: _saving
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Icon(Icons.save_rounded),
+              label: const Text('پاشەکەوتکردن'),
+            )
+          : null,
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(10, 10, 10, 96),
+          children: [
+            Card(
+              color: attBlue.withValues(alpha: 0.06),
+              child: ListTile(
+                leading: const Icon(Icons.history_rounded, color: attBlue),
+                title: const Text('تۆماری گۆڕانکارییەکان', style: TextStyle(fontWeight: FontWeight.w900)),
+                subtitle: const Text('کێ، کەی، چی گۆڕی — غیابات، پارە، کرێکاران، ڕێکخستن'),
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AuditScreen())),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6),
+              child: Text(
+                'هەر شتێک لێرە بکوژێنیتەوە بۆ هەموو کرێکار و چاودێرەکان ناچالاک دەبێت. '
+                'سێرڤەر خۆی ئەمە جێبەجێ دەکات. دوای گۆڕین «پاشەکەوتکردن» دابگرە.',
+                style: TextStyle(fontSize: 12.5),
+              ),
+            ),
+            _group('ئەپی کرێکار', [
+              _switch('checkin_selfie', 'سێلفی لە کاتی دەستپێکردن', 'کرێکار پێش دەستپێکردنی کار وێنەی خۆی دەگرێت',
+                  Icons.camera_front_rounded),
+              _switch('face_reference', 'وێنەی سەرەکی',
+                  'دوای دامەزراندن کرێکار وێنەیەکی ڕوون دەگرێت؛ تا پەسەند نەکرێت دەست بە کار ناکات',
+                  Icons.face_retouching_natural_rounded),
+              _switch('liveness', 'پشکنینی زیندوویی',
+                  'لە کاتی سێلفی دەبێت چاو بتروکێنێت و سەری بسووڕێنێت (وێنەی چاپکراو قبوڵ ناکرێت)',
+                  Icons.visibility_rounded),
+              _switch('location_tracking', 'ناردنی شوێن لە کاتی کاردا',
+                  'ئەگەر کوژایەوە تەنها شوێنی دەستپێک و کۆتایی دەنێردرێت', Icons.my_location_rounded),
+              _number('location_interval', 'هەر چەند خولەک جارێک', 'خولەک', 5, 120,
+                  enabled: v['location_tracking'] == true),
+              _switch('random_checks', 'پشکنینی لەناکاو', 'لە کاتێکی هەڕەمەکیدا داوای سێلفی لە کرێکار دەکرێت',
+                  Icons.notifications_active_rounded),
+              _number('random_checks_count', 'چەند جار لە هەر شەفتێکدا', 'جار', 1, 5, enabled: v['random_checks'] == true),
+              _number('random_check_window', 'ماوەی وەڵامدانەوە', 'خولەک', 3, 60, enabled: v['random_checks'] == true),
+              _switch('leave_requests', 'داوای مۆڵەت لە ئەپی کرێکار',
+                  'کرێکار خۆی داوای مۆڵەت دەکات؛ ئەدمین پەسەندی دەکات', Icons.event_busy_rounded),
+              _switch('leave_password', 'پاسۆرد بۆ جێهێشتنی کار',
+                  'کاتێک کرێکار پێش کات کار جێدەهێڵێت دەبێت پاسۆردەکەی بنووسێت', Icons.password_rounded),
+              _switch('worker_sees_money', 'کرێکار مووچەی خۆی دەبینێت', 'مووچە، لێبڕینی غیاب و کۆی پارە لە «ئەکاونتەکەم»',
+                  Icons.payments_rounded),
+              _switch('worker_sees_fines', 'کرێکار غەرامە و ئیزافی دەبینێت', 'لیستی غەرامە و ئیزافییەکان لەگەڵ هۆکار',
+                  Icons.receipt_long_rounded),
+            ]),
+            _group('چاودێرەکان', [
+              _switch('absence_deadline', 'کۆتا کاتی غیاب', 'ئەگەر کوژایەوە چاودێر هەر کاتێک دەتوانێت غیابات بنێرێت',
+                  Icons.lock_clock_rounded),
+              _switch('rest_day_overtime', 'کارکردن لە هەینی و پشوو = ئیزافی',
+                  'ئەگەر کوژاوە بێت (بنەڕەت): هەینی بەشێکە لە ٣٠ ڕۆژەکە. ئەگەر هەڵبکرێت: هەر کەسێک لە هەینی/پشوو کار بکات ڕۆژێکی ئیزافی وەردەگرێت',
+                  Icons.weekend_rounded),
+              _switch('supervisor_requests', 'داوای زیادکردن و لابردنی کرێکار', 'چاودێر دەتوانێت داواکاری بنێرێت',
+                  Icons.person_add_alt_1_rounded),
+              _switch('supervisor_adjustments', 'چاودێر ئیزافی و غەرامە تۆمار دەکات', 'ئەگەر کوژایەوە تەنها ئەدمین',
+                  Icons.edit_note_rounded),
+              _switch('supervisor_map', 'چاودێر نەخشە و ئاگادارییەکان دەبینێت', 'شوێن، سێلفی و ئاگادارییەکانی تیمەکەی',
+                  Icons.map_rounded),
+            ]),
+            _group('ئاگادارییەکان', [
+              _switch('together_alerts', 'دوو مۆبایل پێکەوە', 'کاتێک دوو مۆبایل هەموو ڕۆژەکە پێکەوە بوون',
+                  Icons.phonelink_ring_rounded),
+              _switch('mismatch_alerts', 'چاودێر و ئەپ یەک ناڵێن', 'غیاب بەڵام دوگمەی داگرتووە، یان بە پێچەوانەوە',
+                  Icons.compare_arrows_rounded),
+            ]),
+            _group('ئەکاونت', [
+              _switch('signup', 'دروستکردنی ئەکاونتی نوێ', 'دوگمەی «دروستکردنی ئەکاونت» لە شاشەی چوونەژوورەوە',
+                  Icons.app_registration_rounded),
+              _switch('device_lock', 'یەک ئەکاونت بۆ یەک مۆبایل',
+                  'ئەکاونتی کرێکار تەنها لەسەر مۆبایلی خۆی دەکرێتەوە؛ یەک مۆبایل بۆ دوو کرێکار بەکارنایەت',
+                  Icons.phonelink_lock_rounded),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+}

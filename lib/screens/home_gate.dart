@@ -1,0 +1,155 @@
+// lib/screens/home_gate.dart
+//
+// بەپێی دۆخی بەکارهێنەر شاشەی گونجاو دەکاتەوە:
+// نەچووەتە ژوورەوە ← چوونەژوورەوە؛ چاوەڕوان ← «چاوەڕێی ئەدمین بکە»؛
+// چاودێر ← لیستی غیابات؛ ئەدمین ← پانێڵی ئەدمین.
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../services/attendance_service.dart';
+import '../services/auth_service.dart';
+import '../services/device_id.dart';
+import '../services/features.dart';
+import '../services/server_clock.dart';
+import 'admin/admin_screen.dart';
+import 'attendance_screen.dart';
+import 'attendance_widgets.dart';
+import 'login_screen.dart';
+import 'worker/worker_home.dart';
+
+class HomeGate extends StatefulWidget {
+  const HomeGate({super.key});
+
+  @override
+  State<HomeGate> createState() => _HomeGateState();
+}
+
+class _HomeGateState extends State<HomeGate> {
+  StreamSubscription<AuthState>? _sub;
+  AppUser? _me;
+  bool _loading = true;
+  bool _error = false;
+
+  /// 'other_device' | 'device_taken' ئەگەر ئەم مۆبایلە ڕێگەپێدراو نەبێت
+  String? _deviceProblem;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = AuthService.changes.listen((s) {
+      // دووبارە پشکنینی پاسۆرد (هەمان بەکارهێنەر) شاشەکە بار ناکاتەوە
+      if (s.event == AuthChangeEvent.signedIn && s.session?.user.id == _me?.id) return;
+      if (s.event == AuthChangeEvent.signedIn || s.event == AuthChangeEvent.signedOut) _load();
+    });
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = false;
+    });
+    try {
+      final me = AuthService.signedIn ? await AttendanceService.me() : null;
+      String? problem;
+      if (me != null) {
+        await ServerClock.sync();
+        final f = await FeatureService.load();
+        if (me.isWorker && f.deviceLock) {
+          final r = await AttendanceService.bindDevice(await DeviceId.get());
+          if (r == 'other_device' || r == 'device_taken') problem = r;
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _me = me;
+          _deviceProblem = problem;
+        });
+      }
+    } catch (e) {
+      debugPrint('⚠️ me: $e');
+      if (mounted) setState(() => _error = true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (!AuthService.signedIn) return const LoginScreen();
+    final me = _me;
+    if (_error || me == null) {
+      return _Waiting(
+        icon: Icons.wifi_off_rounded,
+        text: 'نەتوانرا زانیارییەکانت بار بکرێن.\nئینتەرنێت بپشکنە.',
+        onRefresh: _load,
+      );
+    }
+    if (_deviceProblem != null) {
+      return _Waiting(
+        icon: Icons.phonelink_lock_rounded,
+        text: _deviceProblem == 'other_device'
+            ? 'ئەم ئەکاونتە بە مۆبایلێکی ترەوە بەستراوە و تەنها لەوێ دەکرێتەوە.\n\n'
+                'ئەگەر مۆبایلەکەت گۆڕیوە، بە بەڕێوەبەر بڵێ ڕێگە بە مۆبایلە نوێیەکەت بدات.'
+            : 'ئەم مۆبایلە پێشتر بۆ ئەکاونتی کرێکارێکی تر بەکارهاتووە.\n\n'
+                'هەر کرێکارێک دەبێت لەسەر مۆبایلی خۆی بچێتە ژوورەوە.',
+        onRefresh: _load,
+      );
+    }
+    if (me.isAdmin) return const AdminAttendanceScreen();
+    if (me.isSupervisor && me.teams.isNotEmpty) return AttendanceScreen(staffId: me.staffId, me: me);
+    if (me.isWorker) return WorkerHome(me: me, onRefresh: _load);
+    return _Waiting(
+      icon: Icons.hourglass_top_rounded,
+      text: 'سڵاو ${me.label} 👋\n\nئەکاونتەکەت دروست کرا.\n'
+          'چاوەڕێ بکە تا بەڕێوەبەر ئەکاونتەکەت چالاک بکات، پاشان «نوێکردنەوە» دابگرە.',
+      onRefresh: _load,
+    );
+  }
+}
+
+class _Waiting extends StatelessWidget {
+  const _Waiting({required this.icon, required this.text, required this.onRefresh});
+
+  final IconData icon;
+  final String text;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 64, color: attGreen),
+                const SizedBox(height: 16),
+                Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: attGreen),
+                  onPressed: onRefresh,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('نوێکردنەوە'),
+                ),
+                TextButton(onPressed: AuthService.signOut, child: const Text('چوونەدەرەوە')),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,87 @@
+// test/attendance_colors_test.dart
+//
+// لیستی چاودێر: سەوز = هات (دوگمەی داگرت)، سوور = نەهات، شین = مۆڵەت.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/attendance_screen.dart';
+import 'package:kalar_waste_attendance/screens/attendance_widgets.dart';
+import 'package:kalar_waste_attendance/services/attendance_service.dart';
+import 'package:kalar_waste_attendance/services/features.dart';
+
+final roster = [
+  AttRosterEntry(workerId: 1, name: 'ئەحمەد', startedAt: DateTime(2026, 11, 23, 5, 31)),
+  const AttRosterEntry(workerId: 2, name: 'کەریم'),
+  const AttRosterEntry(workerId: 3, name: 'سەلام', onLeave: true),
+  const AttRosterEntry(workerId: 4, name: 'مام ڕەسوڵ', hasPhone: false),
+];
+
+Widget app({String? restDay}) => MaterialApp(
+      home: AttendanceScreen(
+        testRestDay: restDay,
+        testData: (
+          const [AttTeam(key: 'street', name: 'سەر جادە')],
+          const [AttShift(key: 'morning', name: 'شەفتی بەیانیان')],
+          roster,
+        ),
+      ),
+    );
+
+void main() {
+  test('colours', () {
+    expect(appPresence(onLeave: false, hasPhone: true, started: true), AppPresence.came);
+    expect(appPresence(onLeave: false, hasPhone: true, started: false), AppPresence.notCame);
+    expect(appPresence(onLeave: true, hasPhone: true, started: true), AppPresence.leave);
+    expect(appPresence(onLeave: false, hasPhone: false, started: false), AppPresence.noPhone);
+    expect(presenceColor(AppPresence.came), attGreen);
+    expect(presenceColor(AppPresence.notCame), attRed);
+    expect(presenceColor(AppPresence.leave), attBlue);
+  });
+
+  testWidgets('supervisor list shows who came, who did not and who is on leave', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app());
+    await tester.pump();
+    expect(find.text('هاتوون 1'), findsOneWidget);
+    expect(find.text('نەهاتوون 1'), findsOneWidget);
+    expect(find.text('مۆڵەت 1'), findsOneWidget);
+    expect(find.text('بێ مۆبایل 1'), findsOneWidget);
+    expect(find.textContaining('کەس ناکۆکن'), findsOneWidget, reason: 'کەریم did not come but is still marked present');
+
+    await tester.tap(find.text('1 سوورەکە وەک غیاب نیشانە بکە'));
+    await tester.pump();
+    expect(find.textContaining('هەمووی یەک دەگرنەوە'), findsOneWidget);
+    expect(find.text('ناردن  •  1 غیاب لە 4'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('on a Friday (default) the list works as usual, absences are not deducted', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(restDay: 'هەینی'));
+    await tester.pump();
+    expect(find.textContaining('نەهاتنی ئەمڕۆ لە مووچە کەم ناکرێتەوە'), findsOneWidget);
+    expect(find.text('ناردن  •  0 غیاب لە 4'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('with Friday overtime on, nobody is present until tapped', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    FeatureService.current.value = const Features({'rest_day_overtime': true});
+    addTearDown(() => FeatureService.current.value = const Features());
+    await tester.pumpWidget(app(restDay: 'هەینی'));
+    await tester.pump();
+    expect(find.textContaining('ئەمڕۆ پشووە (هەینی)'), findsOneWidget);
+    // 4 کەس، 1 مۆڵەت: 3 «نەهاتوو» ن بە بنەڕەت
+    expect(find.text('ناردن  •  0 هاتوون (پشوو)'), findsOneWidget);
+    await tester.tap(find.text('ئەحمەد'));
+    await tester.pump();
+    expect(find.text('ناردن  •  1 هاتوون (پشوو)'), findsOneWidget);
+    expect(find.textContaining('هات — ئیزافی'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -1,0 +1,681 @@
+// lib/services/duty_service.dart
+//
+// 🟢 دەوامی کرێکار و ناردنی شوێن.
+//
+//  • کرێکار دوگمەی سوور دادەگرێت ← سەوز دەبێت و شوێنی ئێستای دەنێردرێت.
+//  • هەر ٢٠ خولەک جارێک شوێنەکەی دەنێردرێت، تەنانەت ئەگەر مۆبایل قفڵ بێت
+//    (ئاگادارییەکی بەردەوام لە ئەندرۆید دەردەکەوێت).
+//  • بێ ئینتەرنێت: هەموو شتێک لە مۆبایل هەڵدەگیرێت و کاتێک ئینتەرنێت
+//    گەڕایەوە دەنێردرێت. هەر ڕووداوێک ناسنامەی خۆی هەیە، بۆیە دووبارە نابێتەوە.
+//  • تەنها لە کاتی کاردا: دوگمەکە تەنها لە کاتی کاری شەفتەکەدا کار دەکات (یەک کاتژمێر
+//    پێش دەستپێک تا کۆتایی) و لە کاتی تەواوبوونی کار هەمیشە ڕادەوەستێت؛ دوای کار
+//    یان ئەگەر کرێکار نەهاتبێت هیچ شوێنێک نانێردرێت. سێرڤەریش هەمان شت دەپشکنێت.
+//  • سێلفی لە کاتی دەستپێکردن: لە مۆبایل هەڵدەگیرێت و کاتێک ئینتەرنێت هەبوو
+//    بۆ Storage (selfies/<worker_id>/<session>.jpg) بار دەکرێت.
+//  • پشکنینی لەناکاو: لە کاتێکی هەڕەمەکیدا ئاگادارییەک دێت و کرێکار دەبێت لە
+//    ماوەی چەند خولەکێکدا سێلفییەک بگرێت.
+//  • هەموو ئەمانە بەپێی سویچەکانی ئەدمین (FeatureService) کار دەکەن.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'device_id.dart';
+import 'features.dart';
+import 'server_clock.dart';
+
+/// شەفتێکی کرێکار لەگەڵ کاتی کارکردن ("05:00" / "13:00"، یان بەتاڵ)
+class WorkerShift {
+  const WorkerShift({required this.key, required this.name, this.start = '', this.end = ''});
+
+  final String key;
+  final String name;
+  final String start;
+  final String end;
+
+  factory WorkerShift.fromMap(Map<String, dynamic> m) => WorkerShift(
+        key: '${m['key']}',
+        name: '${m['name'] ?? m['key']}',
+        start: '${m['start'] ?? ''}',
+        end: '${m['end'] ?? ''}',
+      );
+
+}
+
+/// ئەنجامی هەوڵی دەستپێکردن
+enum DutyStartResult { ok, gpsOff, denied, deniedForever, noHours, outsideHours }
+
+class DutyService extends ChangeNotifier {
+  DutyService._();
+
+  static final DutyService instance = DutyService._();
+
+  /// ماوەی نێوان دوو شوێن (لە سویچەکانی ئەدمین، بنەڕەت ٢٠ خولەک)
+  static Duration get interval => FeatureService.current.value.locationInterval;
+
+  static Features get _f => FeatureService.current.value;
+
+  static const _kSession = 'duty.session';
+  static const _kShift = 'duty.shift';
+  static const _kStarted = 'duty.started';
+  static const _kEnd = 'duty.end';
+  static const _kLast = 'duty.last';
+  static const _kQueue = 'duty.queue';
+  static const _kSent = 'duty.sent';
+  static const _kPhotos = 'duty.photos';
+  static const _kChecks = 'duty.checks';
+  static const _kWorker = 'duty.worker';
+
+  /// بۆ تاقیکردنەوە دەگۆڕدرێت
+  @visibleForTesting
+  static Future<int> Function(List<Map<String, dynamic>> events) poster = _post;
+
+  /// بۆ تاقیکردنەوە دەگۆڕدرێت: (ناوی فایل لە Storage، ڕێڕەوی فایل لە مۆبایل)
+  @visibleForTesting
+  static Future<void> Function(String name, String path) uploader = _upload;
+
+  /// بۆ تاقیکردنەوە دەگۆڕدرێت: ئاگاداری پشکنینی لەناکاو
+  @visibleForTesting
+  static Future<void> Function(int windowMinutes) notifier = _notify;
+
+  String? _session;
+  String? _shift;
+  DateTime? _startedAt;
+  DateTime? _autoEndAt;
+  DateTime? _lastPointAt;
+  DateTime? _lastSentAt;
+  List<Map<String, dynamic>> _queue = [];
+
+  /// سێلفییە بارنەکراوەکان: {name, path}
+  List<Map<String, dynamic>> _photos = [];
+  StreamSubscription<Position>? _stream;
+  Timer? _timer;
+  bool _flushing = false;
+  bool _restored = false;
+  bool _needFix = false;
+
+  /// ناوی سێلفی ئەم دەوامە لە Storage (بۆ ڕووداوی start)
+  String? _photo;
+  bool? _liveness;
+  int? _workerId;
+
+  /// پشکنینە لەناکاوەکانی ئەم دەوامە:
+  /// {id, at (کاتی پلان)، requested (کاتی داواکردن)، window، answered (bool)}
+  List<Map<String, dynamic>> _checks = [];
+
+  bool get active => _session != null;
+  String? get shift => _shift;
+  DateTime? get startedAt => _startedAt;
+  DateTime? get autoEndAt => _autoEndAt;
+  DateTime? get lastPointAt => _lastPointAt;
+
+  /// دوایین جار کە شوێن بە سەرکەوتوویی گەیشتە سیستەم
+  DateTime? get lastSentAt => _lastSentAt;
+
+  /// ژمارەی ئەو شوێنانەی هێشتا نەنێردراون (چاوەڕێی ئینتەرنێت)
+  int get pending => _queue.length;
+
+  /// سێلفی کە هێشتا بار نەکراوە
+  int get pendingPhotos => _photos.length;
+
+  /// پشکنینێکی لەناکاو کە ئێستا چاوەڕێی سێلفییە (یان null)
+  Map<String, dynamic>? get activeCheck {
+    final now = ServerClock.now();
+    for (final c in _checks) {
+      final req = DateTime.tryParse('${c['requested'] ?? ''}');
+      if (req == null || c['answered'] == true) continue;
+      if (now.isBefore(req.add(Duration(minutes: (c['window'] as num).toInt())))) return c;
+    }
+    return null;
+  }
+
+  /// کاتی تەواوبوونی پشکنینی ئێستا
+  DateTime? get activeCheckDeadline {
+    final c = activeCheck;
+    if (c == null) return null;
+    return DateTime.parse('${c['requested']}').add(Duration(minutes: (c['window'] as num).toInt()));
+  }
+
+  /// پشکنینی پلانکراو کە هێشتا کاتی نەهاتووە (بۆ تاقیکردنەوە)
+  @visibleForTesting
+  List<DateTime> get plannedChecks => [
+        for (final c in _checks)
+          if (c['requested'] == null) DateTime.parse('${c['at']}'),
+      ];
+
+  // ── دۆخی هەڵگیراو ─────────────────────────────────────────────────
+
+  /// لە کاتی کردنەوەی ئەپ: ئەگەر دەوام چالاک بوو، ناردنی شوێن بەردەوام دەبێت.
+  Future<void> restore() async {
+    if (_restored) return;
+    _restored = true;
+    final p = await SharedPreferences.getInstance();
+    _session = p.getString(_kSession);
+    _shift = p.getString(_kShift);
+    _startedAt = DateTime.tryParse(p.getString(_kStarted) ?? '');
+    _autoEndAt = DateTime.tryParse(p.getString(_kEnd) ?? '');
+    _lastPointAt = DateTime.tryParse(p.getString(_kLast) ?? '');
+    _lastSentAt = DateTime.tryParse(p.getString(_kSent) ?? '');
+    try {
+      _queue = [
+        for (final e in (jsonDecode(p.getString(_kQueue) ?? '[]') as List)) Map<String, dynamic>.from(e as Map),
+      ];
+    } catch (_) {
+      _queue = [];
+    }
+    try {
+      _photos = [
+        for (final e in (jsonDecode(p.getString(_kPhotos) ?? '[]') as List)) Map<String, dynamic>.from(e as Map),
+      ];
+    } catch (_) {
+      _photos = [];
+    }
+    try {
+      _checks = [
+        for (final e in (jsonDecode(p.getString(_kChecks) ?? '[]') as List)) Map<String, dynamic>.from(e as Map),
+      ];
+    } catch (_) {
+      _checks = [];
+    }
+    _workerId = p.getInt(_kWorker);
+    notifyListeners();
+    if (active) {
+      if (_autoEndAt != null && ServerClock.now().isAfter(_autoEndAt!)) {
+        await stop(auto: true);
+      } else {
+        _startTracking();
+      }
+    }
+    unawaited(flush());
+  }
+
+  Future<void> _save() async {
+    final p = await SharedPreferences.getInstance();
+    Future<void> put(String k, String? v) => v == null ? p.remove(k) : p.setString(k, v);
+    await put(_kSession, _session);
+    await put(_kShift, _shift);
+    await put(_kStarted, _startedAt?.toIso8601String());
+    await put(_kEnd, _autoEndAt?.toIso8601String());
+    await put(_kLast, _lastPointAt?.toIso8601String());
+    await put(_kSent, _lastSentAt?.toIso8601String());
+    await p.setString(_kQueue, jsonEncode(_queue));
+    await p.setString(_kPhotos, jsonEncode(_photos));
+    await p.setString(_kChecks, jsonEncode(_checks));
+    if (_workerId == null) {
+      await p.remove(_kWorker);
+    } else {
+      await p.setInt(_kWorker, _workerId!);
+    }
+  }
+
+  // ── دەستپێکردن / کۆتایی ───────────────────────────────────────────
+
+  /// مۆڵەتی شوێن دەپرسێت؛ null = ئامادەیە
+  static Future<DutyStartResult?> _checkPermission() async {
+    if (!await Geolocator.isLocationServiceEnabled()) return DutyStartResult.gpsOff;
+    var perm = await Geolocator.checkPermission();
+    if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+    if (perm == LocationPermission.deniedForever) return DutyStartResult.deniedForever;
+    if (perm == LocationPermission.denied) return DutyStartResult.denied;
+    return null;
+  }
+
+  /// [photoPath]: سێلفی کە کرێکار ئێستا گرتی؛ [workerId] بۆ ناوی فایلەکە؛
+  /// [liveness]: ئایا چاوتروکاندن و سووڕاندنی سەر پشکنران.
+  Future<DutyStartResult> start(WorkerShift shift, {String? photoPath, int? workerId, bool? liveness}) async {
+    if (active) return DutyStartResult.ok;
+    // کاتی سێرڤەر (ئەگەر ئینتەرنێت هەبێت)؛ بێ ئینتەرنێت کۆتا کاتی وەرگیراو بەردەوام دەبێت
+    await ServerClock.sync(force: false, timeout: const Duration(seconds: 5));
+    final now = ServerClock.now();
+    final hours = checkHours(shift, now);
+    if (hours != null) return hours;
+    final problem = await _checkPermission();
+    if (problem != null) return problem;
+
+    _session = newId();
+    _workerId = workerId;
+    _photo = photoPath != null && workerId != null ? await _keepPhoto(photoPath, '$workerId/$_session.jpg') : null;
+    _liveness = photoPath == null ? null : liveness;
+    _shift = shift.key;
+    _startedAt = now;
+    // کۆتایی کار هەمیشە ڕادەوەستێت (ناکوژێنرێتەوە)
+    _autoEndAt = shiftEnd(shift, now);
+    _lastPointAt = null;
+    _checks = _f.randomChecks ? planChecks(now, shiftEnd(shift, now), _f.randomChecksCount, Random()) : [];
+    await _save();
+    notifyListeners();
+    if (_checks.isNotEmpty) unawaited(_askNotificationPermission());
+
+    final pos = await _currentPosition();
+    _needFix = pos == null;
+    await _enqueue('start', pos, now);
+    _startTracking();
+    unawaited(flush());
+    return DutyStartResult.ok;
+  }
+
+  /// [reason]: ئەگەر کار پێش کات جێدەهێڵێت (sick | personal | other) و [note].
+  Future<void> stop({bool auto = false, String? reason, String note = ''}) async {
+    if (!active) return;
+    await _stream?.cancel();
+    _stream = null;
+    _timer?.cancel();
+    _timer = null;
+    // کۆتایی خۆکار (دوای کاتی کار): بەبێ شوێن
+    final pos = auto || _afterWork(ServerClock.now()) ? null : await _currentPosition(timeout: const Duration(seconds: 10));
+    await _enqueue('end', pos, ServerClock.now(),
+        extra: reason == null ? null : {'reason': reason, if (note.trim().isNotEmpty) 'note': note.trim()});
+    if (auto) debugPrint('⏹ duty ended automatically at shift end');
+    _session = null;
+    _shift = null;
+    _startedAt = null;
+    _autoEndAt = null;
+    _photo = null;
+    _liveness = null;
+    _checks = [];
+    await _save();
+    notifyListeners();
+    await flush();
+    // ئەگەر هێشتا شتێک ماوە، هەر خولەکێک هەوڵ دەدرێتەوە
+    if (_queue.isNotEmpty || _photos.isNotEmpty) _timer = Timer.periodic(const Duration(minutes: 1), (_) => flush());
+  }
+
+  /// ئایا ئێستا کاتی کاری ئەم شەفتەیە؟ null = بەڵێ؛ ئەگەرنا هۆکارەکە.
+  /// یەک کاتژمێر پێش دەستپێک تا کۆتایی (شەفتی شەو پشتگیری دەکرێت).
+  static DutyStartResult? checkHours(WorkerShift s, DateTime now) {
+    int? mins(String hhmm) {
+      final m = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(hhmm);
+      return m == null ? null : int.parse(m[1]!) * 60 + int.parse(m[2]!);
+    }
+
+    final a = mins(s.start), b = mins(s.end);
+    if (a == null || b == null) return DutyStartResult.noHours;
+    final t = now.hour * 60 + now.minute;
+    // خولەکەکانی دوای «یەک کاتژمێر پێش دەستپێک» و درێژی پەنجەرەکە (بە شەفتی شەویشەوە)
+    final sinceOpen = (t - (a - 60)) % 1440;
+    final length = (b - a) % 1440 + 60;
+    return sinceOpen < length ? null : DutyStartResult.outsideHours;
+  }
+
+  /// دوای کاتی کار؟
+  bool _afterWork(DateTime now) => _autoEndAt != null && !now.isBefore(_autoEndAt!);
+
+  /// کاتی کۆتایی شەفت بە کاتی مۆبایل. ئەگەر کۆتایی لە دەستپێک کەمتر بێت
+  /// (شەفتی شەو)، دەچێتە ڕۆژی دواتر.
+  @visibleForTesting
+  static DateTime? shiftEnd(WorkerShift s, DateTime startedAt) {
+    final m = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(s.end);
+    if (m == null) return null;
+    var end = DateTime(startedAt.year, startedAt.month, startedAt.day, int.parse(m[1]!), int.parse(m[2]!));
+    if (!end.isAfter(startedAt)) {
+      // دەستی پێکرد دوای کۆتایی؟ ئەگەر شەفتی ئەمڕۆ تەواو بووە، تەنها ١ کاتژمێر بەردەوام بێت
+      final st = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(s.start);
+      final startMin = st == null ? null : int.parse(st[1]!) * 60 + int.parse(st[2]!);
+      final endMin = int.parse(m[1]!) * 60 + int.parse(m[2]!);
+      end = startMin != null && endMin < startMin ? end.add(const Duration(days: 1)) : startedAt.add(const Duration(hours: 1));
+    }
+    return end;
+  }
+
+  // ── پشکنینی لەناکاو ────────────────────────────────────────────────
+
+  /// [count] کاتی هەڕەمەکی لە نێوان دەستپێک و کۆتایی (١٥ خولەک دوای دەستپێک
+  /// و ١٥ خولەک پێش کۆتایی). بێ کاتی کۆتایی: ٦ کاتژمێر.
+  @visibleForTesting
+  static List<Map<String, dynamic>> planChecks(DateTime start, DateTime? end, int count, Random rnd) {
+    var from = start.add(const Duration(minutes: 15));
+    var to = (end ?? start.add(const Duration(hours: 6))).subtract(const Duration(minutes: 15));
+    if (!to.isAfter(from)) {
+      from = start.add(const Duration(minutes: 2));
+      to = end ?? start.add(const Duration(hours: 1));
+      if (!to.isAfter(from)) return [];
+    }
+    final span = to.difference(from).inSeconds;
+    final times = [for (var i = 0; i < count; i++) from.add(Duration(seconds: rnd.nextInt(span)))]..sort();
+    return [
+      for (final t in times) {'id': newId(), 'at': t.toIso8601String()},
+    ];
+  }
+
+  /// کاتی پشکنینێک هاتووە؟ داوای دەکات و ئاگادار دەکاتەوە.
+  Future<void> _dueChecks(DateTime now) async {
+    for (final c in _checks) {
+      if (c['requested'] != null || now.isBefore(DateTime.parse('${c['at']}'))) continue;
+      final window = _f.randomCheckWindow;
+      c['requested'] = now.toIso8601String();
+      c['window'] = window;
+      await _enqueue('check_request', null, now, extra: {'check': c['id'], 'window': window});
+      try {
+        await notifier(window);
+      } catch (e) {
+        debugPrint('⚠️ check notification: $e');
+      }
+    }
+  }
+
+  /// وەڵامی پشکنینی ئێستا بە سێلفی
+  Future<bool> answerCheck(String photoPath, {bool? liveness}) async {
+    final c = activeCheck;
+    if (c == null || !active) return false;
+    final now = ServerClock.now();
+    final name = _workerId == null ? null : await _keepPhoto(photoPath, '$_workerId/check_${c['id']}.jpg');
+    c['answered'] = true;
+    final pos = await _currentPosition(timeout: const Duration(seconds: 15));
+    await _enqueue('check_reply', pos, now, extra: {'check': c['id'], 'photo': ?name, 'liveness': ?liveness});
+    unawaited(flush());
+    return true;
+  }
+
+  static final _notifications = FlutterLocalNotificationsPlugin();
+  static bool _notificationsReady = false;
+
+  static Future<void> _initNotifications() async {
+    if (_notificationsReady) return;
+    await _notifications.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        iOS: DarwinInitializationSettings(),
+      ),
+    );
+    _notificationsReady = true;
+  }
+
+  static Future<void> _askNotificationPermission() async {
+    try {
+      await _initNotifications();
+      await _notifications
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+    } catch (e) {
+      debugPrint('⚠️ notification permission: $e');
+    }
+  }
+
+  static Future<void> _notify(int windowMinutes) async {
+    await _initNotifications();
+    await _notifications.show(
+      id: 7,
+      title: '📸 پشکنینی لەناکاو',
+      body: 'لە ماوەی $windowMinutes خولەکدا ئەپەکە بکەرەوە و وێنەیەکی خۆت بگرە',
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'checks',
+          'پشکنینی لەناکاو',
+          importance: Importance.max,
+          priority: Priority.high,
+          playSound: true,
+          enableVibration: true,
+        ),
+        iOS: DarwinNotificationDetails(presentSound: true, interruptionLevel: InterruptionLevel.timeSensitive),
+      ),
+    );
+  }
+
+  // ── شوێن ──────────────────────────────────────────────────────────
+
+  static LocationSettings _settings() {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return AndroidSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 0,
+        intervalDuration: interval,
+        foregroundNotificationConfig: const ForegroundNotificationConfig(
+          notificationTitle: 'لە کاردایت',
+          notificationText: 'تا کۆتایی کار ئەپەکە دامەخە',
+          notificationChannelName: 'دەوام',
+          enableWakeLock: true,
+          setOngoing: true,
+        ),
+      );
+    }
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      return AppleSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 0,
+        allowBackgroundLocationUpdates: true,
+        showBackgroundLocationIndicator: true,
+        pauseLocationUpdatesAutomatically: false,
+      );
+    }
+    return const LocationSettings(accuracy: LocationAccuracy.high);
+  }
+
+  void _startTracking() {
+    _stream?.cancel();
+    _stream = null;
+    // ئەگەر ئەدمین ناردنی شوێنی کوژاندبێتەوە، تەنها شوێنی دەستپێک و کۆتایی دەنێردرێت
+    if (_f.locationTracking) {
+      try {
+        _stream = Geolocator.getPositionStream(locationSettings: _settings()).listen(
+          _onPosition,
+          onError: (Object e) => debugPrint('⚠️ location stream: $e'),
+        );
+      } catch (e) {
+        debugPrint('⚠️ location stream: $e');
+      }
+    }
+    // پشتگیری: هەر خولەکێک دەپشکنێت ئایا کاتی شوێنی نوێیە، کاتی کۆتایی شەفتە،
+    // یان شتێک لە ڕیزدا ماوە بۆ ناردن.
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) => _tick());
+  }
+
+  Future<void> _tick() async {
+    if (!active) return;
+    final now = ServerClock.now();
+    if (_autoEndAt != null && now.isAfter(_autoEndAt!)) {
+      await stop(auto: true);
+      return;
+    }
+    await _dueChecks(now);
+    final last = _lastPointAt ?? _startedAt!;
+    if (_f.locationTracking && now.difference(last) >= interval + const Duration(minutes: 1)) {
+      // stream نەیگەیاندووە؛ ڕاستەوخۆ بپرسە
+      final pos = await _currentPosition();
+      if (pos != null) {
+        _needFix = true;              // کاتەکەی هاتووە؛ با یەکسەر تۆمار بێت
+        _onPosition(pos);
+      }
+    }
+    if (_queue.isNotEmpty || _photos.isNotEmpty) unawaited(flush());
+  }
+
+  void _onPosition(Position pos) {
+    if (!active || !_f.locationTracking) return;
+    // دوای کاتی کار هیچ شوێنێک نانێردرێت
+    if (_afterWork(ServerClock.now())) {
+      unawaited(stop(auto: true));
+      return;
+    }
+    final now = ServerClock.now();
+    final last = _lastPointAt ?? _startedAt!;
+    // ئەگەر لە کاتی دەستپێکردن GPS ئامادە نەبوو، یەکەم شوێن یەکسەر دەنێردرێت
+    if (!_needFix && now.difference(last) < interval - const Duration(minutes: 1)) return;
+    _needFix = false;
+    _enqueue('track', pos, now).then((_) => flush());
+  }
+
+  static Future<Position?> _currentPosition({Duration timeout = const Duration(seconds: 25)}) async {
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: LocationSettings(accuracy: LocationAccuracy.high, timeLimit: timeout),
+      );
+    } catch (e) {
+      debugPrint('⚠️ current position: $e');
+      try {
+        return await Geolocator.getLastKnownPosition();
+      } catch (_) {
+        return null;
+      }
+    }
+  }
+
+  Future<void> _enqueue(String kind, Position? pos, DateTime at, {Map<String, dynamic>? extra}) async {
+    final session = _session;
+    if (session == null) return;
+    // پاراستنی کۆتایی: دوای کاتی کار هەرگیز شوێن هەڵناگیرێت
+    if (_afterWork(at)) {
+      if (kind != 'end') return;
+      pos = null;
+    }
+    _queue.add({
+      ...?extra,
+      'id': newId(),
+      'session': session,
+      'kind': kind,
+      'shift': _shift,
+      'at': at.toUtc().toIso8601String(),
+      // ئایا کاتەکە لە کاتژمێری سێرڤەرەوە هاتووە (نەک کاتی مۆبایل)
+      'trusted': ServerClock.trusted,
+      if (kind == 'start' && _photo != null) 'photo': _photo,
+      if (kind == 'start' && _liveness != null) 'liveness': _liveness,
+      if (pos != null) ...{
+        'lat': pos.latitude,
+        'lng': pos.longitude,
+        'acc': double.parse(pos.accuracy.toStringAsFixed(1)),
+      },
+    });
+    if (pos != null || kind == 'start' || kind == 'end') _lastPointAt = at;
+    notifyListeners();
+    await _save();
+  }
+
+  // ── ناردن ─────────────────────────────────────────────────────────
+
+  /// سێلفییەکە دەگوازرێتەوە بۆ بوخچەی ئەپ تا دوای داخستنی ئەپیش بمێنێت
+  Future<String> _keepPhoto(String src, String name) async {
+    var path = src;
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      final dest = File('${dir.path}/selfie_${name.replaceAll('/', '_')}');
+      await File(src).copy(dest.path);
+      path = dest.path;
+    } catch (e) {
+      debugPrint('⚠️ keep selfie: $e');
+    }
+    _photos.add({'name': name, 'path': path});
+    await _save();
+    return name;
+  }
+
+  Future<void> _uploadPhotos() async {
+    while (_photos.isNotEmpty) {
+      final ph = _photos.first;
+      await uploader('${ph['name']}', '${ph['path']}');
+      _photos.removeAt(0);
+      try {
+        await File('${ph['path']}').delete();
+      } catch (_) {}
+      await _save();
+      notifyListeners();
+    }
+  }
+
+  static Future<void> _upload(String name, String path) async {
+    final file = File(path);
+    if (!await file.exists()) return; // سڕاوەتەوە؛ هیچ ناکرێت
+    try {
+      await Supabase.instance.client.storage
+          .from('selfies')
+          .upload(name, file, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+    } on StorageException catch (e) {
+      // پێشتر بار کراوە (وەڵامەکە نەگەیشتبوو)
+      if (e.statusCode == '409' || e.message.toLowerCase().contains('exist')) return;
+      rethrow;
+    }
+  }
+
+  /// هەموو ئەوەی لە ڕیزدایە دەنێرێت. بێ ئینتەرنێت هیچ ون نابێت.
+  Future<void> flush() async {
+    if (_flushing || (_queue.isEmpty && _photos.isEmpty)) return;
+    _flushing = true;
+    try {
+      try {
+        await _uploadPhotos();
+      } catch (e) {
+        debugPrint('📴 selfie upload postponed: $e');
+      }
+      while (_queue.isNotEmpty) {
+        final batch = _queue.take(100).toList();
+        final n = await poster(batch);
+        if (n < 0) {
+          // -1: ئەکاونتی کرێکار نییە؛ -2: ئەم مۆبایلە هی ئەم ئەکاونتە نییە
+          debugPrint('⚠️ post_events refused ($n)');
+          break;
+        }
+        final ids = {for (final e in batch) e['id']};
+        _queue.removeWhere((e) => ids.contains(e['id']));
+        _lastSentAt = ServerClock.now();
+        unawaited(ServerClock.sync(force: false));
+        await _save();
+        notifyListeners();
+      }
+      if (_queue.isEmpty && _photos.isEmpty && !active) {
+        _timer?.cancel();
+        _timer = null;
+      }
+    } catch (e) {
+      debugPrint('📴 offline, ${_queue.length} events kept: $e');
+    } finally {
+      _flushing = false;
+    }
+  }
+
+  static Future<int> _post(List<Map<String, dynamic>> events) async {
+    final r = await Supabase.instance.client
+        .rpc('post_events', params: {'p_events': events, 'p_device': await DeviceId.get()});
+    return (r as num).toInt();
+  }
+
+  /// UUID v4
+  static String newId() {
+    final r = Random.secure();
+    final b = List<int>.generate(16, (_) => r.nextInt(256));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+    return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+  }
+
+  /// بۆ تاقیکردنەوە: دۆخەکە پاک دەکاتەوە
+  @visibleForTesting
+  Future<void> resetForTest() async {
+    await _stream?.cancel();
+    _stream = null;
+    _timer?.cancel();
+    _timer = null;
+    _session = _shift = null;
+    _startedAt = _autoEndAt = _lastPointAt = _lastSentAt = null;
+    _queue = [];
+    _photos = [];
+    _photo = null;
+    _liveness = null;
+    _checks = [];
+    _workerId = null;
+    _restored = false;
+  }
+
+  /// بۆ تاقیکردنەوە: ڕووداوێک بێ GPS زیاد دەکات
+  @visibleForTesting
+  Future<void> debugStartWithoutGps(String shift, {String? photoPath, int? workerId, List<Map<String, dynamic>>? checks}) async {
+    _session = newId();
+    _workerId = workerId;
+    _checks = checks ?? [];
+    _photo = photoPath != null && workerId != null ? await _keepPhoto(photoPath, '$workerId/$_session.jpg') : null;
+    _shift = shift;
+    _startedAt = ServerClock.now();
+    await _enqueue('start', null, _startedAt!);
+    await flush();
+  }
+
+  /// بۆ تاقیکردنەوە: کاتژمێری خولەکێک
+  @visibleForTesting
+  Future<void> debugTick(DateTime now) => _dueChecks(now);
+}

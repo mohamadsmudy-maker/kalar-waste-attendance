@@ -1,0 +1,89 @@
+// test/worker_profile_test.dart
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/worker_profile_screen.dart';
+import 'package:kalar_waste_attendance/services/attendance_service.dart';
+
+const _worker = AttWorker(
+  id: 1,
+  team: 'street',
+  name: 'ئەحمەد محەمەد',
+  phone: '07501234567',
+  job: 'driver',
+  shifts: [AttShiftSalary('morning', 350000), AttShiftSalary('evening', 200000)],
+);
+const _private = WorkerPrivate(nationalId: '199012345678', address: 'کەلار', extra: [('جۆری خوێن', 'O+')]);
+const _teams = [AttTeam(key: 'street', name: 'کرێکارانی سەر جادە')];
+const _shifts = [AttShift(key: 'morning', name: 'شەفتی بەیانیان'), AttShift(key: 'evening', name: 'شەفتی ئێواران')];
+
+Future<void> _open(WidgetTester tester, ProfileMode mode) async {
+  tester.view.physicalSize = const Size(1080, 9000);
+  tester.view.devicePixelRatio = 2.6;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(MaterialApp(
+    home: WorkerProfileScreen(
+      workerId: 1,
+      mode: mode,
+      teams: _teams,
+      shifts: _shifts,
+      loader: () async => (_worker, mode == ProfileMode.supervisor ? null : _private, const <WorkerDocument>[]),
+    ),
+  ));
+  await tester.pumpAndSettle();
+  expect(tester.takeException(), isNull);
+}
+
+void main() {
+  testWidgets('admin can edit everything', (tester) async {
+    await _open(tester, ProfileMode.admin);
+    expect(find.text('ئەحمەد محەمەد'), findsOneWidget);
+    expect(find.text('شۆفێر'), findsWidgets);
+    expect(find.text('350,000 د.'), findsOneWidget, reason: 'admin sees salaries');
+    expect(find.widgetWithText(TextField, 'ژمارەی کارتی نیشتمانی'), findsOneWidget);
+    expect(find.text('بەڵگەنامەی نوێ'), findsOneWidget);
+    expect(find.text('پاشەکەوتکردن'), findsNothing);
+    await tester.enterText(find.widgetWithText(TextField, 'ناونیشان (گەڕەک، شەقام)'), 'کەلار، گەڕەکی نوێ');
+    await tester.pump();
+    expect(find.text('پاشەکەوتکردن'), findsOneWidget, reason: 'save appears after a change');
+  });
+
+  testWidgets('supervisor sees only basic info', (tester) async {
+    await _open(tester, ProfileMode.supervisor);
+    expect(find.text('ئەحمەد محەمەد'), findsOneWidget);
+    expect(find.text('زانیاری کەسی'), findsNothing);
+    expect(find.text('بەڵگەنامەکان'), findsNothing);
+    expect(find.textContaining('350,000'), findsNothing);
+  });
+
+  testWidgets('worker sees own details read-only', (tester) async {
+    await _open(tester, ProfileMode.self);
+    expect(find.text('199012345678'), findsOneWidget);
+    expect(find.text('O+'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('بەڵگەنامەی نوێ'), findsNothing);
+  });
+
+  testWidgets('supervisor profile shows the supervisor job', (tester) async {
+    tester.view.physicalSize = const Size(1080, 5000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: WorkerProfileScreen(
+        workerId: 30,
+        mode: ProfileMode.admin,
+        teams: _teams,
+        shifts: _shifts,
+        loader: () async => (
+          const AttWorker(id: 30, team: 'street', name: 'چاودێری جادە', job: 'supervisor',
+              shifts: [AttShiftSalary('morning', 600000)]),
+          null,
+          const <WorkerDocument>[],
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('پرۆفایلی چاودێر'), findsOneWidget);
+    expect(find.text('چاودێر'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+}

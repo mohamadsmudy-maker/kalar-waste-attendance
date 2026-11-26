@@ -1,0 +1,98 @@
+// test/substitute_test.dart
+//
+// 🔁 جێگرەوە: کرێکاری سەر جادە کە ئەمڕۆ لە سەیارەی کابیسەیە.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/attendance_screen.dart';
+import 'package:kalar_waste_attendance/services/attendance_service.dart';
+
+Widget app(List<AttRosterEntry> roster, {List<AvailableWorker> available = const []}) => MaterialApp(
+      home: AttendanceScreen(
+        testData: (
+          const [AttTeam(key: 'compactor', name: 'سەیارەی کابیسە')],
+          const [AttShift(key: 'morning', name: 'شەفتی بەیانیان')],
+          roster,
+        ),
+        availableLoader: (_, _) async => available,
+      ),
+    );
+
+void setSize(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 4000);
+  tester.view.devicePixelRatio = 2.6;
+  addTearDown(tester.view.reset);
+}
+
+void main() {
+  test('roster entry parses substitute columns', () {
+    final r = AttRosterEntry.fromMap({
+      'worker_id': 62,
+      'name': 'هێمن',
+      'borrowed_from': 'کرێکارانی سەر جادە',
+      'replaces_name': 'دانا',
+      'assignment_id': 7,
+    });
+    expect(r.isBorrowed, isTrue);
+    expect(r.isLent, isFalse);
+    expect(r.replacesName, 'دانا');
+    expect(r.assignmentId, 7);
+    final l = AttRosterEntry.fromMap({'worker_id': 62, 'name': 'هێمن', 'lent_to': 'سەیارەی کابیسە'});
+    expect(l.isLent, isTrue);
+    final d = DutyOverview.fromMap({'worker_id': 62, 'name': 'هێمن', 'team': 'compactor', 'home_team': 'street'});
+    expect(d.isSubstitute, isTrue);
+    final a = AvailableWorker.fromMap({'worker_id': 62, 'name': 'هێمن', 'team': 'street', 'team_name': 'سەر جادە'});
+    expect(a.teamName, 'سەر جادە');
+  });
+
+  testWidgets('borrowed worker gets a badge; lent worker is grey and not counted', (tester) async {
+    setSize(tester);
+    await tester.pumpWidget(app([
+      AttRosterEntry(workerId: 1, name: 'ئەحمەد', startedAt: DateTime(2026, 11, 23, 5, 31)),
+      const AttRosterEntry(workerId: 2, name: 'دانا', present: false),
+      AttRosterEntry(
+          workerId: 62,
+          name: 'هێمن',
+          startedAt: DateTime(2026, 11, 23, 5, 33),
+          borrowedFrom: 'سەر جادە',
+          replacesName: 'دانا',
+          assignmentId: 7),
+      const AttRosterEntry(workerId: 3, name: 'سامان', present: false, lentTo: 'ناوبازاڕ', assignmentId: 8),
+    ]));
+    await tester.pump();
+    expect(find.text('جێگرەوە'), findsOneWidget);
+    expect(find.textContaining('لە شوێنی دانا'), findsOneWidget);
+    expect(find.text('چووەتە لای ناوبازاڕ'), findsOneWidget);
+    expect(find.textContaining('ئەمڕۆ چووەتە لای «ناوبازاڕ»'), findsOneWidget);
+    expect(find.text('ئەمڕۆ 1 کرێکارت چووەتە تیمێکی تر:'), findsOneWidget);
+    expect(find.text('• سامان ← چووەتە لای ناوبازاڕ'), findsOneWidget);
+    // سامان غیاب نییە و لە ژمارەکەدا نییە: ٣ کەس، ١ غیاب (دانا)
+    expect(find.text('ناردن  •  1 غیاب لە 3'), findsOneWidget);
+    await tester.tap(find.text('سامان'));
+    await tester.pump();
+    expect(find.text('ناردن  •  1 غیاب لە 3'), findsOneWidget, reason: 'lent worker cannot be toggled');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('substitute sheet lists other teams and the missing worker', (tester) async {
+    setSize(tester);
+    await tester.pumpWidget(app(
+      [const AttRosterEntry(workerId: 2, name: 'دانا', present: false)],
+      available: [
+        const AvailableWorker(workerId: 60, name: 'بەختیار', team: 'market', teamName: 'ناوبازاڕ'),
+        AvailableWorker(
+            workerId: 62, name: 'هێمن', team: 'street', teamName: 'سەر جادە', startedAt: DateTime(2026, 11, 23, 5, 30)),
+      ],
+    ));
+    await tester.pump();
+    await tester.tap(find.text('جێگرەوە — کرێکارێک لە تیمێکی تر'));
+    await tester.pumpAndSettle();
+    expect(find.text('جێگرەوە بۆ سەیارەی کابیسە'), findsOneWidget);
+    expect(find.text('لە شوێنی کێ؟'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'دانا'), findsOneWidget);
+    expect(find.text('بەختیار'), findsOneWidget);
+    expect(find.textContaining('ئەمڕۆ هاتووە'), findsOneWidget);
+    // ئەوەی هاتووە سەرەتا دێت
+    expect(tester.getTopLeft(find.text('هێمن')).dy, lessThan(tester.getTopLeft(find.text('بەختیار')).dy));
+    expect(tester.takeException(), isNull);
+  });
+}

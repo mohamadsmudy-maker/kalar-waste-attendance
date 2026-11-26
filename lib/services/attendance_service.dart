@@ -1,0 +1,1841 @@
+// lib/services/attendance_service.dart
+//
+// 🧹 غیاباتی کرێکارانی خۆڵ و خاشاک (supabase/migrations/20261122000000_attendance.sql)
+//
+// چاودێر: لیستی کرێکارانی تیمی خۆی دەبینێت، غیابەکان نیشانە دەکات و دەینێرێت.
+// ئەدمین: پەسەندکردنی داواکاری، مووچە، لێبڕین/ئیزافی و ڕاپۆرتی مانگانە.
+import 'package:flutter/foundation.dart' show Uint8List;
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'duty_service.dart' show WorkerShift;
+import 'payroll_excel.dart' show PayrollRow;
+
+/// تیمێک (سەر جادە، ناوبازاڕ، سەیارەی کابیسە)
+class AttTeam {
+  const AttTeam({required this.key, required this.name, this.sort = 0, this.worksTogether = false});
+
+  final String key;
+  final String name;
+  final int sort;
+
+  /// کرێکارەکانی بەیەکەوە کار دەکەن (وەک کابیسە)؛ لە «دوو مۆبایل پێکەوە» دەردەهێنرێن
+  final bool worksTogether;
+
+  factory AttTeam.fromMap(Map<String, dynamic> m) => AttTeam(
+    key: '${m['key']}',
+    name: '${m['name'] ?? m['key']}',
+    sort: (m['sort'] as num?)?.toInt() ?? 0,
+    worksTogether: m['works_together'] == true,
+  );
+}
+
+/// ڕیزێک لە خشتەی غیاباتی هەموو کرێکاران (کرێکار × شەفت)
+class MonthGridRow {
+  const MonthGridRow({
+    required this.workerId,
+    required this.name,
+    required this.team,
+    required this.shift,
+    required this.codes,
+    this.early = const {},
+    this.job = 'worker',
+    this.title = '',
+  });
+
+  /// worker | driver | supervisor ، و ناونیشانی کار (بۆ نموونە «شۆفێر گسک»)
+  final String job;
+  final String title;
+
+  final int workerId;
+  final String name;
+  final String team;
+  final String shift;
+
+  /// یەک پیت بۆ هەر ڕۆژێک: P ئامادە، A غیاب، L مۆڵەت، - تۆمار نییە
+  final String codes;
+
+  /// ئەو ڕۆژانەی زوو ڕۆیشتووە (ژمارەی ڕۆژ)
+  final Set<int> early;
+
+  String code(int day) => day >= 1 && day <= codes.length ? codes[day - 1] : '-';
+  int count(String c) => c.allMatches(codes).length;
+
+  factory MonthGridRow.fromMap(Map<String, dynamic> m) => MonthGridRow(
+    workerId: (m['worker_id'] as num).toInt(),
+    name: '${m['name'] ?? ''}',
+    team: '${m['team']}',
+    shift: '${m['shift']}',
+    codes: '${m['codes'] ?? ''}',
+    early: {for (final d in (m['early'] as List? ?? const [])) (d as num).toInt()},
+    job: '${m['job'] ?? 'worker'}',
+    title: '${m['title'] ?? ''}',
+  );
+}
+
+/// دۆخی ڕۆژێک لە ڕۆژژمێری کرێکارێک
+class DayStatus {
+  const DayStatus({
+    required this.day,
+    required this.shift,
+    required this.status,
+    this.startedAt,
+    this.endedEarly = false,
+    this.endReason,
+  });
+
+  final DateTime day;
+  final String shift;
+
+  /// present | absent | leave | none
+  final String status;
+  final DateTime? startedAt;
+  final bool endedEarly;
+  final String? endReason;
+
+  factory DayStatus.fromMap(Map<String, dynamic> m) => DayStatus(
+    day: DateTime.parse('${m['day']}'),
+    shift: '${m['shift']}',
+    status: '${m['status'] ?? 'none'}',
+    startedAt: DateTime.tryParse('${m['started_at'] ?? ''}')?.toLocal(),
+    endedEarly: m['ended_early'] == true,
+    endReason: m['end_reason'] as String?,
+  );
+}
+
+/// شەفت (بەیانیان / ئێواران). کاتەکان بۆ هەر تیمێک جیان: [TeamHours].
+class AttShift {
+  const AttShift({required this.key, required this.name, this.sort = 0});
+
+  final String key;
+  final String name;
+  final int sort;
+
+  factory AttShift.fromMap(Map<String, dynamic> m) =>
+      AttShift(key: '${m['key']}', name: '${m['name'] ?? m['key']}', sort: (m['sort'] as num?)?.toInt() ?? 0);
+}
+
+/// کاتەکانی تیمێک لە شەفتێکدا ("05:30"، یان بەتاڵ)
+class TeamHours {
+  const TeamHours({this.start = '', this.end = '', this.deadline = ''});
+
+  /// کاتی کار
+  final String start;
+  final String end;
+
+  /// دوایین کاتی ناردنی غیابات؛ بەتاڵ = تا کۆتایی ڕۆژ
+  final String deadline;
+
+  TeamHours copyWith({String? start, String? end, String? deadline}) =>
+      TeamHours(start: start ?? this.start, end: end ?? this.end, deadline: deadline ?? this.deadline);
+}
+
+/// کرێکارێک لە لیستی ئەمڕۆ. [present] null = هێشتا نەنێردراوە.
+class AttRosterEntry {
+  const AttRosterEntry({
+    required this.workerId,
+    required this.name,
+    this.phone = '',
+    this.present,
+    this.startedAt,
+    this.onLeave = false,
+    this.hasPhone = true,
+    this.endedEarlyAt,
+    this.endReason,
+    this.borrowedFrom,
+    this.lentTo,
+    this.replacesName,
+    this.assignmentId,
+  });
+
+  final int workerId;
+  final String name;
+  final String phone;
+  final bool? present;
+
+  /// جێگرەوە: ئەمڕۆ لە تیمێکی ترەوە هاتووە بۆ ئەم تیمە (ناوی تیمی خۆی)
+  final String? borrowedFrom;
+
+  /// ئەمڕۆ گوازراوەتەوە بۆ تیمێکی تر (ناوی ئەو تیمە) — لێرە غیاب نییە
+  final String? lentTo;
+
+  /// لە شوێنی کێ کار دەکات
+  final String? replacesName;
+
+  /// ژمارەی گواستنەوەکە (بۆ هەڵوەشاندنەوە)
+  final int? assignmentId;
+
+  bool get isBorrowed => borrowedFrom != null;
+  bool get isLent => lentTo != null;
+
+  /// کەی لە ئەپی خۆیەوە دەوامی دەست پێکرد (ئەگەر کردبێتی)
+  final DateTime? startedAt;
+
+  /// مۆڵەتی پەسەندکراوی هەیە (غیاب نییە)
+  final bool onLeave;
+
+  /// مۆبایلی هەیە؟ (کرێکاری بەتەمەن بێ مۆبایل)
+  final bool hasPhone;
+
+  /// کاری پێش کات جێهێشتووە: کەی و بۆچی (sick | personal | other)
+  final DateTime? endedEarlyAt;
+  final String? endReason;
+
+  factory AttRosterEntry.fromMap(Map<String, dynamic> m) => AttRosterEntry(
+    workerId: (m['worker_id'] as num).toInt(),
+    name: '${m['name'] ?? ''}',
+    phone: '${m['phone'] ?? ''}',
+    present: m['present'] as bool?,
+    startedAt: DateTime.tryParse('${m['started_at'] ?? ''}')?.toLocal(),
+    onLeave: m['on_leave'] == true,
+    hasPhone: m['has_phone'] != false,
+    endedEarlyAt: DateTime.tryParse('${m['ended_early_at'] ?? ''}')?.toLocal(),
+    endReason: m['end_reason'] as String?,
+    borrowedFrom: m['borrowed_from'] as String?,
+    lentTo: m['lent_to'] as String?,
+    replacesName: m['replaces_name'] as String?,
+    assignmentId: (m['assignment_id'] as num?)?.toInt(),
+  );
+}
+
+/// کرێکارێکی تیمێکی تر کە دەتوانێت ببێتە جێگرەوە
+class AvailableWorker {
+  const AvailableWorker({
+    required this.workerId,
+    required this.name,
+    required this.team,
+    this.teamName = '',
+    this.hasPhone = true,
+    this.startedAt,
+  });
+
+  final int workerId;
+  final String name;
+  final String team;
+  final String teamName;
+  final bool hasPhone;
+
+  /// ئەمڕۆ دەوامی دەست پێکردووە (واتە هاتووە)
+  final DateTime? startedAt;
+
+  factory AvailableWorker.fromMap(Map<String, dynamic> m) => AvailableWorker(
+    workerId: (m['worker_id'] as num).toInt(),
+    name: '${m['name'] ?? ''}',
+    team: '${m['team'] ?? ''}',
+    teamName: '${m['team_name'] ?? m['team'] ?? ''}',
+    hasPhone: m['has_phone'] != false,
+    startedAt: DateTime.tryParse('${m['started_at'] ?? ''}')?.toLocal(),
+  );
+}
+
+/// جۆرەکانی مۆڵەت و هۆکاری جێهێشتنی کار
+const leaveKinds = {'sick': 'نەخۆشی', 'annual': 'مۆڵەتی ساڵانە', 'personal': 'کاری تایبەت', 'other': 'هی تر'};
+const endReasons = {'sick': 'نەخۆشی', 'personal': 'کاری تایبەت', 'other': 'هۆکاری تر'};
+
+/// مۆڵەتێک
+class Leave {
+  const Leave({
+    required this.id,
+    required this.workerId,
+    required this.from,
+    required this.to,
+    required this.kind,
+    required this.status,
+    this.shift,
+    this.note = '',
+    this.workerName = '',
+    this.team = '',
+    this.requestedByName = '',
+    this.reviewedBy = '',
+    this.reviewNote = '',
+    this.createdAt,
+  });
+
+  final int id;
+  final int workerId;
+  final DateTime from;
+  final DateTime to;
+  final String? shift;
+
+  /// sick | annual | personal | other
+  final String kind;
+
+  /// pending | approved | rejected | cancelled
+  final String status;
+  final String note;
+  final String workerName;
+  final String team;
+  final String requestedByName;
+  final String reviewedBy;
+  final String reviewNote;
+  final DateTime? createdAt;
+
+  int get days => to.difference(from).inDays + 1;
+  String get kindName => leaveKinds[kind] ?? kind;
+
+  factory Leave.fromMap(Map<String, dynamic> m) {
+    final w = m['workers'];
+    return Leave(
+      id: (m['id'] as num).toInt(),
+      workerId: (m['worker_id'] as num).toInt(),
+      from: DateTime.parse('${m['from_date']}'),
+      to: DateTime.parse('${m['to_date']}'),
+      shift: m['shift'] as String?,
+      kind: '${m['kind']}',
+      status: '${m['status']}',
+      note: '${m['note'] ?? ''}',
+      workerName: w is Map ? '${w['name'] ?? ''}' : '',
+      team: w is Map ? '${w['team'] ?? ''}' : '',
+      requestedByName: '${m['requested_by_name'] ?? ''}',
+      reviewedBy: '${m['reviewed_by'] ?? ''}',
+      reviewNote: '${m['review_note'] ?? ''}',
+      createdAt: DateTime.tryParse('${m['created_at'] ?? ''}')?.toLocal(),
+    );
+  }
+}
+
+/// دۆخی ناردنی ئەمڕۆ بەپێی کاتی سێرڤەر
+class AttStatus {
+  const AttStatus({
+    required this.date,
+    this.now = '',
+    this.deadline = '',
+    this.open = true,
+    this.submittedAt,
+    this.absentCount = 0,
+    this.totalCount = 0,
+    this.restDay,
+  });
+
+  /// ئەمڕۆ پشووە؟ «هەینی» یان ناوی پشووە فەرمییەکە
+  final String? restDay;
+
+  final DateTime date;
+  final String now;
+  final String deadline;
+  final bool open;
+  final DateTime? submittedAt;
+  final int absentCount;
+  final int totalCount;
+
+  bool get submitted => submittedAt != null;
+
+  factory AttStatus.fromMap(Map<String, dynamic> m) => AttStatus(
+    date: DateTime.tryParse('${m['date']}') ?? DateTime.now(),
+    now: '${m['now'] ?? ''}',
+    deadline: '${m['deadline'] ?? ''}',
+    open: m['open'] != false,
+    submittedAt: DateTime.tryParse('${m['submitted_at'] ?? ''}')?.toLocal(),
+    absentCount: (m['absent_count'] as num?)?.toInt() ?? 0,
+    totalCount: (m['total_count'] as num?)?.toInt() ?? 0,
+    restDay: m['rest_day'] as String?,
+  );
+}
+
+/// تۆمارێکی گۆڕانکاری
+class AuditEntry {
+  const AuditEntry({required this.id, required this.at, required this.tbl, required this.action, required this.summary,
+      this.actorName = '', this.workerId});
+
+  final int id;
+  final DateTime at;
+  final String tbl;
+
+  /// insert | update | delete
+  final String action;
+  final String summary;
+  final String actorName;
+  final int? workerId;
+
+  factory AuditEntry.fromMap(Map<String, dynamic> m) => AuditEntry(
+    id: (m['id'] as num).toInt(),
+    at: DateTime.parse('${m['at']}').toLocal(),
+    tbl: '${m['tbl']}',
+    action: '${m['action']}',
+    summary: '${m['summary'] ?? ''}',
+    actorName: '${m['actor_name'] ?? 'سیستەم'}',
+    workerId: (m['worker_id'] as num?)?.toInt(),
+  );
+}
+
+/// پشوویەکی فەرمی
+class Holiday {
+  const Holiday(this.day, this.name);
+
+  final DateTime day;
+  final String name;
+
+  factory Holiday.fromMap(Map<String, dynamic> m) => Holiday(DateTime.parse('${m['day']}'), '${m['name'] ?? ''}');
+}
+
+/// شەفت و مووچەی مانگانەی کرێکارێک
+class AttShiftSalary {
+  const AttShiftSalary(this.shift, this.salary, {this.team, this.currency = 'IQD'});
+
+  final String shift;
+  final num salary;
+
+  /// IQD | USD — دۆلار بە نرخی هەر مانگێک دەکرێتە دینار
+  final String currency;
+  bool get isUsd => currency == 'USD';
+
+  /// «400,000 د.» یان «300 \$»
+  String get label => isUsd ? '${AttendanceService.money(salary)} \$' : '${AttendanceService.money(salary)} د.';
+
+  /// تیمی ئەم شەفتە ئەگەر جیاواز بێت لە تیمی سەرەکی (null = هەمان تیم)
+  final String? team;
+
+  Map<String, dynamic> toJson() => {'shift': shift, 'salary': salary};
+}
+
+/// کرێکار بە شەفت و مووچەکانییەوە (بۆ ئەدمین)
+class AttWorker {
+  const AttWorker({
+    required this.id,
+    required this.team,
+    required this.name,
+    this.phone = '',
+    this.note = '',
+    this.active = true,
+    this.shifts = const [],
+    this.job = 'worker',
+    this.photo,
+    this.hireDate,
+    this.faceRef,
+    this.faceStatus = 'none',
+    this.hasPhone = true,
+    this.foreignWorker = false,
+    this.title = '',
+    this.foodAllowance = 0,
+    this.payrollGroup = '',
+    this.payMode = 'attendance',
+  });
+
+  /// attendance (بە پێی ڕۆژانی کار) | fixed (جێگیر، لێبڕین/ئیزافی هەیە) | locked (جێگیری تەواو)
+  final String payMode;
+
+  /// دەرماڵەی خواردنی مانگانە (دینار)
+  final num foodAllowance;
+
+  /// پەڕەی تایبەت لە لیستی مووچەدا (بۆ نموونە «شارەوانی»)؛ بەتاڵ = ئاسایی
+  final String payrollGroup;
+
+  /// کرێکاری بیانی (لە لیستی مووچەدا پەڕەی جیا)
+  final bool foreignWorker;
+
+  /// ناونیشانی کار لە لیستی مووچەدا (بۆ نموونە «ژمێریار»)
+  final String title;
+
+  final int id;
+  final String team;
+  final String name;
+  final String phone;
+  final String note;
+  final bool active;
+  final List<AttShiftSalary> shifts;
+
+  /// `worker` (کرێکار)، `driver` (شۆفێر) یان `supervisor` (چاودێر)
+  final String job;
+
+  /// وێنەی پرۆفایل لە Storage (worker_docs)
+  final String? photo;
+  final DateTime? hireDate;
+
+  /// وێنەی سەرەکی بۆ بەراوردکردن و دۆخەکەی: none | pending | approved | rejected
+  final String? faceRef;
+  final String faceStatus;
+
+  /// مۆبایلی هەیە؟ (کرێکاری بەتەمەن بێ مۆبایل: چاودێر بە دەست تۆماری دەکات)
+  final bool hasPhone;
+
+  bool get isDriver => job == 'driver';
+  bool get isSupervisor => job == 'supervisor';
+  String get jobName => jobNames[job] ?? 'کرێکار';
+
+  factory AttWorker.fromMap(Map<String, dynamic> m) => AttWorker(
+    id: (m['id'] as num).toInt(),
+    team: '${m['team']}',
+    name: '${m['name'] ?? ''}',
+    phone: '${m['phone'] ?? ''}',
+    note: '${m['note'] ?? ''}',
+    active: m['active'] != false,
+    job: '${m['job'] ?? 'worker'}',
+    photo: m['photo'] as String?,
+    hireDate: DateTime.tryParse('${m['hire_date'] ?? ''}'),
+    faceRef: m['face_ref'] as String?,
+    faceStatus: '${m['face_status'] ?? 'none'}',
+    hasPhone: m['has_phone'] != false,
+    foreignWorker: m['foreign_worker'] == true,
+    title: '${m['title'] ?? ''}',
+    foodAllowance: (m['food_allowance'] as num?) ?? 0,
+    payrollGroup: '${m['payroll_group'] ?? ''}',
+    payMode: '${m['pay_mode'] ?? 'attendance'}',
+    shifts: [
+      for (final s in (m['worker_shifts'] as List? ?? const []))
+        AttShiftSalary('${(s as Map)['shift']}', (s['monthly_salary'] as num?) ?? 0,
+            team: s['team'] as String?, currency: '${s['currency'] ?? 'IQD'}'),
+    ],
+  );
+}
+
+/// شێوەکانی مووچە
+const payModes = {
+  'attendance': 'بە پێی ڕۆژانی کار',
+  'fixed': 'جێگیر (لێبڕین و ئیزافی هەیە)',
+  'locked': 'جێگیری تەواو (هیچ ناگۆڕێت)',
+};
+
+/// پیشەکان
+const jobNames = {'worker': 'کرێکار', 'driver': 'شۆفێر', 'supervisor': 'چاودێر', 'staff': 'ستاف'};
+
+/// زانیاری هەستیاری کرێکار (تەنها ئەدمین و خودی کرێکار)
+class WorkerPrivate {
+  const WorkerPrivate({
+    this.nationalId = '',
+    this.birthDate,
+    this.address = '',
+    this.emergencyName = '',
+    this.emergencyPhone = '',
+    this.extra = const [],
+  });
+
+  final String nationalId;
+  final DateTime? birthDate;
+  final String address;
+  final String emergencyName;
+  final String emergencyPhone;
+
+  /// خانەی زیادە: (ناونیشان، نرخ)
+  final List<(String, String)> extra;
+
+  factory WorkerPrivate.fromMap(Map<String, dynamic> m) => WorkerPrivate(
+    nationalId: '${m['national_id'] ?? ''}',
+    birthDate: DateTime.tryParse('${m['birth_date'] ?? ''}'),
+    address: '${m['address'] ?? ''}',
+    emergencyName: '${m['emergency_name'] ?? ''}',
+    emergencyPhone: '${m['emergency_phone'] ?? ''}',
+    extra: [for (final e in (m['extra'] as List? ?? const [])) ('${(e as Map)['label'] ?? ''}', '${e['value'] ?? ''}')],
+  );
+
+  Map<String, dynamic> toRow(int workerId) {
+    String? t(String v) => v.trim().isEmpty ? null : v.trim();
+    return {
+      'worker_id': workerId,
+      'national_id': t(nationalId),
+      'birth_date': birthDate == null ? null : AttendanceService.ymd(birthDate!),
+      'address': t(address),
+      'emergency_name': t(emergencyName),
+      'emergency_phone': t(emergencyPhone),
+      'extra': [
+        for (final (l, v) in extra)
+          if (l.trim().isNotEmpty || v.trim().isNotEmpty) {'label': l.trim(), 'value': v.trim()},
+      ],
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    };
+  }
+}
+
+/// بەڵگەنامەیەکی کرێکار (کارتی نیشتمانی، بڕوانامە، ...)
+class WorkerDocument {
+  const WorkerDocument({required this.id, required this.title, required this.path, this.createdAt});
+
+  final String id;
+  final String title;
+  final String path;
+  final DateTime? createdAt;
+
+  factory WorkerDocument.fromMap(Map<String, dynamic> m) => WorkerDocument(
+    id: '${m['id']}',
+    title: '${m['title'] ?? ''}',
+    path: '${m['path']}',
+    createdAt: DateTime.tryParse('${m['created_at'] ?? ''}')?.toLocal(),
+  );
+}
+
+/// داواکاری زیادکردن یان لابردنی کرێکار
+class AttRequest {
+  const AttRequest({
+    required this.id,
+    required this.team,
+    required this.kind,
+    this.workerId,
+    this.name = '',
+    this.workerName = '',
+    this.phone = '',
+    this.shifts = const [],
+    this.reason = '',
+    this.status = 'pending',
+    this.requestedByName = '',
+    this.createdAt,
+    this.reviewNote = '',
+  });
+
+  final int id;
+  final String team;
+
+  /// `add` یان `remove`
+  final String kind;
+  final int? workerId;
+  final String name;
+
+  /// ناوی کرێکار بۆ داواکاری لابردن
+  final String workerName;
+  final String phone;
+  final List<AttShiftSalary> shifts;
+  final String reason;
+
+  /// `pending` | `approved` | `rejected`
+  final String status;
+  final String requestedByName;
+  final DateTime? createdAt;
+  final String reviewNote;
+
+  bool get isAdd => kind == 'add';
+  String get displayName => isAdd ? name : (workerName.isNotEmpty ? workerName : name);
+
+  factory AttRequest.fromMap(Map<String, dynamic> m) {
+    final w = m['workers'];
+    return AttRequest(
+      id: (m['id'] as num).toInt(),
+      team: '${m['team']}',
+      kind: '${m['kind']}',
+      workerId: (m['worker_id'] as num?)?.toInt(),
+      name: '${m['name'] ?? ''}',
+      workerName: w is Map ? '${w['name'] ?? ''}' : '',
+      phone: '${m['phone'] ?? ''}',
+      shifts: [
+        for (final s in (m['shifts'] as List? ?? const []))
+          AttShiftSalary('${(s as Map)['shift']}', (s['salary'] as num?) ?? 0),
+      ],
+      reason: '${m['reason'] ?? ''}',
+      status: '${m['status'] ?? 'pending'}',
+      requestedByName: '${m['requested_by_name'] ?? ''}',
+      createdAt: DateTime.tryParse('${m['created_at'] ?? ''}')?.toLocal(),
+      reviewNote: '${m['review_note'] ?? ''}',
+    );
+  }
+}
+
+/// لێبڕین یان ئیزافی کار
+class AttAdjustment {
+  const AttAdjustment({
+    required this.id,
+    required this.workerId,
+    required this.kind,
+    required this.amount,
+    required this.date,
+    this.shift,
+    this.note = '',
+    this.workerName = '',
+    this.createdBy = '',
+    this.reason = '',
+    this.status = 'approved',
+    this.days,
+  });
+
+  /// pending (ئیزافیی چاودێر، چاوەڕوانی ئەدمین) | approved | rejected
+  final String status;
+  bool get isPending => status == 'pending';
+  bool get isRejected => status == 'rejected';
+
+  /// ئیزافی بە ڕۆژ (ئەگەر هەبێت)
+  final num? days;
+
+  final int id;
+  final int workerId;
+
+  /// ناوی هۆکاری لێبڕین لە لیستەکە (ئەگەر هەبێت)
+  final String reason;
+
+  /// `deduction` یان `overtime`
+  final String kind;
+  final num amount;
+  final DateTime date;
+  final String? shift;
+  final String note;
+  final String workerName;
+  final String createdBy;
+
+  bool get isOvertime => kind == 'overtime';
+
+  /// هۆکار و تێبینی بە یەکەوە
+  String get why => [if (reason.isNotEmpty) reason, if (note.isNotEmpty) note].join(' — ');
+
+  factory AttAdjustment.fromMap(Map<String, dynamic> m) {
+    final w = m['workers'];
+    final r = m['fine_reasons'];
+    return AttAdjustment(
+      id: (m['id'] as num).toInt(),
+      workerId: (m['worker_id'] as num).toInt(),
+      kind: '${m['kind']}',
+      amount: (m['amount'] as num?) ?? 0,
+      date: DateTime.tryParse('${m['work_date']}') ?? DateTime.now(),
+      shift: m['shift'] as String?,
+      note: '${m['note'] ?? ''}',
+      workerName: w is Map ? '${w['name'] ?? ''}' : '',
+      createdBy: '${m['created_by_name'] ?? ''}',
+      reason: r is Map ? '${r['title'] ?? ''}' : '',
+      status: '${m['status'] ?? 'approved'}',
+      days: m['days'] as num?,
+    );
+  }
+}
+
+/// هۆکارێکی لێبڕین و بڕەکەی (ئەدمین دیاری دەکات)
+class FineReason {
+  const FineReason({required this.id, required this.title, required this.amount, this.active = true});
+
+  final int id;
+  final String title;
+  final num amount;
+  final bool active;
+
+  factory FineReason.fromMap(Map<String, dynamic> m) => FineReason(
+    id: (m['id'] as num).toInt(),
+    title: '${m['title'] ?? ''}',
+    amount: (m['amount'] as num?) ?? 0,
+    active: m['active'] != false,
+  );
+}
+
+/// ڕیزێکی ڕاپۆرتی مانگانە (کرێکار × شەفت)
+class AttReportRow {
+  const AttReportRow({
+    required this.workerId,
+    required this.name,
+    required this.team,
+    required this.shift,
+    this.active = true,
+    this.salary = 0,
+    this.daysPresent = 0,
+    this.daysAbsent = 0,
+    this.daysLeave = 0,
+    this.absenceDeduction = 0,
+    this.deductions = 0,
+    this.overtime = 0,
+    this.net = 0,
+  });
+
+  final int workerId;
+  final String name;
+  final String team;
+  final String shift;
+  final bool active;
+  final num salary;
+  final int daysPresent;
+  final int daysAbsent;
+
+  /// ڕۆژانی مۆڵەتی پەسەندکراو (لە مووچە نابڕدرێن)
+  final int daysLeave;
+  final num absenceDeduction;
+  final num deductions;
+  final num overtime;
+  final num net;
+
+  factory AttReportRow.fromMap(Map<String, dynamic> m) => AttReportRow(
+    workerId: (m['worker_id'] as num).toInt(),
+    name: '${m['name'] ?? ''}',
+    team: '${m['team']}',
+    shift: '${m['shift']}',
+    active: m['active'] != false,
+    salary: (m['monthly_salary'] as num?) ?? 0,
+    daysPresent: (m['days_present'] as num?)?.toInt() ?? 0,
+    daysAbsent: (m['days_absent'] as num?)?.toInt() ?? 0,
+    daysLeave: (m['days_leave'] as num?)?.toInt() ?? 0,
+    absenceDeduction: (m['absence_deduction'] as num?) ?? 0,
+    deductions: (m['deductions'] as num?) ?? 0,
+    overtime: (m['overtime'] as num?) ?? 0,
+    net: (m['net'] as num?) ?? 0,
+  );
+}
+
+/// ناردنی تیمێک بۆ ڕۆژێک (بۆ پشکنینی ئەدمین)
+class AttSubmission {
+  const AttSubmission({
+    required this.team,
+    required this.shift,
+    required this.date,
+    this.submittedAt,
+    this.submittedBy = '',
+    this.absentCount = 0,
+    this.totalCount = 0,
+  });
+
+  final String team;
+  final String shift;
+  final DateTime date;
+  final DateTime? submittedAt;
+  final String submittedBy;
+  final int absentCount;
+  final int totalCount;
+
+  factory AttSubmission.fromMap(Map<String, dynamic> m) => AttSubmission(
+    team: '${m['team']}',
+    shift: '${m['shift']}',
+    date: DateTime.tryParse('${m['work_date']}') ?? DateTime.now(),
+    submittedAt: DateTime.tryParse('${m['submitted_at'] ?? ''}')?.toLocal(),
+    submittedBy: '${m['submitted_by_name'] ?? ''}',
+    absentCount: (m['absent_count'] as num?)?.toInt() ?? 0,
+    totalCount: (m['total_count'] as num?)?.toInt() ?? 0,
+  );
+}
+
+/// بەکارهێنەری ئەپ (چاودێر، ئەدمین، یان چاوەڕوانی ڕۆڵ)
+class AppUser {
+  const AppUser({
+    required this.id,
+    this.name = '',
+    this.phone = '',
+    this.role = 'pending',
+    this.teams = const [],
+    this.workerId,
+    this.workerName = '',
+    this.workerTeam = '',
+    this.workerTeamName = '',
+    this.workerPhone = '',
+    this.workerShifts = const [],
+    this.deviceBoundAt,
+    this.deviceBlockedAt,
+    this.clockSkew,
+    this.workerPhoto,
+    this.staffId,
+    this.staffPhoto,
+    this.workerFaceStatus = 'none',
+    this.workerFaceRef,
+  });
+
+  final String id;
+  final String name;
+  final String phone;
+
+  /// `pending` | `supervisor` | `admin`
+  final String role;
+  final List<String> teams;
+
+  /// تەنها بۆ ڕۆڵی کرێکار
+  final int? workerId;
+  final String workerName;
+  final String workerTeam;
+  final String workerTeamName;
+  final String workerPhone;
+  final List<WorkerShift> workerShifts;
+
+  /// وێنەی پرۆفایلی کرێکار (worker_docs)
+  final String? workerPhoto;
+
+  /// وێنەی سەرەکی: none | pending | approved | rejected
+  final String workerFaceStatus;
+  final String? workerFaceRef;
+
+  /// پرۆفایلی ستافی ئەم ئەکاونتە (کرێکار یان چاودێر)
+  final int? staffId;
+  final String? staffPhoto;
+
+  /// کەی بە مۆبایلێکەوە بەسترایەوە (null = هێشتا نا)
+  final DateTime? deviceBoundAt;
+
+  /// دوایین هەوڵی کردنەوە لە مۆبایلێکی تر
+  final DateTime? deviceBlockedAt;
+
+  /// جیاوازی کاتی مۆبایل لەگەڵ سێرڤەر بە چرکە (موجەب = مۆبایل لە پێشە)
+  final int? clockSkew;
+  bool get clockWrong => (clockSkew?.abs() ?? 0) > 120;
+
+  bool get isAdmin => role == 'admin';
+  bool get isWorker => role == 'worker' && workerId != null;
+  bool get isSupervisor => role == 'supervisor';
+  String get label => name.isNotEmpty ? name : phone;
+
+  factory AppUser.fromMap(Map<String, dynamic> m) {
+    final w = m['worker'] is Map ? Map<String, dynamic>.from(m['worker'] as Map) : null;
+    final linked = m['workers'] is Map ? Map<String, dynamic>.from(m['workers'] as Map) : null;
+    return AppUser(
+      id: '${m['id']}',
+      name: '${m['name'] ?? ''}',
+      phone: '${m['phone'] ?? ''}',
+      role: '${m['role'] ?? 'pending'}',
+      teams: [
+        for (final t in (m['teams'] as List? ?? m['supervisor_teams'] as List? ?? const []))
+          t is Map ? '${t['team']}' : '$t',
+      ],
+      workerId: ((w?['id'] ?? m['worker_id']) as num?)?.toInt(),
+      workerName: '${w?['name'] ?? linked?['name'] ?? ''}',
+      workerTeam: '${w?['team'] ?? linked?['team'] ?? ''}',
+      workerTeamName: '${w?['team_name'] ?? ''}',
+      workerPhone: '${w?['phone'] ?? ''}',
+      workerShifts: [
+        for (final s in (w?['shifts'] as List? ?? const [])) WorkerShift.fromMap(Map<String, dynamic>.from(s as Map)),
+      ],
+      workerPhoto: w?['photo'] as String?,
+      workerFaceStatus: '${w?['face_status'] ?? 'none'}',
+      workerFaceRef: w?['face_ref'] as String?,
+      staffId: ((m['staff'] is Map ? (m['staff'] as Map)['id'] : null) as num?)?.toInt(),
+      staffPhoto: m['staff'] is Map ? (m['staff'] as Map)['photo'] as String? : null,
+      deviceBoundAt: DateTime.tryParse('${m['device_bound_at'] ?? ''}')?.toLocal(),
+      deviceBlockedAt: DateTime.tryParse('${m['device_blocked_at'] ?? ''}')?.toLocal(),
+      clockSkew: (m['clock_skew'] as num?)?.toInt(),
+    );
+  }
+}
+
+/// کرێکارێک لە نەخشەی ڕۆژێکدا
+class DutyOverview {
+  const DutyOverview({
+    required this.workerId,
+    required this.name,
+    this.startedAt,
+    this.endedAt,
+    this.points = 0,
+    this.lastAt,
+    this.lastLat,
+    this.lastLng,
+    this.photo,
+    this.faceRef,
+    this.liveness,
+    this.deviceTime = false,
+    this.endReason,
+    this.endNote = '',
+    this.hasPhone = true,
+    this.onLeave = false,
+    this.job = 'worker',
+    this.team = '',
+    this.homeTeam = '',
+  });
+
+  /// تیمی سەرەکی کرێکار؛ ئەگەر جیاواز بێت لە [team] ئەوا ئەمڕۆ جێگرەوەیە
+  final String homeTeam;
+  bool get isSubstitute => !isSupervisor && homeTeam.isNotEmpty && team.isNotEmpty && homeTeam != team;
+
+  final int workerId;
+  final String name;
+  final DateTime? startedAt;
+
+  /// worker | driver | supervisor
+  final String job;
+
+  /// تیمەکە (بۆ نەخشەی هەموو تیمەکان)
+  final String team;
+
+  bool get isSupervisor => job == 'supervisor';
+  final DateTime? endedAt;
+  final int points;
+  final DateTime? lastAt;
+  final double? lastLat;
+  final double? lastLng;
+
+  /// سێلفی دەستپێکردن لە Storage
+  final String? photo;
+
+  /// وێنەی سەرەکی بۆ بەراورد، و ئایا زیندوویی پشکنرا
+  final String? faceRef;
+  final bool? liveness;
+
+  /// هیچ کاتێک بە کاتی مۆبایل تۆمار کراوە (نەک کاتژمێری سێرڤەر)
+  final bool deviceTime;
+
+  /// کاری پێش کات جێهێشتووە: هۆکار و تێبینی
+  final String? endReason;
+  final String endNote;
+  final bool hasPhone;
+  final bool onLeave;
+
+  factory DutyOverview.fromMap(Map<String, dynamic> m) => DutyOverview(
+    workerId: (m['worker_id'] as num).toInt(),
+    name: '${m['name'] ?? ''}',
+    startedAt: DateTime.tryParse('${m['started_at'] ?? ''}')?.toLocal(),
+    endedAt: DateTime.tryParse('${m['ended_at'] ?? ''}')?.toLocal(),
+    points: (m['points'] as num?)?.toInt() ?? 0,
+    lastAt: DateTime.tryParse('${m['last_at'] ?? ''}')?.toLocal(),
+    lastLat: (m['last_lat'] as num?)?.toDouble(),
+    lastLng: (m['last_lng'] as num?)?.toDouble(),
+    photo: m['photo'] as String?,
+    faceRef: m['face_ref'] as String?,
+    liveness: m['liveness'] as bool?,
+    deviceTime: m['device_time'] == true,
+    endReason: m['end_reason'] as String?,
+    endNote: '${m['end_note'] ?? ''}',
+    hasPhone: m['has_phone'] != false,
+    onLeave: m['on_leave'] == true,
+    job: '${m['job'] ?? 'worker'}',
+    team: '${m['team'] ?? ''}',
+    homeTeam: '${m['home_team'] ?? ''}',
+  );
+}
+
+/// چاودێر و ئەپ یەک ناڵێن
+class MismatchItem {
+  const MismatchItem({
+    required this.workerId,
+    required this.name,
+    required this.team,
+    required this.shift,
+    required this.kind,
+    this.startedAt,
+  });
+
+  final int workerId;
+  final String name;
+  final String team;
+  final String shift;
+
+  /// `absent_but_checked_in` | `present_no_checkin`
+  final String kind;
+  final DateTime? startedAt;
+
+  bool get absentButCheckedIn => kind == 'absent_but_checked_in';
+
+  factory MismatchItem.fromMap(Map<String, dynamic> m) => MismatchItem(
+    workerId: (m['worker_id'] as num).toInt(),
+    name: '${m['name'] ?? ''}',
+    team: '${m['team']}',
+    shift: '${m['shift']}',
+    kind: '${m['kind']}',
+    startedAt: DateTime.tryParse('${m['started_at'] ?? ''}')?.toLocal(),
+  );
+}
+
+/// پشکنینێکی لەناکاو
+class CheckItem {
+  const CheckItem({
+    required this.workerId,
+    required this.name,
+    required this.team,
+    required this.requestedAt,
+    required this.status,
+    this.answeredAt,
+    this.windowMinutes = 10,
+    this.photo,
+    this.faceRef,
+    this.liveness,
+  });
+
+  final int workerId;
+  final String name;
+  final String team;
+  final DateTime requestedAt;
+  final DateTime? answeredAt;
+  final int windowMinutes;
+  final String? photo;
+  final String? faceRef;
+  final bool? liveness;
+
+  /// `answered` | `late` | `missed` | `waiting`
+  final String status;
+
+  bool get problem => status == 'missed' || status == 'late';
+
+  factory CheckItem.fromMap(Map<String, dynamic> m) => CheckItem(
+    workerId: (m['worker_id'] as num).toInt(),
+    name: '${m['name'] ?? ''}',
+    team: '${m['team']}',
+    requestedAt: DateTime.parse('${m['requested_at']}').toLocal(),
+    answeredAt: DateTime.tryParse('${m['answered_at'] ?? ''}')?.toLocal(),
+    windowMinutes: (m['window_minutes'] as num?)?.toInt() ?? 10,
+    photo: m['photo'] as String?,
+    faceRef: m['face_ref'] as String?,
+    liveness: m['liveness'] as bool?,
+    status: '${m['status']}',
+  );
+}
+
+/// وێنەیەکی سەرەکی کە چاوەڕێی پەسەندکردنە
+class PendingFace {
+  const PendingFace({
+    required this.workerId,
+    required this.name,
+    required this.team,
+    required this.faceRef,
+    this.photo,
+    this.submittedAt,
+  });
+
+  final int workerId;
+  final String name;
+  final String team;
+  final String faceRef;
+
+  /// وێنەی پرۆفایل (کە ئەدمین گرتوویەتی) بۆ بەراورد
+  final String? photo;
+  final DateTime? submittedAt;
+
+  factory PendingFace.fromMap(Map<String, dynamic> m) => PendingFace(
+    workerId: (m['worker_id'] as num).toInt(),
+    name: '${m['name'] ?? ''}',
+    team: '${m['team']}',
+    faceRef: '${m['face_ref']}',
+    photo: m['photo'] as String?,
+    submittedAt: DateTime.tryParse('${m['submitted_at'] ?? ''}')?.toLocal(),
+  );
+}
+
+/// «ئەمە ئەو نییە»
+class FaceFlag {
+  const FaceFlag({
+    required this.workerId,
+    required this.name,
+    required this.team,
+    this.photo,
+    this.note = '',
+    this.flaggedBy = '',
+    this.at,
+  });
+
+  final int workerId;
+  final String name;
+  final String team;
+  final String? photo;
+  final String note;
+  final String flaggedBy;
+  final DateTime? at;
+
+  factory FaceFlag.fromMap(Map<String, dynamic> m) => FaceFlag(
+    workerId: (m['worker_id'] as num).toInt(),
+    name: '${m['name'] ?? ''}',
+    team: '${m['team']}',
+    photo: m['photo'] as String?,
+    note: '${m['note'] ?? ''}',
+    flaggedBy: '${m['flagged_by'] ?? ''}',
+    at: DateTime.tryParse('${m['created_at'] ?? ''}')?.toLocal(),
+  );
+}
+
+/// دوو مۆبایل کە پێکەوە ڕۆیشتوون
+class TogetherItem {
+  const TogetherItem({
+    required this.workerA,
+    required this.nameA,
+    required this.teamA,
+    required this.workerB,
+    required this.nameB,
+    required this.teamB,
+    required this.together,
+    required this.points,
+  });
+
+  final int workerA;
+  final String nameA;
+  final String teamA;
+  final int workerB;
+  final String nameB;
+  final String teamB;
+
+  /// چەند جار لە یەک شوێن بوون، لە کۆی [points]
+  final int together;
+  final int points;
+
+  int get percent => points == 0 ? 0 : (together * 100 / points).round().clamp(0, 100);
+
+  factory TogetherItem.fromMap(Map<String, dynamic> m) => TogetherItem(
+    workerA: (m['worker_a'] as num).toInt(),
+    nameA: '${m['name_a'] ?? ''}',
+    teamA: '${m['team_a']}',
+    workerB: (m['worker_b'] as num).toInt(),
+    nameB: '${m['name_b'] ?? ''}',
+    teamB: '${m['team_b']}',
+    together: (m['together'] as num?)?.toInt() ?? 0,
+    points: (m['points'] as num?)?.toInt() ?? 0,
+  );
+}
+
+/// خاڵێکی ڕێڕەوی کرێکار
+class TrackPoint {
+  const TrackPoint({
+    required this.at,
+    required this.lat,
+    required this.lng,
+    this.kind = 'track',
+    this.receivedAt,
+    this.accuracy,
+  });
+
+  final DateTime at;
+  final DateTime? receivedAt;
+  final String kind;
+  final double lat;
+  final double lng;
+  final double? accuracy;
+
+  /// زیاتر لە ١٠ خولەک دوای خۆی گەیشتووە (بێ ئینتەرنێت بووە)
+  bool get sentLate => receivedAt != null && receivedAt!.difference(at).inMinutes > 10;
+
+  factory TrackPoint.fromMap(Map<String, dynamic> m) => TrackPoint(
+    at: DateTime.parse('${m['recorded_at']}').toLocal(),
+    receivedAt: DateTime.tryParse('${m['received_at'] ?? ''}')?.toLocal(),
+    kind: '${m['kind'] ?? 'track'}',
+    lat: (m['lat'] as num).toDouble(),
+    lng: (m['lng'] as num).toDouble(),
+    accuracy: (m['accuracy'] as num?)?.toDouble(),
+  );
+}
+
+class AttendanceService {
+  AttendanceService._();
+
+  static SupabaseClient get _db => Supabase.instance.client;
+
+  /// "05:30:00" → "05:30"
+  static String hhmm(Object? v) {
+    final s = '${v ?? ''}';
+    return s.length >= 5 ? s.substring(0, 5) : s;
+  }
+
+  /// بەروار بە شێوەی yyyy-MM-dd
+  static String ymd(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// 1250000 → "1,250,000"
+  static String money(num v) {
+    final s = v.round().abs().toString();
+    final b = StringBuffer(v < 0 ? '-' : '');
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+      b.write(s[i]);
+    }
+    return b.toString();
+  }
+
+  /// پەیامی کوردی بۆ ئەنجامی RPC
+  static String message(String code) => switch (code) {
+    'ok' => 'نێردرا ✅',
+    'forbidden' => 'دەسەڵاتت نییە',
+    'closed' => 'کاتی ناردن تەواو بووە',
+    'invalid' => 'زانیارییەکان تەواو نین',
+    'empty' => 'هیچ کرێکارێک لەم شەفتەدا نییە',
+    'duplicate' => 'پێشتر داواکاری بۆ ئەم کرێکارە نێردراوە',
+    'not_found' => 'نەدۆزرایەوە',
+    'already' => 'پێشتر بڕیاری لەسەر دراوە',
+    'taken' => 'ئەم کرێکارە پێشتر ئەکاونتێکی پێوە بەستراوە',
+    'disabled' => 'ئەم بەشە لەلایەن ئەدمینەوە ناچالاک کراوە',
+    'overlap' => 'لەم ڕۆژانەدا پێشتر داوای مۆڵەت کراوە',
+    'same_team' => 'ئەم کرێکارە هەر لەم تیمەیە',
+    'on_leave' => 'ئەم کرێکارە ئەو ڕۆژە مۆڵەتی هەیە',
+    _ => 'هەڵەیەک ڕوویدا',
+  };
+
+  // ── چاودێر ───────────────────────────────────────────────────────
+
+  /// ئەو تیمانەی بەکارهێنەر چاودێرییان دەکات (ئەدمین: هەموو)
+  static Future<List<AttTeam>> myTeams() async {
+    try {
+      final rows = await _db.rpc('my_teams') as List;
+      return [for (final r in rows) AttTeam.fromMap(Map<String, dynamic>.from(r as Map))];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<List<AttShift>> shifts() async {
+    final rows = await _db.from('shifts').select().order('sort') as List;
+    return [for (final r in rows) AttShift.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  static Future<List<AttRosterEntry>> roster(String team, String shift, {DateTime? date}) async {
+    final rows = await _db.rpc(
+      'roster',
+      params: {'p_team': team, 'p_shift': shift, 'p_date': date == null ? null : ymd(date)},
+    ) as List;
+    return [for (final r in rows) AttRosterEntry.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  // ── جێگرەوە / گواستنەوەی کاتی ─────────────────────────────────────
+
+  /// کرێکارانی تیمەکانی تر کە دەتوانن ئەمڕۆ ببنە جێگرەوە لە [toTeam]
+  static Future<List<AvailableWorker>> availableWorkers(String toTeam, String shift, {DateTime? date}) async {
+    final rows = await _db.rpc(
+      'available_workers',
+      params: {'p_to_team': toTeam, 'p_shift': shift, 'p_date': date == null ? null : ymd(date)},
+    ) as List;
+    return [for (final r in rows) AvailableWorker.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  /// ناوی هەموو تیمەکان (key → name)
+  static Future<Map<String, String>> allTeams() async {
+    final rows = await _db.rpc('all_teams') as List;
+    return {for (final r in rows) '${(r as Map)['key']}': '${r['name']}'};
+  }
+
+  /// → 'ok' | 'forbidden' | 'invalid' | 'same_team' | 'on_leave'
+  static Future<String> assignWorker(
+    int workerId,
+    String toTeam, {
+    DateTime? date,
+    String? shift,
+    int? replaces,
+    String note = '',
+  }) async {
+    final r = await _db.rpc(
+      'assign_worker',
+      params: {
+        'p_worker': workerId,
+        'p_to_team': toTeam,
+        'p_date': ymd(date ?? DateTime.now()),
+        'p_shift': shift,
+        'p_replaces': replaces,
+        'p_note': note.trim().isEmpty ? null : note.trim(),
+      },
+    );
+    return '$r';
+  }
+
+  /// → 'ok' | 'forbidden' | 'not_found'
+  static Future<String> cancelAssignment(int id) async {
+    final r = await _db.rpc('cancel_assignment', params: {'p_id': id});
+    return '$r';
+  }
+
+  static Future<AttStatus?> status(String team, String shift) async {
+    final r = await _db.rpc('day_status', params: {'p_team': team, 'p_shift': shift});
+    return r is Map ? AttStatus.fromMap(Map<String, dynamic>.from(r)) : null;
+  }
+
+  /// → 'ok' | 'forbidden' | 'closed' | 'invalid' | 'empty'
+  static Future<String> submit(String team, String shift, Iterable<int> absent, {DateTime? date}) async {
+    final r = await _db.rpc(
+      'submit_attendance',
+      params: {
+        'p_team': team,
+        'p_shift': shift,
+        'p_absent': absent.toList(),
+        'p_date': date == null ? null : ymd(date),
+      },
+    );
+    return '$r';
+  }
+
+  static Future<String> requestAdd(
+    String team,
+    String name,
+    String phone,
+    List<AttShiftSalary> shifts, {
+    String reason = '',
+  }) async {
+    final r = await _db.rpc(
+      'request_add_worker',
+      params: {
+        'p_team': team,
+        'p_name': name.trim(),
+        'p_phone': phone.trim(),
+        'p_shifts': [for (final s in shifts) s.toJson()],
+        'p_reason': reason.trim(),
+      },
+    );
+    return '$r';
+  }
+
+  static Future<String> requestRemove(int workerId, {String reason = ''}) async {
+    final r = await _db.rpc('request_remove_worker', params: {'p_worker_id': workerId, 'p_reason': reason.trim()});
+    return '$r';
+  }
+
+  /// داواکارییەکان (چاودێر: هی تیمەکانی خۆی؛ ئەدمین: هەموو)
+  static Future<List<AttRequest>> requests({bool pendingOnly = false, String? team}) async {
+    var q = _db.from('worker_requests').select('*, workers(name)');
+    if (pendingOnly) q = q.eq('status', 'pending');
+    if (team != null) q = q.eq('team', team);
+    final rows = await q.order('created_at', ascending: false).limit(200) as List;
+    return [for (final r in rows) AttRequest.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  static Future<void> addAdjustment({
+    required int workerId,
+    required String kind,
+    required num amount,
+    required DateTime date,
+    String? shift,
+    String note = '',
+    int? reasonId,
+    num? days,
+  }) async {
+    await _db.from('adjustments').insert({
+      'worker_id': workerId,
+      'reason_id': ?reasonId,
+      'days': ?days,
+      'kind': kind,
+      'amount': amount,
+      'work_date': ymd(date),
+      'shift': shift,
+      'note': note.trim().isEmpty ? null : note.trim(),
+    });
+  }
+
+  /// هۆکارەکانی لێبڕین ([activeOnly]: تەنها چالاکەکان، بۆ چاودێر)
+  static Future<List<FineReason>> fineReasons({bool activeOnly = true}) async {
+    var q = _db.from('fine_reasons').select();
+    if (activeOnly) q = q.eq('active', true);
+    final rows = await q.order('sort').order('id') as List;
+    return [for (final r in rows) FineReason.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  static Future<void> saveFineReason({int? id, required String title, required num amount, bool active = true}) {
+    final row = {'title': title.trim(), 'amount': amount, 'active': active};
+    return id == null ? _db.from('fine_reasons').insert(row) : _db.from('fine_reasons').update(row).eq('id', id);
+  }
+
+  static Future<void> deleteFineReason(int id) => _db.from('fine_reasons').delete().eq('id', id);
+
+  /// 🧾 تۆماری گۆڕانکارییەکان (ئەدمین)، نوێترین سەرەتا، ١٠٠ دانە لە هەر جارێکدا
+  static Future<List<AuditEntry>> auditLog({int? workerId, List<String>? tables, DateTime? before}) async {
+    var q = _db.from('audit_log').select('id, at, tbl, action, summary, actor_name, worker_id');
+    if (workerId != null) q = q.eq('worker_id', workerId);
+    if (tables != null && tables.isNotEmpty) q = q.inFilter('tbl', tables);
+    if (before != null) q = q.lt('at', before.toUtc().toIso8601String());
+    final rows = await q.order('at', ascending: false).limit(100) as List;
+    return [for (final r in rows) AuditEntry.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  // ── نرخی دۆلار ───────────────────────────────────────────────────
+
+  /// نرخی دۆلار بۆ مانگەکان (نوێترین سەرەتا)
+  static Future<List<(DateTime, num)>> exchangeRates() async {
+    final rows = await _db.from('exchange_rates').select('month, usd_iqd').order('month', ascending: false).limit(24) as List;
+    return [
+      for (final r in rows) (DateTime.parse('${(r as Map)['month']}'), (r['usd_iqd'] as num)),
+    ];
+  }
+
+  static Future<void> setExchangeRate(DateTime month, num usdIqd) =>
+      _db.from('exchange_rates').upsert({'month': ymd(DateTime(month.year, month.month)), 'usd_iqd': usdIqd});
+
+  // ── پشووەکان ─────────────────────────────────────────────────────
+
+  static Future<List<Holiday>> holidays({int? year}) async {
+    var q = _db.from('holidays').select();
+    if (year != null) q = q.gte('day', '$year-01-01').lte('day', '$year-12-31');
+    final rows = await q.order('day') as List;
+    return [for (final r in rows) Holiday.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  static Future<void> saveHoliday(DateTime day, String name) =>
+      _db.from('holidays').upsert({'day': ymd(day), 'name': name.trim()});
+
+  static Future<void> deleteHoliday(DateTime day) => _db.from('holidays').delete().eq('day', ymd(day));
+
+  /// ڕۆژی پشوو؟ → «هەینی»، ناوی پشووەکە، یان null
+  static Future<String?> restDay(DateTime day) async {
+    final r = await _db.rpc('rest_day', params: {'p_day': ymd(day)});
+    return r is String && r.isNotEmpty ? r : null;
+  }
+
+  static Future<List<AttAdjustment>> adjustments(DateTime month, {String? team}) async {
+    final from = DateTime(month.year, month.month);
+    final to = DateTime(month.year, month.month + 1);
+    final sel = team == null
+        ? '*, workers(name, team), fine_reasons(title)'
+        : '*, workers!inner(name, team), fine_reasons(title)';
+    var q = _db.from('adjustments').select(sel).gte('work_date', ymd(from)).lt('work_date', ymd(to));
+    if (team != null) q = q.eq('workers.team', team);
+    final rows = await q.order('work_date', ascending: false) as List;
+    return [for (final r in rows) AttAdjustment.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  // ── بەکارهێنەر ─────────────────────────────────────────────────
+
+  /// پرۆفایل و تیمەکانی بەکارهێنەری ئێستا؛ null ئەگەر نەچووبێتە ژوورەوە
+  static Future<AppUser?> me() async {
+    if (_db.auth.currentUser == null) return null;
+    final r = await _db.rpc('me');
+    return r is Map ? AppUser.fromMap(Map<String, dynamic>.from(r)) : null;
+  }
+
+  static Future<List<AppUser>> users() async {
+    final rows =
+        await _db.from('profiles').select('*, supervisor_teams(team), workers(name, team)').order('created_at') as List;
+    return [for (final r in rows) AppUser.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  /// → 'ok' | 'forbidden' | 'not_found' | 'invalid'
+  /// → 'ok' | 'forbidden' | 'not_found' | 'invalid' | 'taken'
+  static Future<String> setUserRole(String userId, String role, List<String> teams, {int? workerId}) async {
+    final r = await _db.rpc(
+      'set_user_role',
+      params: {'p_user': userId, 'p_role': role, 'p_teams': teams, 'p_worker_id': workerId},
+    );
+    return '$r';
+  }
+
+  /// ئەکاونتەکە بەم مۆبایلەوە دەبەستێتەوە
+  /// → 'ok' | 'other_device' | 'device_taken' | 'invalid' | 'not_found'
+  static Future<String> bindDevice(String deviceId) async =>
+      '${await _db.rpc('bind_device', params: {'p_device': deviceId})}';
+
+  /// ئەدمین: ڕێگە بە مۆبایلی نوێ دەدات
+  /// 🔑 ئەدمین: پاسۆردی نوێ → 'ok' | 'forbidden' | 'invalid' | 'not_found'
+  static Future<String> setPassword(String userId, String password) async =>
+      '${await _db.rpc('admin_set_password', params: {'p_user': userId, 'p_password': password})}';
+
+  static Future<String> resetDevice(String userId) async =>
+      '${await _db.rpc('reset_device', params: {'p_user': userId})}';
+
+  // ── کرێکار: ئەکاونتی خۆی ──────────────────────────────────────────
+
+  /// مووچە، غیاب، غەرامە و ئیزافی مانگێک (تەنها خۆی)
+  static Future<List<AttReportRow>> myMonth(DateTime month) async {
+    final rows = await _db.rpc('my_month', params: {'p_month': ymd(DateTime(month.year, month.month))}) as List;
+    return [for (final r in rows) AttReportRow.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  /// ئەو ڕۆژانەی غیاب تۆمار کراوە (کرێکار تەنها هی خۆی دەبینێت)
+  static Future<List<(DateTime, String)>> myAbsences(DateTime month) async {
+    final rows =
+        await _db
+                .from('attendance')
+                .select('work_date, shift')
+                .eq('present', false)
+                .gte('work_date', ymd(DateTime(month.year, month.month)))
+                .lt('work_date', ymd(DateTime(month.year, month.month + 1)))
+                .order('work_date')
+            as List;
+    return [for (final r in rows) (DateTime.parse('${(r as Map)['work_date']}'), '${r['shift']}')];
+  }
+
+  // ── شوێنی کرێکاران ────────────────────────────────────────────────
+
+  static Future<List<DutyOverview>> dutyOverview(String team, DateTime date) async {
+    final rows = await _db.rpc('duty_overview', params: {'p_team': team, 'p_date': ymd(date)}) as List;
+    return [
+      for (final r in rows) DutyOverview.fromMap({...Map<String, dynamic>.from(r as Map), 'team': team}),
+    ];
+  }
+
+  static Future<List<MismatchItem>> mismatchReport(DateTime date) async {
+    final rows = await _db.rpc('mismatch_report', params: {'p_date': ymd(date)}) as List;
+    return [for (final r in rows) MismatchItem.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  static Future<List<TogetherItem>> togetherReport(DateTime date) async {
+    final rows = await _db.rpc('together_report', params: {'p_date': ymd(date)}) as List;
+    return [for (final r in rows) TogetherItem.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  /// ڕۆژژمێری مانگێکی کرێکارێک (هەر ڕۆژ × هەر شەفت)
+  static Future<List<DayStatus>> workerMonth(int workerId, DateTime month) async {
+    final rows = await _db.rpc(
+      'worker_month',
+      params: {'p_worker': workerId, 'p_month': ymd(DateTime(month.year, month.month))},
+    ) as List;
+    return [for (final r in rows) DayStatus.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  /// خشتەی غیاباتی هەموو کرێکاران بۆ مانگێک ([team] = null: هەموو تیمەکان)
+  static Future<List<MonthGridRow>> monthGrid(DateTime month, {String? team, bool supervisors = false}) async {
+    final rows = await _db.rpc(
+      'month_grid',
+      params: {'p_month': ymd(DateTime(month.year, month.month)), 'p_team': team, 'p_supervisors': supervisors},
+    ) as List;
+    return [for (final r in rows) MonthGridRow.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  // ── مۆڵەت ─────────────────────────────────────────────────────────
+
+  /// [workerId] = null: کرێکار بۆ خۆی → 'ok' | 'forbidden' | 'disabled' | 'invalid' | 'overlap'
+  static Future<String> requestLeave({
+    int? workerId,
+    required DateTime from,
+    required DateTime to,
+    required String kind,
+    String note = '',
+    String? shift,
+  }) async =>
+      '${await _db.rpc('request_leave', params: {'p_worker': workerId, 'p_from': ymd(from), 'p_to': ymd(to), 'p_kind': kind, 'p_note': note.trim(), 'p_shift': shift})}';
+
+  static Future<String> reviewLeave(int id, bool approve, {String note = ''}) async =>
+      '${await _db.rpc('review_leave', params: {'p_id': id, 'p_approve': approve, 'p_note': note.trim()})}';
+
+  static Future<String> cancelLeave(int id) async => '${await _db.rpc('cancel_leave', params: {'p_id': id})}';
+
+  /// مۆڵەتەکان (کرێکار: هی خۆی؛ چاودێر: تیمەکەی؛ ئەدمین: هەموو)
+  static Future<List<Leave>> leaves({bool pendingOnly = false, int? workerId}) async {
+    var q = _db.from('leaves').select('*, workers(name, team)');
+    if (pendingOnly) q = q.eq('status', 'pending');
+    if (workerId != null) q = q.eq('worker_id', workerId);
+    final rows = await q.order('created_at', ascending: false).limit(200) as List;
+    return [for (final r in rows) Leave.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  // ── وێنەی سەرەکی ──────────────────────────────────────────────────
+
+  /// کرێکار وێنەی سەرەکیی خۆی بار دەکات و دەینێرێت بۆ پەسەندکردن
+  static Future<String> submitFaceRef(int workerId, Uint8List bytes) async {
+    final path = '$workerId/face_${_newName()}.jpg';
+    await _db.storage
+        .from(_docsBucket)
+        .uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+    return '${await _db.rpc('submit_face_ref', params: {'p_path': path})}';
+  }
+
+  static Future<String> reviewFaceRef(int workerId, bool approve) async =>
+      '${await _db.rpc('review_face_ref', params: {'p_worker': workerId, 'p_approve': approve})}';
+
+  static Future<String> resetFaceRef(int workerId) async =>
+      '${await _db.rpc('reset_face_ref', params: {'p_worker': workerId})}';
+
+  static Future<List<PendingFace>> pendingFaces() async {
+    final rows = await _db.rpc('pending_faces') as List;
+    return [for (final r in rows) PendingFace.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  static Future<String> flagFace(int workerId, String? photo, {String note = ''}) async =>
+      '${await _db.rpc('flag_face', params: {'p_worker': workerId, 'p_photo': photo, 'p_note': note})}';
+
+  static Future<List<FaceFlag>> faceFlags(DateTime date) async {
+    final rows = await _db.rpc('face_flags_report', params: {'p_date': ymd(date)}) as List;
+    return [for (final r in rows) FaceFlag.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  static Future<List<CheckItem>> checksReport(DateTime date) async {
+    final rows = await _db.rpc('checks_report', params: {'p_date': ymd(date)}) as List;
+    return [for (final r in rows) CheckItem.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  static final Map<String, Future<String?>> _photoUrls = {};
+
+  /// لینکی کاتی (١ کاتژمێر) بۆ بینینی سێلفی؛ null ئەگەر هێشتا بار نەکرابێت
+  static Future<String?> photoUrl(String path) => _photoUrls.putIfAbsent(path, () async {
+    try {
+      return await _db.storage.from('selfies').createSignedUrl(path, 3600);
+    } catch (e) {
+      _photoUrls.remove(path);
+      return null;
+    }
+  });
+
+  static Future<List<TrackPoint>> workerTrack(int workerId, DateTime date) async {
+    final rows = await _db.rpc('worker_track', params: {'p_worker': workerId, 'p_date': ymd(date)}) as List;
+    return [for (final r in rows) TrackPoint.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  // ── ئەدمین ───────────────────────────────────────────────────────
+
+  static Future<int> pendingCount() async {
+    try {
+      final a = await _db.from('worker_requests').count().eq('status', 'pending');
+      final b = await _db.from('adjustments').count().eq('status', 'pending');
+      return a + b;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// ئیزافییە پێشنیارکراوەکانی چاودێران (چاوەڕوانی ئەدمین)
+  static Future<List<AttAdjustment>> pendingOvertime() async {
+    final rows = await _db
+        .from('adjustments')
+        .select('*, workers(name, team), fine_reasons(title)')
+        .eq('status', 'pending')
+        .order('created_at') as List;
+    return [for (final r in rows) AttAdjustment.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  /// → 'ok' | 'forbidden' | 'not_found' | 'already'
+  static Future<String> reviewAdjustment(int id, bool approve, {String note = ''}) async =>
+      '${await _db.rpc('review_adjustment', params: {'p_id': id, 'p_approve': approve, 'p_note': note})}';
+
+  static Future<String> review(int id, bool approve, {String note = '', List<AttShiftSalary>? shifts}) async {
+    final r = await _db.rpc(
+      'review_request',
+      params: {
+        'p_id': id,
+        'p_approve': approve,
+        'p_note': note.trim(),
+        'p_shifts': shifts == null ? null : [for (final s in shifts) s.toJson()],
+      },
+    );
+    return '$r';
+  }
+
+  static Future<List<AttTeam>> teams() async {
+    final rows = await _db.from('teams').select().order('sort') as List;
+    return [for (final r in rows) AttTeam.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  static Future<void> saveTeam(String key, String name, {bool? worksTogether}) =>
+      _db.from('teams').update({'name': name.trim(), 'works_together': ?worksTogether}).eq('key', key);
+
+  static Future<void> saveShift(String key, String name) =>
+      _db.from('shifts').update({'name': name.trim()}).eq('key', key);
+
+  /// کاتەکان: "team/shift" ← TeamHours
+  static Future<Map<String, TeamHours>> teamHours() async {
+    final rows = await _db.from('team_shift_hours').select() as List;
+    return {
+      for (final r in rows)
+        '${(r as Map)['team']}/${r['shift']}': TeamHours(
+          start: hhmm(r['start_time']),
+          end: hhmm(r['end_time']),
+          deadline: hhmm(r['deadline']),
+        ),
+    };
+  }
+
+  static Future<void> saveTeamHours(String team, String shift, TeamHours h) {
+    String? t(String v) => v.isEmpty ? null : v;
+    return _db.from('team_shift_hours').upsert({
+      'team': team,
+      'shift': shift,
+      'start_time': t(h.start),
+      'end_time': t(h.end),
+      'deadline': t(h.deadline),
+    });
+  }
+
+  static Future<List<AttWorker>> workers({String? team, bool includeInactive = false}) async {
+    var q = _db.from('workers').select('*, worker_shifts(shift, monthly_salary, team, currency)');
+    if (team != null) q = q.eq('team', team);
+    if (!includeInactive) q = q.eq('active', true);
+    final rows = await q.order('name') as List;
+    return [for (final r in rows) AttWorker.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  // ── پرۆفایلی کرێکار ───────────────────────────────────────────────
+
+  static const _docsBucket = 'worker_docs';
+
+  static Future<AttWorker?> worker(int id) async {
+    final r = await _db.from('workers').select('*, worker_shifts(shift, monthly_salary, team, currency)').eq('id', id).maybeSingle();
+    return r == null ? null : AttWorker.fromMap(r);
+  }
+
+  /// زانیاری هەستیار؛ null ئەگەر هێشتا نەنووسرابێت یان دەسەڵات نەبێت
+  static Future<WorkerPrivate?> workerPrivate(int id) async {
+    final r = await _db.from('worker_private').select().eq('worker_id', id).maybeSingle();
+    return r == null ? null : WorkerPrivate.fromMap(r);
+  }
+
+  static Future<void> saveWorkerPrivate(int id, WorkerPrivate p) => _db.from('worker_private').upsert(p.toRow(id));
+
+  static Future<void> saveWorkerProfile(
+    int id, {
+    required String job,
+    DateTime? hireDate,
+    required String phone,
+    bool? hasPhone,
+    bool? foreignWorker,
+    String? title,
+    num? foodAllowance,
+    String? payrollGroup,
+    String? payMode,
+  }) => _db
+      .from('workers')
+      .update({
+        'job': job,
+        'has_phone': ?hasPhone,
+        'foreign_worker': ?foreignWorker,
+        if (title != null) 'title': title.trim().isEmpty ? null : title.trim(),
+        'food_allowance': ?foodAllowance,
+        'pay_mode': ?payMode,
+        if (payrollGroup != null) 'payroll_group': payrollGroup.trim().isEmpty ? null : payrollGroup.trim(),
+        'hire_date': hireDate == null ? null : ymd(hireDate),
+        'phone': phone.trim().isEmpty ? null : phone.trim(),
+      })
+      .eq('id', id);
+
+  static Future<List<WorkerDocument>> documents(int workerId) async {
+    final rows = await _db.from('worker_documents').select().eq('worker_id', workerId).order('created_at') as List;
+    return [for (final r in rows) WorkerDocument.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  static String _newName() => DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+
+  /// وێنەی پرۆفایل دادەنێت (وێنەی کۆن دەسڕێتەوە)
+  static Future<void> setWorkerPhoto(int workerId, Uint8List bytes, {String? oldPath}) async {
+    final path = '$workerId/photo_${_newName()}.jpg';
+    await _db.storage
+        .from(_docsBucket)
+        .uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+    await _db.from('workers').update({'photo': path}).eq('id', workerId);
+    if (oldPath != null) {
+      try {
+        await _db.storage.from(_docsBucket).remove([oldPath]);
+      } catch (_) {}
+    }
+  }
+
+  static Future<void> addDocument(int workerId, String title, Uint8List bytes) async {
+    final path = '$workerId/doc_${_newName()}.jpg';
+    await _db.storage
+        .from(_docsBucket)
+        .uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+    await _db.from('worker_documents').insert({'worker_id': workerId, 'title': title.trim(), 'path': path});
+  }
+
+  static Future<void> deleteDocument(WorkerDocument d) async {
+    await _db.from('worker_documents').delete().eq('id', d.id);
+    try {
+      await _db.storage.from(_docsBucket).remove([d.path]);
+    } catch (_) {}
+  }
+
+  static final Map<String, Future<String?>> _docUrls = {};
+
+  /// لینکی کاتی بۆ وێنە یان بەڵگەنامەیەک
+  static Future<String?> docUrl(String path) => _docUrls.putIfAbsent(path, () async {
+    try {
+      return await _db.storage.from(_docsBucket).createSignedUrl(path, 3600);
+    } catch (e) {
+      _docUrls.remove(path);
+      return null;
+    }
+  });
+
+  /// زیادکردن یان دەستکاریی ڕاستەوخۆی ئەدمین
+  static Future<void> saveWorker({
+    int? id,
+    required String team,
+    required String name,
+    String phone = '',
+    String note = '',
+    String? job,
+    required List<AttShiftSalary> shifts,
+  }) async {
+    final row = {
+      'job': ?job,
+      'team': team,
+      'name': name.trim(),
+      'phone': phone.trim().isEmpty ? null : phone.trim(),
+      'note': note.trim().isEmpty ? null : note.trim(),
+    };
+    final int wid;
+    if (id == null) {
+      final r = await _db.from('workers').insert(row).select('id').single();
+      wid = (r['id'] as num).toInt();
+    } else {
+      await _db.from('workers').update(row).eq('id', id);
+      wid = id;
+    }
+    final keep = shifts.map((s) => s.shift).toList();
+    var del = _db.from('worker_shifts').delete().eq('worker_id', wid);
+    if (keep.isNotEmpty) del = del.not('shift', 'in', '(${keep.join(',')})');
+    await del;
+    if (shifts.isNotEmpty) {
+      await _db.from('worker_shifts').upsert([
+        for (final s in shifts) {'worker_id': wid, 'shift': s.shift, 'monthly_salary': s.salary, 'currency': s.currency},
+      ]);
+    }
+  }
+
+  /// تیمی شەفتێک (null = هەمان تیمی سەرەکی)
+  static Future<void> setShiftTeam(int workerId, String shift, String? team) =>
+      _db.from('worker_shifts').update({'team': team}).eq('worker_id', workerId).eq('shift', shift);
+
+  static Future<void> setWorkerActive(int id, bool active) => _db
+      .from('workers')
+      .update({'active': active, 'removed_at': active ? null : DateTime.now().toUtc().toIso8601String()})
+      .eq('id', id);
+
+  static Future<List<AttSubmission>> submissions(DateTime date) async {
+    final rows = await _db.from('submissions').select().eq('work_date', ymd(date)) as List;
+    return [for (final r in rows) AttSubmission.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  static Future<void> deleteAdjustment(int id) => _db.from('adjustments').delete().eq('id', id);
+
+  /// لیستی مووچەی مانگ (ئەدمین) — بۆ Excel
+  static Future<List<PayrollRow>> payroll(DateTime month) async {
+    final rows = await _db.rpc('payroll', params: {'p_month': ymd(DateTime(month.year, month.month))}) as List;
+    return [for (final r in rows) PayrollRow.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  static Future<List<AttReportRow>> monthReport(DateTime month) async {
+    final rows = await _db.rpc('month_report', params: {'p_month': ymd(DateTime(month.year, month.month))}) as List;
+    return [for (final r in rows) AttReportRow.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+}
