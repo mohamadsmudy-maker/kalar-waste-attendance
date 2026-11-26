@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../services/admin_tools.dart';
 import '../services/attendance_service.dart';
 import '../services/auth_service.dart';
 import '../services/device_id.dart';
@@ -107,6 +108,10 @@ class _HomeGateState extends State<HomeGate> {
         onRefresh: _load,
       );
     }
+    // وەشانی نوێی ئەپ؟ (تەنها ئەندرۆید، یەکجار لە هەر کردنەوەیەک)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) UpdateService.checkAndPrompt(context);
+    });
     if (me.isAdmin) return const AdminAttendanceScreen();
     if (me.isSupervisor && me.teams.isNotEmpty) return AttendanceScreen(staffId: me.staffId, me: me);
     if (me.isWorker) return WorkerHome(me: me, onRefresh: _load);

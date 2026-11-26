@@ -17,7 +17,9 @@ import '../../services/attendance_pdf_service.dart';
 import '../../services/attendance_sheet_excel.dart';
 import '../../services/payroll_excel.dart';
 import '../../services/staff_list_excel.dart';
+import '../../services/admin_tools.dart';
 import '../../services/attendance_service.dart';
+import '../../services/file_export.dart';
 import '../../services/auth_service.dart';
 import '../../services/duty_service.dart';
 import '../../services/ops_service.dart';
@@ -56,6 +58,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   int _pending = 0;
   int _pendingLeaves = 0;
   int _openComplaints = 0;
+  AdminAlerts? _alerts;
 
   @override
   void initState() {
@@ -71,7 +74,17 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       _loadBase();
       // سێلفییە کۆنەکان ڕۆژی جارێک دەسڕدرێنەوە (Supabase بێبەرامبەر ١ گیگابایتە)
       SelfieCleanup.daily();
+      // ئاگادارییەکان: هەر ٥ خولەک جارێک؛ شتی نوێ ← ئاگادارکردنەوەی مۆبایل
+      AdminAlerts.startPolling((a) {
+        if (mounted) setState(() => _alerts = a);
+      });
     }
+  }
+
+  @override
+  void dispose() {
+    AdminAlerts.stopPolling();
+    super.dispose();
   }
 
   Future<void> _loadBase() async {
@@ -130,6 +143,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           shifts: _shifts,
           // پێشبینین (وێنە/تاقیکردنەوە): بێ Supabase
           preview: widget.preview == null ? null : const MonthStats(teams: [], topAbsent: [], days: [], pending: {}, closed: false),
+          alerts: _alerts?.lines ?? const [],
           menu: [
         for (final (i, (icon, label, n)) in _sections.indexed)
           if (i != 0) (icon, label, n, i),
@@ -1483,6 +1497,25 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
   }
 
   /// 💰 لیستی مووچەی Excel (هەمان شێوەی لیستی کۆمپانیا) — هەموو تیمەکان پێکەوە
+  Future<void> _exportPayslips() async {
+    setState(() => _pdf = true);
+    try {
+      final rows = (await AttendanceService.payroll(_month)).where((r) => _team == null || r.team == _team).toList();
+      if (rows.isEmpty) {
+        if (mounted) attSnack(context, 'هیچ کەسێک نییە', ok: false);
+        return;
+      }
+      final saved = await PayslipPdf.share(rows, _month,
+          teamName: (k) => _teamName(widget.teams, k), shiftName: (k) => _shiftName(widget.shifts, k));
+      if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $saved');
+    } catch (e) {
+      debugPrint('⚠️ payslips: $e');
+      if (mounted) attSnack(context, friendlyError(e, 'PDF دروست نەکرا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _pdf = false);
+    }
+  }
+
   Future<void> _exportPayroll() async {
     setState(() => _pdf = true);
     try {
@@ -1600,6 +1633,13 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
               onPressed: _pdf ? null : _exportPayroll,
               icon: const Icon(Icons.table_view_rounded),
               label: const Text('لیستی مووچەی مانگ (Excel)'),
+            ),
+            const SizedBox(height: 6),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.brandDeep),
+              onPressed: _pdf ? null : _exportPayslips,
+              icon: const Icon(Icons.receipt_long_rounded),
+              label: Text(_team == null ? 'پسوولەی مووچەی هەمووان (PDF)' : 'پسوولەی مووچەی ئەم تیمە (PDF)'),
             ),
             const SizedBox(height: 6),
             FilledButton.icon(
@@ -1906,6 +1946,73 @@ class _UsersTab extends StatefulWidget {
 class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin {
   List<AppUser>? _users;
   bool _error = false;
+  bool _creating = false;
+
+  /// ئەکاونت بۆ هەموو کرێکاران (یان تیمێک) + کارتی چاپکراو
+  Future<void> _createAccounts() async {
+    String? team;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          icon: const Icon(Icons.group_add_rounded, size: 36),
+          title: const Text('ئەکاونت بۆ کرێکاران'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text(
+              'بۆ هەر کرێکار و شۆفێرێک کە مۆبایلی زیرەکی هەیە و هێشتا ئەکاونتی نییە، ئەکاونتێک بە ژمارە مۆبایلەکەی '
+              'و پاسۆردێکی ٦ ژمارەیی دروست دەکرێت. کارتەکان (PDF) بۆ چاپکردن و دابەشکردن ئامادە دەکرێن.\n\n'
+              '⚠️ پاسۆردەکان تەنها ئەم جارە دەردەکەون — PDF ـەکە هەڵبگرە.',
+              style: TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 10),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              ChoiceChip(label: const Text('هەموو تیمەکان'), selected: team == null, onSelected: (_) => set(() => team = null)),
+              for (final t in widget.teams)
+                ChoiceChip(label: Text(t.name), selected: team == t.key, onSelected: (_) => set(() => team = t.key)),
+            ]),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('پاشگەزبوونەوە')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('دروستکردن')),
+          ],
+        ),
+      ),
+    );
+    if (go != true || !mounted) return;
+    setState(() => _creating = true);
+    try {
+      final res = await AccountService.createAll(team: team);
+      final created = res.where((a) => a.status == 'created').toList();
+      int n(String s) => res.where((a) => a.status == s).length;
+      if (created.isNotEmpty) {
+        final pdf = await AccountService.slipsPdf(created, (k) => _teamName(widget.teams, k));
+        final now = DateTime.now();
+        await exportFile(pdf, 'کارتی_ئەکاونت_${now.year}-${now.month}-${now.day}.pdf', mime: 'application/pdf', subject: 'کارتی ئەکاونت');
+      }
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('ئەنجام'),
+          content: Text([
+            '✅ ئەکاونتی نوێ: ${created.length}${created.isEmpty ? '' : ' (کارتەکان لە PDF دان)'}',
+            if (n('linked') > 0) '🔗 پێشتر خۆیان دروستیان کردبوو، بەسترانەوە: ${n('linked')}',
+            if (n('exists') > 0) '• پێشتر ئەکاونتیان هەبوو: ${n('exists')}',
+            if (n('bad_phone') > 0)
+              '⚠️ ژمارەی مۆبایل هەڵەیە یان نییە (${n('bad_phone')}): ${res.where((a) => a.status == 'bad_phone').map((a) => a.name).take(12).join('، ')}${n('bad_phone') > 12 ? '، ...' : ''}',
+            if (n('taken') > 0) '⚠️ ژمارەکە بۆ ئەکاونتێکی تر بەکارهاتووە: ${n('taken')}',
+          ].join('\n\n')),
+          actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('باشە'))],
+        ),
+      );
+      await _load();
+    } catch (e) {
+      debugPrint('⚠️ create accounts: $e');
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
+    } finally {
+      if (mounted) setState(() => _creating = false);
+    }
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -2184,6 +2291,14 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
       child: ListView(
         padding: const EdgeInsets.all(14),
         children: [
+          FilledButton.icon(
+            onPressed: _creating ? null : _createAccounts,
+            icon: _creating
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Icon(Icons.group_add_rounded),
+            label: const Text('ئەکاونت بۆ هەموو کرێکاران + کارتی چاپکراو'),
+          ),
+          const SizedBox(height: 10),
           const Text(
             'چاودێر و کرێکاران لە ئەپەکە بە ژمارەی مۆبایلیان ئەکاونت دروست دەکەن، پاشان لێرە ڕۆڵیان پێ دەدەیت:\n'
             '«چاودێر» + تیمەکەی، یان «کرێکار» + ناوی لە لیستی کرێکاران (ئەگەر ژمارەکە یەک بێت خۆکارانە دەدۆزرێتەوە).',

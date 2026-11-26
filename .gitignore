@@ -51,7 +51,7 @@ app.*.map.json
 supabase_config.json
 
 # APK ی دروستکراو
-ghiyabat-karkaran.apk
+ghiyabat-karkaran*.apk
 
 # ئەپی Windows ی دروستکراو
 ghiyabat-admin-windows/

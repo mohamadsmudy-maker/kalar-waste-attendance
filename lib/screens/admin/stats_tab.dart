@@ -12,7 +12,10 @@ import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
 
 class StatsTab extends StatefulWidget {
-  const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const []});
+  const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const []});
+
+  /// ئاگادارییەکانی ئەمڕۆ (دێڕی کوردی)
+  final List<String> alerts;
 
   /// کارتەکانی مینیو: (ئایکۆن، ناو، ژمارەی چاوەڕوان، ژمارەی بەش)
   final List<(IconData, String, int, int)> menu;
@@ -77,6 +80,10 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 40),
         children: [
+          if (widget.alerts.isNotEmpty) ...[
+            _alertsCard(),
+            const SizedBox(height: 12),
+          ],
           if (widget.menu.isNotEmpty) ...[
             _menuGrid(),
             const SizedBox(height: 10),
@@ -115,6 +122,35 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       ),
     );
   }
+
+  Widget _alertsCard() => Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF4EC),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFF7C9A6)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Row(children: [
+            Icon(Icons.notifications_active_rounded, color: AppColors.hiVis),
+            SizedBox(width: 8),
+            Text('ئاگادارییەکان', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+          ]),
+          const SizedBox(height: 6),
+          for (final l in widget.alerts)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 7),
+                  child: CircleAvatar(radius: 3, backgroundColor: AppColors.hiVis),
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: Text(l, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600))),
+              ]),
+            ),
+        ]),
+      );
 
   /// ڕوونکردنەوەی کورتی هەر بەشێک (بۆ کارتەکانی مینیو)
   static const _about = {

@@ -5,6 +5,9 @@
 // تێیان بپەڕێنێت.
 import 'package:flutter/material.dart';
 
+import 'package:file_selector/file_selector.dart';
+
+import '../../services/admin_tools.dart';
 import '../../services/features.dart';
 import '../../services/file_export.dart';
 import '../../services/ops_service.dart';
@@ -72,6 +75,61 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
       if (mounted) attSnack(context, friendlyError(e), ok: false);
     } finally {
       if (mounted) setState(() => _cleaning = false);
+    }
+  }
+
+  bool _publishing = false;
+
+  /// ئەدمین: APK ـی نوێ بار دەکات؛ هەموو مۆبایلەکان لە کاتی کردنەوەدا ئاگادار دەبن
+  Future<void> _publishApk() async {
+    final file = await openFile(acceptedTypeGroups: const [
+      XTypeGroup(label: 'APK', extensions: ['apk'], uniformTypeIdentifiers: ['com.android.package-archive']),
+    ]);
+    if (file == null || !mounted) return;
+    final buildCtl = TextEditingController(text: '${UpdateService.buildFromName(file.name) ?? ''}');
+    final notesCtl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('وەشانی نوێی ئەپ'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(file.name, style: const TextStyle(fontSize: 12.5)),
+          const SizedBox(height: 8),
+          TextField(
+            controller: buildCtl,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'ژمارەی وەشان (build)'),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: notesCtl,
+            maxLength: 300,
+            decoration: const InputDecoration(labelText: 'چی گۆڕاوە؟ (بۆ کرێکاران دەردەکەوێت)'),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('پاشگەزبوونەوە')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('بارکردن')),
+        ],
+      ),
+    );
+    final build = int.tryParse(buildCtl.text.trim());
+    if (ok != true || build == null || !mounted) return;
+    setState(() => _publishing = true);
+    try {
+      final r = await UpdateService.publish(await file.readAsBytes(), build, notes: notesCtl.text.trim());
+      if (mounted) {
+        attSnack(context, r == 'ok' ? 'بارکرا ✅ — مۆبایلەکان لە کاتی کردنەوەدا ئاگادار دەبن' : 'بار نەکرا ($r)', ok: r == 'ok');
+      }
+    } catch (e) {
+      debugPrint('⚠️ publish apk: $e');
+      if (mounted) {
+        attSnack(context, '$e'.contains('maximum allowed size') || '$e'.contains('413')
+            ? 'فایلەکە زۆر گەورەیە (Supabase تا ٥٠ MB وەردەگرێت)'
+            : friendlyError(e, 'بار نەکرا'), ok: false);
+      }
+    } finally {
+      if (mounted) setState(() => _publishing = false);
     }
   }
 
@@ -262,6 +320,16 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                     ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.chevron_left_rounded),
                 onTap: _cleaning || _dirty ? null : _cleanNow,
+              ),
+              ListTile(
+                leading: iconBox(Icons.system_update_rounded),
+                title: const Text('وەشانی نوێی ئەپ (APK)', style: TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text('APK ـی نوێ لێرە بار بکە؛ هەموو کرێکار و چاودێرەکان لە کاتی کردنەوەی ئەپەکەدا ئاگادار دەبن'
+                    '${appBuild > 0 ? ' • ئەم ئەپە: $appBuild' : ''}'),
+                trailing: _publishing
+                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.upload_rounded),
+                onTap: _publishing ? null : _publishApk,
               ),
               ListTile(
                 leading: iconBox(Icons.backup_rounded),

@@ -20,16 +20,28 @@ Write-Host "📦 flutter pub get ..." -ForegroundColor Cyan
 flutter pub get
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "🔨 دروستکردنی APK (چەند خولەکێک دەخایەنێت) ..." -ForegroundColor Cyan
-flutter build apk --release --dart-define-from-file=supabase_config.json
+# ژمارەی وەشان: خولەکەکان لە 1970 ـەوە — هەمیشە گەورەتر دەبێت، بۆیە ئەپەکان دەزانن وەشانی نوێ هەیە
+$bn = [int]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() / 60)
+
+Write-Host "🔨 دروستکردنی APK ـی وەشانی $bn (چەند خولەکێک دەخایەنێت) ..." -ForegroundColor Cyan
+# split-per-abi: هەر جۆرە مۆبایلێک APK ـی بچووکتری خۆی (بۆ بارکردن لە Supabase کە تا ٥٠ MB وەردەگرێت)
+flutter build apk --release --split-per-abi --build-number=$bn --dart-define-from-file=supabase_config.json --dart-define=APP_BUILD=$bn
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$apk = "build\app\outputs\flutter-apk\app-release.apk"
+$dir = "build\app\outputs\flutter-apk"
+$apk = "$dir\app-arm64-v8a-release.apk"          # زۆربەی مۆبایلەکان (٦٤ بیت)
+$apk32 = "$dir\app-armeabi-v7a-release.apk"      # مۆبایلی کۆن (٣٢ بیت)
 $out = "ghiyabat-karkaran.apk"
+$outBuild = "ghiyabat-karkaran-$bn.apk"
+Get-ChildItem "ghiyabat-karkaran-*.apk" -ErrorAction SilentlyContinue | Remove-Item -Force
 Copy-Item $apk $out -Force
+Copy-Item $apk $outBuild -Force
+if (Test-Path $apk32) { Copy-Item $apk32 "ghiyabat-karkaran-32bit.apk" -Force }
+$mb = [math]::Round((Get-Item $out).Length / 1MB, 1)
 Write-Host ""
-Write-Host "✅ تەواو: $out" -ForegroundColor Green
-Write-Host "   ئەم فایلە بە WhatsApp / Telegram بنێرە بۆ مۆبایلەکان و دایبمەزرێنن."
+Write-Host "✅ تەواو: $out  ($mb MB، وەشانی $bn)" -ForegroundColor Green
+Write-Host "   📲 بۆ نوێکردنەوەی هەموو مۆبایلەکان: ئەپی ئەدمین ← کۆنترۆڵ ← «وەشانی نوێی ئەپ (APK)» ← $outBuild"
+Write-Host "   یان ئەم فایلە بە WhatsApp / Telegram بنێرە (مۆبایلی کۆن: ghiyabat-karkaran-32bit.apk)."
 # 📲 ئەگەر مۆبایلێک بە کێبڵی USB پەیوەست بێت، ڕاستەوخۆ لەسەری دادەمەزرێت
 $adb = Join-Path $env:LOCALAPPDATA "Android\Sdk\platform-tools\adb.exe"
 if (-not (Test-Path $adb)) { $adb = (Get-Command adb -ErrorAction SilentlyContinue).Source }

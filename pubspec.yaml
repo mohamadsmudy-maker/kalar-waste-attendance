@@ -9,6 +9,7 @@ environment:
 dependencies:
   archive: ^4.7.1
   camera: ^0.12.2
+  file_selector: ^1.1.0
   flutter:
     sdk: flutter
   flutter_local_notifications: ^23.0.3

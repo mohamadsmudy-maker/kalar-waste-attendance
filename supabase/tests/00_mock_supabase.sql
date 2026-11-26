@@ -4,7 +4,13 @@ do $$ begin create role anon nologin; exception when duplicate_object then null;
 do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
 create schema auth;
 create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}',
-                         encrypted_password text, updated_at timestamptz);
+                         encrypted_password text, updated_at timestamptz,
+                         instance_id uuid, aud varchar, role varchar, email_confirmed_at timestamptz,
+                         raw_app_meta_data jsonb, created_at timestamptz, confirmation_token varchar,
+                         recovery_token varchar, email_change varchar, email_change_token_new varchar);
+create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid not null, provider_id text not null,
+                              provider text not null, identity_data jsonb not null, created_at timestamptz, updated_at timestamptz,
+                              email text generated always as (lower(identity_data->>'email')) stored);
 -- وەک Supabase: pgcrypto لە schema ی extensions
 create schema if not exists extensions;
 create extension if not exists pgcrypto schema extensions;

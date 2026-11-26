@@ -3078,3 +3078,167 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 👥 دروستکردنی ئەکاونت بۆ کرێکاران بە یەکجار (تەنها ئەدمین)
+--   بۆ هەر کرێکار/شۆفێرێکی چالاک کە مۆبایلی زیرەکی هەیە و ژمارەکەی دروستە:
+--   ئەکاونت (ژمارە@kalar-waste.app) + پاسۆردی ٦ ژمارەیی هەڕەمەکی، ڕاستەوخۆ بە ڕۆڵی «کرێکار».
+--   پاسۆرد تەنها یەکجار دەگەڕێتەوە (بۆ چاپکردنی کارت)؛ لە هیچ شوێنێک هەڵناگیرێت.
+--   ئەگەر کرێکار پێشتر خۆی ئەکاونتی دروست کردبێت (چاوەڕوان)، تەنها پێکەوە دەبەسترێن.
+--   status: created | linked | exists | bad_phone | taken
+-- ═══════════════════════════════════════════════════════════════════
+create or replace function public.admin_create_accounts(p_team text default null)
+returns table (worker_id bigint, name text, phone text, team text, password text, status text)
+language plpgsql security definer
+set search_path = public, extensions, auth
+as $$
+#variable_conflict use_column
+declare
+  w record;
+  v_phone text;
+  v_email text;
+  v_uid uuid;
+  v_pass text;
+  v_prof public.profiles%rowtype;
+  v_created int := 0;
+begin
+  if not public.is_admin() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  for w in
+    select x.* from public.workers x
+     where x.active and x.has_phone and x.job in ('worker', 'driver')
+       and (p_team is null or x.team = p_team)
+     order by x.team, x.name
+  loop
+    worker_id := w.id; name := w.name; team := w.team; password := null;
+    -- ژمارە: تەنها ژمارەکان؛ 964… یان 7… دەکرێتە 07…
+    v_phone := regexp_replace(coalesce(w.phone, ''), '\D', '', 'g');
+    if v_phone like '964%' then v_phone := '0' || substr(v_phone, 4); end if;
+    if v_phone ~ '^7\d{9}$' then v_phone := '0' || v_phone; end if;
+    phone := v_phone;
+    if v_phone !~ '^07\d{9}$' then
+      status := 'bad_phone'; return next; continue;
+    end if;
+    -- پێشتر بەستراوەتەوە؟
+    if exists (select 1 from public.profiles p where p.worker_id = w.id) then
+      status := 'exists'; return next; continue;
+    end if;
+    v_email := v_phone || '@kalar-waste.app';
+    select u.id into v_uid from auth.users u where lower(u.email) = v_email;
+    if v_uid is not null then
+      select * into v_prof from public.profiles p where p.id = v_uid;
+      if v_prof.worker_id is not null or v_prof.role in ('admin', 'supervisor') then
+        status := 'taken'; return next; continue;
+      end if;
+      update public.profiles set role = 'worker', worker_id = w.id where id = v_uid;
+      status := 'linked'; return next; continue;
+    end if;
+    v_pass := lpad(((('x' || encode(extensions.gen_random_bytes(4), 'hex'))::bit(32)::bigint) % 1000000)::text, 6, '0');
+    v_uid := gen_random_uuid();
+    insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+                            raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                            confirmation_token, recovery_token, email_change, email_change_token_new)
+    values (v_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v_email,
+            extensions.crypt(v_pass, extensions.gen_salt('bf')), now(),
+            '{"provider": "email", "providers": ["email"]}',
+            jsonb_build_object('name', w.name, 'phone', v_phone), now(), now(), '', '', '', '');
+    insert into auth.identities (user_id, provider_id, provider, identity_data, created_at, updated_at)
+    values (v_uid, v_uid::text, 'email',
+            jsonb_build_object('sub', v_uid::text, 'email', v_email, 'email_verified', true, 'phone_verified', false),
+            now(), now());
+    -- handle_new_user پرۆفایلەکەی دروست کرد
+    update public.profiles set role = 'worker', worker_id = w.id, name = coalesce(name, w.name) where id = v_uid;
+    v_created := v_created + 1;
+    password := v_pass; status := 'created'; return next;
+  end loop;
+  if v_created > 0 then
+    insert into public.audit_log (actor, actor_name, tbl, action, summary)
+    values (auth.uid(), coalesce(public.my_name(), 'سیستەم'), 'auth', 'insert',
+            'ئەکاونت بۆ ' || v_created || ' کرێکار دروست کرا' ||
+            coalesce(' (' || (select t.name from public.teams t where t.key = p_team) || ')', ''));
+  end if;
+end;
+$$;
+revoke all on function public.admin_create_accounts(text) from public, anon;
+grant execute on function public.admin_create_accounts(text) to authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 📲 نوێکردنەوەی ئەپ: ئەدمین APK ـی نوێ بار دەکات (releases/…)، ئەپەکان دەیبینن
+-- ═══════════════════════════════════════════════════════════════════
+create or replace function public.latest_release()
+returns jsonb
+language sql stable security definer
+set search_path = public
+as $$ select value from public.app_settings where key = 'android_release'; $$;
+revoke all on function public.latest_release() from public, anon;
+grant execute on function public.latest_release() to authenticated;
+
+-- → 'ok' | 'forbidden' | 'invalid'
+create or replace function public.set_release(p_build int, p_path text, p_notes text default null)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then return 'forbidden'; end if;
+  if p_build is null or p_build <= 0 or p_path is null or p_path !~ '^[A-Za-z0-9._/-]+\.apk$' then return 'invalid'; end if;
+  insert into public.app_settings (key, value)
+  values ('android_release', jsonb_build_object('build', p_build, 'path', p_path,
+          'notes', left(coalesce(p_notes, ''), 500), 'at', now()))
+  on conflict (key) do update set value = excluded.value, updated_at = now();
+  return 'ok';
+end;
+$$;
+revoke all on function public.set_release(int, text, text) from public, anon;
+grant execute on function public.set_release(int, text, text) to authenticated;
+
+insert into storage.buckets (id, name, public) values ('releases', 'releases', false)
+on conflict (id) do nothing;
+drop policy if exists releases_read on storage.objects;
+drop policy if exists releases_admin on storage.objects;
+create policy releases_read on storage.objects for select to authenticated using (bucket_id = 'releases');
+create policy releases_admin on storage.objects for all to authenticated
+  using (bucket_id = 'releases' and public.is_admin()) with check (bucket_id = 'releases' and public.is_admin());
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 🔔 ئاگادارییەکانی ئەدمین (ئەپی ئەدمین هەر چەند خولەکێک دەیپشکنێت)
+-- ═══════════════════════════════════════════════════════════════════
+create or replace function public.admin_alerts()
+returns jsonb
+language plpgsql stable security definer
+set search_path = public
+as $$
+declare
+  d date := public.iraq_now()::date;
+  t time := public.iraq_now()::time;
+begin
+  if not public.is_admin() then return null; end if;
+  return jsonb_build_object(
+    'requests', (select count(*) from public.worker_requests where status = 'pending'),
+    'leaves', (select count(*) from public.leaves where status = 'pending'),
+    'overtime', (select count(*) from public.adjustments where status = 'pending'),
+    'faces', (select count(*) from public.workers where face_status = 'pending'),
+    'complaints', (select count(*) from public.complaints where status = 'open'),
+    'repairs', (select count(*) from public.vehicle_repairs where status = 'open'),
+    'mocked', (select count(distinct d2.worker_id) from public.duty_sessions d2
+                where d2.work_date = d
+                  and (d2.mocked or exists (select 1 from public.locations l where l.session_id = d2.id and l.mocked))),
+    'missed_checks', (select count(*) from public.presence_checks c
+                       join public.duty_sessions d3 on d3.id = c.session_id
+                      where d3.work_date = d and c.answered_at is null
+                        and now() > c.requested_at + make_interval(mins => c.window_minutes)),
+    -- تیم/شەفتێک کە کۆتا کاتی غیاباتی تێپەڕیوە و نەنێردراوە (هەینی و پشوو نا)
+    'not_submitted', (select coalesce(jsonb_agg(tm.name || ' — ' || s.name), '[]')
+                        from public.team_shift_hours h
+                        join public.teams tm on tm.key = h.team
+                        join public.shifts s on s.key = h.shift
+                       where h.deadline is not null and t > h.deadline and public.rest_day(d) is null
+                         and exists (select 1 from public.workers w join public.worker_shifts ws on ws.worker_id = w.id
+                                      where w.active and coalesce(ws.team, w.team) = h.team and ws.shift = h.shift)
+                         and not exists (select 1 from public.submissions sb
+                                          where sb.team = h.team and sb.shift = h.shift and sb.work_date = d)));
+end;
+$$;
+revoke all on function public.admin_alerts() from public, anon;
+grant execute on function public.admin_alerts() to authenticated;

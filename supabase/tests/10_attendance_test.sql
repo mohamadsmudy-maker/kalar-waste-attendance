@@ -979,4 +979,48 @@ select t.check((select status = 'done' and resolved_by = 'چاودێری جاد�
                '…but cannot rewrite it');
 select t.check(t.rows($$delete from complaints$$) = 0, 'only the admin deletes');
 
+
+-- ── 👥 ئەکاونت بۆ کرێکاران بە یەکجار ───────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000001');
+insert into workers (id, team, name, phone) values
+  (301, 'market', 'کرێکاری ئەکاونت یەک', '0750 111 2233'),
+  (302, 'market', 'کرێکاری ئەکاونت دوو', '9647502223344'),
+  (303, 'market', 'ژمارەی هەڵە', '12345');
+insert into workers (id, team, name, phone, has_phone) values (304, 'market', 'بێ مۆبایلی زیرەک', '07504445566', false);
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000302', '07502223344@kalar-waste.app', '{"name": "خۆی دروستی کرد", "phone": "07502223344"}');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(t.err($$select * from admin_create_accounts('market')$$) is not null, 'only the admin creates accounts');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+create temp table acc as select * from admin_create_accounts('market');
+select t.check((select status = 'created' and password ~ '^\d{6}$' and phone = '07501112233' from acc where worker_id = 301),
+               'new account with a 6-digit password, phone normalised');
+select t.check((select status = 'linked' and password is null from acc where worker_id = 302), 'a self-made account is just linked');
+select t.check((select status from acc where worker_id = 303) = 'bad_phone', 'a broken phone number is reported');
+select t.check(not exists (select 1 from acc where worker_id = 304), 'workers without a smartphone are skipped');
+select t.check((select role = 'worker' and worker_id = 301 from profiles where phone = '07501112233'), 'linked as a worker');
+reset role;
+select t.check((select encrypted_password = extensions.crypt((select password from acc where worker_id = 301), encrypted_password)
+                  from auth.users where email = '07501112233@kalar-waste.app'), 'the printed password works');
+select t.check((select count(*) from auth.identities i join auth.users u on u.id = i.user_id
+                 where u.email = '07501112233@kalar-waste.app' and i.provider = 'email') = 1, 'email identity created');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select status from admin_create_accounts('market') where worker_id = 301) = 'exists', 'running it again changes nothing');
+select t.check((select count(*) from audit_log where summary like 'ئەکاونت بۆ%') = 1, 'creation is in the audit log');
+
+-- ── 📲 وەشانی نوێی ئەپ ──────────────────────────────────────────────
+select t.check(set_release(5, 'app-5.apk', 'چاککردنی پشکنینی ڕووخسار') = 'ok', 'admin publishes a release');
+select t.check(set_release(6, '../etc/passwd') = 'invalid', 'only plain apk paths');
+select t.as_user('00000000-0000-0000-0000-000000000005');
+select t.check((latest_release()->>'build')::int = 5, 'workers see the latest release');
+select t.check(set_release(9, 'x.apk') = 'forbidden', 'only the admin publishes');
+
+-- ── 🔔 ئاگادارییەکان ──────────────────────────────────────────────
+select t.check(admin_alerts() is null, 'workers get no admin alerts');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((admin_alerts() ? 'not_submitted') and (admin_alerts()->>'complaints')::int >= 0, 'admin gets alert counts');
+
 \echo 'ALL TESTS PASSED'
