@@ -1118,4 +1118,25 @@ select t.as_user('00000000-0000-0000-0000-000000000004');
 select t.check(request_locate((select worker_id from profiles where id = '00000000-0000-0000-0000-000000000005')) = -1, 'strangers cannot ask');
 select t.check((select locate_result(id) from lr) is null, 'or read the answer');
 
+
+-- ── ⏸ کاتی وەستان ────────────────────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000005');
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000e1', 'session', 'bbbbbbbb-0000-0000-0000-0000000000e1',
+                     'kind', 'start', 'shift', 'morning', 'at', now() - interval '180 minutes', 'lat', 34.6000, 'lng', 45.3000))) = 1,
+  'a new day of work');
+-- ١٠ خولەک ڕۆیشتن، ٢٠ خولەک وەستان (هەمان شوێن، لەرزینی GPS)، پاشان ڕۆیشتن
+select t.check(post_track('bbbbbbbb-0000-0000-0000-0000000000e1', (
+  select jsonb_agg(jsonb_build_array(extract(epoch from date_trunc('minute', now()) - make_interval(mins => 179 - m)),
+                                     case when m < 10 then 34.6000 + m * 0.0005
+                                          when m < 30 then 34.6050 + (m % 2) * 0.00005
+                                          else 34.6050 + (m - 29) * 0.0005 end, 45.3000, 8))
+    from generate_series(0, 50) m)) > 40, 'the route arrives');
+select t.check((select count(*) = 1 and max(minutes) between 19 and 21 from worker_stops((select worker_id from profiles where id = '00000000-0000-0000-0000-000000000005'))), 'one stop of 20 minutes');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select stopped_minutes between 19 and 21 and stops = 1 and detailed from idle_report() where worker_id = (select worker_id from profiles where id = '00000000-0000-0000-0000-000000000005')),
+               'the daily summary shows 20 minutes stopped');
+select t.as_user('00000000-0000-0000-0000-000000000004');
+select t.check((select count(*) from worker_stops((select worker_id from profiles where id = '00000000-0000-0000-0000-000000000005'))) = 0, 'strangers see nothing');
+
 \echo 'ALL TESTS PASSED'

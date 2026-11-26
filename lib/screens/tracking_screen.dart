@@ -54,6 +54,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
   List<MismatchItem> _mismatch = const [];
   List<TogetherItem> _together = const [];
   List<LocationGap> _gaps = const [];
+  Map<int, IdleRow> _idle = const {};
   List<CheckItem> _checks = const [];
   List<FaceFlag> _flags = const [];
   bool _error = false;
@@ -83,6 +84,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
         test ? Future.value(<CheckItem>[]) : AttendanceService.checksReport(_date).catchError((Object _) => <CheckItem>[]),
         test ? Future.value(<FaceFlag>[]) : AttendanceService.faceFlags(_date).catchError((Object _) => <FaceFlag>[]),
         test ? Future.value(<LocationGap>[]) : AttendanceService.locationGaps(_date).catchError((Object _) => <LocationGap>[]),
+        test ? Future.value(<IdleRow>[]) : AttendanceService.idleReport(_date).catchError((Object _) => <IdleRow>[]),
       ]);
       if (mounted) {
         setState(() {
@@ -92,6 +94,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
           _checks = (r[3] as List<CheckItem>).where((c) => _inTeam(c.team)).toList();
           _flags = (r[4] as List<FaceFlag>).where((f) => _inTeam(f.team)).toList();
           _gaps = (r[5] as List<LocationGap>).where((g) => _inTeam(g.team)).toList();
+          _idle = {for (final x in r[6] as List<IdleRow>) x.workerId: x};
         });
       }
     } catch (e) {
@@ -193,6 +196,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 const SizedBox(height: 8),
                 _alerts(),
                 _checksCard(),
+                _idleCard(),
                 if (withPos.isNotEmpty)
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
@@ -297,7 +301,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
                                       '${i.endedAt == null ? ' • لە کاردایە' : ' • کۆتایی ${attTime(i.endedAt!)}'}'
                                       '${i.endReason == null ? '' : '\n🚪 زوو ڕۆیشت: ${endReasons[i.endReason] ?? ''}'
                                           '${i.endNote.isEmpty ? '' : ' (${i.endNote})'}'}'
-                                      '\n${i.points} شوێن${i.lastAt == null ? '' : ' • دوایین ${attTime(i.lastAt!)}'}'),
+                                      '\n${i.points} شوێن${i.lastAt == null ? '' : ' • دوایین ${attTime(i.lastAt!)}'}'
+                                      '${(_idle[i.workerId]?.stoppedMinutes ?? 0) > 0 && (_idle[i.workerId]?.detailed ?? false) ? '\n⏸ وەستان: ${attMinutes(_idle[i.workerId]!.stoppedMinutes)} (${_idle[i.workerId]!.stops} جار)' : ''}'),
                       isThreeLine: i.startedAt != null,
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         // 📍 لە کاردایە ← «ئێستا لە کوێیە؟»
@@ -394,6 +399,48 @@ extension on _TrackingScreenState {
           Text('بۆ دڵنیابوون سێلفی و ڕێڕەوی کرێکارەکە ببینە.',
               style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
         ]),
+      ),
+    );
+  }
+
+  /// ⏸ کاتی وەستانی هەر کەسێک لە کاتی کاردا (زۆرترین لە سەرەوە)
+  Widget _idleCard() {
+    final rows = [
+      for (final x in _idle.values)
+        if (x.detailed && _inTeam(x.team) && x.workMinutes > 0) x,
+    ]..sort((a, b) => b.stoppedMinutes.compareTo(a.stoppedMinutes));
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Card(
+      child: ExpansionTile(
+        leading: const Icon(Icons.pause_circle_rounded, color: attOrange),
+        title: const Text('کاتی وەستان لە کاتی کاردا', style: TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: const Text('وەستان = ٥ خولەک یان زیاتر لە شوێنێکی ٤٠ مەتریدا', style: TextStyle(fontSize: 12)),
+        children: [
+          for (final x in rows)
+            ListTile(
+              dense: true,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => WorkerTrackScreen(workerId: x.workerId, name: x.name, date: _date),
+              )),
+              title: Text(x.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('کار ${attMinutes(x.workMinutes)} • ${x.stops} جار وەستا'
+                    '${x.longest > 0 ? ' • درێژترین ${attMinutes(x.longest)}' : ''}'),
+                const SizedBox(height: 4),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: x.ratio,
+                    minHeight: 6,
+                    color: x.ratio > 0.4 ? attRed : attOrange,
+                    backgroundColor: attGreen.withValues(alpha: 0.15),
+                  ),
+                ),
+              ]),
+              trailing: Text(attMinutes(x.stoppedMinutes),
+                  style: TextStyle(fontWeight: FontWeight.w900, color: x.ratio > 0.4 ? attRed : null)),
+            ),
+        ],
       ),
     );
   }
@@ -552,6 +599,7 @@ class WorkerTrackScreen extends StatefulWidget {
 /// 🛣 ڕێڕەوی ڕۆژێک: هێڵ بەسەر کۆڵانەکاندا (ڕێڕەوی ورد) + Playback (▶️، خێرایی، کات)
 class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
   List<TrackPoint>? _points;
+  List<StopItem> _stops = const [];
   bool _error = false;
   final _map = MapController();
 
@@ -578,9 +626,11 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
   Future<void> _load() async {
     try {
       final p = await AttendanceService.workerTrack(widget.workerId, widget.date);
+      final st = await AttendanceService.workerStops(widget.workerId, widget.date).catchError((Object _) => <StopItem>[]);
       if (mounted) {
         setState(() {
           _points = p;
+          _stops = st;
           _at = p.isEmpty ? 0 : p.length - 1;
         });
       }
@@ -715,6 +765,26 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                                       ),
                                     ),
                                   ),
+                                // ⏸ وەستانەکان (وەک P لە ئامێری GPS)
+                                for (final st in _stops)
+                                  Marker(
+                                    point: LatLng(st.lat, st.lng),
+                                    width: 58,
+                                    height: 30,
+                                    child: Tooltip(
+                                      message: '${attTime(st.from)} – ${attTime(st.to)}',
+                                      child: Container(
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: attOrange,
+                                          borderRadius: BorderRadius.circular(15),
+                                          border: Border.all(color: Colors.white, width: 2),
+                                        ),
+                                        child: Text('⏸ ${st.minutes}خ',
+                                            style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w900)),
+                                      ),
+                                    ),
+                                  ),
                                 if (cur != null)
                                   Marker(
                                     point: LatLng(cur.lat, cur.lng),
@@ -775,6 +845,7 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                               const Spacer(),
                               Text(
                                 '${(total / 1000).toStringAsFixed(2)} کم'
+                                '${_stops.isEmpty ? '' : ' • ⏸ ${attMinutes(_stops.fold(0, (a, s) => a + s.minutes))} (${_stops.length})'}'
                                 '${detailed ? '' : ' • ⚠️ ڕێڕەوی ورد نییە (تەنها هەر ٢٠ خولەک)'}',
                                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                               ),
@@ -786,6 +857,15 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                           child: ListView(
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             children: [
+                              for (final st in _stops)
+                                ListTile(
+                                  dense: true,
+                                  onTap: () => _map.move(LatLng(st.lat, st.lng), 18),
+                                  leading: const Icon(Icons.pause_circle_rounded, color: attOrange),
+                                  title: Text('⏸ وەستا ${attMinutes(st.minutes)}',
+                                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                                  subtitle: Text('${attTime(st.from)} تا ${attTime(st.to)}'),
+                                ),
                               for (final i in key)
                                 ListTile(
                                   dense: true,

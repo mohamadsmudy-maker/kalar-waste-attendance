@@ -3505,3 +3505,99 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- ⏸ کاتی وەستان لە کاتی کاردا
+--   وەستان: هەموو شوێنەکان بۆ ٥ خولەک یان زیاتر لە ناو بازنەیەکی ٤٠ مەتریدا مانەوە.
+--   ئەگەر ١٥ خولەک هیچ شوێنێک نەهات (لۆکەیشن/مۆبایل کوژاوە)، وەک وەستان ناژمێردرێت
+--   (ئەوە لە location_gaps دایە). بە ڕێڕەوی ورد (track_points) وردە؛ بە خاڵی ٢٠ خولەکی نا.
+-- ═══════════════════════════════════════════════════════════════════
+create or replace function public.worker_stops(p_worker bigint, p_date date default null)
+returns table (from_at timestamptz, to_at timestamptz, minutes int, lat double precision, lng double precision)
+language plpgsql stable security definer
+set search_path = public
+as $$
+#variable_conflict use_column
+declare
+  r      record;
+  a_lat  double precision;
+  a_lng  double precision;
+  a_at   timestamptz;
+  last_at timestamptz;
+  dist   double precision;
+  v_day  date := coalesce(p_date, public.iraq_now()::date);
+begin
+  if not ((public.can_worker(p_worker) and (public.is_admin() or public.feature_on('supervisor_map')))
+          or p_worker = public.my_staff_id()) then
+    return;
+  end if;
+  for r in
+    select x.t, x.y, x.x from (
+      select tp.at as t, tp.lat::double precision as y, tp.lng::double precision as x
+        from public.track_points tp join public.duty_sessions d on d.id = tp.session_id
+       where tp.worker_id = p_worker and d.work_date = v_day
+      union all
+      select l.recorded_at, l.lat, l.lng
+        from public.locations l join public.duty_sessions d on d.id = l.session_id
+       where l.worker_id = p_worker and d.work_date = v_day and not l.mocked
+    ) x order by x.t
+  loop
+    if a_at is null then
+      a_lat := r.y; a_lng := r.x; a_at := r.t; last_at := r.t;
+      continue;
+    end if;
+    dist := sqrt(power((r.y - a_lat) * 111320, 2) + power((r.x - a_lng) * 111320 * cos(radians(a_lat)), 2));
+    if dist <= 40 and r.t - last_at <= interval '15 minutes' then
+      last_at := r.t;
+    else
+      if last_at - a_at >= interval '5 minutes' then
+        from_at := a_at; to_at := last_at; minutes := round(extract(epoch from last_at - a_at) / 60);
+        lat := a_lat; lng := a_lng;
+        return next;
+      end if;
+      a_lat := r.y; a_lng := r.x; a_at := r.t; last_at := r.t;
+    end if;
+  end loop;
+  if a_at is not null and last_at - a_at >= interval '5 minutes' then
+    from_at := a_at; to_at := last_at; minutes := round(extract(epoch from last_at - a_at) / 60);
+    lat := a_lat; lng := a_lng;
+    return next;
+  end if;
+end;
+$$;
+
+-- کۆی هەموو کەسێک بۆ ڕۆژێک: کاتی کار، کاتی وەستان، چەند جار، درێژترین
+create or replace function public.idle_report(p_date date default null)
+returns table (worker_id bigint, name text, team text, work_minutes int, stopped_minutes int, stops int,
+               longest int, detailed boolean)
+language sql stable security definer
+set search_path = public
+as $$
+  with day as (select coalesce(p_date, public.iraq_now()::date) as d),
+  ws as (
+    select ds.worker_id, sum(extract(epoch from coalesce(ds.ended_at, now()) - ds.started_at) / 60) as mins
+      from public.duty_sessions ds, day
+     where ds.work_date = day.d
+     group by 1
+  )
+  select w.id, w.name, public.effective_team(w.id, null, day.d), round(ws.mins)::int,
+         coalesce(sum(s.minutes), 0)::int, count(s.minutes)::int, coalesce(max(s.minutes), 0)::int,
+         exists (select 1 from public.track_points tp join public.duty_sessions d2 on d2.id = tp.session_id
+                  where tp.worker_id = w.id and d2.work_date = day.d)
+    from ws
+    join public.workers w on w.id = ws.worker_id
+    cross join day
+    left join lateral public.worker_stops(w.id, day.d) s on true
+   where public.can_worker(w.id) and (public.is_admin() or public.feature_on('supervisor_map'))
+   group by w.id, w.name, day.d, ws.mins
+   order by 5 desc;
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['worker_stops(bigint, date)', 'idle_report(date)'] loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;

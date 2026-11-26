@@ -776,3 +776,10 @@ String friendlyError(Object e, [String fallback = 'هەڵەیەک ڕوویدا']
   }
   return fallback;
 }
+
+/// ماوە بە کوردی: «٤٥ خولەک» یان «١ کاتژمێر و ٢٠ خولەک»
+String attMinutes(int minutes) {
+  if (minutes < 60) return '$minutes خولەک';
+  final h = minutes ~/ 60, m = minutes % 60;
+  return m == 0 ? '$h کاتژمێر' : '$h کاتژمێر و $m خولەک';
+}

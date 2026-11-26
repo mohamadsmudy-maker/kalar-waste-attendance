@@ -1,6 +1,8 @@
+import 'package:kalar_waste_attendance/screens/attendance_widgets.dart';
 // test/tracking_test.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/attendance_widgets.dart';
 import 'package:kalar_waste_attendance/screens/tracking_screen.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 
@@ -10,6 +12,14 @@ const _teams = [
 ];
 
 void main() {
+  test('stop time in Kurdish', () {
+    expect(attMinutes(45), '45 خولەک');
+    expect(attMinutes(60), '1 کاتژمێر');
+    expect(attMinutes(80), '1 کاتژمێر و 20 خولەک');
+    const r = IdleRow(workerId: 1, name: 'x', team: 'street', workMinutes: 360, stoppedMinutes: 90, stops: 4, longest: 35, detailed: true);
+    expect(r.ratio, 0.25);
+  });
+
   testWidgets('all teams at once, supervisors labelled', (tester) async {
     tester.view.physicalSize = const Size(1080, 4000);
     tester.view.devicePixelRatio = 2.6;

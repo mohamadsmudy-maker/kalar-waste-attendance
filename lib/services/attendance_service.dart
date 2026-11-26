@@ -898,6 +898,64 @@ class AppUser {
   }
 }
 
+/// ⏸ کۆی کاتی وەستانی کەسێک لە ڕۆژێکدا
+class IdleRow {
+  const IdleRow({
+    required this.workerId,
+    required this.name,
+    required this.team,
+    required this.workMinutes,
+    required this.stoppedMinutes,
+    required this.stops,
+    required this.longest,
+    required this.detailed,
+  });
+
+  final int workerId;
+  final String name;
+  final String team;
+  final int workMinutes;
+  final int stoppedMinutes;
+  final int stops;
+  final int longest;
+
+  /// ڕێڕەوی وردی هەیە (بێ ئەوە ژمارەکان ورد نین)
+  final bool detailed;
+
+  /// ڕێژەی وەستان لە کاتی کار (٠–١)
+  double get ratio => workMinutes <= 0 ? 0 : (stoppedMinutes / workMinutes).clamp(0, 1).toDouble();
+
+  factory IdleRow.fromMap(Map<String, dynamic> m) => IdleRow(
+        workerId: (m['worker_id'] as num).toInt(),
+        name: '${m['name'] ?? ''}',
+        team: '${m['team'] ?? ''}',
+        workMinutes: (m['work_minutes'] as num?)?.toInt() ?? 0,
+        stoppedMinutes: (m['stopped_minutes'] as num?)?.toInt() ?? 0,
+        stops: (m['stops'] as num?)?.toInt() ?? 0,
+        longest: (m['longest'] as num?)?.toInt() ?? 0,
+        detailed: m['detailed'] == true,
+      );
+}
+
+/// ⏸ یەک وەستان
+class StopItem {
+  const StopItem({required this.from, required this.to, required this.minutes, required this.lat, required this.lng});
+
+  final DateTime from;
+  final DateTime to;
+  final int minutes;
+  final double lat;
+  final double lng;
+
+  factory StopItem.fromMap(Map<String, dynamic> m) => StopItem(
+        from: DateTime.parse('${m['from_at']}').toLocal(),
+        to: DateTime.parse('${m['to_at']}').toLocal(),
+        minutes: (m['minutes'] as num?)?.toInt() ?? 0,
+        lat: (m['lat'] as num).toDouble(),
+        lng: (m['lng'] as num).toDouble(),
+      );
+}
+
 /// وەڵامی «ئێستا لە کوێیە؟»
 class LocateResult {
   const LocateResult({this.answeredAt, this.lat, this.lng, this.accuracy});
@@ -1633,6 +1691,18 @@ class AttendanceService {
     return [
       for (final r in rows) DutyOverview.fromMap({...Map<String, dynamic>.from(r as Map), 'team': team}),
     ];
+  }
+
+  /// ⏸ کاتی وەستانی هەموو کەسێک بۆ ڕۆژێک
+  static Future<List<IdleRow>> idleReport(DateTime date) async {
+    final rows = await _db.rpc('idle_report', params: {'p_date': ymd(date)}) as List;
+    return [for (final r in rows) IdleRow.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  /// ⏸ وەستانەکانی کەسێک (کەی، چەند، لە کوێ)
+  static Future<List<StopItem>> workerStops(int workerId, DateTime date) async {
+    final rows = await _db.rpc('worker_stops', params: {'p_worker': workerId, 'p_date': ymd(date)}) as List;
+    return [for (final r in rows) StopItem.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
   /// 📍 «ئێستا لە کوێیە؟» → ژمارەی داواکاری؛ -1 ڕێگەپێنەدراو، -2 لە کاردا نییە
