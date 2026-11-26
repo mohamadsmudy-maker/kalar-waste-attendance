@@ -30,4 +30,21 @@ Copy-Item $apk $out -Force
 Write-Host ""
 Write-Host "✅ تەواو: $out" -ForegroundColor Green
 Write-Host "   ئەم فایلە بە WhatsApp / Telegram بنێرە بۆ مۆبایلەکان و دایبمەزرێنن."
-explorer.exe /select,"$((Resolve-Path $out).Path)"
+# 📲 ئەگەر مۆبایلێک بە کێبڵی USB پەیوەست بێت، ڕاستەوخۆ لەسەری دادەمەزرێت
+$adb = Join-Path $env:LOCALAPPDATA "Android\Sdk\platform-tools\adb.exe"
+if (-not (Test-Path $adb)) { $adb = (Get-Command adb -ErrorAction SilentlyContinue).Source }
+$phones = @()
+if ($adb) { $phones = & $adb devices | Select-String "\tdevice$" }
+if ($phones.Count -gt 0) {
+    Write-Host ""
+    Write-Host "📲 دامەزراندن لەسەر مۆبایلی پەیوەستکراو ..." -ForegroundColor Cyan
+    & $adb install -r $out
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "✅ لەسەر مۆبایلەکە دامەزرا. ئەپەکە بکەرەوە." -ForegroundColor Green
+    } else {
+        Write-Host "⚠️ دانەمەزرا. ئەپە کۆنەکە لە مۆبایلەکە بسڕەوە و دووبارە .\build_release.ps1 بکە." -ForegroundColor Yellow
+    }
+} else {
+    Write-Host "   (یان مۆبایلەکە بە کێبڵی USB ببەستە بە کۆمپیوتەرەوە — USB debugging هەڵکراو — تا خۆکار دابمەزرێت)"
+    explorer.exe /select,"$((Resolve-Path $out).Path)"
+}
