@@ -2,7 +2,6 @@ import 'package:kalar_waste_attendance/screens/attendance_widgets.dart';
 // test/tracking_test.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kalar_waste_attendance/screens/attendance_widgets.dart';
 import 'package:kalar_waste_attendance/screens/tracking_screen.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 
