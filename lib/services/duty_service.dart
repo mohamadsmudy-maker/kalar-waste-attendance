@@ -107,6 +107,9 @@ class DutyService extends ChangeNotifier {
 
   /// 🧍 مۆبایلی وەستاو
   final _still = StillDetector();
+
+  /// شۆفێری کابیسە و پاسەوان: پشکنینی مۆبایلی وەستاو نییە (لە پرۆفایلەوە دادەنرێت)
+  bool stillExempt = false;
   DateTime? _lastFixAt;
   bool _flushing = false;
   bool _restored = false;
@@ -452,7 +455,9 @@ class DutyService extends ChangeNotifier {
         accuracy: LocationAccuracy.high,
         distanceFilter: 0,
         // بۆ ناسینەوەی مۆبایلی وەستاو شوێن هەر ٥ خولەک دەپشکنرێت (ناردن هەر بە ماوەی خۆی)
-        intervalDuration: _f.stationaryCheck && interval > const Duration(minutes: 5) ? const Duration(minutes: 5) : interval,
+        intervalDuration: _f.stationaryCheck && !instance.stillExempt && interval > const Duration(minutes: 5)
+            ? const Duration(minutes: 5)
+            : interval,
         foregroundNotificationConfig: const ForegroundNotificationConfig(
           notificationTitle: 'لە کاردایت',
           notificationText: 'تا کۆتایی کار ئەپەکە دامەخە',
@@ -515,7 +520,7 @@ class DutyService extends ChangeNotifier {
     await _dueChecks(now);
     await _checkGps(now);
     // بۆ مۆبایلی وەستاو: ئەگەر ٥ خولەکە هیچ شوێنێک نەهاتووە، ڕاستەوخۆ بپرسە
-    if (_f.stationaryCheck && _gpsOffSince == null &&
+    if (_f.stationaryCheck && !stillExempt && _gpsOffSince == null &&
         (_lastFixAt == null || now.difference(_lastFixAt!) >= const Duration(minutes: 5))) {
       final pos = await _currentPosition(timeout: const Duration(seconds: 15));
       if (pos != null) {
@@ -571,7 +576,7 @@ class DutyService extends ChangeNotifier {
 
   /// 🧍 ئەگەر مۆبایل [Features.stationaryMinutes] خولەک لە یەک شوێن (٦٠ مەتر) وەستا، یەکسەر پشکنینێک
   Future<void> _trackStill(double lat, double lng, double accuracy, DateTime now) async {
-    if (!active || !_f.stationaryCheck || _afterWork(now)) return;
+    if (!active || !_f.stationaryCheck || stillExempt || _afterWork(now)) return;
     final minutes = _still.feed(lat, lng, accuracy, now, Duration(minutes: _f.stationaryMinutes),
         busy: activeCheck != null);
     if (minutes == null) return;

@@ -791,6 +791,7 @@ class AppUser {
     this.workerId,
     this.workerName = '',
     this.workerTeam = '',
+    this.noStillCheck = false,
     this.workerTeamName = '',
     this.workerPhone = '',
     this.workerShifts = const [],
@@ -816,6 +817,9 @@ class AppUser {
   final int? workerId;
   final String workerName;
   final String workerTeam;
+
+  /// شۆفێری کابیسە و پاسەوان: پشکنینی مۆبایلی وەستاو نییە
+  final bool noStillCheck;
   final String workerTeamName;
   final String workerPhone;
   final List<WorkerShift> workerShifts;
@@ -861,6 +865,7 @@ class AppUser {
       workerId: ((w?['id'] ?? m['worker_id']) as num?)?.toInt(),
       workerName: '${w?['name'] ?? linked?['name'] ?? ''}',
       workerTeam: '${w?['team'] ?? linked?['team'] ?? ''}',
+      noStillCheck: w?['no_still_check'] == true,
       workerTeamName: '${w?['team_name'] ?? ''}',
       workerPhone: '${w?['phone'] ?? ''}',
       workerShifts: [

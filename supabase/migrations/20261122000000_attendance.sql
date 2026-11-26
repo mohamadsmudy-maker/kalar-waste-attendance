@@ -625,6 +625,9 @@ as $$
                                'id', w.id, 'name', w.name, 'team', w.team, 'active', w.active, 'phone', w.phone,
                                'job', w.job, 'photo', w.photo,
                                'face_ref', w.face_ref, 'face_status', w.face_status,
+                               -- پشکنینی مۆبایلی وەستاو نییە: شۆفێری کابیسە (چاوەڕێی زبڵدان دەکات) و پاسەوان
+                               'no_still_check', (w.job = 'driver' and (w.team = 'compactor' or coalesce(w.title, '') like '%کابیسە%'))
+                                                 or coalesce(w.title, '') like '%پاسەوان%',
                                'team_name', (select t.name from public.teams t where t.key = w.team),
                                'shifts', coalesce((select jsonb_agg(jsonb_build_object(
                                                      'key', s.key, 'name', s.name,

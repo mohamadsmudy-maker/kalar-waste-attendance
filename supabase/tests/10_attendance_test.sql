@@ -1065,4 +1065,14 @@ select t.check((select reason = 'stationary' and still_minutes = 21 and status =
 select t.check(set_features('{"stationary_minutes": 5}') = 'ok', 'admin sets the minutes');
 select t.check((features()->>'stationary_minutes')::int = 10, 'at least 10 minutes');
 
+
+-- ── 🚛 شۆفێری کابیسە و پاسەوان: بێ پشکنینی مۆبایلی وەستاو ───────────
+reset role;
+update workers set job = 'driver', team = 'compactor' where id = (select worker_id from profiles where id = '00000000-0000-0000-0000-000000000006');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000006');
+select t.check((me()->'worker'->>'no_still_check')::boolean, 'a compactor driver is not checked for standing still');
+select t.as_user('00000000-0000-0000-0000-000000000005');
+select t.check(not (me()->'worker'->>'no_still_check')::boolean, 'a street worker is');
+
 \echo 'ALL TESTS PASSED'

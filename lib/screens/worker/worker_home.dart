@@ -44,6 +44,7 @@ class _WorkerHomeState extends State<WorkerHome> {
   @override
   void initState() {
     super.initState();
+    DutyService.instance.stillExempt = widget.me.noStillCheck;
     DutyService.instance.restore();
     _loadVehicle();
   }
