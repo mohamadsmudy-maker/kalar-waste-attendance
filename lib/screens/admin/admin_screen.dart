@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import '../../services/attendance_pdf_service.dart';
 import '../../services/attendance_sheet_excel.dart';
 import '../../services/payroll_excel.dart';
+import '../../services/staff_list_excel.dart';
 import '../../services/attendance_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/duty_service.dart';
@@ -870,6 +871,21 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
   late String _team = widget.teams.isEmpty ? '' : widget.teams.first.key;
   bool _inactive = false;
   bool _error = false;
+  bool _exporting = false;
+
+  Future<void> _exportStaff() async {
+    setState(() => _exporting = true);
+    try {
+      final saved = await StaffListExcel.share(teams: widget.teams, shifts: widget.shifts);
+      if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $saved');
+    } catch (e) {
+      debugPrint('⚠️ staff list: $e');
+      if (mounted) attSnack(context, friendlyError(e, 'Excel دروست نەکرا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   String _q = '';
 
   @override
@@ -996,6 +1012,14 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
                 _load();
               },
             ),
+            FilledButton.tonalIcon(
+              onPressed: _exporting ? null : _exportStaff,
+              icon: _exporting
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.table_view_rounded),
+              label: const Text('لیستی کارمەندان (Excel)'),
+            ),
+            const SizedBox(height: 6),
             if (items != null)
               Card(
                 margin: const EdgeInsets.only(top: 2, bottom: 4),
