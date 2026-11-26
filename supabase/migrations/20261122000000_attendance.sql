@@ -549,7 +549,7 @@ as $$
            'detailed_tracking',      true,   -- ڕێڕەوی ورد بەسەر کۆڵانەکاندا (تیمەکانی detailed_tracking)
            'detailed_seconds',       45,     -- هەر چەند چرکە جارێک
            'track_keep_days',        30,     -- ڕێڕەوی ورد چەند ڕۆژ هەڵدەگیرێت
-           'stop_radius',            4,      -- ⏸ وەستان: لە ناو چەند مەتردا (GPSی مۆبایل ±٥–٢٠ م هەڵەی هەیە)
+           'stop_radius',            15,     -- ⏸ وەستان: لە ناو چەند مەتردا (GPSی مۆبایل ±٥–٢٠ م هەڵەی هەیە)
            'selfie_keep_days',       60)     -- سێلفی دوای چەند ڕۆژ خۆکار دەسڕدرێتەوە  -- کارکردن لە هەینی/پشوو = ئیزافی (بنەڕەت: نا، هەینی بەشێکە لە ٣٠ ڕۆژەکە)   -- پشکنینی زیندوویی لە کاتی سێلفی   -- یەک ئەکاونت بۆ یەک مۆبایل (کرێکاران)
          || coalesce((select value from public.app_settings where key = 'features'), '{}');
 $$;
@@ -3510,7 +3510,7 @@ end $$;
 
 -- ═══════════════════════════════════════════════════════════════════
 -- ⏸ کاتی وەستان لە کاتی کاردا
---   وەستان: هەموو شوێنەکان بۆ ٥ خولەک یان زیاتر لە ناو بازنەیەکی stop_radius مەتریدا مانەوە (بنەڕەت ٤).
+--   وەستان: هەموو شوێنەکان بۆ ٥ خولەک یان زیاتر لە ناو بازنەیەکی stop_radius مەتریدا مانەوە (بنەڕەت ١٥).
 --   ئەگەر ١٥ خولەک هیچ شوێنێک نەهات (لۆکەیشن/مۆبایل کوژاوە)، وەک وەستان ناژمێردرێت
 --   (ئەوە لە location_gaps دایە). بە ڕێڕەوی ورد (track_points) وردە؛ بە خاڵی ٢٠ خولەکی نا.
 -- ═══════════════════════════════════════════════════════════════════
@@ -3528,7 +3528,7 @@ declare
   last_at timestamptz;
   dist   double precision;
   v_day  date := coalesce(p_date, public.iraq_now()::date);
-  v_r    double precision := least(greatest(coalesce((public.features()->>'stop_radius')::int, 4), 3), 100);
+  v_r    double precision := least(greatest(coalesce((public.features()->>'stop_radius')::int, 15), 3), 100);
 begin
   if not ((public.can_worker(p_worker) and (public.is_admin() or public.feature_on('supervisor_map')))
           or p_worker = public.my_staff_id()) then

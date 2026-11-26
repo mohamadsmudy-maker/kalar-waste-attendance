@@ -45,7 +45,7 @@ class Features {
     'detailed_tracking': true,
     'detailed_seconds': 45,
     'track_keep_days': 30,
-    'stop_radius': 4,
+    'stop_radius': 15,
   };
 
   bool on(String key) => (values[key] ?? defaults[key]) == true;
