@@ -9,6 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'screens/home_gate.dart';
+import 'theme.dart';
 
 const _url = String.fromEnvironment('SUPABASE_URL');
 const _key = String.fromEnvironment('SUPABASE_ANON_KEY');
@@ -26,8 +27,6 @@ class WasteAttendanceApp extends StatelessWidget {
 
   final bool configured;
 
-  static const seed = Color(0xFF0F9D7A);
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -37,8 +36,8 @@ class WasteAttendanceApp extends StatelessWidget {
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(colorSchemeSeed: seed, useMaterial3: true),
-      darkTheme: ThemeData(colorSchemeSeed: seed, useMaterial3: true, brightness: Brightness.dark),
+      theme: AppTheme.light(),
+      themeMode: ThemeMode.light,
       home: configured
           ? const HomeGate()
           : const Scaffold(

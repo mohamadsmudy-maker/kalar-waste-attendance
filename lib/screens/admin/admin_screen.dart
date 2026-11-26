@@ -27,12 +27,17 @@ import 'exchange_rate_card.dart';
 import 'fine_reasons_card.dart';
 import 'holidays_card.dart';
 import 'leaves_tab.dart';
+import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
 import '../worker_profile_screen.dart';
 
 class AdminAttendanceScreen extends StatefulWidget {
-  const AdminAttendanceScreen({super.key});
+  const AdminAttendanceScreen({super.key, this.preview, this.initialTab = 0});
+
+  /// بۆ تاقیکردنەوە/وێنە: تیم و شەفت لەبری Supabase
+  final (List<AttTeam>, List<AttShift>)? preview;
+  final int initialTab;
 
   @override
   State<AdminAttendanceScreen> createState() => _AdminAttendanceScreenState();
@@ -48,10 +53,19 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   @override
   void initState() {
     super.initState();
-    _loadBase();
+    final p = widget.preview;
+    if (p != null) {
+      _teams = p.$1;
+      _shifts = p.$2;
+      _pending = 3;
+      _pendingLeaves = 1;
+    } else {
+      _loadBase();
+    }
   }
 
   Future<void> _loadBase() async {
+    if (widget.preview != null) return;
     setState(() => _error = false);
     try {
       final r = await Future.wait<Object>([
@@ -73,71 +87,240 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     }
   }
 
+  /// بەشەکانی پانێڵ: ئایکۆن، ناو، ژمارەی چاوەڕوان
+  List<(IconData, String, int)> get _sections => [
+    (Icons.inbox_rounded, 'داواکاری', _pending),
+    (Icons.event_busy_rounded, 'مۆڵەت', _pendingLeaves),
+    (Icons.groups_rounded, 'کرێکاران', 0),
+    (Icons.today_rounded, 'ڕۆژانە', 0),
+    (Icons.payments_rounded, 'ڕاپۆرتی مانگ', 0),
+    (Icons.manage_accounts_rounded, 'بەکارهێنەران', 0),
+    (Icons.tune_rounded, 'ڕێکخستن', 0),
+    (Icons.toggle_on_rounded, 'کۆنترۆڵ', 0),
+  ];
+
+  void _openFaces() => Navigator.of(context)
+      .push(MaterialPageRoute(builder: (_) => FaceReviewScreen(teams: _teams ?? const [])));
+
+  void _openMap() =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => TrackingScreen(teams: _teams ?? const [])));
+
+  Widget _content() {
+    final teams = _teams;
+    if (_error) return attErrorView('نەتوانرا بار بکرێت. ئایا فایلی SQL لە Supabase جێبەجێ کراوە؟', _loadBase);
+    if (teams == null) return const Center(child: CircularProgressIndicator());
+    return TabBarView(children: [
+      _RequestsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
+      LeavesTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
+      _WorkersTab(teams: teams, shifts: _shifts),
+      _DailyTab(teams: teams, shifts: _shifts),
+      _ReportTab(teams: teams, shifts: _shifts),
+      _UsersTab(teams: teams, shifts: _shifts),
+      _SettingsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
+      const ControlTab(),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final teams = _teams;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: DefaultTabController(
         length: 8,
-        child: Scaffold(
-          appBar: AppBar(
-            backgroundColor: attGreen,
-            foregroundColor: Colors.white,
-            centerTitle: true,
-            title: const Text('غیاباتی کرێکاران', style: TextStyle(fontWeight: FontWeight.w900)),
-            actions: [
-              IconButton(
-                tooltip: 'پەسەندکردنی وێنەی سەرەکی',
-                icon: const Icon(Icons.face_retouching_natural_rounded),
-                onPressed: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => FaceReviewScreen(teams: teams ?? const []))),
-              ),
-              if (teams != null && teams.isNotEmpty)
-                IconButton(
-                  tooltip: 'شوێنی کرێکاران',
-                  icon: const Icon(Icons.map_rounded),
-                  onPressed: () => Navigator.of(context)
-                      .push(MaterialPageRoute(builder: (_) => TrackingScreen(teams: teams))),
-                ),
-              IconButton(
-                tooltip: 'چوونەدەرەوە',
-                icon: const Icon(Icons.logout_rounded),
-                onPressed: () => confirmSignOut(context),
-              ),
-            ],
-            bottom: TabBar(
-              isScrollable: true,
-              labelColor: Colors.white,
-              unselectedLabelColor: Colors.white70,
-              indicatorColor: Colors.white,
-              tabs: [
-                Tab(text: _pending > 0 ? 'داواکاری ($_pending)' : 'داواکاری'),
-                Tab(text: _pendingLeaves > 0 ? 'مۆڵەت ($_pendingLeaves)' : 'مۆڵەت'),
-                const Tab(text: 'کرێکاران'),
-                const Tab(text: 'ڕۆژانە'),
-                const Tab(text: 'ڕاپۆرتی مانگ'),
-                const Tab(text: 'بەکارهێنەران'),
-                const Tab(text: 'ڕێکخستن'),
-                const Tab(text: 'کۆنترۆڵ'),
-              ],
+        initialIndex: widget.initialTab,
+        child: LayoutBuilder(
+          builder: (context, c) => c.maxWidth >= 1000 ? _wide() : _narrow(),
+        ),
+      ),
+    );
+  }
+
+  /// مۆبایل: سەرەوەی سەوز + تابەکان
+  Widget _narrow() => Scaffold(
+    appBar: AppBar(
+      title: const Text('غیاباتی کرێکاران'),
+      actions: [
+        IconButton(tooltip: 'پەسەندکردنی وێنەی سەرەکی', icon: const Icon(Icons.face_retouching_natural_rounded), onPressed: _openFaces),
+        if (_teams?.isNotEmpty ?? false)
+          IconButton(tooltip: 'شوێنی کرێکاران', icon: const Icon(Icons.map_rounded), onPressed: _openMap),
+        IconButton(tooltip: 'چوونەدەرەوە', icon: const Icon(Icons.logout_rounded), onPressed: () => confirmSignOut(context)),
+      ],
+      bottom: TabBar(
+        isScrollable: true,
+        tabAlignment: TabAlignment.start,
+        tabs: [for (final (_, label, n) in _sections) Tab(text: n > 0 ? '$label ($n)' : label)],
+      ),
+    ),
+    body: _content(),
+  );
+
+  /// کۆمپیوتەر: لیستی ئاسفاڵتی لای ڕاست + ناوەڕۆک
+  Widget _wide() => Scaffold(
+    body: Row(children: [
+      _AdminSidebar(
+        sections: _sections,
+        onFaces: _openFaces,
+        onMap: (_teams?.isNotEmpty ?? false) ? _openMap : null,
+        onSignOut: () => confirmSignOut(context),
+      ),
+      Expanded(
+        child: Column(children: [
+          _AdminHeader(sections: _sections, onRefresh: _loadBase),
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.topStart,
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1180), child: _content()),
             ),
           ),
-          body: _error
-              ? attErrorView('نەتوانرا بار بکرێت. ئایا فایلی SQL لە Supabase جێبەجێ کراوە؟', _loadBase)
-              : teams == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : TabBarView(children: [
-                      _RequestsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
-                      LeavesTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
-                      _WorkersTab(teams: teams, shifts: _shifts),
-                      _DailyTab(teams: teams, shifts: _shifts),
-                      _ReportTab(teams: teams, shifts: _shifts),
-                      _UsersTab(teams: teams, shifts: _shifts),
-                      _SettingsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
-                      const ControlTab(),
-                    ]),
+        ]),
+      ),
+    ]),
+  );
+}
+
+/// لیستی لای ئەدمین: ئاسفاڵتی تاریک، بەشی هەڵبژێردراو هێڵێکی پرتەقاڵی وەک هێڵی شەقامی هەیە
+class _AdminSidebar extends StatelessWidget {
+  const _AdminSidebar({required this.sections, required this.onFaces, required this.onSignOut, this.onMap});
+
+  final List<(IconData, String, int)> sections;
+  final VoidCallback onFaces;
+  final VoidCallback? onMap;
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = DefaultTabController.of(context);
+    return Container(
+      width: 252,
+      color: AppColors.asphalt,
+      child: SafeArea(
+        child: AnimatedBuilder(
+          animation: tabs,
+          builder: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+              child: Row(children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(11)),
+                  child: const Icon(Icons.cleaning_services_rounded, color: Colors.white, size: 24),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('غیاباتی کرێکاران',
+                        style: TextStyle(fontFamily: AppTheme.display, fontSize: 16, fontWeight: FontWeight.w800,
+                            color: Colors.white, height: 1.3)),
+                    Text('خۆڵ و خاشاکی کەلار', style: TextStyle(fontSize: 12.5, color: Color(0xB3FFFFFF))),
+                  ]),
+                ),
+              ]),
+            ),
+            const Divider(color: AppColors.asphaltLine, height: 1),
+            const SizedBox(height: 10),
+            Expanded(
+              child: ListView(padding: EdgeInsets.zero, children: [
+                for (final (i, (icon, label, n)) in sections.indexed)
+                  _SideItem(icon: icon, label: label, badge: n, active: tabs.index == i, onTap: () => tabs.animateTo(i)),
+              ]),
+            ),
+            const Divider(color: AppColors.asphaltLine, height: 1),
+            const SizedBox(height: 6),
+            _SideItem(icon: Icons.face_retouching_natural_rounded, label: 'وێنەی سەرەکی', onTap: onFaces),
+            if (onMap != null) _SideItem(icon: Icons.map_rounded, label: 'نەخشەی کرێکاران', onTap: onMap!),
+            _SideItem(icon: Icons.logout_rounded, label: 'چوونەدەرەوە', onTap: onSignOut),
+            const SizedBox(height: 12),
+          ]),
         ),
+      ),
+    );
+  }
+}
+
+class _SideItem extends StatelessWidget {
+  const _SideItem({required this.icon, required this.label, required this.onTap, this.active = false, this.badge = 0});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool active;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = active ? Colors.white : const Color(0xB3FFFFFF);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      child: Material(
+        color: active ? const Color(0x14FFFFFF) : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: SizedBox(
+            height: 46,
+            child: Row(children: [
+              // هێڵی پرتەقاڵی — وەک هێڵی سەر ئاسفاڵت
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 4,
+                height: active ? 26 : 0,
+                decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(2)),
+              ),
+              const SizedBox(width: 12),
+              Icon(icon, size: 21, color: active ? AppColors.hiVis : fg),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(label,
+                    style: TextStyle(fontSize: 14.5, fontWeight: active ? FontWeight.w800 : FontWeight.w600, color: fg)),
+              ),
+              if (badge > 0)
+                Container(
+                  margin: const EdgeInsetsDirectional.only(end: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                  decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(20)),
+                  child: Text('$badge',
+                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// سەرەوەی ناوەڕۆک لە کۆمپیوتەر: ناوی بەش + ڕۆژی ئەمڕۆ
+class _AdminHeader extends StatelessWidget {
+  const _AdminHeader({required this.sections, required this.onRefresh});
+
+  final List<(IconData, String, int)> sections;
+  final VoidCallback onRefresh;
+
+  static const _days = ['دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە', 'یەکشەممە'];
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = DefaultTabController.of(context);
+    final now = DateTime.now();
+    return AnimatedBuilder(
+      animation: tabs,
+      builder: (context, _) => Container(
+        padding: const EdgeInsets.fromLTRB(28, 22, 20, 16),
+        decoration: const BoxDecoration(
+          color: AppColors.paper,
+          border: Border(bottom: BorderSide(color: AppColors.line)),
+        ),
+        child: Row(children: [
+          Expanded(
+            child: Text(sections[tabs.index].$2, style: Theme.of(context).textTheme.headlineSmall),
+          ),
+          Text('${_days[now.weekday - 1]}  ${now.day}/${now.month}/${now.year}',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColors.muted)),
+          const SizedBox(width: 8),
+          IconButton(tooltip: 'نوێکردنەوە', onPressed: onRefresh, icon: const Icon(Icons.refresh_rounded)),
+        ]),
       ),
     );
   }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
 import '../services/features.dart';
+import '../theme.dart';
 import 'attendance_widgets.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -67,100 +68,188 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Widget _form(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(_register ? 'ئەکاونتی نوێ' : 'چوونەژوورەوە', style: t.headlineSmall),
+          const SizedBox(height: 4),
+          Text(
+            _register ? 'ناو و ژمارەی مۆبایلەکەت بنووسە.' : 'بە ژمارەی مۆبایل و پاسۆردەکەت.',
+            style: t.bodyMedium?.copyWith(color: AppColors.muted),
+          ),
+          const SizedBox(height: 22),
+          if (_register) ...[
+            TextField(
+              controller: _name,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.name],
+              decoration: const InputDecoration(labelText: 'ناوی تەواو', prefixIcon: Icon(Icons.person_rounded)),
+            ),
+            const SizedBox(height: 12),
+          ],
+          TextField(
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.telephoneNumber],
+            decoration: const InputDecoration(
+              labelText: 'ژمارەی مۆبایل',
+              hintText: '07701234567',
+              prefixIcon: Icon(Icons.phone_rounded),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _password,
+            obscureText: _hide,
+            textDirection: TextDirection.ltr,
+            autofillHints: const [AutofillHints.password],
+            onSubmitted: (_) => _submit(),
+            decoration: InputDecoration(
+              labelText: 'پاسۆرد',
+              prefixIcon: const Icon(Icons.lock_rounded),
+              suffixIcon: IconButton(
+                tooltip: _hide ? 'پیشاندانی پاسۆرد' : 'شاردنەوەی پاسۆرد',
+                onPressed: () => setState(() => _hide = !_hide),
+                icon: Icon(_hide ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 52,
+            child: FilledButton(
+              onPressed: _busy ? null : _submit,
+              child: _busy
+                  ? const SizedBox(
+                      width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : Text(_register ? 'دروستکردنی ئەکاونت' : 'چوونەژوورەوە',
+                      style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (FeatureService.current.value.signup || _register)
+            TextButton(
+              onPressed: _busy ? null : () => setState(() => _register = !_register),
+              child: Text(_register ? 'ئەکاونتم هەیە — چوونەژوورەوە' : 'ئەکاونتم نییە — دروستکردنی ئەکاونت'),
+            ),
+          if (_register)
+            Text(
+              'دوای دروستکردنی ئەکاونت، بەڕێوەبەر ڕۆڵەکەت دیاری دەکات.',
+              textAlign: TextAlign.center,
+              style: t.bodySmall,
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: AutofillGroup(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Icon(Icons.cleaning_services_rounded, size: 72, color: attGreen),
-                      const SizedBox(height: 12),
-                      const Text('غیاباتی کرێکاران',
-                          textAlign: TextAlign.center, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-                      const Text('بەڕێوەبەرایەتی خۆڵ و خاشاکی کەلار', textAlign: TextAlign.center),
-                      const SizedBox(height: 28),
-                      if (_register) ...[
-                        TextField(
-                          controller: _name,
-                          textInputAction: TextInputAction.next,
-                          autofillHints: const [AutofillHints.name],
-                          decoration: const InputDecoration(
-                              labelText: 'ناوی تەواو', prefixIcon: Icon(Icons.person_rounded), border: OutlineInputBorder()),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      TextField(
-                        controller: _phone,
-                        keyboardType: TextInputType.phone,
-                        textDirection: TextDirection.ltr,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.telephoneNumber],
-                        decoration: const InputDecoration(
-                          labelText: 'ژمارەی مۆبایل',
-                          hintText: '07701234567',
-                          prefixIcon: Icon(Icons.phone_rounded),
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _password,
-                        obscureText: _hide,
-                        textDirection: TextDirection.ltr,
-                        autofillHints: const [AutofillHints.password],
-                        onSubmitted: (_) => _submit(),
-                        decoration: InputDecoration(
-                          labelText: 'پاسۆرد',
-                          prefixIcon: const Icon(Icons.lock_rounded),
-                          border: const OutlineInputBorder(),
-                          suffixIcon: IconButton(
-                            onPressed: () => setState(() => _hide = !_hide),
-                            icon: Icon(_hide ? Icons.visibility_rounded : Icons.visibility_off_rounded),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        height: 52,
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(backgroundColor: attGreen),
-                          onPressed: _busy ? null : _submit,
-                          child: _busy
-                              ? const SizedBox(
-                                  width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                              : Text(_register ? 'دروستکردنی ئەکاونت' : 'چوونەژوورەوە',
-                                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      if (FeatureService.current.value.signup || _register)
-                      TextButton(
-                        onPressed: _busy ? null : () => setState(() => _register = !_register),
-                        child: Text(_register ? 'ئەکاونتم هەیە — چوونەژوورەوە' : 'ئەکاونتم نییە — دروستکردنی ئەکاونت'),
-                      ),
-                      if (_register)
-                        const Text(
-                          'دوای دروستکردنی ئەکاونت، بەڕێوەبەر دەبێت تۆ وەک چاودێری تیمەکەت دابنێت.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12.5),
-                        ),
-                    ],
-                  ),
+        body: LayoutBuilder(
+          builder: (context, c) {
+            final wide = c.maxWidth >= 900;
+            final form = Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 400),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (!wide) ...[const _BrandMark(dark: false), const SizedBox(height: 28)],
+                    _form(context),
+                  ]),
                 ),
               ),
-            ),
-          ),
+            );
+            if (!wide) return SafeArea(child: form);
+            return Row(children: [
+              const Expanded(flex: 5, child: _BrandPanel()),
+              Expanded(flex: 6, child: form),
+            ]);
+          },
         ),
       ),
     );
+  }
+}
+
+/// نیشانە: چوارگۆشەی پرتەقاڵی + ناو
+class _BrandMark extends StatelessWidget {
+  const _BrandMark({required this.dark});
+
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = dark ? Colors.white : AppColors.ink;
+    return Row(children: [
+      Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(14)),
+        child: const Icon(Icons.cleaning_services_rounded, color: Colors.white, size: 30),
+      ),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('غیاباتی کرێکاران',
+              style: TextStyle(
+                  fontFamily: AppTheme.display, fontSize: 22, fontWeight: FontWeight.w800, color: fg, height: 1.3)),
+          Text('بەڕێوەبەرایەتی خۆڵ و خاشاکی کەلار',
+              style: TextStyle(fontSize: 13.5, color: dark ? const Color(0xCCFFFFFF) : AppColors.muted)),
+        ]),
+      ),
+    ]);
+  }
+}
+
+/// لای کۆمپیوتەر: پانێڵی سەوز بە هێڵی ڕەنگاوڕەنگی جلی کرێکاران لە خوارەوە
+class _BrandPanel extends StatelessWidget {
+  const _BrandPanel();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: AppColors.brand,
+      child: Stack(children: [
+        const Positioned(left: 0, right: 0, bottom: 64, child: _HiVisBand()),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(48, 56, 48, 160),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const _BrandMark(dark: true),
+            const Spacer(),
+            const Text(
+              'ئامادەبوون، شوێن و\nمووچەی هەموو تیمەکان\nلە یەک شوێن.',
+              style: TextStyle(
+                  fontFamily: AppTheme.display, fontSize: 32, fontWeight: FontWeight.w800, color: Colors.white, height: 1.45),
+            ),
+            const SizedBox(height: 14),
+            Text('سەر جادە · ناوبازاڕ · سەیارەی کابیسە',
+                style: TextStyle(fontSize: 15, color: Colors.white.withValues(alpha: 0.75))),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// هێڵی پرتەقاڵی و زیوی — وەک جلی ڕەنگاوڕەنگی کرێکارانی پاککردنەوە
+class _HiVisBand extends StatelessWidget {
+  const _HiVisBand();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      Container(height: 22, color: AppColors.hiVis),
+      Container(height: 10, color: const Color(0xFFD9DEDC)),
+      Container(height: 22, color: AppColors.hiVis),
+    ]);
   }
 }

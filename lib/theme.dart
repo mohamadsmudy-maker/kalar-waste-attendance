@@ -1,0 +1,223 @@
+// lib/theme.dart
+//
+// 🎨 ڕووکاری ئەپ — «بەرەبەیانی شەقام»
+//   سەوزی شارەوانی بۆ ناسنامە، پرتەقاڵی جلی ڕەنگاوڕەنگی کرێکاران (hi-vis) تەنها بۆ
+//   گرنگترین کردار و ئاگاداری، ئاسفاڵتی تاریک بۆ لیستی لای ئەدمین.
+//   فۆنت: Noto Kufi Arabic (سەردێڕ، وەک تابلۆی شەقام) + Vazirmatn (نووسین).
+import 'package:flutter/material.dart';
+
+class AppColors {
+  AppColors._();
+
+  /// سەوزی شارەوانی — ناسنامەی ئەپ
+  static const brand = Color(0xFF0E5E4E);
+  static const brandDeep = Color(0xFF0A4639);
+
+  /// پرتەقاڵی جلی کرێکاران — تەنها بۆ گرنگترین کردار
+  static const hiVis = Color(0xFFF26B1D);
+
+  /// ئاسفاڵت — لیستی لای ئەدمین
+  static const asphalt = Color(0xFF1F2A2E);
+  static const asphaltLine = Color(0xFF2E3B40);
+
+  /// پاشبنەما و هێڵەکان
+  static const paper = Color(0xFFF3F5F2);
+  static const line = Color(0xFFDCE2DE);
+  static const ink = Color(0xFF17201D);
+  static const muted = Color(0xFF5E6B66);
+  static const outlineStrong = Color(0xFFC6CFCA);
+
+  /// دۆخەکان
+  static const present = Color(0xFF1E8E57);
+  static const absent = Color(0xFFD2483C);
+  static const leave = Color(0xFF2D6BCF);
+}
+
+class AppTheme {
+  AppTheme._();
+
+  static const body = 'Vazirmatn';
+  static const display = 'NotoKufiArabic';
+
+  static ThemeData light() {
+    final scheme = ColorScheme.fromSeed(seedColor: AppColors.brand).copyWith(
+      primary: AppColors.brand,
+      onPrimary: Colors.white,
+      primaryContainer: const Color(0xFFD5EAE3),
+      onPrimaryContainer: AppColors.brandDeep,
+      secondary: AppColors.hiVis,
+      onSecondary: Colors.white,
+      secondaryContainer: const Color(0xFFFFE3D3),
+      onSecondaryContainer: const Color(0xFF6B2A05),
+      error: AppColors.absent,
+      surface: Colors.white,
+      onSurface: AppColors.ink,
+      onSurfaceVariant: AppColors.muted,
+      outline: const Color(0xFFB9C3BE),
+      outlineVariant: AppColors.line,
+      surfaceContainerLowest: Colors.white,
+      surfaceContainerLow: const Color(0xFFF8FAF8),
+      surfaceContainer: const Color(0xFFF0F3F1),
+      surfaceContainerHigh: const Color(0xFFE9EEEB),
+    );
+
+    TextStyle kufi(double size, FontWeight w, {double height = 1.35}) =>
+        TextStyle(fontFamily: display, fontSize: size, fontWeight: w, height: height, color: AppColors.ink);
+
+    final text = TextTheme(
+      displaySmall: kufi(32, FontWeight.w800, height: 1.25),
+      headlineMedium: kufi(26, FontWeight.w800, height: 1.3),
+      headlineSmall: kufi(22, FontWeight.w800),
+      titleLarge: kufi(19, FontWeight.w800),
+      titleMedium: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.45),
+      titleSmall: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.45),
+      bodyLarge: const TextStyle(fontSize: 15.5, height: 1.6),
+      bodyMedium: const TextStyle(fontSize: 14, height: 1.6),
+      bodySmall: const TextStyle(fontSize: 12.5, height: 1.55, color: AppColors.muted),
+      labelLarge: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+      labelMedium: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+    ).apply(fontFamily: body, bodyColor: AppColors.ink, displayColor: AppColors.ink);
+
+    // سەردێڕەکان Kufi بمێننەوە (apply فۆنتەکەی گۆڕی)
+    final textTheme = text.copyWith(
+      displaySmall: text.displaySmall!.copyWith(fontFamily: display),
+      headlineMedium: text.headlineMedium!.copyWith(fontFamily: display),
+      headlineSmall: text.headlineSmall!.copyWith(fontFamily: display),
+      titleLarge: text.titleLarge!.copyWith(fontFamily: display),
+    );
+
+    const r10 = BorderRadius.all(Radius.circular(10));
+    const r14 = BorderRadius.all(Radius.circular(14));
+
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      fontFamily: body,
+      textTheme: textTheme,
+      scaffoldBackgroundColor: AppColors.paper,
+      visualDensity: VisualDensity.standard,
+      splashFactory: InkSparkle.splashFactory,
+      appBarTheme: AppBarTheme(
+        backgroundColor: AppColors.brand,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        titleTextStyle: kufi(18.5, FontWeight.w800).copyWith(color: Colors.white),
+        iconTheme: const IconThemeData(color: Colors.white),
+        actionsIconTheme: const IconThemeData(color: Colors.white),
+      ),
+      // ڕووکاری تەخت: هێڵێکی تەنک لەبری سێبەر
+      cardTheme: const CardThemeData(
+        elevation: 0,
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        margin: EdgeInsets.symmetric(vertical: 5),
+        shape: RoundedRectangleBorder(borderRadius: r14, side: BorderSide(color: AppColors.line)),
+      ),
+      dividerTheme: const DividerThemeData(color: AppColors.line, thickness: 1, space: 20),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.brand,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(64, 46),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          shape: const RoundedRectangleBorder(borderRadius: r10),
+          textStyle: const TextStyle(fontFamily: body, fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.brand,
+          minimumSize: const Size(64, 44),
+          side: const BorderSide(color: AppColors.outlineStrong),
+          shape: const RoundedRectangleBorder(borderRadius: r10),
+          textStyle: const TextStyle(fontFamily: body, fontSize: 14.5, fontWeight: FontWeight.w700),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.brand,
+          shape: const RoundedRectangleBorder(borderRadius: r10),
+          textStyle: const TextStyle(fontFamily: body, fontSize: 14.5, fontWeight: FontWeight.w700),
+        ),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: AppColors.hiVis,
+        foregroundColor: Colors.white,
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        border: const OutlineInputBorder(borderRadius: r10, borderSide: BorderSide(color: AppColors.outlineStrong)),
+        enabledBorder:
+            const OutlineInputBorder(borderRadius: r10, borderSide: BorderSide(color: AppColors.outlineStrong)),
+        focusedBorder: const OutlineInputBorder(borderRadius: r10, borderSide: BorderSide(color: AppColors.brand, width: 2)),
+        labelStyle: const TextStyle(color: AppColors.muted),
+        prefixIconColor: AppColors.muted,
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: Colors.white,
+        selectedColor: AppColors.brand,
+        secondarySelectedColor: AppColors.brand,
+        labelStyle: const TextStyle(fontFamily: body, fontWeight: FontWeight.w600, color: AppColors.ink),
+        secondaryLabelStyle: const TextStyle(fontFamily: body, fontWeight: FontWeight.w700, color: Colors.white),
+        checkmarkColor: Colors.white,
+        side: const BorderSide(color: AppColors.line),
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected) ? AppColors.brand : Colors.white),
+          foregroundColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.ink),
+          iconColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.muted),
+          side: const WidgetStatePropertyAll(BorderSide(color: AppColors.outlineStrong)),
+          textStyle: const WidgetStatePropertyAll(TextStyle(fontFamily: body, fontWeight: FontWeight.w700)),
+        ),
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: Colors.white,
+        unselectedLabelColor: Color(0xCCFFFFFF),
+        indicatorColor: AppColors.hiVis,
+        indicatorSize: TabBarIndicatorSize.label,
+        dividerColor: Colors.transparent,
+        labelStyle: TextStyle(fontFamily: body, fontSize: 14.5, fontWeight: FontWeight.w800),
+        unselectedLabelStyle: TextStyle(fontFamily: body, fontSize: 14.5, fontWeight: FontWeight.w600),
+      ),
+      listTileTheme: const ListTileThemeData(
+        iconColor: AppColors.muted,
+        titleTextStyle: TextStyle(fontFamily: body, fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
+        subtitleTextStyle: TextStyle(fontFamily: body, fontSize: 13, height: 1.5, color: AppColors.muted),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : null),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.brand : null),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
+        titleTextStyle: kufi(18, FontWeight.w800),
+      ),
+      snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.asphalt,
+        contentTextStyle: TextStyle(fontFamily: body, fontSize: 14.5, fontWeight: FontWeight.w600, color: Colors.white),
+        shape: RoundedRectangleBorder(borderRadius: r10),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.brand),
+      tooltipTheme: const TooltipThemeData(
+        decoration: BoxDecoration(color: AppColors.asphalt, borderRadius: BorderRadius.all(Radius.circular(8))),
+        textStyle: TextStyle(fontFamily: body, color: Colors.white, fontSize: 12.5),
+      ),
+    );
+  }
+}

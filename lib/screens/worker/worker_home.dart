@@ -19,6 +19,7 @@ import '../../services/features.dart';
 import '../../services/server_clock.dart';
 import '../admin/admin_screen.dart' show confirmSignOut;
 import '../attendance_widgets.dart';
+import '../../theme.dart';
 import '../face_capture_screen.dart';
 import '../worker_profile_screen.dart';
 
@@ -703,7 +704,7 @@ class _BigButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = on ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
+    final color = on ? AppColors.present : AppColors.hiVis;
     return Semantics(
       button: true,
       label: on ? 'لە کاردام — کۆتایی کار' : 'دەستپێکردنی کار',

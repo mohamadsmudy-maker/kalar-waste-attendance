@@ -13,7 +13,7 @@ void main() {
 
   testWidgets('login screen switches to sign-up and validates the phone', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
-    expect(find.text('چوونەژوورەوە'), findsOneWidget);
+    expect(find.text('چوونەژوورەوە'), findsWidgets);
     await tester.tap(find.text('ئەکاونتم نییە — دروستکردنی ئەکاونت'));
     await tester.pumpAndSettle();
     expect(find.text('ناوی تەواو'), findsOneWidget);
