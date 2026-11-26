@@ -180,6 +180,8 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       if (ready) await _capture();
     } catch (e) {
       debugPrint('⚠️ face frame: $e');
+      // ئەگەر ئەم مۆبایلە هەر فرەیمێک ڕەت بکاتەوە، دوگمەی کامێرای ئاسایی زوو دەردەکەوێت
+      if (++_badFrames == 30 && mounted) setState(() => _timedOut = true);
     } finally {
       _busy = false;
     }

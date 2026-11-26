@@ -47,6 +47,9 @@ class LivenessChallenge {
   int _steady = 0;
   bool _eyesClosed = false;
 
+  /// کراوەترین ئاستی چاو کە تا ئێستا بینراوە
+  double _openMax = 0;
+
   LivenessStep get step => _step;
   bool get done => _step == LivenessStep.done;
 
@@ -75,6 +78,7 @@ class LivenessChallenge {
       _step = LivenessStep.lookStraight;
       _steady = 0;
       _eyesClosed = false;
+      _openMax = 0;
       return false;
     }
     if (f.widthRatio < 0.25) {
@@ -82,25 +86,31 @@ class LivenessChallenge {
       _steady = 0;
       return false;
     }
+    final e = f.eyes;
+    // چاوی هەر کەسێک جیاوازە (هەندێک کەس چاوی تەنگترە): کراوەترین ئاستی ئەم کەسە هەڵدەگیرێت
+    // و چاوتروکاندن بەراورد بەوە دەپێورێت، نەک ژمارەیەکی جێگیر.
+    if (e != null && e > _openMax) _openMax = e;
+    final closedBelow = (_openMax * 0.45).clamp(0.08, 0.25);
+    final openAbove = (_openMax * 0.7).clamp(0.2, 0.6);
     switch (_step) {
       case LivenessStep.lookStraight:
-        if (f.yaw.abs() < 12 && (f.eyes ?? 1) > 0.5) {
+        if (f.yaw.abs() < 18) {
           if (++_steady >= 3) {
             _steady = 0;
             _step = requireLiveness ? LivenessStep.blink : LivenessStep.done;
           }
         } else {
+          warning = 'ڕاستەوخۆ سەیری کامێرا بکە';
           _steady = 0;
         }
       case LivenessStep.blink:
-        final e = f.eyes;
         if (e == null) break;
-        if (e < 0.25) _eyesClosed = true;
-        if (_eyesClosed && e > 0.6) _step = LivenessStep.turn;
+        if (e < closedBelow) _eyesClosed = true;
+        if (_eyesClosed && e > openAbove) _step = LivenessStep.turn;
       case LivenessStep.turn:
-        if (f.yaw.abs() > 25) _step = LivenessStep.center;
+        if (f.yaw.abs() > 20) _step = LivenessStep.center;
       case LivenessStep.center:
-        if (f.yaw.abs() < 10 && (f.eyes ?? 1) > 0.6) {
+        if (f.yaw.abs() < 12 && (e ?? 1) > openAbove * 0.8) {
           if (++_steady >= 2) _step = LivenessStep.done;
         } else {
           _steady = 0;

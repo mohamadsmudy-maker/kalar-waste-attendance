@@ -40,6 +40,18 @@ void main() {
     expect(_run(c, [_straight, _straight]), isTrue);
   });
 
+  test('narrow eyes: blinking is measured against the person\'s own open eyes', () {
+    const open = FaceFrame(faces: 1, leftEye: 0.35, rightEye: 0.4, yaw: 3, widthRatio: 0.4);
+    const shut = FaceFrame(faces: 1, leftEye: 0.05, rightEye: 0.06, yaw: 3, widthRatio: 0.4);
+    final c = LivenessChallenge();
+    _run(c, [open, open, open]);
+    expect(c.step, LivenessStep.blink, reason: 'eyes that are never "wide open" still pass the first step');
+    _run(c, [open, shut, open]);
+    expect(c.step, LivenessStep.turn);
+    _run(c, [const FaceFrame(faces: 1, leftEye: 0.35, rightEye: 0.4, yaw: 24, widthRatio: 0.4), open, open]);
+    expect(c.done, isTrue);
+  });
+
   test('a printed photo never blinks or turns', () {
     final c = LivenessChallenge();
     expect(_run(c, List.filled(200, _straight)), isFalse);
