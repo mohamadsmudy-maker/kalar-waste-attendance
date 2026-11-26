@@ -3,9 +3,12 @@
 // 🗺️ شوێنی کرێکاران (ئەدمین و چاودێر): کێ کەی دەستی بە کار کرد، سێلفییەکەی،
 // دوایین شوێنی، و ڕێڕەوی هەر کرێکارێک لەسەر نەخشە (OpenStreetMap، بێ کلیل).
 // ⚠️ ئاگادارییەکان: چاودێر و ئەپ یەک ناڵێن، یان دوو مۆبایل پێکەوە ڕۆیشتوون.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/attendance_service.dart';
 import 'attendance_widgets.dart';
@@ -296,7 +299,16 @@ class _TrackingScreenState extends State<TrackingScreen> {
                                           '${i.endNote.isEmpty ? '' : ' (${i.endNote})'}'}'
                                       '\n${i.points} شوێن${i.lastAt == null ? '' : ' • دوایین ${attTime(i.lastAt!)}'}'),
                       isThreeLine: i.startedAt != null,
-                      trailing: i.points == 0 ? null : const Icon(Icons.map_rounded),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        // 📍 لە کاردایە ← «ئێستا لە کوێیە؟»
+                        if (i.startedAt != null && i.endedAt == null && _isToday)
+                          IconButton(
+                            tooltip: 'ئێستا لە کوێیە؟',
+                            icon: const Icon(Icons.my_location_rounded, color: attOrange),
+                            onPressed: () => showLocateDialog(context, i.workerId, i.name),
+                          ),
+                        if (i.points > 0) const Icon(Icons.map_rounded),
+                      ]),
                     ),
                   ),
               ],
@@ -537,10 +549,19 @@ class WorkerTrackScreen extends StatefulWidget {
   State<WorkerTrackScreen> createState() => _WorkerTrackScreenState();
 }
 
+/// 🛣 ڕێڕەوی ڕۆژێک: هێڵ بەسەر کۆڵانەکاندا (ڕێڕەوی ورد) + Playback (▶️، خێرایی، کات)
 class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
   List<TrackPoint>? _points;
   bool _error = false;
   final _map = MapController();
+
+  /// Playback: خاڵی ئێستا و خێرایی (خاڵ لە هەر چرکەیەکدا)
+  int _at = 0;
+  bool _playing = false;
+  int _speed = 4;
+  Timer? _timer;
+
+  bool get _today => AttendanceService.ymd(widget.date) == AttendanceService.ymd(DateTime.now());
 
   @override
   void initState() {
@@ -548,19 +569,63 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
   Future<void> _load() async {
     try {
       final p = await AttendanceService.workerTrack(widget.workerId, widget.date);
-      if (mounted) setState(() => _points = p);
+      if (mounted) {
+        setState(() {
+          _points = p;
+          _at = p.isEmpty ? 0 : p.length - 1;
+        });
+      }
     } catch (e) {
       debugPrint('⚠️ track: $e');
       if (mounted) setState(() => _error = true);
     }
   }
 
+  void _togglePlay() {
+    final pts = _points;
+    if (pts == null || pts.length < 2) return;
+    if (_playing) {
+      _timer?.cancel();
+      setState(() => _playing = false);
+      return;
+    }
+    if (_at >= pts.length - 1) _at = 0;
+    setState(() => _playing = true);
+    _timer = Timer.periodic(Duration(milliseconds: (1000 / _speed).round()), (_) {
+      if (!mounted) return;
+      if (_at >= pts.length - 1) {
+        _timer?.cancel();
+        setState(() => _playing = false);
+        return;
+      }
+      setState(() => _at++);
+      _map.move(LatLng(pts[_at].lat, pts[_at].lng), _map.camera.zoom);
+    });
+  }
+
+  void _setSpeed(int s) {
+    setState(() => _speed = s);
+    if (_playing) {
+      _timer?.cancel();
+      _playing = false;
+      _togglePlay();
+    }
+  }
+
   /// دووری نێوان دوو خاڵ بە مەتر
   static double _meters(TrackPoint a, TrackPoint b) =>
       const Distance().as(LengthUnit.Meter, LatLng(a.lat, a.lng), LatLng(b.lat, b.lng));
+
+  static const _kindNames = {'start': 'دەستپێکردن', 'end': 'کۆتایی', 'check': 'پشکنین', 'track': '', 'trail': ''};
 
   @override
   Widget build(BuildContext context) {
@@ -571,6 +636,9 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
         total += _meters(pts[i - 1], pts[i]);
       }
     }
+    final detailed = pts?.any((p) => p.kind == 'trail') ?? false;
+    final key = [for (var i = 0; i < (pts?.length ?? 0); i++) if (pts![i].kind != 'trail') i];
+    final cur = pts == null || pts.isEmpty ? null : pts[_at.clamp(0, pts.length - 1)];
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -580,6 +648,12 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
           title: Text('${widget.name} — ${AttendanceService.ymd(widget.date)}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           actions: [
+            if (_today)
+              IconButton(
+                tooltip: 'ئێستا لە کوێیە؟',
+                icon: const Icon(Icons.my_location_rounded),
+                onPressed: () => showLocateDialog(context, widget.workerId, widget.name),
+              ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: SelfieAvatar(path: widget.photo, name: widget.name, radius: 18),
@@ -611,27 +685,49 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                             children: [
                               osmTiles(),
                               PolylineLayer(polylines: [
+                                // هەموو ڕێڕەوەکە (کاڵ) و ئەو بەشەی تا ئێستا لە Playback ـدا ڕۆیشتووە (تۆخ)
                                 Polyline(
                                   points: [for (final p in pts) LatLng(p.lat, p.lng)],
                                   strokeWidth: 4,
-                                  color: attBlue,
+                                  color: attBlue.withValues(alpha: 0.35),
+                                ),
+                                Polyline(
+                                  points: [for (final p in pts.take(_at + 1)) LatLng(p.lat, p.lng)],
+                                  strokeWidth: 5,
+                                  color: attGreen,
                                 ),
                               ]),
                               MarkerLayer(markers: [
-                                for (var i = 0; i < pts.length; i++)
+                                for (final i in key)
                                   Marker(
                                     point: LatLng(pts[i].lat, pts[i].lng),
-                                    width: 30,
-                                    height: 30,
-                                    child: CircleAvatar(
-                                      backgroundColor: pts[i].kind == 'start'
-                                          ? attGreen
-                                          : pts[i].kind == 'end'
-                                              ? attRed
-                                              : attBlue,
-                                      child: Text('${i + 1}',
-                                          style: const TextStyle(
-                                              color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
+                                    width: 16,
+                                    height: 16,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.white, width: 2),
+                                        color: pts[i].kind == 'start'
+                                            ? attGreen
+                                            : pts[i].kind == 'end'
+                                                ? attRed
+                                                : attBlue,
+                                      ),
+                                    ),
+                                  ),
+                                if (cur != null)
+                                  Marker(
+                                    point: LatLng(cur.lat, cur.lng),
+                                    width: 40,
+                                    height: 40,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: attOrange,
+                                        border: Border.all(color: Colors.white, width: 3),
+                                        boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 6)],
+                                      ),
+                                      child: const Icon(Icons.directions_walk_rounded, color: Colors.white, size: 22),
                                     ),
                                   ),
                               ]),
@@ -639,27 +735,78 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                             ],
                           ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-                          child: Text(
-                            '${pts.length} شوێن • نزیکەی ${(total / 1000).toStringAsFixed(2)} کم ڕۆیشتووە',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
+                        // ▶️ Playback
+                        Container(
+                          color: Colors.white,
+                          padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+                          child: Column(children: [
+                            Row(children: [
+                              IconButton.filled(
+                                onPressed: pts.length < 2 ? null : _togglePlay,
+                                icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                              ),
+                              Expanded(
+                                child: Slider(
+                                  value: _at.toDouble().clamp(0, (pts.length - 1).toDouble()),
+                                  min: 0,
+                                  max: (pts.length - 1).toDouble().clamp(1, double.infinity),
+                                  onChanged: (v) {
+                                    setState(() => _at = v.round().clamp(0, pts.length - 1));
+                                    _map.move(LatLng(pts[_at].lat, pts[_at].lng), _map.camera.zoom);
+                                  },
+                                ),
+                              ),
+                              Text(cur == null ? '' : attTime(cur.at),
+                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                            ]),
+                            Row(children: [
+                              const Text('خێرایی:', style: TextStyle(fontSize: 12.5)),
+                              const SizedBox(width: 6),
+                              for (final sp in const [1, 4, 16])
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(end: 6),
+                                  child: ChoiceChip(
+                                    label: Text('$sp×'),
+                                    selected: _speed == sp,
+                                    visualDensity: VisualDensity.compact,
+                                    onSelected: (_) => _setSpeed(sp),
+                                  ),
+                                ),
+                              const Spacer(),
+                              Text(
+                                '${(total / 1000).toStringAsFixed(2)} کم'
+                                '${detailed ? '' : ' • ⚠️ ڕێڕەوی ورد نییە (تەنها هەر ٢٠ خولەک)'}',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                              ),
+                            ]),
+                          ]),
                         ),
                         Expanded(
                           flex: 2,
                           child: ListView(
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             children: [
-                              for (var i = 0; i < pts.length; i++)
+                              for (final i in key)
                                 ListTile(
                                   dense: true,
-                                  onTap: () => _map.move(LatLng(pts[i].lat, pts[i].lng), 18),
-                                  leading: CircleAvatar(radius: 13, child: Text('${i + 1}', style: const TextStyle(fontSize: 11))),
-                                  title: Text('${attTime(pts[i].at)}  '
-                                      '${pts[i].kind == 'start' ? 'دەستپێکردن' : pts[i].kind == 'end' ? 'کۆتایی' : ''}'),
+                                  onTap: () {
+                                    setState(() => _at = i);
+                                    _map.move(LatLng(pts[i].lat, pts[i].lng), 18);
+                                  },
+                                  leading: Icon(
+                                    pts[i].kind == 'start'
+                                        ? Icons.play_circle_rounded
+                                        : pts[i].kind == 'end'
+                                            ? Icons.stop_circle_rounded
+                                            : Icons.place_rounded,
+                                    color: pts[i].kind == 'start'
+                                        ? attGreen
+                                        : pts[i].kind == 'end'
+                                            ? attRed
+                                            : attBlue,
+                                  ),
+                                  title: Text('${attTime(pts[i].at)}  ${_kindNames[pts[i].kind] ?? ''}'),
                                   subtitle: Text([
-                                    if (i > 0) '${_meters(pts[i - 1], pts[i]).round()} م لە خاڵی پێشوو',
                                     if (pts[i].accuracy != null) 'وردی ±${pts[i].accuracy!.round()} م',
                                     if (pts[i].sentLate) 'بێ ئینتەرنێت بوو، ${attTime(pts[i].receivedAt!)} گەیشت',
                                   ].join(' • ')),
@@ -669,6 +816,129 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                         ),
                       ]),
       ),
+    );
+  }
+}
+
+/// 📍 «ئێستا لە کوێیە؟»: داواکاری بۆ مۆبایلی کرێکار، تا ٢ خولەک چاوەڕێ دەکات و شوێنەکەی پیشان دەدات
+Future<void> showLocateDialog(BuildContext context, int workerId, String name) =>
+    showDialog<void>(context: context, builder: (_) => _LocateDialog(workerId: workerId, name: name));
+
+class _LocateDialog extends StatefulWidget {
+  const _LocateDialog({required this.workerId, required this.name});
+
+  final int workerId;
+  final String name;
+
+  @override
+  State<_LocateDialog> createState() => _LocateDialogState();
+}
+
+class _LocateDialogState extends State<_LocateDialog> {
+  String? _error;
+  LocateResult? _result;
+  Timer? _poll;
+  int _waited = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _start() async {
+    try {
+      final id = await AttendanceService.requestLocate(widget.workerId);
+      if (!mounted) return;
+      if (id == -2) {
+        setState(() => _error = '${widget.name} ئێستا لە کاردا نییە.\nشوێن تەنها لە کاتی کاردا وەردەگیرێت.');
+        return;
+      }
+      if (id < 0) {
+        setState(() => _error = 'ڕێگەت پێ نەدراوە');
+        return;
+      }
+      _poll = Timer.periodic(const Duration(seconds: 5), (_) async {
+        _waited += 5;
+        try {
+          final r = await AttendanceService.locateResult(id);
+          if (!mounted) return;
+          if (r?.answeredAt != null) {
+            _poll?.cancel();
+            setState(() => _result = r);
+          } else if (_waited >= 150) {
+            _poll?.cancel();
+            setState(() => _error = 'مۆبایلەکەی وەڵامی نەدایەوە.\n'
+                'لەوانەیە لۆکەیشن یان ئینتەرنێتی کوژاوە بێت، یان مۆبایلەکەی کوژاوە بێت.');
+          } else {
+            setState(() {});
+          }
+        } catch (_) {}
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = friendlyError(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = _result;
+    return AlertDialog(
+      title: Text('📍 ${widget.name}'),
+      content: SizedBox(
+        width: 420,
+        child: _error != null
+            ? Text(_error!)
+            : r == null
+                ? Column(mainAxisSize: MainAxisSize.min, children: [
+                    const SizedBox(height: 8),
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 14),
+                    Text('داواکاری نێردرا بۆ مۆبایلەکەی… ($_waited چرکە)\nزۆربەی جار لە ماوەی یەک خولەکدا وەڵام دەداتەوە.',
+                        textAlign: TextAlign.center),
+                  ])
+                : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    SizedBox(
+                      height: 260,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: FlutterMap(
+                          options: MapOptions(initialCenter: LatLng(r.lat!, r.lng!), initialZoom: 17),
+                          children: [
+                            osmTiles(),
+                            MarkerLayer(markers: [
+                              Marker(
+                                point: LatLng(r.lat!, r.lng!),
+                                width: 44,
+                                height: 44,
+                                child: const Icon(Icons.location_on_rounded, color: attRed, size: 44),
+                              ),
+                            ]),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text('کاتژمێر ${attTime(r.answeredAt!)}${r.accuracy == null ? '' : ' • وردی ±${r.accuracy!.round()} م'}',
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ]),
+      ),
+      actions: [
+        if (r != null)
+          TextButton.icon(
+            onPressed: () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}'),
+                mode: LaunchMode.externalApplication),
+            icon: const Icon(Icons.map_rounded),
+            label: const Text('Google Maps'),
+          ),
+        FilledButton(onPressed: () => Navigator.pop(context), child: const Text('داخستن')),
+      ],
     );
   }
 }

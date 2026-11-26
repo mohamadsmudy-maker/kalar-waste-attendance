@@ -66,6 +66,11 @@ insert into public.teams (key, name, sort, works_together) values
   -- چاودێرانیش وەک کرێکار چاودێری دەکرێن: غیاباتیان ئەدمین دەینێرێت، دوگمەی کار و شوێن و پشکنینیان هەیە
   ('supervisors', 'چاودێران',          4, false)
 on conflict (key) do nothing;
+-- ڕێڕەوی ورد (هەر چەند چرکەیەک) بۆ ئەم تیمە؟ کابیسە نا (ئامێری GPS ـی سەیارەیان هەیە)
+do $$ begin
+  alter table public.teams add column detailed_tracking boolean not null default true;
+  update public.teams set detailed_tracking = false where key = 'compactor';
+exception when duplicate_column then null; end $$;
 
 create table if not exists public.shifts (
   key  text primary key check (key ~ '^[a-z_]{2,30}$'),
@@ -461,6 +466,32 @@ create table if not exists public.gps_events (
 );
 create index if not exists gps_events_session_idx on public.gps_events (session_id, at);
 
+-- 🛣 ڕێڕەوی ورد: شوێن هەر چەند چرکەیەک (بچووک: real بۆ پاشەکەوتکردنی شوێنی داتابەیس)
+create table if not exists public.track_points (
+  session_id uuid not null references public.duty_sessions(id) on delete cascade,
+  worker_id  bigint not null references public.workers(id) on delete cascade,
+  at         timestamptz not null,
+  lat        real not null check (lat between -90 and 90),
+  lng        real not null check (lng between -180 and 180),
+  acc        real,
+  primary key (session_id, at)
+);
+create index if not exists track_points_worker_idx on public.track_points (worker_id, at);
+
+-- 📍 «ئێستا لە کوێیە؟»: ئەدمین/چاودێر داوا دەکات، مۆبایلی کرێکار لە ماوەی خولەکێکدا وەڵام دەداتەوە
+create table if not exists public.locate_requests (
+  id                bigserial primary key,
+  worker_id         bigint not null references public.workers(id) on delete cascade,
+  requested_by      uuid default auth.uid(),
+  requested_by_name text,
+  requested_at      timestamptz not null default now(),
+  answered_at       timestamptz,
+  lat               double precision,
+  lng               double precision,
+  accuracy          real
+);
+create index if not exists locate_requests_worker_idx on public.locate_requests (worker_id, requested_at desc);
+
 -- ── ڕێکخستنی گشتی (سویچەکانی ئەدمین) ─────────────────────────────
 create table if not exists public.app_settings (
   key        text primary key,
@@ -515,6 +546,9 @@ as $$
            'block_mock_location',    true,   -- ڕێگری لە GPSی ساختە (Fake GPS)
            'stationary_check',       true,   -- مۆبایل ماوەیەک نەجووڵا ← پشکنینی یەکسەر
            'stationary_minutes',     20,     -- چەند خولەک وەستان
+           'detailed_tracking',      true,   -- ڕێڕەوی ورد بەسەر کۆڵانەکاندا (تیمەکانی detailed_tracking)
+           'detailed_seconds',       45,     -- هەر چەند چرکە جارێک
+           'track_keep_days',        30,     -- ڕێڕەوی ورد چەند ڕۆژ هەڵدەگیرێت
            'selfie_keep_days',       60)     -- سێلفی دوای چەند ڕۆژ خۆکار دەسڕدرێتەوە  -- کارکردن لە هەینی/پشوو = ئیزافی (بنەڕەت: نا، هەینی بەشێکە لە ٣٠ ڕۆژەکە)   -- پشکنینی زیندوویی لە کاتی سێلفی   -- یەک ئەکاونت بۆ یەک مۆبایل (کرێکاران)
          || coalesce((select value from public.app_settings where key = 'features'), '{}');
 $$;
@@ -547,6 +581,8 @@ begin
     if k = 'random_check_window' then v := to_jsonb(least(greatest(v::int, 3), 60)); end if;
     if k = 'selfie_keep_days' then v := to_jsonb(least(greatest(v::int, 14), 365)); end if;
     if k = 'stationary_minutes' then v := to_jsonb(least(greatest(v::int, 10), 120)); end if;
+    if k = 'detailed_seconds' then v := to_jsonb(least(greatest(v::int, 15), 300)); end if;
+    if k = 'track_keep_days' then v := to_jsonb(least(greatest(v::int, 7), 90)); end if;
     v_clean := v_clean || jsonb_build_object(k, v);
   end loop;
   insert into public.app_settings (key, value) values ('features', v_clean)
@@ -628,6 +664,9 @@ as $$
                                -- پشکنینی مۆبایلی وەستاو نییە: شۆفێری کابیسە (چاوەڕێی زبڵدان دەکات) و پاسەوان
                                'no_still_check', (w.job = 'driver' and (w.team = 'compactor' or coalesce(w.title, '') like '%کابیسە%'))
                                                  or coalesce(w.title, '') like '%پاسەوان%',
+                               -- ڕێڕەوی ورد: کرێکار و چاودێر لە تیمێکی detailed_tracking (شۆفێر نا)
+                               'detailed', public.feature_on('detailed_tracking') and w.job in ('worker', 'supervisor')
+                                           and coalesce((select t.detailed_tracking from public.teams t where t.key = w.team), true),
                                'team_name', (select t.name from public.teams t where t.key = w.team),
                                'shifts', coalesce((select jsonb_agg(jsonb_build_object(
                                                      'key', s.key, 'name', s.name,
@@ -1517,6 +1556,13 @@ begin
              end_note = case when e->>'kind' = 'end' and e ? 'note'
                              then left(nullif(btrim(e->>'note'), ''), 300) else d.end_note end
        where d.id = (e->>'session')::uuid;
+      -- وەڵامی «ئێستا لە کوێیە؟» ی ئەدمین/چاودێر (شوێنەکەش وەک خاڵێکی ئاسایی تۆمار دەکرێت)
+      if e->>'kind' = 'locate' and e ? 'lat' then
+        update public.locate_requests r
+           set answered_at = v_at, lat = (e->>'lat')::double precision, lng = (e->>'lng')::double precision,
+               accuracy = (e->>'acc')::real
+         where r.id = (e->>'request')::bigint and r.worker_id = v_worker and r.answered_at is null;
+      end if;
       -- لۆکەیشن کوژایەوە / هەڵکرایەوە
       if e->>'kind' in ('gps_off', 'gps_on') then
         insert into public.gps_events (id, session_id, worker_id, kind, at)
@@ -2114,15 +2160,24 @@ returns table (recorded_at timestamptz, received_at timestamptz, kind text,
 language sql stable security definer
 set search_path = public
 as $$
-  select l.recorded_at, l.received_at, l.kind, l.lat, l.lng, l.accuracy
-    from public.locations l
-    join public.duty_sessions d on d.id = l.session_id
-    join public.workers w on w.id = l.worker_id
-   where l.worker_id = p_worker
-     and d.work_date = coalesce(p_date, public.iraq_now()::date)
-     and ((public.can_worker(w.id) and (public.is_admin() or public.feature_on('supervisor_map')))
-          or p_worker = public.my_staff_id())
-   order by l.recorded_at;
+  select x.* from (
+    select l.recorded_at, l.received_at, l.kind, l.lat, l.lng, l.accuracy
+      from public.locations l
+      join public.duty_sessions d on d.id = l.session_id
+     where l.worker_id = p_worker
+       and d.work_date = coalesce(p_date, public.iraq_now()::date)
+    union all
+    -- ڕێڕەوی ورد (بەسەر کۆڵانەکاندا)
+    select tp.at, tp.at, 'trail', tp.lat::double precision, tp.lng::double precision, tp.acc
+      from public.track_points tp
+      join public.duty_sessions d on d.id = tp.session_id
+     where tp.worker_id = p_worker
+       and d.work_date = coalesce(p_date, public.iraq_now()::date)
+  ) x
+  join public.workers w on w.id = p_worker
+   where (public.can_worker(w.id) and (public.is_admin() or public.feature_on('supervisor_map')))
+      or p_worker = public.my_staff_id()
+   order by x.recorded_at;
 $$;
 
 -- فەنکشنەکان تەنها بۆ بەکارهێنەری چووەژوورەوە
@@ -3334,3 +3389,119 @@ end;
 $$;
 revoke all on function public.admin_alerts() from public, anon;
 grant execute on function public.admin_alerts() to authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 🛣 ڕێڕەوی ورد و «ئێستا لە کوێیە؟»
+-- ═══════════════════════════════════════════════════════════════════
+alter table public.track_points enable row level security;
+alter table public.locate_requests enable row level security;
+revoke all on public.track_points, public.locate_requests from anon, authenticated;
+
+-- مۆبایل: [[چرکەی unix، lat، lng، وردی], ...] → چەند خاڵ وەرگیرا (-1 = نەناسراو، -2 = مۆبایلێکی تر)
+create or replace function public.post_track(p_session uuid, p_points jsonb, p_device text default null)
+returns int
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_worker bigint := public.my_staff_id();
+  v_sess   public.duty_sessions%rowtype;
+  v_team   text;
+  p        jsonb;
+  v_at     timestamptz;
+  v_n      int := 0;
+begin
+  if v_worker is null then return -1; end if;
+  if not public.device_ok(p_device) then return -2; end if;
+  select * into v_sess from public.duty_sessions where id = p_session and worker_id = v_worker;
+  if not found or jsonb_typeof(p_points) <> 'array' then return 0; end if;
+  v_team := public.effective_team(v_worker, v_sess.shift, v_sess.work_date);
+  for p in select * from jsonb_array_elements(p_points) limit 500 loop
+    begin
+      v_at := to_timestamp((p->>0)::double precision);
+      -- تەنها لە کاتی کاری ئەم دەوامەدا، نە لە داهاتوو
+      continue when v_at > now() + interval '2 minutes' or v_at < v_sess.started_at - interval '5 minutes'
+                    or (v_sess.ended_at is not null and v_at > v_sess.ended_at + interval '1 minute')
+                    or not public.in_work_hours(v_team, v_sess.shift, v_at);
+      insert into public.track_points (session_id, worker_id, at, lat, lng, acc)
+      values (p_session, v_worker, v_at, (p->>1)::real, (p->>2)::real, (p->>3)::real)
+      on conflict do nothing;
+      if found then v_n := v_n + 1; end if;
+    exception when others then
+      continue;
+    end;
+  end loop;
+  return v_n;
+end;
+$$;
+
+-- ئەدمین: ڕێڕەوی ورد کۆنتر لە track_keep_days دەسڕێتەوە → ژمارەی سڕاوەکان
+create or replace function public.purge_track_points()
+returns int
+language plpgsql security definer
+set search_path = public
+as $$
+declare n int;
+begin
+  if not public.is_admin() then return -1; end if;
+  delete from public.track_points
+   where at < now() - make_interval(days => least(greatest(coalesce((public.features()->>'track_keep_days')::int, 30), 7), 90));
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+
+-- → ژمارەی داواکاری؛ -1 = ڕێگەپێنەدراو، -2 = ئێستا لە کاردا نییە (شوێن تەنها لە کاتی کاردا)
+create or replace function public.request_locate(p_worker bigint)
+returns bigint
+language plpgsql security definer
+set search_path = public
+as $$
+declare v_id bigint;
+begin
+  if not (public.is_admin() or (public.can_worker(p_worker) and public.feature_on('supervisor_map'))) then
+    return -1;
+  end if;
+  if not exists (select 1 from public.duty_sessions d
+                  where d.worker_id = p_worker and d.ended_at is null
+                    and d.work_date = public.iraq_now()::date) then
+    return -2;
+  end if;
+  insert into public.locate_requests (worker_id, requested_by_name) values (p_worker, public.my_name())
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- مۆبایلی کرێکار: داواکارییە وەڵامنەدراوەکانی ١٠ خولەکی ڕابردوو
+create or replace function public.my_locate_requests()
+returns setof bigint
+language sql stable security definer
+set search_path = public
+as $$
+  select r.id from public.locate_requests r
+   where r.worker_id = public.my_staff_id() and r.answered_at is null
+     and r.requested_at > now() - interval '10 minutes';
+$$;
+
+create or replace function public.locate_result(p_id bigint)
+returns jsonb
+language sql stable security definer
+set search_path = public
+as $$
+  select jsonb_build_object('requested_at', r.requested_at, 'answered_at', r.answered_at,
+                            'lat', r.lat, 'lng', r.lng, 'accuracy', r.accuracy)
+    from public.locate_requests r
+   where r.id = p_id
+     and (public.is_admin() or (public.can_worker(r.worker_id) and public.feature_on('supervisor_map')));
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['post_track(uuid, jsonb, text)', 'purge_track_points()', 'request_locate(bigint)',
+                           'my_locate_requests()', 'locate_result(bigint)'] loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;

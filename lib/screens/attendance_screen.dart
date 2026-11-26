@@ -133,7 +133,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     // چاودێر: ئەگەر دەوامەکەی چالاک بوو، ناردنی شوێن بەردەوام دەبێت
     OfflineQueue.lastResult.addListener(_onQueuedSent);
     unawaited(OfflineQueue.flush());
-    if (widget.me?.workerId != null && !widget.adminMode) DutyService.instance.restore();
+    if (widget.me?.workerId != null && !widget.adminMode) {
+      // چاودێریش وەک کرێکار: ڕێڕەوی ورد و پشکنینی مۆبایلی وەستاو
+      DutyService.instance.detailed = widget.me!.detailed;
+      DutyService.instance.stillExempt = widget.me!.noStillCheck;
+      DutyService.instance.restore();
+    }
   }
 
   Future<void> _init() async {

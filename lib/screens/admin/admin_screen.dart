@@ -1749,6 +1749,7 @@ class _SettingsTabState extends State<_SettingsTab> {
 
   /// تیمەکانی کە کرێکارەکانی بەیەکەوە کار دەکەن
   late final Map<String, bool> _worksTogether = {for (final t in widget.teams) t.key: t.worksTogether};
+  late final Map<String, bool> _detailed = {for (final t in widget.teams) t.key: t.detailedTracking};
   bool _saving = false;
 
   @override
@@ -1774,7 +1775,8 @@ class _SettingsTabState extends State<_SettingsTab> {
     setState(() => _saving = true);
     try {
       for (final t in widget.teams) {
-        await AttendanceService.saveTeam(t.key, _teamName[t.key]!.text, worksTogether: _worksTogether[t.key]);
+        await AttendanceService.saveTeam(t.key, _teamName[t.key]!.text,
+            worksTogether: _worksTogether[t.key], detailedTracking: _detailed[t.key]);
       }
       for (final s in widget.shifts) {
         await AttendanceService.saveShift(s.key, _shiftName[s.key]!.text);
@@ -1914,6 +1916,14 @@ class _SettingsTabState extends State<_SettingsTab> {
                   title: const Text('کرێکارەکانی بەیەکەوە کار دەکەن'),
                   value: _worksTogether[t.key] ?? false,
                   onChanged: (v) => setState(() => _worksTogether[t.key] = v),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: const Text('ڕێڕەوی ورد بەسەر کۆڵانەکاندا'),
+                  subtitle: const Text('کرێکار و چاودێر؛ شۆفێر هەرگیز (ئامێری GPS ـی سەیارە هەیە)'),
+                  value: _detailed[t.key] ?? true,
+                  onChanged: (v) => setState(() => _detailed[t.key] = v),
                 ),
               ]),
             ),

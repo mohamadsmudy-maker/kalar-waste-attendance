@@ -73,6 +73,7 @@ class DutyService extends ChangeNotifier {
   static const _kChecks = 'duty.checks';
   static const _kWorker = 'duty.worker';
   static const _kGpsOff = 'duty.gpsoff';
+  static const _kTrail = 'duty.trail';
 
   /// بۆ تاقیکردنەوە دەگۆڕدرێت
   @visibleForTesting
@@ -110,6 +111,17 @@ class DutyService extends ChangeNotifier {
 
   /// شۆفێری کابیسە و پاسەوان: پشکنینی مۆبایلی وەستاو نییە (لە پرۆفایلەوە دادەنرێت)
   bool stillExempt = false;
+
+  /// 🛣 ڕێڕەوی ورد (کرێکار/چاودێر): خاڵ هەر چەند چرکەیەک، بە کۆمەڵ دەنێردرێت (post_track)
+  bool detailed = false;
+
+  /// [چرکەی unix، lat، lng، وردی] + ناسنامەی دەوام
+  List<List<num>> _trail = [];
+  String? _trailSession;
+  DateTime? _trailSentAt;
+  final Set<int> _answeredLocates = {};
+
+  bool get _detailedOn => detailed && _f.detailedTracking && _f.locationTracking;
   DateTime? _lastFixAt;
   bool _flushing = false;
   bool _restored = false;
@@ -179,6 +191,13 @@ class DutyService extends ChangeNotifier {
     _lastSentAt = DateTime.tryParse(p.getString(_kSent) ?? '');
     _gpsOffSince = DateTime.tryParse(p.getString(_kGpsOff) ?? '');
     try {
+      final t = jsonDecode(p.getString(_kTrail) ?? '{}') as Map;
+      _trailSession = t['s'] as String?;
+      _trail = [for (final x in (t['p'] as List? ?? const [])) [for (final v in x as List) v as num]];
+    } catch (_) {
+      _trail = [];
+    }
+    try {
       _queue = [
         for (final e in (jsonDecode(p.getString(_kQueue) ?? '[]') as List)) Map<String, dynamic>.from(e as Map),
       ];
@@ -221,6 +240,7 @@ class DutyService extends ChangeNotifier {
     await put(_kLast, _lastPointAt?.toIso8601String());
     await put(_kSent, _lastSentAt?.toIso8601String());
     await put(_kGpsOff, _gpsOffSince?.toIso8601String());
+    await p.setString(_kTrail, jsonEncode({'s': _trailSession, 'p': _trail}));
     await p.setString(_kQueue, jsonEncode(_queue));
     await p.setString(_kPhotos, jsonEncode(_photos));
     await p.setString(_kChecks, jsonEncode(_checks));
@@ -292,6 +312,8 @@ class DutyService extends ChangeNotifier {
     final pos = auto || _afterWork(ServerClock.now()) ? null : await _currentPosition(timeout: const Duration(seconds: 10));
     await _enqueue('end', pos, ServerClock.now(),
         extra: reason == null ? null : {'reason': reason, if (note.trim().isNotEmpty) 'note': note.trim()});
+    // دوایین خاڵەکانی ڕێڕەو (ئەگەر ئینتەرنێت نەبوو، هەڵدەگیرێن و دواتر دەنێردرێن)
+    unawaited(_uploadTrail());
     if (auto) debugPrint('⏹ duty ended automatically at shift end');
     _session = null;
     _shift = null;
@@ -308,7 +330,9 @@ class DutyService extends ChangeNotifier {
     notifyListeners();
     await flush();
     // ئەگەر هێشتا شتێک ماوە، هەر خولەکێک هەوڵ دەدرێتەوە
-    if (_queue.isNotEmpty || _photos.isNotEmpty) _timer = Timer.periodic(const Duration(minutes: 1), (_) => flush());
+    if (_queue.isNotEmpty || _photos.isNotEmpty || _trail.isNotEmpty) {
+      _timer = Timer.periodic(const Duration(minutes: 1), (_) => flush());
+    }
   }
 
   /// ئایا ئێستا کاتی کاری ئەم شەفتەیە؟ null = بەڵێ؛ ئەگەرنا هۆکارەکە.
@@ -455,9 +479,11 @@ class DutyService extends ChangeNotifier {
         accuracy: LocationAccuracy.high,
         distanceFilter: 0,
         // بۆ ناسینەوەی مۆبایلی وەستاو شوێن هەر ٥ خولەک دەپشکنرێت (ناردن هەر بە ماوەی خۆی)
-        intervalDuration: _f.stationaryCheck && !instance.stillExempt && interval > const Duration(minutes: 5)
-            ? const Duration(minutes: 5)
-            : interval,
+        intervalDuration: instance._detailedOn
+            ? Duration(seconds: _f.detailedSeconds)
+            : _f.stationaryCheck && !instance.stillExempt && interval > const Duration(minutes: 5)
+                ? const Duration(minutes: 5)
+                : interval,
         foregroundNotificationConfig: const ForegroundNotificationConfig(
           notificationTitle: 'لە کاردایت',
           notificationText: 'تا کۆتایی کار ئەپەکە دامەخە',
@@ -537,13 +563,76 @@ class DutyService extends ChangeNotifier {
         _onPosition(pos);
       }
     }
+    await _answerLocates(now);
     if (_queue.isNotEmpty || _photos.isNotEmpty) unawaited(flush());
+    if (_trail.isNotEmpty && (_trailSentAt == null || now.difference(_trailSentAt!) >= const Duration(minutes: 5))) {
+      unawaited(_uploadTrail());
+    }
+  }
+
+  /// 🛣 خاڵێکی ڕێڕەوی ورد: تەنها شوێنی ڕوون و ڕاستەقینە؛ ئەگەر نەجووڵابوو تەنها هەر ٣ خولەک جارێک
+  void _addTrail(Position pos, DateTime now) {
+    if (!active || !_detailedOn || pos.isMocked || pos.accuracy > 50 || _afterWork(now)) return;
+    if (_trailSession != _session) {
+      _trail = [];
+      _trailSession = _session;
+    }
+    final sec = now.millisecondsSinceEpoch ~/ 1000;
+    if (_trail.isNotEmpty) {
+      final last = _trail.last;
+      final moved = StillDetector.distanceMeters(last[1].toDouble(), last[2].toDouble(), pos.latitude, pos.longitude);
+      if (moved < 15 && sec - last[0] < 180) return;
+    }
+    _trail.add([sec, double.parse(pos.latitude.toStringAsFixed(6)), double.parse(pos.longitude.toStringAsFixed(6)), pos.accuracy.round()]);
+    if (_trail.length >= 40) unawaited(_uploadTrail());
+  }
+
+  bool _uploadingTrail = false;
+
+  Future<void> _uploadTrail() async {
+    final session = _trailSession;
+    if (_uploadingTrail || _trail.isEmpty || session == null) return;
+    _uploadingTrail = true;
+    try {
+      final batch = _trail.take(300).toList();
+      final r = await Supabase.instance.client.rpc('post_track',
+          params: {'p_session': session, 'p_points': batch, 'p_device': await DeviceId.get()});
+      if ((r as num) >= 0) {
+        _trail.removeRange(0, batch.length);
+        _trailSentAt = ServerClock.now();
+        await _save();
+      }
+    } catch (e) {
+      debugPrint('📴 trail kept (${_trail.length}): $e');
+    } finally {
+      _uploadingTrail = false;
+    }
+  }
+
+  /// 📍 «ئێستا لە کوێیە؟»: ئەدمین/چاودێر داوای کردووە ← شوێنی ئێستا (تەنها شوێنی تازە)
+  Future<void> _answerLocates(DateTime now) async {
+    if (!active || _afterWork(now)) return;
+    try {
+      final rows = await Supabase.instance.client.rpc('my_locate_requests') as List;
+      final ids = [for (final r in rows) (r as num).toInt()].where((id) => !_answeredLocates.contains(id)).toList();
+      if (ids.isEmpty) return;
+      final pos = await _currentPosition(timeout: const Duration(seconds: 20));
+      if (pos == null) return; // لۆکەیشن کوژاوەیە ← وەڵام نادرێتەوە (ئەدمین دەیبینێت)
+      for (final id in ids) {
+        _answeredLocates.add(id);
+        await _enqueue('locate', pos, ServerClock.now(), extra: {'request': id});
+      }
+      unawaited(flush());
+    } catch (e) {
+      debugPrint('📴 locate requests: $e');
+    }
   }
 
   void _onPosition(Position pos) {
     if (!active) return;
     _lastFixAt = ServerClock.now();
     unawaited(_trackStill(pos.latitude, pos.longitude, pos.accuracy, ServerClock.now()));
+    _addTrail(pos, ServerClock.now());
     if (!_f.locationTracking) return;
     // دوای کاتی کار هیچ شوێنێک نانێردرێت
     if (_afterWork(ServerClock.now())) {
@@ -736,6 +825,7 @@ class DutyService extends ChangeNotifier {
 
   /// هەموو ئەوەی لە ڕیزدایە دەنێرێت. بێ ئینتەرنێت هیچ ون نابێت.
   Future<void> flush() async {
+    if (_trail.isNotEmpty && !active) unawaited(_uploadTrail());
     if (_flushing || (_queue.isEmpty && _photos.isEmpty)) return;
     _flushing = true;
     try {
@@ -759,7 +849,7 @@ class DutyService extends ChangeNotifier {
         await _save();
         notifyListeners();
       }
-      if (_queue.isEmpty && _photos.isEmpty && !active) {
+      if (_queue.isEmpty && _photos.isEmpty && _trail.isEmpty && !active) {
         _timer?.cancel();
         _timer = null;
       }
@@ -796,6 +886,8 @@ class DutyService extends ChangeNotifier {
     _session = _shift = null;
     _startedAt = _autoEndAt = _lastPointAt = _lastSentAt = null;
     _gpsOffSince = _gpsWarnedAt = null;
+    _trail = [];
+    _trailSession = null;
     _still.reset();
     _lastFixAt = null;
     await _gpsStatus?.cancel();

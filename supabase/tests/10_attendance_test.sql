@@ -1075,4 +1075,47 @@ select t.check((me()->'worker'->>'no_still_check')::boolean, 'a compactor driver
 select t.as_user('00000000-0000-0000-0000-000000000005');
 select t.check(not (me()->'worker'->>'no_still_check')::boolean, 'a street worker is');
 
+
+-- ── 🛣 ڕێڕەوی ورد و «ئێستا لە کوێیە؟» ─────────────────────────────
+reset role;
+update workers set job = 'worker' where id = (select worker_id from profiles where id = '00000000-0000-0000-0000-000000000005');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1 (street)
+select t.check((me()->'worker'->>'detailed')::boolean, 'street workers get the detailed route');
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000d1', 'session', 'bbbbbbbb-0000-0000-0000-0000000000d1',
+                     'kind', 'start', 'shift', 'morning', 'at', now() - interval '10 minutes', 'lat', 34.6, 'lng', 45.3))) = 1,
+  'worker starts');
+select t.check(post_track('bbbbbbbb-0000-0000-0000-0000000000d1', jsonb_build_array(
+  jsonb_build_array(extract(epoch from date_trunc('minute', now()) - interval '9 minutes'), 34.6001, 45.3001, 8),
+  jsonb_build_array(extract(epoch from date_trunc('minute', now()) - interval '8 minutes'), 34.6004, 45.3002, 8),
+  jsonb_build_array(extract(epoch from now() + interval '1 hour'), 1, 1, 8))) = 2,
+  'trail points saved, a future point refused');
+select t.check(post_track('bbbbbbbb-0000-0000-0000-0000000000d1', jsonb_build_array(
+  jsonb_build_array(extract(epoch from date_trunc('minute', now()) - interval '9 minutes'), 34.6001, 45.3001, 8))) = 0,
+  'resending is harmless');
+select t.check((select count(*) from worker_track((select worker_id from profiles where id = '00000000-0000-0000-0000-000000000005')) where kind = 'trail') = 2, 'the trail is part of the day''s route');
+select t.check(t.rows($$select * from track_points$$) = -1, 'no direct access to the table');
+select t.as_user('00000000-0000-0000-0000-000000000006');
+select t.check(post_track('bbbbbbbb-0000-0000-0000-0000000000d1', jsonb_build_array(
+  jsonb_build_array(extract(epoch from now()), 1, 1, 8))) = 0, 'nobody writes into someone else''s session');
+select t.check(not (me()->'worker'->>'detailed')::boolean, 'compactor drivers keep the 20-minute points');
+
+select t.as_user('00000000-0000-0000-0000-000000000001');
+create temp table lr as select request_locate((select worker_id from profiles where id = '00000000-0000-0000-0000-000000000005')) as id;
+select t.check((select id > 0 from lr), 'admin asks: where is he now?');
+select t.check(request_locate(2) = -2, 'not on duty: no location (only during work)');
+select t.as_user('00000000-0000-0000-0000-000000000005');
+select t.check((select array_agg(x) from my_locate_requests() x) = (select array[id] from lr), 'the phone sees the request');
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000d2', 'session', 'bbbbbbbb-0000-0000-0000-0000000000d1',
+                     'kind', 'locate', 'request', (select id from lr), 'shift', 'morning', 'at', now(), 'lat', 34.61, 'lng', 45.31, 'acc', 6))) = 1,
+  'and answers with its position');
+select t.check(not exists (select 1 from my_locate_requests()), 'answered once');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select (locate_result(id)->>'lat')::numeric = 34.61 from lr), 'admin sees the answer');
+select t.as_user('00000000-0000-0000-0000-000000000004');
+select t.check(request_locate((select worker_id from profiles where id = '00000000-0000-0000-0000-000000000005')) = -1, 'strangers cannot ask');
+select t.check((select locate_result(id) from lr) is null, 'or read the answer');
+
 \echo 'ALL TESTS PASSED'

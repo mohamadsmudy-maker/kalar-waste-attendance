@@ -13,7 +13,16 @@ import 'payroll_excel.dart' show PayrollRow;
 
 /// تیمێک (سەر جادە، ناوبازاڕ، سەیارەی کابیسە)
 class AttTeam {
-  const AttTeam({required this.key, required this.name, this.sort = 0, this.worksTogether = false});
+  const AttTeam({
+    required this.key,
+    required this.name,
+    this.sort = 0,
+    this.worksTogether = false,
+    this.detailedTracking = true,
+  });
+
+  /// 🛣 ڕێڕەوی ورد بۆ کرێکارانی ئەم تیمە
+  final bool detailedTracking;
 
   final String key;
   final String name;
@@ -27,6 +36,7 @@ class AttTeam {
     name: '${m['name'] ?? m['key']}',
     sort: (m['sort'] as num?)?.toInt() ?? 0,
     worksTogether: m['works_together'] == true,
+    detailedTracking: m['detailed_tracking'] != false,
   );
 }
 
@@ -792,6 +802,7 @@ class AppUser {
     this.workerName = '',
     this.workerTeam = '',
     this.noStillCheck = false,
+    this.detailed = false,
     this.workerTeamName = '',
     this.workerPhone = '',
     this.workerShifts = const [],
@@ -820,6 +831,9 @@ class AppUser {
 
   /// شۆفێری کابیسە و پاسەوان: پشکنینی مۆبایلی وەستاو نییە
   final bool noStillCheck;
+
+  /// 🛣 ڕێڕەوی ورد (کرێکار/چاودێر لە تیمێکی ڕێڕەوی ورد)
+  final bool detailed;
   final String workerTeamName;
   final String workerPhone;
   final List<WorkerShift> workerShifts;
@@ -866,6 +880,7 @@ class AppUser {
       workerName: '${w?['name'] ?? linked?['name'] ?? ''}',
       workerTeam: '${w?['team'] ?? linked?['team'] ?? ''}',
       noStillCheck: w?['no_still_check'] == true,
+      detailed: w?['detailed'] == true,
       workerTeamName: '${w?['team_name'] ?? ''}',
       workerPhone: '${w?['phone'] ?? ''}',
       workerShifts: [
@@ -881,6 +896,23 @@ class AppUser {
       clockSkew: (m['clock_skew'] as num?)?.toInt(),
     );
   }
+}
+
+/// وەڵامی «ئێستا لە کوێیە؟»
+class LocateResult {
+  const LocateResult({this.answeredAt, this.lat, this.lng, this.accuracy});
+
+  final DateTime? answeredAt;
+  final double? lat;
+  final double? lng;
+  final double? accuracy;
+
+  factory LocateResult.fromMap(Map<String, dynamic> m) => LocateResult(
+        answeredAt: m['answered_at'] == null ? null : DateTime.tryParse('${m['answered_at']}')?.toLocal(),
+        lat: (m['lat'] as num?)?.toDouble(),
+        lng: (m['lng'] as num?)?.toDouble(),
+        accuracy: (m['accuracy'] as num?)?.toDouble(),
+      );
 }
 
 /// 📍 بۆشایی شوێن: gps_off (لۆکەیشن کوژاوە) یان silent (ماوەیەکی زۆر هیچ شوێنێک نەنێردراوە)
@@ -1603,6 +1635,15 @@ class AttendanceService {
     ];
   }
 
+  /// 📍 «ئێستا لە کوێیە؟» → ژمارەی داواکاری؛ -1 ڕێگەپێنەدراو، -2 لە کاردا نییە
+  static Future<int> requestLocate(int workerId) async =>
+      ((await _db.rpc('request_locate', params: {'p_worker': workerId})) as num).toInt();
+
+  static Future<LocateResult?> locateResult(int id) async {
+    final r = await _db.rpc('locate_result', params: {'p_id': id});
+    return r is Map ? LocateResult.fromMap(Map<String, dynamic>.from(r)) : null;
+  }
+
   /// 📍 لۆکەیشنی کوژاو و ماوەی بێ شوێن لە کاتی کاردا
   static Future<List<LocationGap>> locationGaps(DateTime date) async {
     final rows = await _db.rpc('location_gaps', params: {'p_date': ymd(date)}) as List;
@@ -1760,8 +1801,10 @@ class AttendanceService {
     return [for (final r in rows) AttTeam.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
-  static Future<void> saveTeam(String key, String name, {bool? worksTogether}) =>
-      _db.from('teams').update({'name': name.trim(), 'works_together': ?worksTogether}).eq('key', key);
+  static Future<void> saveTeam(String key, String name, {bool? worksTogether, bool? detailedTracking}) => _db
+      .from('teams')
+      .update({'name': name.trim(), 'works_together': ?worksTogether, 'detailed_tracking': ?detailedTracking})
+      .eq('key', key);
 
   static Future<void> saveShift(String key, String name) =>
       _db.from('shifts').update({'name': name.trim()}).eq('key', key);

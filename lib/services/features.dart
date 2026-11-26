@@ -42,6 +42,9 @@ class Features {
     'selfie_keep_days': 60,
     'stationary_check': true,
     'stationary_minutes': 20,
+    'detailed_tracking': true,
+    'detailed_seconds': 45,
+    'track_keep_days': 30,
   };
 
   bool on(String key) => (values[key] ?? defaults[key]) == true;
@@ -74,6 +77,10 @@ class Features {
   /// مۆبایل [stationaryMinutes] خولەک لە یەک شوێن وەستا ← پشکنینی یەکسەر
   bool get stationaryCheck => on('stationary_check');
   int get stationaryMinutes => number('stationary_minutes').clamp(10, 120);
+
+  /// 🛣 ڕێڕەوی ورد بەسەر کۆڵانەکاندا (هەر [detailedSeconds] چرکە)
+  bool get detailedTracking => on('detailed_tracking');
+  int get detailedSeconds => number('detailed_seconds').clamp(15, 300);
 
   /// سێلفی دوای چەند ڕۆژ دەسڕدرێتەوە
   int get selfieKeepDays => number('selfie_keep_days').clamp(14, 365);
