@@ -116,21 +116,37 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     );
   }
 
-  /// کارتەکانی مینیو: هەموو بەشەکان بە یەک دەستلێدان
+  /// ڕوونکردنەوەی کورتی هەر بەشێک (بۆ کارتەکانی مینیو)
+  static const _about = {
+    'داواکاری': 'زیادکردن و لابردنی کرێکار',
+    'مۆڵەت': 'داواکانی مۆڵەت',
+    'کرێکاران': 'لیست، مووچە و پرۆفایل',
+    'ڕۆژانە': 'غیاباتی ئەمڕۆ',
+    'ڕاپۆرتی مانگ': 'مووچە، Excel و PDF',
+    'سکاڵاکان': 'شوێنی پاکنەکراوە',
+    'سەیارەکان': 'گەشت و سووتەمەنی',
+    'بەکارهێنەران': 'چاودێر و ڕۆڵەکان',
+    'ڕێکخستن': 'کاتی کار و تیمەکان',
+    'کۆنترۆڵ': 'سویچ و پشتگیری',
+  };
+
+  /// کارتەکانی مینیو: هەموو بەشەکان بە یەک دەستلێدان (شێوازی ڕێبەری کەلار)
   Widget _menuGrid() => LayoutBuilder(builder: (context, c) {
-        final cols = c.maxWidth >= 900 ? 5 : c.maxWidth >= 600 ? 4 : 3;
+        final cols = c.maxWidth >= 900 ? 4 : c.maxWidth >= 600 ? 3 : 2;
         return GridView.count(
           crossAxisCount: cols,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 1.2,
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 1.12,
           children: [
-            for (final (icon, label, badge, index) in widget.menu)
+            for (final (n, (icon, label, badge, index)) in widget.menu.indexed)
               _MenuCard(
                 icon: icon,
                 label: label,
+                about: _about[label] ?? '',
+                tint: _MenuCard.tints[n % _MenuCard.tints.length],
                 badge: badge,
                 onTap: () => DefaultTabController.maybeOf(context)?.index = index,
               ),
@@ -361,51 +377,82 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
 }
 
 class _MenuCard extends StatelessWidget {
-  const _MenuCard({required this.icon, required this.label, required this.onTap, this.badge = 0});
+  const _MenuCard({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    required this.tint,
+    this.about = '',
+    this.badge = 0,
+  });
+
+  /// ڕەنگەکان هەموو سەوزن (ئاڵای سەوز)، بە جیاوازییەکی کەم بۆ جیاکردنەوە
+  static const tints = [
+    Color(0xFF0A7C3E),
+    Color(0xFF00897B),
+    Color(0xFF2E7D32),
+    Color(0xFF0B6E5A),
+    Color(0xFF558B2F),
+    Color(0xFF00796B),
+  ];
 
   final IconData icon;
   final String label;
+  final String about;
+  final Color tint;
   final int badge;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.line),
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: AppColors.softShadow,
         ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Stack(children: [
-            Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(color: const Color(0xFFEAF2EE), borderRadius: BorderRadius.circular(14)),
-                  child: Icon(icon, color: AppColors.brandDeep, size: 25),
-                ),
-                const SizedBox(height: 8),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(color: tint.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
+                    child: Icon(icon, color: tint, size: 26),
+                  ),
+                  const Spacer(),
+                  if (badge > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(20)),
+                      child: Text('$badge', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                    )
+                  else
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: const BoxDecoration(color: Color(0xFFF0F4F2), shape: BoxShape.circle),
+                      child: const Icon(Icons.arrow_back_rounded, size: 17, color: AppColors.muted),
+                    ),
+                ]),
+                const Spacer(),
                 Text(label,
-                    textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                    style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                if (about.isNotEmpty)
+                  Text(about,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: AppColors.muted)),
               ]),
             ),
-            if (badge > 0)
-              PositionedDirectional(
-                top: 8,
-                end: 8,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                  decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(20)),
-                  child: Text('$badge', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
-                ),
-              ),
-          ]),
+          ),
         ),
       );
 }

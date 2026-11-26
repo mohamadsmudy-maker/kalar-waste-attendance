@@ -10,8 +10,21 @@ class AppColors {
   AppColors._();
 
   /// سەوزی شارەوانی — ناسنامەی ئەپ
-  static const brand = Color(0xFF0E5E4E);
-  static const brandDeep = Color(0xFF0A4639);
+  static const brand = Color(0xFF0A7C3E);
+  static const brandDeep = Color(0xFF065A2C);
+
+  /// سەوزی کاڵ بۆ پاشبنەمای ئایکۆن و چیپ
+  static const mint = Color(0xFFE3F3E9);
+
+  /// گرادیەنتی سەوز (سەرەوە، دوگمەی سەرەکی، splash)
+  static const gradient = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0xFF12994F), Color(0xFF0A7C3E), Color(0xFF065A2C)],
+  );
+
+  /// سێبەری نەرمی کارتەکان
+  static const softShadow = [BoxShadow(color: Color(0x140A3F24), blurRadius: 18, offset: Offset(0, 6))];
 
   /// پرتەقاڵی جلی کرێکاران — تەنها بۆ گرنگترین کردار
   static const hiVis = Color(0xFFF26B1D);
@@ -21,14 +34,14 @@ class AppColors {
   static const asphaltLine = Color(0xFF2E3B40);
 
   /// پاشبنەما و هێڵەکان
-  static const paper = Color(0xFFF3F5F2);
-  static const line = Color(0xFFDCE2DE);
-  static const ink = Color(0xFF17201D);
-  static const muted = Color(0xFF5E6B66);
+  static const paper = Color(0xFFF2F7F4);
+  static const line = Color(0xFFE1EBE5);
+  static const ink = Color(0xFF13221A);
+  static const muted = Color(0xFF5E7368);
   static const outlineStrong = Color(0xFFC6CFCA);
 
   /// دۆخەکان
-  static const present = Color(0xFF1E8E57);
+  static const present = Color(0xFF149046);
   static const absent = Color(0xFFD2483C);
   static const leave = Color(0xFF2D6BCF);
 }
@@ -43,7 +56,7 @@ class AppTheme {
     final scheme = ColorScheme.fromSeed(seedColor: AppColors.brand).copyWith(
       primary: AppColors.brand,
       onPrimary: Colors.white,
-      primaryContainer: const Color(0xFFD5EAE3),
+      primaryContainer: AppColors.mint,
       onPrimaryContainer: AppColors.brandDeep,
       secondary: AppColors.hiVis,
       onSecondary: Colors.white,
@@ -86,8 +99,7 @@ class AppTheme {
       titleLarge: text.titleLarge!.copyWith(fontFamily: display),
     );
 
-    const r10 = BorderRadius.all(Radius.circular(10));
-    const r14 = BorderRadius.all(Radius.circular(14));
+    const r10 = BorderRadius.all(Radius.circular(14));
 
     return ThemeData(
       useMaterial3: true,
@@ -108,12 +120,14 @@ class AppTheme {
         actionsIconTheme: const IconThemeData(color: Colors.white),
       ),
       // ڕووکاری تەخت: هێڵێکی تەنک لەبری سێبەر
+      // کارتی سپی، گۆشەی خڕ و سێبەرێکی نەرمی سەوز (وەک ڕێبەری کەلار)
       cardTheme: const CardThemeData(
-        elevation: 0,
+        elevation: 3,
         color: Colors.white,
+        shadowColor: Color(0x330A3F24),
         surfaceTintColor: Colors.transparent,
-        margin: EdgeInsets.symmetric(vertical: 5),
-        shape: RoundedRectangleBorder(borderRadius: r14, side: BorderSide(color: AppColors.line)),
+        margin: EdgeInsets.symmetric(vertical: 6),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(20))),
       ),
       dividerTheme: const DividerThemeData(color: AppColors.line, thickness: 1, space: 20),
       filledButtonTheme: FilledButtonThemeData(
@@ -220,7 +234,7 @@ class AppTheme {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        indicatorColor: const Color(0xFFD5EAE3),
+        indicatorColor: AppColors.mint,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
               fontFamily: body,

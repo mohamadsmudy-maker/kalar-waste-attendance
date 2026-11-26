@@ -32,6 +32,7 @@ import 'leaves_tab.dart';
 import 'stats_tab.dart';
 import 'vehicles_tab.dart';
 import '../../theme.dart';
+import '../../widgets/pro_bottom_nav.dart';
 import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
 import '../worker_profile_screen.dart';
@@ -123,7 +124,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     if (_error) return attErrorView('نەتوانرا بار بکرێت. ئایا فایلی SQL لە Supabase جێبەجێ کراوە؟', _loadBase);
     if (teams == null) return const Center(child: CircularProgressIndicator());
     return TabBarView(physics: const NeverScrollableScrollPhysics(), children: [
-      StatsTab(teams: teams, shifts: _shifts, menu: [
+      StatsTab(
+          teams: teams,
+          shifts: _shifts,
+          // پێشبینین (وێنە/تاقیکردنەوە): بێ Supabase
+          preview: widget.preview == null ? null : const MonthStats(teams: [], topAbsent: [], days: [], pending: {}, closed: false),
+          menu: [
         for (final (i, (icon, label, n)) in _sections.indexed)
           if (i != 0) (icon, label, n, i),
       ]),
@@ -207,46 +213,35 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                   IconButton(tooltip: 'شوێنی کرێکاران', icon: const Icon(Icons.map_rounded), onPressed: _openMap),
                 const SizedBox(width: 4),
               ],
-              // هێڵی پرتەقاڵی تەنک — وەک هێڵی جلی کرێکاران
-              bottom: const PreferredSize(
-                preferredSize: Size.fromHeight(3),
-                child: SizedBox(
-                  height: 3,
-                  width: double.infinity,
-                  child: ColoredBox(color: AppColors.hiVis),
-                ),
-              ),
             ),
             body: _content(),
-            bottomNavigationBar: DecoratedBox(
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.line)),
-              ),
-              child: NavigationBar(
-                selectedIndex: nav < 0 ? _primary.length : nav,
-                onDestinationSelected: (n) =>
-                    n == _primary.length ? _openMore(context, tabs) : tabs.index = _primary[n],
-                destinations: [
-                  for (final i in _primary)
-                    NavigationDestination(
-                      icon: _badged(Icon(sections[i].$1), sections[i].$3),
-                      label: sections[i].$2 == 'ڕاپۆرتی مانگ' ? 'مووچە' : sections[i].$2,
-                    ),
-                  NavigationDestination(
-                    icon: _badged(const Icon(Icons.apps_rounded), moreBadge),
-                    label: nav < 0 ? sections[tabs.index].$2 : 'زیاتر',
+            bottomNavigationBar: ProBottomNav(
+              currentIndex: nav < 0 ? _primary.length : nav,
+              onTap: (n) => n == _primary.length ? _openMore(context, tabs) : tabs.index = _primary[n],
+              onReselect: (n) {
+                if (n == _primary.length) _openMore(context, tabs);
+              },
+              items: [
+                for (final i in _primary)
+                  ProNavItem(
+                    label: sections[i].$2 == 'ڕاپۆرتی مانگ' ? 'مووچە' : sections[i].$2,
+                    icon: sections[i].$1,
+                    activeIcon: sections[i].$1,
+                    badge: sections[i].$3,
                   ),
-                ],
-              ),
+                ProNavItem(
+                  label: nav < 0 ? sections[tabs.index].$2 : 'زیاتر',
+                  icon: Icons.apps_rounded,
+                  activeIcon: nav < 0 ? sections[tabs.index].$1 : Icons.apps_rounded,
+                  badge: moreBadge,
+                ),
+              ],
             ),
           );
         },
       );
     },
   );
-
-  static Widget _badged(Widget icon, int n) =>
-      n > 0 ? Badge(label: Text('$n'), backgroundColor: AppColors.hiVis, child: icon) : icon;
 
   /// هەموو بەشەکان وەک تەختەیەک
   Future<void> _openMore(BuildContext context, TabController tabs) => showModalBottomSheet<void>(
@@ -521,7 +516,7 @@ class _MoreTile extends StatelessWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: active ? AppColors.brand : const Color(0xFFEAF2EE),
+              color: active ? AppColors.brand : AppColors.mint,
               borderRadius: BorderRadius.circular(15),
             ),
             child: Icon(icon, color: active ? Colors.white : AppColors.brandDeep, size: 25),

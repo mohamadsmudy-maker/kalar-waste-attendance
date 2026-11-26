@@ -10,6 +10,7 @@ import '../../services/file_export.dart';
 import '../../services/ops_service.dart';
 import '../attendance_widgets.dart';
 import 'audit_screen.dart';
+import '../../theme.dart';
 
 class ControlTab extends StatefulWidget {
   const ControlTab({super.key});
@@ -97,8 +98,19 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         _dirty = true;
       });
 
+  /// ئایکۆن لەناو چوارگۆشەیەکی خڕی سەوزی کاڵ (وەک ڕێکخستنەکانی ڕێبەری کەلار)
+  static Widget iconBox(IconData icon, {bool on = true}) => Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: on ? AppColors.mint : const Color(0xFFF0F2F1),
+          borderRadius: BorderRadius.circular(13),
+        ),
+        child: Icon(icon, size: 22, color: on ? AppColors.brand : AppColors.muted),
+      );
+
   Widget _switch(String key, String title, String subtitle, IconData icon) => SwitchListTile(
-        secondary: Icon(icon, color: _values![key] == true ? attGreen : Colors.grey),
+        secondary: iconBox(icon, on: _values![key] == true),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Text(subtitle, style: const TextStyle(fontSize: 12.5)),
         value: _values![key] == true,
@@ -109,7 +121,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     final v = (_values![key] as num?)?.toInt() ?? min;
     return ListTile(
       enabled: enabled,
-      contentPadding: const EdgeInsetsDirectional.only(start: 56, end: 4),
+      contentPadding: const EdgeInsetsDirectional.only(start: 72, end: 4),
       title: Text(title, style: const TextStyle(fontSize: 13.5)),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         IconButton(
@@ -128,15 +140,20 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     );
   }
 
-  Widget _group(String title, List<Widget> children) => Card(
-        margin: const EdgeInsets.symmetric(vertical: 6),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  /// بەش: ناونیشان لە دەرەوە، ناوەڕۆک لەناو کارتێکی سپی خڕ
+  Widget _group(String title, List<Widget> children) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: attGreen)),
+            padding: const EdgeInsets.fromLTRB(10, 18, 10, 6),
+            child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: AppColors.muted)),
           ),
-          ...children,
-        ]),
+          Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: children)),
+          ),
+        ],
       );
 
   @override
@@ -163,9 +180,8 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 96),
           children: [
             Card(
-              color: attBlue.withValues(alpha: 0.06),
               child: ListTile(
-                leading: const Icon(Icons.history_rounded, color: attBlue),
+                leading: iconBox(Icons.history_rounded),
                 title: const Text('تۆماری گۆڕانکارییەکان', style: TextStyle(fontWeight: FontWeight.w900)),
                 subtitle: const Text('کێ، کەی، چی گۆڕی — غیابات، پارە، کرێکاران، ڕێکخستن'),
                 trailing: const Icon(Icons.chevron_left_rounded),
@@ -239,7 +255,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                 ),
               ),
               ListTile(
-                leading: const Icon(Icons.cleaning_services_rounded),
+                leading: iconBox(Icons.cleaning_services_rounded),
                 title: const Text('ئێستا پاکی بکەرەوە', style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: const Text('سڕینەوەی سێلفییە کۆنەکان بەبێ چاوەڕوانی'),
                 trailing: _cleaning
@@ -248,7 +264,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                 onTap: _cleaning || _dirty ? null : _cleanNow,
               ),
               ListTile(
-                leading: const Icon(Icons.backup_rounded, color: attBlue),
+                leading: iconBox(Icons.backup_rounded),
                 title: const Text('پشتگیری (Backup)', style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(_backupProgress ??
                     'هەموو داتاکان (کرێکاران، غیابات، مووچە، پارە، ...) دەکاتە فایلێکی zip. هەفتانە جارێک بیکە و لە شوێنێکی پارێزراو هەڵیبگرە.'),

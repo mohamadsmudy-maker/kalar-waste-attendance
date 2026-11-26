@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 import '../services/attendance_service.dart';
 import '../services/duty_service.dart' show WorkerShift;
 
-const attGreen = Color(0xFF0E6B57); // سەوزی شارەوانی (بۆ «ئامادە» یش)
+const attGreen = Color(0xFF0A7C3E); // سەوزی شارەوانی (بۆ «ئامادە» یش)
 const attRed = Color(0xFFD2483C);
 const attOrange = Color(0xFFE0651C); // پرتەقاڵی جلی کرێکاران
 const attBlue = Color(0xFF2D6BCF);

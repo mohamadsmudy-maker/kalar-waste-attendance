@@ -6,6 +6,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/attendance_service.dart';
@@ -84,7 +86,7 @@ class _HomeGateState extends State<HomeGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (_loading) return const SplashView();
     if (!AuthService.signedIn) return const LoginScreen();
     final me = _me;
     if (_error || me == null) {
@@ -152,4 +154,47 @@ class _Waiting extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 🌿 شاشەی کردنەوە: گرادیەنتی سەوز، لۆگۆ، ناوی ئەپ (وەک ڕێبەری کەلار)
+class SplashView extends StatelessWidget {
+  const SplashView({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF064A26), Color(0xFF0A7C3E), Color(0xFF12994F)],
+            ),
+          ),
+          child: SizedBox.expand(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFF7BE0A6), width: 4),
+                  boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 30, offset: Offset(0, 12))],
+                ),
+                child: const AppLogo(size: 190),
+              ),
+              const SizedBox(height: 34),
+              const Text('غیاباتی کرێکاران',
+                  style: TextStyle(
+                      fontFamily: AppTheme.display, fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white)),
+              const SizedBox(height: 8),
+              const Text('ژینگەپارێزی کەلار', style: TextStyle(fontSize: 16, color: Color(0xCCFFFFFF))),
+              const SizedBox(height: 56),
+              const SizedBox(
+                width: 26,
+                height: 26,
+                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+              ),
+            ]),
+          ),
+        ),
+      );
 }
