@@ -18,9 +18,13 @@ import 'face_review_screen.dart';
 /// ناوەندی کەلار
 const kalarCenter = LatLng(34.6297, 45.3222);
 
+/// نەخشەی OpenStreetMap؛ ئەگەر سێرڤەرەکەی وێنەیەکی نەدا (ڕاگرتن یان هێڵی خراپ)
+/// ئەو پارچەیە لە CARTO وەردەگیرێت تا نەخشەکە بەتاڵ نەمێنێت.
 TileLayer osmTiles() => TileLayer(
       urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      fallbackUrl: 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
       userAgentPackageName: 'iq.kalar.waste.kalar_waste_attendance',
+      maxNativeZoom: 19,
     );
 
 class TrackingScreen extends StatefulWidget {
@@ -202,12 +206,19 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 _checksCard(),
                 _pairsCard(),
                 _idleCard(),
-                if (withPos.isNotEmpty)
-                  ClipRRect(
+                if (withPos.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text('هێشتا هیچ کەسێک شوێنی نەناردووە (دەبێت کرێکار «دەستپێکردنی کار» دابگرێت)',
+                        style: TextStyle(color: Colors.grey.shade700, fontSize: 12.5)),
+                  ),
+                ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: SizedBox(
                       height: 260,
                       child: FlutterMap(
+                        // کاتێک تیم/ڕۆژ دەگۆڕێت نەخشەکە سەرلەنوێ لەسەر خاڵەکان ڕێکدەخرێتەوە
+                        key: ValueKey(Object.hashAll([for (final i in withPos) '${i.lastLat},${i.lastLng}'])),
                         options: MapOptions(
                           initialCameraFit: withPos.length > 1
                               ? CameraFit.coordinates(
