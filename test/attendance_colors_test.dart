@@ -38,6 +38,8 @@ void main() {
   });
 
   testWidgets('supervisor list shows who came, who did not and who is on leave', (tester) async {
+    FeatureService.current.value = const Features({'self_attendance': true}); // قۆناغی ٢
+    addTearDown(() => FeatureService.current.value = const Features());
     tester.view.physicalSize = const Size(1080, 4000);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
@@ -86,6 +88,8 @@ void main() {
   });
 
   testWidgets('supervisor filters the list: only who came / only who did not', (tester) async {
+    FeatureService.current.value = const Features({'self_attendance': true}); // قۆناغی ٢
+    addTearDown(() => FeatureService.current.value = const Features());
     tester.view.physicalSize = const Size(1080, 4000);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
@@ -103,6 +107,28 @@ void main() {
     await tester.tap(find.text('هەمووان 4'));
     await tester.pump();
     expect(find.text('مام ڕەسوڵ'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('phase 1: the supervisor only marks who did not come', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app());
+    await tester.pump();
+    expect(find.text('هاتوون 1'), findsNothing, reason: 'no app-based colours in phase 1');
+    expect(find.textContaining('دوگمەی کاری'), findsNothing);
+    expect(find.textContaining('ناکۆکن'), findsNothing);
+    expect(find.text('ئامادە 3'), findsOneWidget);
+    expect(find.text('غیاب 0'), findsOneWidget);
+    await tester.tap(find.text('کەریم'));
+    await tester.pump();
+    expect(find.text('غیاب 1'), findsOneWidget);
+    expect(find.text('ناردن  •  1 غیاب لە 4'), findsOneWidget);
+    await tester.tap(find.text('غیاب 1'));
+    await tester.pump();
+    expect(find.text('کەریم'), findsOneWidget);
+    expect(find.text('ئەحمەد'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

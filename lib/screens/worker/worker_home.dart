@@ -98,9 +98,18 @@ class _WorkerHomeState extends State<WorkerHome> {
             ),
           ),
           body: TabBarView(children: [
-            FeatureService.current.value.faceReference && widget.me.workerFaceStatus != 'approved'
-                ? FaceRefGate(me: widget.me, onRefresh: widget.onRefresh)
-                : DutyPanel(me: widget.me),
+            // قۆناغی ١: تەنها چاودێر غیابات دەنێرێت — کرێکار دوگمەی کاری نییە
+            // (ئەگەر دەوامێکی کراوەی پێشووی هەبێت، هێشتا دەتوانێت کۆتایی پێبهێنێت)
+            ListenableBuilder(
+              listenable: Listenable.merge([FeatureService.current, DutyService.instance]),
+              builder: (context, _) {
+                final f = FeatureService.current.value;
+                if (!f.selfAttendance && !DutyService.instance.active) return const Phase1Panel();
+                return f.faceReference && widget.me.workerFaceStatus != 'approved'
+                    ? FaceRefGate(me: widget.me, onRefresh: widget.onRefresh)
+                    : DutyPanel(me: widget.me);
+              },
+            ),
             if (_vehicle != null) VehicleScreen(vehicle: _vehicle!, embedded: true),
             _AccountTab(me: widget.me),
           ]),
@@ -108,6 +117,30 @@ class _WorkerHomeState extends State<WorkerHome> {
       ),
     );
   }
+}
+
+/// قۆناغی ١: ئامادەبوون تەنها لەلایەن چاودێرەوە تۆمار دەکرێت
+class Phase1Panel extends StatelessWidget {
+  const Phase1Panel({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const SizedBox(height: 30),
+          const Icon(Icons.how_to_reg_rounded, size: 84, color: attGreen),
+          const SizedBox(height: 16),
+          const Text('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت',
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 10),
+          Text(
+            'لە ئێستادا پێویست ناکات دوگمەی کار دابگریت. هەموو ڕۆژێک چاودێرەکەت ئەوانەی نەهاتوون دەنێرێت.\n'
+            'لە تابی «ئەکاونتەکەم» غیابات و مووچەی خۆت دەبینیت.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 14.5, height: 1.7, color: Theme.of(context).hintColor),
+          ),
+        ],
+      );
 }
 
 // ═══════════════════════════════════════════════════════════════════

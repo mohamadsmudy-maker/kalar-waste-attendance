@@ -156,6 +156,17 @@ select t.check((select string_agg(x->>'start' || '-' || (x->>'end'), ',') from j
 select t.check(t.rows($$update team_shift_hours set end_time = '12:00'$$) = 0, 'workers cannot change hours');
 select t.check((select count(*) from workers) = 1, 'worker sees only themself');
 select t.check(submit_attendance('street', 'morning', '{}') = 'forbidden', 'workers cannot submit attendance');
+-- قۆناغی ١ (بنەڕەت): کرێکار ناتوانێت دەوام دەستپێبکات
+select t.check((features()->>'self_attendance')::boolean = false, 'phase 1 is the default');
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000f1', 'session', 'bbbbbbbb-0000-0000-0000-0000000000f1',
+                     'kind', 'start', 'shift', 'morning', 'at', now() - interval '41 minutes', 'lat', 34.63, 'lng', 45.32))) = 0,
+  'phase 1: the worker app cannot start duty');
+select t.check(not exists (select 1 from duty_sessions where id = 'bbbbbbbb-0000-0000-0000-0000000000f1'), 'phase 1: no session created');
+select t.check(set_features('{"self_attendance": true}') = 'forbidden', 'only admin switches the phase');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(set_features('{"self_attendance": true}') = 'ok', 'admin moves to phase 2');
+select t.as_user('00000000-0000-0000-0000-000000000005');
 select t.check(post_events(jsonb_build_array(
   jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-000000000001', 'session', 'bbbbbbbb-0000-0000-0000-000000000001',
                      'kind', 'start', 'shift', 'morning', 'at', now() - interval '40 minutes', 'lat', 34.63, 'lng', 45.32, 'acc', 10),

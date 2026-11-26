@@ -199,6 +199,76 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     );
   }
 
+  /// 🚦 قۆناغی کار: ١ = تەنها چاودێر غیابات دەنێرێت، ٢ = کرێکاران خۆیان دوگمەی کار دادەگرن.
+  /// یەکسەر پاشەکەوت دەکرێت (دوای پرسیار)، جیا لە سویچەکانی تر.
+  bool _phaseSaving = false;
+
+  Future<void> _setPhase(bool phase2) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(phase2 ? 'چوونە قۆناغی دووەم؟' : 'گەڕانەوە بۆ قۆناغی یەکەم؟'),
+        content: Text(phase2
+            ? 'کرێکار و شۆفێرەکان لە ئەپەکەی خۆیانەوە دوگمەی «دەستپێکردنی کار» دادەگرن '
+                '(سێلفی، شوێن، پشکنین). چاودێر هێشتا غیابات دەنێرێت و ڕەنگی «هاتوو/نەهاتوو» دەبینێت.\n\n'
+                'پێش ئەمە دڵنیابە هەمووان ئەپەکەیان دامەزراندووە و ئەکاونتیان هەیە.'
+            : 'دوگمەی کار لە ئەپی کرێکاران لادەبرێت. تەنها چاودێر ئەوانەی نەهاتوون نیشانە دەکات و دەینێرێت.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نا')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('بەڵێ')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _phaseSaving = true);
+    try {
+      final r = await FeatureService.save({'self_attendance': phase2});
+      if (!mounted) return;
+      if (r == 'ok') {
+        setState(() => _values = {..._values!, 'self_attendance': phase2});
+        attSnack(context, phase2 ? 'قۆناغی دووەم چالاک کرا ✅' : 'قۆناغی یەکەم چالاک کرا ✅');
+      } else {
+        attSnack(context, 'تەنها ئەدمین دەتوانێت', ok: false);
+      }
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _phaseSaving = false);
+    }
+  }
+
+  Widget _phaseCard(bool phase2) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              iconBox(Icons.flag_rounded, on: true),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text('قۆناغی کار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              ),
+              if (_phaseSaving) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+            ]),
+            const SizedBox(height: 12),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('قۆناغی ١: چاودێر'), icon: Icon(Icons.fact_check_rounded)),
+                ButtonSegment(value: true, label: Text('قۆناغی ٢: کرێکار خۆی'), icon: Icon(Icons.touch_app_rounded)),
+              ],
+              selected: {phase2},
+              onSelectionChanged: _phaseSaving ? null : (s) => _setPhase(s.first),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              phase2
+                  ? 'ئێستا: کرێکار و شۆفێرەکان خۆیان دوگمەی «دەستپێکردنی کار» دادەگرن؛ چاودێر دەبینێت کێ هاتووە و غیابات دەنێرێت.'
+                  : 'ئێستا: تەنها چاودێر ئەو کرێکار و شۆفێرانە نیشانە دەکات کە نەهاتوون و دەینێرێت. ئەپی کرێکار دوگمەی کاری تێدا نییە.',
+              style: const TextStyle(fontSize: 12.5, height: 1.6),
+            ),
+          ]),
+        ),
+      );
+
   /// بەش: ناونیشان لە دەرەوە، ناوەڕۆک لەناو کارتێکی سپی خڕ
   Widget _group(String title, List<Widget> children) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,6 +308,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         child: ListView(
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 96),
           children: [
+            _phaseCard(v['self_attendance'] == true),
             Card(
               child: ListTile(
                 leading: iconBox(Icons.history_rounded),

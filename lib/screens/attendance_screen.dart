@@ -32,6 +32,7 @@ import 'worker_month_screen.dart';
 import 'worker_profile_screen.dart';
 import '../services/duty_service.dart';
 import '../services/offline_cache.dart';
+import '../theme.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({
@@ -100,8 +101,25 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   String? _error;
   String _query = '';
 
-  /// فلتەری لیست بەپێی دوگمەی کاری ئەپ (null = هەمووان)
-  AppPresence? _filter;
+  /// فلتەری لیست (null = هەمووان). قۆناغی ٢: بەپێی دوگمەی کاری ئەپ؛ قۆناغی ١: بەپێی نیشانەی چاودێر
+  Object? _filter;
+
+  /// قۆناغی ٢: کرێکاران خۆیان دوگمەی کار دادەگرن؛ قۆناغی ١: تەنها نیشانەی چاودێر
+  bool get _phase2 => _features.selfAttendance;
+
+  bool _matches(AttRosterEntry r) {
+    final f = _filter;
+    if (f == null) return true;
+    if (r.isLent) return false;
+    if (f is AppPresence) return _presence(r) == f;
+    final absent = _absent.contains(r.workerId);
+    return switch (f) {
+      'absent' => absent,
+      'present' => !absent && !r.onLeave,
+      'leave' => r.onLeave,
+      _ => true,
+    };
+  }
 
   /// هەر خولەکێک لیستەکە نوێ دەبێتەوە تا چاودێر ببینێت کێ ئێستا هات
   Timer? _live;
@@ -143,7 +161,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     if (widget.testData == null && !_pastDay) {
       _live = Timer.periodic(const Duration(minutes: 1), (_) {
         // تەنها کاتێک چاودێر هیچی نەگۆڕیوە، بۆ ئەوەی نیشانەکانی تێک نەچن
-        if (mounted && !_dirty && !_loading && !_sending) _load();
+        if (mounted && _phase2 && !_dirty && !_loading && !_sending) _load();
       });
     }
     if (widget.me?.workerId != null && !widget.adminMode) {
@@ -475,7 +493,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Widget _myDutyBanner() => ListenableBuilder(
     listenable: DutyService.instance,
     builder: (context, _) {
-      if (DutyService.instance.active) return const SizedBox.shrink();
+      if (DutyService.instance.active || !_phase2) return const SizedBox.shrink();
       return Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
@@ -776,7 +794,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     ),
                   ),
                 ),
-              if (_teams != null && _teams!.isNotEmpty && !widget.adminMode && _features.supervisorMap)
+              if (_teams != null && _teams!.isNotEmpty && !widget.adminMode && _phase2 && _features.supervisorMap)
                 IconButton(
                   tooltip: 'شوێنی کرێکاران',
                   icon: const Icon(Icons.map_rounded),
@@ -850,7 +868,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final q = _query.trim();
     final shown = roster
         ?.where((r) => q.isEmpty || r.name.contains(q))
-        .where((r) => _filter == null || (!r.isLent && _presence(r) == _filter))
+        .where(_matches)
         .toList();
     return RefreshIndicator(
       onRefresh: _load,
@@ -1019,7 +1037,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   /// ئەپ و نیشانەی چاودێر یەک ناڵێن؟ (هات بەڵام غیاب، یان نەهات بەڵام ئامادە)
   bool _mismatch(AttRosterEntry w) {
-    if (w.isLent) return false;
+    if (w.isLent || !_phase2) return false;
     final p = _presence(w);
     final absent = _absent.contains(w.workerId);
     return (p == AppPresence.came && absent) || (p == AppPresence.notCame && !absent);
@@ -1041,7 +1059,42 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     attSnack(context, '${ids.length} کەس وەک غیاب نیشانە کران؛ پێش ناردن بیانپشکنە');
   }
 
+  /// قۆناغی ١: تەنها نیشانەی چاودێر — ژمارەی غیاب و ئامادە و فلتەر
+  Widget _phase1Summary(List<AttRosterEntry> all) {
+    final roster = _active(all);
+    final leave = roster.where((r) => r.onLeave).length;
+    final absent = roster.where((r) => !r.onLeave && _absent.contains(r.workerId)).length;
+    final present = roster.length - leave - absent;
+    ChoiceChip chip(Object? key, String label, Color color) => ChoiceChip(
+          label: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w800)),
+          selected: _filter == key,
+          selectedColor: color.withValues(alpha: 0.18),
+          onSelected: (on) => setState(() => _filter = on ? key : null),
+        );
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('لەسەر ناوی ئەو کرێکار و شۆفێرانە بدە کە ئەمڕۆ نەهاتوون، پاشان «ناردن».',
+                style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              chip(null, 'هەمووان ${roster.length}', AppColors.ink),
+              chip('present', 'ئامادە $present', attGreen),
+              chip('absent', 'غیاب $absent', attRed),
+              if (leave > 0) chip('leave', 'مۆڵەت $leave', attBlue),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _summary(List<AttRosterEntry> all) {
+    if (!_phase2) return _phase1Summary(all);
     final roster = _active(all);
     final lent = all.length - roster.length;
     final borrowed = roster.where((r) => r.isBorrowed).length;
@@ -1210,9 +1263,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     if (w.isLent) return _lentTile(w);
     final absent = _absent.contains(w.workerId);
     final p = _presence(w);
-    final color = presenceColor(p);
+    // قۆناغی ١: ڕەنگ تەنها بەپێی نیشانەی چاودێرە (ئەپی کرێکار بەکارنایەت)
+    final color = _phase2 ? presenceColor(p) : (w.onLeave ? attBlue : (absent ? attRed : attGreen));
     final mismatch = _mismatch(w);
-    final appText = switch (p) {
+    final appText = !_phase2 && p != AppPresence.leave ? null : switch (p) {
       AppPresence.came => 'هات — لە ${attClock(w.startedAt!)} دوگمەی کاری داگرت',
       AppPresence.notCame => 'دوگمەی کاری دانەگرتووە',
       AppPresence.leave => 'مۆڵەتی هەیە — غیاب نییە',
@@ -1263,14 +1317,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   text: 'لە «${w.borrowedFrom}» ـەوە${w.replacesName == null ? '' : ' — لە شوێنی ${w.replacesName}'}\n',
                   style: const TextStyle(color: attBlue, fontWeight: FontWeight.w800, fontSize: 12.5),
                 ),
-              TextSpan(
-                text: appText,
-                style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12.5),
-              ),
+              if (appText != null)
+                TextSpan(
+                  text: appText,
+                  style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12.5),
+                ),
               if (!w.onLeave)
                 TextSpan(
                   text:
-                      '\nنیشانەی تۆ: ${absent ? (_restDay != null ? 'نەهات (پشوو)' : 'غیاب') : (_invert ? 'هات — ئیزافی' : 'ئامادە')}',
+                      '${appText == null ? '' : '\n'}نیشانەی تۆ: ${absent ? (_restDay != null ? 'نەهات (پشوو)' : 'غیاب') : (_invert ? 'هات — ئیزافی' : 'ئامادە')}',
                   style: TextStyle(color: absent ? attRed : attGreen, fontWeight: FontWeight.w800),
                 ),
               if (mismatch)
@@ -1286,7 +1341,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             ],
           ),
         ),
-        isThreeLine: true,
+        isThreeLine: appText != null || w.isBorrowed || w.endedEarlyAt != null || mismatch,
         trailing: PopupMenuButton<String>(
           onSelected: (a) => _workerMenu(w, a),
           itemBuilder: (_) {

@@ -212,6 +212,8 @@ void main() {
   });
 
   testWidgets('worker sees the big red button', (tester) async {
+    FeatureService.current.value = const Features({'self_attendance': true}); // قۆناغی ٢
+    addTearDown(() => FeatureService.current.value = const Features());
     const me = AppUser(
       id: 'u',
       role: 'worker',
@@ -246,6 +248,8 @@ void main() {
   });
 
   testWidgets('a new worker must take a reference photo first', (tester) async {
+    FeatureService.current.value = const Features({'self_attendance': true}); // قۆناغی ٢
+    addTearDown(() => FeatureService.current.value = const Features());
     const me = AppUser(id: 'u', role: 'worker', workerId: 1, workerName: 'نوێ');
     await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
     await tester.pump();
@@ -255,10 +259,53 @@ void main() {
   });
 
   testWidgets('a pending photo waits for approval', (tester) async {
+    FeatureService.current.value = const Features({'self_attendance': true}); // قۆناغی ٢
+    addTearDown(() => FeatureService.current.value = const Features());
     const me = AppUser(id: 'u', role: 'worker', workerId: 1, workerFaceStatus: 'pending');
     await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
     await tester.pump();
     expect(find.text('چاوەڕێی پەسەندکردن'), findsOneWidget);
     expect(find.text('وێنە بگرە'), findsNothing);
+  });
+
+  testWidgets('phase 1: the worker has no work button, the supervisor records attendance', (tester) async {
+    const me = AppUser(
+      id: 'u',
+      role: 'worker',
+      workerId: 1,
+      workerName: 'ئەحمەد',
+      workerShifts: [WorkerShift(key: 'morning', name: 'شەفتی بەیانیان', start: '05:00', end: '13:00')],
+    );
+    await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
+    await tester.pump();
+    expect(find.text('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت'), findsOneWidget);
+    expect(find.text('دەستپێکردنی کار'), findsNothing);
+    expect(find.text('وێنە بگرە'), findsNothing, reason: 'no reference photo needed in phase 1');
+    expect(find.text('ئەکاونتەکەم'), findsOneWidget);
+
+    FeatureService.current.value = const Features({'self_attendance': true});
+    addTearDown(() => FeatureService.current.value = const Features());
+    await tester.pump();
+    expect(find.text('وێنە بگرە'), findsOneWidget, reason: 'admin switched to phase 2: the app updates at once');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('admin control tab has the phase button', (tester) async {
+    tester.view.physicalSize = const Size(1080, 14000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ControlTab())));
+    await tester.pumpAndSettle();
+    expect(find.text('قۆناغی کار'), findsOneWidget);
+    expect(find.text('قۆناغی ١: چاودێر'), findsOneWidget);
+    expect(find.text('قۆناغی ٢: کرێکار خۆی'), findsOneWidget);
+    expect(find.textContaining('ئێستا: تەنها چاودێر'), findsOneWidget);
+    await tester.tap(find.text('قۆناغی ٢: کرێکار خۆی'));
+    await tester.pumpAndSettle();
+    expect(find.text('چوونە قۆناغی دووەم؟'), findsOneWidget, reason: 'asks before switching');
+    await tester.tap(find.text('نا'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ئێستا: تەنها چاودێر'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

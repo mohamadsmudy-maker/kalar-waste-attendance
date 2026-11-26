@@ -548,6 +548,7 @@ language sql stable security definer
 set search_path = public
 as $$
   select jsonb_build_object(
+           'self_attendance',        false,  -- قۆناغی ٢: کرێکار خۆی دوگمەی کار دادەگرێت (false = قۆناغی ١: تەنها چاودێر)
            'location_tracking',      true,   -- ناردنی شوێن لە کاتی کاردا
            'location_interval',      20,     -- هەر چەند خولەک جارێک
            'checkin_selfie',         true,   -- سێلفی لە کاتی دەستپێکردن
@@ -1554,6 +1555,11 @@ begin
           update public.duty_sessions set ended_at = coalesce(ended_at, now()) where id = (e->>'session')::uuid;
           v_n := v_n + 1;
         end if;
+        v_exists := null;
+        continue;
+      end if;
+      -- قۆناغی ١: دەوامی نوێ وەرناگیرێت (تەنها چاودێر غیابات دەنێرێت)؛ دەوامێکی کراوە دەتوانێت تەواو ببێت
+      if not public.feature_on('self_attendance') and not coalesce(v_exists, false) then
         v_exists := null;
         continue;
       end if;
