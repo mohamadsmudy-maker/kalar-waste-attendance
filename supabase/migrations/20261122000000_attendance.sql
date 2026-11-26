@@ -71,6 +71,10 @@ do $$ begin
   alter table public.teams add column detailed_tracking boolean not null default true;
   update public.teams set detailed_tracking = false where key = 'compactor';
 exception when duplicate_column then null; end $$;
+-- 🚦 قۆناغی ٢ بۆ ئەم تیمە (پایلۆت): کرێکارەکانی خۆیان دوگمەی کار دادەگرن، تەنانەت ئەگەر هەمووان لە قۆناغی ١ بن
+do $$ begin
+  alter table public.teams add column self_attendance boolean not null default false;
+exception when duplicate_column then null; end $$;
 
 create table if not exists public.shifts (
   key  text primary key check (key ~ '^[a-z_]{2,30}$'),
@@ -675,6 +679,16 @@ set search_path = public
 as $$ select worker_id from public.profiles where id = auth.uid() and role in ('worker', 'supervisor'); $$;
 
 -- پرۆفایلی بەکارهێنەری ئێستا + تیمەکانی (+ زانیاری کرێکار)
+-- 🚦 ئایا ئەم تیمە لە قۆناغی ٢ ـدایە؟ (هەمووان، یان تەنها ئەم تیمە وەک پایلۆت)
+create or replace function public.phase2(p_team text)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$
+  select public.feature_on('self_attendance')
+      or coalesce((select t.self_attendance from public.teams t where t.key = p_team), false);
+$$;
+
 create or replace function public.me()
 returns jsonb
 language sql stable security definer
@@ -697,6 +711,8 @@ as $$
                                'detailed', public.feature_on('detailed_tracking') and w.job in ('worker', 'supervisor')
                                            and coalesce((select t.detailed_tracking from public.teams t where t.key = w.team), true),
                                'team_name', (select t.name from public.teams t where t.key = w.team),
+                               -- 🚦 قۆناغی ٢: خۆی دوگمەی کار دادەگرێت
+                               'self_attendance', public.phase2(w.team),
                                'shifts', coalesce((select jsonb_agg(jsonb_build_object(
                                                      'key', s.key, 'name', s.name,
                                                      'start', to_char(h.start_time, 'HH24:MI'),
@@ -711,12 +727,13 @@ as $$
     from public.profiles p where p.id = auth.uid();
 $$;
 
+drop function if exists public.my_teams();
 create or replace function public.my_teams()
-returns table (key text, name text)
+returns table (key text, name text, self_attendance boolean)
 language sql stable security definer
 set search_path = public
 as $$
-  select t.key, t.name from public.teams t where public.can_team(t.key) order by t.sort, t.key;
+  select t.key, t.name, public.phase2(t.key) from public.teams t where public.can_team(t.key) order by t.sort, t.key;
 $$;
 
 -- تیمی ئەو ڕۆژەی کرێکار: ئەگەر گوازرابێتەوە تیمە نوێیەکە، ئەگەرنا تیمی خۆی
@@ -1559,7 +1576,7 @@ begin
         continue;
       end if;
       -- قۆناغی ١: دەوامی نوێ وەرناگیرێت (تەنها چاودێر غیابات دەنێرێت)؛ دەوامێکی کراوە دەتوانێت تەواو ببێت
-      if not public.feature_on('self_attendance') and not coalesce(v_exists, false) then
+      if not public.phase2(v_team) and not coalesce(v_exists, false) then
         v_exists := null;
         continue;
       end if;

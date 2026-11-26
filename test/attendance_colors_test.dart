@@ -131,4 +131,23 @@ void main() {
     expect(find.text('ئەحمەد'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('pilot: a team in phase 2 shows app colours even while everyone else is in phase 1', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: AttendanceScreen(
+        testData: (
+          const [AttTeam(key: 'street', name: 'سەر جادە', selfAttendance: true)],
+          const [AttShift(key: 'morning', name: 'شەفتی بەیانیان')],
+          roster,
+        ),
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('هاتوون 1'), findsOneWidget);
+    expect(find.text('نەهاتوون 1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -105,7 +105,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Object? _filter;
 
   /// قۆناغی ٢: کرێکاران خۆیان دوگمەی کار دادەگرن؛ قۆناغی ١: تەنها نیشانەی چاودێر
-  bool get _phase2 => _features.selfAttendance;
+  bool get _phase2 => _features.selfAttendance || (_team?.selfAttendance ?? false);
 
   bool _matches(AttRosterEntry r) {
     final f = _filter;
@@ -493,7 +493,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Widget _myDutyBanner() => ListenableBuilder(
     listenable: DutyService.instance,
     builder: (context, _) {
-      if (DutyService.instance.active || !_phase2) return const SizedBox.shrink();
+      // دوگمەی کاری خودی چاودێر: بەپێی قۆناغی تیمی «چاودێران»
+      final mine = _features.selfAttendance || (widget.me?.selfAttendance ?? false);
+      if (DutyService.instance.active || !mine) return const SizedBox.shrink();
       return Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),

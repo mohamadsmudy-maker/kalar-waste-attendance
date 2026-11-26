@@ -104,7 +104,9 @@ class _WorkerHomeState extends State<WorkerHome> {
               listenable: Listenable.merge([FeatureService.current, DutyService.instance]),
               builder: (context, _) {
                 final f = FeatureService.current.value;
-                if (!f.selfAttendance && !DutyService.instance.active) return const Phase1Panel();
+                if (!f.selfAttendance && !widget.me.selfAttendance && !DutyService.instance.active) {
+                  return const Phase1Panel();
+                }
                 return f.faceReference && widget.me.workerFaceStatus != 'approved'
                     ? FaceRefGate(me: widget.me, onRefresh: widget.onRefresh)
                     : DutyPanel(me: widget.me);

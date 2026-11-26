@@ -19,10 +19,14 @@ class AttTeam {
     this.sort = 0,
     this.worksTogether = false,
     this.detailedTracking = true,
+    this.selfAttendance = false,
   });
 
   /// 🛣 ڕێڕەوی ورد بۆ کرێکارانی ئەم تیمە
   final bool detailedTracking;
+
+  /// 🚦 قۆناغی ٢ (پایلۆت) بۆ ئەم تیمە: کرێکارەکانی خۆیان دوگمەی کار دادەگرن
+  final bool selfAttendance;
 
   final String key;
   final String name;
@@ -37,6 +41,7 @@ class AttTeam {
     sort: (m['sort'] as num?)?.toInt() ?? 0,
     worksTogether: m['works_together'] == true,
     detailedTracking: m['detailed_tracking'] != false,
+    selfAttendance: m['self_attendance'] == true,
   );
 }
 
@@ -803,6 +808,7 @@ class AppUser {
     this.workerTeam = '',
     this.noStillCheck = false,
     this.detailed = false,
+    this.selfAttendance = false,
     this.workerTeamName = '',
     this.workerPhone = '',
     this.workerShifts = const [],
@@ -831,6 +837,9 @@ class AppUser {
 
   /// شۆفێری کابیسە و پاسەوان: پشکنینی مۆبایلی وەستاو نییە
   final bool noStillCheck;
+
+  /// 🚦 تیمەکەی لە قۆناغی ٢ ـدایە (هەمووان یان پایلۆت): خۆی دوگمەی کار دادەگرێت
+  final bool selfAttendance;
 
   /// 🛣 ڕێڕەوی ورد (کرێکار/چاودێر لە تیمێکی ڕێڕەوی ورد)
   final bool detailed;
@@ -881,6 +890,7 @@ class AppUser {
       workerTeam: '${w?['team'] ?? linked?['team'] ?? ''}',
       noStillCheck: w?['no_still_check'] == true,
       detailed: w?['detailed'] == true,
+      selfAttendance: w?['self_attendance'] == true,
       workerTeamName: '${w?['team_name'] ?? ''}',
       workerPhone: '${w?['phone'] ?? ''}',
       workerShifts: [
@@ -1926,6 +1936,10 @@ class AttendanceService {
       .from('teams')
       .update({'name': name.trim(), 'works_together': ?worksTogether, 'detailed_tracking': ?detailedTracking})
       .eq('key', key);
+
+  /// 🚦 قۆناغی ٢ بۆ یەک تیم (پایلۆت) — تەنها ئەدمین
+  static Future<void> setTeamPhase2(String key, bool on) =>
+      _db.from('teams').update({'self_attendance': on}).eq('key', key);
 
   static Future<void> saveShift(String key, String name) =>
       _db.from('shifts').update({'name': name.trim()}).eq('key', key);

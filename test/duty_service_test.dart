@@ -308,4 +308,21 @@ void main() {
     expect(find.textContaining('ئێستا: تەنها چاودێر'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('pilot: a worker in a phase-2 team gets the work button while others are in phase 1', (tester) async {
+    const me = AppUser(
+      id: 'u',
+      role: 'worker',
+      workerId: 1,
+      workerName: 'ئەحمەد',
+      selfAttendance: true,
+      workerShifts: [WorkerShift(key: 'morning', name: 'شەفتی بەیانیان', start: '05:00', end: '13:00')],
+      workerFaceStatus: 'approved',
+    );
+    await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
+    await tester.pump();
+    expect(find.text('دەستپێکردنی کار'), findsOneWidget);
+    expect(find.text('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

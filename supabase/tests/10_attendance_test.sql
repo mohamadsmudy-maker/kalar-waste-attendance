@@ -108,10 +108,15 @@ select t.check((select count(*) from worker_shifts ws join workers w on w.id = w
 select t.check(review_request((select id from worker_requests where kind = 'add'), true) = 'already', 'no double review');
 select t.check(review_request((select id from worker_requests where kind = 'remove'), true) = 'ok', 'admin approves removal');
 select t.check((select not active from workers where id = 2), 'removed worker is inactive');
-select t.check((select days_absent = 1 and absence_deduction = 10000 and overtime = 20000 and net = 310000
+-- ئەگەر ئەمڕۆ (کاتی عێراق) هەینی یان پشوو بێت، غیابی ئەمڕۆ کەم ناکرێتەوە
+select t.check((select case when rest_day(iraq_now()::date) is null
+                            then days_absent = 1 and absence_deduction = 10000 and net = 310000
+                            else days_absent = 0 and absence_deduction = 0 and net = 320000 end
+                       and overtime = 20000
                   from month_report(iraq_now()::date) where worker_id = 1 and shift = 'morning'),
                'report: 300000 - 1 day (10000) + 20000 overtime');
-select t.check((select days_absent = 1 from month_report(iraq_now()::date) where worker_id = 1 and shift = 'evening'),
+select t.check((select days_absent = case when rest_day(iraq_now()::date) is null then 1 else 0 end
+                  from month_report(iraq_now()::date) where worker_id = 1 and shift = 'evening'),
                'second shift reported separately');
 
 select t.check(t.rows($$update team_shift_hours set end_time = '10:00' where team = 'compactor' and shift = 'morning'$$) = 1,
@@ -164,8 +169,18 @@ select t.check(post_events(jsonb_build_array(
   'phase 1: the worker app cannot start duty');
 select t.check(not exists (select 1 from duty_sessions where id = 'bbbbbbbb-0000-0000-0000-0000000000f1'), 'phase 1: no session created');
 select t.check(set_features('{"self_attendance": true}') = 'forbidden', 'only admin switches the phase');
+select t.check((me()->'worker'->>'self_attendance')::boolean = false, 'worker app knows it is phase 1');
+-- پایلۆت: تەنها تیمی سەر جادە دەچێتە قۆناغی ٢
 select t.as_user('00000000-0000-0000-0000-000000000001');
-select t.check(set_features('{"self_attendance": true}') = 'ok', 'admin moves to phase 2');
+select t.check(t.rows($$update teams set self_attendance = true where key = 'street'$$) = 1, 'admin puts the street team in phase 2');
+select t.check((select bool_and(self_attendance = (key = 'street')) from my_teams()), 'only the pilot team is in phase 2');
+select t.as_user('00000000-0000-0000-0000-000000000005');
+select t.check((me()->'worker'->>'self_attendance')::boolean, 'a pilot-team worker sees the work button');
+select t.check(phase2('street') and not phase2('market'), 'the server lets only the pilot team start duty');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+update teams set self_attendance = false where key = 'street';
+select t.check(set_features('{"self_attendance": true}') = 'ok', 'admin moves everyone to phase 2');
+select t.check((select bool_and(self_attendance) from my_teams()), 'phase 2 for every team');
 select t.as_user('00000000-0000-0000-0000-000000000005');
 select t.check(post_events(jsonb_build_array(
   jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-000000000001', 'session', 'bbbbbbbb-0000-0000-0000-000000000001',

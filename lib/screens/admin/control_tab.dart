@@ -3,11 +3,14 @@
 // 🎛️ کۆنترۆڵی تەواو: هەموو تایبەتمەندییەک لێرە هەڵدەکرێت یان دەکوژێنرێتەوە.
 // سێرڤەر خۆی ئەمانە جێبەجێ دەکات، بۆیە ئەپێکی کۆن یان دەستکاریکراو ناتوانێت
 // تێیان بپەڕێنێت.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:file_selector/file_selector.dart';
 
 import '../../services/admin_tools.dart';
+import '../../services/attendance_service.dart';
 import '../../services/features.dart';
 import '../../services/guides_pdf.dart';
 import '../../services/file_export.dart';
@@ -39,7 +42,34 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     _load();
   }
 
+  /// تیمەکان بۆ پایلۆتی قۆناغی ٢
+  List<AttTeam>? _teams;
+  final Set<String> _teamBusy = {};
+
+  Future<void> _loadTeams() async {
+    try {
+      final t = await AttendanceService.teams();
+      if (mounted) setState(() => _teams = t);
+    } catch (e) {
+      debugPrint('⚠️ teams: $e');
+    }
+  }
+
+  Future<void> _setTeamPhase(AttTeam t, bool on) async {
+    setState(() => _teamBusy.add(t.key));
+    try {
+      await AttendanceService.setTeamPhase2(t.key, on);
+      await _loadTeams();
+      if (mounted) attSnack(context, on ? '«${t.name}» چووە قۆناغی ٢ ✅' : '«${t.name}» گەڕایەوە قۆناغی ١ ✅');
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _teamBusy.remove(t.key));
+    }
+  }
+
   Future<void> _load() async {
+    unawaited(_loadTeams());
     final f = await FeatureService.load();
     if (mounted) {
       setState(() {
@@ -258,6 +288,21 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
               selected: {phase2},
               onSelectionChanged: _phaseSaving ? null : (s) => _setPhase(s.first),
             ),
+            if (!phase2 && _teams != null && _teams!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Text('پایلۆت: ئەم تیمانە پێشتر بچنە قۆناغی ٢',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+              for (final t in _teams!)
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(t.selfAttendance ? 'قۆناغی ٢ — کرێکار خۆی' : 'قۆناغی ١ — چاودێر',
+                      style: TextStyle(fontSize: 12, color: t.selfAttendance ? attGreen : AppColors.muted)),
+                  value: t.selfAttendance,
+                  onChanged: _teamBusy.contains(t.key) ? null : (v) => _setTeamPhase(t, v),
+                ),
+            ],
             const SizedBox(height: 10),
             Text(
               phase2
