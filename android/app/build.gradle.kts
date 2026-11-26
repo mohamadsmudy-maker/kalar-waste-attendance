@@ -38,6 +38,11 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            // R8 (بچووککردنەوەی کۆد) بەشێک لە ML Kit (پشکنینی ڕووخسار) لادەبات و لە APK ـدا
+            // هەموو فرەیمێک بە NullPointerException شکست دەهێنێت — بۆیە کوژاوەتەوە.
+            isMinifyEnabled = false
+            isShrinkResources = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
