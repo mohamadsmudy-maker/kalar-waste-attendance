@@ -75,8 +75,29 @@ class AuthService {
     if (m.contains('email_not_confirmed') || m.contains('not confirmed')) {
       return 'ئەکاونت دروست کرا، بەڵام لە Supabase «Confirm email» دەبێت بکوژێنرێتەوە';
     }
-    if (m.contains('password')) return 'پاسۆرد دەبێت لانیکەم ٦ پیت بێت';
-    if (m.contains('socket') || m.contains('network') || m.contains('failed host')) return 'ئینتەرنێت نییە';
-    return 'هەڵەیەک ڕوویدا';
+    if (m.contains('rate limit') || m.contains('over_email_send_rate_limit')) {
+      return 'Supabase ئیمەیڵ نانێرێت: لە Authentication ← Sign In / Providers ← Email، «Confirm email» بکوژێنەوە، پاشان چەند خولەکێک چاوەڕێ بکە';
+    }
+    if (m.contains('invalid api key') || m.contains('no api key') || m.contains('jwt') || m.contains('apikey')) {
+      return 'کلیلی Supabase هەڵەیە: لە supabase_config.json کلیلی anon / publishable دابنێ';
+    }
+    if (m.contains('database error') || m.contains('unexpected_failure')) {
+      return 'داتابەیس ئامادە نییە: فایلی migration (attendance.sql) لە Supabase ← SQL Editor ڕەن بکە';
+    }
+    if (m.contains('signup') && (m.contains('disabled') || m.contains('not allowed'))) {
+      return 'دروستکردنی ئەکاونت لە Supabase ناچالاکە: Authentication ← Sign In / Providers ← «Allow new users to sign up» هەڵبکە';
+    }
+    if (m.contains('email_address_invalid') || m.contains('email address') && m.contains('invalid')) {
+      return 'Supabase ئیمەیڵی ناوخۆیی قبووڵ ناکات — بە بەڕێوەبەری سیستەم بڵێ';
+    }
+    if (m.contains('weak_password') || m.contains('password should') || m.contains('password must')) {
+      return 'پاسۆرد دەبێت لانیکەم ٦ پیت بێت';
+    }
+    if (m.contains('socket') || m.contains('network') || m.contains('failed host') || m.contains('clientexception')) {
+      return 'ئینتەرنێت نییە، یان SUPABASE_URL هەڵەیە';
+    }
+    // نەناسراو: هۆکارە ڕاستەقینەکەش پیشان بدە بۆ چارەسەرکردن
+    final raw = e is AuthException ? '${e.code ?? ''} ${e.message}'.trim() : '$e';
+    return 'هەڵەیەک ڕوویدا: ${raw.length > 160 ? raw.substring(0, 160) : raw}';
   }
 }
