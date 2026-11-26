@@ -445,6 +445,11 @@ create index if not exists face_flags_day_idx on public.face_flags (work_date);
 
 create index if not exists presence_checks_worker_idx on public.presence_checks (worker_id, requested_at);
 
+-- پشکنین بۆچی: random (هەڕەمەکی) یان stationary (مۆبایل ماوەیەک لە یەک شوێن وەستا)
+alter table public.presence_checks add column if not exists reason text not null default 'random'
+  check (reason in ('random', 'stationary'));
+alter table public.presence_checks add column if not exists still_minutes int;
+
 -- 📍 کوژاندنەوە/هەڵکردنەوەی لۆکەیشن لە کاتی کاردا (مۆبایل خۆی دەینێرێت)
 create table if not exists public.gps_events (
   id         uuid primary key,
@@ -508,6 +513,8 @@ as $$
            'liveness',               true,   -- پشکنینی زیندوویی لە کاتی سێلفی
            'rest_day_overtime',      false,  -- کارکردن لە هەینی/پشوو = ئیزافی (بنەڕەت: نا، هەینی بەشێکە لە ٣٠ ڕۆژەکە)
            'block_mock_location',    true,   -- ڕێگری لە GPSی ساختە (Fake GPS)
+           'stationary_check',       true,   -- مۆبایل ماوەیەک نەجووڵا ← پشکنینی یەکسەر
+           'stationary_minutes',     20,     -- چەند خولەک وەستان
            'selfie_keep_days',       60)     -- سێلفی دوای چەند ڕۆژ خۆکار دەسڕدرێتەوە  -- کارکردن لە هەینی/پشوو = ئیزافی (بنەڕەت: نا، هەینی بەشێکە لە ٣٠ ڕۆژەکە)   -- پشکنینی زیندوویی لە کاتی سێلفی   -- یەک ئەکاونت بۆ یەک مۆبایل (کرێکاران)
          || coalesce((select value from public.app_settings where key = 'features'), '{}');
 $$;
@@ -539,6 +546,7 @@ begin
     if k = 'random_checks_count' then v := to_jsonb(least(greatest(v::int, 1), 5)); end if;
     if k = 'random_check_window' then v := to_jsonb(least(greatest(v::int, 3), 60)); end if;
     if k = 'selfie_keep_days' then v := to_jsonb(least(greatest(v::int, 14), 365)); end if;
+    if k = 'stationary_minutes' then v := to_jsonb(least(greatest(v::int, 10), 120)); end if;
     v_clean := v_clean || jsonb_build_object(k, v);
   end loop;
   insert into public.app_settings (key, value) values ('features', v_clean)
@@ -1517,9 +1525,11 @@ begin
       end if;
       -- پشکنینی لەناکاو: داواکردن (کاتی خۆی) و وەڵام (سێلفی)
       if e->>'kind' = 'check_request' then
-        insert into public.presence_checks (id, session_id, worker_id, requested_at, window_minutes)
+        insert into public.presence_checks (id, session_id, worker_id, requested_at, window_minutes, reason, still_minutes)
         values ((e->>'check')::uuid, (e->>'session')::uuid, v_worker, v_at,
-                least(greatest(coalesce((e->>'window')::int, 10), 1), 120))
+                least(greatest(coalesce((e->>'window')::int, 10), 1), 120),
+                case when e->>'reason' = 'stationary' then 'stationary' else 'random' end,
+                case when e->>'reason' = 'stationary' then least(greatest(coalesce((e->>'still')::int, 0), 0), 1440) end)
         on conflict (id) do nothing;
         v_n := v_n + 1;
         continue;
@@ -1692,7 +1702,7 @@ drop function if exists public.checks_report(date);
 create or replace function public.checks_report(p_date date default null)
 returns table (id uuid, worker_id bigint, name text, team text, requested_at timestamptz,
                answered_at timestamptz, window_minutes int, photo text, status text,
-               face_ref text, liveness boolean)
+               face_ref text, liveness boolean, reason text, still_minutes int)
 language sql stable security definer
 set search_path = public
 as $$
@@ -1702,7 +1712,7 @@ as $$
                           then 'answered' else 'late' end
               when now() > c.requested_at + make_interval(mins => c.window_minutes) then 'missed'
               else 'waiting' end,
-         w.face_ref, c.liveness
+         w.face_ref, c.liveness, c.reason, c.still_minutes
     from public.presence_checks c
     join public.duty_sessions d on d.id = c.session_id
     join public.workers w on w.id = c.worker_id

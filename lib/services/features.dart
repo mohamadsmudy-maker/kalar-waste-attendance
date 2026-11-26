@@ -40,6 +40,8 @@ class Features {
     'rest_day_overtime': false,
     'block_mock_location': true,
     'selfie_keep_days': 60,
+    'stationary_check': true,
+    'stationary_minutes': 20,
   };
 
   bool on(String key) => (values[key] ?? defaults[key]) == true;
@@ -68,6 +70,10 @@ class Features {
 
   /// ڕێگری لە GPSی ساختە (Fake GPS)
   bool get blockMockLocation => on('block_mock_location');
+
+  /// مۆبایل [stationaryMinutes] خولەک لە یەک شوێن وەستا ← پشکنینی یەکسەر
+  bool get stationaryCheck => on('stationary_check');
+  int get stationaryMinutes => number('stationary_minutes').clamp(10, 120);
 
   /// سێلفی دوای چەند ڕۆژ دەسڕدرێتەوە
   int get selfieKeepDays => number('selfie_keep_days').clamp(14, 365);

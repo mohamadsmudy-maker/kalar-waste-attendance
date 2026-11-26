@@ -104,6 +104,10 @@ class DutyService extends ChangeNotifier {
   DateTime? _gpsOffSince;
   DateTime? _gpsWarnedAt;
   DateTime? get gpsOffSince => _gpsOffSince;
+
+  /// 🧍 مۆبایلی وەستاو
+  final _still = StillDetector();
+  DateTime? _lastFixAt;
   bool _flushing = false;
   bool _restored = false;
   bool _needFix = false;
@@ -295,6 +299,8 @@ class DutyService extends ChangeNotifier {
     _checks = [];
     _gpsOffSince = null;
     _gpsWarnedAt = null;
+    _still.reset();
+    _lastFixAt = null;
     await _save();
     notifyListeners();
     await flush();
@@ -366,7 +372,12 @@ class DutyService extends ChangeNotifier {
       final window = _f.randomCheckWindow;
       c['requested'] = now.toIso8601String();
       c['window'] = window;
-      await _enqueue('check_request', null, now, extra: {'check': c['id'], 'window': window});
+      await _enqueue('check_request', null, now, extra: {
+        'check': c['id'],
+        'window': window,
+        if (c['reason'] != null) 'reason': c['reason'],
+        if (c['still'] != null) 'still': c['still'],
+      });
       try {
         await notifier(window);
       } catch (e) {
@@ -440,7 +451,8 @@ class DutyService extends ChangeNotifier {
       return AndroidSettings(
         accuracy: LocationAccuracy.high,
         distanceFilter: 0,
-        intervalDuration: interval,
+        // بۆ ناسینەوەی مۆبایلی وەستاو شوێن هەر ٥ خولەک دەپشکنرێت (ناردن هەر بە ماوەی خۆی)
+        intervalDuration: _f.stationaryCheck && interval > const Duration(minutes: 5) ? const Duration(minutes: 5) : interval,
         foregroundNotificationConfig: const ForegroundNotificationConfig(
           notificationTitle: 'لە کاردایت',
           notificationText: 'تا کۆتایی کار ئەپەکە دامەخە',
@@ -502,6 +514,15 @@ class DutyService extends ChangeNotifier {
     }
     await _dueChecks(now);
     await _checkGps(now);
+    // بۆ مۆبایلی وەستاو: ئەگەر ٥ خولەکە هیچ شوێنێک نەهاتووە، ڕاستەوخۆ بپرسە
+    if (_f.stationaryCheck && _gpsOffSince == null &&
+        (_lastFixAt == null || now.difference(_lastFixAt!) >= const Duration(minutes: 5))) {
+      final pos = await _currentPosition(timeout: const Duration(seconds: 15));
+      if (pos != null) {
+        _lastFixAt = now;
+        await _trackStill(pos.latitude, pos.longitude, pos.accuracy, now);
+      }
+    }
     final last = _lastPointAt ?? _startedAt!;
     if (_f.locationTracking && now.difference(last) >= interval + const Duration(minutes: 1)) {
       // stream نەیگەیاندووە؛ ڕاستەوخۆ بپرسە
@@ -515,7 +536,10 @@ class DutyService extends ChangeNotifier {
   }
 
   void _onPosition(Position pos) {
-    if (!active || !_f.locationTracking) return;
+    if (!active) return;
+    _lastFixAt = ServerClock.now();
+    unawaited(_trackStill(pos.latitude, pos.longitude, pos.accuracy, ServerClock.now()));
+    if (!_f.locationTracking) return;
     // دوای کاتی کار هیچ شوێنێک نانێردرێت
     if (_afterWork(ServerClock.now())) {
       unawaited(stop(auto: true));
@@ -543,6 +567,19 @@ class DutyService extends ChangeNotifier {
       } catch (_) {}
       return null;
     }
+  }
+
+  /// 🧍 ئەگەر مۆبایل [Features.stationaryMinutes] خولەک لە یەک شوێن (٦٠ مەتر) وەستا، یەکسەر پشکنینێک
+  Future<void> _trackStill(double lat, double lng, double accuracy, DateTime now) async {
+    if (!active || !_f.stationaryCheck || _afterWork(now)) return;
+    final minutes = _still.feed(lat, lng, accuracy, now, Duration(minutes: _f.stationaryMinutes),
+        busy: activeCheck != null);
+    if (minutes == null) return;
+    _checks.add({'id': newId(), 'at': now.toIso8601String(), 'reason': 'stationary', 'still': minutes});
+    await _dueChecks(now);
+    await _save();
+    notifyListeners();
+    unawaited(flush());
   }
 
   /// ئایا شوێنەکە تازەیە؟ (کەمتر لە ٢ خولەک)
@@ -754,6 +791,8 @@ class DutyService extends ChangeNotifier {
     _session = _shift = null;
     _startedAt = _autoEndAt = _lastPointAt = _lastSentAt = null;
     _gpsOffSince = _gpsWarnedAt = null;
+    _still.reset();
+    _lastFixAt = null;
     await _gpsStatus?.cancel();
     _gpsStatus = null;
     _queue = [];
@@ -781,4 +820,44 @@ class DutyService extends ChangeNotifier {
   /// بۆ تاقیکردنەوە: کاتژمێری خولەکێک
   @visibleForTesting
   Future<void> debugTick(DateTime now) => _dueChecks(now);
+}
+
+/// 🧍 ناسینەوەی مۆبایلی وەستاو: ئەگەر هەموو شوێنەکان بۆ ماوەی [limit] لە بازنەیەکی ٦٠ مەتریدا بن
+class StillDetector {
+  /// ئەگەر شوێنی نوێ لە [radius] مەتر دوورتر بێت، مۆبایلەکە جووڵاوە
+  static const radius = 60.0;
+
+  double? _lat;
+  double? _lng;
+  DateTime? _since;
+
+  void reset() {
+    _lat = _lng = null;
+    _since = null;
+  }
+
+  /// → ژمارەی خولەکەکانی وەستان ئەگەر کاتی پشکنینە، ئەگەرنا null.
+  /// دوای پشکنین دووبارە دەست پێ دەکاتەوە (ئەگەر هێشتا وەستاو بوو، دوای [limit] ـی تر).
+  /// [busy]: پشکنینێکی تر هێشتا چاوەڕوانە.
+  int? feed(double lat, double lng, double accuracy, DateTime now, Duration limit, {bool busy = false}) {
+    if (accuracy > 100) return null; // شوێنی ناڕوون
+    if (_lat == null || distanceMeters(_lat!, _lng!, lat, lng) > radius) {
+      _lat = lat;
+      _lng = lng;
+      _since = now;
+      return null;
+    }
+    final still = now.difference(_since!);
+    if (still < limit || busy) return null;
+    _since = now;
+    return still.inMinutes;
+  }
+
+  /// دووری نێوان دوو شوێن بە مەتر (بۆ ماوەی کورت بەسە)
+  static double distanceMeters(double lat1, double lng1, double lat2, double lng2) {
+    const m = 111320.0;
+    final dy = (lat2 - lat1) * m;
+    final dx = (lng2 - lng1) * m * cos((lat1 + lat2) / 2 * pi / 180);
+    return sqrt(dx * dx + dy * dy);
+  }
 }

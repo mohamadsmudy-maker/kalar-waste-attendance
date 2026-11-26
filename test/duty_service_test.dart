@@ -16,6 +16,25 @@ import 'package:kalar_waste_attendance/screens/admin/control_tab.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('phone left in one place for 20 minutes → an immediate check; walking around → none', () {
+    final d = StillDetector();
+    final t0 = DateTime(2026, 11, 26, 9, 0);
+    const limit = Duration(minutes: 20);
+    // ٢٥ خولەک لە هەمان شوێن (جیاوازیی بچووکی GPS)
+    expect(d.feed(34.6300, 45.3200, 15, t0, limit), isNull);
+    expect(d.feed(34.63003, 45.32002, 15, t0.add(const Duration(minutes: 10)), limit), isNull);
+    expect(d.feed(34.62998, 45.31999, 15, t0.add(const Duration(minutes: 21)), limit), 21);
+    expect(d.feed(34.6300, 45.3200, 15, t0.add(const Duration(minutes: 26)), limit), isNull, reason: 'once, then re-armed');
+    expect(d.feed(34.6300, 45.3200, 15, t0.add(const Duration(minutes: 42)), limit), 21, reason: 'still there 20 min later');
+
+    final w = StillDetector();
+    for (var i = 0; i <= 8; i++) {
+      // ٥ خولەک جارێک ١٥٠ مەتر دەجووڵێت (کرێکاری سەر جادە)
+      expect(w.feed(34.63 + i * 0.00135, 45.32, 15, t0.add(Duration(minutes: 5 * i)), limit), isNull);
+    }
+    expect(StillDetector.distanceMeters(34.63, 45.32, 34.63135, 45.32), closeTo(150, 2));
+  });
+
   test('an old "last known" location is never sent as the current one', () {
     final now = DateTime(2026, 11, 26, 10, 0);
     expect(DutyService.isFresh(now.subtract(const Duration(seconds: 50)), now), isTrue);
@@ -217,7 +236,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ControlTab())));
     await tester.pumpAndSettle();
-    expect(find.byType(SwitchListTile), findsNWidgets(19));
+    expect(find.byType(SwitchListTile), findsNWidgets(20));
     expect(find.text('پشکنینی لەناکاو'), findsOneWidget);
     expect(find.text('پاشەکەوتکردن'), findsNothing, reason: 'save appears only after a change');
     await tester.tap(find.text('پشکنینی لەناکاو'));

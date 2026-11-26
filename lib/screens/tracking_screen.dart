@@ -358,10 +358,15 @@ extension on _TrackingScreenState {
                 '${f.note.isEmpty ? '' : ' (${f.note})'}'),
           for (final c in badChecks)
             _alertLine(
-              Icons.no_photography_rounded,
-              c.status == 'missed'
-                  ? '${c.name}: وەڵامی پشکنینی لەناکاوی ${attClock(c.requestedAt)} ی نەدایەوە'
-                  : '${c.name}: پشکنینی ${attClock(c.requestedAt)} ی درەنگ وەڵام دایەوە (${attClock(c.answeredAt!)})',
+              c.stationary ? Icons.phone_android_rounded : Icons.no_photography_rounded,
+              (c.stationary
+                      ? '${c.name}: مۆبایلەکەی ${c.stillMinutes ?? ''} خولەک لە یەک شوێن وەستا (${attClock(c.requestedAt)}) — '
+                      : '${c.name}: ') +
+                  (c.status == 'missed'
+                      ? (c.stationary
+                          ? 'وەڵامی پشکنینەکەی نەدایەوە. لەوانەیە مۆبایلەکەی جێهێشتبێت'
+                          : 'وەڵامی پشکنینی لەناکاوی ${attClock(c.requestedAt)} ی نەدایەوە')
+                      : 'پشکنینی ${attClock(c.requestedAt)} ی درەنگ وەڵام دایەوە (${attClock(c.answeredAt!)})'),
             ),
           for (final t in _together)
             _alertLine(Icons.phonelink_ring_rounded,

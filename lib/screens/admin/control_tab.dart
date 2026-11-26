@@ -274,6 +274,12 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   Icons.notifications_active_rounded),
               _number('random_checks_count', 'چەند جار لە هەر شەفتێکدا', 'جار', 1, 5, enabled: v['random_checks'] == true),
               _number('random_check_window', 'ماوەی وەڵامدانەوە', 'خولەک', 3, 60, enabled: v['random_checks'] == true),
+              _switch('stationary_check', 'پشکنین بۆ مۆبایلی وەستاو',
+                  'ئەگەر مۆبایلی کرێکار ماوەیەک لە یەک شوێن (٦٠ مەتر) نەجووڵا، یەکسەر داوای سێلفی دەکرێت — '
+                      'ئەگەر مۆبایلەکەی جێهێشتبێت، وەڵام نادرێتەوە و بۆ ئەدمین دەردەکەوێت',
+                  Icons.phone_android_rounded),
+              _number('stationary_minutes', 'دوای چەند خولەک وەستان', 'خولەک', 10, 120,
+                  enabled: v['stationary_check'] == true, step: 5),
               _switch('leave_requests', 'داوای مۆڵەت لە ئەپی کرێکار',
                   'کرێکار خۆی داوای مۆڵەت دەکات؛ ئەدمین پەسەندی دەکات', Icons.event_busy_rounded),
               _switch('leave_password', 'پاسۆرد بۆ جێهێشتنی کار',

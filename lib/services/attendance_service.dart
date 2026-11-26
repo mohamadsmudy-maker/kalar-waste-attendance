@@ -1047,6 +1047,8 @@ class CheckItem {
     this.photo,
     this.faceRef,
     this.liveness,
+    this.reason = 'random',
+    this.stillMinutes,
   });
 
   final int workerId;
@@ -1058,6 +1060,11 @@ class CheckItem {
   final String? photo;
   final String? faceRef;
   final bool? liveness;
+
+  /// random | stationary (مۆبایل [stillMinutes] خولەک لە یەک شوێن وەستا)
+  final String reason;
+  final int? stillMinutes;
+  bool get stationary => reason == 'stationary';
 
   /// `answered` | `late` | `missed` | `waiting`
   final String status;
@@ -1074,6 +1081,8 @@ class CheckItem {
     photo: m['photo'] as String?,
     faceRef: m['face_ref'] as String?,
     liveness: m['liveness'] as bool?,
+    reason: '${m['reason'] ?? 'random'}',
+    stillMinutes: (m['still_minutes'] as num?)?.toInt(),
     status: '${m['status']}',
   );
 }

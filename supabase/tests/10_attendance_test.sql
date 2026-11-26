@@ -1050,4 +1050,19 @@ select t.check((select minutes >= 170 from location_gaps() where worker_id = (se
 select t.as_user('00000000-0000-0000-0000-000000000004');
 select t.check((select count(*) from location_gaps()) = 0, 'others see nothing');
 
+
+-- ── 🧍 مۆبایلی وەستاو ← پشکنینی یەکسەر ─────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000006');
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000b1', 'session', 'bbbbbbbb-0000-0000-0000-0000000000a1',
+                     'kind', 'check_request', 'check', 'cccccccc-0000-0000-0000-0000000000b1', 'window', 7,
+                     'reason', 'stationary', 'still', 21, 'at', now() - interval '15 minutes'))) = 1,
+  'the phone asks for a selfie after standing still');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select reason = 'stationary' and still_minutes = 21 and status = 'missed'
+                  from checks_report() where id = 'cccccccc-0000-0000-0000-0000000000b1'),
+               'admin sees: stood still 21 minutes, did not answer (phone left behind?)');
+select t.check(set_features('{"stationary_minutes": 5}') = 'ok', 'admin sets the minutes');
+select t.check((features()->>'stationary_minutes')::int = 10, 'at least 10 minutes');
+
 \echo 'ALL TESTS PASSED'
