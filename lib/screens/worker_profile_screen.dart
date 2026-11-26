@@ -761,10 +761,17 @@ class DocImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = path;
+    // بێ وێنە: یەکەم پیتی ناو لەسەر ڕەنگێکی جێگیر (هەر کەسە ڕەنگی خۆی)
+    const tints = [Color(0xFF0E5E4E), Color(0xFF2D6BCF), Color(0xFFB4541A), Color(0xFF6A4BA8), Color(0xFF1E8E57), Color(0xFF8A5A2B)];
+    final t = title.trim();
+    final c = tints[t.runes.fold<int>(0, (a, r) => a + r) % tints.length];
     final empty = CircleAvatar(
       radius: radius,
-      backgroundColor: Colors.grey.withValues(alpha: 0.2),
-      child: Icon(Icons.person_rounded, size: radius, color: Colors.grey),
+      backgroundColor: t.isEmpty ? Colors.grey.withValues(alpha: 0.2) : c.withValues(alpha: 0.14),
+      child: t.isEmpty
+          ? Icon(Icons.person_rounded, size: radius, color: Colors.grey)
+          : Text(String.fromCharCode(t.runes.first),
+              style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: radius * 0.85, height: 1.1)),
     );
     if (p == null) return empty;
     return FutureBuilder<String?>(

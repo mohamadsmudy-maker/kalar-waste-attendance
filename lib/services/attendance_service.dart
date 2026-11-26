@@ -379,7 +379,7 @@ class AttShiftSalary {
   bool get isUsd => currency == 'USD';
 
   /// «400,000 د.» یان «300 \$»
-  String get label => isUsd ? '${AttendanceService.money(salary)} \$' : '${AttendanceService.money(salary)} د.';
+  String get label => isUsd ? '${AttendanceService.money(salary)}\u00A0\$' : '${AttendanceService.money(salary)}\u00A0د.';
 
   /// تیمی ئەم شەفتە ئەگەر جیاواز بێت لە تیمی سەرەکی (null = هەمان تیم)
   final String? team;

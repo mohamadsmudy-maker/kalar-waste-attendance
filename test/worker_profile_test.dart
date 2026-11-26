@@ -38,7 +38,7 @@ void main() {
     await _open(tester, ProfileMode.admin);
     expect(find.text('ئەحمەد محەمەد'), findsOneWidget);
     expect(find.text('شۆفێر'), findsWidgets);
-    expect(find.text('350,000 د.'), findsOneWidget, reason: 'admin sees salaries');
+    expect(find.text('350,000\u00A0د.'), findsOneWidget, reason: 'admin sees salaries');
     expect(find.widgetWithText(TextField, 'ژمارەی کارتی نیشتمانی'), findsOneWidget);
     expect(find.text('بەڵگەنامەی نوێ'), findsOneWidget);
     expect(find.text('پاشەکەوتکردن'), findsNothing);

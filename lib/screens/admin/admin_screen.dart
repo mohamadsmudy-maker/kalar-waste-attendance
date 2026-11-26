@@ -123,7 +123,10 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     if (_error) return attErrorView('نەتوانرا بار بکرێت. ئایا فایلی SQL لە Supabase جێبەجێ کراوە؟', _loadBase);
     if (teams == null) return const Center(child: CircularProgressIndicator());
     return TabBarView(physics: const NeverScrollableScrollPhysics(), children: [
-      StatsTab(teams: teams, shifts: _shifts),
+      StatsTab(teams: teams, shifts: _shifts, menu: [
+        for (final (i, (icon, label, n)) in _sections.indexed)
+          if (i != 0) (icon, label, n, i),
+      ]),
       _RequestsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
       LeavesTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
       _WorkersTab(teams: teams, shifts: _shifts),
@@ -383,6 +386,115 @@ class _AdminSidebar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// ژمارەیەکی گەورە بە ناونیشانێکی بچووک
+class _Kpi extends StatelessWidget {
+  const _Kpi({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w600)),
+        Text(value, style: const TextStyle(fontFamily: AppTheme.display, fontSize: 18, fontWeight: FontWeight.w800, height: 1.4)),
+      ]);
+}
+
+/// کارتی کەسێک: وێنە، ناو، چیپەکان (پیشە/تیم/شەفت)، ژمارەکان، بڕی پارە، مینیو
+class PersonCard extends StatelessWidget {
+  const PersonCard({
+    super.key,
+    required this.avatar,
+    required this.name,
+    this.chips = const [],
+    this.stats = const [],
+    this.footer,
+    this.amount,
+    this.menu,
+    this.onTap,
+    this.struck = false,
+  });
+
+  final Widget avatar;
+  final String name;
+  final List<(String, Color)> chips;
+  final List<(String, String, Color)> stats;
+  final String? footer;
+  final String? amount;
+  final Widget? menu;
+  final VoidCallback? onTap;
+  final bool struck;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        margin: const EdgeInsets.symmetric(vertical: 5),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 4, 12),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              avatar,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(
+                      child: Text(name,
+                          style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15.5,
+                              height: 1.35,
+                              decoration: struck ? TextDecoration.lineThrough : null,
+                              color: struck ? AppColors.muted : AppColors.ink)),
+                    ),
+                    if (amount != null)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 8, end: 6),
+                        child: Text(amount!,
+                            style: const TextStyle(
+                                fontFamily: AppTheme.display, fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.brand)),
+                      ),
+                  ]),
+                  if (chips.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Wrap(spacing: 6, runSpacing: 6, children: [
+                      for (final (text, color) in chips)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(text,
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color.withValues(alpha: 0.9))),
+                        ),
+                    ]),
+                  ],
+                  if (stats.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      for (final (label, value, color) in stats) ...[
+                        Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: color)),
+                        const SizedBox(width: 4),
+                        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                        const SizedBox(width: 14),
+                      ],
+                    ]),
+                  ],
+                  if (footer != null && footer!.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(footer!, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                  ],
+                ]),
+              ),
+              ?menu,
+            ]),
+          ),
+        ),
+      );
 }
 
 class _MoreTile extends StatelessWidget {
@@ -890,10 +1002,16 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
               },
             ),
             if (items != null)
-              Text(
-                '${items.where((w) => w.active).length} کرێکاری چالاک'
-                '${total.entries.map((e) => '  •  ${_shiftName(widget.shifts, e.key)}: ${AttendanceService.money(e.value)}\u00A0د.').join()}',
-                style: const TextStyle(fontWeight: FontWeight.w700),
+              Card(
+                margin: const EdgeInsets.only(top: 2, bottom: 4),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Wrap(spacing: 26, runSpacing: 10, children: [
+                    _Kpi(label: 'کەسی چالاک', value: '${items.where((w) => w.active).length}'),
+                    for (final e in total.entries)
+                      _Kpi(label: 'مووچەی ${_shiftName(widget.shifts, e.key)}', value: '${AttendanceService.money(e.value)}\u00A0د.'),
+                  ]),
+                ),
               ),
             const SizedBox(height: 6),
             if (_error)
@@ -904,40 +1022,34 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
               attEmptyView(Icons.groups_rounded, 'هیچ کرێکارێک نییە')
             else
               for (final w in items)
-                Card(
-                  margin: const EdgeInsets.symmetric(vertical: 3),
-                  child: ListTile(
-                    onTap: () => _profile(w),
-                    leading: DocImage(path: w.photo, title: w.name),
-                    title: Text(w.name,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          decoration: w.active ? null : TextDecoration.lineThrough,
-                        )),
-                    subtitle: Text([
-                      w.jobName,
-                      for (final s in w.shifts) '${_shiftName(widget.shifts, s.shift)}: ${s.label}',
-                      if (w.phone.isNotEmpty) w.phone,
-                    ].join('\n')),
-                    trailing: PopupMenuButton<String>(
-                      onSelected: (a) => switch (a) {
-                        'edit' => _edit(w),
-                        'profile' => _profile(w),
-                        'calendar' => _calendar(w),
-                        'deactivate' => _setActive(w, false),
-                        'activate' => _setActive(w, true),
-                        _ => null,
-                      },
-                      itemBuilder: (_) => [
-                        const PopupMenuItem(value: 'profile', child: Text('پرۆفایل')),
-                        const PopupMenuItem(value: 'calendar', child: Text('ڕۆژژمێری غیابات')),
-                        const PopupMenuItem(value: 'edit', child: Text('دەستکاری / مووچە')),
-                        if (w.active)
-                          const PopupMenuItem(value: 'deactivate', child: Text('لابردن'))
-                        else
-                          const PopupMenuItem(value: 'activate', child: Text('گەڕاندنەوە')),
-                      ],
-                    ),
+                PersonCard(
+                  onTap: () => _profile(w),
+                  avatar: DocImage(path: w.photo, title: w.name, radius: 24),
+                  name: w.name,
+                  struck: !w.active,
+                  chips: [
+                    (w.jobName, AppColors.brand),
+                    for (final sh in w.shifts) ('${_shiftName(widget.shifts, sh.shift)} · ${sh.label}', AppColors.ink),
+                  ],
+                  footer: w.phone.isEmpty ? null : w.phone,
+                  menu: PopupMenuButton<String>(
+                    onSelected: (a) => switch (a) {
+                      'edit' => _edit(w),
+                      'profile' => _profile(w),
+                      'calendar' => _calendar(w),
+                      'deactivate' => _setActive(w, false),
+                      'activate' => _setActive(w, true),
+                      _ => null,
+                    },
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(value: 'profile', child: Text('پرۆفایل')),
+                      const PopupMenuItem(value: 'calendar', child: Text('ڕۆژژمێری غیابات')),
+                      const PopupMenuItem(value: 'edit', child: Text('دەستکاری / مووچە')),
+                      if (w.active)
+                        const PopupMenuItem(value: 'deactivate', child: Text('لابردن'))
+                      else
+                        const PopupMenuItem(value: 'activate', child: Text('گەڕاندنەوە')),
+                    ],
                   ),
                 ),
           ],
@@ -1496,31 +1608,34 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
             const SizedBox(height: 8),
             if (rows.isEmpty) attEmptyView(Icons.bar_chart_rounded, 'هیچ داتایەک بۆ ئەم مانگە نییە'),
             for (final r in rows)
-              Card(
-                margin: const EdgeInsets.symmetric(vertical: 3),
-                child: ListTile(
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => WorkerMonthScreen(
-                      workerId: r.workerId,
-                      name: r.name,
-                      teamName: _teamName(widget.teams, r.team),
-                      shifts: widget.shifts,
-                      initialMonth: _month,
-                    ),
-                  )),
-                  title: Text('${r.name}${r.active ? '' : ' (لابراو)'}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text(
-                    '${_teamName(widget.teams, r.team)} • ${_shiftName(widget.shifts, r.shift)}\n'
-                    'ئامادە ${r.daysPresent} ڕۆژ • غیاب ${r.daysAbsent} ڕۆژ (−${AttendanceService.money(r.absenceDeduction)})'
-                    '${r.daysLeave > 0 ? ' • مۆڵەت ${r.daysLeave} ڕۆژ' : ''}\n'
-                    'مووچە ${AttendanceService.money(r.salary)}'
-                    '${r.deductions > 0 ? ' • لێبڕین −${AttendanceService.money(r.deductions)}' : ''}'
-                    '${r.overtime > 0 ? ' • ئیزافی +${AttendanceService.money(r.overtime)}' : ''}',
+              PersonCard(
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => WorkerMonthScreen(
+                    workerId: r.workerId,
+                    name: r.name,
+                    teamName: _teamName(widget.teams, r.team),
+                    shifts: widget.shifts,
+                    initialMonth: _month,
                   ),
-                  isThreeLine: true,
-                  trailing: Text(AttendanceService.money(r.net),
-                      style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen)),
-                ),
+                )),
+                avatar: DocImage(path: null, title: r.name, radius: 22),
+                name: '${r.name}${r.active ? '' : ' (لابراو)'}',
+                chips: [
+                  (_teamName(widget.teams, r.team), AppColors.brand),
+                  (_shiftName(widget.shifts, r.shift), AppColors.ink),
+                ],
+                stats: [
+                  ('ئامادە', '${r.daysPresent}', AppColors.present),
+                  ('غیاب', '${r.daysAbsent}', r.daysAbsent > 0 ? AppColors.absent : AppColors.muted),
+                  if (r.daysLeave > 0) ('مۆڵەت', '${r.daysLeave}', AppColors.leave),
+                ],
+                footer: [
+                  'مووچە ${AttendanceService.money(r.salary)}',
+                  if (r.absenceDeduction > 0) 'غیاب −${AttendanceService.money(r.absenceDeduction)}',
+                  if (r.deductions > 0) 'لێبڕین −${AttendanceService.money(r.deductions)}',
+                  if (r.overtime > 0) 'ئیزافی +${AttendanceService.money(r.overtime)}',
+                ].join('  ·  '),
+                amount: '${AttendanceService.money(r.net)}\u00A0د.',
               ),
             if (adj.isNotEmpty) ...[
               const SizedBox(height: 14),

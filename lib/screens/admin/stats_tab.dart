@@ -12,7 +12,10 @@ import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
 
 class StatsTab extends StatefulWidget {
-  const StatsTab({super.key, required this.teams, required this.shifts, this.preview});
+  const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const []});
+
+  /// کارتەکانی مینیو: (ئایکۆن، ناو، ژمارەی چاوەڕوان، ژمارەی بەش)
+  final List<(IconData, String, int, int)> menu;
 
   final List<AttTeam> teams;
   final List<AttShift> shifts;
@@ -74,6 +77,10 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 40),
         children: [
+          if (widget.menu.isNotEmpty) ...[
+            _menuGrid(),
+            const SizedBox(height: 10),
+          ],
           Row(children: [
             IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_right_rounded)),
             Expanded(
@@ -96,9 +103,9 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
           else ...[
             _headline(s),
             const SizedBox(height: 10),
-            _pending(s),
+            if (widget.menu.isEmpty) _pending(s),
             const SizedBox(height: 10),
-            _teamsCard(s),
+            if (s.present + s.absent > 0) _teamsCard(s),
             const SizedBox(height: 10),
             _daysCard(s),
             const SizedBox(height: 10),
@@ -109,8 +116,39 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     );
   }
 
+  /// کارتەکانی مینیو: هەموو بەشەکان بە یەک دەستلێدان
+  Widget _menuGrid() => LayoutBuilder(builder: (context, c) {
+        final cols = c.maxWidth >= 900 ? 5 : c.maxWidth >= 600 ? 4 : 3;
+        return GridView.count(
+          crossAxisCount: cols,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 1.2,
+          children: [
+            for (final (icon, label, badge, index) in widget.menu)
+              _MenuCard(
+                icon: icon,
+                label: label,
+                badge: badge,
+                onTap: () => DefaultTabController.maybeOf(context)?.index = index,
+              ),
+          ],
+        );
+      });
+
   /// ژمارەی سەرەکی: ڕێژەی غیابی هەموو تیمەکان
   Widget _headline(MonthStats s) {
+    if (s.present + s.absent == 0) {
+      return Card(
+        child: ListTile(
+          leading: const Icon(Icons.hourglass_empty_rounded, color: AppColors.muted),
+          title: const Text('هێشتا هیچ غیاباتێک بۆ ئەم مانگە نەنێردراوە', style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: const Text('کاتێک چاودێران غیابات دەنێرن، ڕێژە و ئامارەکان لێرە دەردەکەون.'),
+        ),
+      );
+    }
     final r = s.rate, p = s.prevRate;
     final diff = r == null || p == null ? null : r - p;
     final better = diff != null && diff < 0;
@@ -320,4 +358,54 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       ),
     );
   }
+}
+
+class _MenuCard extends StatelessWidget {
+  const _MenuCard({required this.icon, required this.label, required this.onTap, this.badge = 0});
+
+  final IconData icon;
+  final String label;
+  final int badge;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: AppColors.line),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Stack(children: [
+            Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(color: const Color(0xFFEAF2EE), borderRadius: BorderRadius.circular(14)),
+                  child: Icon(icon, color: AppColors.brandDeep, size: 25),
+                ),
+                const SizedBox(height: 8),
+                Text(label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              ]),
+            ),
+            if (badge > 0)
+              PositionedDirectional(
+                top: 8,
+                end: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                  decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(20)),
+                  child: Text('$badge', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                ),
+              ),
+          ]),
+        ),
+      );
 }
