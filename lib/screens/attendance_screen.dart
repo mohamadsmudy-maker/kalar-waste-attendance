@@ -17,7 +17,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../services/attendance_service.dart';
-import '../services/attendance_sheet_excel.dart';
+import '../services/attendance_pdf_service.dart';
 import '../services/features.dart';
 import '../services/supervisor_reminders.dart';
 import 'admin/admin_screen.dart' show confirmSignOut;
@@ -534,24 +534,26 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final now = DateTime.now();
     final month = DateTime(now.year, now.month + offset);
     try {
-      final rows = await AttendanceService.monthGrid(month, team: team.key, supervisors: true);
+      // 📄 PDF (نەک Excel): تەنها شەفتی هەڵبژێردراو، ڕەنگاوڕەنگ و ئامادەی چاپ
+      final shift = _shift;
+      final rows = (await AttendanceService.monthGrid(month, team: team.key, supervisors: true))
+          .where((r) => shift == null || r.shift == shift)
+          .toList();
       if (!mounted) return;
       if (rows.isEmpty) {
         attSnack(context, 'هیچ کەسێک نییە', ok: false);
         return;
       }
-      final saved = await AttendanceSheetExcel.share(
+      await AttendancePdfService.shareMonthGrid(
         month: month,
         rows: rows,
-        teamName: (_) => team.name,
         shiftName: _shiftName,
-        shiftOrder: [for (final s in _shifts) s.key],
-        fileSuffix: team.key,
+        title: '${team.name}${shift == null ? '' : ' — ${_shiftName(shift)}'}',
+        fileSuffix: '${team.key}${shift == null ? '' : '_$shift'}',
       );
-      if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $saved');
     } catch (e) {
-      debugPrint('⚠️ attendance excel: $e');
-      if (mounted) attSnack(context, 'Excel دروست نەکرا', ok: false);
+      debugPrint('⚠️ attendance pdf: $e');
+      if (mounted) attSnack(context, 'PDF دروست نەکرا — ئینتەرنێت بپشکنە', ok: false);
     }
   }
 
@@ -834,12 +836,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 ),
               if (!widget.adminMode && _team != null)
                 PopupMenuButton<int>(
-                  tooltip: 'لیستی ئامادەبوونی مانگ (Excel)',
+                  tooltip: 'لیستی ئامادەبوونی مانگ (PDF)',
                   icon: const Icon(Icons.fact_check_rounded),
                   onSelected: _exportMonthSheet,
                   itemBuilder: (_) => const [
-                    PopupMenuItem(value: 0, child: Text('لیستی ئامادەبوونی ئەم مانگە (Excel)')),
-                    PopupMenuItem(value: -1, child: Text('لیستی ئامادەبوونی مانگی پێشوو (Excel)')),
+                    PopupMenuItem(value: 0, child: Text('لیستی ئامادەبوونی ئەم مانگە (PDF)')),
+                    PopupMenuItem(value: -1, child: Text('لیستی ئامادەبوونی مانگی پێشوو (PDF)')),
                   ],
                 ),
               IconButton(
