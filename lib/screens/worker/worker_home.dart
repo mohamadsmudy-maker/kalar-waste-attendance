@@ -798,7 +798,7 @@ class DutyPanelState extends State<DutyPanel> {
             Text(
               on
                   ? 'ئەپەکە دامەخە و GPS مەکوژێنەوە. دەتوانیت مۆبایلەکە قفڵ بکەیت.'
-                  : 'کاتێک گەیشتیتە شوێنی کارەکەت دوگمە سوورەکە دابگرە.'
+                  : 'کاتێک گەیشتیتە شوێنی کارەکەت دوگمە پرتەقاڵییەکە دابگرە.'
                       '${f.checkinSelfie ? '\nکامێرا دەکرێتەوە: وێنەیەکی ڕووخساری خۆت بگرە.' : ''}',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 15.5, height: 1.6, fontWeight: FontWeight.w600, color: AppColors.ink),
