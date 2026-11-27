@@ -80,6 +80,14 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 40),
         children: [
+          if (widget.menu.isNotEmpty) ...[
+            _HeroBanner(
+              stats: s,
+              waiting: widget.menu.fold(0, (a, m) => a + m.$3),
+              alerts: widget.alerts.length,
+            ),
+            const SizedBox(height: 14),
+          ],
           if (widget.alerts.isNotEmpty) ...[
             _alertsCard(),
             const SizedBox(height: 12),
@@ -415,7 +423,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
   }
 }
 
-class _MenuCard extends StatelessWidget {
+class _MenuCard extends StatefulWidget {
   const _MenuCard({
     required this.icon,
     required this.label,
@@ -443,55 +451,225 @@ class _MenuCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
+  State<_MenuCard> createState() => _MenuCardState();
+}
+
+class _MenuCardState extends State<_MenuCard> {
+  /// 🖱 کۆمپیوتەر: کاتێک ماوس دەچێتە سەری، کارتەکە بەرز دەبێتەوە و ئایکۆنەکە ڕەنگی تەواو وەردەگرێت
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = widget.tint;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        transform: Matrix4.translationValues(0, _hover ? -3 : 0, 0),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(22),
-          boxShadow: AppColors.softShadow,
+          border: Border.all(color: _hover ? tint.withValues(alpha: 0.45) : const Color(0x00FFFFFF), width: 1.5),
+          boxShadow: _hover
+              ? [BoxShadow(color: tint.withValues(alpha: 0.22), blurRadius: 26, offset: const Offset(0, 12))]
+              : AppColors.softShadow,
         ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(22),
-            onTap: onTap,
+            onTap: widget.onTap,
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
                     width: 50,
                     height: 50,
-                    decoration: BoxDecoration(color: tint.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
-                    child: Icon(icon, color: tint, size: 26),
+                    decoration: BoxDecoration(
+                      color: _hover ? tint : tint.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(widget.icon, color: _hover ? Colors.white : tint, size: 26),
                   ),
                   const Spacer(),
-                  if (badge > 0)
+                  if (widget.badge > 0)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                       decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(20)),
-                      child: Text('$badge', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                      child: Text('${widget.badge}',
+                          style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800)),
                     )
                   else
-                    Container(
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
                       width: 30,
                       height: 30,
-                      decoration: const BoxDecoration(color: Color(0xFFF0F4F2), shape: BoxShape.circle),
-                      child: const Icon(Icons.arrow_back_rounded, size: 17, color: AppColors.muted),
+                      decoration: BoxDecoration(
+                          color: _hover ? tint.withValues(alpha: 0.12) : const Color(0xFFF0F4F2), shape: BoxShape.circle),
+                      child: Icon(Icons.arrow_back_rounded, size: 17, color: _hover ? tint : AppColors.muted),
                     ),
                 ]),
                 const Spacer(),
-                Text(label,
+                Text(widget.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.ink)),
-                if (about.isNotEmpty)
-                  Text(about,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                if (widget.about.isNotEmpty)
+                  Text(widget.about,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                      style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
               ]),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 🌿 بانەری سەرەوە: سڵاو، بەرواری ئەمڕۆ و سێ ژمارەی گرنگ (ڕێژەی ئامادەنەبوونی مانگ، چاوەڕوان، ئاگاداری)
+class _HeroBanner extends StatelessWidget {
+  const _HeroBanner({required this.stats, required this.waiting, required this.alerts});
+
+  final MonthStats? stats;
+  final int waiting;
+  final int alerts;
+
+  static const _months = [
+    'کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران',
+    'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم',
+  ];
+  static const _days = ['دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە', 'یەکشەممە'];
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final greet = now.hour < 12 ? 'بەیانیت باش' : (now.hour < 18 ? 'ڕۆژت باش' : 'ئێوارەت باش');
+    final s = stats;
+    final rate = s?.rate;
+    return LayoutBuilder(builder: (context, c) {
+      final wide = c.maxWidth >= 760;
+      final kpis = [
+        _Kpi(
+          'ئامادەنەبوونی ئەم مانگە',
+          short: 'ئامادەنەبوون',
+          rate == null ? '—' : _StatsTabState.pct(rate),
+          Icons.trending_down_rounded,
+          note: s == null || s.prevRate == null || rate == null
+              ? null
+              : (rate <= s.prevRate! ? 'کەمتر لە مانگی پێشوو' : 'زیاتر لە مانگی پێشوو'),
+        ),
+        _Kpi('چاوەڕوانی بڕیار', '$waiting', Icons.pending_actions_rounded, short: 'چاوەڕوان'),
+        _Kpi('ئاگادارییەکانی ئەمڕۆ', '$alerts', Icons.notifications_active_rounded, short: 'ئاگاداری'),
+      ];
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: Container(
+          padding: EdgeInsets.all(wide ? 26 : 18),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
+              colors: [Color(0xFF053D20), Color(0xFF0A7C3E), Color(0xFF16A35A)],
+            ),
+          ),
+          child: Stack(clipBehavior: Clip.none, children: [
+            // لۆگۆی گەورە و کاڵ وەک نیشانەی ئاوی
+            PositionedDirectional(
+              end: wide ? 10 : -30,
+              top: wide ? -95 : -70,
+              child: Opacity(opacity: 0.07, child: AppLogo(size: wide ? 230 : 160)),
+            ),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(greet, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 15.5)),
+              const SizedBox(height: 4),
+              Text('ژینگەپارێزی کەلار',
+                  style: TextStyle(
+                      fontFamily: AppTheme.display,
+                      color: Colors.white,
+                      fontSize: wide ? 32 : 24,
+                      fontWeight: FontWeight.w800,
+                      height: 1.25)),
+              const SizedBox(height: 4),
+              Text('${_days[now.weekday - 1]}، ${now.day}ی ${_months[now.month - 1]} ${now.year}',
+                  style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14)),
+              SizedBox(height: wide ? 22 : 16),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final (i, k) in kpis.indexed) ...[
+                  if (i > 0) SizedBox(width: wide ? 12 : 8),
+                  Expanded(child: wide ? k : k.compact()),
+                ],
+              ]),
+            ]),
+          ]),
+        ),
+      );
+    });
+  }
+}
+
+/// ژمارەیەک لەسەر بانەرەکە (شووشەیی)
+class _Kpi extends StatelessWidget {
+  const _Kpi(this.label, this.value, this.icon, {this.note, this.short});
+
+  /// ناوی کورت بۆ مۆبایل
+  final String? short;
+
+  /// مۆبایل: ژمارە لە سەرەوە و ناوێکی کورت (بێ ئایکۆن)
+  Widget compact() => Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        decoration: BoxDecoration(
+          color: const Color(0x1FFFFFFF),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0x33FFFFFF)),
+        ),
+        child: Column(children: [
+          Icon(icon, color: const Color(0xCCFFFFFF), size: 20),
+          const SizedBox(height: 4),
+          Text(value, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900, height: 1.2)),
+          Text(short ?? label, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12)),
+        ]),
+      );
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: BoxDecoration(
+          color: const Color(0x1FFFFFFF),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0x33FFFFFF)),
+        ),
+        child: Row(children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(13)),
+            child: Icon(icon, color: Colors.white, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(value,
+                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, height: 1.2)),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12.5)),
+              if (note != null)
+                Text(note!, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Color(0xFF9FF0C2), fontSize: 11.5, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ]),
       );
 }
