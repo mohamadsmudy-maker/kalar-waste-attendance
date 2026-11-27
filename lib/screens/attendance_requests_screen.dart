@@ -87,7 +87,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 96),
             children: [
               const Text(
-                'بۆ لابردنی کرێکار: لە لیستی غیابات، لەسەر ⋮ ی تەنیشت ناوەکەی بدە ← «داوای لابردن».\n'
+                'بۆ لابردنی کرێکار: لە لیستی ئامادەنەبوون، لەسەر ⋮ ی تەنیشت ناوەکەی بدە ← «داوای لابردن».\n'
                 'هەموو زیادکردن و لابردنێک دوای پەسەندکردنی ئەدمین جێبەجێ دەبێت.',
                 style: TextStyle(fontSize: 12.5),
               ),

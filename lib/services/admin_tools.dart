@@ -3,7 +3,7 @@
 // 🧰 ئامرازەکانی ئەدمین:
 //   • 👥 ئەکاونت بۆ هەموو کرێکاران بە یەکجار + کارتی چاپکراو (ناو، ژمارە، پاسۆرد)
 //   • 📲 نوێکردنەوەی ئەپ: ئەدمین APK بار دەکات، ئەپەکان خۆیان ئاگادار دەبن
-//   • 🔔 ئاگادارییەکانی ئەدمین (داواکاری، GPSی ساختە، غیاباتی نەنێردراو، ...)
+//   • 🔔 ئاگادارییەکانی ئەدمین (داواکاری، GPSی ساختە، ئامادەنەبوونی نەنێردراو، ...)
 //   • 🧾 پسوولەی مووچەی هەر کرێکارێک (PDF)
 import 'dart:async';
 import 'dart:io';
@@ -107,7 +107,7 @@ class AccountService {
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Text(
-                  'غیاباتی کرێکاران — ژینگەپارێزی کەلار',
+                  'ئامادەبوونی کرێکاران — ژینگەپارێزی کەلار',
                   style: const pw.TextStyle(fontSize: 8, color: _pdfMuted),
                 ),
                 pw.Text(a.name, style: pw.TextStyle(fontSize: 12.5, fontWeight: pw.FontWeight.bold)),
@@ -299,7 +299,7 @@ class AdminAlerts {
   List<String> get lines => [
     for (final e in labels.entries)
       if ((counts[e.key] ?? 0) > 0) '${e.value}: ${counts[e.key]}',
-    for (final t in notSubmitted) 'غیابات نەنێردراوە: $t',
+    for (final t in notSubmitted) 'ئامادەنەبوون نەنێردراوە: $t',
   ];
 
   static AdminAlerts? fromJson(Object? v) {
@@ -362,7 +362,7 @@ class AdminAlerts {
     }
     await _plugin.show(
       id: 7001,
-      title: 'غیاباتی کرێکاران — ئاگاداری',
+      title: 'ئامادەبوونی کرێکاران — ئاگاداری',
       body: fresh.join('\n'),
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
@@ -459,7 +459,7 @@ class PayslipPdf {
                   children: [
                     line('مووچەی مانگانە', _m(r.monthlySalary)),
                     line('ڕۆژانی کار', '${r.workDays} ڕۆژ'),
-                    line('ڕۆژانی غیاب', '${r.daysAbsent} ڕۆژ'),
+                    line('ڕۆژانی ئامادەنەبوون', '${r.daysAbsent} ڕۆژ'),
                     if (r.daysLeave > 0) line('مۆڵەت', '${r.daysLeave} ڕۆژ'),
                   ],
                 ),

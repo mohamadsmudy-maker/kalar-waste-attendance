@@ -132,7 +132,7 @@ class TeamStat {
   final int missedChecks;
   final int mockDays;
 
-  /// ڕێژەی غیاب (٠–١)؛ null = هیچ تۆمارێک نییە
+  /// ڕێژەی ئامادەنەبوون (٠–١)؛ null = هیچ تۆمارێک نییە
   double? get rate => present + absent == 0 ? null : absent / (present + absent);
   double? get prevRate => prevPresent + prevAbsent == 0 ? null : prevAbsent / (prevPresent + prevAbsent);
 
@@ -161,10 +161,10 @@ class MonthStats {
 
   final List<TeamStat> teams;
 
-  /// (ناو، تیم، ژمارەی غیاب)
+  /// (ناو، تیم، ژمارەی ئامادەنەبوون)
   final List<(int, String, String, int)> topAbsent;
 
-  /// (ڕۆژ، غیاب، کۆ)
+  /// (ڕۆژ، ئامادەنەبوون، کۆ)
   final List<(DateTime, int, int)> days;
   final Map<String, int> pending;
   final bool closed;

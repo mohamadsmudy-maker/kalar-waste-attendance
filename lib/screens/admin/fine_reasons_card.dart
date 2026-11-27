@@ -46,7 +46,7 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
         textDirection: TextDirection.rtl,
         child: StatefulBuilder(
           builder: (ctx, set) => AlertDialog(
-            title: Text(r == null ? 'هۆکاری نوێی غەرامە' : 'گۆڕینی بڕ و هۆکار'),
+            title: Text(r == null ? 'هۆکاری نوێی لێبڕین' : 'گۆڕینی بڕ و هۆکار'),
             content: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(
                 controller: title,
@@ -58,7 +58,7 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
                 controller: amount,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(labelText: 'بڕی غەرامە (دینار)', border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: 'بڕی لێبڕین (دینار)', border: OutlineInputBorder()),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -112,9 +112,9 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('غەرامەکان: هۆکار و بڕ', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+          const Text('لێبڕینەکان: هۆکار و بڕ', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
           const Text(
-            'بۆ گۆڕینی بڕ دەست لە ✏️ بدە. چاودێر کاتی غەرامە تەنها لەم لیستە هەڵدەبژێرێت و بڕەکە ناتوانێت بیگۆڕێت. '
+            'بۆ گۆڕینی بڕ دەست لە ✏️ بدە. چاودێر کاتی لێبڕین تەنها لەم لیستە هەڵدەبژێرێت و بڕەکە ناتوانێت بیگۆڕێت. '
             'بۆ حاڵەتی تر «هۆکاری تر» هەیە، بەڵام دەبێت ڕوونکردنەوە بنووسێت.',
             style: TextStyle(fontSize: 12.5),
           ),

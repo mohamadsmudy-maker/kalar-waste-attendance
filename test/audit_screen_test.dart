@@ -13,7 +13,7 @@ void main() {
           asked.add(tables);
           return [
             AuditEntry(id: 2, at: DateTime(2026, 11, 24, 9, 5), tbl: 'attendance', action: 'update',
-                summary: 'کەریم — ئامادەبوون 2026-11-24 (شەفتی بەیانیان): غیاب ← ئامادە', actorName: 'ئەدمین'),
+                summary: 'کەریم — ئامادەبوون 2026-11-24 (شەفتی بەیانیان): ئامادەنەبوون ← ئامادە', actorName: 'ئەدمین'),
             AuditEntry(id: 1, at: DateTime(2026, 11, 23, 8, 0), tbl: 'worker_shifts', action: 'update',
                 summary: 'کەریم — شەفتی بەیانیان: مووچە: 300,000 ← 350,000', actorName: 'ئەدمین'),
           ];
@@ -21,7 +21,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    expect(find.textContaining('غیاب ← ئامادە'), findsOneWidget);
+    expect(find.textContaining('ئامادەنەبوون ← ئامادە'), findsOneWidget);
     expect(find.text('2026-11-24'), findsOneWidget);
     expect(find.text('2026-11-23'), findsOneWidget);
     await tester.tap(find.text('پارە'));
@@ -29,7 +29,7 @@ void main() {
     expect(asked.last, ['adjustments', 'worker_shifts']);
     await tester.enterText(find.byType(TextField), 'مووچە');
     await tester.pump();
-    expect(find.textContaining('غیاب ← ئامادە'), findsNothing);
+    expect(find.textContaining('ئامادەنەبوون ← ئامادە'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

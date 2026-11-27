@@ -2,7 +2,7 @@
 //
 // بەپێی دۆخی بەکارهێنەر شاشەی گونجاو دەکاتەوە:
 // نەچووەتە ژوورەوە ← چوونەژوورەوە؛ چاوەڕوان ← «چاوەڕێی ئەدمین بکە»؛
-// چاودێر ← لیستی غیابات؛ ئەدمین ← پانێڵی ئەدمین.
+// چاودێر ← لیستی ئامادەنەبوون؛ ئەدمین ← پانێڵی ئەدمین.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -193,7 +193,7 @@ class SplashView extends StatelessWidget {
                 child: const AppLogo(size: 190),
               ),
               const SizedBox(height: 34),
-              const Text('غیاباتی کرێکاران',
+              const Text('ئامادەبوونی کرێکاران',
                   style: TextStyle(
                       fontFamily: AppTheme.display, fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white)),
               const SizedBox(height: 8),

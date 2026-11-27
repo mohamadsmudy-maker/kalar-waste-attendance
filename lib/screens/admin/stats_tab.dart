@@ -1,8 +1,8 @@
 // lib/screens/admin/stats_tab.dart
 //
-// 📊 ئاماری مانگ: ڕێژەی غیابی هەر تیمێک (بەراورد بە مانگی پێشوو)، چاودێرەکان،
-// پشکنینی لەناکاوی وەڵامنەدراو، GPSی ساختە، غیابی ڕۆژانە و زۆرترین غیاب.
-// تیمێک کە هەرگیز غیابی نییە نیشانە دەکرێت — لەوانەیە چاودێرەکەی ڕاستگۆ نەبێت.
+// 📊 ئاماری مانگ: ڕێژەی ئامادەنەبوونی هەر تیمێک (بەراورد بە مانگی پێشوو)، چاودێرەکان،
+// پشکنینی لەناکاوی وەڵامنەدراو، GPSی ساختە، ئامادەنەبوونی ڕۆژانە و زۆرترین ئامادەنەبوون.
+// تیمێک کە هەرگیز ئامادەنەبوونی نییە نیشانە دەکرێت — لەوانەیە چاودێرەکەی ڕاستگۆ نەبێت.
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
@@ -157,7 +157,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     'داواکاری': 'زیادکردن و لابردنی کرێکار',
     'مۆڵەت': 'داواکانی مۆڵەت',
     'کرێکاران': 'لیست، مووچە و پرۆفایل',
-    'ڕۆژانە': 'غیاباتی ئەمڕۆ',
+    'ڕۆژانە': 'ئامادەنەبوونی ئەمڕۆ',
     'ڕاپۆرتی مانگ': 'مووچە، Excel و PDF',
     'سکاڵاکان': 'شوێنی پاکنەکراوە',
     'سەیارەکان': 'گەشت و سووتەمەنی',
@@ -190,14 +190,14 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         );
       });
 
-  /// ژمارەی سەرەکی: ڕێژەی غیابی هەموو تیمەکان
+  /// ژمارەی سەرەکی: ڕێژەی ئامادەنەبوونی هەموو تیمەکان
   Widget _headline(MonthStats s) {
     if (s.present + s.absent == 0) {
       return Card(
         child: ListTile(
           leading: const Icon(Icons.hourglass_empty_rounded, color: AppColors.muted),
-          title: const Text('هێشتا هیچ غیاباتێک بۆ ئەم مانگە نەنێردراوە', style: TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: const Text('کاتێک چاودێران غیابات دەنێرن، ڕێژە و ئامارەکان لێرە دەردەکەون.'),
+          title: const Text('هێشتا هیچ ئامادەنەبوونێک بۆ ئەم مانگە نەنێردراوە', style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: const Text('کاتێک چاودێران ئامادەنەبوون دەنێرن، ڕێژە و ئامارەکان لێرە دەردەکەون.'),
         ),
       );
     }
@@ -210,12 +210,12 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('ڕێژەی غیاب لەم مانگەدا', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+              const Text('ڕێژەی ئامادەنەبوون لەم مانگەدا', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               Text(pct(r),
                   style: const TextStyle(
                       fontFamily: AppTheme.display, fontSize: 40, fontWeight: FontWeight.w800, height: 1.25)),
-              Text('${s.absent} شەفت غیاب لە ${s.present + s.absent} شەفت',
+              Text('${s.absent} شەفت ئامادەنەبوون لە ${s.present + s.absent} شەفت',
                   style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
             ]),
           ),
@@ -257,7 +257,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     ]);
   }
 
-  /// هەر تیمێک: ڕێژەی غیاب (هێڵی ئاسۆیی)، چاودێر، ئاگادارییەکان
+  /// هەر تیمێک: ڕێژەی ئامادەنەبوون (هێڵی ئاسۆیی)، چاودێر، ئاگادارییەکان
   Widget _teamsCard(MonthStats s) {
     final teams = s.teams.where((t) => t.present + t.absent > 0).toList();
     // پێوەر: لانیکەم ١٠٪، بۆ ئەوەی ڕێژەیەکی بچووک وەک پڕ دەرنەکەوێت
@@ -268,10 +268,10 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('تیمەکان و چاودێرەکانیان', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 2),
-          const Text('ڕێژەی غیاب بەراورد بە مانگی پێشوو. تیمێک کە هیچ غیابی نییە جێی سەرنجە.',
+          const Text('ڕێژەی ئامادەنەبوون بەراورد بە مانگی پێشوو. تیمێک کە هیچ ئامادەنەبوونی نییە جێی سەرنجە.',
               style: TextStyle(fontSize: 12, color: AppColors.muted)),
           const SizedBox(height: 8),
-          if (teams.isEmpty) attEmptyView(Icons.bar_chart_rounded, 'هیچ غیاباتێک بۆ ئەم مانگە نەنێردراوە'),
+          if (teams.isEmpty) attEmptyView(Icons.bar_chart_rounded, 'هیچ ئامادەنەبوونێک بۆ ئەم مانگە نەنێردراوە'),
           for (final t in teams) _teamRow(t, maxRate),
         ]),
       ),
@@ -282,7 +282,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     final r = t.rate ?? 0;
     final suspicious = t.absent == 0 && t.present >= 60;
     final flags = [
-      if (suspicious) (Icons.help_outline_rounded, 'هیچ غیابێک نییە — پشکنینی بکە'),
+      if (suspicious) (Icons.help_outline_rounded, 'هیچ ئامادەنەبوونێک نییە — پشکنینی بکە'),
       if (t.missedChecks > 0) (Icons.no_photography_rounded, '${t.missedChecks} پشکنینی لەناکاو وەڵام نەدراوەتەوە'),
       if (t.mockDays > 0) (Icons.gps_off_rounded, '${t.mockDays} جار GPSی ساختە'),
     ];
@@ -307,7 +307,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         ]),
         const SizedBox(height: 6),
         Tooltip(
-          message: '${t.absent} غیاب • ${t.present} ئامادە • ${t.workers} کەس',
+          message: '${t.absent} ئامادەنەبوون • ${t.present} ئامادە • ${t.workers} کەس',
           child: LayoutBuilder(
             builder: (context, c) => Stack(children: [
               Container(
@@ -335,7 +335,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     );
   }
 
-  /// غیابی هەر ڕۆژێک (ستوونی تەنک)
+  /// ئامادەنەبوونی هەر ڕۆژێک (ستوونی تەنک)
   Widget _daysCard(MonthStats s) {
     if (s.days.isEmpty) return const SizedBox.shrink();
     final maxA = s.days.fold<int>(1, (a, d) => d.$2 > a ? d.$2 : a);
@@ -344,8 +344,8 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('غیابی ڕۆژانە', style: Theme.of(context).textTheme.titleMedium),
-          Text('زۆرترین: ${peak.$1.day}/${peak.$1.month} — ${peak.$2} غیاب',
+          Text('ئامادەنەبوونی ڕۆژانە', style: Theme.of(context).textTheme.titleMedium),
+          Text('زۆرترین: ${peak.$1.day}/${peak.$1.month} — ${peak.$2} ئامادەنەبوون',
               style: const TextStyle(fontSize: 12, color: AppColors.muted)),
           const SizedBox(height: 12),
           SizedBox(
@@ -354,7 +354,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
               for (final (day, absent, total) in s.days)
                 Expanded(
                   child: Tooltip(
-                    message: '${day.day}/${day.month}: $absent غیاب لە $total',
+                    message: '${day.day}/${day.month}: $absent ئامادەنەبوون لە $total',
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 1),
                       child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
@@ -387,7 +387,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text('زۆرترین غیاب', style: Theme.of(context).textTheme.titleMedium),
+            child: Text('زۆرترین ئامادەنەبوون', style: Theme.of(context).textTheme.titleMedium),
           ),
           for (final (id, name, team, absent) in s.topAbsent)
             ListTile(

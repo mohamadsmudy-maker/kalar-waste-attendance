@@ -1,7 +1,7 @@
 // lib/screens/admin/audit_screen.dart
 //
 // 🧾 تۆماری گۆڕانکارییەکان (تەنها ئەدمین): کێ، کەی، چی گۆڕی.
-// بۆ ناکۆکی: «من هاتبووم بەڵام غیاب کرام» ← دەبینیت کێ و کەی نیشانەکەی گۆڕیوە.
+// بۆ ناکۆکی: «من هاتبووم بەڵام ئامادەنەبوون کرام» ← دەبینیت کێ و کەی نیشانەکەی گۆڕیوە.
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
@@ -10,7 +10,7 @@ import '../attendance_widgets.dart';
 /// گروپەکانی فلتەر ← ناوی خشتەکان
 const auditGroups = {
   'هەموو': <String>[],
-  'غیابات': ['attendance', 'leaves', 'assignments'],
+  'ئامادەنەبوون': ['attendance', 'leaves', 'assignments'],
   'پارە': ['adjustments', 'worker_shifts'],
   'کرێکاران': ['workers', 'profiles', 'supervisor_teams', 'auth'],
   'ڕێکخستن': ['holidays', 'fine_reasons', 'app_settings', 'team_shift_hours'],

@@ -4,7 +4,7 @@
 //   • کار: دوگمەیەکی گەورەی سوور ← دادەگرێت ← سەوز دەبێت و شوێنەکەی
 //     دەنێردرێت؛ هەر ٢٠ خولەک جارێک دووبارە (بێ ئینتەرنێتیش هەڵدەگیرێت).
 //   • پشکنینی لەناکاو: ئاگادارییەک دێت و دەبێت لە ماوەیەکی دیاریکراودا سێلفی بگرێت.
-//   • ئەکاونتەکەم: مووچە، ڕۆژانی غیاب، غەرامە و ئیزافی هەر مانگێک.
+//   • ئەکاونتەکەم: مووچە، ڕۆژانی ئامادەنەبوون، لێبڕین و ئیزافی هەر مانگێک.
 // هەموو بەشێک بەپێی سویچەکانی ئەدمین (FeatureService) پیشان دەدرێت.
 import 'dart:async';
 import 'dart:io';
@@ -51,7 +51,7 @@ class _WorkerHomeState extends State<WorkerHome> {
     DutyService.instance.detailed = widget.me.detailed;
     DutyService.instance.restore();
     _loadVehicle();
-    // 🔔 غیاب و غەرامەی نوێ ← ئاگادارکردنەوە
+    // 🔔 ئامادەنەبوون و لێبڕینی نوێ ← ئاگادارکردنەوە
     WorkerNotices.start();
   }
 
@@ -113,7 +113,7 @@ class _WorkerHomeState extends State<WorkerHome> {
             ),
           ),
           body: TabBarView(children: [
-            // قۆناغی ١: تەنها چاودێر غیابات دەنێرێت — کرێکار دوگمەی کاری نییە
+            // قۆناغی ١: تەنها چاودێر ئامادەنەبوون دەنێرێت — کرێکار دوگمەی کاری نییە
             // (ئەگەر دەوامێکی کراوەی پێشووی هەبێت، هێشتا دەتوانێت کۆتایی پێبهێنێت)
             ListenableBuilder(
               listenable: Listenable.merge([FeatureService.current, DutyService.instance]),
@@ -152,7 +152,7 @@ Future<void> showSupervisorContacts(BuildContext context) => showModalBottomShee
             return ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
               const Text('پەیوەندی بە چاودێرەکەم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
               const SizedBox(height: 4),
-              const Text('ئەگەر غیابێکی هەڵە یان کێشەیەکت هەیە', style: TextStyle(fontSize: 14)),
+              const Text('ئەگەر ئامادەنەبوونێکی هەڵە یان کێشەیەکت هەیە', style: TextStyle(fontSize: 14)),
               const SizedBox(height: 10),
               if (snap.hasError || list.isEmpty)
                 const Padding(
@@ -179,7 +179,7 @@ Future<void> showSupervisorContacts(BuildContext context) => showModalBottomShee
       ),
     );
 
-/// 📋 ئەمڕۆ چاودێر چی بۆ نووسیوم: ئامادە / غیاب / مۆڵەت / هێشتا نەینێردووە
+/// 📋 ئەمڕۆ چاودێر چی بۆ نووسیوم: ئامادە / ئامادەنەبوون / مۆڵەت / هێشتا نەینێردووە
 class TodayCard extends StatefulWidget {
   const TodayCard({super.key});
 
@@ -228,7 +228,7 @@ class _TodayCardState extends State<TodayCard> {
         Builder(builder: (context) {
           final (color, icon, text) = switch (t.status) {
             'present' => (attGreen, Icons.check_circle_rounded, 'ئامادە'),
-            'absent' => (attRed, Icons.cancel_rounded, 'غیاب'),
+            'absent' => (attRed, Icons.cancel_rounded, 'ئامادەنەبوون'),
             'leave' => (attBlue, Icons.event_available_rounded, 'مۆڵەت'),
             _ => (AppColors.muted, Icons.hourglass_top_rounded, 'هێشتا نەنێردراوە'),
           };
@@ -263,7 +263,7 @@ class _TodayCardState extends State<TodayCard> {
   }
 }
 
-/// 🔔 ئەو ڕۆژانەی غیاب دراوە یان غەرامە کراوە (دوایین ٣٠ ڕۆژ)
+/// 🔔 ئەو ڕۆژانەی ئامادەنەبوون دراوە یان لێبڕین کراوە (دوایین ٣٠ ڕۆژ)
 class NoticesCard extends StatelessWidget {
   const NoticesCard({super.key});
 
@@ -279,7 +279,10 @@ class NoticesCard extends StatelessWidget {
                 const Row(children: [
                   Icon(Icons.notifications_active_rounded, color: attOrange),
                   SizedBox(width: 8),
-                  Text('غیاب و غەرامەکانت (٣٠ ڕۆژی ڕابردوو)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  Expanded(
+                    child: Text('ئامادەنەبوون و لێبڕینەکانت (٣٠ ڕۆژی ڕابردوو)',
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  ),
                 ]),
                 const SizedBox(height: 6),
                 for (final n in list.take(10))
@@ -287,7 +290,7 @@ class NoticesCard extends StatelessWidget {
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(n.isFine ? Icons.receipt_long_rounded : Icons.event_busy_rounded,
                         color: n.isFine ? attOrange : attRed, size: 28),
-                    title: Text(n.isFine ? 'غەرامە: ${n.title}' : (n.title == 'غیاب' ? 'غیاب' : 'غیاب: ${n.title}'),
+                    title: Text(n.isFine ? 'لێبڕین: ${n.title}' : (n.title == 'ئامادەنەبوون' ? 'ئامادەنەبوون' : 'ئامادەنەبوون: ${n.title}'),
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: AppColors.ink)),
                     subtitle: Text(
                       [
@@ -326,7 +329,7 @@ class Phase1Panel extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             'لە ئێستادا پێویست ناکات دوگمەی کار دابگریت. هەموو ڕۆژێک چاودێرەکەت ئەوانەی نەهاتوون دەنێرێت.\n'
-            'لە تابی «ئەکاونتەکەم» غیابات و مووچەی خۆت دەبینیت.',
+            'لە تابی «ئەکاونتەکەم» ئامادەنەبوون و مووچەی خۆت دەبینیت.',
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 16, height: 1.7, fontWeight: FontWeight.w600, color: AppColors.ink),
           ),
@@ -1178,10 +1181,10 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                     const Divider(),
                     _line('مووچەی مانگانە', '${m(r.salary)}\u00A0د.'),
                     _line('ڕۆژانی ئامادەبوون', '${r.daysPresent}'),
-                    _line('ڕۆژانی غیاب', '${r.daysAbsent}', color: r.daysAbsent > 0 ? attRed : null),
+                    _line('ڕۆژانی ئامادەنەبوون', '${r.daysAbsent}', color: r.daysAbsent > 0 ? attRed : null),
                     if (r.daysLeave > 0) _line('ڕۆژانی مۆڵەت (نابڕدرێت)', '${r.daysLeave}', color: attBlue),
-                    if (r.absenceDeduction > 0) _line('لێبڕینی غیاب', '−${m(r.absenceDeduction)}\u00A0د.', color: attRed),
-                    if (r.deductions > 0) _line('غەرامە', '−${m(r.deductions)}\u00A0د.', color: attRed),
+                    if (r.absenceDeduction > 0) _line('لێبڕینی ئامادەنەبوون', '−${m(r.absenceDeduction)}\u00A0د.', color: attRed),
+                    if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)}\u00A0د.', color: attRed),
                     if (r.overtime > 0) _line('ئیزافی کار', '+${m(r.overtime)}\u00A0د.', color: attGreen),
                     const Divider(),
                     _line('کۆتایی', '${m(r.net)}\u00A0د.', bold: true),
@@ -1190,14 +1193,14 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
               ),
             if (_adj.isNotEmpty) ...[
               const SizedBox(height: 10),
-              const Text('غەرامە و ئیزافییەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+              const Text('لێبڕین و ئیزافییەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
               for (final a in _adj)
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(a.isOvertime ? Icons.add_circle_rounded : Icons.remove_circle_rounded,
                       color: a.isOvertime ? attGreen : attRed),
-                  title: Text('${a.isOvertime ? 'ئیزافی' : 'غەرامە'}: ${m(a.amount)} دینار'
+                  title: Text('${a.isOvertime ? 'ئیزافی' : 'لێبڕین'}: ${m(a.amount)} دینار'
                       '${a.isPending ? ' — چاوەڕوانی پەسەندکردن' : a.isRejected ? ' — ڕەتکرایەوە' : ''}'),
                   subtitle: Text('${AttendanceService.ymd(a.date)}${a.why.isEmpty ? '' : ' — ${a.why}'}'),
                 ),
@@ -1227,7 +1230,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
               ),
             if (_absences.isNotEmpty) ...[
               const SizedBox(height: 10),
-              const Text('ڕۆژانی غیاب', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+              const Text('ڕۆژانی ئامادەنەبوون', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
               const SizedBox(height: 4),
               Wrap(spacing: 6, runSpacing: 6, children: [
                 for (final (d, s) in _absences)

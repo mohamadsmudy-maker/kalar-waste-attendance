@@ -1,15 +1,15 @@
 // lib/screens/attendance_screen.dart
 //
-// 🧹 غیاباتی ڕۆژانەی کرێکاران — شاشەی چاودێر.
+// 🧹 ئامادەنەبوونی ڕۆژانەی کرێکاران — شاشەی چاودێر.
 //
-// چاودێر تیم و شەفت هەڵدەبژێرێت، تەنها لەسەر ناوی ئەوانەی غیابن دەدات و
+// چاودێر تیم و شەفت هەڵدەبژێرێت، تەنها لەسەر ناوی ئەوانەی ئامادەنەبوون دەدات و
 // دەینێرێت؛ هەموو ئەوانی تر «ئامادە» تۆمار دەکرێن. شەفتی بەیانیان دوای
 // کاتی دیاریکراو (٥:٣٠) لە سێرڤەرەوە دادەخرێت. ئەدمین ([adminMode]) هەر
 // ڕۆژێک و هەر کاتێک دەتوانێت ڕاستی بکاتەوە.
 //
 // 🔁 جێگرەوە: ئەگەر کرێکارێک نەهات (بۆ نموونە لە سەیارەی کابیسە)، چاودێر
 // کرێکارێکی تیمێکی تر بۆ ئەو ڕۆژە/شەفتە دەهێنێتە لیستەکەی. لە لیستی تیمی
-// خۆیدا خۆڵەمێشی دەبێت و غیاب هەژمار ناکرێت.
+// خۆیدا خۆڵەمێشی دەبێت و ئامادەنەبوون هەژمار ناکرێت.
 //
 
 import 'dart:async';
@@ -85,13 +85,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   AttStatus? _status;
   final Set<int> _absent = {};
 
-  /// ئەم ڕۆژە پشووە؟ («هەینی» یان ناوی پشوو) — نەهاتن تیایدا غیاب نییە
+  /// ئەم ڕۆژە پشووە؟ («هەینی» یان ناوی پشوو) — نەهاتن تیایدا ئامادەنەبوون نییە
   String? _restDay;
 
   /// ئەگەر کارکردن لە پشوودا ئیزافی بێت، لیستەکە پێچەوانە دەبێتەوە: هەمووان «نەهاتوو» ن تا لەسەر ناویان بدرێت
   bool get _invert => _restDay != null && _features.restDayOvertime;
 
-  /// غیابەکانی سەرەتا: ئەوانەی غیاب تۆمارکراون؛ لە ڕۆژی پشوودا هەموو ئەوانەی هێشتا تۆمار نەکراون
+  /// ئامادەنەبوونەکانی سەرەتا: ئەوانەی ئامادەنەبوون تۆمارکراون؛ لە ڕۆژی پشوودا هەموو ئەوانەی هێشتا تۆمار نەکراون
   Iterable<int> _initialAbsent(List<AttRosterEntry> roster) => roster
       .where((r) => !r.onLeave && !r.isLent && (r.present == false || (_invert && r.present == null)))
       .map((r) => r.workerId);
@@ -133,7 +133,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     super.dispose();
   }
 
-  /// غیاباتێکی دواخراو (بێ ئینتەرنێت) ئێستا نێردرا
+  /// ئامادەنەبوونێکی دواخراو (بێ ئینتەرنێت) ئێستا نێردرا
   void _onQueuedSent() {
     final v = OfflineQueue.lastResult.value;
     if (v == null || !mounted) return;
@@ -141,10 +141,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     attSnack(
         context,
         r == 'ok'
-            ? 'غیاباتی هەڵگیراو نێردرا ✅'
+            ? 'ئامادەنەبوونی هەڵگیراو نێردرا ✅'
             : r == 'error'
-                ? 'غیاباتی هەڵگیراو نەنێردرا — دووبارە بینێرە'
-                : 'غیاباتی هەڵگیراو نەنێردرا: ${AttendanceService.message(r)}',
+                ? 'ئامادەنەبوونی هەڵگیراو نەنێردرا — دووبارە بینێرە'
+                : 'ئامادەنەبوونی هەڵگیراو نەنێردرا: ${AttendanceService.message(r)}',
         ok: r == 'ok');
     if (r == 'ok') _load();
   }
@@ -248,11 +248,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   void _toggle(AttRosterEntry w) {
     if (w.isLent) {
-      attSnack(context, '${w.name} ئەمڕۆ لە «${w.lentTo}» ـە؛ لەوێ غیابەکەی دەنێردرێت');
+      attSnack(context, '${w.name} ئەمڕۆ لە «${w.lentTo}» ـە؛ لەوێ ئامادەنەبوونەکەی دەنێردرێت');
       return;
     }
     if (w.onLeave) {
-      attSnack(context, '${w.name} مۆڵەتی پەسەندکراوی هەیە؛ بە غیاب هەژمار ناکرێت');
+      attSnack(context, '${w.name} مۆڵەتی پەسەندکراوی هەیە؛ بە ئامادەنەبوون هەژمار ناکرێت');
       return;
     }
     if (_closed) {
@@ -275,7 +275,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title: const Text('ناردنی غیابات'),
+          title: const Text('ناردنی ئامادەنەبوون'),
           content: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -285,7 +285,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 if (_pastDay) Text('بەرواری ${AttendanceService.ymd(widget.date!)}'),
                 const SizedBox(height: 10),
                 Text(
-                  'ئامادە: ${roster.where((r) => !r.onLeave).length - absentNames.length}   •   غیاب: ${absentNames.length}'
+                  'ئامادە: ${roster.where((r) => !r.onLeave).length - absentNames.length}   •   ئامادەنەبوون: ${absentNames.length}'
                   '${roster.any((r) => r.onLeave) ? '   •   مۆڵەت: ${roster.where((r) => r.onLeave).length}' : ''}',
                 ),
                 if (roster.any((r) => r.isBorrowed))
@@ -295,12 +295,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   ),
                 if (all.any((r) => r.isLent))
                   Text(
-                    'گوازراوە بۆ تیمی تر: ${all.where((r) => r.isLent).length} کەس (غیاب نین)',
+                    'گوازراوە بۆ تیمی تر: ${all.where((r) => r.isLent).length} کەس (ئامادەنەبوون نین)',
                     style: const TextStyle(color: Colors.grey, fontSize: 13),
                   ),
                 const SizedBox(height: 8),
                 if (absentNames.isEmpty)
-                  const Text('هیچ کەسێک غیاب نییە — هەمووان ئامادە تۆمار دەکرێن.')
+                  const Text('هیچ کەسێک ئامادەنەبوون نییە — هەمووان ئامادە تۆمار دەکرێن.')
                 else
                   for (final n in absentNames)
                     Padding(
@@ -579,7 +579,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     if (team == null || shift == null || roster == null) return;
     if (_dirty && !await _confirmLeave()) return;
     if (!mounted) return;
-    // ئەوانەی ئەمڕۆ نەهاتوون یان غیاب نیشانە کراون (بۆ «لە شوێنی کێ»)
+    // ئەوانەی ئەمڕۆ نەهاتوون یان ئامادەنەبوون نیشانە کراون (بۆ «لە شوێنی کێ»)
     final missing = [
       for (final w in _active(roster))
         if (!w.isBorrowed && !w.onLeave && (_absent.contains(w.workerId) || _presence(w) == AppPresence.notCame)) w,
@@ -616,7 +616,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   /// ناردنی کرێکارێکی ئەم تیمە بۆ تیمێکی تر بۆ ئەمڕۆ
-  /// 🚪 ئامادە بوو بەڵام زوو ڕۆیشتەوە ← غیاب (تەنانەت دوای کۆتا کاتی ناردن، تا کۆتایی ئەمڕۆ)
+  /// 🚪 ئامادە بوو بەڵام زوو ڕۆیشتەوە ← ئامادەنەبوون (تەنانەت دوای کۆتا کاتی ناردن، تا کۆتایی ئەمڕۆ)
   Future<void> _leftEarly(AttRosterEntry w) async {
     final shift = _shift;
     if (shift == null) return;
@@ -624,13 +624,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       context,
       title: '${w.name} زوو ڕۆیشتەوە؟',
       hint: 'هۆکار (ئارەزوومەندانە) — بۆ نموونە: کاتژمێر ٩ ڕۆیشت',
-      action: 'غیاب بدە',
+      action: 'ئامادەنەبوون بدە',
     );
     if (note == null || !mounted) return;
     try {
       final r = await AttendanceService.markLeftEarly(w.workerId, shift, note: note.trim().isEmpty ? null : note.trim());
       if (!mounted) return;
-      attSnack(context, r == 'ok' ? '${w.name}: غیاب تۆمار کرا — زوو ڕۆیشتەوە ✅' : AttendanceService.message(r), ok: r == 'ok');
+      attSnack(context, r == 'ok' ? '${w.name}: ئامادەنەبوون تۆمار کرا — زوو ڕۆیشتەوە ✅' : AttendanceService.message(r), ok: r == 'ok');
       if (r != 'ok') return;
       if (_dirty) {
         // گۆڕانکارییە نەنێردراوەکانی چاودێر نەفەوتێن
@@ -778,7 +778,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             foregroundColor: Colors.white,
             centerTitle: true,
             title: Text(
-              _pastDay ? 'غیاباتی ${AttendanceService.ymd(widget.date!)}' : 'غیاباتی کرێکاران',
+              _pastDay ? 'ئامادەنەبوونی ${AttendanceService.ymd(widget.date!)}' : 'ئامادەبوونی کرێکاران',
               style: const TextStyle(fontWeight: FontWeight.w900),
             ),
             actions: [
@@ -1004,15 +1004,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 child: Text(
                   _invert
                       ? 'ئەمڕۆ پشووە ($_restDay). تەنها لەسەر ناوی ئەوانە بدە کە هاتوون — هەر کەسێک بێت ڕۆژێکی ئیزافی بۆ هەژمار دەکرێت. '
-                            'ئەوانەی نەهاتوون غیاب نین.'
+                            'ئەوانەی نەهاتوون ئامادەنەبوون نین.'
                       : 'ئەمڕۆ پشووە ($_restDay). وەک ڕۆژانی تر لەسەر ناوی ئەوانە بدە کە نەهاتوون. '
-                            'نەهاتنی ئەمڕۆ لە مووچە کەم ناکرێتەوە — مەگەر سبەی (شەممە) غیاب بێت.',
+                            'نەهاتنی ئەمڕۆ لە مووچە کەم ناکرێتەوە — مەگەر سبەی (شەممە) ئامادەنەبوون بێت.',
                   style: const TextStyle(fontWeight: FontWeight.w800, color: attOrange),
                 ),
               )
             else
               Text(
-                'لەسەر ناوی ئەوانە بدە کە غیابن. ئەوانی تر ئامادە تۆمار دەکرێن.',
+                'لەسەر ناوی ئەوانە بدە کە ئامادەنەبوون. ئەوانی تر ئامادە تۆمار دەکرێن.',
                 style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12.5),
               ),
             const SizedBox(height: 6),
@@ -1034,7 +1034,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       'ئەمڕۆ ${AttendanceService.ymd(s.date)}  •  کاتی ئێستا ${attPretty(s.now)}',
       if (s.deadline.isNotEmpty) 'دوایین کاتی ناردن: ${attPretty(s.deadline)}',
       if (s.submitted)
-        'نێردرا لە ${attTime(s.submittedAt!)} — ${s.absentCount} غیاب لە ${s.totalCount}'
+        'نێردرا لە ${attTime(s.submittedAt!)} — ${s.absentCount} ئامادەنەبوون لە ${s.totalCount}'
       else
         'هێشتا نەنێردراوە',
       if (!s.open) widget.adminMode ? 'کات تەواو بووە (ئەدمین دەتوانێت بیگۆڕێت)' : 'کاتی ناردن تەواو بووە',
@@ -1068,7 +1068,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   AppPresence _presence(AttRosterEntry w) =>
       appPresence(onLeave: w.onLeave, hasPhone: w.hasPhone, started: w.startedAt != null);
 
-  /// ئەپ و نیشانەی چاودێر یەک ناڵێن؟ (هات بەڵام غیاب، یان نەهات بەڵام ئامادە)
+  /// ئەپ و نیشانەی چاودێر یەک ناڵێن؟ (هات بەڵام ئامادەنەبوون، یان نەهات بەڵام ئامادە)
   bool _mismatch(AttRosterEntry w) {
     if (w.isLent || !_phase2) return false;
     final p = _presence(w);
@@ -1076,7 +1076,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     return (p == AppPresence.came && absent) || (p == AppPresence.notCame && !absent);
   }
 
-  /// هەموو ئەوانەی دوگمەیان دانەگرتووە (سوور) وەک غیاب نیشانە دەکات
+  /// هەموو ئەوانەی دوگمەیان دانەگرتووە (سوور) وەک ئامادەنەبوون نیشانە دەکات
   void _markNotCame() {
     final roster = _roster;
     if (roster == null || _closed) return;
@@ -1089,10 +1089,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       _absent.addAll(ids);
       _dirty = true;
     });
-    attSnack(context, '${ids.length} کەس وەک غیاب نیشانە کران؛ پێش ناردن بیانپشکنە');
+    attSnack(context, '${ids.length} کەس وەک ئامادەنەبوون نیشانە کران؛ پێش ناردن بیانپشکنە');
   }
 
-  /// قۆناغی ١: تەنها نیشانەی چاودێر — ژمارەی غیاب و ئامادە و فلتەر
+  /// قۆناغی ١: تەنها نیشانەی چاودێر — ژمارەی ئامادەنەبوون و ئامادە و فلتەر
   Widget _phase1Summary(List<AttRosterEntry> all) {
     final roster = _active(all);
     final leave = roster.where((r) => r.onLeave).length;
@@ -1117,7 +1117,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             Wrap(spacing: 6, runSpacing: 6, children: [
               chip(null, 'هەمووان ${roster.length}', AppColors.ink),
               chip('present', 'ئامادە $present', attGreen),
-              chip('absent', 'غیاب $absent', attRed),
+              chip('absent', 'ئامادەنەبوون $absent', attRed),
               if (leave > 0) chip('leave', 'مۆڵەت $leave', attBlue),
             ]),
           ],
@@ -1201,7 +1201,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   style: TextButton.styleFrom(foregroundColor: attRed),
                   onPressed: _markNotCame,
                   icon: const Icon(Icons.playlist_remove_rounded),
-                  label: Text('$notCame سوورەکە وەک غیاب نیشانە بکە'),
+                  label: Text('$notCame سوورەکە وەک ئامادەنەبوون نیشانە بکە'),
                 ),
               ),
           ],
@@ -1213,7 +1213,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Widget _assignMenu(AttRosterEntry w) => PopupMenuButton<String>(
     onSelected: (a) => _workerMenu(w, a),
     itemBuilder: (_) => [
-      const PopupMenuItem(value: 'calendar', child: Text('ڕۆژژمێری غیابات')),
+      const PopupMenuItem(value: 'calendar', child: Text('ڕۆژژمێری ئامادەنەبوون')),
       if (_canAssign && w.assignmentId != null)
         const PopupMenuItem(value: 'cancel_assign', child: Text('هەڵوەشاندنەوەی گواستنەوە')),
     ],
@@ -1255,7 +1255,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       subtitle: Text(
         'ئەمڕۆ چووەتە لای «${w.lentTo}»'
         '${w.replacesName == null ? '' : ' — لە شوێنی ${w.replacesName}'}'
-        '\nلێرە غیاب نییە؛ غیاباتەکەی لەوێ دەنێردرێت',
+        '\nلێرە ئامادەنەبوون نییە؛ ئامادەنەبوونەکەی لەوێ دەنێردرێت',
         style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: attBlue),
       ),
       isThreeLine: true,
@@ -1302,7 +1302,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final appText = !_phase2 && p != AppPresence.leave ? null : switch (p) {
       AppPresence.came => 'هات — لە ${attClock(w.startedAt!)} دوگمەی کاری داگرت',
       AppPresence.notCame => 'دوگمەی کاری دانەگرتووە',
-      AppPresence.leave => 'مۆڵەتی هەیە — غیاب نییە',
+      AppPresence.leave => 'مۆڵەتی هەیە — ئامادەنەبوون نییە',
       AppPresence.noPhone => 'بێ مۆبایل — بە چاوی خۆت بیپشکنە',
     };
     return Card(
@@ -1358,7 +1358,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               if (!w.onLeave)
                 TextSpan(
                   text:
-                      '${appText == null ? '' : '\n'}نیشانەی تۆ: ${absent ? (_restDay != null ? 'نەهات (پشوو)' : 'غیاب') : (_invert ? 'هات — ئیزافی' : 'ئامادە')}',
+                      '${appText == null ? '' : '\n'}نیشانەی تۆ: ${absent ? (_restDay != null ? 'نەهات (پشوو)' : 'ئامادەنەبوون') : (_invert ? 'هات — ئیزافی' : 'ئامادە')}',
                   style: TextStyle(color: absent ? attRed : attGreen, fontWeight: FontWeight.w800),
                 ),
               if (absent && w.absentNote != null)
@@ -1387,10 +1387,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             final own = widget.adminMode || !w.isBorrowed;
             return [
               if (own) const PopupMenuItem(value: 'profile', child: Text('پرۆفایل')),
-              const PopupMenuItem(value: 'calendar', child: Text('ڕۆژژمێری غیابات')),
+              const PopupMenuItem(value: 'calendar', child: Text('ڕۆژژمێری ئامادەنەبوون')),
               // ئامادە بوو بەڵام زوو ڕۆیشتەوە (تەنها ئەمڕۆ)
               if (!_pastDay && !w.onLeave && !absent)
-                const PopupMenuItem(value: 'left_early', child: Text('🚪 زوو ڕۆیشتەوە — غیاب بدە')),
+                const PopupMenuItem(value: 'left_early', child: Text('🚪 زوو ڕۆیشتەوە — ئامادەنەبوون بدە')),
               if (_canAssign && w.isBorrowed && w.assignmentId != null)
                 const PopupMenuItem(value: 'cancel_assign', child: Text('هەڵوەشاندنەوەی جێگرەوە')),
               if (_canAssign && !w.isBorrowed)
@@ -1399,7 +1399,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 PopupMenuItem(value: 'leave', child: Text(widget.adminMode ? 'زیادکردنی مۆڵەت' : 'داوای مۆڵەت')),
                 if (widget.adminMode || _features.supervisorAdjustments) ...const [
                   PopupMenuItem(value: 'overtime', child: Text('ئیزافی کار')),
-                  PopupMenuItem(value: 'deduction', child: Text('غەرامە (لێبڕین)')),
+                  PopupMenuItem(value: 'deduction', child: Text('لێبڕین')),
                 ],
                 if (!w.isBorrowed && (widget.adminMode || _features.supervisorRequests))
                   const PopupMenuItem(value: 'remove', child: Text('داوای لابردن')),
@@ -1420,7 +1420,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ? 'کاتی ناردن تەواو بووە'
         : _invert
         ? '${submitted ? 'ناردنەوە' : 'ناردن'}  •  ${_active(roster).where((r) => !r.onLeave && !_absent.contains(r.workerId)).length} هاتوون (پشوو)'
-        : '${submitted ? 'ناردنەوە' : 'ناردن'}  •  ${_absent.length} غیاب لە ${_active(roster).length}';
+        : '${submitted ? 'ناردنەوە' : 'ناردن'}  •  ${_absent.length} ئامادەنەبوون لە ${_active(roster).length}';
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),

@@ -1,7 +1,7 @@
 // lib/services/worker_notices.dart
 //
-// 🔔 ئاگادارکردنەوەی کرێکار: کاتێک چاودێر غیابی دەدات (بۆ نموونە «زوو ڕۆیشتەوە»)
-// یان غەرامەی دەکات، کرێکار ئاگادارییەک لەسەر مۆبایلەکەی وەردەگرێت و لە ئەپەکەدا
+// 🔔 ئاگادارکردنەوەی کرێکار: کاتێک چاودێر ئامادەنەبوونی دەدات (بۆ نموونە «زوو ڕۆیشتەوە»)
+// یان لێبڕینی دەکات، کرێکار ئاگادارییەک لەسەر مۆبایلەکەی وەردەگرێت و لە ئەپەکەدا
 // لیستی ئەو ڕۆژانە دەبینێت. تا ئەپەکە کراوە بێت هەر ١٥ خولەک جارێک دەپشکنێت.
 import 'dart:async';
 import 'dart:io';
@@ -71,12 +71,12 @@ class WorkerNotices {
     }
     await _plugin.show(
       id: 7101,
-      title: fresh.any((n) => n.isFine) ? 'غەرامە / غیاب تۆمار کرا' : 'غیاب تۆمار کرا',
+      title: fresh.any((n) => n.isFine) ? 'لێبڕین / ئامادەنەبوون تۆمار کرا' : 'ئامادەنەبوون تۆمار کرا',
       body: fresh.map((n) => n.line).join('\n'),
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           'worker_notices',
-          'غیاب و غەرامە',
+          'ئامادەنەبوون و لێبڕین',
           importance: Importance.high,
           priority: Priority.high,
           styleInformation: BigTextStyleInformation(''),

@@ -1,7 +1,7 @@
 // lib/screens/worker_month_screen.dart
 //
-// 📅 ڕۆژژمێری غیاباتی کرێکارێک بۆ هەر مانگێک:
-//   سەوز = ئامادە، سوور = غیاب، شین = مۆڵەت، خۆڵەمێشی = هیچ تۆمارێک نییە،
+// 📅 ڕۆژژمێری ئامادەنەبوونی کرێکارێک بۆ هەر مانگێک:
+//   سەوز = ئامادە، سوور = ئامادەنەبوون، شین = مۆڵەت، خۆڵەمێشی = هیچ تۆمارێک نییە،
 //   خاڵی پرتەقاڵی = کاری پێش کات جێهێشت.
 // بۆ هەر شەفتێک ڕۆژژمێرێکی جیا. PDF بۆ ئەم مانگە یان هەموو ساڵ.
 import 'package:flutter/material.dart';
@@ -16,7 +16,7 @@ const weekDays = ['شەممە', 'یەکشەممە', 'دووشەممە', 'سێش�
 /// شوێنی ڕۆژ لە هەفتەدا (شەممە = ٠ ... هەینی = ٦)
 int weekIndex(DateTime d) => (d.weekday + 1) % 7;
 
-const dayStatusNames = {'present': 'ئامادە', 'absent': 'غیاب', 'leave': 'مۆڵەت', 'none': 'تۆمار نییە'};
+const dayStatusNames = {'present': 'ئامادە', 'absent': 'ئامادەنەبوون', 'leave': 'مۆڵەت', 'none': 'تۆمار نییە'};
 
 Color dayStatusColor(String s) => switch (s) {
       'present' => attGreen,
@@ -202,7 +202,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
           const SizedBox(height: 4),
           Wrap(spacing: 12, children: [
             Text('ئامادە ${counts['present'] ?? 0}', style: const TextStyle(color: attGreen, fontWeight: FontWeight.w800)),
-            Text('غیاب ${counts['absent'] ?? 0}', style: const TextStyle(color: attRed, fontWeight: FontWeight.w800)),
+            Text('ئامادەنەبوون ${counts['absent'] ?? 0}', style: const TextStyle(color: attRed, fontWeight: FontWeight.w800)),
             Text('مۆڵەت ${counts['leave'] ?? 0}', style: const TextStyle(color: attBlue, fontWeight: FontWeight.w800)),
             if (early > 0) Text('زوو ڕۆیشت $early', style: const TextStyle(color: attOrange, fontWeight: FontWeight.w800)),
           ]),

@@ -317,7 +317,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       subtitle: Text(i.onLeave
                           ? 'مۆڵەتی هەیە'
                           : !i.hasPhone && i.startedAt == null
-                              ? '📵 بێ مۆبایل — چاودێر غیاباتی تۆمار دەکات'
+                              ? '📵 بێ مۆبایل — چاودێر ئامادەنەبوونی تۆمار دەکات'
                               : i.startedAt == null
                                   ? 'دەستی بە کار نەکردووە'
                                   : 'دەستپێک ${attTime(i.startedAt!)}'
@@ -417,7 +417,7 @@ extension on _TrackingScreenState {
             _alertLine(
               m.absentButCheckedIn ? Icons.person_off_rounded : Icons.touch_app_rounded,
               m.absentButCheckedIn
-                  ? '${m.name}: چاودێر نووسیویەتی غیاب، بەڵام مۆبایلەکەی${m.startedAt == null ? '' : ' لە ${attClock(m.startedAt!)}'} دوگمەی داگرتووە'
+                  ? '${m.name}: چاودێر نووسیویەتی ئامادەنەبوون، بەڵام مۆبایلەکەی${m.startedAt == null ? '' : ' لە ${attClock(m.startedAt!)}'} دوگمەی داگرتووە'
                   : '${m.name}: چاودێر نووسیویەتی ئامادە، بەڵام دوگمەی کاری دانەگرتووە',
             ),
           const SizedBox(height: 4),

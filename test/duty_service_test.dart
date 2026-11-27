@@ -254,7 +254,7 @@ void main() {
   });
 
   testWidgets('admin control tab lists every switch', (tester) async {
-    tester.view.physicalSize = const Size(1080, 14000);
+    tester.view.physicalSize = const Size(1080, 20000);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ControlTab())));
@@ -312,7 +312,7 @@ void main() {
   });
 
   testWidgets('admin control tab has the phase button', (tester) async {
-    tester.view.physicalSize = const Size(1080, 14000);
+    tester.view.physicalSize = const Size(1080, 20000);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ControlTab())));
@@ -363,9 +363,9 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
     await tester.pump();
     await tester.pump();
-    expect(find.text('غیاب و غەرامەکانت (٣٠ ڕۆژی ڕابردوو)'), findsOneWidget);
-    expect(find.text('غەرامە: هێلەک لەبەر نەکردن'), findsOneWidget);
-    expect(find.text('غیاب: زوو ڕۆیشتەوە — نەخۆش بوو'), findsOneWidget);
+    expect(find.text('ئامادەنەبوون و لێبڕینەکانت (٣٠ ڕۆژی ڕابردوو)'), findsOneWidget);
+    expect(find.text('لێبڕین: هێلەک لەبەر نەکردن'), findsOneWidget);
+    expect(find.text('ئامادەنەبوون: زوو ڕۆیشتەوە — نەخۆش بوو'), findsOneWidget);
     expect(find.text('2026-11-25 — بەیانیان'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     expect(tester.takeException(), isNull);
@@ -373,9 +373,9 @@ void main() {
 
   test('notice lines for the phone notification', () {
     final f = WorkerNotice(kind: 'fine', date: DateTime(2026, 11, 26), title: 'کەم و کوڕی کار', amount: 10000, at: DateTime(2026));
-    final a = WorkerNotice(kind: 'absent', date: DateTime(2026, 11, 26), title: 'غیاب', shiftName: 'بەیانیان', at: DateTime(2026));
-    expect(f.line, startsWith('غەرامە 2026-11-26: کەم و کوڕی کار'));
-    expect(a.line, 'غیاب 2026-11-26 — بەیانیان');
+    final a = WorkerNotice(kind: 'absent', date: DateTime(2026, 11, 26), title: 'ئامادەنەبوون', shiftName: 'بەیانیان', at: DateTime(2026));
+    expect(f.line, startsWith('لێبڕین 2026-11-26: کەم و کوڕی کار'));
+    expect(a.line, 'ئامادەنەبوون 2026-11-26 — بەیانیان');
     expect(f.key, isNot(a.key));
   });
 
@@ -394,7 +394,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('ئەمڕۆ — شەفتی بەیانیان'), findsOneWidget);
-    expect(find.text('غیاب'), findsOneWidget);
+    expect(find.text('ئامادەنەبوون'), findsOneWidget);
     expect(find.text('زوو ڕۆیشتەوە'), findsOneWidget);
     expect(find.text('ئەگەر هەڵەیە، پەیوەندی بە چاودێرەکەت بکە'), findsOneWidget);
     await tester.tap(find.byTooltip('پەیوەندی بە چاودێرەکەم'));

@@ -1,8 +1,8 @@
 // lib/services/attendance_service.dart
 //
-// 🧹 غیاباتی کرێکارانی خۆڵ و خاشاک (supabase/migrations/20261122000000_attendance.sql)
+// 🧹 ئامادەبوونی کرێکارانی خۆڵ و خاشاک (supabase/migrations/20261122000000_attendance.sql)
 //
-// چاودێر: لیستی کرێکارانی تیمی خۆی دەبینێت، غیابەکان نیشانە دەکات و دەینێرێت.
+// چاودێر: لیستی کرێکارانی تیمی خۆی دەبینێت، ئامادەنەبوونەکان نیشانە دەکات و دەینێرێت.
 // ئەدمین: پەسەندکردنی داواکاری، مووچە، لێبڕین/ئیزافی و ڕاپۆرتی مانگانە.
 import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -45,7 +45,7 @@ class AttTeam {
   );
 }
 
-/// ڕیزێک لە خشتەی غیاباتی هەموو کرێکاران (کرێکار × شەفت)
+/// ڕیزێک لە خشتەی ئامادەنەبوونی هەموو کرێکاران (کرێکار × شەفت)
 class MonthGridRow {
   const MonthGridRow({
     required this.workerId,
@@ -67,7 +67,7 @@ class MonthGridRow {
   final String team;
   final String shift;
 
-  /// یەک پیت بۆ هەر ڕۆژێک: P ئامادە، A غیاب، L مۆڵەت، - تۆمار نییە
+  /// یەک پیت بۆ هەر ڕۆژێک: P ئامادە، A ئامادەنەبوون، L مۆڵەت، - تۆمار نییە
   final String codes;
 
   /// ئەو ڕۆژانەی زوو ڕۆیشتووە (ژمارەی ڕۆژ)
@@ -138,7 +138,7 @@ class TeamHours {
   final String start;
   final String end;
 
-  /// دوایین کاتی ناردنی غیابات؛ بەتاڵ = تا کۆتایی ڕۆژ
+  /// دوایین کاتی ناردنی ئامادەنەبوون؛ بەتاڵ = تا کۆتایی ڕۆژ
   final String deadline;
 
   TeamHours copyWith({String? start, String? end, String? deadline}) =>
@@ -169,13 +169,13 @@ class AttRosterEntry {
   final String phone;
   final bool? present;
 
-  /// هۆکاری غیاب (بۆ نموونە «زوو ڕۆیشتەوە — نەخۆش بوو»)
+  /// هۆکاری ئامادەنەبوون (بۆ نموونە «زوو ڕۆیشتەوە — نەخۆش بوو»)
   final String? absentNote;
 
   /// جێگرەوە: ئەمڕۆ لە تیمێکی ترەوە هاتووە بۆ ئەم تیمە (ناوی تیمی خۆی)
   final String? borrowedFrom;
 
-  /// ئەمڕۆ گوازراوەتەوە بۆ تیمێکی تر (ناوی ئەو تیمە) — لێرە غیاب نییە
+  /// ئەمڕۆ گوازراوەتەوە بۆ تیمێکی تر (ناوی ئەو تیمە) — لێرە ئامادەنەبوون نییە
   final String? lentTo;
 
   /// لە شوێنی کێ کار دەکات
@@ -190,7 +190,7 @@ class AttRosterEntry {
   /// کەی لە ئەپی خۆیەوە دەوامی دەست پێکرد (ئەگەر کردبێتی)
   final DateTime? startedAt;
 
-  /// مۆڵەتی پەسەندکراوی هەیە (غیاب نییە)
+  /// مۆڵەتی پەسەندکراوی هەیە (ئامادەنەبوون نییە)
   final bool onLeave;
 
   /// مۆبایلی هەیە؟ (کرێکاری بەتەمەن بێ مۆبایل)
@@ -237,7 +237,7 @@ class TodayStatus {
       );
 }
 
-/// 🔔 ئاگاداریی کرێکار: ڕۆژێک کە غیاب دراوە یان غەرامە کراوە
+/// 🔔 ئاگاداریی کرێکار: ڕۆژێک کە ئامادەنەبوون دراوە یان لێبڕین کراوە
 class WorkerNotice {
   const WorkerNotice({
     required this.kind,
@@ -263,8 +263,8 @@ class WorkerNotice {
 
   /// دێڕێک بۆ ئاگادارکردنەوەی مۆبایل
   String get line => isFine
-      ? 'غەرامە ${AttendanceService.ymd(date)}: $title${amount == null ? '' : ' (${AttendanceService.money(amount!)})'}'
-      : 'غیاب ${AttendanceService.ymd(date)}${shiftName == null ? '' : ' — $shiftName'}${title == 'غیاب' ? '' : ': $title'}';
+      ? 'لێبڕین ${AttendanceService.ymd(date)}: $title${amount == null ? '' : ' (${AttendanceService.money(amount!)})'}'
+      : 'ئامادەنەبوون ${AttendanceService.ymd(date)}${shiftName == null ? '' : ' — $shiftName'}${title == 'ئامادەنەبوون' ? '' : ': $title'}';
 
   factory WorkerNotice.fromMap(Map<String, dynamic> m) => WorkerNotice(
         kind: '${m['kind']}',
@@ -1493,7 +1493,7 @@ class AttendanceService {
 
   // ── چاودێر ───────────────────────────────────────────────────────
 
-  /// 🚪 ئامادە بوو بەڵام زوو ڕۆیشتەوە ← غیاب بۆ ئەمڕۆ (تەنانەت دوای کۆتا کاتی ناردن)
+  /// 🚪 ئامادە بوو بەڵام زوو ڕۆیشتەوە ← ئامادەنەبوون بۆ ئەمڕۆ (تەنانەت دوای کۆتا کاتی ناردن)
   static Future<String> markLeftEarly(int workerId, String shift, {String? note}) async {
     final r = '${await _db.rpc('mark_left_early', params: {'p_worker': workerId, 'p_shift': shift, 'p_note': note})}';
     return r == 'leave' ? 'on_leave' : r;
@@ -1513,7 +1513,7 @@ class AttendanceService {
     ];
   }
 
-  /// 🔔 غیاب و غەرامەکانی خۆم (دوایین ٣٠ ڕۆژ)
+  /// 🔔 ئامادەنەبوون و لێبڕینەکانی خۆم (دوایین ٣٠ ڕۆژ)
   static Future<List<WorkerNotice>> myNotices() async {
     final rows = await OfflineCache.fetch('my_notices', () => _db.rpc('my_notices')) as List;
     return [for (final r in rows) WorkerNotice.fromMap(Map<String, dynamic>.from(r as Map))];
@@ -1639,7 +1639,7 @@ class AttendanceService {
     }
   }
 
-  /// بۆ OfflineQueue: ناردنی غیاباتێکی دواخراو
+  /// بۆ OfflineQueue: ناردنی ئامادەنەبوونێکی دواخراو
   static Future<String> sendPending(PendingSubmission s) =>
       _submitNow(s.team, s.shift, s.absent, date: s.date == null ? null : DateTime.parse(s.date!));
 
@@ -1822,14 +1822,14 @@ class AttendanceService {
 
   // ── کرێکار: ئەکاونتی خۆی ──────────────────────────────────────────
 
-  /// مووچە، غیاب، غەرامە و ئیزافی مانگێک (تەنها خۆی)
+  /// مووچە، ئامادەنەبوون، لێبڕین و ئیزافی مانگێک (تەنها خۆی)
   static Future<List<AttReportRow>> myMonth(DateTime month) async {
     final rows = await OfflineCache.fetch('my_month/${ymd(DateTime(month.year, month.month))}',
         () => _db.rpc('my_month', params: {'p_month': ymd(DateTime(month.year, month.month))})) as List;
     return [for (final r in rows) AttReportRow.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
-  /// ئەو ڕۆژانەی غیاب تۆمار کراوە (کرێکار تەنها هی خۆی دەبینێت)
+  /// ئەو ڕۆژانەی ئامادەنەبوون تۆمار کراوە (کرێکار تەنها هی خۆی دەبینێت)
   static Future<List<(DateTime, String)>> myAbsences(DateTime month) async {
     final rows = await OfflineCache.fetch(
       'my_absences/${ymd(DateTime(month.year, month.month))}',
@@ -1905,7 +1905,7 @@ class AttendanceService {
     return [for (final r in rows) DayStatus.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
-  /// خشتەی غیاباتی هەموو کرێکاران بۆ مانگێک ([team] = null: هەموو تیمەکان)
+  /// خشتەی ئامادەنەبوونی هەموو کرێکاران بۆ مانگێک ([team] = null: هەموو تیمەکان)
   static Future<List<MonthGridRow>> monthGrid(DateTime month, {String? team, bool supervisors = false}) async {
     final rows = await _db.rpc(
       'month_grid',

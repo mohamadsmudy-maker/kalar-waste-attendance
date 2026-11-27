@@ -229,7 +229,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     );
   }
 
-  /// 🚦 قۆناغی کار: ١ = تەنها چاودێر غیابات دەنێرێت، ٢ = کرێکاران خۆیان دوگمەی کار دادەگرن.
+  /// 🚦 قۆناغی کار: ١ = تەنها چاودێر ئامادەنەبوون دەنێرێت، ٢ = کرێکاران خۆیان دوگمەی کار دادەگرن.
   /// یەکسەر پاشەکەوت دەکرێت (دوای پرسیار)، جیا لە سویچەکانی تر.
   bool _phaseSaving = false;
 
@@ -240,7 +240,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         title: Text(phase2 ? 'چوونە قۆناغی دووەم؟' : 'گەڕانەوە بۆ قۆناغی یەکەم؟'),
         content: Text(phase2
             ? 'کرێکار و شۆفێرەکان لە ئەپەکەی خۆیانەوە دوگمەی «دەستپێکردنی کار» دادەگرن '
-                '(سێلفی، شوێن، پشکنین). چاودێر هێشتا غیابات دەنێرێت و ڕەنگی «هاتوو/نەهاتوو» دەبینێت.\n\n'
+                '(سێلفی، شوێن، پشکنین). چاودێر هێشتا ئامادەنەبوون دەنێرێت و ڕەنگی «هاتوو/نەهاتوو» دەبینێت.\n\n'
                 'پێش ئەمە دڵنیابە هەمووان ئەپەکەیان دامەزراندووە و ئەکاونتیان هەیە.'
             : 'دوگمەی کار لە ئەپی کرێکاران لادەبرێت. تەنها چاودێر ئەوانەی نەهاتوون نیشانە دەکات و دەینێرێت.'),
         actions: [
@@ -306,7 +306,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
             const SizedBox(height: 10),
             Text(
               phase2
-                  ? 'ئێستا: کرێکار و شۆفێرەکان خۆیان دوگمەی «دەستپێکردنی کار» دادەگرن؛ چاودێر دەبینێت کێ هاتووە و غیابات دەنێرێت.'
+                  ? 'ئێستا: کرێکار و شۆفێرەکان خۆیان دوگمەی «دەستپێکردنی کار» دادەگرن؛ چاودێر دەبینێت کێ هاتووە و ئامادەنەبوون دەنێرێت.'
                   : 'ئێستا: تەنها چاودێر ئەو کرێکار و شۆفێرانە نیشانە دەکات کە نەهاتوون و دەینێرێت. ئەپی کرێکار دوگمەی کاری تێدا نییە.',
               style: const TextStyle(fontSize: 12.5, height: 1.6),
             ),
@@ -358,7 +358,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
               child: ListTile(
                 leading: iconBox(Icons.history_rounded),
                 title: const Text('تۆماری گۆڕانکارییەکان', style: TextStyle(fontWeight: FontWeight.w900)),
-                subtitle: const Text('کێ، کەی، چی گۆڕی — غیابات، پارە، کرێکاران، ڕێکخستن'),
+                subtitle: const Text('کێ، کەی، چی گۆڕی — ئامادەنەبوون، پارە، کرێکاران، ڕێکخستن'),
                 trailing: const Icon(Icons.chevron_left_rounded),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AuditScreen())),
               ),
@@ -418,20 +418,20 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   'کرێکار خۆی داوای مۆڵەت دەکات؛ ئەدمین پەسەندی دەکات', Icons.event_busy_rounded),
               _switch('leave_password', 'پاسۆرد بۆ جێهێشتنی کار',
                   'کاتێک کرێکار پێش کات کار جێدەهێڵێت دەبێت پاسۆردەکەی بنووسێت', Icons.password_rounded),
-              _switch('worker_sees_money', 'کرێکار مووچەی خۆی دەبینێت', 'مووچە، لێبڕینی غیاب و کۆی پارە لە «ئەکاونتەکەم»',
+              _switch('worker_sees_money', 'کرێکار مووچەی خۆی دەبینێت', 'مووچە، لێبڕینی ئامادەنەبوون و کۆی پارە لە «ئەکاونتەکەم»',
                   Icons.payments_rounded),
-              _switch('worker_sees_fines', 'کرێکار غەرامە و ئیزافی دەبینێت', 'لیستی غەرامە و ئیزافییەکان لەگەڵ هۆکار',
+              _switch('worker_sees_fines', 'کرێکار لێبڕین و ئیزافی دەبینێت', 'لیستی لێبڕین و ئیزافییەکان لەگەڵ هۆکار',
                   Icons.receipt_long_rounded),
             ]),
             _group('چاودێرەکان', [
-              _switch('absence_deadline', 'کۆتا کاتی غیاب', 'ئەگەر کوژایەوە چاودێر هەر کاتێک دەتوانێت غیابات بنێرێت',
+              _switch('absence_deadline', 'کۆتا کاتی ئامادەنەبوون', 'ئەگەر کوژایەوە چاودێر هەر کاتێک دەتوانێت ئامادەنەبوون بنێرێت',
                   Icons.lock_clock_rounded),
               _switch('rest_day_overtime', 'کارکردن لە هەینی و پشوو = ئیزافی',
                   'ئەگەر کوژاوە بێت (بنەڕەت): هەینی بەشێکە لە ٣٠ ڕۆژەکە. ئەگەر هەڵبکرێت: هەر کەسێک لە هەینی/پشوو کار بکات ڕۆژێکی ئیزافی وەردەگرێت',
                   Icons.weekend_rounded),
               _switch('supervisor_requests', 'داوای زیادکردن و لابردنی کرێکار', 'چاودێر دەتوانێت داواکاری بنێرێت',
                   Icons.person_add_alt_1_rounded),
-              _switch('supervisor_adjustments', 'چاودێر ئیزافی و غەرامە تۆمار دەکات', 'ئەگەر کوژایەوە تەنها ئەدمین',
+              _switch('supervisor_adjustments', 'چاودێر ئیزافی و لێبڕین تۆمار دەکات', 'ئەگەر کوژایەوە تەنها ئەدمین',
                   Icons.edit_note_rounded),
               _switch('supervisor_map', 'چاودێر نەخشە و ئاگادارییەکان دەبینێت', 'شوێن، سێلفی و ئاگادارییەکانی تیمەکەی',
                   Icons.map_rounded),
@@ -439,7 +439,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
             _group('ئاگادارییەکان', [
               _switch('together_alerts', 'دوو مۆبایل پێکەوە', 'کاتێک دوو مۆبایل هەموو ڕۆژەکە پێکەوە بوون',
                   Icons.phonelink_ring_rounded),
-              _switch('mismatch_alerts', 'چاودێر و ئەپ یەک ناڵێن', 'غیاب بەڵام دوگمەی داگرتووە، یان بە پێچەوانەوە',
+              _switch('mismatch_alerts', 'چاودێر و ئەپ یەک ناڵێن', 'ئامادەنەبوون بەڵام دوگمەی داگرتووە، یان بە پێچەوانەوە',
                   Icons.compare_arrows_rounded),
             ]),
             _group('وێنە و داتا', [
@@ -489,7 +489,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                 leading: iconBox(Icons.backup_rounded),
                 title: const Text('پشتگیری (Backup)', style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(_backupProgress ??
-                    'هەموو داتاکان (کرێکاران، غیابات، مووچە، پارە، ...) دەکاتە فایلێکی zip. هەفتانە جارێک بیکە و لە شوێنێکی پارێزراو هەڵیبگرە.'),
+                    'هەموو داتاکان (کرێکاران، ئامادەنەبوون، مووچە، پارە، ...) دەکاتە فایلێکی zip. هەفتانە جارێک بیکە و لە شوێنێکی پارێزراو هەڵیبگرە.'),
                 trailing: _backupProgress != null
                     ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.download_rounded),

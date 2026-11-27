@@ -1,6 +1,6 @@
 // lib/main.dart
 //
-// 🧹 غیاباتی کرێکارانی خۆڵ و خاشاکی کەلار
+// 🧹 ئامادەبوونی کرێکارانی خۆڵ و خاشاکی کەلار
 //
 // کلیلەکانی Supabase لە کاتی build دا دەدرێن:
 //   flutter run --dart-define=SUPABASE_URL=https://xxxx.supabase.co --dart-define=SUPABASE_ANON_KEY=...
@@ -36,7 +36,7 @@ class WasteAttendanceApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'غیاباتی کرێکاران',
+      title: 'ئامادەبوونی کرێکاران',
       debugShowCheckedModeBanner: false,
       // کوردی لە Flutter دا نییە؛ عەرەبی بۆ ئاراستەی ڕاست-بۆ-چەپ و ڕۆژژمێر
       locale: const Locale('ar'),
@@ -81,7 +81,7 @@ class OfflineBanner extends StatelessWidget {
             if (off)
               '📴 ئینتەرنێت نییە — دوایین زانیاریی هەڵگیراو'
                   '${at == null ? '' : ' (${attTime(at)} ${at.day}/${at.month})'}',
-            if (queued > 0) '⏳ $queued ناردنی غیابات چاوەڕوانی ئینتەرنێتە',
+            if (queued > 0) '⏳ $queued ناردنی ئامادەنەبوون چاوەڕوانی ئینتەرنێتە',
           ].join('  •  ');
           return Column(children: [
             Expanded(child: child),

@@ -37,7 +37,7 @@ void main() {
     await tester.pumpWidget(_wrap(StatsTab(teams: teams, shifts: const [], preview: stats)));
     await tester.pump();
     expect(find.text('3.3٪'), findsOneWidget, reason: '120 / 3640');
-    expect(find.textContaining('هیچ غیابێک نییە'), findsOneWidget, reason: 'market has no absences');
+    expect(find.textContaining('هیچ ئامادەنەبوونێک نییە'), findsOneWidget, reason: 'market has no absences');
     expect(find.textContaining('4 پشکنینی لەناکاو'), findsOneWidget);
     expect(find.textContaining('GPSی ساختە'), findsOneWidget);
     expect(find.text('کرێکاری یەکەم'), findsOneWidget);

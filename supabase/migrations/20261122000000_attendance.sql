@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════
--- 🧹 غیاباتی کرێکارانی خۆڵ و خاشاکی کەلار — داتابەیس
+-- 🧹 ئامادەبوونی کرێکارانی خۆڵ و خاشاکی کەلار — داتابەیس
 -- ═══════════════════════════════════════════════════════════════════
 -- Supabase ← SQL Editor ← ئەم فایلە هەمووی پەیست بکە ← Run.
 -- ئاسایە دووبارە جێبەجێ بکرێت.
@@ -8,19 +8,19 @@
 --    هەتا ئەدمین ڕۆڵیان پێ نەدات هیچ نابینن.
 --  • سێ تیم: سەر جادە، ناوبازاڕ، سەیارەی کابیسە. هەر چاودێرێک بە تیمێک
 --    (یان زیاتر) دەبەسترێتەوە (supervisor_teams).
---  • چاودێر تەنها غیابەکان نیشانە دەکات و دەینێرێت؛ ئەوانی تر «ئامادە».
+--  • چاودێر تەنها ئامادەنەبوونەکان نیشانە دەکات و دەینێرێت؛ ئەوانی تر «ئامادە».
 --  • شەفتی بەیانیان دوای ٥:٣٠ ی بەیانی (کاتی عێراق) دادەخرێت.
 --  • هەر کرێکارێک دەتوانێت دوو شەفتی هەبێت بە دوو مووچەی مانگانەی جیا.
 --  • زیادکردن/لابردنی کرێکار: داواکاری چاودێر ← پەسەندکردنی ئەدمین.
 --  • لێبڕین و ئیزافی کار، ڕاپۆرتی مانگانە (تەنها ئەدمین).
 --  • دژی فێڵ: سێلفی لە کاتی دەستپێکردن، پشکنینی لەناکاو (سێلفی لە کاتی کاردا)،
---    دۆزینەوەی «دوو مۆبایل پێکەوە»، و بەراوردی غیاباتی چاودێر لەگەڵ ئەپ.
+--    دۆزینەوەی «دوو مۆبایل پێکەوە»، و بەراوردی ئامادەنەبوونی چاودێر لەگەڵ ئەپ.
 --  • وێنەی سەرەکی (face reference): کرێکار دوای دامەزراندن وێنەیەکی ڕوون دەگرێت و
 --    ئەدمین/چاودێر پەسەندی دەکات؛ هەموو سێلفییەک لە تەنیشتیەوە بەراورد دەکرێت و
 --    «ئەمە ئەو نییە» ئاگادارییەک دروست دەکات. ئەپ زیندوویی دەپشکنێت (چاوتروکاندن،
 --    سووڕاندنی سەر) و ئەنجامەکەی لەگەڵ سێلفی دەنێرێت.
 --  • گواستنەوەی کاتی (جێگرەوە): کرێکارێکی تیمێک بۆ ڕۆژێک (و شەفتێک) دەچێتە تیمێکی تر، بۆ
---    نموونە کرێکارێکی سەر جادە لە جیاتی کرێکارێکی غیابی کابیسە. ئەو ڕۆژە لە لیستی تیمە
+--    نموونە کرێکارێکی سەر جادە لە جیاتی کرێکارێکی ئامادەنەبوونی کابیسە. ئەو ڕۆژە لە لیستی تیمە
 --    نوێیەکەدایە، کاتی کار و یاساکانی ئەو تیمە بەسەریدا دەچەسپێت، مووچەکەی خۆی دەمێنێت.
 --  • چاودێریش دوگمەی کاری هەیە: لە کاتی کاردا شوێنی دەنێردرێت و لەسەر نەخشە دەردەکەوێت
 --    (لە «دوو مۆبایل پێکەوە» دەردەهێنرێت، چونکە لەگەڵ کرێکاران دەڕوات).
@@ -28,8 +28,8 @@
 --    هۆکار هەڵدەبژێرێت و بڕەکە ناگۆڕێت (سێرڤەر دەیپشکنێت). «هۆکاری تر» ڕوونکردنەوەی دەوێت.
 --  • جێهێشتنی کار پێش کات (نەخۆشی، کاری تایبەت): هۆکار و کاتەکەی تۆمار دەکرێت.
 --  • مۆڵەت: کرێکار/چاودێر داوا دەکات، ئەدمین پەسەندی دەکات؛ ڕۆژانی مۆڵەتی پەسەندکراو
---    بە غیاب هەژمار ناکرێن و لە مووچە نابڕدرێن.
---  • کرێکاری بێ مۆبایل (بەتەمەن): چاودێر بە دەست غیاباتیان تۆمار دەکات؛ پێویستیان بە ئەپ نییە.
+--    بە ئامادەنەبوون هەژمار ناکرێن و لە مووچە نابڕدرێن.
+--  • کرێکاری بێ مۆبایل (بەتەمەن): چاودێر بە دەست ئامادەنەبوونیان تۆمار دەکات؛ پێویستیان بە ئەپ نییە.
 --  • شوێن تەنها لە کاتی کاردا: سێرڤەر هیچ شوێنێک لە دەرەوەی کاتی کاری تیم و شەفتەکە
 --    (یەک کاتژمێر پێش دەستپێک تا ٥ خولەک دوای کۆتایی) وەرناگرێت.
 --  • کات و بەروار لە سێرڤەرەوە: ئەپ کاتژمێری خۆی لە سێرڤەر وەردەگرێت (server_clock)؛
@@ -44,7 +44,7 @@
 --    (app_settings ← features). سێرڤەر خۆی ئەمانە جێبەجێ دەکات، نەک تەنها ئەپ.
 --  • کرێکار: ئەکاونتی خۆی هەیە، دوگمەی «دەستپێکردنی کار» دادەگرێت، شوێنەکەی
 --    لە سەرەتادا و هەر ٢٠ خولەک جارێک دەنێردرێت (بێ ئینتەرنێت هەڵدەگیرێت
---    و دواتر دەنێردرێت). مووچە، غیاب، غەرامە و ئیزافی خۆی دەبینێت.
+--    و دواتر دەنێردرێت). مووچە، ئامادەنەبوون، لێبڕین و ئیزافی خۆی دەبینێت.
 --
 -- یەکەم ئەدمین: پاش ئەوەی لە ئەپەکە ئەکاونتت دروست کرد، ئەمە جێبەجێ بکە:
 --   update public.profiles set role = 'admin' where phone = '07XXXXXXXXX';
@@ -63,7 +63,7 @@ insert into public.teams (key, name, sort, works_together) values
   ('street',    'کرێکارانی سەر جادە', 1, false),
   ('market',    'ناوبازاڕ',           2, false),
   ('compactor', 'سەیارەی کابیسە',     3, true),
-  -- چاودێرانیش وەک کرێکار چاودێری دەکرێن: غیاباتیان ئەدمین دەینێرێت، دوگمەی کار و شوێن و پشکنینیان هەیە
+  -- چاودێرانیش وەک کرێکار چاودێری دەکرێن: ئامادەنەبوونیان ئەدمین دەینێرێت، دوگمەی کار و شوێن و پشکنینیان هەیە
   ('supervisors', 'چاودێران',          4, false)
 on conflict (key) do nothing;
 -- ڕێڕەوی ورد (هەر چەند چرکەیەک) بۆ ئەم تیمە؟ کابیسە نا (ئامێری GPS ـی سەیارەیان هەیە)
@@ -88,7 +88,7 @@ on conflict (key) do nothing;
 
 -- کاتەکانی هەر تیمێک لە هەر شەفتێکدا (کاتی عێراق). ئەدمین لە ئەپەکەوە دەیگۆڕێت.
 --   start_time / end_time: کاتی کار؛ دوای end_time ناردنی شوێنی کرێکار ڕادەوەستێت.
---   deadline: دوایین کاتی ناردنی غیابات بۆ چاودێر؛ null = تا کۆتایی ڕۆژ.
+--   deadline: دوایین کاتی ناردنی ئامادەنەبوون بۆ چاودێر؛ null = تا کۆتایی ڕۆژ.
 create table if not exists public.team_shift_hours (
   team       text not null references public.teams(key) on update cascade on delete cascade,
   shift      text not null references public.shifts(key) on update cascade on delete cascade,
@@ -155,10 +155,10 @@ create table if not exists public.workers (
 create index if not exists workers_team_idx on public.workers (team, active, name);
 
 -- پرۆفایل (ئەمانە چاودێریش دەیانبینێت): پیشە، وێنە، ڕۆژی دامەزراندن
--- چاودێر (supervisor): پرۆفایل و مووچەی هەیە بەڵام لە لیستی غیابات و نەخشەدا نییە
+-- چاودێر (supervisor): پرۆفایل و مووچەی هەیە بەڵام لە لیستی ئامادەنەبوون و نەخشەدا نییە
 alter table public.workers add column if not exists job text not null default 'worker'
   check (job in ('worker', 'driver', 'supervisor', 'staff'));
--- staff = ستافی ئیدارە (ژمێریار، فیتەر، پاسەوان...): تەنها لە لیستی مووچەدان، نەک غیابات و نەخشە
+-- staff = ستافی ئیدارە (ژمێریار، فیتەر، پاسەوان...): تەنها لە لیستی مووچەدان، نەک ئامادەنەبوون و نەخشە
 alter table public.workers drop constraint if exists workers_job_check;
 alter table public.workers add constraint workers_job_check
   check (job in ('worker', 'driver', 'supervisor', 'staff'));
@@ -173,8 +173,8 @@ alter table public.workers add column if not exists food_allowance numeric(12, 0
 alter table public.workers add column if not exists payroll_group text
   check (payroll_group is null or length(payroll_group) <= 40);
 -- شێوەی مووچە:
---   attendance = بە پێی ڕۆژانی کار (غیاب لێی دەبڕدرێت) — کرێکاران و شۆفێران
---   fixed      = جێگیر: غیاب لێی نابڕدرێت، بەڵام لێبڕین و ئیزافی دەستی هەیە — ئیدارە، کرێکارانی بیانی
+--   attendance = بە پێی ڕۆژانی کار (ئامادەنەبوون لێی دەبڕدرێت) — کرێکاران و شۆفێران
+--   fixed      = جێگیر: ئامادەنەبوون لێی نابڕدرێت، بەڵام لێبڕین و ئیزافی دەستی هەیە — ئیدارە، کرێکارانی بیانی
 --   locked     = جێگیر بە تەواوی: هیچ ناگۆڕێت — شارەوانی
 alter table public.workers add column if not exists pay_mode text not null default 'attendance'
   check (pay_mode in ('attendance', 'fixed', 'locked'));
@@ -189,7 +189,7 @@ alter table public.workers add column if not exists face_submitted_at timestampt
 alter table public.workers add column if not exists face_reviewed_at timestamptz;
 alter table public.workers add column if not exists face_reviewed_by text;
 
--- مۆبایلی نییە (بۆ نموونە کرێکاری بەتەمەن): ئەپ بەکارنایەنێت؛ چاودێر غیاباتی تۆمار دەکات
+-- مۆبایلی نییە (بۆ نموونە کرێکاری بەتەمەن): ئەپ بەکارنایەنێت؛ چاودێر ئامادەنەبوونی تۆمار دەکات
 alter table public.workers add column if not exists has_phone boolean not null default true;
 
 -- زانیاری هەستیار: تەنها ئەدمین و خودی کرێکارەکە
@@ -301,7 +301,7 @@ create table if not exists public.attendance (
   primary key (worker_id, shift, work_date)
 );
 create index if not exists attendance_day_idx on public.attendance (team, shift, work_date);
--- هۆکاری غیاب (بۆ نموونە «زوو ڕۆیشتەوە») و کاتی نیشانەکردن (بۆ ئاگادارکردنەوەی کرێکار)
+-- هۆکاری ئامادەنەبوون (بۆ نموونە «زوو ڕۆیشتەوە») و کاتی نیشانەکردن (بۆ ئاگادارکردنەوەی کرێکار)
 alter table public.attendance add column if not exists note text check (note is null or length(note) <= 200);
 alter table public.attendance add column if not exists marked_at timestamptz not null default now();
 create index if not exists attendance_month_idx on public.attendance (work_date);
@@ -567,14 +567,14 @@ as $$
            'random_checks',          true,   -- پشکنینی لەناکاو
            'random_checks_count',    2,      -- چەند جار لە هەر شەفتێکدا
            'random_check_window',    10,     -- چەند خولەک بۆ وەڵامدانەوە
-           'absence_deadline',       true,   -- کۆتا کاتی غیاب جێبەجێ بکرێت
+           'absence_deadline',       true,   -- کۆتا کاتی ئامادەنەبوون جێبەجێ بکرێت
            'together_alerts',        true,   -- ئاگاداری «دوو مۆبایل پێکەوە»
            'mismatch_alerts',        true,   -- ئاگاداری «چاودێر و ئەپ یەک ناڵێن»
            'supervisor_requests',    true,   -- چاودێر داوای زیادکردن/لابردن دەنێرێت
-           'supervisor_adjustments', true,   -- چاودێر ئیزافی/غەرامە تۆمار دەکات
+           'supervisor_adjustments', true,   -- چاودێر ئیزافی/لێبڕین تۆمار دەکات
            'supervisor_map',         true,   -- چاودێر نەخشە و ئاگادارییەکان دەبینێت
            'worker_sees_money',      true,   -- کرێکار مووچە و پارەی خۆی دەبینێت
-           'worker_sees_fines',      true,   -- کرێکار غەرامە و ئیزافی خۆی دەبینێت
+           'worker_sees_fines',      true,   -- کرێکار لێبڕین و ئیزافی خۆی دەبینێت
            'signup',                 true,   -- دروستکردنی ئەکاونتی نوێ
            'device_lock',            true,   -- یەک ئەکاونت بۆ یەک مۆبایل (کرێکاران)
            'leave_requests',         true,   -- کرێکار لە ئەپەکەی خۆیەوە داوای مۆڵەت دەکات
@@ -777,7 +777,7 @@ create table if not exists public.holidays (
 );
 
 -- ڕۆژی پشوو؟ → ناوی پشووەکە، «هەینی»، یان null
---   هەینی و پشوو: نەهاتن غیاب نییە؛ هاتن = ڕۆژێکی ئیزافی.
+--   هەینی و پشوو: نەهاتن ئامادەنەبوون نییە؛ هاتن = ڕۆژێکی ئیزافی.
 create or replace function public.rest_day(p_day date)
 returns text
 language sql stable security definer
@@ -888,7 +888,7 @@ as $$
    where s.key = p_shift and public.can_team(p_team);
 $$;
 
--- ناردنی غیابات → 'ok' | 'forbidden' | 'closed' | 'invalid' | 'empty'
+-- ناردنی ئامادەنەبوون → 'ok' | 'forbidden' | 'closed' | 'invalid' | 'empty'
 -- چاودێر: تەنها ئەمڕۆ و پێش deadline (دەتوانێت تا ئەو کاتە دووبارە بینێرێت).
 -- ئەدمین: هەر ڕۆژێک و هەر کاتێک.
 create or replace function public.submit_attendance(
@@ -930,7 +930,7 @@ begin
     join public.worker_shifts ws on ws.worker_id = w.id and ws.shift = p_shift
    where public.effective_team(w.id, p_shift, v_date) = p_team   -- جێگرەوەکانیش؛ گوازراوەکان نا
      and (w.job in ('worker', 'driver') or (w.job = 'supervisor' and p_team = 'supervisors'))
-     and not public.on_leave(w.id, p_shift, v_date)       -- مۆڵەتی پەسەندکراو: غیاب نییە
+     and not public.on_leave(w.id, p_shift, v_date)       -- مۆڵەتی پەسەندکراو: ئامادەنەبوون نییە
      and (w.active or exists (select 1 from public.attendance a
                                where a.worker_id = w.id and a.shift = p_shift and a.work_date = v_date));
 
@@ -963,7 +963,7 @@ begin
 end;
 $$;
 
--- 🚪 کرێکارێک کە ئامادە بوو بەڵام زوو ڕۆیشتەوە ← غیاب بۆ ئەمڕۆ (چاودێر، تەنانەت دوای کۆتا کاتی ناردن)
+-- 🚪 کرێکارێک کە ئامادە بوو بەڵام زوو ڕۆیشتەوە ← ئامادەنەبوون بۆ ئەمڕۆ (چاودێر، تەنانەت دوای کۆتا کاتی ناردن)
 -- → 'ok' | 'forbidden' | 'invalid' | 'leave' (مۆڵەتی هەیە)
 create or replace function public.mark_left_early(p_worker bigint, p_shift text, p_note text default null)
 returns text
@@ -997,20 +997,20 @@ begin
 end;
 $$;
 
--- 🔔 ئاگادارییەکانی کرێکار: ئەو ڕۆژانەی غیاب دراوە یان غەرامە کراوە (دوایین [p_days] ڕۆژ)
+-- 🔔 ئاگادارییەکانی کرێکار: ئەو ڕۆژانەی ئامادەنەبوون دراوە یان لێبڕین کراوە (دوایین [p_days] ڕۆژ)
 create or replace function public.my_notices(p_days int default 30)
 returns table (kind text, work_date date, shift_name text, title text, amount numeric, at timestamptz)
 language sql stable security definer
 set search_path = public
 as $$
   select * from (
-    select 'absent'::text, a.work_date, s.name, coalesce(nullif(a.note, ''), 'غیاب'), null::numeric, a.marked_at
+    select 'absent'::text, a.work_date, s.name, coalesce(nullif(a.note, ''), 'ئامادەنەبوون'), null::numeric, a.marked_at
       from public.attendance a
       join public.shifts s on s.key = a.shift
      where a.worker_id = public.my_staff_id() and not a.present
        and a.work_date >= public.iraq_now()::date - least(greatest(p_days, 1), 90)
     union all
-    select 'fine', j.work_date, s.name, coalesce(f.title, nullif(btrim(j.note), ''), 'غەرامە')
+    select 'fine', j.work_date, s.name, coalesce(f.title, nullif(btrim(j.note), ''), 'لێبڕین')
              || case when f.title is not null and nullif(btrim(j.note), '') is not null then ' — ' || btrim(j.note) else '' end,
            j.amount, j.created_at
       from public.adjustments j
@@ -1248,7 +1248,7 @@ do $$ begin
     monthly_salary numeric, days_present int, days_absent int, days_leave int,
     absence_deduction numeric, deductions numeric, overtime numeric, net numeric);
 exception when duplicate_object then null; end $$;
--- ڕۆژانی هەینی/پشوو کە کاری کردووە (ئیزافی) و هەینییەکان کە بە هۆی غیابی شەممە بوونە غیاب
+-- ڕۆژانی هەینی/پشوو کە کاری کردووە (ئیزافی) و هەینییەکان کە بە هۆی ئامادەنەبوونی شەممە بوونە ئامادەنەبوون
 do $$ begin
   alter type public.report_type add attribute rest_days_worked int;
 exception when duplicate_column then null; end $$;
@@ -1268,7 +1268,7 @@ exception when duplicate_column then null; end $$;
 
 
 -- ڕاپۆرتی مانگانە (ناوخۆیی؛ لە month_report و my_month بەکاردێت). مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠
---   net = مووچە − (ڕۆژانی غیاب × مووچەی ڕۆژێک) − لێبڕینەکان + ئیزافی
+--   net = مووچە − (ڕۆژانی ئامادەنەبوون × مووچەی ڕۆژێک) − لێبڕینەکان + ئیزافی
 -- لێبڕین/ئیزافییەک بێ شەفت دەخرێتە سەر یەکەم شەفتی کرێکارەکە.
 create or replace function public.report_rows(p_month date, p_worker bigint default null)
 returns setof public.report_type
@@ -1290,7 +1290,7 @@ as $$
       join public.shifts s on s.key = ws.shift
   ),
   att as (
-    -- غیابێک کە دواتر مۆڵەتی بۆ پەسەندکرا، غیاب نییە
+    -- ئامادەنەبوونێک کە دواتر مۆڵەتی بۆ پەسەندکرا، ئامادەنەبوون نییە
     select a.worker_id, a.shift, a.work_date, a.present,
            public.rest_day(a.work_date) is not null as rest,
            (not a.present and not public.on_leave(a.worker_id, a.shift, a.work_date)) as missed
@@ -1300,12 +1300,12 @@ as $$
   rec as (
     select x.worker_id, x.shift,
            count(*) filter (where x.present)::int as p,
-           -- نەهاتن لە هەینی/پشوودا غیاب نییە
+           -- نەهاتن لە هەینی/پشوودا ئامادەنەبوون نییە
            count(*) filter (where x.missed and not x.rest)::int as a0,
            -- هاتن لە هەینی/پشوودا = ڕۆژی ئیزافی (تەنها ئەگەر سویچی «ئیزافی هەینی» هەڵکرابێت)
            case when public.feature_on('rest_day_overtime')
                 then count(*) filter (where x.present and x.rest) else 0 end::int as ot_days,
-           -- غیابی شەممە: هەینی پێشووتریش غیابە (ئەگەر لە هەینییەکەدا کاری نەکردبێت)
+           -- ئامادەنەبوونی شەممە: هەینی پێشووتریش ئامادەنەبوونە (ئەگەر لە هەینییەکەدا کاری نەکردبێت)
            count(*) filter (where x.missed and not x.rest and extract(isodow from x.work_date) = 6
                               and not exists (select 1 from public.attendance f
                                                where f.worker_id = x.worker_id and f.shift = x.shift
@@ -1353,7 +1353,7 @@ as $$
     left join rec on rec.worker_id = b.id and rec.shift = b.shift
     left join adj on adj.id = b.id and adj.shift = b.shift
     left join lv on lv.id = b.id and lv.shift = b.shift
-    -- شێوەی مووچە: جێگیر ← غیاب لێی نابڕدرێت؛ جێگیری تەواو ← لێبڕین و ئیزافیش نا
+    -- شێوەی مووچە: جێگیر ← ئامادەنەبوون لێی نابڕدرێت؛ جێگیری تەواو ← لێبڕین و ئیزافیش نا
     cross join lateral (
       select case when b.pay_mode = 'attendance' then coalesce(rec.a0 + rec.sat, 0) else 0 end as absent,
              case when b.pay_mode = 'attendance' then coalesce(rec.sat, 0) else 0 end as sat,
@@ -1373,8 +1373,8 @@ set search_path = public
 as $$ select * from public.report_rows(p_month, null) where public.is_admin(); $$;
 
 -- 💰 لیستی مووچەی مانگانە (هەمان شێوەی لیستی ئێکسڵی کۆمپانیا). تەنها ئەدمین.
---   ڕۆژی کار = ٣٠ − ڕۆژانی غیاب؛ مووچەی ڕۆژانە = مووچەی مانگانە ÷ ٣٠
---   مووچەی وەرگیراو = net ی report_rows (مووچە − غیاب − لێبڕین + ئیزافی)
+--   ڕۆژی کار = ٣٠ − ڕۆژانی ئامادەنەبوون؛ مووچەی ڕۆژانە = مووچەی مانگانە ÷ ٣٠
+--   مووچەی وەرگیراو = net ی report_rows (مووچە − ئامادەنەبوون − لێبڕین + ئیزافی)
 drop function if exists public.payroll(date);
 create or replace function public.payroll_live(p_month date)
 returns table (worker_id bigint, name text, job text, title text, foreign_worker boolean, phone text, team text,
@@ -1438,8 +1438,8 @@ as $$
                   else trim_scale(r.salary_usd)::text || '$ × ' ||
                        case when r.usd_rate = trunc(r.usd_rate) then to_char(r.usd_rate, 'FM999,999')
                             else to_char(r.usd_rate, 'FM999,999.0#') end end end,
-           case when r.days_absent > 0 then r.days_absent || ' ڕۆژ غیاب' end,
-           case when r.saturday_penalty > 0 then r.saturday_penalty || ' هەینی بە هۆی غیابی شەممە' end,
+           case when r.days_absent > 0 then r.days_absent || ' ڕۆژ ئامادەنەبوون' end,
+           case when r.saturday_penalty > 0 then r.saturday_penalty || ' هەینی بە هۆی ئامادەنەبوونی شەممە' end,
            case when r.rest_days_worked > 0 then r.rest_days_worked || ' ڕۆژ کار لە هەینی/پشوو' end,
            case when r.days_leave > 0 then r.days_leave || ' ڕۆژ مۆڵەت' end,
            agg.txt), ''),
@@ -1454,7 +1454,7 @@ $$;
 
 -- ═══════════════════════════════════════════════════════════════════
 -- 🔒 داخستنی مانگ: دوای دانی مووچە، ئەدمین مانگەکە دادەخات.
---   • هیچ گۆڕانکارییەک لە غیابات، لێبڕین/ئیزافی، مۆڵەت و گواستنەوەی ئەو مانگەدا ناکرێت
+--   • هیچ گۆڕانکارییەک لە ئامادەنەبوون، لێبڕین/ئیزافی، مۆڵەت و گواستنەوەی ئەو مانگەدا ناکرێت
 --   • لیستی مووچەکە لە کاتی داخستندا هەڵدەگیرێت و وەک خۆی دەمێنێتەوە
 --     (تەنانەت ئەگەر دواتر مووچەی کەسێک بگۆڕدرێت)
 --   • ئەدمین دەتوانێت بیکاتەوە (لە تۆماری گۆڕانکارییەکان دەنووسرێت)
@@ -1696,7 +1696,7 @@ begin
         v_exists := null;
         continue;
       end if;
-      -- قۆناغی ١: دەوامی نوێ وەرناگیرێت (تەنها چاودێر غیابات دەنێرێت)؛ دەوامێکی کراوە دەتوانێت تەواو ببێت
+      -- قۆناغی ١: دەوامی نوێ وەرناگیرێت (تەنها چاودێر ئامادەنەبوون دەنێرێت)؛ دەوامێکی کراوە دەتوانێت تەواو ببێت
       if not public.phase2(v_team) and not coalesce(v_exists, false) then
         v_exists := null;
         continue;
@@ -1904,7 +1904,7 @@ as $$
 $$;
 
 -- چاودێر و ئەپ یەک ناڵێن:
---   absent_but_checked_in: چاودێر نووسیویەتی غیاب، بەڵام مۆبایلەکەی دوگمەی داگرتووە
+--   absent_but_checked_in: چاودێر نووسیویەتی ئامادەنەبوون، بەڵام مۆبایلەکەی دوگمەی داگرتووە
 --   present_no_checkin:    چاودێر نووسیویەتی ئامادە، بەڵام دوگمەی دانەگرتووە
 -- تەنها بۆ کرێکارانێک کە ئەکاونتی ئەپیان هەیە.
 create or replace function public.mismatch_report(p_date date default null)
@@ -1995,8 +1995,8 @@ as $$
    order by 1, 2;
 $$;
 
--- خشتەی غیاباتی هەموو کرێکاران بۆ مانگێک (بۆ PDF): هەر ڕیزێک کرێکار × شەفت،
---   codes: یەک پیت بۆ هەر ڕۆژێک — P ئامادە، A غیاب، L مۆڵەت، - تۆمار نییە
+-- خشتەی ئامادەنەبوونی هەموو کرێکاران بۆ مانگێک (بۆ PDF): هەر ڕیزێک کرێکار × شەفت،
+--   codes: یەک پیت بۆ هەر ڕۆژێک — P ئامادە، A ئامادەنەبوون، L مۆڵەت، - تۆمار نییە
 --   early: ئەو ڕۆژانەی زوو ڕۆیشتووە
 -- یەک ڕیز بۆ هەر کرێکارێک، بۆیە ٢٠٠ کرێکار تەنها ٢٠٠ ڕیزە.
 -- p_supervisors: چاودێرانیش (بۆ لیستی ئامادەبوونی Excel) — ڕۆژێک P ە ئەگەر دوگمەی کاری داگرتبێت
@@ -2038,7 +2038,7 @@ as $$
          string_agg(case when public.on_leave(ws.id, ws.shift, g.d::date) then 'L'
                          when a.present then 'P'
                          when a.present = false then 'A'
-                         -- چاودێرێک کە ئەدمین هێشتا غیاباتی بۆ نەناردووە: دوگمەی کاری داگرتووە؟
+                         -- چاودێرێک کە ئەدمین هێشتا ئامادەنەبوونی بۆ نەناردووە: دوگمەی کاری داگرتووە؟
                          when ws.job = 'supervisor' and exists (select 1 from public.duty_sessions d
                                               where d.worker_id = ws.id and d.work_date = g.d::date) then 'P'
                          else '-' end, '' order by g.d),
@@ -2714,8 +2714,8 @@ create policy worker_docs_read on storage.objects for select to authenticated
 
 -- ═══════════════════════════════════════════════════════════════════
 -- 🧾 تۆماری گۆڕانکارییەکان (Audit log): کێ، کەی، چی گۆڕی — تەنها ئەدمین دەیبینێت
---   ناردنی ئاسایی غیاباتی چاودێر تۆمار ناکرێت (لە submissions دایە)؛
---   گۆڕینی غیاب ← ئامادە (یان بە پێچەوانە)، هەر گۆڕانکارییەکی ئەدمین، پارە، مۆڵەت،
+--   ناردنی ئاسایی ئامادەنەبوونی چاودێر تۆمار ناکرێت (لە submissions دایە)؛
+--   گۆڕینی ئامادەنەبوون ← ئامادە (یان بە پێچەوانە)، هەر گۆڕانکارییەکی ئەدمین، پارە، مۆڵەت،
 --   کرێکاران، مووچە، ڕۆڵ و ڕێکخستنەکان تۆمار دەکرێن.
 -- ═══════════════════════════════════════════════════════════════════
 create table if not exists public.audit_log (
@@ -2761,20 +2761,20 @@ declare
   labels jsonb := '{"name":"ناو","phone":"مۆبایل","team":"تیم","job":"پیشە","active":"چالاک","has_phone":"مۆبایلی زیرەک",
                     "title":"ناونیشانی کار","foreign_worker":"بیانی","food_allowance":"دەرماڵەی خواردن","payroll_group":"پەڕەی مووچە","pay_mode":"شێوەی مووچە","hire_date":"دامەزراندن","monthly_salary":"مووچە",
                     "status":"دۆخ","amount":"بڕ","days":"ڕۆژ","role":"ڕۆڵ","value":"بەها","start_time":"دەستپێک",
-                    "end_time":"کۆتایی","deadline":"کۆتا کاتی غیاب","note":"تێبینی","currency":"دراو","status":"دۆخ"}';
+                    "end_time":"کۆتایی","deadline":"کۆتا کاتی ئامادەنەبوون","note":"تێبینی","currency":"دراو","status":"دۆخ"}';
   pres text;
 begin
   w := case tg_table_name when 'workers' then (r->>'id')::bigint else (r->>'worker_id')::bigint end;
   who := coalesce((select name from public.workers where id = w), '');
 
   if tg_table_name = 'attendance' then
-    pres := case when (n->>'present')::boolean then 'ئامادە' else 'غیاب' end;
+    pres := case when (n->>'present')::boolean then 'ئامادە' else 'ئامادەنەبوون' end;
     if tg_op = 'UPDATE' and (o->>'present') is not distinct from (n->>'present') then return null; end if;
     -- ناردنی ئاسایی چاودێر تۆمار ناکرێت؛ تەنها ئەدمین یان گۆڕینی نیشانە
     if tg_op = 'INSERT' and not public.is_admin() then return null; end if;
     s := 'ئامادەبوون ' || (r->>'work_date') || ' (' || public.audit_shift(r->>'shift') || '): ' ||
          case tg_op when 'INSERT' then pres
-                    when 'UPDATE' then case when (o->>'present')::boolean then 'ئامادە' else 'غیاب' end || ' ← ' || pres
+                    when 'UPDATE' then case when (o->>'present')::boolean then 'ئامادە' else 'ئامادەنەبوون' end || ' ← ' || pres
                     else 'سڕایەوە' end;
   elsif tg_table_name = 'adjustments' then
     s := case when r->>'kind' = 'deduction' then 'لێبڕین' else 'ئیزافی' end || ' ' ||
@@ -2946,7 +2946,7 @@ $$;
 
 alter table public.closed_months enable row level security;
 drop policy if exists read_all on public.closed_months;
--- هەمووان دەزانن کام مانگ داخراوە (بۆ ناردنی غیابات)؛ لیستی مووچە تەنها لە payroll()
+-- هەمووان دەزانن کام مانگ داخراوە (بۆ ناردنی ئامادەنەبوون)؛ لیستی مووچە تەنها لە payroll()
 create policy read_all on public.closed_months for select to authenticated using (true);
 revoke all on public.closed_months from anon, authenticated;
 grant select (month, closed_at, closed_by) on public.closed_months to authenticated;
@@ -2977,9 +2977,9 @@ create policy selfies_admin_delete on storage.objects for delete to authenticate
 
 -- ═══════════════════════════════════════════════════════════════════
 -- 📊 ئاماری مانگ بۆ ئەدمین
---   teams: ڕێژەی غیابی هەر تیمێک (ئەم مانگ و مانگی پێشوو)، چاودێرەکانی،
+--   teams: ڕێژەی ئامادەنەبوونی هەر تیمێک (ئەم مانگ و مانگی پێشوو)، چاودێرەکانی،
 --          پشکنینی لەناکاو کە وەڵام نەدراونەتەوە، GPSی ساختە
---   top_absent: زۆرترین غیاب؛ days: غیابی هەر ڕۆژێک
+--   top_absent: زۆرترین ئامادەنەبوون؛ days: ئامادەنەبوونی هەر ڕۆژێک
 -- ═══════════════════════════════════════════════════════════════════
 create or replace function public.month_stats(p_month date)
 returns jsonb
@@ -3575,7 +3575,7 @@ begin
                        join public.duty_sessions d3 on d3.id = c.session_id
                       where d3.work_date = d and c.answered_at is null
                         and now() > c.requested_at + make_interval(mins => c.window_minutes)),
-    -- تیم/شەفتێک کە کۆتا کاتی غیاباتی تێپەڕیوە و نەنێردراوە (هەینی و پشوو نا)
+    -- تیم/شەفتێک کە کۆتا کاتی ئامادەنەبوونی تێپەڕیوە و نەنێردراوە (هەینی و پشوو نا)
     'not_submitted', (select coalesce(jsonb_agg(tm.name || ' — ' || s.name), '[]')
                         from public.team_shift_hours h
                         join public.teams tm on tm.key = h.team

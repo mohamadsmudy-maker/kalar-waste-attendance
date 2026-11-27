@@ -65,11 +65,11 @@ void main() {
     expect(find.textContaining('ئەمڕۆ چووەتە لای «ناوبازاڕ»'), findsOneWidget);
     expect(find.text('ئەمڕۆ 1 کرێکارت چووەتە تیمێکی تر:'), findsOneWidget);
     expect(find.text('• سامان ← چووەتە لای ناوبازاڕ'), findsOneWidget);
-    // سامان غیاب نییە و لە ژمارەکەدا نییە: ٣ کەس، ١ غیاب (دانا)
-    expect(find.text('ناردن  •  1 غیاب لە 3'), findsOneWidget);
+    // سامان ئامادەنەبوون نییە و لە ژمارەکەدا نییە: ٣ کەس، ١ ئامادەنەبوون (دانا)
+    expect(find.text('ناردن  •  1 ئامادەنەبوون لە 3'), findsOneWidget);
     await tester.tap(find.text('سامان'));
     await tester.pump();
-    expect(find.text('ناردن  •  1 غیاب لە 3'), findsOneWidget, reason: 'lent worker cannot be toggled');
+    expect(find.text('ناردن  •  1 ئامادەنەبوون لە 3'), findsOneWidget, reason: 'lent worker cannot be toggled');
     expect(tester.takeException(), isNull);
   });
 

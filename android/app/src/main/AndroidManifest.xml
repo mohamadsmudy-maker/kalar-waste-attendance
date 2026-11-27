@@ -9,10 +9,10 @@
     <!-- بۆ ئەوەی مۆبایل لە کاتی کاردا ئەپەکە نەکوژێنێت (ڕێڕەوی ورد) -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <!-- ئاگادارکردنەوەی کۆتا کاتی غیابات دوای داگیرساندنەوەی مۆبایل -->
+    <!-- ئاگادارکردنەوەی کۆتا کاتی ئامادەنەبوون دوای داگیرساندنەوەی مۆبایل -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="غیاباتی کرێکاران"
+        android:label="ئامادەبوونی کرێکاران"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

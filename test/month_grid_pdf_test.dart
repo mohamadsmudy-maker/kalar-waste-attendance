@@ -1,6 +1,6 @@
 // test/month_grid_pdf_test.dart
 //
-// خشتەی غیاباتی هەموو کرێکاران: ٢٠٠ کرێکار ← ٦ لاپەڕەی A4 ی ئاسۆیی (٣٥ لە هەر لاپەڕەیەک).
+// خشتەی ئامادەنەبوونی هەموو کرێکاران: ٢٠٠ کرێکار ← ٦ لاپەڕەی A4 ی ئاسۆیی (٣٥ لە هەر لاپەڕەیەک).
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';

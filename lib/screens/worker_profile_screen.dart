@@ -510,7 +510,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
             if (_job == 'staff')
               const Padding(
                 padding: EdgeInsets.only(top: 4),
-                child: Text('ستافی ئیدارە (ژمێریار، فیتەر، پاسەوان...): تەنها لە لیستی مووچەدایە، نەک غیابات و نەخشە.',
+                child: Text('ستافی ئیدارە (ژمێریار، فیتەر، پاسەوان...): تەنها لە لیستی مووچەدایە، نەک ئامادەنەبوون و نەخشە.',
                     style: TextStyle(fontSize: 12)),
               ),
             const SizedBox(height: 10),
@@ -538,7 +538,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                 secondary: Icon(_hasPhone ? Icons.smartphone_rounded : Icons.phonelink_erase_rounded,
                     color: _hasPhone ? attGreen : attOrange),
                 title: const Text('مۆبایلی زیرەکی هەیە'),
-                subtitle: const Text('ئەگەر نەیبێت (بۆ نموونە کرێکاری بەتەمەن)، ئەپ بەکارناهێنێت و چاودێر غیاباتی تۆمار دەکات',
+                subtitle: const Text('ئەگەر نەیبێت (بۆ نموونە کرێکاری بەتەمەن)، ئەپ بەکارناهێنێت و چاودێر ئامادەنەبوونی تۆمار دەکات',
                     style: TextStyle(fontSize: 12)),
                 value: _hasPhone,
                 onChanged: (v) {
@@ -600,7 +600,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                   ),
                 )),
                 icon: const Icon(Icons.calendar_month_rounded),
-                label: const Text('ڕۆژژمێری غیابات'),
+                label: const Text('ڕۆژژمێری ئامادەنەبوون'),
               ),
             ),
           if (_admin)

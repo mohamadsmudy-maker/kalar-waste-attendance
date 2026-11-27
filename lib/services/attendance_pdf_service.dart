@@ -1,6 +1,6 @@
 // lib/services/attendance_pdf_service.dart
 //
-// 📄 ڕاپۆرتی مانگانەی غیابات و مووچەی کرێکاران بە PDF.
+// 📄 ڕاپۆرتی مانگانەی ئامادەنەبوون و مووچەی کرێکاران بە PDF.
 import 'dart:typed_data';
 
 import 'package:pdf/pdf.dart';
@@ -27,7 +27,7 @@ class AttendancePdfService {
     String m(num v) => AttendanceService.money(v);
     num sum(num Function(AttReportRow) f) => rows.fold<num>(0, (a, r) => a + f(r));
 
-    final headers = ['#', 'ناو', 'تیم', 'شەفت', 'مووچە', 'ئامادە', 'غیاب', 'مۆڵەت', 'لێبڕینی غیاب', 'لێبڕین', 'ئیزافی', 'کۆتایی'];
+    final headers = ['#', 'ناو', 'تیم', 'شەفت', 'مووچە', 'ئامادە', 'ئامادەنەبوون', 'مۆڵەت', 'لێبڕینی ئامادەنەبوون', 'لێبڕین', 'ئیزافی', 'کۆتایی'];
     final data = [
       for (var i = 0; i < rows.length; i++)
         [
@@ -69,7 +69,7 @@ class AttendancePdfService {
       header: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         pw.Text('بەڕێوەبەرایەتی خۆڵ و خاشاکی کەلار',
             style: pw.TextStyle(font: bold, fontSize: 16, color: _green)),
-        pw.Text('ڕاپۆرتی غیابات و مووچەی مانگی $ym — $title', style: pw.TextStyle(font: bold, fontSize: 13)),
+        pw.Text('ڕاپۆرتی ئامادەنەبوون و مووچەی مانگی $ym — $title', style: pw.TextStyle(font: bold, fontSize: 13)),
         pw.Text('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠', style: const pw.TextStyle(fontSize: 9)),
         pw.SizedBox(height: 8),
       ]),
@@ -96,7 +96,7 @@ class AttendancePdfService {
   // ── ڕۆژژمێری کرێکارێک ───────────────────────────────────────────────
 
   static const _weekDays = ['شەممە', 'یەکشەممە', 'دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی'];
-  static const _statusNames = {'present': 'ئامادە', 'absent': 'غیاب', 'leave': 'مۆڵەت', 'none': '—'};
+  static const _statusNames = {'present': 'ئامادە', 'absent': 'ئامادەنەبوون', 'leave': 'مۆڵەت', 'none': '—'};
   static const _endReasons = {'sick': 'نەخۆشی', 'personal': 'کاری تایبەت', 'other': 'هۆکاری تر'};
 
   static PdfColor _statusColor(String s) => switch (s) {
@@ -174,7 +174,7 @@ class AttendancePdfService {
         final list = days.where((d) => d.shift == shift);
         int n(String st) => list.where((d) => d.status == st).length;
         final early = list.where((d) => d.endedEarly).length;
-        return '${shifts.length > 1 ? '${shiftName(shift)}: ' : ''}ئامادە ${n('present')} • غیاب ${n('absent')} • مۆڵەت ${n('leave')}'
+        return '${shifts.length > 1 ? '${shiftName(shift)}: ' : ''}ئامادە ${n('present')} • ئامادەنەبوون ${n('absent')} • مۆڵەت ${n('leave')}'
             '${early > 0 ? ' • زوو ڕۆیشت $early' : ''}';
       }
 
@@ -185,7 +185,7 @@ class AttendancePdfService {
         margin: const pw.EdgeInsets.all(22),
         build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
           pw.Text('بەڕێوەبەرایەتی خۆڵ و خاشاکی کەلار', style: pw.TextStyle(font: bold, fontSize: 13, color: _green)),
-          pw.Text('غیاباتی $name — مانگی ${month.month} / ${month.year}', style: pw.TextStyle(font: bold, fontSize: 14)),
+          pw.Text('ئامادەنەبوونی $name — مانگی ${month.month} / ${month.year}', style: pw.TextStyle(font: bold, fontSize: 14)),
           if (teamName.isNotEmpty) pw.Text(teamName, style: const pw.TextStyle(fontSize: 10)),
           pw.SizedBox(height: 4),
           for (final s in shifts) pw.Text(summary(s), style: pw.TextStyle(font: bold, fontSize: 10)),
@@ -202,7 +202,7 @@ class AttendancePdfService {
     await Printing.sharePdf(bytes: await doc.save(), filename: 'ghiyabat_${safe}_$title.pdf'.replaceAll(' ', '_'));
   }
 
-  // ── خشتەی غیاباتی هەموو کرێکاران ────────────────────────────────────
+  // ── خشتەی ئامادەنەبوونی هەموو کرێکاران ────────────────────────────────────
 
   static const _cellPresent = PdfColor.fromInt(0xFF4ADE80);
   static const _cellAbsent = PdfColor.fromInt(0xFFF87171);
@@ -282,7 +282,7 @@ class AttendancePdfService {
           decoration: const pw.BoxDecoration(color: _green),
           children: [
             txt('مۆڵەت', b: true, color: PdfColors.white, size: 7),
-            txt('غیاب', b: true, color: PdfColors.white, size: 7),
+            txt('ئامادەنەبوون', b: true, color: PdfColors.white, size: 7),
             txt('ئامادە', b: true, color: PdfColors.white, size: 7),
             for (final d in dayList.reversed)
               pw.Column(children: [
@@ -306,7 +306,7 @@ class AttendancePdfService {
           ]);
       return pw.Row(mainAxisAlignment: pw.MainAxisAlignment.start, children: [
         item(_cellPresent, 'ئامادە'),
-        item(_cellAbsent, 'غیاب'),
+        item(_cellAbsent, 'ئامادەنەبوون'),
         item(_cellLeave, 'مۆڵەت'),
         item(PdfColors.white, 'تۆمار نییە'),
         pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
@@ -353,7 +353,7 @@ class AttendancePdfService {
           pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
             pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
               txt('بەڕێوەبەرایەتی خۆڵ و خاشاکی کەلار', b: true, size: 11, color: _green),
-              txt('غیاباتی مانگی ${month.month} / ${month.year} — $title', b: true, size: 12.5),
+              txt('ئامادەنەبوونی مانگی ${month.month} / ${month.year} — $title', b: true, size: 12.5),
             ]),
             txt('لاپەڕە ${p + 1} / ${pages.length}', size: 8),
           ]),

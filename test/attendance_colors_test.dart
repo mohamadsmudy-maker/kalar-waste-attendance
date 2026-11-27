@@ -51,10 +51,10 @@ void main() {
     expect(find.text('بێ مۆبایل 1'), findsOneWidget);
     expect(find.textContaining('کەس ناکۆکن'), findsOneWidget, reason: 'کەریم did not come but is still marked present');
 
-    await tester.tap(find.text('1 سوورەکە وەک غیاب نیشانە بکە'));
+    await tester.tap(find.text('1 سوورەکە وەک ئامادەنەبوون نیشانە بکە'));
     await tester.pump();
     expect(find.textContaining('هەمووی یەک دەگرنەوە'), findsOneWidget);
-    expect(find.text('ناردن  •  1 غیاب لە 4'), findsOneWidget);
+    expect(find.text('ناردن  •  1 ئامادەنەبوون لە 4'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -65,7 +65,7 @@ void main() {
     await tester.pumpWidget(app(restDay: 'هەینی'));
     await tester.pump();
     expect(find.textContaining('نەهاتنی ئەمڕۆ لە مووچە کەم ناکرێتەوە'), findsOneWidget);
-    expect(find.text('ناردن  •  0 غیاب لە 4'), findsOneWidget);
+    expect(find.text('ناردن  •  0 ئامادەنەبوون لە 4'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -120,12 +120,12 @@ void main() {
     expect(find.textContaining('دوگمەی کاری'), findsNothing);
     expect(find.textContaining('ناکۆکن'), findsNothing);
     expect(find.text('ئامادە 3'), findsOneWidget);
-    expect(find.text('غیاب 0'), findsOneWidget);
+    expect(find.text('ئامادەنەبوون 0'), findsOneWidget);
     await tester.tap(find.text('کەریم'));
     await tester.pump();
-    expect(find.text('غیاب 1'), findsOneWidget);
-    expect(find.text('ناردن  •  1 غیاب لە 4'), findsOneWidget);
-    await tester.tap(find.text('غیاب 1'));
+    expect(find.text('ئامادەنەبوون 1'), findsOneWidget);
+    expect(find.text('ناردن  •  1 ئامادەنەبوون لە 4'), findsOneWidget);
+    await tester.tap(find.text('ئامادەنەبوون 1'));
     await tester.pump();
     expect(find.text('کەریم'), findsOneWidget);
     expect(find.text('ئەحمەد'), findsNothing);
@@ -171,8 +171,8 @@ void main() {
     expect(find.textContaining('🚪 زوو ڕۆیشتەوە — نەخۆش بوو'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.more_vert).first);
     await tester.pumpAndSettle();
-    expect(find.text('🚪 زوو ڕۆیشتەوە — غیاب بدە'), findsOneWidget);
-    expect(find.text('غەرامە (لێبڕین)'), findsOneWidget);
+    expect(find.text('🚪 زوو ڕۆیشتەوە — ئامادەنەبوون بدە'), findsOneWidget);
+    expect(find.text('لێبڕین'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

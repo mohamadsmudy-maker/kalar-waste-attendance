@@ -1,13 +1,13 @@
 // lib/services/supervisor_reminders.dart
 //
-// ⏰ ئاگادارکردنەوەی چاودێر: ١٥ خولەک پێش کۆتا کاتی ناردنی غیابات (بۆ هەر تیم و شەفتێکی).
+// ⏰ ئاگادارکردنەوەی چاودێر: ١٥ خولەک پێش کۆتا کاتی ناردنی ئامادەنەبوون (بۆ هەر تیم و شەفتێکی).
 // بۆ ٧ ڕۆژی داهاتوو لەسەر مۆبایلەکەی خۆی دادەنرێت (بێ ئینتەرنێتیش کار دەکات).
 // ئەگەر ئەمڕۆ ناردی، ئاگادارکردنەوەی ئەمڕۆی ئەو شەفتە لادەبرێت. هەینی و پشووەکان ئاگادارکردنەوە نییە.
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
-/// تیم و شەفتێک کە چاودێر دەبێت غیاباتی بنێرێت
+/// تیم و شەفتێک کە چاودێر دەبێت ئامادەنەبوونی بنێرێت
 class ReminderSlot {
   const ReminderSlot({
     required this.teamName,
@@ -69,7 +69,7 @@ class SupervisorReminders {
           _baseId + d * _maxPerDay + i,
           at,
           '⏰ ${s.teamName} — ${s.shiftName}',
-          '$minutesBefore خولەکی ماوە بۆ کۆتا کاتی ناردنی غیابات (${_pretty(s.deadline)}). ئەگەر نەتناردووە ئێستا بینێرە.',
+          '$minutesBefore خولەکی ماوە بۆ کۆتا کاتی ناردنی ئامادەنەبوون (${_pretty(s.deadline)}). ئەگەر نەتناردووە ئێستا بینێرە.',
         ));
       }
     }
@@ -108,7 +108,7 @@ class SupervisorReminders {
           notificationDetails: const NotificationDetails(
             android: AndroidNotificationDetails(
               'deadline',
-              'کۆتا کاتی غیابات',
+              'کۆتا کاتی ئامادەنەبوون',
               importance: Importance.high,
               priority: Priority.high,
             ),

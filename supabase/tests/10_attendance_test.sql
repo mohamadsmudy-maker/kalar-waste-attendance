@@ -108,7 +108,7 @@ select t.check((select count(*) from worker_shifts ws join workers w on w.id = w
 select t.check(review_request((select id from worker_requests where kind = 'add'), true) = 'already', 'no double review');
 select t.check(review_request((select id from worker_requests where kind = 'remove'), true) = 'ok', 'admin approves removal');
 select t.check((select not active from workers where id = 2), 'removed worker is inactive');
--- ئەگەر ئەمڕۆ (کاتی عێراق) هەینی یان پشوو بێت، غیابی ئەمڕۆ کەم ناکرێتەوە
+-- ئەگەر ئەمڕۆ (کاتی عێراق) هەینی یان پشوو بێت، ئامادەنەبوونی ئەمڕۆ کەم ناکرێتەوە
 select t.check((select case when rest_day(iraq_now()::date) is null
                             then days_absent = 1 and absence_deduction = 10000 and net = 310000
                             else days_absent = 0 and absence_deduction = 0 and net = 320000 end
@@ -793,10 +793,10 @@ set role authenticated;
 
 -- ── 📅 هەینی و پشوو ────────────────────────────────────────────────
 -- کرێکار 90: مووچە 300,000 (ڕۆژێک = 10,000). مانگی ١٢/٢٠٢٦:
---   هەینی 4: کاری کرد (ئیزافی) · هەینی 11: نەهات (غیاب نییە)
---   شەممە 12: غیاب ← هەینی 11 یش غیاب (کۆ ٢)
---   هەینی 18: کاری کرد، شەممە 19: غیاب ← هەینی غیاب نییە چونکە کاری کردووە (کۆ ١)
---   پشووی 25 (سێشەممە): نەهات (غیاب نییە)، 31 (پشوو): کاری کرد (ئیزافی)
+--   هەینی 4: کاری کرد (ئیزافی) · هەینی 11: نەهات (ئامادەنەبوون نییە)
+--   شەممە 12: ئامادەنەبوون ← هەینی 11 یش ئامادەنەبوون (کۆ ٢)
+--   هەینی 18: کاری کرد، شەممە 19: ئامادەنەبوون ← هەینی ئامادەنەبوون نییە چونکە کاری کردووە (کۆ ١)
+--   پشووی 25 (سێشەممە): نەهات (ئامادەنەبوون نییە)، 31 (پشوو): کاری کرد (ئیزافی)
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(t.rows($$insert into holidays values ('2026-12-25', 'پشووی تاقیکردنەوە'), ('2026-12-31', 'سەری ساڵ')$$) = 2, 'admin adds holidays');
 select t.check(rest_day('2026-12-04') = 'هەینی' and rest_day('2026-12-25') = 'پشووی تاقیکردنەوە'
@@ -815,7 +815,7 @@ select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check((select days_absent = 3 and saturday_penalty = 1 and rest_days_worked = 0
                        and overtime = 0 and net = 300000 - 30000
                   from month_report('2026-12-01') where worker_id = 90), 'Friday / Saturday / holiday rules (no Friday overtime)');
-select t.check((select notes like '%1 هەینی بە هۆی غیابی شەممە%' from payroll('2026-12-01') where worker_id = 90), 'payroll explains it');
+select t.check((select notes like '%1 هەینی بە هۆی ئامادەنەبوونی شەممە%' from payroll('2026-12-01') where worker_id = 90), 'payroll explains it');
 -- ئەگەر ئەدمین سویچی «ئیزافی هەینی» هەڵبکات
 select set_features('{"rest_day_overtime": true}');
 select t.check((select rest_days_worked = 3 and overtime = 30000 and net = 300000 from month_report('2026-12-01') where worker_id = 90),
@@ -830,7 +830,7 @@ select t.check(t.rows($$insert into holidays values ('2026-12-26', 'نا')$$) = 
 select t.as_user('00000000-0000-0000-0000-000000000001');
 update attendance set present = true where worker_id = 90 and work_date = '2026-12-12';
 select t.check((select summary from audit_log where tbl = 'attendance' order by id desc limit 1)
-               = 'کرێکاری هەینی — ئامادەبوون 2026-12-12 (شەفتی بەیانیان): غیاب ← ئامادە', 'attendance change logged');
+               = 'کرێکاری هەینی — ئامادەبوون 2026-12-12 (شەفتی بەیانیان): ئامادەنەبوون ← ئامادە', 'attendance change logged');
 update worker_shifts set monthly_salary = 350000 where worker_id = 90;
 select t.check((select summary from audit_log where tbl = 'worker_shifts' order by id desc limit 1)
                = 'کرێکاری هەینی — شەفتی بەیانیان: مووچە: 300,000 ← 350,000', 'salary change logged');

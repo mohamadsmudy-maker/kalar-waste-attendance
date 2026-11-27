@@ -193,7 +193,7 @@ class GuidesPdf {
     // ── ١. کرێکار ─────────────────────────────────────────────────
     doc.addPage(
       page([
-        header('ڕێنمایی کرێکار', 'ئەپی «غیاباتی کرێکاران» — چۆن بەکاری بهێنیت'),
+        header('ڕێنمایی کرێکار', 'ئەپی «ئامادەبوونی کرێکاران» — چۆن بەکاری بهێنیت'),
         step(
           1,
           'دامەزراندن',
@@ -232,7 +232,7 @@ class GuidesPdf {
           'کۆتایی کار',
           'لە کۆتایی کاتی کاردا خۆکار کۆتایی دێت. ئەگەر پێویستە زووتر بڕۆیت، «کۆتایی کار» دابگرە و هۆکارەکە بنووسە.',
         ),
-        step(8, '«ئەکاونتەکەم»', 'مووچە، ڕۆژانی غیاب، مۆڵەت و غەرامەکانت دەبینیت، و دەتوانیت داوای مۆڵەت بکەیت.'),
+        step(8, '«ئەکاونتەکەم»', 'مووچە، ڕۆژانی ئامادەنەبوون، مۆڵەت و لێبڕینەکانت دەبینیت، و دەتوانیت داوای مۆڵەت بکەیت.'),
         box('گرنگ', [
           'شوێن و سێلفی تەنها لە کاتی کاردا تۆمار دەکرێن، نەک لە دەرەوەی کار.',
           'هەر کەسێک تەنها بە مۆبایلی خۆی. هەڵگرتنی مۆبایلی هاوڕێ یان جێهێشتنی مۆبایل ئاشکرا دەبێت.',
@@ -258,7 +258,7 @@ class GuidesPdf {
           1,
           'هەموو مۆبایلێک',
           'پاتری ئەم ئەپە بکە بە «بێ سنوور». کاتێک ئەپەکە پرسیاری ڕێگەی کارکردن لە پشتەوەی کرد، «Allow» دابگرە.',
-          ['Settings > Apps > غیاباتی کرێکاران > Battery > Unrestricted'],
+          ['Settings > Apps > ئامادەبوونی کرێکاران > Battery > Unrestricted'],
         ),
         pathStep(2, 'لۆکەیشن', 'لۆکەیشن هەڵبکە بە وردی بەرز:', [
           'Settings > Location > On  +  Google Location Accuracy',
@@ -267,15 +267,15 @@ class GuidesPdf {
         pw.SizedBox(height: 8),
         pw.Text('بەپێی جۆری مۆبایل:', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12.5)),
         brandPaths('Xiaomi / Redmi / POCO', [
-          'Settings > Apps > Manage apps > غیاباتی کرێکاران > Autostart: On',
-          'Settings > Apps > Manage apps > غیاباتی کرێکاران > Battery saver > No restrictions',
+          'Settings > Apps > Manage apps > ئامادەبوونی کرێکاران > Autostart: On',
+          'Settings > Apps > Manage apps > ئامادەبوونی کرێکاران > Battery saver > No restrictions',
         ]),
         brandPaths('Samsung', [
-          'Settings > Battery > Background usage limits > Never sleeping apps > + غیاباتی کرێکاران',
+          'Settings > Battery > Background usage limits > Never sleeping apps > + ئامادەبوونی کرێکاران',
         ]),
-        brandPaths('Huawei / Honor', ['Settings > Battery > App launch > غیاباتی کرێکاران > Manage manually (3 × On)']),
+        brandPaths('Huawei / Honor', ['Settings > Battery > App launch > ئامادەبوونی کرێکاران > Manage manually (3 × On)']),
         brandPaths('Oppo / Realme / Vivo', [
-          'Settings > Battery > غیاباتی کرێکاران > Allow background activity  +  Allow auto launch',
+          'Settings > Battery > ئامادەبوونی کرێکاران > Allow background activity  +  Allow auto launch',
         ]),
         box('ئەگەر هێشتا کێشە هەبوو', [
           'ئەپەکە لە لیستی ئەپە کراوەکان (Recent apps) دامەخە.',
@@ -288,7 +288,7 @@ class GuidesPdf {
     // ── ٣. چاودێر ─────────────────────────────────────────────────
     doc.addPage(
       page([
-        header('ڕێنمایی چاودێر', 'ناردنی غیابات، جێگرەوە و داواکاری'),
+        header('ڕێنمایی چاودێر', 'ناردنی ئامادەنەبوون، جێگرەوە و داواکاری'),
         step(
           1,
           'چوونەژوورەوە',
@@ -296,14 +296,14 @@ class GuidesPdf {
         ),
         step(
           2,
-          'ناردنی غیابات هەموو ڕۆژێک',
+          'ناردنی ئامادەنەبوون هەموو ڕۆژێک',
           'شەفتەکە هەڵبژێرە. ڕەنگەکان: سەوز = دوگمەی کاری داگرتووە، سوور = نەهاتووە، شین = مۆڵەت. '
-              'لەسەر ناوی ئەوانەی غیابن دابگرە - «ناردن». پێش کۆتا کات بینێرە (١٥ خولەک پێش ئاگادارت دەکاتەوە).',
+              'لەسەر ناوی ئەوانەی ئامادەنەبوون دابگرە - «ناردن». پێش کۆتا کات بینێرە (١٥ خولەک پێش ئاگادارت دەکاتەوە).',
         ),
         step(
           3,
           'بێ ئینتەرنێت',
-          'ئەگەر ئینتەرنێت نەبوو، غیاباتەکە هەڵدەگیرێت و کاتێک ئینتەرنێت گەڕایەوە خۆکار دەنێردرێت.',
+          'ئەگەر ئینتەرنێت نەبوو، ئامادەنەبوونەکە هەڵدەگیرێت و کاتێک ئینتەرنێت گەڕایەوە خۆکار دەنێردرێت.',
         ),
         step(
           4,
@@ -319,7 +319,7 @@ class GuidesPdf {
         ),
         step(8, 'دەوامی خۆت', 'چاودێریش وەک کرێکار دوگمەی «دەستپێکردنی کار»ی هەیە و شوێنی تۆمار دەکرێت.'),
         box('گرنگ', [
-          'غیابات ڕاستگۆیانە بنێرە: ئەپەکە دوگمەی کاری کرێکارەکان دەبینێت و ناکۆکییەکان بۆ بەڕێوەبەر دەردەکەون.',
+          'ئامادەنەبوون ڕاستگۆیانە بنێرە: ئەپەکە دوگمەی کاری کرێکارەکان دەبینێت و ناکۆکییەکان بۆ بەڕێوەبەر دەردەکەون.',
           'ئەپی خۆت بە پێی پەڕەی «ڕێکخستنی مۆبایل» ڕێک بخە.',
         ]),
       ]),
@@ -328,5 +328,5 @@ class GuidesPdf {
   }
 
   static Future<String?> share() async =>
-      exportFile(await build(), 'ڕێنمایی_ئەپی_غیابات.pdf', mime: 'application/pdf', subject: 'ڕێنمایی ئەپ');
+      exportFile(await build(), 'ڕێنمایی_ئەپی_ئامادەنەبوون.pdf', mime: 'application/pdf', subject: 'ڕێنمایی ئەپ');
 }

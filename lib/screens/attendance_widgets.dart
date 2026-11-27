@@ -1,6 +1,6 @@
 // lib/screens/attendance_widgets.dart
 //
-// بەشە هاوبەشەکانی شاشەکانی غیابات (چاودێر و ئەدمین).
+// بەشە هاوبەشەکانی شاشەکانی ئامادەنەبوون (چاودێر و ئەدمین).
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -513,7 +513,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
                 if (_job == 'supervisor')
                   const Padding(
                     padding: EdgeInsets.only(top: 4),
-                    child: Text('چاودێر لە لیستی غیابات و نەخشەدا نییە؛ تەنها پرۆفایل و مووچەی هەیە.',
+                    child: Text('چاودێر لە لیستی ئامادەنەبوون و نەخشەدا نییە؛ تەنها پرۆفایل و مووچەی هەیە.',
                         style: TextStyle(fontSize: 11.5)),
                   ),
                 const SizedBox(height: 10),

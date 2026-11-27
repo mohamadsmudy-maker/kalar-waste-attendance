@@ -17,7 +17,7 @@ class Features {
 
   /// هەمان بنەڕەتی سێرڤەر
   static const defaults = <String, dynamic>{
-    // قۆناغی ١ (false): تەنها چاودێر غیابات دەنێرێت. قۆناغی ٢ (true): کرێکار خۆی دوگمەی کار دادەگرێت.
+    // قۆناغی ١ (false): تەنها چاودێر ئامادەنەبوون دەنێرێت. قۆناغی ٢ (true): کرێکار خۆی دوگمەی کار دادەگرێت.
     'self_attendance': false,
     'location_tracking': true,
     'location_interval': 20,
@@ -54,7 +54,7 @@ class Features {
   int number(String key) => ((values[key] ?? defaults[key]) as num?)?.toInt() ?? 0;
 
   /// قۆناغی ٢: کرێکار و شۆفێر خۆیان «دەستپێکردنی کار» دادەگرن (شوێن، سێلفی، پشکنین).
-  /// قۆناغی ١ (بنەڕەت): تەنها چاودێر غیابەکان نیشانە دەکات؛ ئەپی کرێکار دوگمەی کاری تێدا نییە.
+  /// قۆناغی ١ (بنەڕەت): تەنها چاودێر ئامادەنەبوونەکان نیشانە دەکات؛ ئەپی کرێکار دوگمەی کاری تێدا نییە.
   bool get selfAttendance => on('self_attendance');
 
   bool get locationTracking => on('location_tracking');

@@ -1,12 +1,12 @@
 // lib/screens/admin/admin_screen.dart
 //
-// 🧹 ئەدمین: غیاباتی کرێکارانی خۆڵ و خاشاک.
+// 🧹 ئەدمین: ئامادەبوونی کرێکارانی خۆڵ و خاشاک.
 //   • داواکاری: پەسەندکردنی زیادکردن/لابردنی کرێکار (مووچە لێرە دادەنرێت)
 //   • کرێکاران: لیست، شەفت و مووچەی هەر شەفتێک، زیادکردنی ڕاستەوخۆ
-//   • ڕۆژانە: کام تیم ناردوویەتی، کێ غیاب بووە، ڕاستکردنەوەی هەر ڕۆژێک
+//   • ڕۆژانە: کام تیم ناردوویەتی، کێ ئامادەنەبوون بووە، ڕاستکردنەوەی هەر ڕۆژێک
 //   • ڕاپۆرت: ڕاپۆرتی مانگانە + لێبڕین و ئیزافی + PDF
 //   • بەکارهێنەران: کێ چاودێری کام تیمە، کێ ئەدمینە
-//   • ڕێکخستن: کاتی کاری هەر تیم و شەفتێک، دوایین کاتی غیابات، ناوی تیمەکان
+//   • ڕێکخستن: کاتی کاری هەر تیم و شەفتێک، دوایین کاتی ئامادەنەبوون، ناوی تیمەکان
 //   • کۆنترۆڵ: هەڵکردن/کوژاندنەوەی هەموو تایبەتمەندییەک
 
 import 'dart:math';
@@ -369,7 +369,7 @@ class _AdminSidebar extends StatelessWidget {
                 const SizedBox(width: 12),
                 const Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('غیاباتی کرێکاران',
+                    Text('ئامادەبوونی کرێکاران',
                         style: TextStyle(fontFamily: AppTheme.display, fontSize: 16, fontWeight: FontWeight.w800,
                             color: Colors.white, height: 1.3)),
                     Text('خۆڵ و خاشاکی کەلار', style: TextStyle(fontSize: 12.5, color: Color(0xB3FFFFFF))),
@@ -1076,7 +1076,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
                     },
                     itemBuilder: (_) => [
                       const PopupMenuItem(value: 'profile', child: Text('پرۆفایل')),
-                      const PopupMenuItem(value: 'calendar', child: Text('ڕۆژژمێری غیابات')),
+                      const PopupMenuItem(value: 'calendar', child: Text('ڕۆژژمێری ئامادەنەبوون')),
                       const PopupMenuItem(value: 'edit', child: Text('دەستکاری / مووچە')),
                       if (w.active)
                         const PopupMenuItem(value: 'deactivate', child: Text('لابردن'))
@@ -1267,13 +1267,13 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
                 Wrap(spacing: 12, children: [
                   Text('ئامادە ${roster.length - absent.length - leave.length}',
                       style: const TextStyle(color: attGreen, fontWeight: FontWeight.w800)),
-                  Text('غیاب ${absent.length}', style: const TextStyle(color: attRed, fontWeight: FontWeight.w800)),
+                  Text('ئامادەنەبوون ${absent.length}', style: const TextStyle(color: attRed, fontWeight: FontWeight.w800)),
                   Text('مۆڵەت ${leave.length}', style: const TextStyle(color: attBlue, fontWeight: FontWeight.w800)),
                 ]),
                 if (absent.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text('غیابەکان: ${absent.map((e) => e.name).join('، ')}',
+                    child: Text('ئامادەنەبوونەکان: ${absent.map((e) => e.name).join('، ')}',
                         style: const TextStyle(color: attRed, fontWeight: FontWeight.w700)),
                   ),
                 if (leave.isNotEmpty)
@@ -1362,7 +1362,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
         icon: Icon(closing ? Icons.lock_rounded : Icons.lock_open_rounded, size: 36),
         title: Text(closing ? 'داخستنی مانگی $ym' : 'کردنەوەی مانگی $ym'),
         content: Text(closing
-            ? 'دوای داخستن هیچ کەسێک (تەنانەت ئەدمینیش) ناتوانێت غیابات، لێبڕین، ئیزافی، مۆڵەت یان گواستنەوەی ئەم مانگە بگۆڕێت.\n\n'
+            ? 'دوای داخستن هیچ کەسێک (تەنانەت ئەدمینیش) ناتوانێت ئامادەنەبوون، لێبڕین، ئیزافی، مۆڵەت یان گواستنەوەی ئەم مانگە بگۆڕێت.\n\n'
                 'لیستی مووچەکە وەک ئێستا هەڵدەگیرێت و Excelـەکەی هەمیشە هەمان دەبێت، تەنانەت ئەگەر دواتر مووچەی کەسێک بگۆڕیت.\n\n'
                 'ئەمە دوای دانی مووچە بکە.'
             : 'ئەگەر بیکەیتەوە گۆڕانکاری دەکرێت و لیستی مووچە دووبارە دەژمێردرێتەوە (بە مووچەی ئێستا). '
@@ -1447,7 +1447,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     }
   }
 
-  /// خشتەی غیاباتی هەموو کرێکاران (A4 ی ئاسۆیی، ڕەنگاوڕەنگ) — هەر شەفتێک فایلێکی جیا
+  /// خشتەی ئامادەنەبوونی هەموو کرێکاران (A4 ی ئاسۆیی، ڕەنگاوڕەنگ) — هەر شەفتێک فایلێکی جیا
   Future<void> _exportGrid() async {
     // کام شەفت؟
     String? shift = widget.shifts.length == 1 ? widget.shifts.first.key : null;
@@ -1615,7 +1615,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
                 padding: const EdgeInsets.all(12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('کۆی مووچە: ${AttendanceService.money(sum((r) => r.salary))}\u00A0د.'),
-                  Text('لێبڕینی غیاب: ${AttendanceService.money(sum((r) => r.absenceDeduction))}\u00A0د.'),
+                  Text('لێبڕینی ئامادەنەبوون: ${AttendanceService.money(sum((r) => r.absenceDeduction))}\u00A0د.'),
                   Text('لێبڕینەکانی تر: ${AttendanceService.money(sum((r) => r.deductions))}\u00A0د.'),
                   Text('ئیزافی کار: ${AttendanceService.money(sum((r) => r.overtime))}\u00A0د.'),
                   const Divider(),
@@ -1662,7 +1662,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
               style: FilledButton.styleFrom(backgroundColor: attGreen),
               onPressed: _pdf ? null : _exportGrid,
               icon: const Icon(Icons.grid_on_rounded),
-              label: const Text('خشتەی غیاباتی هەموو کرێکاران (PDF)'),
+              label: const Text('خشتەی ئامادەنەبوونی هەموو کرێکاران (PDF)'),
             ),
             const SizedBox(height: 8),
             if (rows.isEmpty) attEmptyView(Icons.bar_chart_rounded, 'هیچ داتایەک بۆ ئەم مانگە نییە'),
@@ -1685,12 +1685,12 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
                 ],
                 stats: [
                   ('ئامادە', '${r.daysPresent}', AppColors.present),
-                  ('غیاب', '${r.daysAbsent}', r.daysAbsent > 0 ? AppColors.absent : AppColors.muted),
+                  ('ئامادەنەبوون', '${r.daysAbsent}', r.daysAbsent > 0 ? AppColors.absent : AppColors.muted),
                   if (r.daysLeave > 0) ('مۆڵەت', '${r.daysLeave}', AppColors.leave),
                 ],
                 footer: [
                   'مووچە ${AttendanceService.money(r.salary)}',
-                  if (r.absenceDeduction > 0) 'غیاب −${AttendanceService.money(r.absenceDeduction)}',
+                  if (r.absenceDeduction > 0) 'ئامادەنەبوون −${AttendanceService.money(r.absenceDeduction)}',
                   if (r.deductions > 0) 'لێبڕین −${AttendanceService.money(r.deductions)}',
                   if (r.overtime > 0) 'ئیزافی +${AttendanceService.money(r.overtime)}',
                 ].join('  ·  '),
@@ -1846,7 +1846,7 @@ class _SettingsTabState extends State<_SettingsTab> {
         const Text(
           'بۆ گۆڕین لەسەر کاتەکە بدە. بۆ سڕینەوە پەنجەی لەسەر ڕابگرە. کاتی عێراقە.\n'
           '• دەستپێک / کۆتایی: کاتی کار؛ دوای کۆتایی ناردنی شوێنی کرێکار ڕادەوەستێت.\n'
-          '• کۆتا کاتی غیاب: چاودێر دوای ئەم کاتە ناتوانێت غیابات بنێرێت یان بیگۆڕێت. بەتاڵ (—) = تا کۆتایی ڕۆژ.',
+          '• کۆتا کاتی ئامادەنەبوون: چاودێر دوای ئەم کاتە ناتوانێت ئامادەنەبوون بنێرێت یان بیگۆڕێت. بەتاڵ (—) = تا کۆتایی ڕۆژ.',
           style: TextStyle(fontSize: 12.5),
         ),
         const SizedBox(height: 8),
@@ -1872,7 +1872,7 @@ class _SettingsTabState extends State<_SettingsTab> {
                         const SizedBox(width: 6),
                         _timeButton(h.end, 'کۆتایی', (v) => hours[k] = h.copyWith(end: v)),
                         const SizedBox(width: 6),
-                        _timeButton(h.deadline, 'کۆتا کاتی غیاب', (v) => hours[k] = h.copyWith(deadline: v),
+                        _timeButton(h.deadline, 'کۆتا کاتی ئامادەنەبوون', (v) => hours[k] = h.copyWith(deadline: v),
                             color: attRed),
                       ]);
                     }),

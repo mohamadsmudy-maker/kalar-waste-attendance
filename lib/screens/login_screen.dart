@@ -194,7 +194,7 @@ class _BrandMark extends StatelessWidget {
       const SizedBox(width: 14),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('غیاباتی کرێکاران',
+          Text('ئامادەبوونی کرێکاران',
               style: TextStyle(
                   fontFamily: AppTheme.display, fontSize: 22, fontWeight: FontWeight.w800, color: fg, height: 1.3)),
           Text('بەڕێوەبەرایەتی خۆڵ و خاشاکی کەلار',

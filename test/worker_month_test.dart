@@ -44,7 +44,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('مانگی 11'), findsOneWidget);
-    expect(find.text('غیاب 2'), findsOneWidget);
+    expect(find.text('ئامادەنەبوون 2'), findsOneWidget);
     expect(find.text('مۆڵەت 3'), findsOneWidget);
     expect(find.text('زوو ڕۆیشت 1'), findsOneWidget);
     expect(find.text('30'), findsOneWidget, reason: 'all days of November');

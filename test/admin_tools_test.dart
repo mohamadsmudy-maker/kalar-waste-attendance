@@ -24,7 +24,7 @@ void main() {
       for (var i = 0; i < 4; i++)
         PayrollRow(workerId: i, name: 'کرێکاری $i', job: 'worker', shift: 'morning', team: 'street', title: 'ژینگەپارێز',
             monthlySalary: 330000, daysAbsent: i, workDays: 30 - i, deductions: i == 1 ? 10000 : 0, overtime: i == 2 ? 25000 : 0,
-            net: 330000 - i * 11000, notes: i == 0 ? '' : '$i ڕۆژ غیاب'),
+            net: 330000 - i * 11000, notes: i == 0 ? '' : '$i ڕۆژ ئامادەنەبوون'),
     ];
     final pdf = await PayslipPdf.build(rows, DateTime(2026, 11), teamName: (_) => 'سەر جادە', shiftName: (_) => 'بەیانیان');
     expect(String.fromCharCodes(pdf.take(5)), '%PDF-');
@@ -46,7 +46,7 @@ void main() {
 
   test('alerts in Kurdish', () {
     final a = AdminAlerts.fromJson({'requests': 2, 'mocked': 1, 'not_submitted': ['ناوبازاڕ — شەفتی بەیانیان']})!;
-    expect(a.lines, ['داواکاریی زیادکردن/لابردن: 2', 'GPSی ساختە ئەمڕۆ: 1', 'غیابات نەنێردراوە: ناوبازاڕ — شەفتی بەیانیان']);
+    expect(a.lines, ['داواکاریی زیادکردن/لابردن: 2', 'GPSی ساختە ئەمڕۆ: 1', 'ئامادەنەبوون نەنێردراوە: ناوبازاڕ — شەفتی بەیانیان']);
     expect(a.total, 4);
   });
 }
