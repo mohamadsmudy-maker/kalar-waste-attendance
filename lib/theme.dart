@@ -49,8 +49,10 @@ class AppColors {
 class AppTheme {
   AppTheme._();
 
-  static const body = 'Vazirmatn';
-  static const display = 'NotoKufiArabic';
+  // فۆنتی کوردی هەمان فۆنتی ئەپی ڕێبەری کەلار (NRT)؛ هێما و ئیمۆجی کە تێیدا نین لە Vazirmatn وەردەگیرێن
+  static const body = 'Rabar';
+  static const display = 'Rabar';
+  static const fallback = ['Vazirmatn', 'NotoKufiArabic'];
 
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(seedColor: AppColors.brand).copyWith(
@@ -75,7 +77,7 @@ class AppTheme {
     );
 
     TextStyle kufi(double size, FontWeight w, {double height = 1.35}) =>
-        TextStyle(fontFamily: display, fontSize: size, fontWeight: w, height: height, color: AppColors.ink);
+        TextStyle(fontFamily: display, fontFamilyFallback: fallback, fontSize: size, fontWeight: w, height: height, color: AppColors.ink);
 
     final text = TextTheme(
       displaySmall: kufi(32, FontWeight.w800, height: 1.25),
@@ -89,7 +91,7 @@ class AppTheme {
       bodySmall: const TextStyle(fontSize: 12.5, height: 1.55, color: AppColors.muted),
       labelLarge: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
       labelMedium: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-    ).apply(fontFamily: body, bodyColor: AppColors.ink, displayColor: AppColors.ink);
+    ).apply(fontFamily: body, fontFamilyFallback: fallback, bodyColor: AppColors.ink, displayColor: AppColors.ink);
 
     // سەردێڕەکان Kufi بمێننەوە (apply فۆنتەکەی گۆڕی)
     final textTheme = text.copyWith(
@@ -105,6 +107,7 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: body,
+      fontFamilyFallback: fallback,
       textTheme: textTheme,
       scaffoldBackgroundColor: AppColors.paper,
       visualDensity: VisualDensity.standard,
@@ -137,7 +140,7 @@ class AppTheme {
           minimumSize: const Size(64, 46),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: const RoundedRectangleBorder(borderRadius: r10),
-          textStyle: const TextStyle(fontFamily: body, fontSize: 15, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 15, fontWeight: FontWeight.w700),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -146,14 +149,14 @@ class AppTheme {
           minimumSize: const Size(64, 44),
           side: const BorderSide(color: AppColors.outlineStrong),
           shape: const RoundedRectangleBorder(borderRadius: r10),
-          textStyle: const TextStyle(fontFamily: body, fontSize: 14.5, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w700),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.brand,
           shape: const RoundedRectangleBorder(borderRadius: r10),
-          textStyle: const TextStyle(fontFamily: body, fontSize: 14.5, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w700),
         ),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
@@ -178,8 +181,8 @@ class AppTheme {
         backgroundColor: Colors.white,
         selectedColor: AppColors.brand,
         secondarySelectedColor: AppColors.brand,
-        labelStyle: const TextStyle(fontFamily: body, fontWeight: FontWeight.w600, color: AppColors.ink),
-        secondaryLabelStyle: const TextStyle(fontFamily: body, fontWeight: FontWeight.w700, color: Colors.white),
+        labelStyle: const TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontWeight: FontWeight.w600, color: AppColors.ink),
+        secondaryLabelStyle: const TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontWeight: FontWeight.w700, color: Colors.white),
         checkmarkColor: Colors.white,
         side: const BorderSide(color: AppColors.line),
         shape: const StadiumBorder(),
@@ -194,7 +197,7 @@ class AppTheme {
           iconColor: WidgetStateProperty.resolveWith(
               (s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.muted),
           side: const WidgetStatePropertyAll(BorderSide(color: AppColors.outlineStrong)),
-          textStyle: const WidgetStatePropertyAll(TextStyle(fontFamily: body, fontWeight: FontWeight.w700)),
+          textStyle: const WidgetStatePropertyAll(TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontWeight: FontWeight.w700)),
         ),
       ),
       tabBarTheme: const TabBarThemeData(
@@ -203,13 +206,13 @@ class AppTheme {
         indicatorColor: AppColors.hiVis,
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: Colors.transparent,
-        labelStyle: TextStyle(fontFamily: body, fontSize: 14.5, fontWeight: FontWeight.w800),
-        unselectedLabelStyle: TextStyle(fontFamily: body, fontSize: 14.5, fontWeight: FontWeight.w600),
+        labelStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w800),
+        unselectedLabelStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w600),
       ),
       listTileTheme: const ListTileThemeData(
         iconColor: AppColors.muted,
-        titleTextStyle: TextStyle(fontFamily: body, fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
-        subtitleTextStyle: TextStyle(fontFamily: body, fontSize: 13, height: 1.5, color: AppColors.muted),
+        titleTextStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
+        subtitleTextStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 13, height: 1.5, color: AppColors.muted),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : null),
@@ -224,7 +227,7 @@ class AppTheme {
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.asphalt,
-        contentTextStyle: TextStyle(fontFamily: body, fontSize: 14.5, fontWeight: FontWeight.w600, color: Colors.white),
+        contentTextStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w600, color: Colors.white),
         shape: RoundedRectangleBorder(borderRadius: r10),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.brand),
@@ -237,7 +240,7 @@ class AppTheme {
         indicatorColor: AppColors.mint,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
-              fontFamily: body,
+              fontFamily: body, fontFamilyFallback: fallback,
               fontSize: 12,
               fontWeight: s.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
               color: s.contains(WidgetState.selected) ? AppColors.brandDeep : AppColors.muted,
@@ -261,7 +264,7 @@ class AppTheme {
       }),
       tooltipTheme: const TooltipThemeData(
         decoration: BoxDecoration(color: AppColors.asphalt, borderRadius: BorderRadius.all(Radius.circular(8))),
-        textStyle: TextStyle(fontFamily: body, color: Colors.white, fontSize: 12.5),
+        textStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, color: Colors.white, fontSize: 12.5),
       ),
     );
   }

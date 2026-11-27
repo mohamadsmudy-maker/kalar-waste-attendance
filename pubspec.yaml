@@ -42,6 +42,10 @@ flutter:
     - assets/images/logo.png
   # فۆنتەکان (SIL Open Font License — assets/fonts/OFL.txt)
   fonts:
+    # فۆنتی کوردی (هەمان فۆنتی ئەپی ڕێبەری کەلار — NRT)
+    - family: Rabar
+      fonts:
+        - asset: assets/fonts/Rabar.ttf
     - family: Vazirmatn
       fonts:
         - asset: assets/fonts/Vazirmatn-Regular.ttf
