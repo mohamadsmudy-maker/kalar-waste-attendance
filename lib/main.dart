@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'screens/attendance_widgets.dart' show attTime;
 import 'screens/home_gate.dart';
 import 'services/attendance_service.dart';
 import 'services/offline_cache.dart';
@@ -79,7 +80,7 @@ class OfflineBanner extends StatelessWidget {
           final text = [
             if (off)
               '📴 ئینتەرنێت نییە — دوایین زانیاریی هەڵگیراو'
-                  '${at == null ? '' : ' (${at.hour}:${at.minute.toString().padLeft(2, '0')} ${at.day}/${at.month})'}',
+                  '${at == null ? '' : ' (${attTime(at)} ${at.day}/${at.month})'}',
             if (queued > 0) '⏳ $queued ناردنی غیابات چاوەڕوانی ئینتەرنێتە',
           ].join('  •  ');
           return Column(children: [

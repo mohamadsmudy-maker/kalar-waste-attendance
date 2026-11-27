@@ -21,7 +21,10 @@ void attSnack(BuildContext context, String msg, {bool ok = true}) {
   ));
 }
 
-String attTime(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+/// 🕐 هەموو کاتێک بە ١٢ کاتژمێری: "1:30 د.ن" (نەک "13:30")
+String attTime(DateTime t) => attPretty(_hm24(t));
+
+String _hm24(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 /// "13:30" ← "1:30 د.ن"؛ بەتاڵ ← "—"
 String attPretty(String hhmm) {
@@ -33,7 +36,7 @@ String attPretty(String hhmm) {
 }
 
 /// کات بە شێوەی ١٢ کاتژمێری: "1:30 د.ن"
-String attClock(DateTime t) => attPretty(attTime(t));
+String attClock(DateTime t) => attTime(t);
 
 /// "5:30 ب.ن – 11:30 ب.ن"، یان بەتاڵ ئەگەر کات دانەنرابێت
 String attShiftHours(WorkerShift s) =>

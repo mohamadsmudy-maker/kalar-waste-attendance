@@ -1804,6 +1804,11 @@ class _SettingsTabState extends State<_SettingsTab> {
     final t = await showTimePicker(
       context: context,
       initialTime: initial,
+      // 🕐 ١٢ کاتژمێری (ب.ن / د.ن)، هەرچەندە ڕێکخستنی مۆبایل ٢٤ کاتژمێری بێت
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
+        child: child!,
+      ),
       helpText: label,
       cancelText: 'پاشگەزبوونەوە',
       confirmText: 'باشە',

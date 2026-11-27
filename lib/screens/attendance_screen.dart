@@ -1031,8 +1031,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Widget _statusCard(AttStatus s) {
     final color = !s.open ? attRed : (s.submitted ? attGreen : attOrange);
     final lines = <String>[
-      'ئەمڕۆ ${AttendanceService.ymd(s.date)}  •  کاتی ئێستا ${s.now}',
-      if (s.deadline.isNotEmpty) 'دوایین کاتی ناردن: ${s.deadline}',
+      'ئەمڕۆ ${AttendanceService.ymd(s.date)}  •  کاتی ئێستا ${attPretty(s.now)}',
+      if (s.deadline.isNotEmpty) 'دوایین کاتی ناردن: ${attPretty(s.deadline)}',
       if (s.submitted)
         'نێردرا لە ${attTime(s.submittedAt!)} — ${s.absentCount} غیاب لە ${s.totalCount}'
       else

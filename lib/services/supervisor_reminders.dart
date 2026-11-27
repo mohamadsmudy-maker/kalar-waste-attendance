@@ -69,7 +69,7 @@ class SupervisorReminders {
           _baseId + d * _maxPerDay + i,
           at,
           '⏰ ${s.teamName} — ${s.shiftName}',
-          '$minutesBefore خولەکی ماوە بۆ کۆتا کاتی ناردنی غیابات (${s.deadline}). ئەگەر نەتناردووە ئێستا بینێرە.',
+          '$minutesBefore خولەکی ماوە بۆ کۆتا کاتی ناردنی غیابات (${_pretty(s.deadline)}). ئەگەر نەتناردووە ئێستا بینێرە.',
         ));
       }
     }
@@ -120,4 +120,13 @@ class SupervisorReminders {
       debugPrint('⚠️ supervisor reminders: $e');
     }
   }
+}
+
+/// "13:00" ← "1:00 د.ن" (١٢ کاتژمێری)
+String _pretty(String hhmm) {
+  final p = hhmm.split(':');
+  final h = p.length == 2 ? int.tryParse(p[0]) : null;
+  if (h == null) return hhmm;
+  final h12 = h % 12 == 0 ? 12 : h % 12;
+  return '$h12:${p[1].padLeft(2, '0')} ${h < 12 ? 'ب.ن' : 'د.ن'}';
 }

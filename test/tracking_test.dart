@@ -60,4 +60,12 @@ void main() {
     expect(batteryNote(8), contains('🪫'));
     expect(batteryNote(40, last: true), contains('دوایین باتری 40%'));
   });
+
+  test('times are shown on the 12-hour clock', () {
+    expect(attTime(DateTime(2026, 11, 27, 14, 36)), '2:36 د.ن');
+    expect(attTime(DateTime(2026, 11, 27, 5, 7)), '5:07 ب.ن');
+    expect(attTime(DateTime(2026, 11, 27, 0, 15)), '12:15 ب.ن');
+    expect(attTime(DateTime(2026, 11, 27, 12, 0)), '12:00 د.ن');
+    expect(attPretty('13:00'), '1:00 د.ن');
+  });
 }
