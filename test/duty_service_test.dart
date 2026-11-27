@@ -300,7 +300,13 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
     await tester.pump();
     expect(find.text('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت'), findsOneWidget);
-    expect(find.text('دەستپێکردنی کار'), findsNothing);
+    // دوگمەکە خۆڵەمێشییە: «بەم زووانە»
+    expect(find.text('بەم زووانە'), findsOneWidget);
+    await tester.tap(find.text('بەم زووانە'));
+    await tester.pumpAndSettle();
+    expect(find.text('بەم زووانە بەکار دەکەوێت'), findsOneWidget);
+    await tester.tap(find.text('باشە'));
+    await tester.pumpAndSettle();
     expect(find.text('وێنە بگرە'), findsNothing, reason: 'no reference photo needed in phase 1');
     expect(find.text('ئەکاونتەکەم'), findsOneWidget);
 
@@ -348,6 +354,9 @@ void main() {
   });
 
   testWidgets('phase 1: the worker sees the days they were marked absent or fined, with the reason', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
     final old = WorkerNotices.loader;
     WorkerNotices.loader = () async => [
           WorkerNotice(kind: 'fine', date: DateTime(2026, 11, 26), title: 'هێلەک لەبەر نەکردن', amount: 5000,

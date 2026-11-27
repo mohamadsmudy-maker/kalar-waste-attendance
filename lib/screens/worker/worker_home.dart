@@ -320,10 +320,32 @@ class Phase1Panel extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         children: [
           const TodayCard(),
-          const NoticesCard(),
+          const SizedBox(height: 8),
+          // 🔘 دوگمەی کار هێشتا ناچالاکە (قۆناغی ١) — کرێکار ئاشنای دەبێت
+          Center(
+            child: _BigButton(
+              on: false,
+              busy: false,
+              soon: true,
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (ctx) => Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: AlertDialog(
+                    icon: const Icon(Icons.hourglass_top_rounded, color: AppColors.hiVis, size: 40),
+                    title: const Text('بەم زووانە بەکار دەکەوێت'),
+                    content: const Text(
+                      'ئەم دوگمەیە بەم زووانە چالاک دەکرێت. ئەو کاتە لە سەرەتای کار دایدەگریت و پرتەقاڵی دەبێت، '
+                      'لە کاتی کارکردنیش سەوز دەبێت.\n\nئێستا پێویست ناکات هیچ بکەیت — چاودێرەکەت ئامادەبوونت تۆمار دەکات.',
+                      style: TextStyle(fontSize: 15.5, height: 1.6),
+                    ),
+                    actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('باشە'))],
+                  ),
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 20),
-          const Icon(Icons.how_to_reg_rounded, size: 72, color: attGreen),
-          const SizedBox(height: 16),
           const Text('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت',
               textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
           const SizedBox(height: 10),
@@ -333,7 +355,9 @@ class Phase1Panel extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 16, height: 1.7, fontWeight: FontWeight.w600, color: AppColors.ink),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          const NoticesCard(),
+          const SizedBox(height: 12),
           Center(
             child: OutlinedButton.icon(
               onPressed: () => showSupervisorContacts(context),
@@ -992,18 +1016,21 @@ class _EarlyLeaveDialogState extends State<_EarlyLeaveDialog> {
 }
 
 class _BigButton extends StatelessWidget {
-  const _BigButton({required this.on, required this.busy, required this.onTap});
+  const _BigButton({required this.on, required this.busy, required this.onTap, this.soon = false});
 
   final bool on;
   final bool busy;
   final VoidCallback? onTap;
 
+  /// قۆناغی ١: خۆڵەمێشی — «بەم زووانە»
+  final bool soon;
+
   @override
   Widget build(BuildContext context) {
-    final color = on ? AppColors.present : AppColors.hiVis;
+    final color = soon ? const Color(0xFFB4BCB8) : (on ? AppColors.present : AppColors.hiVis);
     return Semantics(
       button: true,
-      label: on ? 'لە کاردام — کۆتایی کار' : 'دەستپێکردنی کار',
+      label: soon ? 'دەستپێکردنی کار — بەم زووانە' : (on ? 'لە کاردام — کۆتایی کار' : 'دەستپێکردنی کار'),
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
@@ -1013,7 +1040,7 @@ class _BigButton extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: color,
-            boxShadow: [BoxShadow(color: color.withValues(alpha: 0.45), blurRadius: 36, spreadRadius: 6)],
+            boxShadow: [BoxShadow(color: color.withValues(alpha: soon ? 0.25 : 0.45), blurRadius: 36, spreadRadius: 6)],
             border: Border.all(color: Colors.white, width: 6),
           ),
           child: Center(
@@ -1026,6 +1053,8 @@ class _BigButton extends StatelessWidget {
                         style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
                     if (on)
                       const Text('بۆ کۆتایی دایبگرە', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                    if (soon)
+                      const Text('بەم زووانە', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
                   ]),
           ),
         ),
