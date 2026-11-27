@@ -168,14 +168,17 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
 
   /// کارتەکانی مینیو: هەموو بەشەکان بە یەک دەستلێدان (شێوازی ڕێبەری کەلار)
   Widget _menuGrid() => LayoutBuilder(builder: (context, c) {
-        final cols = c.maxWidth >= 900 ? 4 : c.maxWidth >= 600 ? 3 : 2;
-        return GridView.count(
-          crossAxisCount: cols,
+        final cols = c.maxWidth >= 1100 ? 5 : c.maxWidth >= 900 ? 4 : c.maxWidth >= 600 ? 3 : 2;
+        // مۆبایل: چوارگۆشە؛ کۆمپیوتەر: بەرزی جێگیر تا کارتەکان بەتاڵ و درێژ نەبن
+        final wide = c.maxWidth >= 600;
+        return GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.12,
+          gridDelegate: wide
+              ? SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: cols, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 150)
+              : const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.12),
           children: [
             for (final (n, (icon, label, badge, index)) in widget.menu.indexed)
               _MenuCard(
