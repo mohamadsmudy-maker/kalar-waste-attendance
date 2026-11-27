@@ -46,7 +46,7 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
         textDirection: TextDirection.rtl,
         child: StatefulBuilder(
           builder: (ctx, set) => AlertDialog(
-            title: Text(r == null ? 'هۆکاری نوێ' : 'دەستکاری هۆکار'),
+            title: Text(r == null ? 'هۆکاری نوێی غەرامە' : 'گۆڕینی بڕ و هۆکار'),
             content: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(
                 controller: title,
@@ -58,7 +58,7 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
                 controller: amount,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(labelText: 'بڕی لێبڕین (دینار)', border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: 'بڕی غەرامە (دینار)', border: OutlineInputBorder()),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -112,9 +112,9 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('هۆکارەکانی لێبڕین', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+          const Text('غەرامەکان: هۆکار و بڕ', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
           const Text(
-            'چاودێر کاتی لێبڕین تەنها لەم لیستە هەڵدەبژێرێت و بڕەکە ناتوانێت بیگۆڕێت. '
+            'بۆ گۆڕینی بڕ دەست لە ✏️ بدە. چاودێر کاتی غەرامە تەنها لەم لیستە هەڵدەبژێرێت و بڕەکە ناتوانێت بیگۆڕێت. '
             'بۆ حاڵەتی تر «هۆکاری تر» هەیە، بەڵام دەبێت ڕوونکردنەوە بنووسێت.',
             style: TextStyle(fontSize: 12.5),
           ),
@@ -136,7 +136,18 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
                         fontWeight: FontWeight.w700, decoration: r.active ? null : TextDecoration.lineThrough)),
                 subtitle: Text('${AttendanceService.money(r.amount)} دینار${r.active ? '' : ' • ناچالاک'}'),
                 onTap: () => _edit(r),
-                trailing: IconButton(onPressed: () => _delete(r), icon: const Icon(Icons.delete_outline_rounded)),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(
+                    tooltip: 'گۆڕینی بڕ و ناو',
+                    onPressed: () => _edit(r),
+                    icon: const Icon(Icons.edit_rounded, color: attGreen),
+                  ),
+                  IconButton(
+                    tooltip: 'سڕینەوە',
+                    onPressed: () => _delete(r),
+                    icon: const Icon(Icons.delete_outline_rounded),
+                  ),
+                ]),
               ),
           Align(
             alignment: AlignmentDirectional.centerEnd,
