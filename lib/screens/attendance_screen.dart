@@ -778,7 +778,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             foregroundColor: Colors.white,
             centerTitle: true,
             title: Text(
-              _pastDay ? 'ئامادەنەبوونی ${AttendanceService.ymd(widget.date!)}' : 'ئامادەبوونی کرێکاران',
+              _pastDay ? 'ئامادەنەبوونی ${AttendanceService.ymd(widget.date!)}' : 'ژینگەپارێزی کەلار',
               style: const TextStyle(fontWeight: FontWeight.w900),
             ),
             actions: [

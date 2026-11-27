@@ -36,7 +36,7 @@ class WasteAttendanceApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'ئامادەبوونی کرێکاران',
+      title: 'ژینگەپارێزی کەلار',
       debugShowCheckedModeBanner: false,
       // کوردی لە Flutter دا نییە؛ عەرەبی بۆ ئاراستەی ڕاست-بۆ-چەپ و ڕۆژژمێر
       locale: const Locale('ar'),

@@ -193,7 +193,7 @@ class GuidesPdf {
     // ── ١. کرێکار ─────────────────────────────────────────────────
     doc.addPage(
       page([
-        header('ڕێنمایی کرێکار', 'ئەپی «ئامادەبوونی کرێکاران» — چۆن بەکاری بهێنیت'),
+        header('ڕێنمایی کرێکار', 'ئەپی «ژینگەپارێزی کەلار» — چۆن بەکاری بهێنیت'),
         step(
           1,
           'دامەزراندن',
@@ -258,7 +258,7 @@ class GuidesPdf {
           1,
           'هەموو مۆبایلێک',
           'پاتری ئەم ئەپە بکە بە «بێ سنوور». کاتێک ئەپەکە پرسیاری ڕێگەی کارکردن لە پشتەوەی کرد، «Allow» دابگرە.',
-          ['Settings > Apps > ئامادەبوونی کرێکاران > Battery > Unrestricted'],
+          ['Settings > Apps > ژینگەپارێزی کەلار > Battery > Unrestricted'],
         ),
         pathStep(2, 'لۆکەیشن', 'لۆکەیشن هەڵبکە بە وردی بەرز:', [
           'Settings > Location > On  +  Google Location Accuracy',
@@ -267,15 +267,15 @@ class GuidesPdf {
         pw.SizedBox(height: 8),
         pw.Text('بەپێی جۆری مۆبایل:', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12.5)),
         brandPaths('Xiaomi / Redmi / POCO', [
-          'Settings > Apps > Manage apps > ئامادەبوونی کرێکاران > Autostart: On',
-          'Settings > Apps > Manage apps > ئامادەبوونی کرێکاران > Battery saver > No restrictions',
+          'Settings > Apps > Manage apps > ژینگەپارێزی کەلار > Autostart: On',
+          'Settings > Apps > Manage apps > ژینگەپارێزی کەلار > Battery saver > No restrictions',
         ]),
         brandPaths('Samsung', [
-          'Settings > Battery > Background usage limits > Never sleeping apps > + ئامادەبوونی کرێکاران',
+          'Settings > Battery > Background usage limits > Never sleeping apps > + ژینگەپارێزی کەلار',
         ]),
-        brandPaths('Huawei / Honor', ['Settings > Battery > App launch > ئامادەبوونی کرێکاران > Manage manually (3 × On)']),
+        brandPaths('Huawei / Honor', ['Settings > Battery > App launch > ژینگەپارێزی کەلار > Manage manually (3 × On)']),
         brandPaths('Oppo / Realme / Vivo', [
-          'Settings > Battery > ئامادەبوونی کرێکاران > Allow background activity  +  Allow auto launch',
+          'Settings > Battery > ژینگەپارێزی کەلار > Allow background activity  +  Allow auto launch',
         ]),
         box('ئەگەر هێشتا کێشە هەبوو', [
           'ئەپەکە لە لیستی ئەپە کراوەکان (Recent apps) دامەخە.',

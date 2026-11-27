@@ -107,7 +107,7 @@ class AccountService {
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Text(
-                  'ئامادەبوونی کرێکاران — ژینگەپارێزی کەلار',
+                  'ژینگەپارێزی کەلار',
                   style: const pw.TextStyle(fontSize: 8, color: _pdfMuted),
                 ),
                 pw.Text(a.name, style: pw.TextStyle(fontSize: 12.5, fontWeight: pw.FontWeight.bold)),
@@ -362,7 +362,7 @@ class AdminAlerts {
     }
     await _plugin.show(
       id: 7001,
-      title: 'ئامادەبوونی کرێکاران — ئاگاداری',
+      title: 'ژینگەپارێزی کەلار — ئاگاداری',
       body: fresh.join('\n'),
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(

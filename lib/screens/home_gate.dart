@@ -36,6 +36,14 @@ class _HomeGateState extends State<HomeGate> {
   bool _loading = true;
   bool _error = false;
 
+  /// دۆخی سپلاش و کەمترین ماوەی پیشاندانی (تەنها یەکەم جار)
+  String _status = 'ئامادەکردن...';
+  bool _firstLoad = true;
+
+  void _setStatus(String s) {
+    if (mounted && _status != s) setState(() => _status = s);
+  }
+
   /// 'other_device' | 'device_taken' ئەگەر ئەم مۆبایلە ڕێگەپێدراو نەبێت
   String? _deviceProblem;
 
@@ -61,10 +69,14 @@ class _HomeGateState extends State<HomeGate> {
       _loading = true;
       _error = false;
     });
+    final minShow = _firstLoad ? Future<void>.delayed(const Duration(milliseconds: 1800)) : Future<void>.value();
+    _firstLoad = false;
     try {
+      _setStatus('پەیوەندی بە سێرڤەر...');
       final me = AuthService.signedIn ? await AttendanceService.me() : null;
       String? problem;
       if (me != null) {
+        _setStatus('بارکردنی زانیارییەکان...');
         await ServerClock.sync();
         final f = await FeatureService.load();
         if (me.isWorker && f.deviceLock) {
@@ -77,6 +89,8 @@ class _HomeGateState extends State<HomeGate> {
           }
         }
       }
+      _setStatus('ئامادەیە');
+      await minShow;
       if (mounted) {
         setState(() {
           _me = me;
@@ -93,7 +107,7 @@ class _HomeGateState extends State<HomeGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const SplashView();
+    if (_loading) return SplashView(status: _status);
     if (!AuthService.signedIn) return const LoginScreen();
     final me = _me;
     if (_error || me == null) {
@@ -168,8 +182,28 @@ class _Waiting extends StatelessWidget {
 }
 
 /// 🌿 شاشەی کردنەوە: گرادیەنتی سەوز، لۆگۆ، ناوی ئەپ (وەک ڕێبەری کەلار)
-class SplashView extends StatelessWidget {
-  const SplashView({super.key});
+/// 🌿 سپلاش (وەک ڕێبەری کەلار): لۆگۆ بە گەورەبوون و دەرکەوتن، ناوی ئەپ، و دۆخی بارکردن
+class SplashView extends StatefulWidget {
+  const SplashView({super.key, this.status = 'ئامادەکردن...'});
+
+  final String status;
+
+  @override
+  State<SplashView> createState() => _SplashViewState();
+}
+
+class _SplashViewState extends State<SplashView> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))
+    ..forward();
+  late final Animation<double> _logo = CurvedAnimation(parent: _c, curve: const Interval(0, 0.7, curve: Curves.easeOutBack));
+  late final Animation<double> _fade = CurvedAnimation(parent: _c, curve: const Interval(0, 0.5, curve: Curves.easeOut));
+  late final Animation<double> _text = CurvedAnimation(parent: _c, curve: const Interval(0.35, 1, curve: Curves.easeOut));
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -178,31 +212,59 @@ class SplashView extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFF064A26), Color(0xFF0A7C3E), Color(0xFF12994F)],
+              colors: [Color(0xFF053D20), Color(0xFF0A7C3E), Color(0xFF14A355)],
             ),
           ),
           child: SizedBox.expand(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Container(
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFF7BE0A6), width: 4),
-                  boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 30, offset: Offset(0, 12))],
+              FadeTransition(
+                opacity: _fade,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.5, end: 1).animate(_logo),
+                  child: Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFF7BE0A6), width: 4),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0x66000000), blurRadius: 34, offset: Offset(0, 14)),
+                        BoxShadow(color: Color(0x337BE0A6), blurRadius: 40, spreadRadius: 6),
+                      ],
+                    ),
+                    child: const AppLogo(size: 200),
+                  ),
                 ),
-                child: const AppLogo(size: 190),
               ),
-              const SizedBox(height: 34),
-              const Text('ئامادەبوونی کرێکاران',
-                  style: TextStyle(
-                      fontFamily: AppTheme.display, fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white)),
-              const SizedBox(height: 8),
-              const Text('ژینگەپارێزی کەلار', style: TextStyle(fontSize: 16, color: Color(0xCCFFFFFF))),
-              const SizedBox(height: 56),
-              const SizedBox(
-                width: 26,
-                height: 26,
-                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+              const SizedBox(height: 40),
+              FadeTransition(
+                opacity: _text,
+                child: SlideTransition(
+                  position: Tween(begin: const Offset(0, 0.4), end: Offset.zero).animate(_text),
+                  child: Column(children: const [
+                    Text('ژینگەپارێزی کەلار',
+                        style: TextStyle(
+                            fontFamily: AppTheme.display, fontSize: 34, fontWeight: FontWeight.w800, color: Colors.white)),
+                    SizedBox(height: 10),
+                    Text('سیستەمی ئامادەبوونی کرێکاران', style: TextStyle(fontSize: 17, color: Color(0xCCFFFFFF))),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 64),
+              FadeTransition(
+                opacity: _text,
+                child: Column(children: [
+                  const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                  ),
+                  const SizedBox(height: 14),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    child: Text(widget.status,
+                        key: ValueKey(widget.status), style: const TextStyle(fontSize: 14.5, color: Color(0xB3FFFFFF))),
+                  ),
+                ]),
               ),
             ]),
           ),

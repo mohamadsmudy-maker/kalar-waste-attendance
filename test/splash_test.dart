@@ -1,0 +1,18 @@
+// test/splash_test.dart — سپلاشی سەرەتا
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/home_gate.dart';
+
+void main() {
+  testWidgets('splash shows the app name and the loading status', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SplashView(status: 'پەیوەندی بە سێرڤەر...')));
+    await tester.pump(const Duration(milliseconds: 1300));
+    expect(find.text('ژینگەپارێزی کەلار'), findsOneWidget);
+    expect(find.text('سیستەمی ئامادەبوونی کرێکاران'), findsOneWidget);
+    expect(find.text('پەیوەندی بە سێرڤەر...'), findsOneWidget);
+    await tester.pumpWidget(const MaterialApp(home: SplashView(status: 'ئامادەیە')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('ئامادەیە'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
