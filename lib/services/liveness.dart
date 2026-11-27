@@ -45,6 +45,10 @@ class LivenessChallenge {
 
   LivenessStep _step;
   int _steady = 0;
+
+  /// 📷 دۆخی وێنە (هەندێک مۆبایل): وێنەکان هێواشتر دێن، بۆیە لە جیاتی تروکاندنی خێرا
+  /// داوا دەکرێت چاو بۆ چرکەیەک دابخرێت تا لە وێنەیەکدا بگیرێت
+  bool slow = false;
   bool _eyesClosed = false;
 
   /// کراوەترین ئاستی چاو کە تا ئێستا بینراوە
@@ -56,7 +60,7 @@ class LivenessChallenge {
   /// ڕێنمایی بۆ کرێکار
   String get instruction => switch (_step) {
         LivenessStep.lookStraight => 'ڕووخسارت بخە ناو بازنەکە و ڕاستەوخۆ سەیری کامێرا بکە',
-        LivenessStep.blink => 'چاوەکانت بتروکێنە 😉',
+        LivenessStep.blink => slow ? 'چاوەکانت بۆ یەک چرکە دابخە، پاشان بیانکەرەوە 😌' : 'چاوەکانت بتروکێنە 😉',
         LivenessStep.turn => 'سەرت کەمێک بسووڕێنە بۆ لایەک ↔️',
         LivenessStep.center => 'بگەڕێوە بۆ ناوەڕاست و سەیری کامێرا بکە',
         LivenessStep.done => 'تەواو ✅',

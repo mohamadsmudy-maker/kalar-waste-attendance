@@ -78,4 +78,14 @@ void main() {
     final c = LivenessChallenge(requireLiveness: false);
     expect(_run(c, [_straight, _straight, _straight]), isTrue);
   });
+
+  test('photo mode (slow phones): asks to close the eyes for a second instead of a quick blink', () {
+    final c = LivenessChallenge()..slow = true;
+    expect(c.instruction, contains('ڕووخسارت'));
+    for (var i = 0; i < 3; i++) {
+      c.feed(const FaceFrame(faces: 1, leftEye: 0.9, rightEye: 0.9, yaw: 0, widthRatio: 0.4));
+    }
+    expect(c.step, LivenessStep.blink);
+    expect(c.instruction, contains('یەک چرکە دابخە'));
+  });
 }

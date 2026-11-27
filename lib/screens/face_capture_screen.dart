@@ -74,6 +74,11 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
   bool _timedOut = false;
   int _badFrames = 0;
 
+  /// 📷 دۆخی وێنە: ئەگەر ئەم مۆبایلە فرەیمی ڕاستەوخۆ نەدات بە ML Kit (InputImageConverterError)،
+  /// ئەپ خۆکار هەر جارێک وێنەیەکی بچووک دەگرێت و لە فایلەکەوە دەیپشکنێت
+  bool _photoMode = false;
+  int _convErrors = 0;
+
   // 🩺 زانیاری بۆ دۆزینەوەی کێشە (دوای چەند چرکەیەک لە خوارەوە دەردەکەوێت)
   int _frames = 0;
   int _processed = 0;
@@ -201,10 +206,83 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       debugPrint('⚠️ face frame: $e');
       _lastError = '$e'.split('\n').first;
       if (mounted && _showDiag) setState(() {});
+      if ('$e'.contains('InputImageConverterError') && ++_convErrors >= 3 && !_photoMode) {
+        unawaited(_switchToPhotos());
+        return;
+      }
       // ئەگەر ئەم مۆبایلە هەر فرەیمێک ڕەت بکاتەوە، دوگمەی کامێرای ئاسایی زوو دەردەکەوێت
       if (++_badFrames == 30 && mounted) setState(() => _timedOut = true);
     } finally {
       _busy = false;
+    }
+  }
+
+  Future<void> _switchToPhotos() async {
+    final c = _camera;
+    if (c == null || _photoMode) return;
+    _photoMode = true;
+    _challenge.slow = true;
+    _badFrames = 0;
+    try {
+      if (c.value.isStreamingImages) await c.stopImageStream();
+    } catch (_) {}
+    // کاتی زیاتر بۆ دۆخی وێنە
+    _timeout?.cancel();
+    _timedOut = false;
+    _timeout = Timer(const Duration(seconds: 45), () {
+      if (mounted && !_challenge.done) setState(() => _timedOut = true);
+    });
+    if (mounted) setState(() {});
+    await _photoLoop(c);
+  }
+
+  Future<void> _photoLoop(CameraController c) async {
+    while (mounted && identical(_camera, c) && !_challenge.done && !_capturing) {
+      XFile x;
+      try {
+        x = await c.takePicture();
+      } catch (e) {
+        _lastError = '$e'.split('\n').first;
+        if (mounted) setState(() {});
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        continue;
+      }
+      _frames++;
+      var keep = false;
+      try {
+        final bytes = await File(x.path).readAsBytes();
+        final img = await decodeImageFromList(bytes);
+        final short = img.width < img.height ? img.width : img.height;
+        _size = '📷 ${img.width}×${img.height}';
+        img.dispose();
+        final faces = await _detector.processImage(InputImage.fromFilePath(x.path)).timeout(const Duration(seconds: 5));
+        _processed++;
+        final f = faces.isEmpty ? null : faces.first;
+        final frame = FaceFrame(
+          faces: faces.length,
+          leftEye: f?.leftEyeOpenProbability,
+          rightEye: f?.rightEyeOpenProbability,
+          yaw: f?.headEulerAngleY ?? 0,
+          widthRatio: f == null ? 0 : (f.boundingBox.width < f.boundingBox.height ? f.boundingBox.width : f.boundingBox.height) / short,
+        );
+        _last = 'ڕووخسار ${faces.length} • سەر ${frame.yaw.toStringAsFixed(0)}° • '
+            'چاو ${frame.eyes?.toStringAsFixed(2) ?? '?'} • قەبارە ${frame.widthRatio.toStringAsFixed(2)}';
+        final ready = _challenge.feed(frame);
+        if (mounted) setState(() {});
+        if (ready && mounted) {
+          // دوایین وێنە (ڕاستەوخۆ سەیری کامێرا دەکات) دەبێتە سێلفییەکە
+          keep = true;
+          _capturing = true;
+          Navigator.of(context).pop(FaceCapture(x.path, liveness: true));
+          return;
+        }
+      } catch (e) {
+        debugPrint('⚠️ face photo: $e');
+        _lastError = '$e'.split('\n').first;
+        if (mounted) setState(() {});
+      } finally {
+        if (!keep) File(x.path).delete().catchError((_) => File(x.path));
+      }
     }
   }
 
@@ -307,7 +385,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
                         if (_showDiag) ...[
                           const SizedBox(height: 8),
                           Text(
-                            'v5 • $_size • فرەیم $_frames • پشکنراو $_processed'
+                            'v6${_photoMode ? ' 📷' : ''} • $_size • فرەیم $_frames • پشکنراو $_processed'
                             '${_last.isEmpty ? '' : '\n$_last'}'
                             '${_lastError == null ? '' : '\n⚠️ $_lastError'}',
                             textAlign: TextAlign.center,
