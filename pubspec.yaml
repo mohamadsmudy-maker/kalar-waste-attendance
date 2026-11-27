@@ -8,6 +8,7 @@ environment:
 
 dependencies:
   archive: ^4.7.1
+  battery_plus: ^7.1.2
   camera: ^0.12.2
   file_selector: ^1.1.0
   flutter:

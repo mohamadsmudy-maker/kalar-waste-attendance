@@ -15,6 +15,13 @@ import '../services/features.dart';
 import 'attendance_widgets.dart';
 import 'face_review_screen.dart';
 
+/// 🔋 «— باتری 63%» بۆ ئاگادارییەکانی لۆکەیشن/ئینتەرنێت؛ باتری زۆر ← ڕوونە کە بیانووی «شەحنی نەما» ڕاست نییە
+String batteryNote(int? battery, {bool last = false}) {
+  if (battery == null) return '';
+  final label = last ? 'دوایین باتری' : 'باتری';
+  return battery >= 20 ? ' — 🔋 $label $battery% (شەحنی تەواو نەبووبوو)' : ' — 🪫 $label $battery%';
+}
+
 /// ناوەندی کەلار
 const kalarCenter = LatLng(34.6297, 45.3222);
 
@@ -318,6 +325,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                                       '${i.endReason == null ? '' : '\n🚪 زوو ڕۆیشت: ${endReasons[i.endReason] ?? ''}'
                                           '${i.endNote.isEmpty ? '' : ' (${i.endNote})'}'}'
                                       '\n${i.points} شوێن${i.lastAt == null ? '' : ' • دوایین ${attTime(i.lastAt!)}'}'
+                                      '${i.startBattery == null && i.lastBattery == null ? '' : '\n🔋 ${[if (i.startBattery != null) 'دەستپێک ${i.startBattery}%', if (i.lastBattery != null) 'دوایین ${i.lastBattery}%${i.lastBatteryAt == null ? '' : ' (${attClock(i.lastBatteryAt!)})'}'].join(' • ')}'}'
                                       '${(_idle[i.workerId]?.stoppedMinutes ?? 0) > 0 && (_idle[i.workerId]?.detailed ?? false) ? '\n⏸ وەستان: ${attMinutes(_idle[i.workerId]!.stoppedMinutes)} (${_idle[i.workerId]!.stops} جار)' : ''}'),
                       isThreeLine: i.startedAt != null,
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -376,8 +384,9 @@ extension on _TrackingScreenState {
               g.gpsOff
                   ? '${g.name}: لۆکەیشنی کوژاندەوە ${attClock(g.from)}'
                       '${g.to == null ? ' — هێشتا کوژاوەیە (${g.minutes} خولەک)' : ' تا ${attClock(g.to!)} (${g.minutes} خولەک)'}'
+                      '${batteryNote(g.battery)}'
                   : '${g.name}: ${g.minutes} خولەکە هیچ شوێنێکی نەناردووە (دوایین ${attClock(g.from)}) — '
-                      'مۆبایل کوژاوە، ئینتەرنێتی نییە یان ئەپەکەی داخستووە',
+                      'مۆبایل کوژاوە، ئینتەرنێتی نییە یان ئەپەکەی داخستووە${batteryNote(g.battery, last: true)}',
             ),
           for (final i in mocked)
             _alertLine(Icons.gps_off_rounded,

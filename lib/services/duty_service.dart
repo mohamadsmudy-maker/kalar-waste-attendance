@@ -20,6 +20,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:battery_plus/battery_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:geolocator/geolocator.dart';
@@ -771,9 +772,24 @@ class DutyService extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// 🔋 ڕێژەی باتری (٠–١٠٠) یان null؛ بۆ تاقیکردنەوە دەگۆڕدرێت
+  static Future<int?> Function() batteryReader = _readBattery;
+
+  static Future<int?> _readBattery() async {
+    try {
+      final v = await Battery().batteryLevel.timeout(const Duration(seconds: 2));
+      return v >= 0 && v <= 100 ? v : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _enqueue(String kind, Position? pos, DateTime at, {Map<String, dynamic>? extra}) async {
     final session = _session;
     if (session == null) return;
+    // 🔋 باتری لەگەڵ هەموو ڕووداوێک (دەستپێک، شوێن، کوژاندنەوەی لۆکەیشن، کۆتایی) —
+    // ئەدمین دەبینێت کاتێک لۆکەیشن کوژایەوە یان ئینتەرنێت پچڕا باتری چەند بوو
+    final bat = await batteryReader();
     // پاراستنی کۆتایی: دوای کاتی کار هەرگیز شوێن هەڵناگیرێت
     if (_afterWork(at)) {
       if (kind != 'end') return;
@@ -788,6 +804,7 @@ class DutyService extends ChangeNotifier {
       'at': at.toUtc().toIso8601String(),
       // ئایا کاتەکە لە کاتژمێری سێرڤەرەوە هاتووە (نەک کاتی مۆبایل)
       'trusted': ServerClock.trusted,
+      'bat': ?bat,
       if (kind == 'start' && _photo != null) 'photo': _photo,
       if (kind == 'start' && _liveness != null) 'liveness': _liveness,
       if (pos != null) ...{

@@ -202,7 +202,8 @@ select t.check((select count(*) from worker_track(3)) = 0, 'not someone else''s 
 select t.check(t.rows($$insert into locations(id, session_id, worker_id, recorded_at, lat, lng)
                values (gen_random_uuid(), 'bbbbbbbb-0000-0000-0000-000000000001', 3, now(), 1, 1)$$) = -1,
                'locations only through post_events');
-select t.check((select deductions = 5000 and days_absent = 1 from my_month(iraq_now()::date) where shift = 'morning'),
+select t.check((select deductions = 5000 and days_absent = case when rest_day(iraq_now()::date) is null then 1 else 0 end
+                  from my_month(iraq_now()::date) where shift = 'morning'),
                'worker sees own fines and absences');
 select t.check((select count(*) from my_month(iraq_now()::date)) = 2, 'worker report has only their own shifts');
 select t.check((select count(*) from month_report(iraq_now()::date)) = 0, 'worker cannot see the full report');
@@ -580,7 +581,8 @@ select t.check((select r.days_absent from month_report(iraq_now()::date) r where
                      and a.work_date <> iraq_now()::date
                      and date_trunc('month', a.work_date) = date_trunc('month', iraq_now()::date)),
                'a day on approved leave is never an absence (no deduction)');
-select t.check((select days_absent = 1 from month_report(iraq_now()::date) where worker_id = 50), 'the elderly worker absent without leave is counted');
+select t.check((select days_absent = case when rest_day(iraq_now()::date) is null then 1 else 0 end
+                  from month_report(iraq_now()::date) where worker_id = 50), 'the elderly worker absent without leave is counted');
 select t.check(request_leave(50, iraq_now()::date + 10, iraq_now()::date + 11, 'annual') = 'ok', 'admin adds a leave');
 select t.check((select status = 'approved' from leaves where worker_id = 50 and kind = 'annual'), 'admin leaves are approved at once');
 select t.check(cancel_leave((select id from leaves where worker_id = 50 and kind = 'annual')) = 'ok', 'admin can cancel a leave');
@@ -1234,5 +1236,25 @@ select t.check(exists (select 1 from my_notices() where kind = 'fine' and title 
 select t.as_user('00000000-0000-0000-0000-000000000005');
 select t.check(not exists (select 1 from my_notices() where title like 'زوو ڕۆیشتەوە — نەخۆش%' or title = 'هێلەک لەبەر نەکردن'),
                'other workers do not see them');
+
+-- 🔋 باتری: لە دەستپێکردن، لە هەر خاڵێک و کاتی کوژاندنەوەی لۆکەیشن
+select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1 (street)
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000b1', 'session', 'bbbbbbbb-0000-0000-0000-0000000000b1',
+                     'kind', 'start', 'shift', 'morning', 'at', now() - interval '6 minutes', 'lat', 34.63, 'lng', 45.32, 'bat', 81),
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000b2', 'session', 'bbbbbbbb-0000-0000-0000-0000000000b1',
+                     'kind', 'track', 'shift', 'morning', 'at', now() - interval '4 minutes', 'lat', 34.631, 'lng', 45.32, 'bat', 64),
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000b3', 'session', 'bbbbbbbb-0000-0000-0000-0000000000b1',
+                     'kind', 'gps_off', 'shift', 'morning', 'at', now() - interval '3 minutes', 'bat', 63),
+  jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-0000000000b4', 'session', 'bbbbbbbb-0000-0000-0000-0000000000b1',
+                     'kind', 'track', 'shift', 'morning', 'at', now() - interval '2 minutes', 'lat', 34.632, 'lng', 45.32, 'bat', 'x'))) = 4,
+  'worker posts battery with the events (a bad value is ignored)');
+select t.check((select start_battery from duty_sessions where id = 'bbbbbbbb-0000-0000-0000-0000000000b1') = 81, 'battery at start saved');
+select t.check((select battery from gps_events where id = 'aaaaaaaa-0000-0000-0000-0000000000b3') = 63, 'battery when location was turned off');
+select t.check((select battery from locations where id = 'aaaaaaaa-0000-0000-0000-0000000000b4') is null, 'bad battery value → empty');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(exists (select 1 from location_gaps() g where g.worker_id = 1 and g.kind = 'gps_off' and g.battery = 63),
+               'admin sees: location off with 63% battery — not an empty battery');
+select t.check((select last_battery from duty_overview('street') where worker_id = 1) = 64, 'admin sees the last battery sent');
 
 \echo 'ALL TESTS PASSED'

@@ -476,6 +476,11 @@ create table if not exists public.gps_events (
   created_at timestamptz not null default now()
 );
 create index if not exists gps_events_session_idx on public.gps_events (session_id, at);
+-- 🔋 ڕێژەی باتری مۆبایل (٠–١٠٠): لە دەستپێکردن، لە هەر خاڵێکی شوێن و کاتی کوژاندنەوەی لۆکەیشن —
+-- بۆ ئەوەی «شەحنی نەما» وەک بیانوو بۆ کوژاندنەوەی لۆکەیشن بەکار نەهێنرێت
+alter table public.gps_events add column if not exists battery smallint check (battery between 0 and 100);
+alter table public.locations add column if not exists battery smallint check (battery between 0 and 100);
+alter table public.duty_sessions add column if not exists start_battery smallint check (start_battery between 0 and 100);
 
 -- 🛣 ڕێڕەوی ورد: شوێن هەر چەند چرکەیەک (بچووک: real بۆ پاشەکەوتکردنی شوێنی داتابەیس)
 create table if not exists public.track_points (
@@ -1586,6 +1591,15 @@ begin
 end;
 $$;
 
+-- 🔋 ڕێژەی باتری لە ڕووداوێکی مۆبایل (bat: ٠–١٠٠)، یان null
+create or replace function public.battery_of(e jsonb)
+returns smallint
+language sql immutable
+as $$
+  select case when jsonb_typeof(e->'bat') = 'number' and (e->>'bat')::numeric between 0 and 100
+              then round((e->>'bat')::numeric)::smallint end;
+$$;
+
 drop function if exists public.post_events(jsonb);
 create or replace function public.post_events(p_events jsonb, p_device text default null)
 returns int
@@ -1666,6 +1680,8 @@ begin
              mocked = d.mocked or coalesce((e->>'mock')::boolean, false),
              liveness = case when e->>'kind' = 'start' and e ? 'liveness'
                              then (e->>'liveness')::boolean else d.liveness end,
+             start_battery = case when e->>'kind' = 'start' and public.battery_of(e) is not null
+                                  then public.battery_of(e) else d.start_battery end,
              started_at = least(d.started_at, v_at),
              ended_at = case when e->>'kind' = 'end' then greatest(coalesce(d.ended_at, v_at), v_at) else d.ended_at end,
              ended_early = case when e->>'kind' = 'end' and e->>'reason' in ('sick', 'personal', 'other')
@@ -1684,9 +1700,9 @@ begin
       end if;
       -- لۆکەیشن کوژایەوە / هەڵکرایەوە
       if e->>'kind' in ('gps_off', 'gps_on') then
-        insert into public.gps_events (id, session_id, worker_id, kind, at)
+        insert into public.gps_events (id, session_id, worker_id, kind, at, battery)
         values ((e->>'id')::uuid, (e->>'session')::uuid, v_worker,
-                case when e->>'kind' = 'gps_off' then 'off' else 'on' end, v_at)
+                case when e->>'kind' = 'gps_off' then 'off' else 'on' end, v_at, public.battery_of(e))
         on conflict (id) do nothing;
         v_n := v_n + 1;
         continue;
@@ -1712,12 +1728,12 @@ begin
          where c.id = (e->>'check')::uuid and c.worker_id = v_worker;
       end if;
       if e ? 'lat' and e ? 'lng' and e->>'lat' is not null and e->>'lng' is not null then
-        insert into public.locations (id, session_id, worker_id, kind, recorded_at, lat, lng, accuracy, time_source, mocked)
+        insert into public.locations (id, session_id, worker_id, kind, recorded_at, lat, lng, accuracy, time_source, mocked, battery)
         values ((e->>'id')::uuid, (e->>'session')::uuid, v_worker,
                 case when e->>'kind' in ('start', 'end') then e->>'kind'
                      when e->>'kind' = 'check_reply' then 'check' else 'track' end, v_at,
                 (e->>'lat')::double precision, (e->>'lng')::double precision, (e->>'acc')::real, v_src,
-                coalesce((e->>'mock')::boolean, false))
+                coalesce((e->>'mock')::boolean, false), public.battery_of(e))
         on conflict (id) do nothing;
       end if;
       v_n := v_n + 1;
@@ -1736,7 +1752,7 @@ returns table (worker_id bigint, name text, started_at timestamptz, ended_at tim
                points int, last_at timestamptz, last_lat double precision, last_lng double precision,
                photo text, face_ref text, liveness boolean, device_time boolean,
                end_reason text, end_note text, has_phone boolean, on_leave boolean, job text,
-               home_team text, mocked int)
+               home_team text, mocked int, start_battery int, last_battery int, last_battery_at timestamptz)
 language sql stable security definer
 set search_path = public
 as $$
@@ -1769,7 +1785,10 @@ as $$
          (select count(*)::int from public.locations l5
            join public.duty_sessions d5 on d5.id = l5.session_id
           where l5.worker_id = w.id and l5.mocked and d5.work_date = coalesce(p_date, public.iraq_now()::date))
-           + case when bool_or(d.mocked) then 1 else 0 end
+           + case when bool_or(d.mocked) then 1 else 0 end,
+         -- 🔋 باتری لە دەستپێکردن و دوایین باتری ناردراو
+         (array_agg(d.start_battery order by d.started_at) filter (where d.start_battery is not null))[1]::int,
+         bat.battery::int, bat.recorded_at
     from public.workers w
     left join public.duty_sessions d
            on d.worker_id = w.id and d.work_date = coalesce(p_date, public.iraq_now()::date)
@@ -1779,6 +1798,13 @@ as $$
              join public.duty_sessions d3 on d3.id = l.session_id
             where l.worker_id = w.id and d3.work_date = coalesce(p_date, public.iraq_now()::date)
             order by l.recorded_at desc limit 1) last on true
+    left join lateral (
+           select l.battery, l.recorded_at
+             from public.locations l
+             join public.duty_sessions d6 on d6.id = l.session_id
+            where l.worker_id = w.id and l.battery is not null
+              and d6.work_date = coalesce(p_date, public.iraq_now()::date)
+            order by l.recorded_at desc limit 1) bat on true
    where (public.effective_team(w.id, null, coalesce(p_date, public.iraq_now()::date)) = p_team
           or exists (select 1 from public.worker_shifts x where x.worker_id = w.id
                        and public.effective_team(w.id, x.shift, coalesce(p_date, public.iraq_now()::date)) = p_team)
@@ -1788,7 +1814,8 @@ as $$
                                                 where p.worker_id = w.id and st.team = p_team)))
      and w.active and public.can_team(p_team) and w.job <> 'staff'
      and (public.is_admin() or public.feature_on('supervisor_map'))
-   group by w.id, w.name, w.face_ref, w.has_phone, w.job, w.team, last.recorded_at, last.lat, last.lng
+   group by w.id, w.name, w.face_ref, w.has_phone, w.job, w.team, last.recorded_at, last.lat, last.lng,
+            bat.battery, bat.recorded_at
    order by min(d.started_at) nulls last, w.name;
 $$;
 
@@ -3423,8 +3450,10 @@ create policy read_own_team on public.gps_events for select to authenticated
 revoke all on public.gps_events from anon;
 grant select on public.gps_events to authenticated;
 
+drop function if exists public.location_gaps(date);
 create or replace function public.location_gaps(p_date date default null)
-returns table (worker_id bigint, name text, team text, kind text, from_at timestamptz, to_at timestamptz, minutes int)
+returns table (worker_id bigint, name text, team text, kind text, from_at timestamptz, to_at timestamptz, minutes int,
+               battery int)
 language sql stable security definer
 set search_path = public
 as $$
@@ -3439,6 +3468,10 @@ as $$
   ),
   offs as (
     select s.worker_id, s.wname, s.wteam, g.at as from_at,
+           -- 🔋 باتری کاتی کوژاندنەوە (یان دوایین باتری پێش ئەوە)
+           coalesce(g.battery::int, (select l.battery from public.locations l
+                                      where l.session_id = g.session_id and l.recorded_at <= g.at and l.battery is not null
+                                      order by l.recorded_at desc limit 1)::int) as battery,
            coalesce((select min(g2.at) from public.gps_events g2
                       where g2.session_id = g.session_id and g2.kind = 'on' and g2.at > g.at), s.ended_at) as to_at
       from public.gps_events g join sess s on s.id = g.session_id
@@ -3446,7 +3479,11 @@ as $$
   ),
   silent as (
     select s.worker_id, s.wname, s.wteam,
-           coalesce((select max(l.recorded_at) from public.locations l where l.session_id = s.id), s.started_at) as last_at
+           coalesce((select max(l.recorded_at) from public.locations l where l.session_id = s.id), s.started_at) as last_at,
+           -- 🔋 دوایین باتری پێش پچڕانی ئینتەرنێت/شوێن
+           coalesce((select l.battery from public.locations l
+                      where l.session_id = s.id and l.battery is not null order by l.recorded_at desc limit 1)::int,
+                    s.start_battery::int) as battery
       from sess s
      where s.ended_at is null
        and public.feature_on('location_tracking')
@@ -3455,11 +3492,11 @@ as $$
        and not exists (select 1 from offs o where o.worker_id = s.worker_id and o.to_at is null)
   )
   select o.worker_id, o.wname, o.wteam, 'gps_off', o.from_at, o.to_at,
-         greatest(1, round(extract(epoch from coalesce(o.to_at, now()) - o.from_at) / 60))::int
+         greatest(1, round(extract(epoch from coalesce(o.to_at, now()) - o.from_at) / 60))::int, o.battery
     from offs o
   union all
   select x.worker_id, x.wname, x.wteam, 'silent', x.last_at, null::timestamptz,
-         round(extract(epoch from now() - x.last_at) / 60)::int
+         round(extract(epoch from now() - x.last_at) / 60)::int, x.battery
     from silent x
    where now() - x.last_at > make_interval(mins => 2 * coalesce((public.features()->>'location_interval')::int, 20) + 5)
    order by 5 desc;

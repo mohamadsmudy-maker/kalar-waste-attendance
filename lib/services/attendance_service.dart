@@ -1082,7 +1082,11 @@ class LocationGap {
     required this.from,
     this.to,
     required this.minutes,
+    this.battery,
   });
+
+  /// 🔋 باتری کاتی کوژاندنەوەی لۆکەیشن، یان دوایین باتری پێش پچڕان
+  final int? battery;
 
   final int workerId;
   final String name;
@@ -1104,6 +1108,7 @@ class LocationGap {
         from: DateTime.parse('${m['from_at']}').toLocal(),
         to: m['to_at'] == null ? null : DateTime.tryParse('${m['to_at']}')?.toLocal(),
         minutes: (m['minutes'] as num?)?.toInt() ?? 0,
+        battery: (m['battery'] as num?)?.toInt(),
       );
 }
 
@@ -1130,7 +1135,15 @@ class DutyOverview {
     this.team = '',
     this.homeTeam = '',
     this.mocked = 0,
+    this.startBattery,
+    this.lastBattery,
+    this.lastBatteryAt,
   });
+
+  /// 🔋 باتری لە دەستپێکردن و دوایین باتری ناردراو
+  final int? startBattery;
+  final int? lastBattery;
+  final DateTime? lastBatteryAt;
 
   /// چەند جار GPSی ساختە بەکارهاتووە (Fake GPS)
   final int mocked;
@@ -1193,6 +1206,9 @@ class DutyOverview {
     team: '${m['team'] ?? ''}',
     homeTeam: '${m['home_team'] ?? ''}',
     mocked: (m['mocked'] as num?)?.toInt() ?? 0,
+    startBattery: (m['start_battery'] as num?)?.toInt(),
+    lastBattery: (m['last_battery'] as num?)?.toInt(),
+    lastBatteryAt: DateTime.tryParse('${m['last_battery_at'] ?? ''}')?.toLocal(),
   );
 }
 

@@ -86,6 +86,26 @@ void main() {
     expect(duty.lastSentAt, isNotNull);
   });
 
+  test('battery level goes with every event (so "my battery died" can be checked)', () async {
+    final old = DutyService.batteryReader;
+    DutyService.batteryReader = () async => 73;
+    addTearDown(() => DutyService.batteryReader = old);
+    await duty.debugStartWithoutGps('morning');
+    online = true;
+    await duty.flush();
+    expect(sent.single.single['bat'], 73);
+  });
+
+  test('no battery reading: the event is still sent, without it', () async {
+    final old = DutyService.batteryReader;
+    DutyService.batteryReader = () async => null;
+    addTearDown(() => DutyService.batteryReader = old);
+    await duty.debugStartWithoutGps('morning');
+    online = true;
+    await duty.flush();
+    expect(sent.single.single.containsKey('bat'), isFalse);
+  });
+
   test('the selfie waits offline and is uploaded with the start event', () async {
     final tmp = File('${Directory.systemTemp.createTempSync('selfie').path}/x.jpg')..writeAsBytesSync([1, 2, 3]);
     await duty.debugStartWithoutGps('morning', photoPath: tmp.path, workerId: 7);
