@@ -76,6 +76,10 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   bool get _admin => widget.mode == ProfileMode.admin;
   bool get _private => widget.mode != ProfileMode.supervisor;
 
+  /// کرێکار بۆ خۆی: وێنەی سەرەکی، بەڵگەنامەکان و تێبینییە زیادەکانی ئەدمین نابینێت
+  /// (تەنها زانیارییەکانی کار و زانیاری کەسی بۆ دڵنیابوونەوە لە ڕاستییان)
+  bool get _self => widget.mode == ProfileMode.self;
+
   @override
   void initState() {
     super.initState();
@@ -98,7 +102,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           : (
               await AttendanceService.worker(widget.workerId),
               _private ? await AttendanceService.workerPrivate(widget.workerId) : null,
-              _private ? await AttendanceService.documents(widget.workerId) : const <WorkerDocument>[],
+              _private && !_self ? await AttendanceService.documents(widget.workerId) : const <WorkerDocument>[],
             );
       if (!mounted) return;
       setState(() {
@@ -434,14 +438,16 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         if (!w.isSupervisor && w.hasPhone)
           _section('وێنەی سەرەکی (بۆ بەراورد)', Icons.face_retouching_natural_rounded, [
             Row(children: [
-              DocImage(path: w.faceRef, radius: 34, title: w.name),
-              const SizedBox(width: 12),
+              if (!_self) ...[
+                DocImage(path: w.faceRef, radius: 34, title: w.name),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Text(
                   switch (w.faceStatus) {
                     'approved' => '✅ پەسەندکراوە',
                     'pending' => '⏳ چاوەڕێی پەسەندکردن',
-                    'rejected' => '❌ ڕەتکراوەتەوە؛ کرێکار دەبێت دووبارە وێنە بگرێت',
+                    'rejected' => _self ? '❌ ڕەتکراوەتەوە؛ دەبێت دووبارە وێنە بگریت' : '❌ ڕەتکراوەتەوە؛ کرێکار دەبێت دووبارە وێنە بگرێت',
                     _ => 'هێشتا وێنەی نەگرتووە (لە ئەپەکەی خۆیدا داوای لێ دەکرێت)',
                   },
                   style: const TextStyle(fontWeight: FontWeight.w700),
@@ -621,7 +627,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
             ],
           ]),
 
-          // ── خانەی زیادە ──
+          // ── خانەی زیادە (تێبینی ئەدمین — کرێکار نایبینێت) ──
+          if (!_self)
           _section('زانیاری زیاتر', Icons.playlist_add_rounded, [
             if (_extra.isEmpty) Text(_admin ? 'بۆ نموونە: جۆری خوێن، قەبارەی جلوبەرگ، ژمارەی حساب...' : '—'),
             for (final (i, (l, v)) in _extra.indexed)
@@ -656,7 +663,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               ),
           ]),
 
-          // ── بەڵگەنامەکان ──
+          // ── بەڵگەنامەکان (تەنها ئەدمین) ──
+          if (!_self)
           _section('بەڵگەنامەکان', Icons.folder_shared_rounded, [
             if (_docs.isEmpty) Text(_admin ? 'وێنەی کارتی نیشتمانی و بەڵگەنامەکانی تر زیاد بکە' : '—'),
             GridView.count(

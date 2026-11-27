@@ -57,10 +57,20 @@ void main() {
 
   testWidgets('worker sees own details read-only', (tester) async {
     await _open(tester, ProfileMode.self);
-    expect(find.text('199012345678'), findsOneWidget);
-    expect(find.text('O+'), findsOneWidget);
+    expect(find.text('199012345678'), findsOneWidget, reason: 'own ID number, to check it is right');
+    expect(find.text('ناونیشان'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
+    // نایبینێت: بەڵگەنامەکان، تێبینییە زیادەکانی ئەدمین
+    expect(find.text('بەڵگەنامەکان'), findsNothing);
     expect(find.text('بەڵگەنامەی نوێ'), findsNothing);
+    expect(find.text('زانیاری زیاتر'), findsNothing);
+    expect(find.text('O+'), findsNothing);
+  });
+
+  testWidgets('admin still sees documents and extra details', (tester) async {
+    await _open(tester, ProfileMode.admin);
+    expect(find.text('بەڵگەنامەکان'), findsOneWidget);
+    expect(find.text('زانیاری زیاتر'), findsOneWidget);
   });
 
   testWidgets('supervisor profile shows the supervisor job', (tester) async {

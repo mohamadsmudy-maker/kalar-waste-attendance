@@ -254,6 +254,7 @@ select t.check(post_events(jsonb_build_array(
                      'kind', 'track', 'at', now() - interval '21 minutes', 'lat', 34.64205, 'lng', 45.33205))) = 3,
   'second phone follows the same path');
 select t.check((select count(*) from storage.objects) = 0, 'workers cannot see other selfies');
+select t.check(not exists (select 1 from storage.objects where bucket_id = 'selfies'), 'workers do not see their own selfies either');
 
 select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
 select t.check((select count(*) from storage.objects) = 1, 'admin sees selfies');
@@ -405,8 +406,9 @@ select t.check((select count(*) from worker_private) = 0, 'workers cannot read e
 reset role; update profiles set role = 'worker', worker_id = 1 where id = '00000000-0000-0000-0000-000000000005'; set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1 himself
 select t.check((select extra->0->>'value' = 'O+' from worker_private), 'worker sees own details');
-select t.check((select count(*) from worker_documents) = 1, 'worker sees own documents');
-select t.check((select count(*) from storage.objects where bucket_id = 'worker_docs') = 2, 'worker sees own files');
+select t.check((select count(*) from worker_documents) = 0, 'worker does not see own documents (admin only)');
+select t.check((select array_agg(name) from storage.objects where bucket_id = 'worker_docs') = '{1/photo_a.jpg}',
+               'worker sees only own profile photo, not the document images');
 select t.check(t.rows($$update worker_private set national_id = 'x'$$) = 0, 'worker cannot change own details');
 
 -- ── supervisor profiles ──────────────────────────────────────────
@@ -433,7 +435,7 @@ select t.check((me()->'staff'->>'id')::int = 30, 'supervisor knows its own profi
 select t.check((me()->'teams') = '["street"]', 'still supervises street');
 select t.check((select national_id = '198001010101' from worker_private where worker_id = 30), 'supervisor sees own ID');
 select t.check((select count(*) from worker_private where worker_id <> 30) = 0, 'but not the workers'' private details');
-select t.check((select count(*) from storage.objects where name = '30/doc_id.jpg') = 1, 'supervisor sees own documents');
+select t.check((select count(*) from storage.objects where name = '30/doc_id.jpg') = 0, 'supervisor does not see own document images (admin only)');
 select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'supervisor still sends absences');
 select t.check((select count(*) from attendance where worker_id = 30) = 0, 'supervisor is not recorded in attendance');
 

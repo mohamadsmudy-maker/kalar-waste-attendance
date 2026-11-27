@@ -2510,7 +2510,7 @@ create policy read_own  on public.worker_private for select using (worker_id = p
 drop policy if exists admin_all on public.worker_documents;
 drop policy if exists read_own  on public.worker_documents;
 create policy admin_all on public.worker_documents for all using (public.is_admin()) with check (public.is_admin());
-create policy read_own  on public.worker_documents for select using (worker_id = public.my_staff_id());
+-- بەڵگەنامەکان تەنها ئەدمین (کرێکار بەڵگەنامە و وێنەکانی خۆی نابینێت)
 
 -- ناوی تۆمارکەر خۆکارانە
 create or replace function public.adjustments_fill_name()
@@ -2636,12 +2636,12 @@ create policy selfies_upload on storage.objects for insert to authenticated
   with check (bucket_id = 'selfies'
               and public.my_staff_id() is not null
               and (storage.foldername(objects.name))[1] = public.my_staff_id()::text);
+-- سێلفی: ئەدمین و چاودێری تیمەکە؛ کرێکار سێلفییەکانی خۆی نابینێت (تەنها بار دەکات)
 create policy selfies_read on storage.objects for select to authenticated
   using (bucket_id = 'selfies'
-         and ((storage.foldername(objects.name))[1] = public.my_staff_id()::text
-              or exists (select 1 from public.workers w
-                          where w.id::text = (storage.foldername(objects.name))[1]
-                            and public.can_worker(w.id))));
+         and exists (select 1 from public.workers w
+                      where w.id::text = (storage.foldername(objects.name))[1]
+                        and public.can_worker(w.id)));
 
 -- ═══════════════════════════════════════════════════════════════════
 -- 🪪 وێنە و بەڵگەنامەکانی کرێکار (Storage، تایبەت)
@@ -2665,7 +2665,9 @@ create policy worker_docs_admin on storage.objects for all to authenticated
   with check (bucket_id = 'worker_docs' and public.is_admin());
 create policy worker_docs_read on storage.objects for select to authenticated
   using (bucket_id = 'worker_docs'
-         and ((storage.foldername(objects.name))[1] = public.my_staff_id()::text
+         -- خودی کرێکار: تەنها وێنەی پرۆفایل (نەک بەڵگەنامە و وێنەی سەرەکی)
+         and (((storage.foldername(objects.name))[1] = public.my_staff_id()::text
+               and storage.filename(objects.name) like 'photo\_%')
               or ((storage.filename(objects.name) like 'photo\_%' or storage.filename(objects.name) like 'face\_%')
                   and exists (select 1 from public.workers w
                                where w.id::text = (storage.foldername(objects.name))[1]
