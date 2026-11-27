@@ -11,6 +11,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/attendance_service.dart';
 import '../../services/auth_service.dart';
@@ -84,6 +85,11 @@ class _WorkerHomeState extends State<WorkerHome> {
                 style: const TextStyle(fontWeight: FontWeight.w900)),
             actions: [
               IconButton(
+                tooltip: 'پەیوەندی بە چاودێرەکەم',
+                icon: const Icon(Icons.support_agent_rounded),
+                onPressed: () => showSupervisorContacts(context),
+              ),
+              IconButton(
                 tooltip: 'چوونەدەرەوە',
                 icon: const Icon(Icons.logout_rounded),
                 onPressed: () {
@@ -130,6 +136,133 @@ class _WorkerHomeState extends State<WorkerHome> {
   }
 }
 
+/// 📞 لیستی چاودێرەکانی تیمەکەم بە دوگمەی پەیوەندی
+Future<void> showSupervisorContacts(BuildContext context) => showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: FutureBuilder<List<(String, String)>>(
+          future: TodayCard.supervisorsLoader(),
+          builder: (ctx, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
+            }
+            final list = snap.data ?? const [];
+            return ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
+              const Text('پەیوەندی بە چاودێرەکەم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+              const SizedBox(height: 4),
+              const Text('ئەگەر غیابێکی هەڵە یان کێشەیەکت هەیە', style: TextStyle(fontSize: 14)),
+              const SizedBox(height: 10),
+              if (snap.hasError || list.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text('ژمارەی چاودێرەکەت تۆمار نەکراوە — لە بەڕێوەبەرایەتی بپرسە', style: TextStyle(fontSize: 15)),
+                ),
+              for (final (name, phone) in list)
+                Card(
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                        backgroundColor: attGreen, child: Icon(Icons.person_rounded, color: Colors.white)),
+                    title: Text(name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                    subtitle: Text(phone, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 15)),
+                    trailing: FilledButton.icon(
+                      onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
+                      icon: const Icon(Icons.call_rounded),
+                      label: const Text('پەیوەندی'),
+                    ),
+                  ),
+                ),
+            ]);
+          },
+        ),
+      ),
+    );
+
+/// 📋 ئەمڕۆ چاودێر چی بۆ نووسیوم: ئامادە / غیاب / مۆڵەت / هێشتا نەینێردووە
+class TodayCard extends StatefulWidget {
+  const TodayCard({super.key});
+
+  /// بۆ تاقیکردنەوە
+  static Future<List<TodayStatus>> Function() loader = AttendanceService.myToday;
+  static Future<List<(String, String)>> Function() supervisorsLoader = AttendanceService.mySupervisors;
+
+  @override
+  State<TodayCard> createState() => _TodayCardState();
+}
+
+class _TodayCardState extends State<TodayCard> {
+  List<TodayStatus>? _items;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    // چاودێر لەوانەیە دواتر بینێرێت
+    _timer = Timer.periodic(const Duration(minutes: 15), (_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await TodayCard.loader();
+      if (mounted) setState(() => _items = r);
+    } catch (e) {
+      debugPrint('⚠️ my today: $e');
+      if (mounted) setState(() => _items ??= const []);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _items;
+    if (items == null || items.isEmpty) return const SizedBox.shrink();
+    return Column(children: [
+      for (final t in items)
+        Builder(builder: (context) {
+          final (color, icon, text) = switch (t.status) {
+            'present' => (attGreen, Icons.check_circle_rounded, 'ئامادە'),
+            'absent' => (attRed, Icons.cancel_rounded, 'غیاب'),
+            'leave' => (attBlue, Icons.event_available_rounded, 'مۆڵەت'),
+            _ => (AppColors.muted, Icons.hourglass_top_rounded, 'هێشتا نەنێردراوە'),
+          };
+          return Card(
+            color: color.withValues(alpha: 0.10),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: color.withValues(alpha: 0.6), width: 1.5),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(children: [
+                Icon(icon, color: color, size: 46),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('ئەمڕۆ — ${t.shiftName}', style: const TextStyle(fontSize: 14.5, color: AppColors.ink)),
+                    Text(text, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: color)),
+                    if (t.note != null && t.note!.isNotEmpty)
+                      Text(t.note!, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: color)),
+                    if (t.status == 'absent')
+                      const Text('ئەگەر هەڵەیە، پەیوەندی بە چاودێرەکەت بکە',
+                          style: TextStyle(fontSize: 13.5, color: AppColors.ink)),
+                  ]),
+                ),
+              ]),
+            ),
+          );
+        }),
+      const SizedBox(height: 6),
+    ]);
+  }
+}
+
 /// 🔔 ئەو ڕۆژانەی غیاب دراوە یان غەرامە کراوە (دوایین ٣٠ ڕۆژ)
 class NoticesCard extends StatelessWidget {
   const NoticesCard({super.key});
@@ -146,25 +279,27 @@ class NoticesCard extends StatelessWidget {
                 const Row(children: [
                   Icon(Icons.notifications_active_rounded, color: attOrange),
                   SizedBox(width: 8),
-                  Text('غیاب و غەرامەکانت (٣٠ ڕۆژی ڕابردوو)', style: TextStyle(fontWeight: FontWeight.w900)),
+                  Text('غیاب و غەرامەکانت (٣٠ ڕۆژی ڕابردوو)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                 ]),
                 const SizedBox(height: 6),
                 for (final n in list.take(10))
                   ListTile(
-                    dense: true,
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(n.isFine ? Icons.receipt_long_rounded : Icons.event_busy_rounded,
-                        color: n.isFine ? attOrange : attRed),
+                        color: n.isFine ? attOrange : attRed, size: 28),
                     title: Text(n.isFine ? 'غەرامە: ${n.title}' : (n.title == 'غیاب' ? 'غیاب' : 'غیاب: ${n.title}'),
-                        style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: Text([
-                      AttendanceService.ymd(n.date),
-                      if (n.shiftName != null) n.shiftName!,
-                    ].join(' — ')),
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: AppColors.ink)),
+                    subtitle: Text(
+                      [
+                        AttendanceService.ymd(n.date),
+                        if (n.shiftName != null) n.shiftName!,
+                      ].join(' — '),
+                      style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                    ),
                     trailing: n.amount == null
                         ? null
-                        : Text(AttendanceService.money(n.amount!),
-                            style: const TextStyle(fontWeight: FontWeight.w900, color: attRed)),
+                        : Text('${AttendanceService.money(n.amount!)}\u00A0د.',
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: attRed)),
                   ),
               ]),
             ),
@@ -181,9 +316,10 @@ class Phase1Panel extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          const TodayCard(),
           const NoticesCard(),
           const SizedBox(height: 20),
-          const Icon(Icons.how_to_reg_rounded, size: 84, color: attGreen),
+          const Icon(Icons.how_to_reg_rounded, size: 72, color: attGreen),
           const SizedBox(height: 16),
           const Text('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت',
               textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
@@ -192,7 +328,15 @@ class Phase1Panel extends StatelessWidget {
             'لە ئێستادا پێویست ناکات دوگمەی کار دابگریت. هەموو ڕۆژێک چاودێرەکەت ئەوانەی نەهاتوون دەنێرێت.\n'
             'لە تابی «ئەکاونتەکەم» غیابات و مووچەی خۆت دەبینیت.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14.5, height: 1.7, color: Theme.of(context).hintColor),
+            style: const TextStyle(fontSize: 16, height: 1.7, fontWeight: FontWeight.w600, color: AppColors.ink),
+          ),
+          const SizedBox(height: 16),
+          Center(
+            child: OutlinedButton.icon(
+              onPressed: () => showSupervisorContacts(context),
+              icon: const Icon(Icons.support_agent_rounded),
+              label: const Text('پەیوەندی بە چاودێرەکەم', style: TextStyle(fontSize: 15.5)),
+            ),
           ),
         ],
       );
@@ -630,7 +774,7 @@ class DutyPanelState extends State<DutyPanel> {
                   : 'کاتێک گەیشتیتە شوێنی کارەکەت دوگمە سوورەکە دابگرە.'
                       '${f.checkinSelfie ? '\nکامێرا دەکرێتەوە: وێنەیەکی ڕووخساری خۆت بگرە.' : ''}',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Theme.of(context).hintColor),
+              style: const TextStyle(fontSize: 15.5, height: 1.6, fontWeight: FontWeight.w600, color: AppColors.ink),
             ),
           ],
         );
@@ -1109,7 +1253,15 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         onTap: me.workerId == null
             ? null
             : () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => WorkerProfileScreen(workerId: me.workerId!, mode: ProfileMode.self),
+                  builder: (_) => WorkerProfileScreen(
+                    workerId: me.workerId!,
+                    mode: ProfileMode.self,
+                    shifts: [for (final s in me.workerShifts) AttShift(key: s.key, name: s.name)],
+                    shiftHours: {
+                      for (final s in me.workerShifts)
+                        if (attShiftHours(s).isNotEmpty) s.key: attShiftHours(s),
+                    },
+                  ),
                 )),
         trailing: const Icon(Icons.chevron_left_rounded),
         leading: me.workerPhoto == null

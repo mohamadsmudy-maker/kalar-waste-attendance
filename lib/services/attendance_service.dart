@@ -218,6 +218,25 @@ class AttRosterEntry {
   );
 }
 
+/// 📋 دۆخی ئەمڕۆی کرێکار بۆ شەفتێک
+class TodayStatus {
+  const TodayStatus({required this.shift, required this.shiftName, required this.status, this.note});
+
+  final String shift;
+  final String shiftName;
+
+  /// present | absent | leave | pending
+  final String status;
+  final String? note;
+
+  factory TodayStatus.fromMap(Map<String, dynamic> m) => TodayStatus(
+        shift: '${m['shift']}',
+        shiftName: '${m['shift_name'] ?? m['shift']}',
+        status: '${m['status'] ?? 'pending'}',
+        note: m['note'] as String?,
+      );
+}
+
 /// 🔔 ئاگاداریی کرێکار: ڕۆژێک کە غیاب دراوە یان غەرامە کراوە
 class WorkerNotice {
   const WorkerNotice({
@@ -1478,6 +1497,20 @@ class AttendanceService {
   static Future<String> markLeftEarly(int workerId, String shift, {String? note}) async {
     final r = '${await _db.rpc('mark_left_early', params: {'p_worker': workerId, 'p_shift': shift, 'p_note': note})}';
     return r == 'leave' ? 'on_leave' : r;
+  }
+
+  /// 📋 دۆخی ئەمڕۆی خۆم بۆ هەر شەفتێک
+  static Future<List<TodayStatus>> myToday() async {
+    final rows = await OfflineCache.fetch('my_today', () => _db.rpc('my_today')) as List;
+    return [for (final r in rows) TodayStatus.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  /// 📞 چاودێرەکانی تیمەکەم: (ناو، ژمارە)
+  static Future<List<(String, String)>> mySupervisors() async {
+    final rows = await OfflineCache.fetch('my_supervisors', () => _db.rpc('my_supervisors')) as List;
+    return [
+      for (final r in rows) ('${(r as Map)['name'] ?? ''}', '${r['phone'] ?? ''}'),
+    ];
   }
 
   /// 🔔 غیاب و غەرامەکانی خۆم (دوایین ٣٠ ڕۆژ)

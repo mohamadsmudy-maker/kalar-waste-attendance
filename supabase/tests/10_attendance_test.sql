@@ -1259,4 +1259,17 @@ select t.check(exists (select 1 from location_gaps() g where g.worker_id = 1 and
                'admin sees: location off with 63% battery — not an empty battery');
 select t.check((select last_battery from duty_overview('street') where worker_id = 1) = 64, 'admin sees the last battery sent');
 
+-- 📋 دۆخی ئەمڕۆ و 📞 چاودێرەکەم (کرێکاری 21ی کابیسە، ئەکاونتی 06)
+select t.as_user('00000000-0000-0000-0000-000000000006');
+select t.check((select status = 'absent' and note = 'زوو ڕۆیشتەوە — نەخۆش بوو' from my_today() where shift = 'morning'),
+               'the worker sees today: absent, left early');
+reset role;
+update profiles set phone = '07709990000' where id = '00000000-0000-0000-0000-000000000009';
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000006');
+select t.check((select count(*) from my_supervisors() where phone = '07709990000') = 1, 'the worker can call the compactor supervisor');
+select t.check(not exists (select 1 from my_supervisors() where phone = '07500000002'), 'not other teams'' supervisors');
+select t.as_user('00000000-0000-0000-0000-000000000005');
+select t.check((select count(*) from my_today()) = 2, 'worker 1: one line per shift');
+
 \echo 'ALL TESTS PASSED'

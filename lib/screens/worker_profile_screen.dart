@@ -34,8 +34,12 @@ class WorkerProfileScreen extends StatefulWidget {
     required this.mode,
     this.teams = const [],
     this.shifts = const [],
+    this.shiftHours = const {},
     this.loader,
   });
+
+  /// کاتی کاری هەر شەفتێک (کرێکار بۆ خۆی): key ← "5:00 ب.ن – 1:00 د.ن"
+  final Map<String, String> shiftHours;
 
   /// بۆ تاقیکردنەوە: لەبری Supabase
   final Future<(AttWorker?, WorkerPrivate?, List<WorkerDocument>)> Function()? loader;
@@ -554,11 +558,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                   _changed();
                 },
               ),
-          ] else
+          ] else if (_hireDate != null || !_self)
             _line('ڕۆژی دامەزراندن', _hireDate == null ? '—' : AttendanceService.ymd(_hireDate!)),
           const Divider(),
           for (final s in w.shifts) ...[
-            _line(_shiftName(s.shift), _admin ? s.label : '✓'),
+            _line(_shiftName(s.shift), _admin ? s.label : (widget.shiftHours[s.shift] ?? '✓')),
             if (_admin && widget.teams.length > 1)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
@@ -620,10 +624,14 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               _field(_emName, 'کەسی پەیوەندی بۆ کاتی پێویست'),
               _field(_emPhone, 'ژمارەی کەسی پەیوەندی', keyboard: TextInputType.phone, ltr: true),
             ] else ...[
-              _line('ژمارەی کارتی نیشتمانی', _nationalId.text.isEmpty ? '—' : _nationalId.text),
-              _line('ڕۆژی لەدایکبوون', _birthDate == null ? '—' : AttendanceService.ymd(_birthDate!)),
-              _line('ناونیشان', _address.text.isEmpty ? '—' : _address.text),
-              _line('کەسی پەیوەندی', [_emName.text, _emPhone.text].where((x) => x.isNotEmpty).join(' — ')),
+              // خانە بەتاڵەکان پیشان نادرێن
+              if (_nationalId.text.isNotEmpty) _line('ژمارەی کارتی نیشتمانی', _nationalId.text),
+              if (_birthDate != null) _line('ڕۆژی لەدایکبوون', AttendanceService.ymd(_birthDate!)),
+              if (_address.text.isNotEmpty) _line('ناونیشان', _address.text),
+              if (_emName.text.isNotEmpty || _emPhone.text.isNotEmpty)
+                _line('کەسی پەیوەندی', [_emName.text, _emPhone.text].where((x) => x.isNotEmpty).join(' — ')),
+              if (_nationalId.text.isEmpty && _birthDate == null && _address.text.isEmpty && _emName.text.isEmpty)
+                const Text('هێشتا تۆمار نەکراوە — ئەگەر پێویستە، بە چاودێرەکەت بڵێ'),
             ],
           ]),
 

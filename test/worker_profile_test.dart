@@ -96,4 +96,25 @@ void main() {
     expect(find.text('چاودێر'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('worker sees own shift hours, and empty fields are hidden', (tester) async {
+    tester.view.physicalSize = const Size(1080, 6000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: WorkerProfileScreen(
+        workerId: 1,
+        mode: ProfileMode.self,
+        shifts: _shifts,
+        shiftHours: const {'morning': '5:00 ب.ن – 1:00 د.ن'},
+        loader: () async => (_worker, const WorkerPrivate(nationalId: '199012345678'), const <WorkerDocument>[]),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('5:00 ب.ن – 1:00 د.ن'), findsOneWidget);
+    expect(find.text('ڕۆژی دامەزراندن'), findsNothing, reason: 'empty: hidden');
+    expect(find.text('ناونیشان'), findsNothing, reason: 'empty: hidden');
+    expect(find.text('199012345678'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

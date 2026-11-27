@@ -378,4 +378,30 @@ void main() {
     expect(a.line, 'غیاب 2026-11-26 — بەیانیان');
     expect(f.key, isNot(a.key));
   });
+
+  testWidgets('phase 1: the worker sees today big — absent with the reason — and can call the supervisor', (tester) async {
+    final oldT = TodayCard.loader, oldS = TodayCard.supervisorsLoader;
+    TodayCard.loader = () async => const [
+          TodayStatus(shift: 'morning', shiftName: 'شەفتی بەیانیان', status: 'absent', note: 'زوو ڕۆیشتەوە'),
+        ];
+    TodayCard.supervisorsLoader = () async => const [('کاوە ئەحمەد', '07709990000')];
+    addTearDown(() {
+      TodayCard.loader = oldT;
+      TodayCard.supervisorsLoader = oldS;
+    });
+    const me = AppUser(id: 'u', role: 'worker', workerId: 1, workerName: 'ئەحمەد');
+    await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('ئەمڕۆ — شەفتی بەیانیان'), findsOneWidget);
+    expect(find.text('غیاب'), findsOneWidget);
+    expect(find.text('زوو ڕۆیشتەوە'), findsOneWidget);
+    expect(find.text('ئەگەر هەڵەیە، پەیوەندی بە چاودێرەکەت بکە'), findsOneWidget);
+    await tester.tap(find.byTooltip('پەیوەندی بە چاودێرەکەم'));
+    await tester.pumpAndSettle();
+    expect(find.text('کاوە ئەحمەد'), findsOneWidget);
+    expect(find.text('07709990000'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.takeException(), isNull);
+  });
 }

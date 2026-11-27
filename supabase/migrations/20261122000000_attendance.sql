@@ -1024,6 +1024,45 @@ as $$
   limit 100;
 $$;
 
+-- 📋 دۆخی ئەمڕۆی خۆم بۆ هەر شەفتێک: present | absent | leave | pending (چاودێر هێشتا نەینێردووە)
+create or replace function public.my_today()
+returns table (shift text, shift_name text, status text, note text)
+language sql stable security definer
+set search_path = public
+as $$
+  select ws.shift, s.name,
+         case when public.on_leave(w.id, ws.shift, public.iraq_now()::date) then 'leave'
+              when a.present then 'present'
+              when a.present = false then 'absent'
+              else 'pending' end,
+         case when a.present = false then a.note end
+    from public.workers w
+    join public.worker_shifts ws on ws.worker_id = w.id
+    join public.shifts s on s.key = ws.shift
+    left join public.attendance a
+           on a.worker_id = w.id and a.shift = ws.shift and a.work_date = public.iraq_now()::date
+   where w.id = public.my_staff_id()
+   order by s.sort;
+$$;
+
+-- 📞 چاودێرەکانی تیمەکەی خۆم (ناو و ژمارە) بۆ پەیوەندیکردن
+create or replace function public.my_supervisors()
+returns table (name text, phone text)
+language sql stable security definer
+set search_path = public
+as $$
+  select distinct coalesce(sw.name, p.name), coalesce(nullif(p.phone, ''), sw.phone)
+    from public.workers w
+    join public.supervisor_teams st
+      on st.team = w.team
+         or st.team = public.effective_team(w.id, null, public.iraq_now()::date)
+         or st.team in (select ws.team from public.worker_shifts ws where ws.worker_id = w.id and ws.team is not null)
+    join public.profiles p on p.id = st.user_id and p.role = 'supervisor'
+    left join public.workers sw on sw.id = p.worker_id
+   where w.id = public.my_staff_id()
+     and coalesce(nullif(p.phone, ''), sw.phone) is not null;
+$$;
+
 -- داواکاری زیادکردنی کرێکار → 'ok' | 'forbidden' | 'invalid'
 create or replace function public.request_add_worker(
   p_team text, p_name text, p_phone text, p_shifts jsonb, p_reason text default null)
@@ -2335,7 +2374,7 @@ begin
   foreach f in array array[
     'iraq_now()', 'is_admin()', 'can_team(text)', 'can_worker(bigint)', 'shift_team(bigint, text)', 'my_name()', 'me()', 'my_teams()',
     'roster(text, text, date)', 'day_status(text, text)',
-    'submit_attendance(text, text, bigint[], date)', 'mark_left_early(bigint, text, text)', 'my_notices(int)',
+    'submit_attendance(text, text, bigint[], date)', 'mark_left_early(bigint, text, text)', 'my_notices(int)', 'my_today()', 'my_supervisors()',
     'request_add_worker(text, text, text, jsonb, text)', 'request_remove_worker(bigint, text)',
     'review_request(bigint, boolean, text, jsonb)', 'set_user_role(uuid, text, text[], bigint)',
     'month_report(date)', 'my_worker_id()', 'my_month(date)', 'post_events(jsonb, text)',
