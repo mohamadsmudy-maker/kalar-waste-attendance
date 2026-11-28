@@ -88,4 +88,22 @@ void main() {
     expect(c.step, LivenessStep.blink);
     expect(c.instruction, contains('یەک چرکە دابخە'));
   });
+
+  test('phone held low: eyes look closed — asks to raise the phone, then a small blink still counts', () {
+    final c = LivenessChallenge();
+    FaceFrame f(double eye) => FaceFrame(faces: 1, leftEye: eye, rightEye: eye, yaw: 0, widthRatio: 0.5);
+    for (var i = 0; i < 3; i++) {
+      c.feed(f(0.04));
+    }
+    expect(c.step, LivenessStep.blink);
+    for (var i = 0; i < 8; i++) {
+      c.feed(f(0.04));
+    }
+    expect(c.warning, contains('بەرز بکەرەوە'));
+    // مۆبایلی بەرز کردەوە: چاو کراوە (0.25)، تروکاند (0.05)، کردیەوە (0.25)
+    c.feed(f(0.25));
+    c.feed(f(0.05));
+    c.feed(f(0.25));
+    expect(c.step, LivenessStep.turn);
+  });
 }

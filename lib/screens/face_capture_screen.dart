@@ -385,7 +385,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
                         if (_showDiag) ...[
                           const SizedBox(height: 8),
                           Text(
-                            'v6${_photoMode ? ' 📷' : ''} • $_size • فرەیم $_frames • پشکنراو $_processed'
+                            'v7${_photoMode ? ' 📷' : ''} • $_size • فرەیم $_frames • پشکنراو $_processed'
                             '${_last.isEmpty ? '' : '\n$_last'}'
                             '${_lastError == null ? '' : '\n⚠️ $_lastError'}',
                             textAlign: TextAlign.center,

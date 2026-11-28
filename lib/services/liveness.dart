@@ -45,6 +45,7 @@ class LivenessChallenge {
 
   LivenessStep _step;
   int _steady = 0;
+  int _lowEyes = 0;
 
   /// 📷 دۆخی وێنە (هەندێک مۆبایل): وێنەکان هێواشتر دێن، بۆیە لە جیاتی تروکاندنی خێرا
   /// داوا دەکرێت چاو بۆ چرکەیەک دابخرێت تا لە وێنەیەکدا بگیرێت
@@ -94,8 +95,9 @@ class LivenessChallenge {
     // چاوی هەر کەسێک جیاوازە (هەندێک کەس چاوی تەنگترە): کراوەترین ئاستی ئەم کەسە هەڵدەگیرێت
     // و چاوتروکاندن بەراورد بەوە دەپێورێت، نەک ژمارەیەکی جێگیر.
     if (e != null && e > _openMax) _openMax = e;
-    final closedBelow = (_openMax * 0.45).clamp(0.08, 0.25);
-    final openAbove = (_openMax * 0.7).clamp(0.2, 0.6);
+    // کەمترین سنوورەکان نزمترن بۆ ئەوانەی چاویان تەنگە یان مۆبایل لە خوارەوەی ڕووخسارە
+    final closedBelow = (_openMax * 0.45).clamp(0.03, 0.25);
+    final openAbove = [(_openMax * 0.7).clamp(0.1, 0.6), closedBelow + 0.06].reduce((a, b) => a > b ? a : b);
     switch (_step) {
       case LivenessStep.lookStraight:
         if (f.yaw.abs() < 18) {
@@ -109,6 +111,11 @@ class LivenessChallenge {
         }
       case LivenessStep.blink:
         if (e == null) break;
+        // چاو هەمیشە «داخراو» دەردەکەوێت: زۆرجار مۆبایل لە خوارەوەی ڕووخسارە و کەسەکە سەیری خوارەوە دەکات
+        _lowEyes = e < 0.15 ? _lowEyes + 1 : 0;
+        if (_lowEyes >= 8 && _openMax < 0.3) {
+          warning = 'مۆبایلەکە بەرز بکەرەوە بۆ ئاستی چاوت و چاوەکانت بە تەواوی بکەرەوە';
+        }
         if (e < closedBelow) _eyesClosed = true;
         if (_eyesClosed && e > openAbove) _step = LivenessStep.turn;
       case LivenessStep.turn:
