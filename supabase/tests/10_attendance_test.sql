@@ -28,6 +28,9 @@ select t.check((select string_agg(team || ' ' || shift || ' ' || to_char(start_t
                = 'compactor morning 05:30-09:30, market evening 13:30-17:30, market morning 05:30-11:30, street evening 13:00-16:00, street morning 05:30-11:30, supervisors evening 13:00-17:30, supervisors morning 05:00-12:00',
                'default working hours');
 update profiles set role = 'admin' where phone = '07500000001';                       -- first admin by SQL
+-- تاقیکردنەوە کۆنەکان بە شێوازی کۆن (مووچەی تەواو − ئامادەنەبوون)؛ شێوازی نوێ لە کۆتاییدا تاقی دەکرێتەوە
+insert into app_settings (key, value) values ('features', '{"pay_by_days": false}')
+on conflict (key) do update set value = app_settings.value || excluded.value;
 insert into workers (id, team, name) values (1, 'street', 'ئەحمەد'), (2, 'street', 'کەریم'), (3, 'market', 'سەلام');
 insert into worker_shifts (worker_id, shift, monthly_salary) values
   (1, 'morning', 300000), (1, 'evening', 150000), (2, 'morning', 300000), (3, 'morning', 300000);
@@ -1277,5 +1280,21 @@ select t.check((select count(*) from my_supervisors() where phone = '07709990000
 select t.check(not exists (select 1 from my_supervisors() where phone = '07500000002'), 'not other teams'' supervisors');
 select t.as_user('00000000-0000-0000-0000-000000000005');
 select t.check((select count(*) from my_today()) = 2, 'worker 1: one line per shift');
+
+-- 💵 ڕۆژی کار لە لیستی ئامادەبوونەوە: شوبات ٢٠٢٦ (٤ هەینی)؛ ٣ ڕۆژ ئامادە ← ٣ + ٤ = ٧ ڕۆژی کار
+reset role;
+insert into workers (id, team, name) values (195, 'street', 'کرێکاری تاقیکردنەوەی ڕۆژ');
+insert into worker_shifts (worker_id, shift, monthly_salary) values (195, 'morning', 300000);
+insert into attendance (worker_id, shift, work_date, team, present) values
+  (195, 'morning', '2026-02-02', 'street', true), (195, 'morning', '2026-02-03', 'street', true),
+  (195, 'morning', '2026-02-04', 'street', true);
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select days_absent = 0 and net = 300000 from month_report('2026-02-01') where worker_id = 195),
+               'old way: nothing recorded as absent = full 30 days');
+select t.check(set_features('{"pay_by_days": true}') = 'ok', 'admin: work days come from the attendance list');
+select t.check((select days_absent = 23 and net = 70000 from month_report('2026-02-01') where worker_id = 195),
+               'only 3 present days + 4 Fridays are paid (7 × 10,000)');
+select t.check((select work_days = 7 from payroll('2026-02-01') where worker_id = 195), 'payroll shows 7 work days, not 30');
 
 \echo 'ALL TESTS PASSED'

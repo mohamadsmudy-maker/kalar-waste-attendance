@@ -560,7 +560,8 @@ language sql stable security definer
 set search_path = public
 as $$
   select jsonb_build_object(
-           'self_attendance',        false,  -- قۆناغی ٢: کرێکار خۆی دوگمەی کار دادەگرێت (false = قۆناغی ١: تەنها چاودێر)
+           'self_attendance',        false,
+           'pay_by_days',            true,   -- ڕۆژی کار لە لیستی ئامادەبوونەوە: ئامادە + هەینی/پشوو + مۆڵەت؛ ڕۆژی بێ تۆمار پارەی نییە  -- قۆناغی ٢: کرێکار خۆی دوگمەی کار دادەگرێت (false = قۆناغی ١: تەنها چاودێر)
            'location_tracking',      true,   -- ناردنی شوێن لە کاتی کاردا
            'location_interval',      20,     -- هەر چەند خولەک جارێک
            'checkin_selfie',         true,   -- سێلفی لە کاتی دەستپێکردن
@@ -1300,6 +1301,8 @@ as $$
   rec as (
     select x.worker_id, x.shift,
            count(*) filter (where x.present)::int as p,
+           -- ڕۆژانی ئامادە لە ڕۆژی ئاسایی (نەک هەینی/پشوو) — بۆ «ڕۆژی کار لە لیستی ئامادەبوون»
+           count(*) filter (where x.present and not x.rest)::int as pw,
            -- نەهاتن لە هەینی/پشوودا ئامادەنەبوون نییە
            count(*) filter (where x.missed and not x.rest)::int as a0,
            -- هاتن لە هەینی/پشوودا = ڕۆژی ئیزافی (تەنها ئەگەر سویچی «ئیزافی هەینی» هەڵکرابێت)
@@ -1313,9 +1316,16 @@ as $$
       from att x
      group by 1, 2
   ),
+  rd as (
+    -- ژمارەی هەینی و پشووە فەرمییەکانی ئەم مانگە
+    select count(*)::int as n
+      from m, generate_series(m.d0, m.d1 - 1, interval '1 day') g(d)
+     where public.rest_day(g.d::date) is not null
+  ),
   lv as (
-    -- ڕۆژانی مۆڵەتی پەسەندکراو لەم مانگەدا (بۆ هەر شەفتێک)
-    select b.id, b.shift, count(distinct g.d)::int as n
+    -- ڕۆژانی مۆڵەتی پەسەندکراو لەم مانگەدا (بۆ هەر شەفتێک)؛ nw = تەنها ڕۆژە ئاساییەکان
+    select b.id, b.shift, count(distinct g.d)::int as n,
+           count(distinct g.d) filter (where public.rest_day(g.d::date) is null)::int as nw
       from base b
       join public.leaves l on l.worker_id = b.id and l.status = 'approved'
                           and (l.shift is null or l.shift = b.shift),
@@ -1353,10 +1363,16 @@ as $$
     left join rec on rec.worker_id = b.id and rec.shift = b.shift
     left join adj on adj.id = b.id and adj.shift = b.shift
     left join lv on lv.id = b.id and lv.shift = b.shift
+    cross join rd
     -- شێوەی مووچە: جێگیر ← ئامادەنەبوون لێی نابڕدرێت؛ جێگیری تەواو ← لێبڕین و ئیزافیش نا
+    -- ڕۆژی کار لە لیستی ئامادەبوونەوە (pay_by_days): ڕۆژی بێ پارە = ٣٠ − (ئامادە + هەینی/پشوو + مۆڵەت)
     cross join lateral (
-      select case when b.pay_mode = 'attendance' then coalesce(rec.a0 + rec.sat, 0) else 0 end as absent,
-             case when b.pay_mode = 'attendance' then coalesce(rec.sat, 0) else 0 end as sat,
+      select case when b.pay_mode <> 'attendance' then 0
+                  when public.feature_on('pay_by_days')
+                    then greatest(0, 30 - least(30, coalesce(rec.pw, 0) + rd.n + coalesce(lv.nw, 0)))
+                  else coalesce(rec.a0 + rec.sat, 0) end as absent,
+             case when b.pay_mode = 'attendance' and not public.feature_on('pay_by_days')
+                  then coalesce(rec.sat, 0) else 0 end as sat,
              case when b.pay_mode = 'attendance' then coalesce(rec.ot_days, 0) else 0 end as rest_ot,
              case when b.pay_mode = 'locked' then 0 else coalesce(adj.ded, 0) end as ded,
              case when b.pay_mode = 'locked' then 0 else coalesce(adj.ot, 0) end as ot) c

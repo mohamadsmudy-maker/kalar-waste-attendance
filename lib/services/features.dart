@@ -19,6 +19,8 @@ class Features {
   static const defaults = <String, dynamic>{
     // قۆناغی ١ (false): تەنها چاودێر ئامادەنەبوون دەنێرێت. قۆناغی ٢ (true): کرێکار خۆی دوگمەی کار دادەگرێت.
     'self_attendance': false,
+    // ڕۆژی کار لە لیستی ئامادەبوونەوە (ئامادە + هەینی/پشوو + مۆڵەت)، نەک هەمیشە ٣٠
+    'pay_by_days': true,
     'location_tracking': true,
     'location_interval': 20,
     'checkin_selfie': true,
