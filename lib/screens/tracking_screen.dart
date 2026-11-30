@@ -28,12 +28,41 @@ const kalarCenter = LatLng(34.6297, 45.3222);
 
 /// نەخشەی OpenStreetMap؛ ئەگەر سێرڤەرەکەی وێنەیەکی نەدا (ڕاگرتن یان هێڵی خراپ)
 /// ئەو پارچەیە لە CARTO وەردەگیرێت تا نەخشەکە بەتاڵ نەمێنێت.
+/// تایلەکانی نەخشە: CARTO سەرەکییە (لەسەر ویندۆز و وێب جێگیرترە)، OSM یەدەگە
 TileLayer osmTiles() => TileLayer(
-      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      fallbackUrl: 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+      urlTemplate: 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+      fallbackUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       userAgentPackageName: 'iq.kalar.waste.kalar_waste_attendance',
       maxNativeZoom: 19,
+      errorTileCallback: (tile, error, stack) => mapTilesFailing.value = true,
     );
+
+/// ئەگەر تایلەکان بار نەبن، ئاگادارییەک لەسەر نەخشەکە دەردەکەوێت
+final mapTilesFailing = ValueNotifier<bool>(false);
+
+/// نەخشەکە لەگەڵ ئاگاداری «نەخشە بار نابێت»
+Widget mapWithNotice(Widget map) => Stack(children: [
+      Positioned.fill(child: map),
+      ValueListenableBuilder<bool>(
+        valueListenable: mapTilesFailing,
+        builder: (_, failing, _) => !failing
+            ? const SizedBox.shrink()
+            : Positioned(
+                top: 8,
+                left: 8,
+                right: 8,
+                child: Material(
+                  color: Colors.white.withValues(alpha: .94),
+                  borderRadius: BorderRadius.circular(10),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    child: Text('وێنەی نەخشەکە بار نابێت — ئینتەرنێت یان فایەروۆڵ بپشکنە',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.deepOrange)),
+                  ),
+                ),
+              ),
+      ),
+    ]);
 
 class TrackingScreen extends StatefulWidget {
   const TrackingScreen({super.key, required this.teams, this.overviewLoader});
@@ -224,7 +253,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     borderRadius: BorderRadius.circular(12),
                     child: SizedBox(
                       height: 260,
-                      child: FlutterMap(
+                      child: mapWithNotice(FlutterMap(
                         // کاتێک تیم/ڕۆژ دەگۆڕێت نەخشەکە سەرلەنوێ لەسەر خاڵەکان ڕێکدەخرێتەوە
                         key: ValueKey(Object.hashAll([for (final i in withPos) '${i.lastLat},${i.lastLng}'])),
                         options: MapOptions(
@@ -251,7 +280,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                               ),
                           ]),
                         ],
-                      ),
+                      )),
                     ),
                   ),
                 const SizedBox(height: 8),
@@ -838,7 +867,7 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                     : Column(children: [
                         Expanded(
                           flex: 3,
-                          child: FlutterMap(
+                          child: mapWithNotice(FlutterMap(
                             mapController: _map,
                             options: MapOptions(
                               initialCameraFit: pts.length > 1
@@ -940,7 +969,7 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                               ]),
                               const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap')]),
                             ],
-                          ),
+                          )),
                         ),
                         // ▶️ Playback
                         Container(
@@ -1129,7 +1158,7 @@ class _LocateDialogState extends State<_LocateDialog> {
                       height: 260,
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(14),
-                        child: FlutterMap(
+                        child: mapWithNotice(FlutterMap(
                           options: MapOptions(initialCenter: LatLng(r.lat!, r.lng!), initialZoom: 17),
                           children: [
                             osmTiles(),
@@ -1142,7 +1171,7 @@ class _LocateDialogState extends State<_LocateDialog> {
                               ),
                             ]),
                           ],
-                        ),
+                        )),
                       ),
                     ),
                     const SizedBox(height: 8),

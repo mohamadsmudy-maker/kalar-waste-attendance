@@ -378,19 +378,20 @@ class _AdminSidebar extends StatelessWidget {
               ]),
             ),
             const Divider(color: AppColors.asphaltLine, height: 1),
-            const SizedBox(height: 10),
+            // هەموو لیستەکە دەخشێت، بۆ ئەوەی لە پەنجەرەی کورتدا هیچ بەشێک نەبڕدرێت
             Expanded(
-              child: ListView(padding: EdgeInsets.zero, children: [
+              child: ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
                 for (final (i, (icon, label, n)) in sections.indexed)
                   _SideItem(icon: icon, label: label, badge: n, active: tabs.index == i, onTap: () => tabs.index = i),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 6),
+                  child: Divider(color: AppColors.asphaltLine, height: 1),
+                ),
+                _SideItem(icon: Icons.face_retouching_natural_rounded, label: 'وێنەی سەرەکی', onTap: onFaces),
+                if (onMap != null) _SideItem(icon: Icons.map_rounded, label: 'نەخشەی کرێکاران', onTap: onMap!),
+                _SideItem(icon: Icons.logout_rounded, label: 'چوونەدەرەوە', onTap: onSignOut),
               ]),
             ),
-            const Divider(color: AppColors.asphaltLine, height: 1),
-            const SizedBox(height: 6),
-            _SideItem(icon: Icons.face_retouching_natural_rounded, label: 'وێنەی سەرەکی', onTap: onFaces),
-            if (onMap != null) _SideItem(icon: Icons.map_rounded, label: 'نەخشەی کرێکاران', onTap: onMap!),
-            _SideItem(icon: Icons.logout_rounded, label: 'چوونەدەرەوە', onTap: onSignOut),
-            const SizedBox(height: 12),
           ]),
         ),
       ),
