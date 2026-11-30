@@ -57,3 +57,5 @@ ghiyabat-karkaran*.apk
 ghiyabat-admin-windows/
 ghiyabat-admin-windows.zip
 *.zip
+.firebase/
+.firebaserc
