@@ -93,7 +93,7 @@ Uint8List buildAttendanceSheetXlsx({
     final s = XSheet(teamName(team));
     s.widths[0] = 5;
     s.widths[1] = 26;
-    s.widths[2] = 19;
+    s.widths[2] = 25;
     for (var d = 1; d <= days; d++) {
       s.widths[2 + d] = 4.3;
     }
