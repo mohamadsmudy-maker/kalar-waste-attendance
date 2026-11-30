@@ -175,4 +175,30 @@ void main() {
     expect(find.text('لێبڕین'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('supervisor marks own attendance from the card', (tester) async {
+    final oldL = MyAttendanceCard.loader, oldS = MyAttendanceCard.sender;
+    var status = 'pending';
+    final sent = <(String, bool)>[];
+    MyAttendanceCard.loader = () async => [TodayStatus(shift: 'morning', shiftName: 'شەفتی بەیانیان', status: status)];
+    MyAttendanceCard.sender = (s, p) async {
+      sent.add((s, p));
+      status = p ? 'present' : 'absent';
+      return 'ok';
+    };
+    addTearDown(() {
+      MyAttendanceCard.loader = oldL;
+      MyAttendanceCard.sender = oldS;
+    });
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: MyAttendanceCard())));
+    await tester.pump();
+    expect(find.text('ئامادەبوونی خۆم — ئەمڕۆ'), findsOneWidget);
+    expect(find.text('هێشتا نەتناردووە'), findsOneWidget);
+    await tester.tap(find.text('ئامادەم'));
+    await tester.pump();
+    await tester.pump();
+    expect(sent.single, ('morning', true));
+    expect(find.text('✅ ئامادە تۆمار کراوە'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
 }

@@ -164,6 +164,7 @@ select t.check((select string_agg(x->>'start' || '-' || (x->>'end'), ',') from j
 select t.check(t.rows($$update team_shift_hours set end_time = '12:00'$$) = 0, 'workers cannot change hours');
 select t.check((select count(*) from workers) = 1, 'worker sees only themself');
 select t.check(submit_attendance('street', 'morning', '{}') = 'forbidden', 'workers cannot submit attendance');
+select t.check(submit_my_attendance('morning', true) = 'forbidden', 'a worker cannot mark own attendance');
 -- قۆناغی ١ (بنەڕەت): کرێکار ناتوانێت دەوام دەستپێبکات
 select t.check((features()->>'self_attendance')::boolean = false, 'phase 1 is the default');
 select t.check(post_events(jsonb_build_array(
@@ -446,6 +447,11 @@ select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('wo
 select t.check(submit_face_ref('30/face_sup.jpg') = 'ok', 'supervisor submits own face photo');
 select t.check((select face_status from workers where id = 30) = 'pending', 'waits for admin approval');
 select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'supervisor still sends absences');
+select t.check(submit_my_attendance('morning', true) = 'ok', 'supervisor marks own attendance: present');
+select t.check((select present from attendance where worker_id = 30 and shift = 'morning' and work_date = iraq_now()::date),
+               'saved under the supervisors team for today');
+select t.check(submit_my_attendance('nope', true) = 'invalid', 'only own shifts');
+reset role; delete from attendance where worker_id = 30; set role authenticated;
 select t.check((select count(*) from attendance where worker_id = 30) = 0, 'supervisor is not recorded in attendance');
 
 -- ── face reference, liveness, "this is not them" ─────────────────

@@ -1499,6 +1499,10 @@ class AttendanceService {
     return r == 'leave' ? 'on_leave' : r;
   }
 
+  /// 🙋 چاودێر: ئامادەبوونی خۆی بۆ ئەمڕۆ
+  static Future<String> submitMyAttendance(String shift, bool present) async =>
+      '${await _db.rpc('submit_my_attendance', params: {'p_shift': shift, 'p_present': present})}';
+
   /// 📋 دۆخی ئەمڕۆی خۆم بۆ هەر شەفتێک
   static Future<List<TodayStatus>> myToday() async {
     final rows = await OfflineCache.fetch('my_today', () => _db.rpc('my_today')) as List;

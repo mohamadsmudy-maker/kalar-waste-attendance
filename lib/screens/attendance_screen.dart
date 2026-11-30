@@ -949,6 +949,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               },
             ),
           const SizedBox(height: 10),
+          if (widget.me?.workerId != null && !widget.adminMode && !_pastDay) const MyAttendanceCard(),
           if (widget.me?.workerId != null && !widget.adminMode) _myDutyBanner(),
           if (_status != null) _statusCard(_status!),
           if (_error != null) attErrorView(_error!, _load),
@@ -1585,6 +1586,117 @@ class _SubstituteSheetState extends State<_SubstituteSheet> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 🙋 چاودێر ئامادەبوونی خۆی دەنێرێت (هەر شەفتێکی خۆی، بۆ ئەمڕۆ)
+class MyAttendanceCard extends StatefulWidget {
+  const MyAttendanceCard({super.key});
+
+  /// بۆ تاقیکردنەوە
+  static Future<List<TodayStatus>> Function() loader = AttendanceService.myToday;
+  static Future<String> Function(String shift, bool present) sender = AttendanceService.submitMyAttendance;
+
+  @override
+  State<MyAttendanceCard> createState() => _MyAttendanceCardState();
+}
+
+class _MyAttendanceCardState extends State<MyAttendanceCard> {
+  List<TodayStatus>? _items;
+  String? _busy;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await MyAttendanceCard.loader();
+      if (mounted) setState(() => _items = r);
+    } catch (e) {
+      debugPrint('⚠️ my attendance: $e');
+      if (mounted) setState(() => _items = const []);
+    }
+  }
+
+  Future<void> _send(TodayStatus t, bool present) async {
+    setState(() => _busy = t.shift);
+    try {
+      final r = await MyAttendanceCard.sender(t.shift, present);
+      if (!mounted) return;
+      attSnack(context, r == 'ok' ? (present ? 'ئامادەبوونت تۆمار کرا ✅' : 'ئامادەنەبوونت تۆمار کرا') : AttendanceService.message(r),
+          ok: r == 'ok');
+      await _load();
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'نەنێردرا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _items;
+    if (items == null || items.isEmpty) return const SizedBox.shrink();
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Row(children: [
+            Icon(Icons.how_to_reg_rounded, color: attGreen),
+            SizedBox(width: 8),
+            Text('ئامادەبوونی خۆم — ئەمڕۆ', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+          ]),
+          for (final t in items) ...[
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t.shiftName, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(
+                    switch (t.status) {
+                      'present' => '✅ ئامادە تۆمار کراوە',
+                      'absent' => '❌ ئامادەنەبوون تۆمار کراوە',
+                      'leave' => '🔵 مۆڵەتت هەیە',
+                      _ => 'هێشتا نەتناردووە',
+                    },
+                    style: TextStyle(
+                        fontSize: 13,
+                        color: switch (t.status) {
+                          'present' => attGreen,
+                          'absent' => attRed,
+                          'leave' => attBlue,
+                          _ => attOrange,
+                        },
+                        fontWeight: FontWeight.w700),
+                  ),
+                ]),
+              ),
+              if (t.status != 'leave') ...[
+                if (_busy == t.shift)
+                  const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                else ...[
+                  FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: attGreen, visualDensity: VisualDensity.compact),
+                    onPressed: t.status == 'present' ? null : () => _send(t, true),
+                    child: const Text('ئامادەم'),
+                  ),
+                  const SizedBox(width: 6),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(foregroundColor: attRed, visualDensity: VisualDensity.compact),
+                    onPressed: t.status == 'absent' ? null : () => _send(t, false),
+                    child: const Text('ئامادە نیم'),
+                  ),
+                ],
+              ],
+            ]),
+          ],
+        ]),
       ),
     );
   }

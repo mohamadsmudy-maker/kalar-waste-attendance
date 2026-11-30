@@ -1025,6 +1025,36 @@ as $$
   limit 100;
 $$;
 
+-- 🙋 چاودێر ئامادەبوونی خۆی دەنێرێت (ئەمڕۆ، بۆ شەفتێکی خۆی) → 'ok' | 'forbidden' | 'invalid' | 'leave'
+create or replace function public.submit_my_attendance(p_shift text, p_present boolean)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_me   bigint := public.my_staff_id();
+  v_date date := public.iraq_now()::date;
+begin
+  if v_me is null or not exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'supervisor')
+     or not exists (select 1 from public.workers w where w.id = v_me and w.job = 'supervisor' and w.active) then
+    return 'forbidden';
+  end if;
+  if p_present is null or not exists (select 1 from public.worker_shifts ws where ws.worker_id = v_me and ws.shift = p_shift) then
+    return 'invalid';
+  end if;
+  if public.on_leave(v_me, p_shift, v_date) then
+    return 'leave';
+  end if;
+  insert into public.attendance (worker_id, shift, work_date, team, present, note, marked_at)
+  values (v_me, p_shift, v_date, 'supervisors', p_present, null, now())
+  on conflict (worker_id, shift, work_date)
+    do update set present = excluded.present, note = null,
+                  marked_at = case when public.attendance.present is distinct from excluded.present
+                                   then now() else public.attendance.marked_at end;
+  return 'ok';
+end;
+$$;
+
 -- 📋 دۆخی ئەمڕۆی خۆم بۆ هەر شەفتێک: present | absent | leave | pending (چاودێر هێشتا نەینێردووە)
 create or replace function public.my_today()
 returns table (shift text, shift_name text, status text, note text)
@@ -2391,7 +2421,7 @@ begin
   foreach f in array array[
     'iraq_now()', 'is_admin()', 'can_team(text)', 'can_worker(bigint)', 'shift_team(bigint, text)', 'my_name()', 'me()', 'my_teams()',
     'roster(text, text, date)', 'day_status(text, text)',
-    'submit_attendance(text, text, bigint[], date)', 'mark_left_early(bigint, text, text)', 'my_notices(int)', 'my_today()', 'my_supervisors()',
+    'submit_attendance(text, text, bigint[], date)', 'mark_left_early(bigint, text, text)', 'my_notices(int)', 'my_today()', 'my_supervisors()', 'submit_my_attendance(text, boolean)',
     'request_add_worker(text, text, text, jsonb, text)', 'request_remove_worker(bigint, text)',
     'review_request(bigint, boolean, text, jsonb)', 'set_user_role(uuid, text, text[], bigint)',
     'month_report(date)', 'my_worker_id()', 'my_month(date)', 'post_events(jsonb, text)',
