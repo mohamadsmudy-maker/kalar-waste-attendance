@@ -1325,12 +1325,18 @@ class PendingFace {
     required this.faceRef,
     this.photo,
     this.submittedAt,
+    this.status = 'pending',
+    this.reviewedBy,
   });
 
   final int workerId;
   final String name;
   final String team;
   final String faceRef;
+
+  /// pending | approved | rejected | none (ئەدمین داوای وێنەی نوێی کردووە)
+  final String status;
+  final String? reviewedBy;
 
   /// وێنەی پرۆفایل (کە ئەدمین گرتوویەتی) بۆ بەراورد
   final String? photo;
@@ -1343,6 +1349,8 @@ class PendingFace {
     faceRef: '${m['face_ref']}',
     photo: m['photo'] as String?,
     submittedAt: DateTime.tryParse('${m['submitted_at'] ?? ''}')?.toLocal(),
+    status: '${m['status'] ?? 'pending'}',
+    reviewedBy: m['reviewed_by'] as String?,
   );
 }
 
@@ -1961,6 +1969,12 @@ class AttendanceService {
 
   static Future<String> resetFaceRef(int workerId) async =>
       '${await _db.rpc('reset_face_ref', params: {'p_worker': workerId})}';
+
+  /// هەموو ئەوانەی وێنەی سەرەکییان ناردووە
+  static Future<List<PendingFace>> allFaces() async {
+    final rows = await _db.rpc('all_faces') as List;
+    return [for (final r in rows) PendingFace.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
 
   static Future<List<PendingFace>> pendingFaces() async {
     final rows = await _db.rpc('pending_faces') as List;

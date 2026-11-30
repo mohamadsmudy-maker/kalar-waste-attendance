@@ -2359,6 +2359,20 @@ as $$
    order by w.face_submitted_at;
 $$;
 
+-- هەموو ئەوانەی وێنەی سەرەکییان ناردووە (هەر دۆخێک)، نوێترین سەرەتا
+create or replace function public.all_faces()
+returns table (worker_id bigint, name text, team text, face_ref text, photo text, submitted_at timestamptz,
+               status text, reviewed_by text, reviewed_at timestamptz)
+language sql stable security definer
+set search_path = public
+as $$
+  select w.id, w.name, w.team, w.face_ref, w.photo, w.face_submitted_at,
+         w.face_status, w.face_reviewed_by, w.face_reviewed_at
+    from public.workers w
+   where w.face_ref is not null and w.active and public.can_worker(w.id)
+   order by w.face_submitted_at desc nulls last;
+$$;
+
 -- «ئەمە ئەو نییە» → 'ok' | 'forbidden'
 create or replace function public.flag_face(p_worker bigint, p_photo text, p_note text default null)
 returns text
@@ -2426,7 +2440,7 @@ begin
     'review_request(bigint, boolean, text, jsonb)', 'set_user_role(uuid, text, text[], bigint)',
     'month_report(date)', 'my_worker_id()', 'my_month(date)', 'post_events(jsonb, text)',
     'device_ok(text)', 'bind_device(text)', 'reset_device(uuid)', 'my_staff_id()',
-    'submit_face_ref(text)', 'review_face_ref(bigint, boolean)', 'reset_face_ref(bigint)', 'pending_faces()',
+    'submit_face_ref(text)', 'review_face_ref(bigint, boolean)', 'reset_face_ref(bigint)', 'pending_faces()', 'all_faces()',
     'flag_face(bigint, text, text)', 'face_flags_report(date)', 'server_clock(timestamptz)',
     'in_work_hours(text, text, timestamptz)', 'on_leave(bigint, text, date)', 'worker_month(bigint, date)', 'month_grid(date, text, boolean)',
     'effective_team(bigint, text, date)', 'available_workers(text, text, date)',

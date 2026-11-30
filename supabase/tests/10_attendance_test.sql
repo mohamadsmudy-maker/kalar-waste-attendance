@@ -478,6 +478,7 @@ select t.check(review_face_ref(40, true) = 'forbidden', 'workers cannot approve 
 
 select t.as_user('00000000-0000-0000-0000-000000000002');                            -- street supervisor
 select t.check((select count(*) from pending_faces() where worker_id = 40) = 1, 'supervisor sees the pending photo');
+select t.check((select status from all_faces() where worker_id = 40) = 'pending', 'all_faces lists the photo with its status');
 select t.check((select count(*) from storage.objects where name = '40/face_1.jpg') = 1, 'supervisor can open it');
 select t.check(review_face_ref(40, false) = 'ok', 'supervisor rejects an unclear photo');
 select t.as_user('00000000-0000-0000-0000-000000000008');
