@@ -128,7 +128,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   ];
 
   void _openFaces() => Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => FaceReviewScreen(teams: _teams ?? const [])));
+      .push(MaterialPageRoute(builder: (_) => FaceReviewScreen(teams: _teams ?? const [], isAdmin: true)));
 
   void _openMap() =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => TrackingScreen(teams: _teams ?? const [])));
