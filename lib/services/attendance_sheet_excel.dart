@@ -4,7 +4,7 @@
 //   «کۆمپانیای ئانزۆ کۆنسترەکشن / زۆنی ٢ کەلار»
 //   «چاودێری_ ...   لیستی ئامادەبوونی شۆفێر و کرێکار بۆ مانگی 11/2026»
 //   ژ | ناوی سیانی | پیشە | ١ ... ٣٠ | کۆ گشتی — ڕۆژانی هەینی پرتەقاڵین.
-// هەر تیمێک پەڕەیەک. نیشانەکان: ✓ ئامادە، غ ئامادەنەبوون، م مۆڵەت.
+// هەر تیمێک پەڕەیەک. نیشانەکان: ✓ ئامادە، غ ئامادەنەبوون، ز زوو ڕۆیشتەوە، م مۆڵەت.
 import 'dart:typed_data';
 
 
@@ -14,7 +14,7 @@ import 'xlsx_writer.dart';
 
 const attendanceSheetCompany = 'کۆمپانیای ئانزۆ کۆنسترەکشن / زۆنی ٢ کەلار';
 
-const sheetMarks = {'P': '✓', 'A': 'غ', 'L': 'م'};
+const sheetMarks = {'P': '✓', 'A': 'غ', 'L': 'م', 'E': 'ز'};
 
 /// ناوی کورتی شەفت لە ستوونی پیشەدا
 String _shiftWord(String key, String Function(String)? shiftName) => switch (key) {
@@ -124,7 +124,7 @@ Uint8List buildAttendanceSheetXlsx({
         XCell(i),
         XCell(r.name.trim(), XStyle.name),
         XCell(sheetJob(r, shiftName: shiftName)),
-        for (var d = 1; d <= days; d++) _mark(r.code(d), fridays.contains(d)),
+        for (var d = 1; d <= days; d++) _mark(r.early.contains(d) ? 'E' : r.code(d), fridays.contains(d)),
         XCell(r.count('P'), XStyle.totalLabel),
       ], height: 22);
     }
@@ -132,7 +132,7 @@ Uint8List buildAttendanceSheetXlsx({
     s.merge(
       s.add([
         const XCell(
-          '✓ = ئامادە     غ = ئامادەنەبوون     م = مۆڵەت     (ستوونی پرتەقاڵی = هەینی)     کۆ گشتی = ڕۆژانی ئامادەبوون',
+          '✓ = ئامادە     غ = ئامادەنەبوون     ز = زوو ڕۆیشتەوە     م = مۆڵەت     بەتاڵ = تۆمار نەکراوە     (ستوونی پرتەقاڵی = هەینی)     کۆ گشتی = ڕۆژانی ئامادەبوون',
           XStyle.plain,
         ),
       ]),
@@ -162,7 +162,7 @@ XCell _mark(String code, bool fri) {
   final v = sheetMarks[code];
   return switch (code) {
     'P' => XCell(v, fri ? XStyle.presentFri : XStyle.present),
-    'A' => XCell(v, fri ? XStyle.absentFri : XStyle.absent),
+    'A' || 'E' => XCell(v, fri ? XStyle.absentFri : XStyle.absent),
     'L' => XCell(v, fri ? XStyle.leaveFri : XStyle.leave),
     _ => XCell(null, fri ? XStyle.friday : XStyle.cell),
   };
