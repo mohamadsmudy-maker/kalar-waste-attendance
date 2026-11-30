@@ -1666,36 +1666,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
             ),
             const SizedBox(height: 8),
             if (rows.isEmpty) attEmptyView(Icons.bar_chart_rounded, 'هیچ داتایەک بۆ ئەم مانگە نییە'),
-            for (final r in rows)
-              PersonCard(
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => WorkerMonthScreen(
-                    workerId: r.workerId,
-                    name: r.name,
-                    teamName: _teamName(widget.teams, r.team),
-                    shifts: widget.shifts,
-                    initialMonth: _month,
-                  ),
-                )),
-                avatar: DocImage(path: null, title: r.name, radius: 22),
-                name: '${r.name}${r.active ? '' : ' (لابراو)'}',
-                chips: [
-                  (_teamName(widget.teams, r.team), AppColors.brand),
-                  (_shiftName(widget.shifts, r.shift), AppColors.ink),
-                ],
-                stats: [
-                  ('ئامادە', '${r.daysPresent}', AppColors.present),
-                  ('ئامادەنەبوون', '${r.daysAbsent}', r.daysAbsent > 0 ? AppColors.absent : AppColors.muted),
-                  if (r.daysLeave > 0) ('مۆڵەت', '${r.daysLeave}', AppColors.leave),
-                ],
-                footer: [
-                  'مووچە ${AttendanceService.money(r.salary)}',
-                  if (r.absenceDeduction > 0) 'ئامادەنەبوون −${AttendanceService.money(r.absenceDeduction)}',
-                  if (r.deductions > 0) 'لێبڕین −${AttendanceService.money(r.deductions)}',
-                  if (r.overtime > 0) 'ئیزافی +${AttendanceService.money(r.overtime)}',
-                ].join('  ·  '),
-                amount: '${AttendanceService.money(r.net)}\u00A0د.',
-              ),
+            // لیستی ناوی کرێکاران لێرە لابرا (لە «کرێکاران» و فایلەکانی Excel/PDF دا هەیە)
             if (adj.isNotEmpty) ...[
               const SizedBox(height: 14),
               const Text('لێبڕین و ئیزافییەکانی ئەم مانگە', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
