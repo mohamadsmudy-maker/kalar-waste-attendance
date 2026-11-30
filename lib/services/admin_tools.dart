@@ -385,7 +385,7 @@ class PayslipPdf {
 
   static String _m(num v) => AttendanceService.money(v);
 
-  /// دوو پسوولە لە هەر پەڕەیەکی A4ی پانیدا
+  /// شەش پسوولە لە هەر پەڕەیەکی A4ی پانیدا (٢ بە پانی × ٣ بە درێژی)
   static Future<Uint8List> build(
     List<PayrollRow> rows,
     DateTime month, {
@@ -396,98 +396,95 @@ class PayslipPdf {
     final logo = await _logo();
     final doc = pw.Document(theme: theme);
     final ym = '${month.month}/${month.year}';
-    pw.Widget line(String label, String value, {PdfColor? color, bool bold = false}) => pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 6),
-      child: pw.Row(
-        children: [
-          pw.Expanded(
-            child: pw.Text(label, style: const pw.TextStyle(fontSize: 14, color: _pdfMuted)),
-          ),
-          pw.Text(
-            value,
-            style: pw.TextStyle(
-              fontSize: bold ? 19 : 15,
-              color: color,
-              fontWeight: bold ? pw.FontWeight.bold : null,
-            ),
-          ),
-        ],
-      ),
+    pw.Widget line(String label, String value, {PdfColor? color}) => pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 1.5),
+      child: pw.Row(children: [
+        pw.Expanded(child: pw.Text(label, style: const pw.TextStyle(fontSize: 10, color: _pdfMuted))),
+        pw.Text(value, style: pw.TextStyle(fontSize: 10.5, color: color)),
+      ]),
     );
-    pw.Widget slip(PayrollRow r) => pw.Container(
-      padding: const pw.EdgeInsets.all(22),
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: _pdfGreen, width: 1.2),
-        borderRadius: pw.BorderRadius.circular(10),
-      ),
-      child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-        children: [
-          pw.Row(
-            children: [
-              if (logo != null) pw.Image(logo, width: 56, height: 56),
-              pw.SizedBox(width: 12),
-              pw.Expanded(
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text(
-                      'پسوولەی مووچەی مانگی $ym',
-                      style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold, color: _pdfGreen),
-                    ),
-                    pw.Text(
-                      'بەڕێوەبەرایەتی خۆڵ و خاشاکی کەلار',
-                      style: const pw.TextStyle(fontSize: 11, color: _pdfMuted),
-                    ),
-                  ],
+    pw.Widget slip(PayrollRow r) {
+      // تەنها ئەو دێڕانەی بەهایان هەیە، بە دوو ستوون بۆ ئەوەی کورت بێت
+      final items = <pw.Widget>[
+        line('مووچەی مانگانە', '${_m(r.monthlySalary)} د.'),
+        line('ڕۆژانی کار', '${r.workDays} ڕۆژ'),
+        if (r.daysAbsent > 0) line('ئامادەنەبوون', '${r.daysAbsent} ڕۆژ'),
+        if (r.daysLeave > 0) line('مۆڵەت', '${r.daysLeave} ڕۆژ'),
+        if (r.overtime > 0) line('ئیزافی و پاداشت', '${_m(r.overtime)} د.', color: _pdfGreen),
+        if (r.food > 0) line('دەرماڵەی خواردن', '${_m(r.food)} د.', color: _pdfGreen),
+        if (r.deductions > 0) line('لێبڕین', '${_m(r.deductions)} د.', color: PdfColors.red700),
+      ];
+      final half = (items.length + 1) ~/ 2;
+      return pw.Container(
+        padding: const pw.EdgeInsets.fromLTRB(12, 8, 12, 8),
+        decoration: pw.BoxDecoration(
+          border: pw.Border.all(color: _pdfGreen, width: 1),
+          borderRadius: pw.BorderRadius.circular(8),
+        ),
+        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+          pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+            if (logo != null) pw.Image(logo, width: 30, height: 30),
+            pw.SizedBox(width: 8),
+            pw.Expanded(
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                pw.Text(r.name, style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold), maxLines: 1),
+                pw.Text(
+                  '${r.title.isEmpty ? '' : '${r.title} • '}${teamName(r.team)} • ${shiftName(r.shift)}',
+                  style: const pw.TextStyle(fontSize: 8.5, color: _pdfMuted),
+                  maxLines: 1,
                 ),
-              ),
-            ],
-          ),
-          pw.Divider(color: _pdfMint, thickness: 1.2),
-          pw.Text(r.name, style: pw.TextStyle(fontSize: 19, fontWeight: pw.FontWeight.bold)),
-          pw.Text(
-            '${r.title.isEmpty ? '' : '${r.title} • '}${teamName(r.team)} • ${shiftName(r.shift)}',
-            style: const pw.TextStyle(fontSize: 12, color: _pdfMuted),
-          ),
-          pw.SizedBox(height: 16),
-          // یەک ستوونی سادە: تەنها ئەو دێڕانەی بەهایان هەیە
-          line('مووچەی مانگانە', '${_m(r.monthlySalary)} د.'),
-          line('ڕۆژانی کار', '${r.workDays} ڕۆژ'),
-          if (r.daysAbsent > 0) line('ڕۆژانی ئامادەنەبوون', '${r.daysAbsent} ڕۆژ'),
-          if (r.daysLeave > 0) line('مۆڵەت', '${r.daysLeave} ڕۆژ'),
-          if (r.overtime > 0) line('ئیزافی و پاداشت', '${_m(r.overtime)} د.', color: _pdfGreen),
-          if (r.food > 0) line('دەرماڵەی خواردن', '${_m(r.food)} د.', color: _pdfGreen),
-          if (r.deductions > 0) line('لێبڕین', '${_m(r.deductions)} د.', color: PdfColors.red700),
-          pw.SizedBox(height: 16),
+              ]),
+            ),
+            pw.Text('مووچەی $ym', style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold, color: _pdfGreen)),
+          ]),
+          pw.Divider(color: _pdfMint, thickness: 1, height: 8),
+          pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            pw.Expanded(child: pw.Column(children: items.sublist(0, half))),
+            pw.SizedBox(width: 14),
+            pw.Expanded(child: pw.Column(children: items.sublist(half))),
+          ]),
+          pw.Spacer(),
           pw.Container(
-            padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: pw.BoxDecoration(color: _pdfMint, borderRadius: pw.BorderRadius.circular(6)),
-            child: line('کۆی وەرگیراو', '${_m(r.net)} دینار', color: _pdfGreen, bold: true),
+            padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: pw.BoxDecoration(color: _pdfMint, borderRadius: pw.BorderRadius.circular(5)),
+            child: pw.Row(children: [
+              pw.Expanded(child: pw.Text('کۆی وەرگیراو', style: const pw.TextStyle(fontSize: 11, color: _pdfMuted))),
+              pw.Text('${_m(r.net)} دینار',
+                  style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: _pdfGreen)),
+            ]),
           ),
-          if (r.notes.isNotEmpty) ...[
-            pw.SizedBox(height: 6),
-            pw.Text('تێبینی: ${r.notes}', style: const pw.TextStyle(fontSize: 12, color: _pdfMuted), maxLines: 3),
-          ],
-        ],
-      ),
-    );
-    // دوو پسوولە لە هەر پەڕەیەکی A4ی پانیدا (بۆ بڕینی ناوەڕاست)
-    for (var p = 0; p < rows.length; p += 2) {
-      final page = rows.sublist(p, (p + 2).clamp(0, rows.length));
+          if (r.notes.isNotEmpty)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 2),
+              child: pw.Text('تێبینی: ${r.notes}', style: const pw.TextStyle(fontSize: 8, color: _pdfMuted), maxLines: 1),
+            ),
+        ]),
+      );
+    }
+
+    const perRow = 2, perCol = 3, perPage = perRow * perCol;
+    for (var p = 0; p < rows.length; p += perPage) {
+      final page = rows.sublist(p, (p + perPage).clamp(0, rows.length));
       doc.addPage(
         pw.Page(
           pageFormat: PdfPageFormat.a4.landscape,
-          margin: const pw.EdgeInsets.all(22),
+          margin: const pw.EdgeInsets.all(18),
           textDirection: pw.TextDirection.rtl,
-          build: (_) => pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Expanded(child: slip(page[0])),
-              pw.SizedBox(width: 30),
-              pw.Expanded(child: page.length > 1 ? slip(page[1]) : pw.SizedBox()),
+          build: (_) => pw.Column(children: [
+            for (var y = 0; y < perCol; y++) ...[
+              if (y > 0) pw.SizedBox(height: 10),
+              pw.Expanded(
+                child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+                  for (var x = 0; x < perRow; x++) ...[
+                    if (x > 0) pw.SizedBox(width: 18),
+                    pw.Expanded(
+                      child: y * perRow + x < page.length ? slip(page[y * perRow + x]) : pw.SizedBox(),
+                    ),
+                  ],
+                ]),
+              ),
             ],
-          ),
+          ]),
         ),
       );
     }
