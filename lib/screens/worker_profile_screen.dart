@@ -92,7 +92,17 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
 
   @override
   void dispose() {
-    for (final c in [_phone, _title, _food, _group, _nationalId, _address, _emName, _emPhone, for (final (a, b) in _extra) ...[a, b]]) {
+    for (final c in [
+      _phone,
+      _title,
+      _food,
+      _group,
+      _nationalId,
+      _address,
+      _emName,
+      _emPhone,
+      for (final (a, b) in _extra) ...[a, b],
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -163,16 +173,18 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     if (w == null) return;
     setState(() => _saving = true);
     try {
-      await AttendanceService.saveWorkerProfile(w.id,
-          job: _job,
-          hireDate: _hireDate,
-          phone: _phone.text,
-          hasPhone: _hasPhone,
-          foreignWorker: _foreign,
-          title: _title.text,
-          foodAllowance: num.tryParse(_food.text.trim()) ?? 0,
-          payrollGroup: _group.text,
-          payMode: _payMode);
+      await AttendanceService.saveWorkerProfile(
+        w.id,
+        job: _job,
+        hireDate: _hireDate,
+        phone: _phone.text,
+        hasPhone: _hasPhone,
+        foreignWorker: _foreign,
+        title: _title.text,
+        foodAllowance: num.tryParse(_food.text.trim()) ?? 0,
+        payrollGroup: _group.text,
+        payMode: _payMode,
+      );
       await AttendanceService.saveWorkerPrivate(
         w.id,
         WorkerPrivate(
@@ -201,18 +213,20 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: SafeArea(
-          child: Wrap(children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_rounded),
-              title: const Text('کامێرا'),
-              onTap: () => Navigator.pop(ctx, ImageSource.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_rounded),
-              title: const Text('گەلەری'),
-              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-            ),
-          ]),
+          child: Wrap(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_camera_rounded),
+                title: const Text('کامێرا'),
+                onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_rounded),
+                title: const Text('گەلەری'),
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -308,7 +322,14 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     if (f == null) return;
     try {
       await AttendanceService.saveWorker(
-          id: w.id, team: w.team, name: f.name, phone: f.phone, note: f.note, job: f.job, shifts: f.shifts);
+        id: w.id,
+        team: w.team,
+        name: f.name,
+        phone: f.phone,
+        note: f.note,
+        job: f.job,
+        shifts: f.shifts,
+      );
       await _load();
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
@@ -316,18 +337,17 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   }
 
   Future<DateTime?> _pickDate(DateTime? current, {required int firstYear}) => showDatePicker(
-        context: context,
-        initialDate: current ?? DateTime(DateTime.now().year - (firstYear < 1990 ? 30 : 0)),
-        firstDate: DateTime(firstYear),
-        lastDate: DateTime.now(),
-      );
+    context: context,
+    initialDate: current ?? DateTime(DateTime.now().year - (firstYear < 1990 ? 30 : 0)),
+    firstDate: DateTime(firstYear),
+    lastDate: DateTime.now(),
+  );
 
   String _teamName(String key) =>
       widget.teams.where((t) => t.key == key).map((t) => t.name).firstOrNull ??
       (key == 'supervisors' ? 'چاودێران' : key);
 
-  String _shiftName(String key) =>
-      widget.shifts.where((s) => s.key == key).map((s) => s.name).firstOrNull ?? key;
+  String _shiftName(String key) => widget.shifts.where((s) => s.key == key).map((s) => s.name).firstOrNull ?? key;
 
   @override
   Widget build(BuildContext context) {
@@ -358,413 +378,694 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           }
         },
         child: Scaffold(
+          backgroundColor: _bg,
           appBar: AppBar(
-            backgroundColor: attGreen,
+            backgroundColor: _deep,
             foregroundColor: Colors.white,
+            elevation: 0,
+            scrolledUnderElevation: 0,
             centerTitle: true,
-            title: Text(_job == 'supervisor' ? 'پرۆفایلی چاودێر' : 'پرۆفایلی کرێکار',
-                style: const TextStyle(fontWeight: FontWeight.w900)),
+            title: Text(
+              _job == 'supervisor' ? 'پرۆفایلی چاودێر' : 'پرۆفایلی کرێکار',
+              style: const TextStyle(fontWeight: FontWeight.w900),
+            ),
           ),
-          floatingActionButton: _admin && _dirty
-              ? FloatingActionButton.extended(
-                  backgroundColor: attGreen,
-                  foregroundColor: Colors.white,
-                  onPressed: _saving ? null : _save,
-                  icon: const Icon(Icons.save_rounded),
-                  label: const Text('پاشەکەوتکردن'),
-                )
-              : null,
+          // شریتی پاشەکەوتکردن لە خوارەوە (ناوەڕۆک داناپۆشێت)
+          bottomNavigationBar: AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            child: _admin && _dirty ? _saveBar() : const SizedBox(width: double.infinity),
+          ),
           body: _error
               ? attErrorView('نەتوانرا بار بکرێت', _load)
               : w == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : Stack(children: [
-                      _body(w),
-                      if (_saving) const LinearProgressIndicator(),
-                    ]),
+              ? const Center(child: CircularProgressIndicator())
+              : Stack(children: [_body(w), if (_saving) const LinearProgressIndicator()]),
         ),
       ),
     );
   }
 
   Widget _body(AttWorker w) {
+    final jobIcon = switch (_job) {
+      'driver' => Icons.local_shipping_rounded,
+      'supervisor' => Icons.badge_rounded,
+      'staff' => Icons.business_center_rounded,
+      _ => Icons.cleaning_services_rounded,
+    };
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 16, 14, 96),
+      padding: EdgeInsets.zero,
       children: [
-        // ── سەرپەڕە ──
-        Center(
-          child: Stack(children: [
-            DocImage(path: w.photo, radius: 56, title: w.name),
-            if (_admin)
-              Positioned(
-                bottom: 0,
-                left: 0,
-                child: CircleAvatar(
-                  radius: 18,
-                  backgroundColor: attGreen,
-                  child: IconButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: _saving ? null : _changePhoto,
-                    icon: const Icon(Icons.photo_camera_rounded, size: 18, color: Colors.white),
+        // ── سەرپەڕە: پاشبنەمای سەوز، وێنە، ناو، کردارە خێراکان ──
+        Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [_deep, attGreen],
+            ),
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 22),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 6))],
+                        ),
+                        child: DocImage(path: w.photo, radius: 52, title: w.name),
+                      ),
+                      if (_admin)
+                        PositionedDirectional(
+                          bottom: 0,
+                          end: 0,
+                          child: Material(
+                            color: attOrange,
+                            shape: const CircleBorder(side: BorderSide(color: Colors.white, width: 3)),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: _saving ? null : _changePhoto,
+                              child: const Padding(
+                                padding: EdgeInsets.all(8),
+                                child: Icon(Icons.photo_camera_rounded, size: 18, color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  Text(
+                    w.name,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, height: 1.3),
+                  ),
+                  if (_title.text.trim().isNotEmpty)
+                    Text(
+                      _title.text.trim(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white70, fontSize: 13.5),
+                    ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      _heroChip(jobNames[_job] ?? 'کرێکار', jobIcon),
+                      if (widget.teams.isNotEmpty) _heroChip(_teamName(w.team), Icons.groups_rounded),
+                      if (!w.active) _heroChip('لابراوە', Icons.block_rounded, color: const Color(0xFFFFCDD2)),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  // کردارە خێراکان
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (w.phone.isNotEmpty)
+                        _quick(
+                          Icons.call_rounded,
+                          'پەیوەندی',
+                          () => launchUrl(Uri(scheme: 'tel', path: w.phone.replaceAll(RegExp(r'[^\d+]'), ''))),
+                        ),
+                      if (w.shifts.isNotEmpty) _quick(Icons.calendar_month_rounded, 'ئامادەبوون', () => _openMonth(w)),
+                      if (_admin)
+                        _quick(
+                          Icons.history_rounded,
+                          'گۆڕانکاری',
+                          () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => AuditScreen(workerId: w.id, title: 'گۆڕانکارییەکان — ${w.name}'),
+                            ),
+                          ),
+                        ),
+                      if (_admin) _quick(Icons.tune_rounded, 'مووچە', _editShifts),
+                    ],
+                  ),
+                  if (w.phone.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      w.phone,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: .5),
+                    ),
+                  ],
+                ],
               ),
-          ]),
-        ),
-        const SizedBox(height: 10),
-        Text(w.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 6),
-        Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
-          _chip(
-              jobNames[_job] ?? 'کرێکار',
-              switch (_job) {
-                'driver' => Icons.local_shipping_rounded,
-                'supervisor' => Icons.badge_rounded,
-                'staff' => Icons.business_center_rounded,
-                _ => Icons.cleaning_services_rounded,
-              },
-              attBlue),
-          if (widget.teams.isNotEmpty) _chip(_teamName(w.team), Icons.groups_rounded, attGreen),
-          if (!w.active) _chip('لابراوە', Icons.block_rounded, attRed),
-        ]),
-        if (w.phone.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Center(
-            child: OutlinedButton.icon(
-              onPressed: () => launchUrl(Uri(scheme: 'tel', path: w.phone.replaceAll(RegExp(r'[^\d+]'), ''))),
-              icon: const Icon(Icons.call_rounded),
-              label: Text(w.phone, textDirection: TextDirection.ltr),
             ),
           ),
-        ],
-        const SizedBox(height: 14),
+        ),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // ── وێنەی سەرەکی ──
+                  if (!w.isSupervisor && w.hasPhone)
+                    _section('وێنەی سەرەکی (بۆ بەراورد)', Icons.face_retouching_natural_rounded, [
+                      Row(
+                        children: [
+                          if (!_self) ...[
+                            DocImage(path: w.faceRef, radius: 34, title: w.name),
+                            const SizedBox(width: 12),
+                          ],
+                          Expanded(
+                            child: Text(switch (w.faceStatus) {
+                              'approved' => '✅ پەسەندکراوە',
+                              'pending' => '⏳ چاوەڕێی پەسەندکردن',
+                              'rejected' =>
+                                _self
+                                    ? '❌ ڕەتکراوەتەوە؛ دەبێت دووبارە وێنە بگریت'
+                                    : '❌ ڕەتکراوەتەوە؛ کرێکار دەبێت دووبارە وێنە بگرێت',
+                              _ => 'هێشتا وێنەی نەگرتووە (لە ئەپەکەی خۆیدا داوای لێ دەکرێت)',
+                            }, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          ),
+                        ],
+                      ),
+                      if (_admin && w.faceStatus != 'none')
+                        _action(Icons.restart_alt_rounded, 'داوای وێنەی نوێ بکە', () async {
+                          final r = await AttendanceService.resetFaceRef(w.id);
+                          if (!mounted) return;
+                          attSnack(
+                            context,
+                            r == 'ok' ? 'کرێکار دەبێت وێنەیەکی نوێ بگرێت' : 'هەڵەیەک ڕوویدا',
+                            ok: r == 'ok',
+                          );
+                          _load();
+                        }, color: attOrange),
+                    ]),
 
-        // ── وێنەی سەرەکی ──
-        if (!w.isSupervisor && w.hasPhone)
-          _section('وێنەی سەرەکی (بۆ بەراورد)', Icons.face_retouching_natural_rounded, [
-            Row(children: [
-              if (!_self) ...[
-                DocImage(path: w.faceRef, radius: 34, title: w.name),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Text(
-                  switch (w.faceStatus) {
-                    'approved' => '✅ پەسەندکراوە',
-                    'pending' => '⏳ چاوەڕێی پەسەندکردن',
-                    'rejected' => _self ? '❌ ڕەتکراوەتەوە؛ دەبێت دووبارە وێنە بگریت' : '❌ ڕەتکراوەتەوە؛ کرێکار دەبێت دووبارە وێنە بگرێت',
-                    _ => 'هێشتا وێنەی نەگرتووە (لە ئەپەکەی خۆیدا داوای لێ دەکرێت)',
-                  },
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ]),
-            if (_admin && w.faceStatus != 'none')
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton.icon(
-                  onPressed: () async {
-                    final r = await AttendanceService.resetFaceRef(w.id);
-                    if (!mounted) return;
-                    attSnack(context, r == 'ok' ? 'کرێکار دەبێت وێنەیەکی نوێ بگرێت' : 'هەڵەیەک ڕوویدا', ok: r == 'ok');
-                    _load();
-                  },
-                  icon: const Icon(Icons.restart_alt_rounded),
-                  label: const Text('داوای وێنەی نوێ بکە'),
-                ),
-              ),
-          ]),
-
-        // ── کار ──
-        _section('کار', Icons.work_rounded, [
-          if (_admin)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                icon: const Icon(Icons.history_rounded),
-                label: const Text('گۆڕانکارییەکانی ئەم کەسە'),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => AuditScreen(workerId: w.id, title: 'گۆڕانکارییەکان — ${w.name}'),
-                )),
-              ),
-            ),
-          if (_admin) ...[
-            // ChoiceChip لەبری SegmentedButton: لە مۆبایلی بچووکیش وشەکان نابڕدرێن
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final (value, label, icon) in const [
-                ('worker', 'کرێکار', Icons.cleaning_services_rounded),
-                ('driver', 'شۆفێر', Icons.local_shipping_rounded),
-                ('supervisor', 'چاودێر', Icons.badge_rounded),
-                ('staff', 'ستاف', Icons.business_center_rounded),
-              ])
-                ChoiceChip(
-                  avatar: Icon(icon, size: 18),
-                  label: Text(label),
-                  selected: _job == value,
-                  showCheckmark: false,
-                  onSelected: (_) {
-                    setState(() => _job = value);
-                    _changed();
-                  },
-                ),
-            ]),
-            if (_job == 'staff')
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
-                child: Text('ستافی ئیدارە (ژمێریار، فیتەر، پاسەوان...): تەنها لە لیستی مووچەدایە، نەک ئامادەنەبوون و نەخشە.',
-                    style: TextStyle(fontSize: 12)),
-              ),
-            const SizedBox(height: 10),
-            _field(_title, 'ناونیشانی کار (بۆ لیستی مووچە، ئارەزوومەندانە)'),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: DropdownButtonFormField<String>(
-                initialValue: _payMode,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'شێوەی مووچە', isDense: true, border: OutlineInputBorder()),
-                items: [for (final e in payModes.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-                onChanged: (v) {
-                  setState(() => _payMode = v ?? 'attendance');
-                  _changed();
-                },
-              ),
-            ),
-            _field(_food, 'دەرماڵەی خواردنی مانگانە (دینار)', keyboard: TextInputType.number, ltr: true),
-            _field(_group, 'پەڕەی تایبەت لە لیستی مووچە (بۆ نموونە شارەوانی) — بەتاڵ = ئاسایی'),
-            _field(_phone, 'ژمارەی مۆبایل', keyboard: TextInputType.phone, ltr: true),
-            _dateRow('ڕۆژی دامەزراندن', _hireDate, (d) => _hireDate = d, firstYear: 1990),
-            if (_job != 'supervisor')
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                secondary: Icon(_hasPhone ? Icons.smartphone_rounded : Icons.phonelink_erase_rounded,
-                    color: _hasPhone ? attGreen : attOrange),
-                title: const Text('مۆبایلی زیرەکی هەیە'),
-                subtitle: const Text('ئەگەر نەیبێت (بۆ نموونە کرێکاری بەتەمەن)، ئەپ بەکارناهێنێت و چاودێر ئامادەنەبوونی تۆمار دەکات',
-                    style: TextStyle(fontSize: 12)),
-                value: _hasPhone,
-                onChanged: (v) {
-                  setState(() => _hasPhone = v);
-                  _changed();
-                },
-              ),
-            if (_job == 'worker')
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                secondary: const Icon(Icons.public_rounded, color: attBlue),
-                title: const Text('کرێکاری بیانی'),
-                subtitle: const Text('لە لیستی مووچەدا لە پەڕەی «ژینگەی بیانی» دادەنرێت', style: TextStyle(fontSize: 12)),
-                value: _foreign,
-                onChanged: (v) {
-                  setState(() => _foreign = v);
-                  _changed();
-                },
-              ),
-          ] else if (_hireDate != null || !_self)
-            _line('ڕۆژی دامەزراندن', _hireDate == null ? '—' : AttendanceService.ymd(_hireDate!)),
-          const Divider(),
-          for (final s in w.shifts) ...[
-            _line(_shiftName(s.shift), _admin ? s.label : (widget.shiftHours[s.shift] ?? '✓')),
-            if (_admin && widget.teams.length > 1)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(children: [
-                  const Icon(Icons.groups_rounded, size: 18, color: attBlue),
-                  const SizedBox(width: 6),
-                  Text('تیمی ${_shiftName(s.shift)}:', style: const TextStyle(fontSize: 13)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: DropdownButton<String?>(
-                      isExpanded: true,
-                      value: s.team == w.team ? null : s.team,
-                      items: [
-                        DropdownMenuItem(value: null, child: Text('هەمان تیم (${_teamName(w.team)})')),
-                        for (final t in widget.teams)
-                          if (t.key != w.team) DropdownMenuItem(value: t.key, child: Text(t.name)),
-                      ],
-                      onChanged: (v) => _setShiftTeam(s.shift, v),
-                    ),
-                  ),
-                ]),
-              ),
-          ],
-          if (w.shifts.isEmpty) const Text('هیچ شەفتێکی نییە'),
-          if (w.shifts.isNotEmpty)
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton.icon(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => WorkerMonthScreen(
-                    workerId: w.id,
-                    name: w.name,
-                    teamName: widget.teams.isEmpty ? '' : _teamName(w.team),
-                    shifts: widget.shifts,
-                  ),
-                )),
-                icon: const Icon(Icons.calendar_month_rounded),
-                label: const Text('ڕۆژژمێری ئامادەنەبوون'),
-              ),
-            ),
-          if (_admin)
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton.icon(
-                onPressed: _editShifts,
-                icon: const Icon(Icons.edit_rounded),
-                label: const Text('ناو، شەفت و مووچە'),
-              ),
-            ),
-        ]),
-
-        if (_private) ...[
-          // ── زانیاری کەسی ──
-          _section('زانیاری کەسی', Icons.badge_rounded, [
-            if (_admin) ...[
-              _field(_nationalId, 'ژمارەی کارتی نیشتمانی', keyboard: TextInputType.number, ltr: true),
-              _dateRow('ڕۆژی لەدایکبوون', _birthDate, (d) => _birthDate = d, firstYear: 1940),
-              _field(_address, 'ناونیشان (گەڕەک، شەقام)'),
-              _field(_emName, 'کەسی پەیوەندی بۆ کاتی پێویست'),
-              _field(_emPhone, 'ژمارەی کەسی پەیوەندی', keyboard: TextInputType.phone, ltr: true),
-            ] else ...[
-              // خانە بەتاڵەکان پیشان نادرێن
-              if (_nationalId.text.isNotEmpty) _line('ژمارەی کارتی نیشتمانی', _nationalId.text),
-              if (_birthDate != null) _line('ڕۆژی لەدایکبوون', AttendanceService.ymd(_birthDate!)),
-              if (_address.text.isNotEmpty) _line('ناونیشان', _address.text),
-              if (_emName.text.isNotEmpty || _emPhone.text.isNotEmpty)
-                _line('کەسی پەیوەندی', [_emName.text, _emPhone.text].where((x) => x.isNotEmpty).join(' — ')),
-              if (_nationalId.text.isEmpty && _birthDate == null && _address.text.isEmpty && _emName.text.isEmpty)
-                const Text('هێشتا تۆمار نەکراوە — ئەگەر پێویستە، بە چاودێرەکەت بڵێ'),
-            ],
-          ]),
-
-          // ── خانەی زیادە (تێبینی ئەدمین — کرێکار نایبینێت) ──
-          if (!_self)
-          _section('زانیاری زیاتر', Icons.playlist_add_rounded, [
-            if (_extra.isEmpty) Text(_admin ? 'بۆ نموونە: جۆری خوێن، قەبارەی جلوبەرگ، ژمارەی حساب...' : '—'),
-            for (final (i, (l, v)) in _extra.indexed)
-              _admin
-                  ? Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Row(children: [
-                        Expanded(flex: 2, child: _miniField(l, 'ناونیشان')),
-                        const SizedBox(width: 6),
-                        Expanded(flex: 3, child: _miniField(v, 'زانیاری')),
-                        IconButton(
-                          onPressed: () {
-                            setState(() => _extra.removeAt(i));
+                  // ── کار ──
+                  _section('کار', Icons.work_rounded, [
+                    if (_admin) ...[
+                      // ChoiceChip لەبری SegmentedButton: لە مۆبایلی بچووکیش وشەکان نابڕدرێن
+                      Row(
+                        children: [
+                          for (final (i, (value, label, icon)) in const [
+                            ('worker', 'کرێکار', Icons.cleaning_services_rounded),
+                            ('driver', 'شۆفێر', Icons.local_shipping_rounded),
+                            ('supervisor', 'چاودێر', Icons.badge_rounded),
+                            ('staff', 'ستاف', Icons.business_center_rounded),
+                          ].indexed) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: _JobTile(
+                                label: label,
+                                icon: icon,
+                                selected: _job == value,
+                                onTap: () {
+                                  setState(() => _job = value);
+                                  _changed();
+                                },
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (_job == 'staff')
+                        const Padding(
+                          padding: EdgeInsets.only(top: 4),
+                          child: Text(
+                            'ستافی ئیدارە (ژمێریار، فیتەر، پاسەوان...): تەنها لە لیستی مووچەدایە، نەک ئامادەنەبوون و نەخشە.',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      const SizedBox(height: 10),
+                      _field(_title, 'ناونیشانی کار (بۆ لیستی مووچە)'),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _payMode,
+                          isExpanded: true,
+                          decoration: _deco('شێوەی مووچە', Icons.payments_rounded),
+                          items: [
+                            for (final e in payModes.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
+                          ],
+                          onChanged: (v) {
+                            setState(() => _payMode = v ?? 'attendance');
                             _changed();
                           },
-                          icon: const Icon(Icons.remove_circle_outline_rounded, color: attRed),
                         ),
-                      ]),
-                    )
-                  : _line(l.text, v.text),
-            if (_admin)
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton.icon(
-                  onPressed: () {
-                    setState(() => _extra.add((TextEditingController(), TextEditingController())));
-                    _changed();
-                  },
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('خانەیەکی نوێ'),
-                ),
-              ),
-          ]),
+                      ),
+                      _field(_food, 'دەرماڵەی خواردنی مانگانە (دینار)', keyboard: TextInputType.number, ltr: true),
+                      _field(_group, 'پەڕەی تایبەتی مووچە (بەتاڵ = ئاسایی)'),
+                      _field(_phone, 'ژمارەی مۆبایل', keyboard: TextInputType.phone, ltr: true),
+                      _dateRow('ڕۆژی دامەزراندن', _hireDate, (d) => _hireDate = d, firstYear: 1990),
+                      if (_job != 'supervisor')
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          secondary: Icon(
+                            _hasPhone ? Icons.smartphone_rounded : Icons.phonelink_erase_rounded,
+                            color: _hasPhone ? attGreen : attOrange,
+                          ),
+                          title: const Text('مۆبایلی زیرەکی هەیە'),
+                          subtitle: const Text(
+                            'ئەگەر نەیبێت (بۆ نموونە کرێکاری بەتەمەن)، ئەپ بەکارناهێنێت و چاودێر ئامادەنەبوونی تۆمار دەکات',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                          value: _hasPhone,
+                          onChanged: (v) {
+                            setState(() => _hasPhone = v);
+                            _changed();
+                          },
+                        ),
+                      if (_job == 'worker')
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          secondary: const Icon(Icons.public_rounded, color: attBlue),
+                          title: const Text('کرێکاری بیانی'),
+                          subtitle: const Text(
+                            'لە لیستی مووچەدا لە پەڕەی «ژینگەی بیانی» دادەنرێت',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                          value: _foreign,
+                          onChanged: (v) {
+                            setState(() => _foreign = v);
+                            _changed();
+                          },
+                        ),
+                    ] else if (_hireDate != null || !_self)
+                      _line('ڕۆژی دامەزراندن', _hireDate == null ? '—' : AttendanceService.ymd(_hireDate!)),
+                    const SizedBox(height: 6),
+                    for (final s in w.shifts)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                        decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(14)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  s.shift == 'evening' ? Icons.nights_stay_rounded : Icons.wb_sunny_rounded,
+                                  size: 20,
+                                  color: s.shift == 'evening' ? attBlue : attOrange,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(_shiftName(s.shift), style: const TextStyle(fontWeight: FontWeight.w800)),
+                                ),
+                                Text(
+                                  _admin ? s.label : (widget.shiftHours[s.shift] ?? '✓'),
+                                  style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen, fontSize: 15),
+                                ),
+                              ],
+                            ),
+                            if (_admin && widget.teams.length > 1)
+                              Row(
+                                children: [
+                                  const Icon(Icons.groups_rounded, size: 18, color: Colors.black45),
+                                  const SizedBox(width: 8),
+                                  const Text('تیم:', style: TextStyle(fontSize: 13, color: Colors.black54)),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: DropdownButtonHideUnderline(
+                                      child: DropdownButton<String?>(
+                                        isExpanded: true,
+                                        value: s.team == w.team ? null : s.team,
+                                        items: [
+                                          DropdownMenuItem(
+                                            value: null,
+                                            child: Text('هەمان تیم (${_teamName(w.team)})'),
+                                          ),
+                                          for (final t in widget.teams)
+                                            if (t.key != w.team) DropdownMenuItem(value: t.key, child: Text(t.name)),
+                                        ],
+                                        onChanged: (v) => _setShiftTeam(s.shift, v),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else
+                              const SizedBox(height: 4),
+                          ],
+                        ),
+                      ),
+                    if (w.shifts.isEmpty) const Text('هیچ شەفتێکی نییە'),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        if (w.shifts.isNotEmpty)
+                          _action(Icons.calendar_month_rounded, 'ڕۆژژمێری ئامادەنەبوون', () => _openMonth(w)),
+                        if (_admin) _action(Icons.edit_rounded, 'ناو، شەفت و مووچە', _editShifts, color: attBlue),
+                      ],
+                    ),
+                  ]),
 
-          // ── بەڵگەنامەکان (تەنها ئەدمین) ──
-          if (!_self)
-          _section('بەڵگەنامەکان', Icons.folder_shared_rounded, [
-            if (_docs.isEmpty) Text(_admin ? 'وێنەی کارتی نیشتمانی و بەڵگەنامەکانی تر زیاد بکە' : '—'),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 1.2,
-              children: [
-                for (final d in _docs)
-                  _DocTile(doc: d, onDelete: _admin ? () => _deleteDocument(d) : null),
-              ],
-            ),
-            if (_admin)
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton.icon(
-                  onPressed: _saving ? null : _addDocument,
-                  icon: const Icon(Icons.add_photo_alternate_rounded),
-                  label: const Text('بەڵگەنامەی نوێ'),
-                ),
+                  if (_private) ...[
+                    // ── زانیاری کەسی ──
+                    _section('زانیاری کەسی', Icons.badge_rounded, [
+                      if (_admin) ...[
+                        _field(_nationalId, 'ژمارەی کارتی نیشتمانی', keyboard: TextInputType.number, ltr: true),
+                        _dateRow('ڕۆژی لەدایکبوون', _birthDate, (d) => _birthDate = d, firstYear: 1940),
+                        _field(_address, 'ناونیشان (گەڕەک، شەقام)'),
+                        _field(_emName, 'کەسی پەیوەندی بۆ کاتی پێویست'),
+                        _field(_emPhone, 'ژمارەی کەسی پەیوەندی', keyboard: TextInputType.phone, ltr: true),
+                      ] else ...[
+                        // خانە بەتاڵەکان پیشان نادرێن
+                        if (_nationalId.text.isNotEmpty) _line('ژمارەی کارتی نیشتمانی', _nationalId.text),
+                        if (_birthDate != null) _line('ڕۆژی لەدایکبوون', AttendanceService.ymd(_birthDate!)),
+                        if (_address.text.isNotEmpty) _line('ناونیشان', _address.text),
+                        if (_emName.text.isNotEmpty || _emPhone.text.isNotEmpty)
+                          _line('کەسی پەیوەندی', [_emName.text, _emPhone.text].where((x) => x.isNotEmpty).join(' — ')),
+                        if (_nationalId.text.isEmpty &&
+                            _birthDate == null &&
+                            _address.text.isEmpty &&
+                            _emName.text.isEmpty)
+                          const Text('هێشتا تۆمار نەکراوە — ئەگەر پێویستە، بە چاودێرەکەت بڵێ'),
+                      ],
+                    ]),
+
+                    // ── خانەی زیادە (تێبینی ئەدمین — کرێکار نایبینێت) ──
+                    if (!_self)
+                      _section('زانیاری زیاتر', Icons.playlist_add_rounded, [
+                        if (_extra.isEmpty)
+                          Text(_admin ? 'بۆ نموونە: جۆری خوێن، قەبارەی جلوبەرگ، ژمارەی حساب...' : '—'),
+                        for (final (i, (l, v)) in _extra.indexed)
+                          _admin
+                              ? Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: Row(
+                                    children: [
+                                      Expanded(flex: 2, child: _miniField(l, 'ناونیشان')),
+                                      const SizedBox(width: 6),
+                                      Expanded(flex: 3, child: _miniField(v, 'زانیاری')),
+                                      IconButton(
+                                        onPressed: () {
+                                          setState(() => _extra.removeAt(i));
+                                          _changed();
+                                        },
+                                        icon: const Icon(Icons.remove_circle_outline_rounded, color: attRed),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : _line(l.text, v.text),
+                        if (_admin)
+                          _action(Icons.add_rounded, 'خانەیەکی نوێ', () {
+                            setState(() => _extra.add((TextEditingController(), TextEditingController())));
+                            _changed();
+                          }),
+                      ]),
+
+                    // ── بەڵگەنامەکان (تەنها ئەدمین) ──
+                    if (!_self)
+                      _section('بەڵگەنامەکان', Icons.folder_shared_rounded, [
+                        if (_docs.isEmpty) Text(_admin ? 'وێنەی کارتی نیشتمانی و بەڵگەنامەکانی تر زیاد بکە' : '—'),
+                        GridView.count(
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          childAspectRatio: 1.2,
+                          children: [
+                            for (final d in _docs) _DocTile(doc: d, onDelete: _admin ? () => _deleteDocument(d) : null),
+                          ],
+                        ),
+                        if (_admin)
+                          _action(Icons.add_photo_alternate_rounded, 'بەڵگەنامەی نوێ', _saving ? null : _addDocument),
+                      ]),
+                  ],
+                ],
               ),
-          ]),
-        ],
+            ),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _chip(String text, IconData icon, Color color) => Chip(
-        avatar: Icon(icon, size: 16, color: color),
-        label: Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w800)),
-        backgroundColor: color.withValues(alpha: 0.1),
-        side: BorderSide.none,
-      );
+  static const _bg = Color(0xFFF2F5F3);
+  static const _deep = Color(0xFF053D20);
+  static const _fill = Color(0xFFF4F7F5);
 
-  Widget _section(String title, IconData icon, List<Widget> children) => Card(
-        margin: const EdgeInsets.symmetric(vertical: 6),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Icon(icon, color: attGreen),
-              const SizedBox(width: 8),
-              Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5))),
-            ]),
-            const SizedBox(height: 10),
-            ...children,
-          ]),
+  void _openMonth(AttWorker w) => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => WorkerMonthScreen(
+        workerId: w.id,
+        name: w.name,
+        teamName: widget.teams.isEmpty ? '' : _teamName(w.team),
+        shifts: widget.shifts,
+      ),
+    ),
+  );
+
+  Widget _saveBar() => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      boxShadow: [BoxShadow(color: Color(0x1A0B3D24), blurRadius: 20, offset: Offset(0, -4))],
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        child: Row(
+          children: [
+            const Icon(Icons.edit_note_rounded, color: attOrange),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text('گۆڕانکاری پاشەکەوت نەکراوە', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: attGreen,
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: _saving ? null : _save,
+              icon: _saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.check_rounded),
+              label: const Text('پاشەکەوتکردن', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 
-  Widget _field(TextEditingController c, String label, {TextInputType? keyboard, bool ltr = false}) => Padding(
+  Widget _heroChip(String text, IconData icon, {Color color = Colors.white}) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: .14),
+      borderRadius: BorderRadius.circular(30),
+      border: Border.all(color: Colors.white24),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 6),
+        Text(
+          text,
+          style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 13),
+        ),
+      ],
+    ),
+  );
+
+  Widget _quick(IconData icon, String label, VoidCallback onTap) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 6),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: SizedBox(
+        width: 72,
+        child: Column(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+              child: Icon(icon, color: attGreen),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  /// کرداری لاوەکی لە ناو بەشێک (دوگمەی نەرم)
+  Widget _action(IconData icon, String label, VoidCallback? onTap, {Color color = attGreen}) => Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          foregroundColor: color,
+          backgroundColor: color.withValues(alpha: .08),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        onPressed: onTap,
+        icon: Icon(icon, size: 20),
+        label: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
+      ),
+    ),
+  );
+
+  Widget _section(String title, IconData icon, List<Widget> children) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+      boxShadow: const [BoxShadow(color: Color(0x0F0B3D24), blurRadius: 16, offset: Offset(0, 4))],
+    ),
+    child: Material(
+      type: MaterialType.transparency,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: attGreen.withValues(alpha: .10),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(icon, color: attGreen, size: 20),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ...children,
+        ],
+      ),
+    ),
+  );
+
+  InputDecoration _deco(String label, IconData? icon) => InputDecoration(
+    labelText: label,
+    prefixIcon: icon == null ? null : Icon(icon, size: 20, color: Colors.black38),
+    filled: true,
+    fillColor: _fill,
+    isDense: true,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    // پڕکراوە بە لەیبڵی ناوەوە (نەک لەسەر هێڵی دەوروبەر)
+    border: UnderlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+    enabledBorder: UnderlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+    focusedBorder: UnderlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: const BorderSide(color: attGreen, width: 2),
+    ),
+  );
+
+  Widget _field(TextEditingController c, String label, {TextInputType? keyboard, bool ltr = false, IconData? icon}) =>
+      Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: TextField(
           controller: c,
           keyboardType: keyboard,
           textDirection: ltr ? TextDirection.ltr : null,
           onChanged: (_) => _changed(),
-          decoration: InputDecoration(labelText: label, isDense: true, border: const OutlineInputBorder()),
+          decoration: _deco(label, icon ?? _iconFor(label)),
         ),
       );
+
+  /// ئایکۆنی خانە بە پێی ناوەکەی
+  IconData? _iconFor(String label) {
+    if (label.contains('مۆبایل') || label.contains('ژمارەی کەسی')) return Icons.phone_rounded;
+    if (label.contains('کارتی نیشتمانی')) return Icons.credit_card_rounded;
+    if (label.contains('ناونیشانی کار')) return Icons.work_outline_rounded;
+    if (label.contains('ناونیشان')) return Icons.location_on_outlined;
+    if (label.contains('خواردن')) return Icons.restaurant_rounded;
+    if (label.contains('پەڕەی تایبەت')) return Icons.description_outlined;
+    if (label.contains('کەسی پەیوەندی')) return Icons.contact_emergency_outlined;
+    return null;
+  }
 
   Widget _miniField(TextEditingController c, String hint) => TextField(
-        controller: c,
-        onChanged: (_) => _changed(),
-        decoration: InputDecoration(hintText: hint, isDense: true, border: const OutlineInputBorder()),
-      );
+    controller: c,
+    onChanged: (_) => _changed(),
+    decoration: _deco(hint, null).copyWith(labelText: null, hintText: hint),
+  );
 
   Widget _dateRow(String label, DateTime? value, void Function(DateTime?) set, {required int firstYear}) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: OutlinedButton.icon(
-          onPressed: () async {
-            final d = await _pickDate(value, firstYear: firstYear);
-            if (d != null) {
-              setState(() => set(d));
-              _changed();
-            }
-          },
-          icon: const Icon(Icons.calendar_month_rounded),
-          label: Text('$label: ${value == null ? '—' : AttendanceService.ymd(value)}'),
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Material(
+      color: _fill,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () async {
+          final d = await _pickDate(value, firstYear: firstYear);
+          if (d != null) {
+            setState(() => set(d));
+            _changed();
+          }
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              const Icon(Icons.event_rounded, size: 20, color: Colors.black38),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(label, style: const TextStyle(color: Colors.black54)),
+              ),
+              Text(
+                value == null ? 'دیاری بکە' : AttendanceService.ymd(value),
+                style: TextStyle(fontWeight: FontWeight.w800, color: value == null ? attGreen : Colors.black87),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_left_rounded, color: Colors.black38),
+            ],
+          ),
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _line(String a, String b) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(flex: 2, child: Text(a, style: TextStyle(color: Theme.of(context).hintColor))),
-          Expanded(flex: 3, child: Text(b.isEmpty ? '—' : b, style: const TextStyle(fontWeight: FontWeight.w700))),
-        ]),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 2,
+          child: Text(a, style: TextStyle(color: Theme.of(context).hintColor)),
+        ),
+        Expanded(
+          flex: 3,
+          child: Text(b.isEmpty ? '—' : b, style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
+      ],
+    ),
+  );
 }
 
 /// وێنەی بازنەیی لە worker_docs؛ لەسەری بدە بۆ گەورەکردن
@@ -779,7 +1080,14 @@ class DocImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = path;
     // بێ وێنە: یەکەم پیتی ناو لەسەر ڕەنگێکی جێگیر (هەر کەسە ڕەنگی خۆی)
-    const tints = [Color(0xFF0E5E4E), Color(0xFF2D6BCF), Color(0xFFB4541A), Color(0xFF6A4BA8), Color(0xFF1E8E57), Color(0xFF8A5A2B)];
+    const tints = [
+      Color(0xFF0E5E4E),
+      Color(0xFF2D6BCF),
+      Color(0xFFB4541A),
+      Color(0xFF6A4BA8),
+      Color(0xFF1E8E57),
+      Color(0xFF8A5A2B),
+    ];
     final t = title.trim();
     final c = tints[t.runes.fold<int>(0, (a, r) => a + r) % tints.length];
     final empty = CircleAvatar(
@@ -787,8 +1095,10 @@ class DocImage extends StatelessWidget {
       backgroundColor: t.isEmpty ? Colors.grey.withValues(alpha: 0.2) : c.withValues(alpha: 0.14),
       child: t.isEmpty
           ? Icon(Icons.person_rounded, size: radius, color: Colors.grey)
-          : Text(String.fromCharCode(t.runes.first),
-              style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: radius * 0.85, height: 1.1)),
+          : Text(
+              String.fromCharCode(t.runes.first),
+              style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: radius * 0.85, height: 1.1),
+            ),
     );
     if (p == null) return empty;
     return FutureBuilder<String?>(
@@ -807,17 +1117,19 @@ class DocImage extends StatelessWidget {
 
 /// پیشاندانی وێنە بە گەورەیی، بە توانای زووم
 void showImageViewer(BuildContext context, String url, String title) {
-  Navigator.of(context).push(MaterialPageRoute(
-    builder: (_) => Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => Scaffold(
         backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: Text(title, textDirection: TextDirection.rtl),
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+          title: Text(title, textDirection: TextDirection.rtl),
+        ),
+        body: InteractiveViewer(maxScale: 5, child: Center(child: Image.network(url))),
       ),
-      body: InteractiveViewer(maxScale: 5, child: Center(child: Image.network(url))),
     ),
-  ));
+  );
 }
 
 class _DocTile extends StatelessWidget {
@@ -838,24 +1150,36 @@ class _DocTile extends StatelessWidget {
           return InkWell(
             onTap: url == null ? null : () => showImageViewer(context, url, doc.title),
             onLongPress: onDelete,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Expanded(
-                child: url == null
-                    ? const Center(child: Icon(Icons.image_rounded, color: Colors.grey))
-                    : Image.network(url, fit: BoxFit.cover),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(6),
-                child: Row(children: [
-                  Expanded(
-                    child: Text(doc.title,
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: url == null
+                      ? const Center(child: Icon(Icons.image_rounded, color: Colors.grey))
+                      : Image.network(url, fit: BoxFit.cover),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          doc.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      if (onDelete != null)
+                        InkWell(
+                          onTap: onDelete,
+                          child: const Icon(Icons.delete_outline_rounded, size: 18, color: attRed),
+                        ),
+                    ],
                   ),
-                  if (onDelete != null)
-                    InkWell(onTap: onDelete, child: const Icon(Icons.delete_outline_rounded, size: 18, color: attRed)),
-                ]),
-              ),
-            ]),
+                ),
+              ],
+            ),
           );
         },
       ),
@@ -887,17 +1211,25 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
       child: AlertDialog(
         title: const Text('چ بەڵگەنامەیەکە؟'),
         content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final t in _docTitles) ActionChip(label: Text(t), onPressed: () => Navigator.pop(context, t)),
-            ]),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _c,
-              maxLength: 120,
-              decoration: const InputDecoration(labelText: 'یان ناوێکی تر بنووسە', border: OutlineInputBorder()),
-            ),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final t in _docTitles) ActionChip(label: Text(t), onPressed: () => Navigator.pop(context, t)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _c,
+                maxLength: 120,
+                decoration: const InputDecoration(labelText: 'یان ناوێکی تر بنووسە', border: OutlineInputBorder()),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('پاشگەزبوونەوە')),
@@ -906,4 +1238,42 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
       ),
     );
   }
+}
+
+/// هەڵبژاردنی پیشە: چوارگۆشەیەکی بچووک بە ئایکۆن
+class _JobTile extends StatelessWidget {
+  const _JobTile({required this.label, required this.icon, required this.selected, required this.onTap});
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: selected ? attGreen : const Color(0xFFF4F7F5),
+    borderRadius: BorderRadius.circular(14),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Column(
+          children: [
+            Icon(icon, size: 22, color: selected ? Colors.white : Colors.black54),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+                color: selected ? Colors.white : Colors.black87,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
