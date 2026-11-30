@@ -1,12 +1,12 @@
 {
-    "name": "kalar_waste_attendance",
-    "short_name": "kalar_waste_attendance",
+    "name": "ژینگەپارێزی کەلار",
+    "short_name": "ژینگەپارێزی کەلار",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#0B3D24",
+    "theme_color": "#0B3D24",
+    "description": "سیستەمی ئامادەبوونی کرێکارانی ژینگەپارێزی کەلار",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
@@ -31,5 +31,9 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "id": "/",
+    "scope": ".",
+    "lang": "ckb",
+    "dir": "rtl"
 }
