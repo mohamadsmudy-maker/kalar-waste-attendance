@@ -1297,6 +1297,10 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
 // ═══════════════════════════════════════════════════════════════════
 // ڕاپۆرتی مانگانە
 // ═══════════════════════════════════════════════════════════════════
+/// بۆ تاقیکردنەوە/وێنە: داتای ڕاپۆرتی مانگ لەبری Supabase
+@visibleForTesting
+Future<List<AttReportRow>> Function(DateTime month)? debugReportLoader;
+
 class _ReportTab extends StatefulWidget {
   const _ReportTab({required this.teams, required this.shifts});
 
@@ -1334,11 +1338,14 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
       _rows = null;
     });
     try {
-      final r = await Future.wait<Object>([
-        AttendanceService.monthReport(_month),
-        AttendanceService.adjustments(_month),
-        MonthLock.list().catchError((Object _) => <ClosedMonth>[]),
-      ]);
+      final dbg = debugReportLoader;
+      final r = dbg != null
+          ? <Object>[await dbg(_month), <AttAdjustment>[], <ClosedMonth>[]]
+          : await Future.wait<Object>([
+              AttendanceService.monthReport(_month),
+              AttendanceService.adjustments(_month),
+              MonthLock.list().catchError((Object _) => <ClosedMonth>[]),
+            ]);
       if (!mounted) return;
       setState(() {
         _rows = r[0] as List<AttReportRow>;
