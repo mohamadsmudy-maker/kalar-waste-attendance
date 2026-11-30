@@ -323,7 +323,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       );
 
   String _teamName(String key) =>
-      widget.teams.where((t) => t.key == key).map((t) => t.name).firstOrNull ?? key;
+      widget.teams.where((t) => t.key == key).map((t) => t.name).firstOrNull ??
+      (key == 'supervisors' ? 'چاودێران' : key);
 
   String _shiftName(String key) =>
       widget.shifts.where((s) => s.key == key).map((s) => s.name).firstOrNull ?? key;

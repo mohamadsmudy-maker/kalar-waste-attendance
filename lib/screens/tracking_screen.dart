@@ -256,12 +256,22 @@ class _TrackingScreenState extends State<TrackingScreen> {
                   ),
                 const SizedBox(height: 8),
                 for (final i in [...started, ...notStarted, ...others])
+                  // کارتی سپی و ڕوون؛ دۆخەکە بە هێڵێکی ڕەنگاوڕەنگ لە لای ڕاست (نەک هەموو کارتەکە ڕەنگ بکرێت)
                   Card(
-                    margin: const EdgeInsets.symmetric(vertical: 3),
-                    color: presenceColor(
-                            appPresence(onLeave: i.onLeave, hasPhone: i.hasPhone, started: i.startedAt != null))
-                        .withValues(alpha: 0.10),
-                    child: ListTile(
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    color: Colors.white,
+                    clipBehavior: Clip.antiAlias,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        border: BorderDirectional(
+                          start: BorderSide(
+                            color: presenceColor(
+                                appPresence(onLeave: i.onLeave, hasPhone: i.hasPhone, started: i.startedAt != null)),
+                            width: 5,
+                          ),
+                        ),
+                      ),
+                      child: ListTile(
                       onTap: i.points == 0
                           ? null
                           : () => Navigator.of(context).push(MaterialPageRoute(
@@ -339,6 +349,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                           ),
                         if (i.points > 0) const Icon(Icons.map_rounded),
                       ]),
+                    ),
                     ),
                   ),
               ],

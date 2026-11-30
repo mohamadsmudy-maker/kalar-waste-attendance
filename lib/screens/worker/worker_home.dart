@@ -161,18 +161,45 @@ Future<void> showSupervisorContacts(BuildContext context) => showModalBottomShee
                   child: Text('ژمارەی چاودێرەکەت تۆمار نەکراوە — لە بەڕێوەبەرایەتی بپرسە', style: TextStyle(fontSize: 15)),
                 ),
               for (final (name, phone) in list)
-                Card(
-                  child: ListTile(
-                    leading: const CircleAvatar(
-                        backgroundColor: attGreen, child: Icon(Icons.person_rounded, color: Colors.white)),
-                    title: Text(name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                    subtitle: Text(phone, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 15)),
-                    trailing: FilledButton.icon(
+                Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.mint.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.line),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(children: [
+                      const CircleAvatar(
+                          radius: 24, backgroundColor: attGreen, child: Icon(Icons.support_agent_rounded, color: Colors.white)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                          const Text('چاودێری تیمەکەت', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                        ]),
+                      ),
+                    ]),
+                    const SizedBox(height: 10),
+                    // ژمارە هەمیشە لە یەک دێڕدا و چەپ بۆ ڕاست
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(phone,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+                    ),
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                       onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
                       icon: const Icon(Icons.call_rounded),
-                      label: const Text('پەیوەندی'),
+                      label: const Text('پەیوەندی بکە', style: TextStyle(fontSize: 16)),
                     ),
-                  ),
+                  ]),
                 ),
             ]);
           },
@@ -1194,17 +1221,52 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                 child: Text('پیشاندانی مووچە لەلایەن بەڕێوەبەرایەتییەوە ناچالاک کراوە.', textAlign: TextAlign.center),
               )
             else
-            Card(
-              color: attGreen.withValues(alpha: 0.10),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(children: [
-                  Text(isCurrent ? 'تا ئێستا بۆت دەمێنێتەوە' : 'کۆی پارەی ئەم مانگە'),
-                  const SizedBox(height: 4),
-                  Text('${m(sum((r) => r.net))} دینار',
-                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: attGreen)),
-                ]),
+            // 💵 هەمان شێوەی کارتی سەوزی ئەدمین
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: const LinearGradient(
+                  begin: AlignmentDirectional.topStart,
+                  end: AlignmentDirectional.bottomEnd,
+                  colors: [Color(0xFF053D20), Color(0xFF0A7C3E), Color(0xFF16A35A)],
+                ),
+                boxShadow: const [BoxShadow(color: Color(0x330A7C3E), blurRadius: 18, offset: Offset(0, 8))],
               ),
+              child: Column(children: [
+                Text(isCurrent ? 'تا ئێستا بۆت دەمێنێتەوە' : 'کۆی پارەی ئەم مانگە',
+                    style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 15)),
+                const SizedBox(height: 4),
+                FittedBox(
+                  child: Text('${m(sum((r) => r.net))} دینار',
+                      style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: Colors.white)),
+                ),
+                const SizedBox(height: 12),
+                Row(children: [
+                  for (final (i, (label, value)) in [
+                    ('ڕۆژی ئامادە', '${sum((r) => r.daysPresent)}'),
+                    ('ئامادەنەبوون', '${sum((r) => r.daysAbsent)}'),
+                    ('مۆڵەت', '${sum((r) => r.daysLeave)}'),
+                  ].indexed) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0x1FFFFFFF),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0x33FFFFFF)),
+                        ),
+                        child: Column(children: [
+                          Text(value, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+                          Text(label, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12)),
+                        ]),
+                      ),
+                    ),
+                  ],
+                ]),
+              ]),
             ),
             for (final r in rows)
               Card(

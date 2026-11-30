@@ -782,24 +782,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               style: const TextStyle(fontWeight: FontWeight.w900),
             ),
             actions: [
-              if (!widget.adminMode && _team != null && _features.supervisorRequests)
-                IconButton(
-                  tooltip: 'داواکارییەکان',
-                  icon: const Icon(Icons.person_add_alt_1_rounded),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => AttendanceRequestsScreen(team: _team!, shifts: _shifts),
-                    ),
-                  ),
-                ),
-              if (!widget.adminMode && _features.faceReference)
-                IconButton(
-                  tooltip: 'پەسەندکردنی وێنەی سەرەکی',
-                  icon: const Icon(Icons.face_retouching_natural_rounded),
-                  onPressed: () =>
-                      Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => FaceReviewScreen(teams: _teams ?? const []))),
-                ),
+              // ⏻ دەوامی خۆم و ⟳ نوێکردنەوە دیارن؛ هەموو شتەکانی تر لە «⋮» دان (بە ناو و ئایکۆن)
               if (widget.me?.workerId != null && !widget.adminMode)
                 ListenableBuilder(
                   listenable: DutyService.instance,
@@ -812,73 +795,34 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     onPressed: _openMyDuty,
                   ),
                 ),
-              if (widget.staffId != null)
-                IconButton(
-                  tooltip: 'پرۆفایلەکەم',
-                  icon: const Icon(Icons.account_circle_rounded),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => WorkerProfileScreen(
-                        workerId: widget.staffId!,
-                        mode: ProfileMode.self,
-                        teams: _teams ?? const [],
-                        shifts: _shifts,
-                      ),
-                    ),
-                  ),
-                ),
-              if (_teams != null && _teams!.isNotEmpty && !widget.adminMode && _phase2 && _features.supervisorMap)
-                IconButton(
-                  tooltip: 'شوێنی کرێکاران',
-                  icon: const Icon(Icons.map_rounded),
-                  onPressed: () =>
-                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => TrackingScreen(teams: _teams!))),
-                ),
-              if (!widget.adminMode && _team != null)
-                PopupMenuButton<int>(
-                  tooltip: 'لیستی ئامادەبوونی مانگ (PDF)',
-                  icon: const Icon(Icons.fact_check_rounded),
-                  onSelected: _exportMonthSheet,
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 0, child: Text('لیستی ئامادەبوونی ئەم مانگە (PDF)')),
-                    PopupMenuItem(value: -1, child: Text('لیستی ئامادەبوونی مانگی پێشوو (PDF)')),
-                  ],
-                ),
               IconButton(
                 tooltip: 'نوێکردنەوە',
                 onPressed: _loading ? null : _load,
                 icon: const Icon(Icons.refresh_rounded),
               ),
-              if (!widget.adminMode && (_teams?.isNotEmpty ?? false))
+              if (!widget.adminMode)
                 PopupMenuButton<String>(
                   tooltip: 'زیاتر',
-                  onSelected: (v) => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => Directionality(
-                      textDirection: TextDirection.rtl,
-                      child: Scaffold(
-                        appBar: AppBar(title: Text(v == 'complaints' ? 'سکاڵاکان' : 'سەیارەکان')),
-                        body: v == 'complaints'
-                            ? ComplaintsTab(teams: _teams!, isAdmin: false)
-                            : VehiclesTab(isAdmin: false, shifts: _shifts),
-                      ),
-                    ),
-                  )),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                      value: 'complaints',
-                      child: ListTile(leading: Icon(Icons.campaign_rounded), title: Text('سکاڵاکان')),
-                    ),
-                    PopupMenuItem(
-                      value: 'vehicles',
-                      child: ListTile(leading: Icon(Icons.local_shipping_rounded), title: Text('سەیارەکان')),
-                    ),
+                  icon: const Icon(Icons.more_vert_rounded),
+                  onSelected: _menu,
+                  itemBuilder: (_) => [
+                    if (widget.staffId != null) _mi('profile', Icons.account_circle_rounded, 'پرۆفایلەکەم'),
+                    if (_team != null) _mi('month0', Icons.fact_check_rounded, 'لیستی ئامادەبوونی ئەم مانگە (PDF)'),
+                    if (_team != null) _mi('month-1', Icons.history_rounded, 'لیستی ئامادەبوونی مانگی پێشوو (PDF)'),
+                    if (_team != null && _features.supervisorRequests)
+                      _mi('requests', Icons.person_add_alt_1_rounded, 'داواکارییەکان'),
+                    if (_features.faceReference) _mi('faces', Icons.face_retouching_natural_rounded, 'پەسەندکردنی وێنەی سەرەکی'),
+                    if ((_teams?.isNotEmpty ?? false) && _phase2 && _features.supervisorMap)
+                      _mi('map', Icons.map_rounded, 'شوێنی کرێکاران'),
+                    if (_teams?.isNotEmpty ?? false) ...[
+                      _mi('complaints', Icons.campaign_rounded, 'سکاڵاکان'),
+                      _mi('vehicles', Icons.local_shipping_rounded, 'سەیارەکان'),
+                    ],
+                    if (widget.team == null) ...[
+                      const PopupMenuDivider(),
+                      _mi('logout', Icons.logout_rounded, 'چوونەدەرەوە', color: attRed),
+                    ],
                   ],
-                ),
-              if (widget.team == null && !widget.adminMode)
-                IconButton(
-                  tooltip: 'چوونەدەرەوە',
-                  icon: const Icon(Icons.logout_rounded),
-                  onPressed: () => confirmSignOut(context),
                 ),
             ],
           ),
@@ -894,6 +838,59 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ),
       ),
     );
+  }
+
+  PopupMenuItem<String> _mi(String v, IconData icon, String text, {Color? color}) => PopupMenuItem(
+        value: v,
+        child: Row(children: [
+          Icon(icon, color: color ?? attGreen, size: 22),
+          const SizedBox(width: 12),
+          Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: color)),
+        ]),
+      );
+
+  void _menu(String v) {
+    final nav = Navigator.of(context);
+    switch (v) {
+      case 'profile':
+        nav.push(MaterialPageRoute(
+          builder: (_) => WorkerProfileScreen(
+            workerId: widget.staffId!,
+            mode: ProfileMode.self,
+            teams: _teams ?? const [],
+            shifts: _shifts,
+            shiftHours: {
+              for (final s in widget.me?.workerShifts ?? const <WorkerShift>[])
+                if (attShiftHours(s).isNotEmpty) s.key: attShiftHours(s),
+            },
+          ),
+        ));
+      case 'month0':
+        _exportMonthSheet(0);
+      case 'month-1':
+        _exportMonthSheet(-1);
+      case 'requests':
+        nav.push(MaterialPageRoute(builder: (_) => AttendanceRequestsScreen(team: _team!, shifts: _shifts)));
+      case 'faces':
+        nav.push(MaterialPageRoute(builder: (_) => FaceReviewScreen(teams: _teams ?? const [])));
+      case 'map':
+        nav.push(MaterialPageRoute(builder: (_) => TrackingScreen(teams: _teams!)));
+      case 'complaints':
+      case 'vehicles':
+        nav.push(MaterialPageRoute(
+          builder: (_) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              appBar: AppBar(title: Text(v == 'complaints' ? 'سکاڵاکان' : 'سەیارەکان')),
+              body: v == 'complaints'
+                  ? ComplaintsTab(teams: _teams!, isAdmin: false)
+                  : VehiclesTab(isAdmin: false, shifts: _shifts),
+            ),
+          ),
+        ));
+      case 'logout':
+        confirmSignOut(context);
+    }
   }
 
   Widget _body(List<AttTeam> teams) {
