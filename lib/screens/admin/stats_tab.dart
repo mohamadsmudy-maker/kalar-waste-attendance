@@ -185,8 +185,9 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
           gridDelegate: wide
               ? SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: cols, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 150)
+              // مۆبایل: کورت و ڕێک (نەک چوارگۆشەی گەورەی بەتاڵ)
               : const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.12),
+                  crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 146),
           children: [
             for (final (n, (icon, label, badge, index)) in widget.menu.indexed)
               _MenuCard(
@@ -521,7 +522,7 @@ class _MenuCardState extends State<_MenuCard> {
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
                 if (widget.about.isNotEmpty)
                   Text(widget.about,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
               ]),
