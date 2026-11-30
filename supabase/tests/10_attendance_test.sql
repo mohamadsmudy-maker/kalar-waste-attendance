@@ -436,6 +436,12 @@ select t.check((me()->'teams') = '["street"]', 'still supervises street');
 select t.check((select national_id = '198001010101' from worker_private where worker_id = 30), 'supervisor sees own ID');
 select t.check((select count(*) from worker_private where worker_id <> 30) = 0, 'but not the workers'' private details');
 select t.check((select count(*) from storage.objects where name = '30/doc_id.jpg') = 0, 'supervisor does not see own document images (admin only)');
+select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('worker_docs', '30/face_sup.jpg')$$) = 1,
+               'supervisor uploads own face photo');
+select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('worker_docs', '1/face_x.jpg')$$) = -1,
+               'but not into a worker''s folder');
+select t.check(submit_face_ref('30/face_sup.jpg') = 'ok', 'supervisor submits own face photo');
+select t.check((select face_status from workers where id = 30) = 'pending', 'waits for admin approval');
 select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'supervisor still sends absences');
 select t.check((select count(*) from attendance where worker_id = 30) = 0, 'supervisor is not recorded in attendance');
 

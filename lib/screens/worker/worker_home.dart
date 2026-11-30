@@ -17,6 +17,7 @@ import '../../services/attendance_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/duty_service.dart';
 import '../../services/features.dart';
+import '../../services/offline_cache.dart';
 import '../../services/server_clock.dart';
 import '../../services/worker_notices.dart';
 import '../admin/admin_screen.dart' show confirmSignOut;
@@ -399,7 +400,11 @@ class FaceRefGateState extends State<FaceRefGate> {
       await widget.onRefresh?.call();
     } catch (e) {
       debugPrint('⚠️ face ref: $e');
-      if (mounted) attSnack(context, 'نەنێردرا — ئینتەرنێت پێویستە', ok: false);
+      // تەنها هەڵەی ئینتەرنێت وەک «ئینتەرنێت» پیشان بدە؛ هەڵەی تر بە ڕوونی
+      if (mounted) {
+        attSnack(context, isNetworkError(e) ? 'نەنێردرا — ئینتەرنێت پێویستە' : 'نەنێردرا — ${friendlyError(e, 'هەڵەیەک ڕوویدا')}',
+            ok: false);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

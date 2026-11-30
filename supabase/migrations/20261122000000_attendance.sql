@@ -2240,7 +2240,8 @@ language plpgsql security definer
 set search_path = public
 as $$
 declare
-  v_worker bigint := public.my_worker_id();
+  -- کرێکار یان چاودێر (چاودێریش وەک کرێکار دەست بە کار دەکات)
+  v_worker bigint := public.my_staff_id();
 begin
   if v_worker is null then
     return 'forbidden';
@@ -2696,8 +2697,8 @@ drop policy if exists worker_docs_face  on storage.objects;
 -- کرێکار تەنها وێنەی سەرەکیی خۆی بار دەکات
 create policy worker_docs_face on storage.objects for insert to authenticated
   with check (bucket_id = 'worker_docs'
-              and public.my_worker_id() is not null
-              and (storage.foldername(objects.name))[1] = public.my_worker_id()::text
+              and public.my_staff_id() is not null
+              and (storage.foldername(objects.name))[1] = public.my_staff_id()::text
               and storage.filename(objects.name) like 'face\_%');
 create policy worker_docs_admin on storage.objects for all to authenticated
   using (bucket_id = 'worker_docs' and public.is_admin())
