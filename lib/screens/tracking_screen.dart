@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../services/attendance_service.dart';
 import '../services/features.dart';
+import '../services/track_timeline.dart';
 import 'attendance_widgets.dart';
 import 'face_review_screen.dart';
 
@@ -673,7 +674,6 @@ class WorkerTrackScreen extends StatefulWidget {
 /// 🛣 ڕێڕەوی ڕۆژێک: هێڵ بەسەر کۆڵانەکاندا (ڕێڕەوی ورد) + Playback (▶️، خێرایی، کات)
 class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
   List<TrackPoint>? _points;
-  List<StopItem> _stops = const [];
   bool _error = false;
   final _map = MapController();
 
@@ -700,11 +700,9 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
   Future<void> _load() async {
     try {
       final p = await AttendanceService.workerTrack(widget.workerId, widget.date);
-      final st = await AttendanceService.workerStops(widget.workerId, widget.date).catchError((Object _) => <StopItem>[]);
       if (mounted) {
         setState(() {
           _points = p;
-          _stops = st;
           _at = p.isEmpty ? 0 : p.length - 1;
         });
       }
@@ -745,22 +743,58 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
     }
   }
 
-  /// دووری نێوان دوو خاڵ بە مەتر
-  static double _meters(TrackPoint a, TrackPoint b) =>
-      const Distance().as(LengthUnit.Meter, LatLng(a.lat, a.lng), LatLng(b.lat, b.lng));
+  Widget _sum(IconData icon, String text, Color color) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 4),
+          Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: color)),
+        ]),
+      );
+
+  /// یەک بەشی ڕێڕەو لە لیستەکەدا (وەک Google Timeline)
+  Widget _segTile(TrackSegment sg) {
+    final (icon, color, title, sub) = switch (sg.kind) {
+      SegKind.stay => (Icons.pause_circle_rounded, attOrange, 'وەستا ${attMinutes(sg.minutes)}', null),
+      SegKind.move => (
+          Icons.directions_walk_rounded,
+          attGreen,
+          'ڕۆیشت ${(sg.meters / 1000).toStringAsFixed(2)} کم',
+          sg.minutes > 0 ? 'لە ماوەی ${attMinutes(sg.minutes)}' : null
+        ),
+      SegKind.gap => (
+          Icons.location_disabled_rounded,
+          attRed,
+          'بێ شوێن ${attMinutes(sg.minutes)}',
+          'هیچ شوێنێک نەگەیشت: ئەپەکە یان مۆبایلەکە کوژاوەتەوە، لۆکەیشن کوژاوە، یان مۆبایل ئەپەکەی ڕاگرتووە'
+        ),
+    };
+    return ListTile(
+      dense: true,
+      onTap: sg.at != null
+          ? () => _map.move(sg.at!, 18)
+          : sg.points.isNotEmpty
+              ? () => _map.move(LatLng(sg.points.first.lat, sg.points.first.lng), 17)
+              : null,
+      leading: Icon(icon, color: color),
+      title: Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: sg.kind == SegKind.gap ? attRed : null)),
+      subtitle: Text('${attTime(sg.from)} تا ${attTime(sg.to)}${sub == null ? '' : '\n$sub'}'),
+      isThreeLine: sub != null && sg.kind == SegKind.gap,
+    );
+  }
 
   static const _kindNames = {'start': 'دەستپێکردن', 'end': 'کۆتایی', 'check': 'پشکنین', 'track': '', 'trail': ''};
 
   @override
   Widget build(BuildContext context) {
     final pts = _points;
-    var total = 0.0;
-    if (pts != null) {
-      for (var i = 1; i < pts.length; i++) {
-        total += _meters(pts[i - 1], pts[i]);
-      }
-    }
     final detailed = pts?.any((p) => p.kind == 'trail') ?? false;
+    // 🗺 وەک Google Timeline: وەستان / جووڵە / بۆشایی؛ خاڵی نادروست (±50م زیاتر) لە دووری دەرهێنراوە
+    final tl = buildTimeline(pts ?? const [],
+        gapMinutes: detailed ? 5 : FeatureService.current.value.locationInterval.inMinutes * 2 + 5);
+    final total = tl.meters;
+    TrackPoint? near(DateTime t) => pts?.firstWhere((p) => p.at == t, orElse: () => pts.first);
     final key = [for (var i = 0; i < (pts?.length ?? 0); i++) if (pts![i].kind != 'trail') i];
     final cur = pts == null || pts.isEmpty ? null : pts[_at.clamp(0, pts.length - 1)];
     return Directionality(
@@ -809,14 +843,29 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                             children: [
                               osmTiles(),
                               PolylineLayer(polylines: [
-                                // هەموو ڕێڕەوەکە (کاڵ) و ئەو بەشەی تا ئێستا لە Playback ـدا ڕۆیشتووە (تۆخ)
+                                // جووڵەکان (شین)؛ بۆشاییەکان بە خاڵ‌خاڵی خۆڵەمێشی (نازانرێت چی ڕوویداوە)
+                                for (final sg in tl.segments)
+                                  if (sg.kind == SegKind.move)
+                                    Polyline(
+                                      points: [for (final p in sg.points) LatLng(p.lat, p.lng)],
+                                      strokeWidth: 4,
+                                      color: attBlue.withValues(alpha: 0.45),
+                                    )
+                                  else if (sg.kind == SegKind.gap && near(sg.from) != null)
+                                    Polyline(
+                                      points: [
+                                        LatLng(near(sg.from)!.lat, near(sg.from)!.lng),
+                                        LatLng(near(sg.to)!.lat, near(sg.to)!.lng),
+                                      ],
+                                      strokeWidth: 3,
+                                      color: Colors.grey,
+                                      pattern: StrokePattern.dashed(segments: const [8, 8]),
+                                    ),
                                 Polyline(
-                                  points: [for (final p in pts) LatLng(p.lat, p.lng)],
-                                  strokeWidth: 4,
-                                  color: attBlue.withValues(alpha: 0.35),
-                                ),
-                                Polyline(
-                                  points: [for (final p in pts.take(_at + 1)) LatLng(p.lat, p.lng)],
+                                  points: [
+                                    for (final p in pts.take(_at + 1))
+                                      if (p.accuracy == null || p.accuracy! <= 50) LatLng(p.lat, p.lng),
+                                  ],
                                   strokeWidth: 5,
                                   color: attGreen,
                                 ),
@@ -831,18 +880,21 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
                                         border: Border.all(color: Colors.white, width: 2),
-                                        color: pts[i].kind == 'start'
-                                            ? attGreen
-                                            : pts[i].kind == 'end'
-                                                ? attRed
-                                                : attBlue,
+                                        // خاڵی نادروست: خۆڵەمێشی
+                                        color: (pts[i].accuracy ?? 0) > 50
+                                            ? Colors.grey
+                                            : pts[i].kind == 'start'
+                                                ? attGreen
+                                                : pts[i].kind == 'end'
+                                                    ? attRed
+                                                    : attBlue,
                                       ),
                                     ),
                                   ),
                                 // ⏸ وەستانەکان (وەک P لە ئامێری GPS)
-                                for (final st in _stops)
+                                for (final st in tl.segments.where((x) => x.kind == SegKind.stay))
                                   Marker(
-                                    point: LatLng(st.lat, st.lng),
+                                    point: st.at!,
                                     width: 58,
                                     height: 30,
                                     child: Tooltip(
@@ -917,13 +969,19 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                                   ),
                                 ),
                               const Spacer(),
-                              Text(
-                                '${(total / 1000).toStringAsFixed(2)} کم'
-                                '${_stops.isEmpty ? '' : ' • ⏸ ${attMinutes(_stops.fold(0, (a, s) => a + s.minutes))} (${_stops.length})'}'
-                                '${detailed ? '' : ' • ⚠️ ڕێڕەوی ورد نییە (تەنها هەر ٢٠ خولەک)'}',
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                              ),
                             ]),
+                            // 📊 کورتە: دووری، جووڵە، وەستان، بێ شوێن
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4, bottom: 2),
+                              child: Wrap(spacing: 6, runSpacing: 4, children: [
+                                _sum(Icons.straighten_rounded, '${(total / 1000).toStringAsFixed(2)} کم', attBlue),
+                                if (tl.moveMinutes > 0) _sum(Icons.directions_walk_rounded, attMinutes(tl.moveMinutes), attGreen),
+                                if (tl.stops > 0)
+                                  _sum(Icons.pause_circle_rounded, '${attMinutes(tl.stopMinutes)} (${tl.stops} وەستان)', attOrange),
+                                if (tl.gapMinutes > 0) _sum(Icons.location_disabled_rounded, 'بێ شوێن ${attMinutes(tl.gapMinutes)}', attRed),
+                                if (!detailed) _sum(Icons.info_outline_rounded, 'ڕێڕەوی ورد نییە', Colors.grey),
+                              ]),
+                            ),
                           ]),
                         ),
                         Expanded(
@@ -931,15 +989,12 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                           child: ListView(
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             children: [
-                              for (final st in _stops)
-                                ListTile(
-                                  dense: true,
-                                  onTap: () => _map.move(LatLng(st.lat, st.lng), 18),
-                                  leading: const Icon(Icons.pause_circle_rounded, color: attOrange),
-                                  title: Text('⏸ وەستا ${attMinutes(st.minutes)}',
-                                      style: const TextStyle(fontWeight: FontWeight.w800)),
-                                  subtitle: Text('${attTime(st.from)} تا ${attTime(st.to)}'),
-                                ),
+                              for (final sg in tl.segments) _segTile(sg),
+                              const Divider(),
+                              const Padding(
+                                padding: EdgeInsets.fromLTRB(8, 4, 8, 2),
+                                child: Text('خاڵە سەرەکییەکان', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.grey)),
+                              ),
                               for (final i in key)
                                 ListTile(
                                   dense: true,
@@ -961,7 +1016,8 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                                   ),
                                   title: Text('${attTime(pts[i].at)}  ${_kindNames[pts[i].kind] ?? ''}'),
                                   subtitle: Text([
-                                    if (pts[i].accuracy != null) 'وردی ±${pts[i].accuracy!.round()} م',
+                                    if (pts[i].accuracy != null)
+                                      'وردی ±${pts[i].accuracy!.round()} م${pts[i].accuracy! > 50 ? ' — نادروست، لە دووری هەژمار نەکراوە' : ''}',
                                     if (pts[i].sentLate) 'بێ ئینتەرنێت بوو، ${attTime(pts[i].receivedAt!)} گەیشت',
                                   ].join(' • ')),
                                 ),
