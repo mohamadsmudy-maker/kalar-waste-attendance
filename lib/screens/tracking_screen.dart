@@ -30,8 +30,9 @@ const kalarCenter = LatLng(34.6297, 45.3222);
 /// ئەو پارچەیە لە CARTO وەردەگیرێت تا نەخشەکە بەتاڵ نەمێنێت.
 /// تایلەکانی نەخشە: CARTO سەرەکییە (لەسەر ویندۆز و وێب جێگیرترە)، OSM یەدەگە
 TileLayer osmTiles() => TileLayer(
-      urlTemplate: 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-      fallbackUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      // OSM سەرەکییە؛ CARTO کلیلی دەوێت (وێنەی «API KEY REQUIRED» دەدات)، بۆیە بەکارنایەت
+      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      fallbackUrl: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
       userAgentPackageName: 'iq.kalar.waste.kalar_waste_attendance',
       maxNativeZoom: 19,
       errorTileCallback: (tile, error, stack) => mapTilesFailing.value = true,
@@ -319,7 +320,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
                             liveness: i.liveness,
                             when: i.startedAt == null ? '' : attClock(i.startedAt!)),
                       ),
-                      title: Row(children: [
+                      title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
                         Icon(
                           i.startedAt == null
                               ? Icons.radio_button_unchecked_rounded
@@ -329,29 +331,34 @@ class _TrackingScreenState extends State<TrackingScreen> {
                         ),
                         const SizedBox(width: 6),
                         Expanded(child: Text(i.name, style: const TextStyle(fontWeight: FontWeight.w800))),
+                        ]),
+                        // پیشە، جێگرەوە و تیم لە ژێر ناوەکە (نەک لە تەنیشتی، بۆ ئەوەی ناوەکە تەسک نەبێت)
+                        if (i.isSupervisor || i.isSubstitute || _team == null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Wrap(spacing: 4, runSpacing: 4, children: [
                         if (i.isSupervisor)
                           Container(
-                            margin: const EdgeInsetsDirectional.only(start: 4),
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                             decoration: BoxDecoration(color: attBlue.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
                             child: const Text('چاودێر', style: TextStyle(fontSize: 11, color: attBlue, fontWeight: FontWeight.w800)),
                           ),
                         if (i.isSubstitute)
                           Container(
-                            margin: const EdgeInsetsDirectional.only(start: 4),
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                             decoration: BoxDecoration(color: attBlue, borderRadius: BorderRadius.circular(8)),
                             child: Text('جێگرەوە — لە ${_teamName(i.homeTeam)}',
                                 style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w800)),
                           ),
                         if (_team == null)
                           Container(
-                            margin: const EdgeInsetsDirectional.only(start: 4),
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                             decoration: BoxDecoration(
                                 color: _teamColor(i.team).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
                             child: Text(_teamName(i.team),
                                 style: TextStyle(fontSize: 11, color: _teamColor(i.team), fontWeight: FontWeight.w800)),
+                          ),
+                            ]),
                           ),
                       ]),
                       subtitle: Text(i.onLeave
