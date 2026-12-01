@@ -773,14 +773,23 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
+          backgroundColor: const Color(0xFFF2F5F3),
           appBar: AppBar(
-            backgroundColor: attGreen,
+            backgroundColor: const Color(0xFF053D20),
             foregroundColor: Colors.white,
+            elevation: 0,
+            scrolledUnderElevation: 0,
             centerTitle: true,
-            title: Text(
-              _pastDay ? 'ئامادەنەبوونی ${AttendanceService.ymd(widget.date!)}' : 'ژینگەپارێزی کەلار',
-              style: const TextStyle(fontWeight: FontWeight.w900),
-            ),
+            title: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(
+                widget.adminMode && _team != null ? _team!.name : 'ژینگەپارێزی کەلار',
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+              ),
+              Text(
+                _pastDay ? 'ئامادەبوونی ${AttendanceService.ymd(widget.date!)}' : 'ئامادەبوونی ئەمڕۆ',
+                style: const TextStyle(fontSize: 12, color: Colors.white70),
+              ),
+            ]),
             actions: [
               // ⏻ دەوامی خۆم و ⟳ نوێکردنەوە دیارن؛ هەموو شتەکانی تر لە «⋮» دان (بە ناو و ئایکۆن)
               if (widget.me?.workerId != null && !widget.adminMode)
@@ -906,49 +915,54 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
         children: [
           if (teams.length > 1)
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
+            SizedBox(
+              height: 42,
+              child: ListView(scrollDirection: Axis.horizontal, children: [
                 for (final t in teams)
-                  ChoiceChip(
-                    label: Text(t.name),
-                    selected: _team?.key == t.key,
-                    onSelected: (_) async {
-                      if (_team?.key == t.key || !await _confirmLeave()) return;
-                      setState(() {
-                        _team = t;
-                        _roster = null;
-                      });
-                      _load();
-                    },
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: _Pill(
+                      label: t.name,
+                      selected: _team?.key == t.key,
+                      onTap: () async {
+                        if (_team?.key == t.key || !await _confirmLeave()) return;
+                        setState(() {
+                          _team = t;
+                          _roster = null;
+                        });
+                        _load();
+                      },
+                    ),
                   ),
-              ],
+              ]),
             )
-          else
-            Text(_team?.name ?? '', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          else if (!widget.adminMode)
+            Text(_team?.name ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
           const SizedBox(height: 10),
           if (_shifts.length > 1)
-            SegmentedButton<String>(
-              segments: [
-                for (final s in _shifts)
-                  ButtonSegment(
-                    value: s.key,
-                    label: Text(s.name),
-                    icon: Icon(s.key == 'morning' ? Icons.wb_twilight_rounded : Icons.nights_stay_rounded),
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+              child: Row(children: [
+                for (final sh in _shifts)
+                  Expanded(
+                    child: _ShiftTab(
+                      label: sh.name,
+                      evening: sh.key == 'evening',
+                      selected: _shift == sh.key,
+                      onTap: () async {
+                        if (_shift == sh.key || !await _confirmLeave()) return;
+                        setState(() {
+                          _shift = sh.key;
+                          _roster = null;
+                        });
+                        _load();
+                      },
+                    ),
                   ),
-              ],
-              selected: {?_shift},
-              onSelectionChanged: (s) async {
-                if (!await _confirmLeave()) return;
-                setState(() {
-                  _shift = s.first;
-                  _roster = null;
-                });
-                _load();
-              },
+              ]),
             ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           if (widget.me?.workerId != null && !widget.adminMode && !_pastDay) const MyAttendanceCard(),
           if (widget.me?.workerId != null && !widget.adminMode) _myDutyBanner(),
           if (_status != null) _statusCard(_status!),
@@ -966,11 +980,17 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               children: [
                 Expanded(
                   child: TextField(
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       isDense: true,
-                      prefixIcon: Icon(Icons.search_rounded),
+                      filled: true,
+                      fillColor: Colors.white,
+                      prefixIcon: const Icon(Icons.search_rounded),
                       hintText: 'گەڕان بە ناو',
-                      border: OutlineInputBorder(),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFFE3E9E5)),
+                      ),
                     ),
                     onChanged: (v) => setState(() => _query = v),
                   ),
@@ -1008,7 +1028,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w800, color: attOrange),
                 ),
               )
-            else
+            else if (_phase2)
               Text(
                 'لەسەر ناوی ئەوانە بدە کە ئامادەنەبوون. ئەوانی تر ئامادە تۆمار دەکرێن.',
                 style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12.5),
@@ -1028,38 +1048,57 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   Widget _statusCard(AttStatus s) {
     final color = !s.open ? attRed : (s.submitted ? attGreen : attOrange);
-    final lines = <String>[
-      'ئەمڕۆ ${AttendanceService.ymd(s.date)}  •  کاتی ئێستا ${attPretty(s.now)}',
-      if (s.deadline.isNotEmpty) 'دوایین کاتی ناردن: ${attPretty(s.deadline)}',
-      if (s.submitted)
-        'نێردرا لە ${attTime(s.submittedAt!)} — ${s.absentCount} ئامادەنەبوون لە ${s.totalCount}'
-      else
-        'هێشتا نەنێردراوە',
-      if (!s.open) widget.adminMode ? 'کات تەواو بووە (ئەدمین دەتوانێت بیگۆڕێت)' : 'کاتی ناردن تەواو بووە',
-    ];
+    final title = s.submitted
+        ? 'نێردرا لە ${attTime(s.submittedAt!)}'
+        : (!s.open ? 'کاتی ناردن تەواو بووە' : 'هێشتا نەنێردراوە');
+    final sub = s.submitted
+        ? '${s.absentCount} ئامادەنەبوون لە ${s.totalCount} کەس'
+        : (!s.open
+            ? (widget.adminMode ? 'ئەدمین دەتوانێت بیگۆڕێت' : 'پەیوەندی بە بەڕێوەبەرەوە بکە')
+            : 'لەسەر ناوی ئامادەنەبووەکان بدە، پاشان «ناردن»');
+    Widget chip(IconData icon, String text) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(color: const Color(0xFFF2F5F3), borderRadius: BorderRadius.circular(10)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 14, color: Colors.black45),
+            const SizedBox(width: 4),
+            Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.black87)),
+          ]),
+        );
     return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(12),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: BorderDirectional(start: BorderSide(color: color, width: 4)),
       ),
-      child: Row(
-        children: [
-          Icon(
-            !s.open ? Icons.lock_clock_rounded : (s.submitted ? Icons.check_circle_rounded : Icons.schedule_rounded),
-            color: color,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [for (final l in lines) Text(l, style: const TextStyle(fontWeight: FontWeight.w600))],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+            child: Icon(
+              !s.open ? Icons.lock_clock_rounded : (s.submitted ? Icons.task_alt_rounded : Icons.schedule_rounded),
+              color: color,
             ),
           ),
-        ],
-      ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: color)),
+              Text(sub, style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          chip(Icons.today_rounded, AttendanceService.ymd(s.date)),
+          chip(Icons.access_time_rounded, 'ئێستا ${attPretty(s.now)}'),
+          if (s.deadline.isNotEmpty) chip(Icons.timer_outlined, 'کۆتا کات ${attPretty(s.deadline)}'),
+        ]),
+      ]),
     );
   }
 
@@ -1104,8 +1143,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         );
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
+      color: Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1137,8 +1179,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final notCame = counts[AppPresence.notCame] ?? 0;
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
+      color: Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1303,22 +1348,32 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       AppPresence.leave => 'مۆڵەتی هەیە — ئامادەنەبوون نییە',
       AppPresence.noPhone => 'بێ مۆبایل — بە چاوی خۆت بیپشکنە',
     };
+    final mark = w.onLeave ? attBlue : (absent ? attRed : attGreen);
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 3),
-      color: color.withValues(alpha: 0.10),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      color: absent ? const Color(0xFFFFF5F4) : Colors.white,
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: mismatch ? attOrange : color.withValues(alpha: 0.6), width: mismatch ? 2.2 : 1.2),
+        borderRadius: BorderRadius.circular(16),
+        side: mismatch ? const BorderSide(color: attOrange, width: 2) : BorderSide.none,
       ),
-      child: ListTile(
+      child: Container(
+        decoration: BoxDecoration(border: BorderDirectional(start: BorderSide(color: color, width: 4))),
+        child: ListTile(
+        contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 4, 4, 4),
         onTap: () => _toggle(w),
-        leading: w.onLeave
-            ? const Icon(Icons.event_busy_rounded, color: attBlue, size: 30)
-            : Icon(
-                absent ? Icons.cancel_rounded : Icons.check_circle_rounded,
-                color: absent ? attRed : attGreen,
-                size: 30,
-              ),
+        leading: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: mark.withValues(alpha: absent ? 1 : .12), shape: BoxShape.circle),
+          child: Icon(
+            w.onLeave ? Icons.event_busy_rounded : (absent ? Icons.close_rounded : Icons.check_rounded),
+            color: absent ? Colors.white : mark,
+            size: 24,
+          ),
+        ),
         title: Row(
           children: [
             Flexible(
@@ -1405,6 +1460,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             ];
           },
         ),
+        ),
       ),
     );
   }
@@ -1419,13 +1475,22 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         : _invert
         ? '${submitted ? 'ناردنەوە' : 'ناردن'}  •  ${_active(roster).where((r) => !r.onLeave && !_absent.contains(r.workerId)).length} هاتوون (پشوو)'
         : '${submitted ? 'ناردنەوە' : 'ناردن'}  •  ${_absent.length} ئامادەنەبوون لە ${_active(roster).length}';
-    return SafeArea(
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        boxShadow: [BoxShadow(color: Color(0x1A0B3D24), blurRadius: 20, offset: Offset(0, -4))],
+      ),
+      child: SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
         child: SizedBox(
-          height: 52,
+          height: 54,
           child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: closed ? Colors.grey : attGreen),
+            style: FilledButton.styleFrom(
+              backgroundColor: closed ? Colors.grey : attGreen,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
             onPressed: closed || _sending ? null : _send,
             icon: _sending
                 ? const SizedBox(
@@ -1436,6 +1501,67 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 : Icon(closed ? Icons.lock_rounded : Icons.send_rounded),
             label: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           ),
+        ),
+      ),
+      ),
+    );
+  }
+}
+
+/// دوگمەی تیم
+class _Pill extends StatelessWidget {
+  const _Pill({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: selected ? attGreen : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Text(label,
+                style: TextStyle(fontWeight: FontWeight.w800, color: selected ? Colors.white : Colors.black87)),
+          ),
+        ),
+      );
+}
+
+/// هەڵبژاردنی شەفت (☀️ / 🌙)
+class _ShiftTab extends StatelessWidget {
+  const _ShiftTab({required this.label, required this.evening, required this.selected, required this.onTap});
+
+  final String label;
+  final bool evening, selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = evening ? attBlue : attOrange;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      decoration: BoxDecoration(
+        color: selected ? const Color(0xFF053D20) : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(evening ? Icons.nights_stay_rounded : Icons.wb_sunny_rounded,
+                size: 20, color: selected ? Colors.white : c),
+            const SizedBox(width: 8),
+            Text(label,
+                style: TextStyle(
+                    fontWeight: FontWeight.w800, fontSize: 15, color: selected ? Colors.white : Colors.black87)),
+          ]),
         ),
       ),
     );
