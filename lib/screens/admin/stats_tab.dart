@@ -10,6 +10,7 @@ import '../../services/ops_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
+import 'dashboard_screen.dart';
 
 class StatsTab extends StatefulWidget {
   const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const []});
@@ -86,6 +87,8 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
               waiting: widget.menu.fold(0, (a, m) => a + m.$3),
               alerts: widget.alerts.length,
             ),
+            const SizedBox(height: 12),
+            _dashboardButton(),
             const SizedBox(height: 14),
           ],
           if (widget.alerts.isNotEmpty) ...[
@@ -158,6 +161,36 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
               ]),
             ),
         ]),
+      );
+
+  /// دوگمەی داشبۆردی ئامار (چارتی مانگانە)
+  Widget _dashboardButton() => Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StatsDashboardScreen())),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(color: AppColors.brand.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+                child: const Icon(Icons.insights_rounded, color: AppColors.brand, size: 26),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('داشبۆردی ئامار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5)),
+                  Text('کرێکار و شۆفێر، ژمارە بەپێی ڕۆژی هاتن، ئامادەبوون و مووچە بەپێی مانگ',
+                      style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                ]),
+              ),
+              const Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+            ]),
+          ),
+        ),
       );
 
   /// ڕوونکردنەوەی کورتی هەر بەشێک (بۆ کارتەکانی مینیو)
