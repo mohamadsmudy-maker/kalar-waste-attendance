@@ -1,6 +1,6 @@
 // test/dashboard_test.dart — داشبۆردی ئامار: ژمارە بەپێی ڕۆژی هاتن = کۆی ڕۆژەکان ÷ 30
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kalar_waste_attendance/screens/admin/dashboard_screen.dart';
+import 'package:kalar_waste_attendance/services/dashboard_data.dart';
 import 'package:kalar_waste_attendance/services/payroll_excel.dart';
 
 void main() {

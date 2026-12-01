@@ -27,6 +27,10 @@ SupabaseClient get _db => Supabase.instance.client;
 /// ژمارەی build ـی ئەم ئەپە (build_release.ps1 دایدەنێت: --dart-define=APP_BUILD=...)
 const appBuild = int.fromEnvironment('APP_BUILD');
 
+/// فۆنت و لۆگۆی PDF بۆ ڕاپۆرتەکانی تر
+Future<pw.ThemeData> kurdishPdfTheme() => _pdfTheme();
+Future<pw.MemoryImage?> pdfLogo() => _logo();
+
 const _pdfGreen = PdfColor.fromInt(0xFF0A7C3E);
 const _pdfMint = PdfColor.fromInt(0xFFE3F3E9);
 const _pdfMuted = PdfColor.fromInt(0xFF5E7368);
