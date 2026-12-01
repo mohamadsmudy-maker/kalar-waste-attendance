@@ -336,7 +336,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
               const SizedBox(height: 10),
               OutlinedButton.icon(
                 icon: const Icon(Icons.calendar_month_rounded),
-                label: Text('بەروار: ${AttendanceService.ymd(_date)}'),
+                label: Text('بەروار: ${AttendanceService.dmy(_date)}'),
                 onPressed: () async {
                   final d = await showDatePicker(
                     context: context,
@@ -672,14 +672,14 @@ class _LeaveDialogState extends State<_LeaveDialog> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => _pick(true),
-                  child: Text('لە ${AttendanceService.ymd(_from)}'),
+                  child: Text('لە ${AttendanceService.dmy(_from)}'),
                 ),
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => _pick(false),
-                  child: Text('تا ${AttendanceService.ymd(_to)}'),
+                  child: Text('تا ${AttendanceService.dmy(_to)}'),
                 ),
               ),
             ]),

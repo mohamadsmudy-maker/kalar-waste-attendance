@@ -107,7 +107,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
     }
   }
 
-  static String _ym(DateTime m) => '${m.year}-${m.month.toString().padLeft(2, '0')}';
+  static String _ym(DateTime m) => '${m.month}/${m.year}';
 
   @override
   Widget build(BuildContext context) {
@@ -228,7 +228,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 1),
               child: Text(
-                '${AttendanceService.ymd(d.day)} (${weekDays[weekIndex(d.day)]}): ${dayStatusNames[d.status]}'
+                '${AttendanceService.dmy(d.day)} (${weekDays[weekIndex(d.day)]}): ${dayStatusNames[d.status]}'
                 '${d.endedEarly ? ' — زوو ڕۆیشت${d.endReason == null ? '' : ' (${endReasons[d.endReason]})'}' : ''}',
                 style: TextStyle(fontSize: 12.5, color: d.endedEarly && d.status != 'absent' ? attOrange : dayStatusColor(d.status)),
               ),
@@ -241,7 +241,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
   Widget _dayCell(DayStatus d) {
     final color = dayStatusColor(d.status);
     return Tooltip(
-      message: '${AttendanceService.ymd(d.day)} — ${dayStatusNames[d.status]}'
+      message: '${AttendanceService.dmy(d.day)} — ${dayStatusNames[d.status]}'
           '${d.startedAt == null ? '' : ' — دەستپێک ${attClock(d.startedAt!)}'}',
       child: Container(
         decoration: BoxDecoration(

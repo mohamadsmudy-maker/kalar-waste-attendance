@@ -375,7 +375,7 @@ void main() {
     expect(find.text('ئامادەنەبوون و لێبڕینەکانت (٣٠ ڕۆژی ڕابردوو)'), findsOneWidget);
     expect(find.text('لێبڕین: هێلەک لەبەر نەکردن'), findsOneWidget);
     expect(find.text('ئامادەنەبوون: زوو ڕۆیشتەوە — نەخۆش بوو'), findsOneWidget);
-    expect(find.text('2026-11-25 — بەیانیان'), findsOneWidget);
+    expect(find.text('25/11/2026 — بەیانیان'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     expect(tester.takeException(), isNull);
   });

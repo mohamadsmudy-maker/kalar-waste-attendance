@@ -117,7 +117,6 @@ class AttendancePdfService {
     final font = await PdfGoogleFonts.notoNaskhArabicRegular();
     final bold = await PdfGoogleFonts.notoNaskhArabicBold();
     final doc = pw.Document();
-    String ymd(DateTime d) => AttendanceService.ymd(d);
 
     for (final entry in months.entries) {
       final month = entry.key;
@@ -149,7 +148,7 @@ class AttendancePdfService {
       for (final day in dates) {
         final cells = <pw.Widget>[];
         final notes = <String>[];
-        cells.add(pw.Padding(padding: const pw.EdgeInsets.all(2), child: pw.Text(ymd(day), style: const pw.TextStyle(fontSize: 8.5))));
+        cells.add(pw.Padding(padding: const pw.EdgeInsets.all(2), child: pw.Text(AttendanceService.dmy(day), style: const pw.TextStyle(fontSize: 8.5))));
         cells.add(pw.Padding(
             padding: const pw.EdgeInsets.all(2),
             child: pw.Text(_weekDays[(day.weekday + 1) % 7], style: const pw.TextStyle(fontSize: 8.5))));

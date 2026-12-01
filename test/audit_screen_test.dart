@@ -22,8 +22,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.textContaining('ئامادەنەبوون ← ئامادە'), findsOneWidget);
-    expect(find.text('2026-11-24'), findsOneWidget);
-    expect(find.text('2026-11-23'), findsOneWidget);
+    expect(find.text('24/11/2026'), findsOneWidget);
+    expect(find.text('23/11/2026'), findsOneWidget);
     await tester.tap(find.text('پارە'));
     await tester.pumpAndSettle();
     expect(asked.last, ['adjustments', 'worker_shifts']);

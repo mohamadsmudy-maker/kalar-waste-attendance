@@ -282,7 +282,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('${team.name} — ${_shiftName(shift)}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                if (_pastDay) Text('بەرواری ${AttendanceService.ymd(widget.date!)}'),
+                if (_pastDay) Text('بەرواری ${AttendanceService.dmy(widget.date!)}'),
                 const SizedBox(height: 10),
                 Text(
                   'ئامادە: ${roster.where((r) => !r.onLeave).length - absentNames.length}   •   ئامادەنەبوون: ${absentNames.length}'
@@ -672,7 +672,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'تەنها بۆ ${AttendanceService.ymd(_day)} — ${_shiftName(shift)}. سبەی دەگەڕێتەوە بۆ تیمی خۆی.',
+                  'تەنها بۆ ${AttendanceService.dmy(_day)} — ${_shiftName(shift)}. سبەی دەگەڕێتەوە بۆ تیمی خۆی.',
                   style: const TextStyle(fontSize: 13),
                 ),
                 const SizedBox(height: 10),
@@ -786,7 +786,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
               ),
               Text(
-                _pastDay ? 'ئامادەبوونی ${AttendanceService.ymd(widget.date!)}' : 'ئامادەبوونی ئەمڕۆ',
+                _pastDay ? 'ئامادەبوونی ${AttendanceService.dmy(widget.date!)}' : 'ئامادەبوونی ئەمڕۆ',
                 style: const TextStyle(fontSize: 12, color: Colors.white70),
               ),
             ]),
@@ -1094,7 +1094,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ]),
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [
-          chip(Icons.today_rounded, AttendanceService.ymd(s.date)),
+          chip(Icons.today_rounded, AttendanceService.dmy(s.date)),
           chip(Icons.access_time_rounded, 'ئێستا ${attPretty(s.now)}'),
           if (s.deadline.isNotEmpty) chip(Icons.timer_outlined, 'کۆتا کات ${attPretty(s.deadline)}'),
         ]),

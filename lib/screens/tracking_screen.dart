@@ -204,7 +204,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.calendar_month_rounded),
-                    label: Text(_isToday ? 'ئەمڕۆ' : AttendanceService.ymd(_date)),
+                    label: Text(_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date)),
                     onPressed: () async {
                       final d = await showDatePicker(
                           context: context, initialDate: _date, firstDate: DateTime(2025), lastDate: DateTime.now());
@@ -850,7 +850,7 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
         appBar: AppBar(
           backgroundColor: attGreen,
           foregroundColor: Colors.white,
-          title: Text('${widget.name} — ${AttendanceService.ymd(widget.date)}',
+          title: Text('${widget.name} — ${AttendanceService.dmy(widget.date)}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           actions: [
             if (_today)

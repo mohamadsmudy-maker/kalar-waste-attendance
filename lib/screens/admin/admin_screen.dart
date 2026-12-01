@@ -708,7 +708,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
           'ئیزافی: ${a.workerName} — ${a.days != null ? '${a.days} ڕۆژ = ' : ''}${AttendanceService.money(a.amount)}\u00A0د.',
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
-        Text('${AttendanceService.ymd(a.date)}'
+        Text('${AttendanceService.dmy(a.date)}'
             '${a.shift == null ? '' : ' • ${_shiftName(widget.shifts, a.shift!)}'}'
             '${a.createdBy.isEmpty ? '' : ' • پێشنیاری ${a.createdBy}'}'),
         if (a.why.isNotEmpty) Text('هۆکار: ${a.why}', style: const TextStyle(fontSize: 13)),
@@ -827,7 +827,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
                         Text('شەفت: ${r.shifts.map((s) => _shiftName(widget.shifts, s.shift)).join(' + ')}'),
                       if (r.reason.isNotEmpty) Text('هۆکار: ${r.reason}'),
                       Text('لەلایەن: ${r.requestedByName}'
-                          '${r.createdAt == null ? '' : '  •  ${AttendanceService.ymd(r.createdAt!)} ${attTime(r.createdAt!)}'}',
+                          '${r.createdAt == null ? '' : '  •  ${AttendanceService.dmy(r.createdAt!)} ${attTime(r.createdAt!)}'}',
                           style: const TextStyle(fontSize: 12)),
                       if (r.reviewNote.isNotEmpty) Text('تێبینی: ${r.reviewNote}', style: const TextStyle(fontSize: 12)),
                       if (r.status == 'pending')
@@ -1716,7 +1716,7 @@ class _DailyHero extends StatelessWidget {
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 18),
                     const SizedBox(width: 6),
-                    Text(AttendanceService.ymd(date),
+                    Text(AttendanceService.dmy(date),
                         textDirection: TextDirection.ltr,
                         style: const TextStyle(
                             fontFamily: AppTheme.display, color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
@@ -1978,7 +1978,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
   }
 
   Future<void> _toggleLock() async {
-    final ym = '${_month.year}-${_month.month.toString().padLeft(2, '0')}';
+    final ym = '${_month.month}/${_month.year}';
     final closing = _closed == null;
     final ok = await showDialog<bool>(
       context: context,
@@ -2231,7 +2231,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     final rows = _rows?.where((r) => _team == null || r.team == _team).toList();
     final adj = _adj.where((a) => _team == null || rows?.any((r) => r.workerId == a.workerId) == true).toList();
     num sum(num Function(AttReportRow) f) => rows == null ? 0 : rows.fold<num>(0, (a, r) => a + f(r));
-    final ym = '${_month.year}-${_month.month.toString().padLeft(2, '0')}';
+    final ym = '${_month.month}/${_month.year}';
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -2342,7 +2342,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
                       color: a.isOvertime ? attGreen : attRed),
                   title: Text('${a.workerName} — ${a.isOvertime ? 'ئیزافی' : 'لێبڕین'} ${AttendanceService.money(a.amount)}\u00A0د.'
                       '${a.isPending ? ' (چاوەڕوانی پەسەندکردن)' : a.isRejected ? ' (ڕەتکراوە)' : ''}'),
-                  subtitle: Text('${AttendanceService.ymd(a.date)}'
+                  subtitle: Text('${AttendanceService.dmy(a.date)}'
                       '${a.shift == null ? '' : ' • ${_shiftName(widget.shifts, a.shift!)}'}'
                       '${a.why.isEmpty ? '' : ' • ${a.why}'}'
                       '${a.createdBy.isEmpty ? '' : ' • ${a.createdBy}'}'),
@@ -2810,10 +2810,10 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       if (u.deviceBoundAt != null)
-                        Text('📱 بەستراوە بە مۆبایلێک لە ${AttendanceService.ymd(u.deviceBoundAt!)}'),
+                        Text('📱 بەستراوە بە مۆبایلێک لە ${AttendanceService.dmy(u.deviceBoundAt!)}'),
                       if (u.deviceBlockedAt != null)
                         Text('⚠️ هەوڵی کردنەوە لە مۆبایلێکی تر: '
-                            '${AttendanceService.ymd(u.deviceBlockedAt!)} ${attClock(u.deviceBlockedAt!)}',
+                            '${AttendanceService.dmy(u.deviceBlockedAt!)} ${attClock(u.deviceBlockedAt!)}',
                             style: const TextStyle(color: attRed, fontWeight: FontWeight.w700)),
                       if (u.deviceBoundAt != null)
                         TextButton.icon(

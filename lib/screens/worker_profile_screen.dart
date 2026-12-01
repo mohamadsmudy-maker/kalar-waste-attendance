@@ -657,7 +657,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                           },
                         ),
                     ] else if (_hireDate != null || !_self)
-                      _line('ڕۆژی دامەزراندن', _hireDate == null ? '—' : AttendanceService.ymd(_hireDate!)),
+                      _line('ڕۆژی دامەزراندن', _hireDate == null ? '—' : AttendanceService.dmy(_hireDate!)),
                     const SizedBox(height: 6),
                     for (final s in w.shifts)
                       Container(
@@ -738,7 +738,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                       ] else ...[
                         // خانە بەتاڵەکان پیشان نادرێن
                         if (_nationalId.text.isNotEmpty) _line('ژمارەی کارتی نیشتمانی', _nationalId.text),
-                        if (_birthDate != null) _line('ڕۆژی لەدایکبوون', AttendanceService.ymd(_birthDate!)),
+                        if (_birthDate != null) _line('ڕۆژی لەدایکبوون', AttendanceService.dmy(_birthDate!)),
                         if (_address.text.isNotEmpty) _line('ناونیشان', _address.text),
                         if (_emName.text.isNotEmpty || _emPhone.text.isNotEmpty)
                           _line('کەسی پەیوەندی', [_emName.text, _emPhone.text].where((x) => x.isNotEmpty).join(' — ')),
@@ -1038,7 +1038,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                 child: Text(label, style: const TextStyle(color: Colors.black54)),
               ),
               Text(
-                value == null ? 'دیاری بکە' : AttendanceService.ymd(value),
+                value == null ? 'دیاری بکە' : AttendanceService.dmy(value),
                 style: TextStyle(fontWeight: FontWeight.w800, color: value == null ? attGreen : Colors.black87),
               ),
               const SizedBox(width: 4),

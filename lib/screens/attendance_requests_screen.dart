@@ -114,7 +114,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
                           if (r.reason.isNotEmpty) Text('هۆکار: ${r.reason}'),
                           if (r.reviewNote.isNotEmpty) Text('وەڵامی ئەدمین: ${r.reviewNote}'),
                           if (r.createdAt != null)
-                            Text('${AttendanceService.ymd(r.createdAt!)} ${attTime(r.createdAt!)}',
+                            Text('${AttendanceService.dmy(r.createdAt!)} ${attTime(r.createdAt!)}',
                                 style: const TextStyle(fontSize: 11.5)),
                         ],
                       ),

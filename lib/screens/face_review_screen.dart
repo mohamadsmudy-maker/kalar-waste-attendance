@@ -602,7 +602,7 @@ class _FaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = face;
-    final when = f.submittedAt == null ? '' : '${AttendanceService.ymd(f.submittedAt!)} • ${attClock(f.submittedAt!)}';
+    final when = f.submittedAt == null ? '' : '${AttendanceService.dmy(f.submittedAt!)} • ${attClock(f.submittedAt!)}';
     return Material(
       color: Colors.white,
       elevation: 0,

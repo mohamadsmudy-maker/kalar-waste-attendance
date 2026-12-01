@@ -322,7 +322,7 @@ class NoticesCard extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: AppColors.ink)),
                     subtitle: Text(
                       [
-                        AttendanceService.ymd(n.date),
+                        AttendanceService.dmy(n.date),
                         if (n.shiftName != null) n.shiftName!,
                       ].join(' — '),
                       style: const TextStyle(fontSize: 14, color: AppColors.ink),
@@ -1181,7 +1181,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     final rows = _rows;
     final m = AttendanceService.money;
     num sum(num Function(AttReportRow) f) => rows == null ? 0 : rows.fold<num>(0, (a, r) => a + f(r));
-    final ym = '${_month.year}-${_month.month.toString().padLeft(2, '0')}';
+    final ym = '${_month.month}/${_month.year}';
     final isCurrent = _month.year == ServerClock.now().year && _month.month == ServerClock.now().month;
 
     return RefreshIndicator(
@@ -1298,7 +1298,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                       color: a.isOvertime ? attGreen : attRed),
                   title: Text('${a.isOvertime ? 'ئیزافی' : 'لێبڕین'}: ${m(a.amount)} دینار'
                       '${a.isPending ? ' — چاوەڕوانی پەسەندکردن' : a.isRejected ? ' — ڕەتکرایەوە' : ''}'),
-                  subtitle: Text('${AttendanceService.ymd(a.date)}${a.why.isEmpty ? '' : ' — ${a.why}'}'),
+                  subtitle: Text('${AttendanceService.dmy(a.date)}${a.why.isEmpty ? '' : ' — ${a.why}'}'),
                 ),
             ],
             // ── مۆڵەت ──
@@ -1319,7 +1319,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.event_busy_rounded, color: attBlue),
                 title: Text('${l.kindName} — ${l.days} ڕۆژ'),
-                subtitle: Text('${AttendanceService.ymd(l.from)}${l.days > 1 ? ' تا ${AttendanceService.ymd(l.to)}' : ''}'
+                subtitle: Text('${AttendanceService.dmy(l.from)}${l.days > 1 ? ' تا ${AttendanceService.dmy(l.to)}' : ''}'
                     '${l.reviewNote.isEmpty ? '' : '\n${l.reviewNote}'}'),
                 trailing: leaveStatusChip(l.status),
                 onLongPress: l.status == 'pending' ? () => _cancelLeave(l) : null,
@@ -1332,7 +1332,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                 for (final (d, s) in _absences)
                   Chip(
                     backgroundColor: attRed.withValues(alpha: 0.1),
-                    label: Text('${AttendanceService.ymd(d)}  ${_shiftName(s)}', style: const TextStyle(fontSize: 12)),
+                    label: Text('${AttendanceService.dmy(d)}  ${_shiftName(s)}', style: const TextStyle(fontSize: 12)),
                   ),
               ]),
             ],

@@ -1466,6 +1466,9 @@ class AttendanceService {
   }
 
   /// بەروار بە شێوەی yyyy-MM-dd
+  /// بەروار بۆ پیشاندان: ڕۆژ/مانگ/ساڵ (بۆ نموونە 31/9/2026). ymd تەنها بۆ داتابەیسە.
+  static String dmy(DateTime d) => '${d.day}/${d.month}/${d.year}';
+
   static String ymd(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 

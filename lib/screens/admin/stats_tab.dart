@@ -75,7 +75,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
   Widget build(BuildContext context) {
     super.build(context);
     final s = _s;
-    final ym = '${_month.year}-${_month.month.toString().padLeft(2, '0')}';
+    final ym = '${_month.month}/${_month.year}';
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(

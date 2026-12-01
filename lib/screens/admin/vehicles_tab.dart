@@ -78,7 +78,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
   Widget build(BuildContext context) {
     super.build(context);
     final rows = _rows;
-    final ym = '${_month.year}-${_month.month.toString().padLeft(2, '0')}';
+    final ym = '${_month.month}/${_month.year}';
     num total(num Function(VehicleMonth) f) => rows == null ? 0 : rows.fold<num>(0, (a, r) => a + f(r));
     return Scaffold(
       backgroundColor: Colors.transparent,

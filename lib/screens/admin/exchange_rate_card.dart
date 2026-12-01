@@ -39,7 +39,7 @@ class _ExchangeRateCardState extends State<ExchangeRateCard> {
     }
   }
 
-  static String _ym(DateTime m) => '${m.year}-${m.month.toString().padLeft(2, '0')}';
+  static String _ym(DateTime m) => '${m.month}/${m.year}';
 
   num? _rateFor(DateTime month) {
     for (final (m, r) in _rates ?? const <(DateTime, num)>[]) {

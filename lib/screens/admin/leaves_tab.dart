@@ -120,12 +120,12 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
                       leaveStatusChip(l.status),
                     ]),
                     const SizedBox(height: 6),
-                    Text('${AttendanceService.ymd(l.from)}${l.days > 1 ? ' تا ${AttendanceService.ymd(l.to)}' : ''}'
+                    Text('${AttendanceService.dmy(l.from)}${l.days > 1 ? ' تا ${AttendanceService.dmy(l.to)}' : ''}'
                         '  •  ${l.days} ڕۆژ  •  ${_shiftName(l.shift)}'),
                     Text('تیم: ${_teamName(l.team)}'),
                     if (l.note.isNotEmpty) Text('هۆکار: ${l.note}'),
                     Text('داواکار: ${l.requestedByName}'
-                        '${l.createdAt == null ? '' : '  •  ${AttendanceService.ymd(l.createdAt!)}'}',
+                        '${l.createdAt == null ? '' : '  •  ${AttendanceService.dmy(l.createdAt!)}'}',
                         style: const TextStyle(fontSize: 12)),
                     if (l.reviewedBy.isNotEmpty)
                       Text('بڕیار: ${l.reviewedBy}${l.reviewNote.isEmpty ? '' : ' — ${l.reviewNote}'}',

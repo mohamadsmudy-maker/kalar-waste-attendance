@@ -53,7 +53,7 @@ class _HolidaysCardState extends State<HolidaysCard> {
             content: Column(mainAxisSize: MainAxisSize.min, children: [
               OutlinedButton.icon(
                 icon: const Icon(Icons.calendar_month_rounded),
-                label: Text('بەروار: ${AttendanceService.ymd(day)}'),
+                label: Text('بەروار: ${AttendanceService.dmy(day)}'),
                 onPressed: () async {
                   final d = await showDatePicker(
                     context: ctx,
@@ -149,7 +149,7 @@ class _HolidaysCardState extends State<HolidaysCard> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.celebration_rounded, color: attOrange),
                 title: Text(h.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text(AttendanceService.ymd(h.day)),
+                subtitle: Text(AttendanceService.dmy(h.day)),
                 trailing: IconButton(
                   tooltip: 'سڕینەوە',
                   icon: const Icon(Icons.delete_outline_rounded, color: attRed),

@@ -131,10 +131,10 @@ class _AuditScreenState extends State<AuditScreen> {
               if (_error) attErrorView('نەتوانرا بار بکرێت', () => _load(reset: true)),
               if (!_error && !_loading && shown.isEmpty) attEmptyView(Icons.history_rounded, 'هیچ گۆڕانکارییەک نییە'),
               for (final e in shown) ...[
-                if (AttendanceService.ymd(e.at) != lastDay) ...[
+                if (AttendanceService.dmy(e.at) != lastDay) ...[
                   Padding(
                     padding: const EdgeInsets.only(top: 10, bottom: 4),
-                    child: Text(lastDay = AttendanceService.ymd(e.at),
+                    child: Text(lastDay = AttendanceService.dmy(e.at),
                         style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen)),
                   ),
                 ],
