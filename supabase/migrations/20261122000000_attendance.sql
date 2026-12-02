@@ -3502,6 +3502,114 @@ revoke all on function public.admin_create_accounts(text) from public, anon;
 grant execute on function public.admin_create_accounts(text) to authenticated;
 
 -- ═══════════════════════════════════════════════════════════════════
+-- 👤 ئەکاونت بۆ یەک کەس (ستافی نوێ) — تەنها ئەدمین
+--   هەر پیشەیەک: کرێکار/شۆفێر/ستاف ← ڕۆڵی «کرێکار»؛ چاودێر ← «چاودێر» + تیمەکەی.
+--   پاسۆرد تەنها یەکجار دەگەڕێتەوە (بۆ کارت). status: created | linked | exists | bad_phone | taken | not_found
+-- ═══════════════════════════════════════════════════════════════════
+create or replace function public.admin_create_account(p_worker bigint)
+returns table (worker_id bigint, name text, phone text, team text, password text, status text)
+language plpgsql security definer
+set search_path = public, extensions, auth
+as $$
+#variable_conflict use_column
+declare
+  w public.workers%rowtype;
+  v_phone text; v_email text; v_uid uuid; v_pass text; v_role text;
+  v_prof public.profiles%rowtype;
+begin
+  if not public.is_admin() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  select * into w from public.workers x where x.id = p_worker;
+  if not found then
+    worker_id := p_worker; status := 'not_found'; return next; return;
+  end if;
+  worker_id := w.id; name := w.name; team := w.team; password := null;
+  v_role := case when w.job = 'supervisor' then 'supervisor' else 'worker' end;
+  v_phone := regexp_replace(coalesce(w.phone, ''), '\D', '', 'g');
+  if v_phone like '964%' then v_phone := '0' || substr(v_phone, 4); end if;
+  if v_phone ~ '^7\d{9}$' then v_phone := '0' || v_phone; end if;
+  phone := v_phone;
+  if v_phone !~ '^07\d{9}$' then status := 'bad_phone'; return next; return; end if;
+  if exists (select 1 from public.profiles p where p.worker_id = w.id) then
+    status := 'exists'; return next; return;
+  end if;
+  v_email := v_phone || '@kalar-waste.app';
+  select u.id into v_uid from auth.users u where lower(u.email) = v_email;
+  if v_uid is not null then
+    select * into v_prof from public.profiles p where p.id = v_uid;
+    if v_prof.worker_id is not null or v_prof.role = 'admin' then
+      status := 'taken'; return next; return;
+    end if;
+    update public.profiles set role = v_role, worker_id = w.id where id = v_uid;
+    status := 'linked';
+  else
+    v_pass := lpad(((('x' || encode(extensions.gen_random_bytes(4), 'hex'))::bit(32)::bigint) % 1000000)::text, 6, '0');
+    v_uid := gen_random_uuid();
+    insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+                            raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                            confirmation_token, recovery_token, email_change, email_change_token_new)
+    values (v_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v_email,
+            extensions.crypt(v_pass, extensions.gen_salt('bf')), now(),
+            '{"provider": "email", "providers": ["email"]}',
+            jsonb_build_object('name', w.name, 'phone', v_phone), now(), now(), '', '', '', '');
+    insert into auth.identities (user_id, provider_id, provider, identity_data, created_at, updated_at)
+    values (v_uid, v_uid::text, 'email',
+            jsonb_build_object('sub', v_uid::text, 'email', v_email, 'email_verified', true, 'phone_verified', false),
+            now(), now());
+    update public.profiles set role = v_role, worker_id = w.id, name = coalesce(name, w.name), phone = v_phone where id = v_uid;
+    password := v_pass; status := 'created';
+  end if;
+  -- چاودێر: تیمەکەی خۆی (ئەگەر تیمی «چاودێران» نەبێت، ئەدمین لە «بەکارهێنەران» دیاری دەکات)
+  if v_role = 'supervisor' and w.team <> 'supervisors' then
+    insert into public.supervisor_teams (user_id, team) values (v_uid, w.team) on conflict do nothing;
+  end if;
+  insert into public.audit_log (actor, actor_name, tbl, action, summary)
+  values (auth.uid(), coalesce(public.my_name(), 'سیستەم'), 'auth', 'insert', 'ئەکاونت بۆ ' || w.name || ' دروست کرا');
+  return next;
+end;
+$$;
+revoke all on function public.admin_create_account(bigint) from public, anon;
+grant execute on function public.admin_create_account(bigint) to authenticated;
+
+-- ئەکاونتی کەسێک: ژمارە، ڕۆڵ و بەستراوی بە مۆبایل (تەنها ئەدمین) — null ئەگەر نەبێت
+create or replace function public.admin_worker_account(p_worker bigint)
+returns jsonb
+language sql stable security definer
+set search_path = public, auth
+as $$
+  select case when public.is_admin() then
+    (select jsonb_build_object('user_id', p.id, 'login', split_part(u.email, '@', 1), 'role', p.role,
+                               'device_bound', p.device_id is not null)
+       from public.profiles p join auth.users u on u.id = p.id where p.worker_id = p_worker limit 1)
+  end;
+$$;
+revoke all on function public.admin_worker_account(bigint) from public, anon;
+grant execute on function public.admin_worker_account(bigint) to authenticated;
+
+-- پاسۆردی نوێی هەڕەمەکی بۆ کەسێک (کاتێک کارتەکەی ون بوو) → '123456' | 'forbidden' | 'no_account'
+create or replace function public.admin_new_password(p_worker bigint)
+returns text
+language plpgsql security definer
+set search_path = public, extensions, auth
+as $$
+declare v_uid uuid; v_pass text;
+begin
+  if not public.is_admin() then return 'forbidden'; end if;
+  select p.id into v_uid from public.profiles p where p.worker_id = p_worker limit 1;
+  if v_uid is null then return 'no_account'; end if;
+  v_pass := lpad(((('x' || encode(extensions.gen_random_bytes(4), 'hex'))::bit(32)::bigint) % 1000000)::text, 6, '0');
+  update auth.users set encrypted_password = extensions.crypt(v_pass, extensions.gen_salt('bf')), updated_at = now() where id = v_uid;
+  insert into public.audit_log (actor, actor_name, tbl, action, summary)
+  values (auth.uid(), coalesce(public.my_name(), 'سیستەم'), 'auth', 'update',
+          'پاسۆردی نوێ بۆ ' || (select w.name from public.workers w where w.id = p_worker));
+  return v_pass;
+end;
+$$;
+revoke all on function public.admin_new_password(bigint) from public, anon;
+grant execute on function public.admin_new_password(bigint) to authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════
 -- 📲 نوێکردنەوەی ئەپ: ئەدمین APK ـی نوێ بار دەکات (releases/…)، ئەپەکان دەیبینن
 -- ═══════════════════════════════════════════════════════════════════
 create or replace function public.latest_release()

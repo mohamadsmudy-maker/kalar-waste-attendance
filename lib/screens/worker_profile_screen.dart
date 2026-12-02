@@ -7,9 +7,11 @@
 //   • چاودێر: تەنها وێنە، ناو، پیشە، مۆبایل و شەفت.
 //   • کرێکار خۆی: هەمووی دەبینێت بەڵام ناتوانێت بیگۆڕێت.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../services/admin_tools.dart';
 import '../services/attendance_service.dart';
 import 'admin/audit_screen.dart';
 import 'attendance_widgets.dart';
@@ -59,6 +61,10 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   bool _error = false;
   bool _saving = false;
   bool _dirty = false;
+
+  /// ئەکاونتی ئەپ (تەنها ئەدمین): {login, role, device_bound}، null = نییە
+  Map<String, dynamic>? _account;
+  bool _accountLoaded = false;
 
   // ئەدمین: خانەکان
   final _phone = TextEditingController();
@@ -118,6 +124,14 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               _private ? await AttendanceService.workerPrivate(widget.workerId) : null,
               _private && !_self ? await AttendanceService.documents(widget.workerId) : const <WorkerDocument>[],
             );
+      if (_admin && widget.loader == null) {
+        try {
+          _account = await AccountService.accountOf(widget.workerId);
+        } catch (e) {
+          debugPrint('⚠️ account: $e');
+        }
+        _accountLoaded = true;
+      }
       if (!mounted) return;
       setState(() {
         _w = w;
@@ -567,6 +581,9 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                         }, color: attOrange),
                     ]),
 
+                  // ── ئەکاونتی ئەپ (تەنها ئەدمین) ──
+                  if (_admin && _accountLoaded) _accountSection(w),
+
                   // ── کار ──
                   _section('کار', Icons.work_rounded, [
                     if (_admin) ...[
@@ -930,6 +947,143 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       ),
     ),
   );
+
+  /// ئەکاونت: دروستکردن، پاسۆردی نوێ، کارتی چاپکراو
+  Widget _accountSection(AttWorker w) {
+    final acc = _account;
+    final noPhone = !w.hasPhone && w.job != 'supervisor';
+    return _section('ئەکاونتی ئەپ', Icons.key_rounded, [
+      if (acc != null) ...[
+        _line('چوونەژوورەوە بە', '${acc['login'] ?? ''}'),
+        _line('ڕۆڵ', acc['role'] == 'supervisor' ? 'چاودێر' : (acc['role'] == 'admin' ? 'ئەدمین' : 'کرێکار')),
+        _line('مۆبایل', acc['device_bound'] == true ? 'بەستراوە بە مۆبایلەکەیەوە' : 'هێشتا نەچووەتە ژوورەوە'),
+        Wrap(spacing: 8, children: [
+          _action(Icons.password_rounded, 'پاسۆردی نوێ', _saving ? null : () => _newPassword(w), color: attOrange),
+        ]),
+      ] else ...[
+        Text(
+          noPhone
+              ? 'لە پرۆفایلەکەیدا «مۆبایلی زیرەکی نییە» دیاری کراوە. ئەگەر ئێستا مۆبایلی هەیە، سەرەتا ئەوە بگۆڕە.'
+              : 'هێشتا ئەکاونتی نییە. بە ژمارەی مۆبایلەکەی (${w.phone.isEmpty ? '—' : w.phone}) ئەکاونتێکی بۆ دروست دەکرێت، '
+                  'و پاسۆردێکی ٦ ژمارەیی وەردەگریت بۆ چاپکردن.',
+          style: const TextStyle(fontSize: 13, color: Colors.black54),
+        ),
+        if (!noPhone) _action(Icons.person_add_alt_1_rounded, 'دروستکردنی ئەکاونت', _saving ? null : () => _createAccount(w)),
+      ],
+    ]);
+  }
+
+  Future<void> _createAccount(AttWorker w) async {
+    if (_dirty) {
+      attSnack(context, 'سەرەتا گۆڕانکارییەکان پاشەکەوت بکە (ژمارەی مۆبایل)', ok: false);
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final a = await AccountService.createOne(w.id);
+      if (!mounted) return;
+      switch (a.status) {
+        case 'created':
+          await _showPassword(a);
+        case 'linked':
+          attSnack(context, 'ئەکاونتێکی پێشووی هەبوو؛ پێکەوە بەستران ✅');
+        case 'exists':
+          attSnack(context, 'پێشتر ئەکاونتی هەیە');
+        case 'bad_phone':
+          attSnack(context, 'ژمارەی مۆبایلەکەی دروست نییە (دەبێت 07xxxxxxxxx بێت)', ok: false);
+        case 'taken':
+          attSnack(context, 'ئەم ژمارە مۆبایلە هی کەسێکی ترە؛ ژمارەیەکی تر بنووسە', ok: false);
+        default:
+          attSnack(context, 'نەتوانرا دروست بکرێت', ok: false);
+      }
+      _account = await AccountService.accountOf(w.id);
+      if (mounted) setState(() {});
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'نەتوانرا دروست بکرێت'), ok: false);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _newPassword(AttWorker w) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('پاسۆردی نوێ'),
+          content: Text('پاسۆردێکی نوێ بۆ ${w.name} دروست دەکرێت و پاسۆردە کۆنەکە کار ناکات. بەردەوام بیت؟'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('بەڵێ')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final p = await AccountService.newPassword(w.id);
+      if (!mounted) return;
+      if (!RegExp(r'^\d{6}$').hasMatch(p)) {
+        attSnack(context, 'نەتوانرا', ok: false);
+        return;
+      }
+      await _showPassword(CreatedAccount(
+          workerId: w.id, name: w.name, phone: '${_account?['login'] ?? w.phone}', team: w.team, password: p, status: 'created'));
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'نەتوانرا'), ok: false);
+    }
+  }
+
+  /// ژمارە و پاسۆرد بە گەورەیی، لەگەڵ کارتی PDF و کۆپی
+  Future<void> _showPassword(CreatedAccount a) => showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: Text('ئەکاونتی ${a.name}'),
+            content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('ئەمانە بدە بە کەسەکە. پاسۆردەکە تەنها ئێستا دەردەکەوێت.', style: TextStyle(fontSize: 12.5)),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(14)),
+                child: Column(children: [
+                  const Text('ژمارەی مۆبایل', style: TextStyle(color: Colors.black54, fontSize: 12.5)),
+                  SelectableText(a.phone,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                  const SizedBox(height: 8),
+                  const Text('پاسۆرد', style: TextStyle(color: Colors.black54, fontSize: 12.5)),
+                  SelectableText(a.password ?? '',
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: attGreen, letterSpacing: 4)),
+                ]),
+              ),
+            ]),
+            actions: [
+              TextButton.icon(
+                onPressed: () => Clipboard.setData(ClipboardData(text: 'ژمارە: ${a.phone}\nپاسۆرد: ${a.password}')),
+                icon: const Icon(Icons.copy_rounded),
+                label: const Text('کۆپی'),
+              ),
+              TextButton.icon(
+                onPressed: () async {
+                  try {
+                    await AccountService.shareCard(a, _teamName(a.team));
+                  } catch (e) {
+                    if (ctx.mounted) attSnack(ctx, friendlyError(e, 'PDF دروست نەکرا'), ok: false);
+                  }
+                },
+                icon: const Icon(Icons.picture_as_pdf_rounded),
+                label: const Text('کارتی PDF'),
+              ),
+              FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('تەواو')),
+            ],
+          ),
+        ),
+      );
 
   Widget _section(String title, IconData icon, List<Widget> children) => Container(
     margin: const EdgeInsets.only(bottom: 12),

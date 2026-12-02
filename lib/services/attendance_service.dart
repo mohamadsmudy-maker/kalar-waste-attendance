@@ -2194,7 +2194,8 @@ class AttendanceService {
   });
 
   /// زیادکردن یان دەستکاریی ڕاستەوخۆی ئەدمین
-  static Future<void> saveWorker({
+  /// → ژمارەی (id) کەسەکە
+  static Future<int> saveWorker({
     int? id,
     required String team,
     required String name,
@@ -2227,6 +2228,7 @@ class AttendanceService {
         for (final s in shifts) {'worker_id': wid, 'shift': s.shift, 'monthly_salary': s.salary, 'currency': s.currency},
       ]);
     }
+    return wid;
   }
 
   /// تیمی شەفتێک (null = هەمان تیمی سەرەکی)

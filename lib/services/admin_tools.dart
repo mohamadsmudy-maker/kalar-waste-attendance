@@ -90,6 +90,28 @@ class AccountService {
     return [for (final r in rows) CreatedAccount.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
+  /// ئەکاونت بۆ یەک کەس (ستافی نوێ)
+  static Future<CreatedAccount> createOne(int workerId) async {
+    final rows = await _db.rpc('admin_create_account', params: {'p_worker': workerId}) as List;
+    return CreatedAccount.fromMap(Map<String, dynamic>.from(rows.first as Map));
+  }
+
+  /// ئەکاونتی کەسێک: {login, role, device_bound} یان null
+  static Future<Map<String, dynamic>?> accountOf(int workerId) async {
+    final r = await _db.rpc('admin_worker_account', params: {'p_worker': workerId});
+    return r == null ? null : Map<String, dynamic>.from(r as Map);
+  }
+
+  /// پاسۆردی نوێی هەڕەمەکی → پاسۆرد، یان 'no_account' / 'forbidden'
+  static Future<String> newPassword(int workerId) async =>
+      '${await _db.rpc('admin_new_password', params: {'p_worker': workerId})}';
+
+  /// کارتی یەک کەس بە PDF (بۆ چاپ یان ناردن)
+  static Future<String?> shareCard(CreatedAccount a, String teamName) async {
+    final bytes = await slipsPdf([a], (_) => teamName);
+    return exportFile(bytes, 'karti_${a.phone}.pdf', mime: 'application/pdf', subject: 'کارتی ئەکاونت — ${a.name}');
+  }
+
   /// کارتی چاپکراو: ١٠ کارت لە هەر پەڕەیەکی A4 دا (بۆ بڕین)
   static Future<Uint8List> slipsPdf(List<CreatedAccount> accounts, String Function(String) teamName) async {
     final theme = await _pdfTheme();

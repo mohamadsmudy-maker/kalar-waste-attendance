@@ -948,10 +948,17 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
     );
     if (f == null) return;
     try {
-      await AttendanceService.saveWorker(
+      final id = await AttendanceService.saveWorker(
           id: w?.id, team: team, name: f.name, phone: f.phone, note: f.note, job: f.job, shifts: f.shifts);
-      if (mounted) attSnack(context, 'پاشەکەوت کرا ✅');
-      _load();
+      if (!mounted) return;
+      if (w == null) {
+        // کەسی نوێ: پرۆفایلەکەی دەکرێتەوە بۆ وێنە، ڕۆژی لەدایکبوون و ئەکاونت
+        attSnack(context, 'زیاد کرا ✅ — وێنە، ڕۆژی لەدایکبوون و ئەکاونتی لێرە زیاد بکە');
+        await _openProfile(id);
+      } else {
+        attSnack(context, 'پاشەکەوت کرا ✅');
+        _load();
+      }
     } catch (e) {
       debugPrint('⚠️ save worker: $e');
       if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
@@ -967,10 +974,12 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
         ),
       ));
 
-  Future<void> _profile(AttWorker w) async {
+  Future<void> _profile(AttWorker w) => _openProfile(w.id);
+
+  Future<void> _openProfile(int id) async {
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => WorkerProfileScreen(
-        workerId: w.id,
+        workerId: id,
         mode: ProfileMode.admin,
         teams: widget.teams,
         shifts: widget.shifts,
