@@ -210,9 +210,9 @@ class _SplashViewState extends State<SplashView> with SingleTickerProviderStateM
         body: DecoratedBox(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF053D20), Color(0xFF0A7C3E), Color(0xFF14A355)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF0E5C39), Color(0xFF0A4A30), Color(0xFF04261D)], // هەمان سەوزی ئایکۆنەکە
             ),
           ),
           child: SizedBox.expand(
