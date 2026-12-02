@@ -38,6 +38,7 @@ class WorkerProfileScreen extends StatefulWidget {
     this.shifts = const [],
     this.shiftHours = const {},
     this.loader,
+    this.accountLoader,
   });
 
   /// کاتی کاری هەر شەفتێک (کرێکار بۆ خۆی): key ← "5:00 ب.ن – 1:00 د.ن"
@@ -45,6 +46,9 @@ class WorkerProfileScreen extends StatefulWidget {
 
   /// بۆ تاقیکردنەوە: لەبری Supabase
   final Future<(AttWorker?, WorkerPrivate?, List<WorkerDocument>)> Function()? loader;
+
+  /// بۆ تاقیکردنەوە: ئەکاونتی ئەپ
+  final Future<Map<String, dynamic>?> Function()? accountLoader;
 
   final int workerId;
   final ProfileMode mode;
@@ -124,9 +128,9 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               _private ? await AttendanceService.workerPrivate(widget.workerId) : null,
               _private && !_self ? await AttendanceService.documents(widget.workerId) : const <WorkerDocument>[],
             );
-      if (_admin && widget.loader == null) {
+      if (_admin && (widget.loader == null || widget.accountLoader != null)) {
         try {
-          _account = await AccountService.accountOf(widget.workerId);
+          _account = await (widget.accountLoader ?? () => AccountService.accountOf(widget.workerId))();
         } catch (e) {
           debugPrint('⚠️ account: $e');
         }
