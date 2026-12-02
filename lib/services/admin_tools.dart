@@ -43,7 +43,7 @@ Future<pw.ThemeData> _pdfTheme() async {
 
 Future<pw.MemoryImage?> _logo() async {
   try {
-    return pw.MemoryImage((await rootBundle.load('assets/images/logo.png')).buffer.asUint8List());
+    return pw.MemoryImage((await rootBundle.load('assets/images/logo_full.png')).buffer.asUint8List());
   } catch (_) {
     return null;
   }

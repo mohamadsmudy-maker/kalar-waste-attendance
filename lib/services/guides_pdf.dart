@@ -24,7 +24,7 @@ class GuidesPdf {
     final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/Vazirmatn-Bold.ttf'));
     pw.MemoryImage? logo;
     try {
-      logo = pw.MemoryImage((await rootBundle.load('assets/images/logo.png')).buffer.asUint8List());
+      logo = pw.MemoryImage((await rootBundle.load('assets/images/logo_full.png')).buffer.asUint8List());
     } catch (_) {}
     final doc = pw.Document(
       theme: pw.ThemeData.withFont(base: regular, bold: bold),
