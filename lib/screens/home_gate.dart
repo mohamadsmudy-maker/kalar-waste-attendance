@@ -225,10 +225,10 @@ class _SplashViewState extends State<SplashView> with SingleTickerProviderStateM
                     padding: const EdgeInsets.all(5),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFF7BE0A6), width: 4),
+                      border: Border.all(color: const Color(0xFFE2B65A), width: 4), // زێڕین، وەک ئایکۆنەکە
                       boxShadow: const [
                         BoxShadow(color: Color(0x66000000), blurRadius: 34, offset: Offset(0, 14)),
-                        BoxShadow(color: Color(0x337BE0A6), blurRadius: 40, spreadRadius: 6),
+                        BoxShadow(color: Color(0x40E2B65A), blurRadius: 40, spreadRadius: 6),
                       ],
                     ),
                     child: const AppLogo(size: 200),
