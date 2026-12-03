@@ -319,6 +319,11 @@ create table if not exists public.adjustments (
   created_by_name text,
   created_at      timestamptz not null default now()
 );
+-- 📷 بەڵگەی لێبڕین: وێنە (لە bucketی complaints، ڕێڕەوی fines/...) و شوێن
+alter table public.adjustments add column if not exists photo text;
+alter table public.adjustments add column if not exists lat double precision;
+alter table public.adjustments add column if not exists lng double precision;
+
 create index if not exists adjustments_month_idx on public.adjustments (work_date, worker_id);
 
 -- هۆکارەکانی لێبڕین و بڕەکانیان (ئەدمین دیاری دەکات)

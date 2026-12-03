@@ -20,6 +20,7 @@ import '../../services/staff_list_excel.dart';
 import '../../services/admin_tools.dart';
 import '../../services/attendance_service.dart';
 import '../../services/file_export.dart';
+import '../../services/fine_doc_pdf.dart';
 import '../../services/auth_service.dart';
 import '../../services/duty_service.dart';
 import '../../services/ops_service.dart';
@@ -2071,6 +2072,19 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     _load();
   }
 
+  /// بەڵگەنامەی لێبڕین/ئیزافی (PDF) بۆ چاپ
+  Future<void> _printAdj(AttAdjustment a) async {
+    try {
+      await FineDocPdf.share(
+        a,
+        teamName: _teamName(widget.teams, a.team),
+        shiftName: a.shift == null ? '' : _shiftName(widget.shifts, a.shift!),
+      );
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'PDF دروست نەکرا'), ok: false);
+    }
+  }
+
   Future<void> _deleteAdj(AttAdjustment a) async {
     try {
       await AttendanceService.deleteAdjustment(a.id);
@@ -2355,10 +2369,18 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
                       '${a.shift == null ? '' : ' • ${_shiftName(widget.shifts, a.shift!)}'}'
                       '${a.why.isEmpty ? '' : ' • ${a.why}'}'
                       '${a.createdBy.isEmpty ? '' : ' • ${a.createdBy}'}'),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded),
-                    onPressed: () => _deleteAdj(a),
-                  ),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (a.hasEvidence) const Icon(Icons.photo_camera_rounded, size: 16, color: Colors.black38),
+                    IconButton(
+                      tooltip: 'بەڵگەنامە (PDF)',
+                      icon: const Icon(Icons.picture_as_pdf_rounded),
+                      onPressed: () => _printAdj(a),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      onPressed: () => _deleteAdj(a),
+                    ),
+                  ]),
                 ),
             ],
           ],

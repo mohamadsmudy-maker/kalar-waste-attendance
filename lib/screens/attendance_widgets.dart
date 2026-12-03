@@ -4,8 +4,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../services/attendance_service.dart';
+import '../services/fine_doc_pdf.dart';
 import '../services/duty_service.dart' show WorkerShift;
 
 const attGreen = Color(0xFF0A7C3E); // سەوزی شارەوانی (بۆ «ئامادە» یش)
@@ -153,6 +156,39 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
 
   List<FineReason>? _reasons;
 
+  /// 📷 بەڵگە: وێنە و شوێن (ئارەزوومەندانە)
+  Uint8List? _photo;
+  Position? _pos;
+  bool _locating = false;
+
+  Future<void> _takePhoto() async {
+    try {
+      final x = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1280, imageQuality: 70);
+      if (x == null) return;
+      final b = await x.readAsBytes();
+      if (mounted) setState(() => _photo = b);
+      if (_pos == null) _locate(); // شوێنەکەش لەگەڵ وێنەکە
+    } catch (e) {
+      debugPrint('⚠️ fine photo: $e');
+    }
+  }
+
+  Future<void> _locate() async {
+    setState(() => _locating = true);
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      final p = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)));
+      if (mounted) setState(() => _pos = p);
+    } catch (e) {
+      debugPrint('⚠️ fine location: $e');
+      if (mounted) attSnack(context, 'شوێن نەدۆزرایەوە — GPS هەڵبکە', ok: false);
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
   /// null = «هۆکاری تر»
   FineReason? _reason;
   bool _other = false;
@@ -221,7 +257,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
   Future<void> _store({required num amount, num? days}) async {
     setState(() => _saving = true);
     try {
-      await AttendanceService.addAdjustment(
+      final saved = await AttendanceService.addAdjustment(
         workerId: widget.workerId,
         kind: _kind,
         amount: amount,
@@ -230,7 +266,13 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
         shift: _shift,
         note: _note.text,
         reasonId: _deduction ? _reason?.id : null,
+        photo: _deduction ? _photo : null,
+        lat: _deduction ? _pos?.latitude : null,
+        lng: _deduction ? _pos?.longitude : null,
       );
+      if (!mounted) return;
+      // لێبڕین: پێشنیاری چاپکردنی بەڵگەنامە
+      if (_deduction) await _offerPrint(saved);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       debugPrint('⚠️ adjustment: $e');
@@ -240,6 +282,76 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
       }
     }
   }
+
+  Future<void> _offerPrint(AttAdjustment a) async {
+    final print = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('تۆمار کرا ✅'),
+          content: const Text('بەڵگەنامەی لێبڕین (PDF) دروست بکەیت؟ دەتوانیت چاپی بکەیت و بیدەیت بە کرێکارەکە.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نا، سوپاس')),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(ctx, true),
+              icon: const Icon(Icons.picture_as_pdf_rounded),
+              label: const Text('بەڵگەنامە'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (print != true) return;
+    try {
+      final teams = await AttendanceService.teams().catchError((Object _) => <AttTeam>[]);
+      await FineDocPdf.share(
+        a,
+        teamName: teams.where((t) => t.key == a.team).map((t) => t.name).firstOrNull ?? a.team,
+        shiftName: widget.shifts.where((s) => s.key == a.shift).map((s) => s.name).firstOrNull ?? '',
+      );
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'PDF دروست نەکرا'), ok: false);
+    }
+  }
+
+  /// بەشی بەڵگە: وێنە و شوێن
+  Widget _evidence() => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(color: const Color(0xFFF2F5F3), borderRadius: BorderRadius.circular(12)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('بەڵگە (ئارەزوومەندانە)', style: TextStyle(fontWeight: FontWeight.w800)),
+          const Text('وێنەی شوێنەکە و لۆکەیشن، بۆ بەڵگەنامەی چاپکراو', style: TextStyle(fontSize: 12, color: Colors.black54)),
+          const SizedBox(height: 8),
+          Row(children: [
+            if (_photo != null) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.memory(_photo!, width: 64, height: 64, fit: BoxFit.cover),
+              ),
+              const SizedBox(width: 8),
+            ],
+            Expanded(
+              child: Wrap(spacing: 6, runSpacing: 6, children: [
+                OutlinedButton.icon(
+                  onPressed: _saving ? null : _takePhoto,
+                  icon: Icon(_photo == null ? Icons.photo_camera_rounded : Icons.cameraswitch_rounded, size: 18),
+                  label: Text(_photo == null ? 'وێنە' : 'وێنەی تر'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _saving || _locating ? null : _locate,
+                  icon: _locating
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Icon(_pos == null ? Icons.my_location_rounded : Icons.location_on_rounded,
+                          size: 18, color: _pos == null ? null : attGreen),
+                  label: Text(_pos == null ? 'لۆکەیشن' : 'لۆکەیشن ✓'),
+                ),
+              ]),
+            ),
+          ]),
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -348,6 +460,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                 },
               ),
               const SizedBox(height: 10),
+              if (_deduction) _evidence(),
               TextField(
                 controller: _note,
                 maxLength: 300,

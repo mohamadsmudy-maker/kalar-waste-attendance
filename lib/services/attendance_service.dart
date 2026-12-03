@@ -709,7 +709,18 @@ class AttAdjustment {
     this.reason = '',
     this.status = 'approved',
     this.days,
+    this.photo,
+    this.lat,
+    this.lng,
+    this.team = '',
   });
+
+  /// 📷 بەڵگە: ڕێڕەوی وێنە (bucketی complaints) و شوێن
+  final String? photo;
+  final double? lat;
+  final double? lng;
+  final String team;
+  bool get hasEvidence => photo != null || lat != null;
 
   /// pending (ئیزافیی چاودێر، چاوەڕوانی ئەدمین) | approved | rejected
   final String status;
@@ -755,6 +766,10 @@ class AttAdjustment {
       reason: r is Map ? '${r['title'] ?? ''}' : '',
       status: '${m['status'] ?? 'approved'}',
       days: m['days'] as num?,
+      photo: m['photo'] as String?,
+      lat: (m['lat'] as num?)?.toDouble(),
+      lng: (m['lng'] as num?)?.toDouble(),
+      team: w is Map ? '${w['team'] ?? ''}' : '',
     );
   }
 }
@@ -1705,7 +1720,8 @@ class AttendanceService {
     return [for (final r in rows) AttRequest.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
-  static Future<void> addAdjustment({
+  /// → تۆمارە پاشەکەوتکراوەکە (بۆ چاپکردنی بەڵگە)
+  static Future<AttAdjustment> addAdjustment({
     required int workerId,
     required String kind,
     required num amount,
@@ -1714,8 +1730,21 @@ class AttendanceService {
     String note = '',
     int? reasonId,
     num? days,
+    Uint8List? photo,
+    double? lat,
+    double? lng,
   }) async {
-    await _db.from('adjustments').insert({
+    // 📷 بەڵگە: وێنە لە bucketی complaints (تەنها ئەدمین و چاودێر دەیبینن)
+    String? path;
+    if (photo != null) {
+      path = 'fines/$workerId/${DateTime.now().millisecondsSinceEpoch}.jpg';
+      await _db.storage.from('complaints').uploadBinary(path, photo,
+          fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: false));
+    }
+    final row = await _db.from('adjustments').insert({
+      'photo': ?path,
+      'lat': ?lat,
+      'lng': ?lng,
       'worker_id': workerId,
       'reason_id': ?reasonId,
       'days': ?days,
@@ -1724,7 +1753,8 @@ class AttendanceService {
       'work_date': ymd(date),
       'shift': shift,
       'note': note.trim().isEmpty ? null : note.trim(),
-    });
+    }).select('*, workers(name, team), fine_reasons(title)').single();
+    return AttAdjustment.fromMap(Map<String, dynamic>.from(row));
   }
 
   /// هۆکارەکانی لێبڕین ([activeOnly]: تەنها چالاکەکان، بۆ چاودێر)
