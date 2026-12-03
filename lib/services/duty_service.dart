@@ -75,6 +75,7 @@ class DutyService extends ChangeNotifier {
   static const _kWorker = 'duty.worker';
   static const _kGpsOff = 'duty.gpsoff';
   static const _kTrail = 'duty.trail';
+  static const _kQuiet = 'duty.quiet';
 
   /// بۆ تاقیکردنەوە دەگۆڕدرێت
   @visibleForTesting
@@ -112,6 +113,12 @@ class DutyService extends ChangeNotifier {
 
   /// شۆفێری کابیسە و پاسەوان: پشکنینی مۆبایلی وەستاو نییە (لە پرۆفایلەوە دادەنرێت)
   bool stillExempt = false;
+
+  /// 🤫 بێدەنگ (ڕێڕەوی چاودێر دوای ناردنی غیابات): بێ پشکنینی لەناکاو، بێ پشکنینی وەستان،
+  /// بێ ئاگاداریی «لۆکەیشن کوژاوەیە» — تەنها شوێن تۆمار دەکرێت
+  bool _quiet = false;
+  bool get quiet => _quiet;
+  bool get _noStill => stillExempt || _quiet;
 
   /// 🛣 ڕێڕەوی ورد (کرێکار/چاودێر): خاڵ هەر چەند چرکەیەک، بە کۆمەڵ دەنێردرێت (post_track)
   bool detailed = false;
@@ -191,6 +198,7 @@ class DutyService extends ChangeNotifier {
     _lastPointAt = DateTime.tryParse(p.getString(_kLast) ?? '');
     _lastSentAt = DateTime.tryParse(p.getString(_kSent) ?? '');
     _gpsOffSince = DateTime.tryParse(p.getString(_kGpsOff) ?? '');
+    _quiet = p.getBool(_kQuiet) ?? false;
     try {
       final t = jsonDecode(p.getString(_kTrail) ?? '{}') as Map;
       _trailSession = t['s'] as String?;
@@ -245,6 +253,7 @@ class DutyService extends ChangeNotifier {
     await p.setString(_kQueue, jsonEncode(_queue));
     await p.setString(_kPhotos, jsonEncode(_photos));
     await p.setString(_kChecks, jsonEncode(_checks));
+    await p.setBool(_kQuiet, _quiet);
     if (_workerId == null) {
       await p.remove(_kWorker);
     } else {
@@ -267,7 +276,7 @@ class DutyService extends ChangeNotifier {
   /// [photoPath]: سێلفی کە کرێکار ئێستا گرتی؛ [workerId] بۆ ناوی فایلەکە؛
   /// [liveness]: ئایا چاوتروکاندن و سووڕاندنی سەر پشکنران؛ [faceScore]: بەراوردی خۆکار بە وێنەی سەرەکی (٠–١٠٠).
   Future<DutyStartResult> start(WorkerShift shift,
-      {String? photoPath, int? workerId, bool? liveness, double? faceScore}) async {
+      {String? photoPath, int? workerId, bool? liveness, double? faceScore, bool quiet = false}) async {
     if (active) return DutyStartResult.ok;
     // کاتی سێرڤەر (ئەگەر ئینتەرنێت هەبێت)؛ بێ ئینتەرنێت کۆتا کاتی وەرگیراو بەردەوام دەبێت
     await ServerClock.sync(force: false, timeout: const Duration(seconds: 5));
@@ -289,7 +298,8 @@ class DutyService extends ChangeNotifier {
     // کۆتایی کار هەمیشە ڕادەوەستێت (ناکوژێنرێتەوە)
     _autoEndAt = shiftEnd(shift, now);
     _lastPointAt = null;
-    _checks = _f.randomChecks ? planChecks(now, shiftEnd(shift, now), _f.randomChecksCount, Random()) : [];
+    _quiet = quiet;
+    _checks = !quiet && _f.randomChecks ? planChecks(now, shiftEnd(shift, now), _f.randomChecksCount, Random()) : [];
     await _save();
     notifyListeners();
     if (_checks.isNotEmpty) unawaited(_askNotificationPermission());
@@ -323,6 +333,7 @@ class DutyService extends ChangeNotifier {
     _autoEndAt = null;
     _photo = null;
     _liveness = null;
+    _quiet = false;
     _checks = [];
     _gpsOffSince = null;
     _gpsWarnedAt = null;
@@ -484,7 +495,7 @@ class DutyService extends ChangeNotifier {
         // بۆ ناسینەوەی مۆبایلی وەستاو شوێن هەر ٥ خولەک دەپشکنرێت (ناردن هەر بە ماوەی خۆی)
         intervalDuration: instance._detailedOn
             ? Duration(seconds: _f.detailedSeconds)
-            : _f.stationaryCheck && !instance.stillExempt && interval > const Duration(minutes: 5)
+            : _f.stationaryCheck && !instance._noStill && interval > const Duration(minutes: 5)
                 ? const Duration(minutes: 5)
                 : interval,
         foregroundNotificationConfig: const ForegroundNotificationConfig(
@@ -549,7 +560,7 @@ class DutyService extends ChangeNotifier {
     await _dueChecks(now);
     await _checkGps(now);
     // بۆ مۆبایلی وەستاو: ئەگەر ٥ خولەکە هیچ شوێنێک نەهاتووە، ڕاستەوخۆ بپرسە
-    if (_f.stationaryCheck && !stillExempt && _gpsOffSince == null &&
+    if (_f.stationaryCheck && !_noStill && _gpsOffSince == null &&
         (_lastFixAt == null || now.difference(_lastFixAt!) >= const Duration(minutes: 5))) {
       final pos = await _currentPosition(timeout: const Duration(seconds: 15));
       if (pos != null) {
@@ -692,7 +703,7 @@ class DutyService extends ChangeNotifier {
 
   /// 🧍 ئەگەر مۆبایل [Features.stationaryMinutes] خولەک لە یەک شوێن (٦٠ مەتر) وەستا، یەکسەر پشکنینێک
   Future<void> _trackStill(double lat, double lng, double accuracy, DateTime now) async {
-    if (!active || !_f.stationaryCheck || stillExempt || _afterWork(now)) return;
+    if (!active || !_f.stationaryCheck || _noStill || _afterWork(now)) return;
     final minutes = _still.feed(lat, lng, accuracy, now, Duration(minutes: _f.stationaryMinutes),
         busy: activeCheck != null);
     if (minutes == null) return;
@@ -729,7 +740,7 @@ class DutyService extends ChangeNotifier {
         unawaited(flush());
       }
       // هەر ٥ خولەک جارێک بیری دەخرێتەوە
-      if (_gpsWarnedAt == null || now.difference(_gpsWarnedAt!) >= const Duration(minutes: 5)) {
+      if (!_quiet && (_gpsWarnedAt == null || now.difference(_gpsWarnedAt!) >= const Duration(minutes: 5))) {
         _gpsWarnedAt = now;
         unawaited(gpsNotifier());
       }
@@ -939,6 +950,7 @@ class DutyService extends ChangeNotifier {
     _photos = [];
     _photo = null;
     _liveness = null;
+    _quiet = false;
     _checks = [];
     _workerId = null;
     _restored = false;

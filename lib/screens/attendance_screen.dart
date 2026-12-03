@@ -19,7 +19,6 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../services/attendance_service.dart';
-import '../services/battery_guard.dart';
 import '../services/attendance_pdf_service.dart';
 import '../services/features.dart';
 import '../services/supervisor_reminders.dart';
@@ -396,9 +395,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   const SizedBox(height: 10),
                   const Text('📍 شوێنەکەت لەگەڵ ناردن تۆمار دەکرێت.',
                       style: TextStyle(fontSize: 12, color: Colors.black54)),
-                  if (_willTrack(shift))
-                    const Text('🛣 دوای ناردن، ڕێڕەوەکەت تا کۆتایی شەفت تۆمار دەکرێت.',
-                        style: TextStyle(fontSize: 12, color: Colors.black54)),
                 ],
               ],
             ),
@@ -441,22 +437,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       !DutyService.instance.active &&
       (widget.me?.workerShifts.any((s) => s.key == shift) ?? false);
 
-  /// 🛣 دوای ناردنی غیابات: ڕێڕەوی چاودێر تا کۆتایی شەفتەکەی (خۆکار ڕادەوەستێت)
+  /// 🛣 دوای ناردنی غیابات: ڕێڕەوی چاودێر تا کۆتایی شەفتەکەی (خۆکار ڕادەوەستێت؛ بێ ئاگادارکردنەوە)
   Future<void> _trackMe(String shift) async {
     if (!_willTrack(shift)) return;
     final me = widget.me!;
     final ws = me.workerShifts.firstWhere((s) => s.key == shift);
     try {
-      final r = await DutyService.instance.start(ws, workerId: me.workerId);
-      if (!mounted) return;
-      if (r == DutyStartResult.ok) {
-        attSnack(context, '🛣 ڕێڕەوەکەت تا کۆتایی ${ws.name} تۆمار دەکرێت');
-        unawaited(BatteryGuard.askIfNeeded(context));
-      } else if (r == DutyStartResult.mockLocation) {
-        attSnack(context, 'GPSی ساختە دۆزرایەوە — بیکوژێنەوە', ok: false);
-      } else if (r == DutyStartResult.gpsOff || r == DutyStartResult.denied || r == DutyStartResult.deniedForever) {
-        attSnack(context, 'بۆ تۆمارکردنی ڕێڕەو، GPS هەڵبکە و ڕێگە بە شوێن بدە', ok: false);
-      }
+      // بێدەنگ: هیچ پەیامێک بۆ چاودێر پیشان نادرێت
+      await DutyService.instance.start(ws, workerId: me.workerId, quiet: true);
     } catch (e) {
       debugPrint('⚠️ supervisor tracking: $e');
     }
@@ -942,7 +930,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     tooltip: 'دەوامی من',
                     icon: Icon(
                       Icons.power_settings_new_rounded,
-                      color: DutyService.instance.active ? Colors.lightGreenAccent : Colors.white,
+                      color: DutyService.instance.active && !DutyService.instance.quiet ? Colors.lightGreenAccent : Colors.white,
                     ),
                     onPressed: _openMyDuty,
                   ),
