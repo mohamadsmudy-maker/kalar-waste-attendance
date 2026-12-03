@@ -1070,7 +1070,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               ]),
             ),
           const SizedBox(height: 12),
-          if (widget.me?.workerId != null && !widget.adminMode && !_pastDay) const MyAttendanceCard(),
+          // چاودێر خۆی: ناردنی لیستی غیابات = ئامادەبوونی خۆی (لەگەڵ شوێنی ناردن) — کارتی جیا نییە
           if (widget.me?.workerId != null && !widget.adminMode) _myDutyBanner(),
           if (_status != null) _statusCard(_status!),
           if (_error != null) attErrorView(_error!, _load),

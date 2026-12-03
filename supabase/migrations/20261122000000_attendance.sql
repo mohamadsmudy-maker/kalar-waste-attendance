@@ -1004,6 +1004,16 @@ begin
                   submitted_at = excluded.submitted_at,
                   lat = excluded.lat, lng = excluded.lng, accuracy = excluded.accuracy,
                   absent_count = excluded.absent_count, total_count = excluded.total_count;
+  -- 🙋 چاودێر کە ئەمڕۆ لیستەکەی ناردووە، خۆی ئامادەیە (شوێنی ناردنەکەش تۆمار کراوە)
+  --   تەنها ئەگەر ئەو شەفتەی هەبێت، مۆڵەت نەبێت، و پێشتر تۆمارێکی نەبێت (ئەدمین دەتوانێت بیگۆڕێت)
+  if v_date = public.iraq_now()::date and public.my_staff_id() is not null
+     and exists (select 1 from public.workers w where w.id = public.my_staff_id() and w.job = 'supervisor' and w.active)
+     and exists (select 1 from public.worker_shifts ws where ws.worker_id = public.my_staff_id() and ws.shift = p_shift)
+     and not public.on_leave(public.my_staff_id(), p_shift, v_date) then
+    insert into public.attendance (worker_id, shift, work_date, team, present, note, marked_at)
+    values (public.my_staff_id(), p_shift, v_date, 'supervisors', true, null, now())
+    on conflict (worker_id, shift, work_date) do nothing;
+  end if;
   return 'ok';
 end;
 $$;

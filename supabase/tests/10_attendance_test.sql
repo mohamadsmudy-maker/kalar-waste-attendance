@@ -449,6 +449,12 @@ select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('wo
 select t.check(submit_face_ref('30/face_sup.jpg') = 'ok', 'supervisor submits own face photo');
 select t.check((select face_status from workers where id = 30) = 'pending', 'waits for admin approval');
 select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'supervisor still sends absences');
+select t.check((select present and team = 'supervisors' from attendance
+                where worker_id = 30 and shift = 'morning' and work_date = iraq_now()::date),
+               'sending the absence list marks the supervisor present (no separate button)');
+select t.check(submit_attendance('street', 'evening', '{}') <> 'ok'
+               or not exists (select 1 from attendance where worker_id = 30 and shift = 'evening'),
+               'not for a shift the supervisor does not have');
 select t.check(submit_my_attendance('morning', true) = 'ok', 'supervisor marks own attendance: present');
 select t.check((select present from attendance where worker_id = 30 and shift = 'morning' and work_date = iraq_now()::date),
                'saved under the supervisors team for today');
