@@ -1334,4 +1334,13 @@ select t.check(review_correction((select max(id) from attendance_corrections), f
 select t.check((select not present from attendance where worker_id = 196 and work_date = iraq_now()::date), 'rejected: stays absent');
 select t.check((select status = 'rejected' and review_note = 'نەخێر' from attendance_corrections order by id desc limit 1), 'rejection recorded');
 
+-- 📍 شوێنی چاودێر لەگەڵ ناردن
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(submit_attendance('street', 'morning', '{}', null, 35.27, 45.98, 12) = 'ok', 'submit with location');
+select t.check((select lat = 35.27 and lng = 45.98 and accuracy = 12 from submissions
+                 where team = 'street' and shift = 'morning' and work_date = iraq_now()::date), 'location is saved');
+select t.check(submit_attendance('street', 'morning', '{}', null, 999, 45.98) = 'ok', 'bad location still sends');
+select t.check((select lat is null from submissions
+                 where team = 'street' and shift = 'morning' and work_date = iraq_now()::date), 'bad location is dropped');
+
 \echo 'ALL TESTS PASSED'

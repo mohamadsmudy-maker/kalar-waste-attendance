@@ -87,7 +87,15 @@ class PendingSubmission {
     required this.absent,
     this.date,
     required this.savedAt,
+    this.lat,
+    this.lng,
+    this.accuracy,
   });
+
+  /// 📍 شوێنی چاودێر لە کاتی ناردن
+  final double? lat;
+  final double? lng;
+  final double? accuracy;
 
   final String team;
   final String shift;
@@ -98,7 +106,8 @@ class PendingSubmission {
   final DateTime savedAt;
 
   Map<String, dynamic> toJson() =>
-      {'team': team, 'shift': shift, 'absent': absent, 'date': date, 'at': savedAt.toIso8601String()};
+      {'team': team, 'shift': shift, 'absent': absent, 'date': date, 'at': savedAt.toIso8601String(),
+       'lat': lat, 'lng': lng, 'acc': accuracy};
 
   factory PendingSubmission.fromJson(Map<String, dynamic> m) => PendingSubmission(
         team: '${m['team']}',
@@ -106,6 +115,9 @@ class PendingSubmission {
         absent: [for (final x in (m['absent'] as List? ?? const [])) (x as num).toInt()],
         date: m['date'] as String?,
         savedAt: DateTime.tryParse('${m['at']}') ?? DateTime.now(),
+        lat: (m['lat'] as num?)?.toDouble(),
+        lng: (m['lng'] as num?)?.toDouble(),
+        accuracy: (m['acc'] as num?)?.toDouble(),
       );
 }
 

@@ -310,6 +310,10 @@ create table if not exists public.submissions (
   total_count       int not null default 0,
   primary key (team, shift, work_date)
 );
+-- 📍 شوێنی چاودێر لە کاتی ناردنی ئامادەنەبوون
+alter table public.submissions add column if not exists lat double precision;
+alter table public.submissions add column if not exists lng double precision;
+alter table public.submissions add column if not exists accuracy real;
 
 create table if not exists public.attendance (
   worker_id bigint not null references public.workers(id) on delete cascade,
@@ -916,8 +920,11 @@ $$;
 -- ناردنی ئامادەنەبوون → 'ok' | 'forbidden' | 'closed' | 'invalid' | 'empty'
 -- چاودێر: تەنها ئەمڕۆ و پێش deadline (دەتوانێت تا ئەو کاتە دووبارە بینێرێت).
 -- ئەدمین: هەر ڕۆژێک و هەر کاتێک.
+-- 📍 p_lat/p_lng/p_acc: شوێنی مۆبایلی چاودێر (ئەگەر GPS هەبوو)
+drop function if exists public.submit_attendance(text, text, bigint[], date);
 create or replace function public.submit_attendance(
-  p_team text, p_shift text, p_absent bigint[], p_date date default null)
+  p_team text, p_shift text, p_absent bigint[], p_date date default null,
+  p_lat double precision default null, p_lng double precision default null, p_acc real default null)
 returns text
 language plpgsql security definer
 set search_path = public
@@ -978,11 +985,16 @@ begin
     from public.attendance a
    where a.team = p_team and a.shift = p_shift and a.work_date = v_date and not a.present;
 
-  insert into public.submissions (team, shift, work_date, submitted_by, submitted_by_name, submitted_at, absent_count, total_count)
-  values (p_team, p_shift, v_date, auth.uid(), public.my_name(), now(), v_absent, v_total)
+  if p_lat is null or p_lng is null or abs(p_lat) > 90 or abs(p_lng) > 180 then
+    p_lat := null; p_lng := null; p_acc := null;
+  end if;
+  insert into public.submissions (team, shift, work_date, submitted_by, submitted_by_name, submitted_at, absent_count, total_count,
+                                  lat, lng, accuracy)
+  values (p_team, p_shift, v_date, auth.uid(), public.my_name(), now(), v_absent, v_total, p_lat, p_lng, p_acc)
   on conflict (team, shift, work_date)
     do update set submitted_by = excluded.submitted_by, submitted_by_name = excluded.submitted_by_name,
                   submitted_at = excluded.submitted_at,
+                  lat = excluded.lat, lng = excluded.lng, accuracy = excluded.accuracy,
                   absent_count = excluded.absent_count, total_count = excluded.total_count;
   return 'ok';
 end;
@@ -2459,7 +2471,7 @@ begin
   foreach f in array array[
     'iraq_now()', 'is_admin()', 'can_team(text)', 'can_worker(bigint)', 'shift_team(bigint, text)', 'my_name()', 'me()', 'my_teams()',
     'roster(text, text, date)', 'day_status(text, text)',
-    'submit_attendance(text, text, bigint[], date)', 'mark_left_early(bigint, text, text)', 'my_notices(int)', 'my_today()', 'my_supervisors()', 'submit_my_attendance(text, boolean)',
+    'submit_attendance(text, text, bigint[], date, double precision, double precision, real)', 'mark_left_early(bigint, text, text)', 'my_notices(int)', 'my_today()', 'my_supervisors()', 'submit_my_attendance(text, boolean)',
     'request_add_worker(text, text, text, jsonb, text)', 'request_remove_worker(bigint, text)',
     'review_request(bigint, boolean, text, jsonb)', 'set_user_role(uuid, text, text[], bigint)',
     'month_report(date)', 'my_worker_id()', 'my_month(date)', 'post_events(jsonb, text)',

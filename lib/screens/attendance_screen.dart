@@ -14,7 +14,9 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../services/attendance_service.dart';
 import '../services/attendance_pdf_service.dart';
@@ -389,6 +391,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         ],
                       ),
                     ),
+                if (!widget.adminMode) ...[
+                  const SizedBox(height: 10),
+                  const Text('📍 شوێنەکەت لەگەڵ ناردن تۆمار دەکرێت.',
+                      style: TextStyle(fontSize: 12, color: Colors.black54)),
+                ],
               ],
             ),
           ),
@@ -403,7 +410,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
     setState(() => _sending = true);
     try {
-      final r = await AttendanceService.submit(team.key, shift, _absent, date: widget.date);
+      // 📍 شوێنی چاودێر لەگەڵ ناردن تۆمار دەکرێت (ئەگەر GPS نەبوو، ناردن ناوەستێت)
+      final pos = widget.adminMode || widget.testData != null ? null : await _here();
+      final r = await AttendanceService.submit(team.key, shift, _absent,
+          date: widget.date, lat: pos?.latitude, lng: pos?.longitude, accuracy: pos?.accuracy);
       if (!mounted) return;
       attSnack(context, AttendanceService.message(r), ok: r == 'ok' || r == 'queued');
       if (r == 'ok' || r == 'closed') await _load();
@@ -413,6 +423,25 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       if (mounted) attSnack(context, 'نەنێردرا — پەیوەندی ئینتەرنێت بپشکنە', ok: false);
     } finally {
       if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  /// شوێنی ئێستا (١٠ چرکە)؛ یان دوایین شوێنی ناسراو ئەگەر تازە بێت؛ ئەگەرنا null
+  Future<Position?> _here() async {
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return null;
+      return await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 10)));
+    } catch (e) {
+      debugPrint('⚠️ submit location: $e');
+      if (kIsWeb) return null;
+      try {
+        final last = await Geolocator.getLastKnownPosition();
+        if (last != null && DateTime.now().difference(last.timestamp).inMinutes <= 3) return last;
+      } catch (_) {}
+      return null;
     }
   }
 

@@ -12,6 +12,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/attendance_pdf_service.dart';
 import '../../services/attendance_sheet_excel.dart';
@@ -1734,6 +1735,9 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
       appStarted: started,
       mismatch: mismatch,
       onTap: () => _open(t, s),
+      onMap: sub?.hasLocation == true
+          ? () => launchUrl(Uri.parse(sub!.mapUrl), mode: LaunchMode.externalApplication)
+          : null,
     );
   }
 }
@@ -1883,7 +1887,11 @@ class _DailyCard extends StatelessWidget {
     required this.appStarted,
     required this.mismatch,
     required this.onTap,
+    this.onMap,
   });
+
+  /// 📍 شوێنی چاودێر لە کاتی ناردن (null = شوێن نەنێردراوە)
+  final VoidCallback? onMap;
 
   final String team, shift;
   final bool evening, sent;
@@ -1999,6 +2007,27 @@ class _DailyCard extends StatelessWidget {
                   child: Text(sentLine ?? '',
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.black54, fontSize: 12)),
                 ),
+                if (onMap != null)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 6),
+                    child: Tooltip(
+                      message: 'شوێنی چاودێر لە کاتی ناردن',
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: onMap,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration:
+                              BoxDecoration(color: attBlue.withValues(alpha: .1), borderRadius: BorderRadius.circular(10)),
+                          child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.location_on_rounded, size: 14, color: attBlue),
+                            SizedBox(width: 2),
+                            Text('شوێن', style: TextStyle(color: attBlue, fontWeight: FontWeight.w800, fontSize: 12)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
                 if (mismatch > 0)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

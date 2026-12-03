@@ -911,7 +911,17 @@ class AttSubmission {
     this.submittedBy = '',
     this.absentCount = 0,
     this.totalCount = 0,
+    this.lat,
+    this.lng,
+    this.accuracy,
   });
+
+  /// 📍 شوێنی چاودێر لە کاتی ناردن
+  final double? lat;
+  final double? lng;
+  final double? accuracy;
+  bool get hasLocation => lat != null && lng != null;
+  String get mapUrl => 'https://www.google.com/maps/search/?api=1&query=$lat,$lng';
 
   final String team;
   final String shift;
@@ -929,6 +939,9 @@ class AttSubmission {
     submittedBy: '${m['submitted_by_name'] ?? ''}',
     absentCount: (m['absent_count'] as num?)?.toInt() ?? 0,
     totalCount: (m['total_count'] as num?)?.toInt() ?? 0,
+    lat: (m['lat'] as num?)?.toDouble(),
+    lng: (m['lng'] as num?)?.toDouble(),
+    accuracy: (m['accuracy'] as num?)?.toDouble(),
   );
 }
 
@@ -1712,9 +1725,11 @@ class AttendanceService {
   }
 
   /// → 'ok' | 'forbidden' | 'closed' | 'invalid' | 'empty'
-  static Future<String> submit(String team, String shift, Iterable<int> absent, {DateTime? date}) async {
+  /// [lat]/[lng]/[accuracy]: 📍 شوێنی چاودێر لە کاتی ناردن (ئەگەر GPS هەبوو)
+  static Future<String> submit(String team, String shift, Iterable<int> absent,
+      {DateTime? date, double? lat, double? lng, double? accuracy}) async {
     try {
-      return await _submitNow(team, shift, absent.toList(), date: date);
+      return await _submitNow(team, shift, absent.toList(), date: date, lat: lat, lng: lng, accuracy: accuracy);
     } catch (e) {
       if (!isNetworkError(e)) rethrow;
       // بێ ئینتەرنێت: هەڵدەگیرێت و دواتر خۆکار دەنێردرێت
@@ -1725,16 +1740,20 @@ class AttendanceService {
         // ڕۆژەکە هەڵدەگیرێت: ئەگەر دوای نیوەشەو نێردرا، بۆ ڕۆژی دواتر تۆمار نەکرێت
         date: ymd(date ?? DateTime.now()),
         savedAt: DateTime.now(),
+        lat: lat,
+        lng: lng,
+        accuracy: accuracy,
       ));
       return 'queued';
     }
   }
 
   /// بۆ OfflineQueue: ناردنی ئامادەنەبوونێکی دواخراو
-  static Future<String> sendPending(PendingSubmission s) =>
-      _submitNow(s.team, s.shift, s.absent, date: s.date == null ? null : DateTime.parse(s.date!));
+  static Future<String> sendPending(PendingSubmission s) => _submitNow(s.team, s.shift, s.absent,
+      date: s.date == null ? null : DateTime.parse(s.date!), lat: s.lat, lng: s.lng, accuracy: s.accuracy);
 
-  static Future<String> _submitNow(String team, String shift, List<int> absent, {DateTime? date}) async {
+  static Future<String> _submitNow(String team, String shift, List<int> absent,
+      {DateTime? date, double? lat, double? lng, double? accuracy}) async {
     final r = await _db.rpc(
       'submit_attendance',
       params: {
@@ -1742,6 +1761,8 @@ class AttendanceService {
         'p_shift': shift,
         'p_absent': absent,
         'p_date': date == null ? null : ymd(date),
+        // ئەپی کۆن/سێرڤەری کۆن: پارامەتری شوێن تەنها کاتێک دەنێردرێت کە هەبێت
+        if (lat != null && lng != null) ...{'p_lat': lat, 'p_lng': lng, 'p_acc': accuracy},
       },
     );
     return '$r';
