@@ -380,6 +380,13 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
               _switch('liveness', 'پشکنینی زیندوویی',
                   'لە کاتی سێلفی دەبێت چاو بتروکێنێت و سەری بسووڕێنێت (وێنەی چاپکراو قبوڵ ناکرێت)',
                   Icons.visibility_rounded),
+              _switch('face_match', 'بەراوردی خۆکاری ڕووخسار',
+                  'مۆبایلی کرێکار خۆی سێلفییەکە بە وێنەی سەرەکی بەراورد دەکات و نمرەیەک دەنێرێت. '
+                      'لە خوار سنوورەکە ← «⚠️ لەوانەیە کەسێکی تر بێت» بۆ ئێوە دەردەکەوێت؛ هیچ سزایەک خۆکار نییە. '
+                      '(تەنها ئەندرۆید/ئایفۆن)',
+                  Icons.face_unlock_rounded),
+              _number('face_match_min', 'سنووری لێکچوون', '٪', 20, 95,
+                  enabled: v['face_match'] == true, step: 5),
               _switch('block_mock_location', 'ڕێگری لە GPSی ساختە',
                   'ئەگەر بەرنامەی Fake GPS لە مۆبایلەکەدا بێت کرێکار ناتوانێت دەست بە کار بکات؛ هەر هەوڵێک بۆ ئەدمین دەردەکەوێت',
                   Icons.gps_off_rounded),

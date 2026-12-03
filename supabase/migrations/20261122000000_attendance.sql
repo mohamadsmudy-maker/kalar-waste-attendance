@@ -467,6 +467,11 @@ alter table public.locations add column if not exists time_source text not null 
 alter table public.duty_sessions add column if not exists time_source text not null default 'server'
   check (time_source in ('server', 'device'));
 alter table public.presence_checks add column if not exists liveness boolean;
+-- 🤖 بەراوردی خۆکاری ڕووخسار لەسەر مۆبایل (٠–١٠٠): سێلفی بە وێنەی سەرەکی؛ null = نەپشکنرا
+alter table public.duty_sessions   add column if not exists face_score real
+  check (face_score is null or face_score between 0 and 100);
+alter table public.presence_checks add column if not exists face_score real
+  check (face_score is null or face_score between 0 and 100);
 -- GPSی ساختە (Fake GPS / mock location) — مۆبایل خۆی دەیناسێتەوە
 alter table public.locations add column if not exists mocked boolean not null default false;
 alter table public.duty_sessions add column if not exists mocked boolean not null default false;
@@ -618,6 +623,8 @@ as $$
            'detailed_seconds',       45,     -- هەر چەند چرکە جارێک
            'track_keep_days',        30,     -- ڕێڕەوی ورد چەند ڕۆژ هەڵدەگیرێت
            'stop_radius',            15,     -- ⏸ وەستان: لە ناو چەند مەتردا (GPSی مۆبایل ±٥–٢٠ م هەڵەی هەیە)
+           'face_match',             true,   -- 🤖 بەراوردی خۆکاری سێلفی بە وێنەی سەرەکی (لەسەر مۆبایل)
+           'face_match_min',         50,     -- لە خوار ئەم نمرەیە ← «⚠️ لەوانەیە کەسێکی تر بێت»
            'selfie_keep_days',       60)     -- سێلفی دوای چەند ڕۆژ خۆکار دەسڕدرێتەوە  -- کارکردن لە هەینی/پشوو = ئیزافی (بنەڕەت: نا، هەینی بەشێکە لە ٣٠ ڕۆژەکە)   -- پشکنینی زیندوویی لە کاتی سێلفی   -- یەک ئەکاونت بۆ یەک مۆبایل (کرێکاران)
          || coalesce((select value from public.app_settings where key = 'features'), '{}');
 $$;
@@ -653,6 +660,7 @@ begin
     if k = 'detailed_seconds' then v := to_jsonb(least(greatest(v::int, 15), 300)); end if;
     if k = 'track_keep_days' then v := to_jsonb(least(greatest(v::int, 7), 90)); end if;
     if k = 'stop_radius' then v := to_jsonb(least(greatest(v::int, 3), 100)); end if;
+    if k = 'face_match_min' then v := to_jsonb(least(greatest(v::int, 20), 95)); end if;
     v_clean := v_clean || jsonb_build_object(k, v);
   end loop;
   insert into public.app_settings (key, value) values ('features', v_clean)
@@ -1721,6 +1729,15 @@ as $$
               then round((e->>'bat')::numeric)::smallint end;
 $$;
 
+-- 🤖 نمرەی ڕووخسار لە ڕووداوێکدا (٠–١٠٠) یان null
+create or replace function public.face_of(e jsonb)
+returns real
+language sql immutable
+as $$
+  select case when jsonb_typeof(e->'face') = 'number' and (e->>'face')::numeric between 0 and 100
+              then round((e->>'face')::numeric, 1)::real end;
+$$;
+
 drop function if exists public.post_events(jsonb);
 create or replace function public.post_events(p_events jsonb, p_device text default null)
 returns int
@@ -1801,6 +1818,8 @@ begin
              mocked = d.mocked or coalesce((e->>'mock')::boolean, false),
              liveness = case when e->>'kind' = 'start' and e ? 'liveness'
                              then (e->>'liveness')::boolean else d.liveness end,
+             face_score = case when e->>'kind' = 'start' and public.face_of(e) is not null
+                               then public.face_of(e) else d.face_score end,
              start_battery = case when e->>'kind' = 'start' and public.battery_of(e) is not null
                                   then public.battery_of(e) else d.start_battery end,
              started_at = least(d.started_at, v_at),
@@ -1845,7 +1864,8 @@ begin
         update public.presence_checks c
            set answered_at = coalesce(c.answered_at, v_at),
                photo = coalesce(c.photo, case when e->>'photo' like v_worker::text || '/%' then e->>'photo' end),
-               liveness = coalesce(c.liveness, (e->>'liveness')::boolean)
+               liveness = coalesce(c.liveness, (e->>'liveness')::boolean),
+               face_score = coalesce(c.face_score, public.face_of(e))
          where c.id = (e->>'check')::uuid and c.worker_id = v_worker;
       end if;
       if e ? 'lat' and e ? 'lng' and e->>'lat' is not null and e->>'lng' is not null then
@@ -1873,7 +1893,8 @@ returns table (worker_id bigint, name text, started_at timestamptz, ended_at tim
                points int, last_at timestamptz, last_lat double precision, last_lng double precision,
                photo text, face_ref text, liveness boolean, device_time boolean,
                end_reason text, end_note text, has_phone boolean, on_leave boolean, job text,
-               home_team text, mocked int, start_battery int, last_battery int, last_battery_at timestamptz)
+               home_team text, mocked int, start_battery int, last_battery int, last_battery_at timestamptz,
+               face_score real)
 language sql stable security definer
 set search_path = public
 as $$
@@ -1909,7 +1930,9 @@ as $$
            + case when bool_or(d.mocked) then 1 else 0 end,
          -- 🔋 باتری لە دەستپێکردن و دوایین باتری ناردراو
          (array_agg(d.start_battery order by d.started_at) filter (where d.start_battery is not null))[1]::int,
-         bat.battery::int, bat.recorded_at
+         bat.battery::int, bat.recorded_at,
+         -- 🤖 نمرەی بەراوردی سێلفیی دەستپێکردن
+         (array_agg(d.face_score order by d.started_at) filter (where d.photo is not null))[1]
     from public.workers w
     left join public.duty_sessions d
            on d.worker_id = w.id and d.work_date = coalesce(p_date, public.iraq_now()::date)
@@ -2020,7 +2043,7 @@ drop function if exists public.checks_report(date);
 create or replace function public.checks_report(p_date date default null)
 returns table (id uuid, worker_id bigint, name text, team text, requested_at timestamptz,
                answered_at timestamptz, window_minutes int, photo text, status text,
-               face_ref text, liveness boolean, reason text, still_minutes int)
+               face_ref text, liveness boolean, reason text, still_minutes int, face_score real)
 language sql stable security definer
 set search_path = public
 as $$
@@ -2030,7 +2053,7 @@ as $$
                           then 'answered' else 'late' end
               when now() > c.requested_at + make_interval(mins => c.window_minutes) then 'missed'
               else 'waiting' end,
-         w.face_ref, c.liveness, c.reason, c.still_minutes
+         w.face_ref, c.liveness, c.reason, c.still_minutes, c.face_score
     from public.presence_checks c
     join public.duty_sessions d on d.id = c.session_id
     join public.workers w on w.id = c.worker_id
@@ -2801,9 +2824,9 @@ create policy worker_docs_admin on storage.objects for all to authenticated
   with check (bucket_id = 'worker_docs' and public.is_admin());
 create policy worker_docs_read on storage.objects for select to authenticated
   using (bucket_id = 'worker_docs'
-         -- خودی کرێکار: تەنها وێنەی پرۆفایل (نەک بەڵگەنامە و وێنەی سەرەکی)
+         -- خودی کرێکار: وێنەی پرۆفایل و وێنەی سەرەکیی خۆی (بۆ بەراوردی خۆکار)؛ نەک بەڵگەنامە
          and (((storage.foldername(objects.name))[1] = public.my_staff_id()::text
-               and storage.filename(objects.name) like 'photo\_%')
+               and (storage.filename(objects.name) like 'photo\_%' or storage.filename(objects.name) like 'face\_%'))
               or ((storage.filename(objects.name) like 'photo\_%' or storage.filename(objects.name) like 'face\_%')
                   and exists (select 1 from public.workers w
                                where w.id::text = (storage.foldername(objects.name))[1]

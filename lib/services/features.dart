@@ -41,6 +41,8 @@ class Features {
     'leave_password': true,
     'face_reference': true,
     'liveness': true,
+    'face_match': true,
+    'face_match_min': 50,
     'rest_day_overtime': false,
     'block_mock_location': true,
     'selfie_keep_days': 60,
@@ -76,6 +78,12 @@ class Features {
   bool get leaveRequests => on('leave_requests');
   bool get leavePassword => on('leave_password');
   bool get liveness => on('liveness');
+
+  /// 🤖 بەراوردی خۆکاری سێلفی بە وێنەی سەرەکی (لەسەر مۆبایل)
+  bool get faceMatch => on('face_match');
+
+  /// لە خوار ئەم نمرەیە ← «⚠️ لەوانەیە کەسێکی تر بێت»
+  int get faceMatchMin => number('face_match_min').clamp(20, 95);
 
   /// کارکردن لە هەینی/پشوو = ئیزافی؟ (بنەڕەت: نا — هەینی بەشێکە لە ٣٠ ڕۆژەکە)
   bool get restDayOvertime => on('rest_day_overtime');

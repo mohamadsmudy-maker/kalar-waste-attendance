@@ -8,6 +8,8 @@
 import 'package:flutter/material.dart';
 
 import '../services/attendance_service.dart';
+import '../services/face_match.dart';
+import '../services/features.dart';
 import 'attendance_widgets.dart';
 import 'worker_profile_screen.dart' show showImageViewer;
 
@@ -73,6 +75,7 @@ Future<void> showFaceCompare(
   required String? selfie,
   required String? faceRef,
   bool? liveness,
+  double? faceScore,
   String when = '',
 }) {
   return showDialog<void>(
@@ -118,6 +121,10 @@ Future<void> showFaceCompare(
                     '✅ زیندوویی پشکنرا (چاوتروکاندن و سووڕاندنی سەر)',
                     style: TextStyle(color: attGreen, fontWeight: FontWeight.w700),
                   ),
+                if (faceScore != null) ...[
+                  const SizedBox(height: 6),
+                  FaceScoreBadge(score: faceScore, large: true),
+                ],
               ],
             ),
           ),
@@ -822,4 +829,30 @@ Widget _statusChip(String status, {bool solid = false}) {
       ],
     ),
   );
+}
+
+/// 🤖 نمرەی بەراوردی خۆکار (لەسەر مۆبایلی کرێکار): سەوز = هاوشێوە، سوور = لەوانەیە کەسێکی تر بێت
+class FaceScoreBadge extends StatelessWidget {
+  const FaceScoreBadge({super.key, required this.score, this.large = false});
+
+  final double score;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    final low = FaceMatch.suspicious(score, FeatureService.current.value.faceMatchMin);
+    final color = low ? attRed : attGreen;
+    final pct = score.round();
+    final text = large
+        ? (low
+            ? '⚠️ لەوانەیە کەسێکی تر بێت — لێکچوون $pct٪\nبە چاوی خۆت بەراوردیان بکە.'
+            : '🤖 لێکچوونی ڕووخسار: $pct٪')
+        : (low ? '⚠️ $pct٪ — لەوانەیە کەسێکی تر بێت' : '🤖 $pct٪');
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: large ? 10 : 6, vertical: large ? 6 : 1),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
+      child: Text(text,
+          style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: large ? 13 : 11)),
+    );
+  }
 }

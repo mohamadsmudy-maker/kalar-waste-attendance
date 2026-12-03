@@ -16,6 +16,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../services/attendance_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/duty_service.dart';
+import '../../services/face_match.dart';
 import '../../services/features.dart';
 import '../../services/offline_cache.dart';
 import '../../services/server_clock.dart';
@@ -421,7 +422,9 @@ class FaceRefGateState extends State<FaceRefGate> {
     if (photo == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      final r = await AttendanceService.submitFaceRef(id, await File(photo.path).readAsBytes());
+      final r = await AttendanceService.submitFaceRef(id, await File(photo.path).readAsBytes(),
+          // 🤖 پەنجەمۆری ڕووخسار بۆ بەراوردی خۆکاری سێلفییەکانی داهاتوو
+          onPath: (ref) => unawaited(FaceMatch.rememberRef(id, ref, photo.path)));
       if (!mounted) return;
       attSnack(context, r == 'ok' ? 'نێردرا ✅ چاوەڕێی پەسەندکردن بە' : AttendanceService.message(r), ok: r == 'ok');
       await widget.onRefresh?.call();
@@ -601,8 +604,10 @@ class DutyPanelState extends State<DutyPanel> {
     }
 
     setState(() => _busy = true);
+    final face = photo == null ? null : await _faceScore(photo.path);
+    if (!mounted) return;
     final r = await _duty.start(shift,
-        photoPath: photo?.path, workerId: widget.me.workerId, liveness: photo?.liveness);
+        photoPath: photo?.path, workerId: widget.me.workerId, liveness: photo?.liveness, faceScore: face);
     if (!mounted) return;
     setState(() => _busy = false);
     switch (r) {
@@ -635,6 +640,10 @@ class DutyPanelState extends State<DutyPanel> {
     }
   }
 
+  /// 🤖 بەراوردی خۆکار بە وێنەی سەرەکی (تەنها بۆ ئەدمین دەردەکەوێت؛ هیچ ڕێگرییەک ناکات)
+  Future<double?> _faceScore(String path) =>
+      FaceMatch.compare(workerId: widget.me.workerId, refPath: widget.me.workerFaceRef, selfiePath: path);
+
   /// کامێرای پێشەوە بە پشکنینی زیندوویی (ئەگەر چالاک بێت)
   Future<FaceCapture?> _takeSelfie() =>
       captureFace(context, liveness: FeatureService.current.value.liveness, title: 'ڕووخسارت نیشانی کامێرا بدە');
@@ -653,7 +662,9 @@ class DutyPanelState extends State<DutyPanel> {
     final photo = await _takeSelfie();
     if (photo == null || !mounted) return;
     setState(() => _busy = true);
-    final ok = await _duty.answerCheck(photo.path, liveness: photo.liveness);
+    final face = await _faceScore(photo.path);
+    if (!mounted) return;
+    final ok = await _duty.answerCheck(photo.path, liveness: photo.liveness, faceScore: face);
     if (!mounted) return;
     setState(() => _busy = false);
     attSnack(context, ok ? 'سوپاس ✅ وێنەکەت نێردرا' : 'کاتی وەڵامدانەوە تەواو بووە', ok: ok);

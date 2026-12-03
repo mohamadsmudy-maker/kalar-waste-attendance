@@ -11,10 +11,14 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/attendance_service.dart';
+import '../services/face_match.dart';
 import '../services/features.dart';
 import '../services/track_timeline.dart';
 import 'attendance_widgets.dart';
 import 'face_review_screen.dart';
+
+/// 🤖 نمرەی ڕووخسار لە خوار سنوورەکەیە؟
+bool _lowFace(double? score) => FaceMatch.suspicious(score, FeatureService.current.value.faceMatchMin);
 
 /// 🔋 «— باتری 63%» بۆ ئاگادارییەکانی لۆکەیشن/ئینتەرنێت؛ باتری زۆر ← ڕوونە کە بیانووی «شەحنی نەما» ڕاست نییە
 String batteryNote(int? battery, {bool last = false}) {
@@ -311,13 +315,14 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       leading: SelfieAvatar(
                         path: i.photo,
                         name: i.name,
-                        warn: i.photo != null && i.liveness == false,
+                        warn: i.photo != null && (i.liveness == false || _lowFace(i.faceScore)),
                         onTap: () => showFaceCompare(context,
                             workerId: i.workerId,
                             name: i.name,
                             selfie: i.photo,
                             faceRef: i.faceRef,
                             liveness: i.liveness,
+                            faceScore: i.faceScore,
                             when: i.startedAt == null ? '' : attClock(i.startedAt!)),
                       ),
                       title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -333,6 +338,11 @@ class _TrackingScreenState extends State<TrackingScreen> {
                         Expanded(child: Text(i.name, style: const TextStyle(fontWeight: FontWeight.w800))),
                         ]),
                         // پیشە، جێگرەوە و تیم لە ژێر ناوەکە (نەک لە تەنیشتی، بۆ ئەوەی ناوەکە تەسک نەبێت)
+                        if (_lowFace(i.faceScore))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Align(alignment: AlignmentDirectional.centerStart, child: FaceScoreBadge(score: i.faceScore!)),
+                          ),
                         if (i.isSupervisor || i.isSubstitute || _team == null)
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
@@ -588,18 +598,23 @@ extension on _TrackingScreenState {
                 path: c.photo,
                 name: c.name,
                 radius: 18,
-                warn: c.photo != null && c.liveness == false,
+                warn: c.photo != null && (c.liveness == false || _lowFace(c.faceScore)),
                 onTap: () => showFaceCompare(context,
                     workerId: c.workerId,
                     name: c.name,
                     selfie: c.photo,
                     faceRef: c.faceRef,
                     liveness: c.liveness,
+                    faceScore: c.faceScore,
                     when: c.answeredAt == null ? '' : attClock(c.answeredAt!)),
               ),
               title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('داواکرا ${attClock(c.requestedAt)}'
-                  '${c.answeredAt == null ? '' : ' • وەڵام ${attClock(c.answeredAt!)}'}'),
+              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('داواکرا ${attClock(c.requestedAt)}'
+                    '${c.answeredAt == null ? '' : ' • وەڵام ${attClock(c.answeredAt!)}'}'),
+                if (_lowFace(c.faceScore))
+                  Padding(padding: const EdgeInsets.only(top: 3), child: FaceScoreBadge(score: c.faceScore!)),
+              ]),
               trailing: Builder(builder: (_) {
                 final (text, color) = label(c.status);
                 return Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12));

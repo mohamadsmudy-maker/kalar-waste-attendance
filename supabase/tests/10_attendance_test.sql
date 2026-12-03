@@ -289,7 +289,7 @@ select t.check(post_events(jsonb_build_array(
   jsonb_build_object('id', 'eeeeeeee-0000-0000-0000-000000000002', 'session', 'dddddddd-0000-0000-0000-000000000001',
                      'kind', 'check_reply', 'check', 'ffffffff-0000-0000-0000-000000000001',
                      'at', now() - interval '25 minutes', 'lat', 34.64, 'lng', 45.33,
-                     'photo', '1/check_ffffffff-0000-0000-0000-000000000001.jpg'),
+                     'photo', '1/check_ffffffff-0000-0000-0000-000000000001.jpg', 'face', 41.26),
   jsonb_build_object('id', 'eeeeeeee-0000-0000-0000-000000000003', 'session', 'dddddddd-0000-0000-0000-000000000001',
                      'kind', 'check_request', 'check', 'ffffffff-0000-0000-0000-000000000002',
                      'at', now() - interval '15 minutes', 'window', 10),
@@ -297,6 +297,8 @@ select t.check(post_events(jsonb_build_array(
                      'kind', 'check_request', 'check', 'ffffffff-0000-0000-0000-000000000003',
                      'at', now() - interval '2 minutes', 'window', 10))) = 4, 'worker posts checks offline');
 select t.check((select count(*) from locations where kind = 'check') = 1, 'the reply is also a point on the map');
+select t.check((select face_score from presence_checks where id = 'ffffffff-0000-0000-0000-000000000001') = 41.3::real,
+               'the on-phone face score of the check selfie is saved');
 
 select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
 select t.check((select string_agg(status, ',' order by requested_at) from checks_report()) = 'answered,missed,waiting',
@@ -488,12 +490,18 @@ select t.as_user('00000000-0000-0000-0000-000000000003');                       
 select t.check(review_face_ref(40, true) = 'ok', 'supervisor approves');
 select t.as_user('00000000-0000-0000-0000-000000000008');
 select t.check(submit_face_ref('40/face_2.jpg') = 'forbidden', 'an approved photo cannot be swapped by the worker');
+select t.check((select count(*) from storage.objects where name = '40/face_1.jpg') = 1,
+               'the worker can read their own reference photo (for matching on the phone)');
 select t.check(post_events(jsonb_build_array(jsonb_build_object('id', gen_random_uuid(), 'session', '88888888-0000-0000-0000-000000000001',
                'kind', 'start', 'shift', 'morning', 'at', now(), 'lat', 34.6, 'lng', 45.3, 'photo', '40/88888888-0000-0000-0000-000000000001.jpg',
-               'liveness', false))) = 1, 'after approval work can start');
+               'liveness', false, 'face', 87.5))) = 1, 'after approval work can start');
 select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
 select t.check((select face_ref = '40/face_1.jpg' and liveness = false from duty_overview('street') where worker_id = 40),
                'map shows the reference photo and that liveness was not checked');
+select t.check((select face_score from duty_overview('street') where worker_id = 40) = 87.5::real,
+               'map shows the face score of the start selfie');
+select t.check(face_of('{"face": 140}') is null and face_of('{"face": "x"}') is null, 'a bad face score is ignored');
+select t.check((select count(*) from storage.objects where name = '40/face_1.jpg') = 1, 'admin can open the reference photo');
 select t.check(flag_face(40, '40/88888888-0000-0000-0000-000000000001.jpg', 'ڕووخسارەکە جیاوازە') = 'ok', 'admin flags "this is not them"');
 select t.check((select count(*) from face_flags_report() where worker_id = 40) = 1, 'the flag is in the report');
 select t.check(reset_face_ref(40) = 'ok', 'admin asks for a new reference photo');

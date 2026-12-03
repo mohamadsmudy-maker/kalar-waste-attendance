@@ -265,8 +265,9 @@ class DutyService extends ChangeNotifier {
   }
 
   /// [photoPath]: سێلفی کە کرێکار ئێستا گرتی؛ [workerId] بۆ ناوی فایلەکە؛
-  /// [liveness]: ئایا چاوتروکاندن و سووڕاندنی سەر پشکنران.
-  Future<DutyStartResult> start(WorkerShift shift, {String? photoPath, int? workerId, bool? liveness}) async {
+  /// [liveness]: ئایا چاوتروکاندن و سووڕاندنی سەر پشکنران؛ [faceScore]: بەراوردی خۆکار بە وێنەی سەرەکی (٠–١٠٠).
+  Future<DutyStartResult> start(WorkerShift shift,
+      {String? photoPath, int? workerId, bool? liveness, double? faceScore}) async {
     if (active) return DutyStartResult.ok;
     // کاتی سێرڤەر (ئەگەر ئینتەرنێت هەبێت)؛ بێ ئینتەرنێت کۆتا کاتی وەرگیراو بەردەوام دەبێت
     await ServerClock.sync(force: false, timeout: const Duration(seconds: 5));
@@ -294,7 +295,7 @@ class DutyService extends ChangeNotifier {
     if (_checks.isNotEmpty) unawaited(_askNotificationPermission());
 
     _needFix = pos == null;
-    await _enqueue('start', pos, now);
+    await _enqueue('start', pos, now, extra: photoPath == null || faceScore == null ? null : {'face': faceScore});
     _startTracking();
     unawaited(flush());
     return DutyStartResult.ok;
@@ -416,14 +417,14 @@ class DutyService extends ChangeNotifier {
   }
 
   /// وەڵامی پشکنینی ئێستا بە سێلفی
-  Future<bool> answerCheck(String photoPath, {bool? liveness}) async {
+  Future<bool> answerCheck(String photoPath, {bool? liveness, double? faceScore}) async {
     final c = activeCheck;
     if (c == null || !active) return false;
     final now = ServerClock.now();
     final name = _workerId == null ? null : await _keepPhoto(photoPath, '$_workerId/check_${c['id']}.jpg');
     c['answered'] = true;
     final pos = await _currentPosition(timeout: const Duration(seconds: 15));
-    await _enqueue('check_reply', pos, now, extra: {'check': c['id'], 'photo': ?name, 'liveness': ?liveness});
+    await _enqueue('check_reply', pos, now, extra: {'check': c['id'], 'photo': ?name, 'liveness': ?liveness, 'face': ?faceScore});
     unawaited(flush());
     return true;
   }

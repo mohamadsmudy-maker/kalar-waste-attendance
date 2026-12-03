@@ -1232,6 +1232,7 @@ class DutyOverview {
     this.photo,
     this.faceRef,
     this.liveness,
+    this.faceScore,
     this.deviceTime = false,
     this.endReason,
     this.endNote = '',
@@ -1282,6 +1283,9 @@ class DutyOverview {
   final String? faceRef;
   final bool? liveness;
 
+  /// 🤖 بەراوردی خۆکاری سێلفی بە وێنەی سەرەکی (٠–١٠٠)؛ null = نەپشکنرا
+  final double? faceScore;
+
   /// هیچ کاتێک بە کاتی مۆبایل تۆمار کراوە (نەک کاتژمێری سێرڤەر)
   final bool deviceTime;
 
@@ -1303,6 +1307,7 @@ class DutyOverview {
     photo: m['photo'] as String?,
     faceRef: m['face_ref'] as String?,
     liveness: m['liveness'] as bool?,
+    faceScore: (m['face_score'] as num?)?.toDouble(),
     deviceTime: m['device_time'] == true,
     endReason: m['end_reason'] as String?,
     endNote: '${m['end_note'] ?? ''}',
@@ -1363,6 +1368,7 @@ class CheckItem {
     this.photo,
     this.faceRef,
     this.liveness,
+    this.faceScore,
     this.reason = 'random',
     this.stillMinutes,
   });
@@ -1376,6 +1382,9 @@ class CheckItem {
   final String? photo;
   final String? faceRef;
   final bool? liveness;
+
+  /// 🤖 بەراوردی خۆکاری سێلفی بە وێنەی سەرەکی (٠–١٠٠)؛ null = نەپشکنرا
+  final double? faceScore;
 
   /// random | stationary (مۆبایل [stillMinutes] خولەک لە یەک شوێن وەستا)
   final String reason;
@@ -1397,6 +1406,7 @@ class CheckItem {
     photo: m['photo'] as String?,
     faceRef: m['face_ref'] as String?,
     liveness: m['liveness'] as bool?,
+    faceScore: (m['face_score'] as num?)?.toDouble(),
     reason: '${m['reason'] ?? 'random'}',
     stillMinutes: (m['still_minutes'] as num?)?.toInt(),
     status: '${m['status']}',
@@ -2098,13 +2108,19 @@ class AttendanceService {
   // ── وێنەی سەرەکی ──────────────────────────────────────────────────
 
   /// کرێکار وێنەی سەرەکیی خۆی بار دەکات و دەینێرێت بۆ پەسەندکردن
-  static Future<String> submitFaceRef(int workerId, Uint8List bytes) async {
+  /// [onPath]: شوێنی وێنەکە لە Storage (بۆ هەڵگرتنی «پەنجەمۆری ڕووخسار» لەسەر مۆبایل)
+  static Future<String> submitFaceRef(int workerId, Uint8List bytes, {void Function(String path)? onPath}) async {
     final path = '$workerId/face_${_newName()}.jpg';
     await _db.storage
         .from(_docsBucket)
         .uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'image/jpeg'));
-    return '${await _db.rpc('submit_face_ref', params: {'p_path': path})}';
+    final r = '${await _db.rpc('submit_face_ref', params: {'p_path': path})}';
+    if (r == 'ok') onPath?.call(path);
+    return r;
   }
+
+  /// وێنەی سەرەکیی خۆی (کرێکار دەتوانێت تەنها هی خۆی بخوێنێتەوە)
+  static Future<Uint8List> downloadFaceRef(String path) => _db.storage.from(_docsBucket).download(path);
 
   static Future<String> reviewFaceRef(int workerId, bool approve) async =>
       '${await _db.rpc('review_face_ref', params: {'p_worker': workerId, 'p_approve': approve})}';
