@@ -85,6 +85,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   AttStatus? _status;
   final Set<int> _absent = {};
 
+  /// گەڕانی خێرا: دوای نیشانەکردن پاک دەبێتەوە بۆ ناوی دواتر
+  final _search = TextEditingController();
+  final _searchFocus = FocusNode();
+
   /// ئەم ڕۆژە پشووە؟ («هەینی» یان ناوی پشوو) — نەهاتن تیایدا ئامادەنەبوون نییە
   String? _restDay;
 
@@ -130,6 +134,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   void dispose() {
     OfflineQueue.lastResult.removeListener(_onQueuedSent);
     _live?.cancel();
+    _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -262,7 +268,42 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     setState(() {
       _absent.contains(w.workerId) ? _absent.remove(w.workerId) : _absent.add(w.workerId);
       _dirty = true;
+      // گەڕان پاک دەبێتەوە تا ناوی دواتر ڕاستەوخۆ بنووسرێت
+      if (_query.trim().isNotEmpty) {
+        _query = '';
+        _search.clear();
+        _searchFocus.requestFocus();
+      }
     });
+  }
+
+  /// شریتی ئامادەنەبووەکان: کێ نیشانە کراوە، و بە ✕ لادەبرێت
+  Widget _absentBar(List<AttRosterEntry> all) {
+    // ڕۆژی پشوو بە ئیزافی: نیشانەکان «هات»ن، نەک ئامادەنەبوون
+    if (_invert) return const SizedBox.shrink();
+    final marked = [for (final r in _active(all)) if (_absent.contains(r.workerId) && !r.onLeave) r];
+    if (marked.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(color: const Color(0xFFFFF1EF), borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('ئامادەنەبووەکان (${marked.length})',
+            style: const TextStyle(color: attRed, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final r in marked)
+            InputChip(
+              label: Text(r.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              backgroundColor: Colors.white,
+              side: BorderSide(color: attRed.withValues(alpha: .35)),
+              deleteIconColor: attRed,
+              onDeleted: _closed ? null : () => _toggle(r),
+              visualDensity: VisualDensity.compact,
+            ),
+        ]),
+      ]),
+    );
   }
 
   Future<void> _send() async {
@@ -980,12 +1021,23 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               children: [
                 Expanded(
                   child: TextField(
+                    controller: _search,
+                    focusNode: _searchFocus,
                     decoration: InputDecoration(
                       isDense: true,
                       filled: true,
                       fillColor: Colors.white,
                       prefixIcon: const Icon(Icons.search_rounded),
-                      hintText: 'گەڕان بە ناو',
+                      suffixIcon: _query.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () => setState(() {
+                                _query = '';
+                                _search.clear();
+                              }),
+                            ),
+                      hintText: 'ناوی ئەوەی نەهاتووە بنووسە…',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -998,6 +1050,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               ],
             ),
             const SizedBox(height: 8),
+            _absentBar(roster),
             _lentBanner(roster),
             _summary(roster),
             if (_canAssign && !_closed)
@@ -1039,7 +1092,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 padding: const EdgeInsets.all(20),
                 child: Center(child: Text('کەس لەم بەشەدا نییە', style: TextStyle(color: Theme.of(context).hintColor))),
               ),
-            for (final w in shown) _workerTile(w),
+            for (final (i, w) in shown.indexed) _workerTile(w, i + 1),
           ],
         ],
       ),
@@ -1151,7 +1204,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('لەسەر ناوی ئەو کرێکار و شۆفێرانە بدە کە ئەمڕۆ نەهاتوون، پاشان «ناردن».',
+            Text('تەنها ئەوانەی نەهاتوون نیشانە بکە: ناوەکەی لە گەڕان بنووسە و لەسەری بدە. ئەوانی تر خۆکارانە ئامادەن. پاشان «ناردن».',
                 style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [
@@ -1335,7 +1388,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
   }
 
-  Widget _workerTile(AttRosterEntry w) {
+  Widget _workerTile(AttRosterEntry w, [int? n]) {
     if (w.isLent) return _lentTile(w);
     final absent = _absent.contains(w.workerId);
     final p = _presence(w);
@@ -1349,6 +1402,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       AppPresence.noPhone => 'بێ مۆبایل — بە چاوی خۆت بیپشکنە',
     };
     final mark = w.onLeave ? attBlue : (absent ? attRed : attGreen);
+    // قۆناغی ١ و ئامادە و هیچ تێبینییەک: تەنها یەک دێڕ (لیستێکی کورتتر بۆ ١٠٠+ کەس)
+    final plain = !_phase2 && _restDay == null && !absent && !w.onLeave && !w.isBorrowed && w.endedEarlyAt == null && !mismatch;
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
       color: absent ? const Color(0xFFFFF5F4) : Colors.white,
@@ -1365,17 +1420,22 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         onTap: () => _toggle(w),
         leading: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          width: 40,
-          height: 40,
+          width: plain ? 32 : 40,
+          height: plain ? 32 : 40,
           decoration: BoxDecoration(color: mark.withValues(alpha: absent ? 1 : .12), shape: BoxShape.circle),
           child: Icon(
             w.onLeave ? Icons.event_busy_rounded : (absent ? Icons.close_rounded : Icons.check_rounded),
             color: absent ? Colors.white : mark,
-            size: 24,
+            size: plain ? 20 : 24,
           ),
         ),
         title: Row(
           children: [
+            if (n != null)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 6),
+                child: Text('$n.', style: const TextStyle(color: Colors.black38, fontSize: 12.5, fontWeight: FontWeight.w700)),
+              ),
             Flexible(
               child: Text(
                 w.name,
@@ -1395,7 +1455,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             ],
           ],
         ),
-        subtitle: Text.rich(
+        dense: plain,
+        visualDensity: plain ? VisualDensity.compact : null,
+        subtitle: plain ? null : Text.rich(
           TextSpan(
             children: [
               if (w.isBorrowed)

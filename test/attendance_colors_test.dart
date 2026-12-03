@@ -125,9 +125,11 @@ void main() {
     await tester.pump();
     expect(find.text('ئامادەنەبوون 1'), findsOneWidget);
     expect(find.text('ناردن  •  1 ئامادەنەبوون لە 4'), findsOneWidget);
+    // شریتی ئامادەنەبووەکان لە سەرەوە
+    expect(find.text('ئامادەنەبووەکان (1)'), findsOneWidget);
     await tester.tap(find.text('ئامادەنەبوون 1'));
     await tester.pump();
-    expect(find.text('کەریم'), findsOneWidget);
+    expect(find.descendant(of: find.byType(ListTile), matching: find.text('کەریم')), findsOneWidget);
     expect(find.text('ئەحمەد'), findsNothing);
     expect(tester.takeException(), isNull);
   });
