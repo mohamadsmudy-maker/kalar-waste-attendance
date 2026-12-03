@@ -12,7 +12,7 @@
     <!-- ئاگادارکردنەوەی کۆتا کاتی ئامادەنەبوون دوای داگیرساندنەوەی مۆبایل -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="ژینگەپارێزی کەلار"
+        android:label="ژینگەپارێزان"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
