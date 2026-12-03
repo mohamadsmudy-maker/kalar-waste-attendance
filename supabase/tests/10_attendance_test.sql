@@ -1304,4 +1304,34 @@ select t.check((select days_absent = 23 and net = 70000 from month_report('2026-
                'only 3 present days + 4 Fridays are paid (7 × 10,000)');
 select t.check((select work_days = 7 from payroll('2026-02-01') where worker_id = 195), 'payroll shows 7 work days, not 30');
 
+-- ✏️ داوای چاککردن: چاودێر بە هەڵە هاتووی کردووە ← پێشنیار ← ئەدمین پەسەندی دەکات
+reset role;
+insert into workers (id, team, name) values (196, 'street', 'کرێکاری چاککردن');
+insert into worker_shifts (worker_id, shift, monthly_salary) values (196, 'morning', 300000);
+insert into attendance (worker_id, shift, work_date, team, present) values (196, 'morning', iraq_now()::date, 'street', true);
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000002');                            -- street supervisor
+select t.check(request_correction(196, 'morning', iraq_now()::date, true, 'هەڵە') = 'same', 'already present: nothing to fix');
+select t.check(request_correction(196, 'morning', iraq_now()::date, false, '') = 'invalid', 'a reason is required');
+select t.check(request_correction(196, 'morning', iraq_now()::date + 1, false, 'هەڵە') = 'invalid', 'no future days');
+select t.check(request_correction(196, 'morning', iraq_now()::date, false, 'بە هەڵە هاتووم کرد') = 'ok', 'supervisor proposes absent');
+select t.check(request_correction(196, 'morning', iraq_now()::date, false, 'دووبارە') = 'duplicate', 'one pending per day');
+select t.check((select count(*) from corrections_list('pending') where worker_id = 196) = 1, 'supervisor sees own request');
+select t.check(review_correction((select max(id) from attendance_corrections), true) = 'forbidden', 'supervisor cannot approve');
+select t.check((select present from attendance where worker_id = 196 and work_date = iraq_now()::date), 'unchanged before approval');
+select t.as_user('00000000-0000-0000-0000-000000000009');                            -- compactor supervisor
+select t.check(request_correction(196, 'morning', iraq_now()::date, false, 'هەڵە') = 'forbidden', 'other team cannot request');
+select t.check(not exists (select 1 from corrections_list(null) where worker_id = 196), 'other team does not see it');
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check((admin_alerts()->>'requests')::int >= 1, 'counted in admin alerts');
+select t.check(review_correction((select max(id) from attendance_corrections), true, 'باشە') = 'ok', 'admin approves');
+select t.check((select not present from attendance where worker_id = 196 and work_date = iraq_now()::date), 'attendance is now absent');
+select t.check(review_correction((select max(id) from attendance_corrections), false) = 'already', 'no double review');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(request_correction(196, 'morning', iraq_now()::date, true, 'هاتبوو') = 'ok', 'propose present again');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(review_correction((select max(id) from attendance_corrections), false, 'نەخێر') = 'ok', 'admin rejects');
+select t.check((select not present from attendance where worker_id = 196 and work_date = iraq_now()::date), 'rejected: stays absent');
+select t.check((select status = 'rejected' and review_note = 'نەخێر' from attendance_corrections order by id desc limit 1), 'rejection recorded');
+
 \echo 'ALL TESTS PASSED'

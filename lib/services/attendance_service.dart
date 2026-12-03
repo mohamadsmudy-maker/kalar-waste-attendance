@@ -631,6 +631,65 @@ class WorkerDocument {
 }
 
 /// داواکاری زیادکردن یان لابردنی کرێکار
+/// ✏️ داوای چاککردنی ئامادەبوون
+class AttCorrection {
+  AttCorrection({
+    required this.id,
+    required this.workerId,
+    required this.name,
+    required this.team,
+    required this.teamName,
+    required this.shift,
+    required this.shiftName,
+    required this.date,
+    required this.present,
+    required this.currentPresent,
+    required this.reason,
+    required this.status,
+    required this.requestedByName,
+    required this.createdAt,
+    this.reviewNote = '',
+  });
+
+  final int id;
+  final int workerId;
+  final String name;
+  final String team;
+  final String teamName;
+  final String shift;
+  final String shiftName;
+  final DateTime date;
+
+  /// دۆخی داواکراو
+  final bool present;
+
+  /// دۆخی ئێستای تۆمارکراو (null = هیچ تۆمار نەکراوە)
+  final bool? currentPresent;
+  final String reason;
+  final String status;
+  final String requestedByName;
+  final DateTime createdAt;
+  final String reviewNote;
+
+  factory AttCorrection.fromMap(Map<String, dynamic> m) => AttCorrection(
+        id: (m['id'] as num).toInt(),
+        workerId: (m['worker_id'] as num).toInt(),
+        name: '${m['name'] ?? ''}',
+        team: '${m['team'] ?? ''}',
+        teamName: '${m['team_name'] ?? m['team'] ?? ''}',
+        shift: '${m['shift'] ?? ''}',
+        shiftName: '${m['shift_name'] ?? m['shift'] ?? ''}',
+        date: DateTime.parse('${m['work_date']}'),
+        present: m['present'] == true,
+        currentPresent: m['current_present'] as bool?,
+        reason: '${m['reason'] ?? ''}',
+        status: '${m['status'] ?? 'pending'}',
+        requestedByName: '${m['requested_by_name'] ?? ''}',
+        createdAt: DateTime.tryParse('${m['created_at']}')?.toLocal() ?? DateTime.now(),
+        reviewNote: '${m['review_note'] ?? ''}',
+      );
+}
+
 class AttRequest {
   const AttRequest({
     required this.id,
@@ -1514,6 +1573,8 @@ class AttendanceService {
     'overlap' => 'لەم ڕۆژانەدا پێشتر داوای مۆڵەت کراوە',
     'same_team' => 'ئەم کرێکارە هەر لەم تیمەیە',
     'on_leave' => 'ئەم کرێکارە ئەو ڕۆژە مۆڵەتی هەیە',
+    'leave' => 'ئەم کرێکارە ئەو ڕۆژە مۆڵەتی هەیە',
+    'same' => 'هەر ئێستا بەو شێوەیە تۆمار کراوە',
     _ => 'هەڵەیەک ڕوویدا',
   };
 
@@ -1710,6 +1771,33 @@ class AttendanceService {
     final r = await _db.rpc('request_remove_worker', params: {'p_worker_id': workerId, 'p_reason': reason.trim()});
     return '$r';
   }
+
+  /// ✏️ چاودێر: داوای چاککردنی ئامادەبوون (بە هەڵە هاتوو/نەهاتوو کراوە) ← ئەدمین پەسەندی دەکات
+  /// → 'ok' | 'forbidden' | 'invalid' | 'closed' | 'duplicate' | 'same' | 'leave'
+  static Future<String> requestCorrection({
+    required int workerId,
+    required String shift,
+    required DateTime date,
+    required bool present,
+    required String reason,
+  }) async =>
+      '${await _db.rpc('request_correction', params: {
+        'p_worker': workerId,
+        'p_shift': shift,
+        'p_date': ymd(date),
+        'p_present': present,
+        'p_reason': reason.trim(),
+      })}';
+
+  /// داواکانی چاککردن ([status] null = هەمووی)
+  static Future<List<AttCorrection>> corrections({String? status = 'pending'}) async {
+    final rows = await _db.rpc('corrections_list', params: {'p_status': status}) as List;
+    return [for (final r in rows) AttCorrection.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  /// ئەدمین → 'ok' | 'forbidden' | 'not_found' | 'already' | 'closed'
+  static Future<String> reviewCorrection(int id, bool approve, {String note = ''}) async =>
+      '${await _db.rpc('review_correction', params: {'p_id': id, 'p_approve': approve, 'p_note': note.trim()})}';
 
   /// داواکارییەکان (چاودێر: هی تیمەکانی خۆی؛ ئەدمین: هەموو)
   static Future<List<AttRequest>> requests({bool pendingOnly = false, String? team}) async {

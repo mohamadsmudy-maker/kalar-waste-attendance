@@ -279,6 +279,25 @@ create table if not exists public.worker_requests (
 );
 create index if not exists worker_requests_status_idx on public.worker_requests (status, created_at desc);
 
+-- ── داوای چاککردنی ئامادەبوون (چاودێر بە هەڵە هاتوو/نەهاتووی کردووە) ──
+create table if not exists public.attendance_corrections (
+  id                bigserial primary key,
+  worker_id         bigint not null references public.workers(id) on delete cascade,
+  shift             text not null references public.shifts(key) on update cascade,
+  work_date         date not null,
+  team              text not null references public.teams(key) on update cascade,
+  present           boolean not null,        -- دۆخی داواکراو (ڕاستەکە)
+  reason            text not null check (length(btrim(reason)) between 2 and 500),
+  status            text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  requested_by      uuid references public.profiles(id) on delete set null,
+  requested_by_name text,
+  created_at        timestamptz not null default now(),
+  reviewed_by       uuid references public.profiles(id) on delete set null,
+  reviewed_at       timestamptz,
+  review_note       text check (review_note is null or length(review_note) <= 500)
+);
+create index if not exists attendance_corrections_status_idx on public.attendance_corrections (status, created_at desc);
+
 -- ── ناردنی ڕۆژانە و تۆماری هەر کرێکارێک ──────────────────────────
 create table if not exists public.submissions (
   team              text not null references public.teams(key) on update cascade,
@@ -3127,7 +3146,8 @@ begin
     'days', coalesce((select jsonb_agg(jsonb_build_object('day', work_date, 'absent', absent, 'total', total)
                  order by work_date) from days), '[]'),
     'pending', jsonb_build_object(
-                 'requests', (select count(*) from public.worker_requests where status = 'pending'),
+                 'requests', (select count(*) from public.worker_requests where status = 'pending')
+                + (select count(*) from public.attendance_corrections where status = 'pending'),
                  'leaves', (select count(*) from public.leaves where status = 'pending'),
                  'overtime', (select count(*) from public.adjustments where status = 'pending'),
                  'faces', (select count(*) from public.workers where face_status = 'pending')),
@@ -3735,7 +3755,8 @@ declare
 begin
   if not public.is_admin() then return null; end if;
   return jsonb_build_object(
-    'requests', (select count(*) from public.worker_requests where status = 'pending'),
+    'requests', (select count(*) from public.worker_requests where status = 'pending')
+                + (select count(*) from public.attendance_corrections where status = 'pending'),
     'leaves', (select count(*) from public.leaves where status = 'pending'),
     'overtime', (select count(*) from public.adjustments where status = 'pending'),
     'faces', (select count(*) from public.workers where face_status = 'pending'),
@@ -4089,6 +4110,135 @@ do $$
 declare f text;
 begin
   foreach f in array array['my_remote_checks()', 'together_checks(date)'] loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- ✏️ داوای چاککردنی ئامادەبوون: چاودێر دوای ناردن/کۆتا کات پێشنیار دەکات، ئەدمین پەسەندی دەکات
+-- ═══════════════════════════════════════════════════════════════════
+alter table public.attendance_corrections enable row level security;
+drop policy if exists read_team on public.attendance_corrections;
+create policy read_team on public.attendance_corrections for select using (public.can_team(team));
+revoke all on public.attendance_corrections from anon, authenticated;
+grant select on public.attendance_corrections to authenticated;
+
+-- → 'ok' | 'forbidden' | 'invalid' | 'closed' (مانگ داخراوە) | 'duplicate' | 'same' (هەمان دۆخە) | 'leave'
+create or replace function public.request_correction(
+  p_worker bigint, p_shift text, p_date date, p_present boolean, p_reason text)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_today date := public.iraq_now()::date;
+  v_team  text;
+  v_cur   boolean;
+begin
+  if p_worker is null or p_shift is null or p_date is null or p_present is null
+     or length(btrim(coalesce(p_reason, ''))) < 2 or length(p_reason) > 500 then
+    return 'invalid';
+  end if;
+  if p_date > v_today or p_date < v_today - 7 then
+    return 'invalid';
+  end if;
+  if not exists (select 1 from public.worker_shifts ws where ws.worker_id = p_worker and ws.shift = p_shift) then
+    return 'invalid';
+  end if;
+  select a.team, a.present into v_team, v_cur
+    from public.attendance a where a.worker_id = p_worker and a.shift = p_shift and a.work_date = p_date;
+  v_team := coalesce(v_team, public.effective_team(p_worker, p_shift, p_date));
+  if v_team is null or not public.can_team(v_team) then
+    return 'forbidden';
+  end if;
+  if public.month_closed(p_date) then
+    return 'closed';
+  end if;
+  if public.on_leave(p_worker, p_shift, p_date) then
+    return 'leave';
+  end if;
+  if coalesce(v_cur, true) = p_present then
+    return 'same';
+  end if;
+  if exists (select 1 from public.attendance_corrections c
+              where c.worker_id = p_worker and c.shift = p_shift and c.work_date = p_date and c.status = 'pending') then
+    return 'duplicate';
+  end if;
+  insert into public.attendance_corrections (worker_id, shift, work_date, team, present, reason, requested_by, requested_by_name)
+  values (p_worker, p_shift, p_date, v_team, p_present, btrim(p_reason), auth.uid(), public.my_name());
+  return 'ok';
+end;
+$$;
+
+-- ئەدمین: پەسەندکردن ← تۆماری ئامادەبوون دەگۆڕێت → 'ok' | 'forbidden' | 'not_found' | 'already' | 'closed'
+create or replace function public.review_correction(p_id bigint, p_approve boolean, p_note text default null)
+returns text
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  r public.attendance_corrections%rowtype;
+begin
+  if not public.is_admin() then
+    return 'forbidden';
+  end if;
+  select * into r from public.attendance_corrections where id = p_id for update;
+  if not found then
+    return 'not_found';
+  end if;
+  if r.status <> 'pending' then
+    return 'already';
+  end if;
+  if p_approve then
+    if public.month_closed(r.work_date) then
+      return 'closed';
+    end if;
+    insert into public.attendance (worker_id, shift, work_date, team, present, note, marked_at)
+    values (r.worker_id, r.shift, r.work_date, r.team, r.present,
+            case when r.present then null else left('چاککردن — ' || r.reason, 200) end, now())
+    on conflict (worker_id, shift, work_date)
+      do update set present = excluded.present, note = excluded.note, marked_at = now();
+    update public.submissions sb
+       set absent_count = (select count(*) from public.attendance a
+                            where a.team = sb.team and a.shift = sb.shift and a.work_date = sb.work_date and not a.present)
+     where sb.team = r.team and sb.shift = r.shift and sb.work_date = r.work_date;
+  end if;
+  update public.attendance_corrections
+     set status = case when p_approve then 'approved' else 'rejected' end,
+         reviewed_by = auth.uid(), reviewed_at = now(),
+         review_note = nullif(btrim(coalesce(p_note, '')), '')
+   where id = r.id;
+  return 'ok';
+end;
+$$;
+
+-- لیستی داواکان (ئەدمین هەمووی؛ چاودێر هی تیمەکانی خۆی)
+create or replace function public.corrections_list(p_status text default 'pending')
+returns table (id bigint, worker_id bigint, name text, team text, team_name text, shift text, shift_name text,
+               work_date date, present boolean, current_present boolean, reason text, status text,
+               requested_by_name text, created_at timestamptz, review_note text)
+language sql stable security definer
+set search_path = public
+as $$
+  select c.id, c.worker_id, w.name, c.team, t.name, c.shift, s.name, c.work_date, c.present,
+         a.present, c.reason, c.status, c.requested_by_name, c.created_at, c.review_note
+    from public.attendance_corrections c
+    join public.workers w on w.id = c.worker_id
+    join public.teams t on t.key = c.team
+    join public.shifts s on s.key = c.shift
+    left join public.attendance a on a.worker_id = c.worker_id and a.shift = c.shift and a.work_date = c.work_date
+   where public.can_team(c.team)
+     and (p_status is null or c.status = p_status)
+   order by c.created_at desc
+   limit 300;
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['request_correction(bigint, text, date, boolean, text)',
+                           'review_correction(bigint, boolean, text)', 'corrections_list(text)'] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;

@@ -306,7 +306,7 @@ class AdminAlerts {
   final List<String> notSubmitted;
 
   static const labels = {
-    'requests': 'داواکاریی زیادکردن/لابردن',
+    'requests': 'داواکاریی زیادکردن/لابردن/چاککردن',
     'leaves': 'داوای مۆڵەت',
     'overtime': 'ئیزافیی چاوەڕوان',
     'faces': 'وێنەی سەرەکی',

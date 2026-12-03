@@ -24,6 +24,21 @@ Future<BuildContext> _host(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('correction request: needs a reason, shows present → absent', (tester) async {
+    final ctx = await _host(tester);
+    final result = showCorrectionDialog(ctx, name: 'ئەحمەد', nowPresent: true);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('✕ نەهاتوو'), findsOneWidget);
+    final send = find.widgetWithText(FilledButton, 'ناردن بۆ ئەدمین');
+    expect(tester.widget<FilledButton>(send).onPressed, isNull);
+    await tester.tap(find.text('بە هەڵە نیشانم کرد'));
+    await tester.pumpAndSettle();
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(await result, 'بە هەڵە نیشانم کرد');
+  });
+
   testWidgets('admin worker form returns both shifts with salaries', (tester) async {
     final ctx = await _host(tester);
     final result = showWorkerForm(ctx, title: 'کرێکاری نوێ', shifts: _shifts, withSalary: true);

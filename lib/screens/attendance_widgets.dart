@@ -96,6 +96,76 @@ Future<String?> promptText(BuildContext context,
   );
 }
 
+/// ✏️ چاودێر: داوای چاککردنی هاتوو/نەهاتوو بۆ ئەدمین. → هۆکار، یان null
+/// [nowPresent]: نیشانەی ئێستا؛ داواکە پێچەوانەکەیەتی.
+Future<String?> showCorrectionDialog(BuildContext context, {required String name, required bool nowPresent}) {
+  final c = TextEditingController();
+  const quick = ['بە هەڵە نیشانم کرد', 'دواتر هات', 'لە شوێنێکی تر کاری دەکرد'];
+  Widget state(String label, bool present, {bool faded = false}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        decoration: BoxDecoration(
+          color: (present ? attGreen : attRed).withValues(alpha: faded ? .08 : .14),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: (present ? attGreen : attRed).withValues(alpha: faded ? .2 : .6)),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(label, style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+          Text(present ? '✓ هاتوو' : '✕ نەهاتوو',
+              style: TextStyle(fontWeight: FontWeight.w900, color: present ? attGreen : attRed,
+                  decoration: faded ? TextDecoration.lineThrough : null)),
+        ]),
+      );
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text('داوای چاککردن — $name'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('کاتی ناردن تەواو بووە؛ گۆڕانکاری وەک پێشنیار دەچێت بۆ ئەدمین و دوای پەسەندکردن جێبەجێ دەبێت.',
+                  style: TextStyle(fontSize: 12.5, color: Colors.black54)),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: state('ئێستا', nowPresent, faded: true)),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6),
+                  child: Icon(Icons.arrow_back_rounded, color: Colors.black45),
+                ),
+                Expanded(child: state('دەبێت ببێت', !nowPresent)),
+              ]),
+              const SizedBox(height: 12),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final q in quick)
+                  ActionChip(
+                    label: Text(q, style: const TextStyle(fontSize: 12.5)),
+                    onPressed: () => set(() => c.text = q),
+                  ),
+              ]),
+              const SizedBox(height: 6),
+              TextField(
+                controller: c,
+                maxLength: 300,
+                onChanged: (_) => set(() {}),
+                decoration: const InputDecoration(labelText: 'هۆکار (پێویستە)'),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('پاشگەزبوونەوە')),
+            FilledButton.icon(
+              onPressed: c.text.trim().length < 2 ? null : () => Navigator.pop(ctx, c.text.trim()),
+              icon: const Icon(Icons.send_rounded, size: 18),
+              label: const Text('ناردن بۆ ئەدمین'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 /// تۆمارکردنی ئیزافی کار یان لێبڕین بۆ کرێکارێک. true = تۆمار کرا.
 /// لێبڕین: هۆکار لە لیستی ئەدمین هەڵدەبژێردرێت و بڕەکەی خۆکارانە دادەنرێت.
 /// [admin] نەبێت (چاودێر) بڕی هۆکارەکانی لیست ناگۆڕدرێت؛ «هۆکاری تر» ڕوونکردنەوەی دەوێت.

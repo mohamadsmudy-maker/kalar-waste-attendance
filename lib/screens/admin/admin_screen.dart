@@ -650,6 +650,9 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
 
   /// ئیزافییە پێشنیارکراوەکانی چاودێران
   List<AttAdjustment> _overtime = const [];
+
+  /// داواکانی چاککردنی ئامادەبوون
+  List<AttCorrection> _fixes = const [];
   bool _history = false;
   bool _error = false;
 
@@ -667,10 +670,13 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
     try {
       final items = await AttendanceService.requests(pendingOnly: !_history);
       final ot = await AttendanceService.pendingOvertime().catchError((Object _) => const <AttAdjustment>[]);
+      final fx = await AttendanceService.corrections(status: _history ? null : 'pending')
+          .catchError((Object _) => const <AttCorrection>[]);
       if (mounted) {
         setState(() {
           _items = items;
           _overtime = ot;
+          _fixes = fx;
         });
       }
     } catch (e) {
@@ -730,6 +736,86 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
     ),
   );
 
+  Future<void> _decideFix(AttCorrection c, bool approve) async {
+    final t = await promptText(
+      context,
+      title: approve
+          ? '${c.name}: بیکە بە «${c.present ? 'هاتوو' : 'نەهاتوو'}»؟'
+          : 'ڕەتکردنەوەی داوای چاککردن',
+      hint: 'تێبینی بۆ چاودێر (ئارەزوومەندانە)',
+      action: approve ? 'پەسەندکردن' : 'ڕەتکردنەوە',
+    );
+    if (t == null) return;
+    try {
+      final r = await AttendanceService.reviewCorrection(c.id, approve, note: t);
+      if (!mounted) return;
+      attSnack(
+        context,
+        r == 'ok'
+            ? (approve ? 'ئامادەبوون چاک کرا ✅' : 'ڕەتکرایەوە')
+            : r == 'closed'
+            ? 'ئەم مانگە داخراوە؛ سەرەتا بیکەرەوە'
+            : AttendanceService.message(r),
+        ok: r == 'ok',
+      );
+      _load();
+      widget.onChanged();
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+    }
+  }
+
+  Widget _fixCard(AttCorrection c) {
+    final to = c.present ? attGreen : attRed;
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      color: to.withValues(alpha: 0.05),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(Icons.edit_calendar_rounded, color: to),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text.rich(TextSpan(children: [
+                TextSpan(text: '${c.name}  ', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                TextSpan(
+                  text: '${(c.currentPresent ?? true) ? 'هاتوو' : 'نەهاتوو'} ← ',
+                  style: const TextStyle(color: Colors.black45, decoration: TextDecoration.lineThrough),
+                ),
+                TextSpan(
+                  text: c.present ? 'هاتوو' : 'نەهاتوو',
+                  style: TextStyle(color: to, fontWeight: FontWeight.w900),
+                ),
+              ])),
+            ),
+            if (c.status != 'pending') attRequestStatusChip(c.status),
+          ]),
+          const SizedBox(height: 4),
+          Text('${AttendanceService.dmy(c.date)} • ${c.shiftName} • ${c.teamName}'
+              '${c.requestedByName.isEmpty ? '' : ' • چاودێر: ${c.requestedByName}'}',
+              style: const TextStyle(fontSize: 12.5)),
+          Text('هۆکار: ${c.reason}', style: const TextStyle(fontSize: 13)),
+          if (c.reviewNote.isNotEmpty) Text('وەڵام: ${c.reviewNote}', style: const TextStyle(fontSize: 12.5)),
+          if (c.status == 'pending')
+            Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: attRed),
+                onPressed: () => _decideFix(c, false),
+                child: const Text('ڕەتکردنەوە'),
+              ),
+              const SizedBox(width: 6),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: attGreen),
+                onPressed: () => _decideFix(c, true),
+                child: const Text('پەسەندکردن'),
+              ),
+            ]),
+        ]),
+      ),
+    );
+  }
+
   Future<void> _decide(AttRequest r, bool approve) async {
     List<AttShiftSalary>? shifts;
     String note = '';
@@ -787,6 +873,14 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
               _load();
             },
           ),
+          if (_fixes.isNotEmpty) ...[
+            Text('داوای چاککردنی ئامادەبوون (${_fixes.where((c) => c.status == 'pending').length})',
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: attGreen)),
+            const Text('چاودێر بە هەڵە هاتوو/نەهاتووی کردووە؛ بە پەسەندکردن لیستەکە خۆکار چاک دەبێت.',
+                style: TextStyle(fontSize: 12.5)),
+            for (final c in _fixes) _fixCard(c),
+            const Divider(height: 24),
+          ],
           if (_overtime.isNotEmpty) ...[
             Text('ئیزافیی پێشنیارکراوی چاودێران (${_overtime.length})',
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: attGreen)),
@@ -798,7 +892,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
             attErrorView('نەتوانرا بار بکرێت', _load)
           else if (items == null)
             const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
-          else if (items.isEmpty && _overtime.isEmpty)
+          else if (items.isEmpty && _overtime.isEmpty && _fixes.isEmpty)
             attEmptyView(Icons.task_alt_rounded, 'هیچ داواکارییەکی چاوەڕوان نییە')
           else if (items.isEmpty)
             const SizedBox.shrink()

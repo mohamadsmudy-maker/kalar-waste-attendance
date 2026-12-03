@@ -246,6 +246,41 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   bool get _closed => !widget.adminMode && !_pastDay && _status != null && !_status!.open;
 
+  /// چاودێر دوای کۆتا کات (یان ڕۆژێکی ڕابردوو): گۆڕین تەنها وەک داوای چاککردن بۆ ئەدمین
+  bool get _fixOnly => !widget.adminMode && (_closed || _pastDay);
+
+  /// ✏️ بە هەڵە هاتوو/نەهاتوو کراوە ← پێشنیار بۆ ئەدمین
+  Future<void> _askCorrection(AttRosterEntry w) async {
+    final shift = _shift;
+    if (shift == null) return;
+    final nowPresent = !_absent.contains(w.workerId);
+    final reason = await showCorrectionDialog(context, name: w.name, nowPresent: nowPresent);
+    if (reason == null || !mounted) return;
+    try {
+      final r = await AttendanceService.requestCorrection(
+        workerId: w.workerId,
+        shift: shift,
+        date: widget.date ?? DateTime.now(),
+        present: !nowPresent,
+        reason: reason,
+      );
+      if (!mounted) return;
+      attSnack(
+        context,
+        switch (r) {
+          'ok' => 'داوای چاککردن نێردرا بۆ ئەدمین ✅',
+          'duplicate' => 'پێشتر داوای چاککردن بۆ ئەم کەسە نێردراوە؛ چاوەڕێی ئەدمین بە',
+          'closed' => 'ئەم مانگە داخراوە',
+          'invalid' => 'تەنها بۆ ٧ ڕۆژی ڕابردوو دەکرێت',
+          _ => AttendanceService.message(r),
+        },
+        ok: r == 'ok',
+      );
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+    }
+  }
+
   /// ئەوانەی ئەمڕۆ لەم تیمەدا کار دەکەن (گوازراوەکان بۆ تیمی تر دەرکراون)
   List<AttRosterEntry> _active(List<AttRosterEntry> roster) => [
     for (final r in roster)
@@ -261,8 +296,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       attSnack(context, '${w.name} مۆڵەتی پەسەندکراوی هەیە؛ بە ئامادەنەبوون هەژمار ناکرێت');
       return;
     }
-    if (_closed) {
-      attSnack(context, 'کاتی ناردن تەواو بووە؛ ناتوانیت بیگۆڕیت', ok: false);
+    if (_fixOnly) {
+      _askCorrection(w);
       return;
     }
     setState(() {
@@ -298,7 +333,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               backgroundColor: Colors.white,
               side: BorderSide(color: attRed.withValues(alpha: .35)),
               deleteIconColor: attRed,
-              onDeleted: _closed ? null : () => _toggle(r),
+              onDeleted: () => _toggle(r),
               visualDensity: VisualDensity.compact,
             ),
         ]),
@@ -456,6 +491,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             !widget.adminMode && action == 'overtime' ? 'پێشنیارەکە نێردرا بۆ ئەدمین ✅' : 'تۆمار کرا ✅',
           );
         }
+      case 'correction':
+        await _askCorrection(w);
       case 'left_early':
         await _leftEarly(w);
       case 'transfer':
@@ -1506,6 +1543,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               // ئامادە بوو بەڵام زوو ڕۆیشتەوە (تەنها ئەمڕۆ)
               if (!_pastDay && !w.onLeave && !absent)
                 const PopupMenuItem(value: 'left_early', child: Text('🚪 زوو ڕۆیشتەوە — ئامادەنەبوون بدە')),
+              if (_fixOnly && !w.onLeave)
+                const PopupMenuItem(value: 'correction', child: Text('✏️ داوای چاککردن (هاتوو/نەهاتوو)')),
               if (_canAssign && w.isBorrowed && w.assignmentId != null)
                 const PopupMenuItem(value: 'cancel_assign', child: Text('هەڵوەشاندنەوەی جێگرەوە')),
               if (_canAssign && !w.isBorrowed)
@@ -1530,10 +1569,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Widget? _bottomBar() {
     final roster = _roster;
     if (roster == null || roster.isEmpty || _team == null) return null;
-    final closed = _closed;
+    final closed = _fixOnly;
     final submitted = _pastDay ? roster.any((r) => r.present != null) : (_status?.submitted ?? false);
     final label = closed
-        ? 'کاتی ناردن تەواو بووە'
+        ? '${_pastDay ? 'ڕۆژی ڕابردوو' : 'کاتی ناردن تەواو بووە'} — بۆ چاککردن دەست لە ناوێک بدە'
         : _invert
         ? '${submitted ? 'ناردنەوە' : 'ناردن'}  •  ${_active(roster).where((r) => !r.onLeave && !_absent.contains(r.workerId)).length} هاتوون (پشوو)'
         : '${submitted ? 'ناردنەوە' : 'ناردن'}  •  ${_absent.length} ئامادەنەبوون لە ${_active(roster).length}';
@@ -1561,7 +1600,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
                 : Icon(closed ? Icons.lock_rounded : Icons.send_rounded),
-            label: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            label: Text(label,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: closed ? 13.5 : 16, fontWeight: FontWeight.w800)),
           ),
         ),
       ),
