@@ -1,0 +1,183 @@
+// 🧾 پەڕەی کردارەکان (لە خوارەوە دەردەکەوێت): سەرپەڕە + کۆمەڵە کردار بە ئایکۆنی ڕەنگاوڕەنگ
+// لە جیاتی مینیوی ئاسایی (PopupMenu) بۆ کرێکار و بۆ «⋮»ی سەرەوە.
+import 'package:flutter/material.dart';
+
+import '../theme.dart';
+
+class SheetAction {
+  const SheetAction(this.value, this.icon, this.title, {this.subtitle, this.color = AppColors.brand});
+
+  final String value;
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Color color;
+}
+
+class SheetSection {
+  const SheetSection(this.title, this.actions);
+
+  /// null = بێ ناونیشان
+  final String? title;
+  final List<SheetAction> actions;
+}
+
+/// کردارێک هەڵدەبژێرێت ← value، یان null
+Future<String?> showActionSheet(
+  BuildContext context, {
+  required Widget header,
+  required List<SheetSection> sections,
+}) {
+  final visible = [for (final s in sections) if (s.actions.isNotEmpty) s];
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: const Color(0x8C0B1F14),
+    builder: (ctx) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: Container(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.88, maxWidth: 560),
+        decoration: const BoxDecoration(
+          color: AppColors.paper,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 42,
+              height: 5,
+              decoration: BoxDecoration(color: AppColors.outlineStrong, borderRadius: BorderRadius.circular(3)),
+            ),
+            Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 6), child: header),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                children: [
+                  for (final s in visible) ...[
+                    if (s.title != null)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(8, 12, 8, 6),
+                        child: Text(s.title!,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.muted)),
+                      )
+                    else
+                      const SizedBox(height: 8),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppColors.line),
+                      ),
+                      child: Column(children: [
+                        for (var i = 0; i < s.actions.length; i++) ...[
+                          if (i > 0) const Divider(height: 1, indent: 70, endIndent: 14, color: AppColors.line),
+                          _ActionRow(s.actions[i], first: i == 0, last: i == s.actions.length - 1),
+                        ],
+                      ]),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ]),
+        ),
+      ),
+    ),
+  );
+}
+
+class _ActionRow extends StatelessWidget {
+  const _ActionRow(this.a, {required this.first, required this.last});
+
+  final SheetAction a;
+  final bool first, last;
+
+  @override
+  Widget build(BuildContext context) {
+    final danger = a.color == AppColors.absent;
+    return InkWell(
+      borderRadius: BorderRadius.vertical(
+        top: first ? const Radius.circular(20) : Radius.zero,
+        bottom: last ? const Radius.circular(20) : Radius.zero,
+      ),
+      onTap: () => Navigator.pop(context, a.value),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+        child: Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: a.color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(14)),
+            child: Icon(a.icon, color: a.color, size: 23),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(a.title,
+                  style: TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w800, color: danger ? AppColors.absent : AppColors.ink)),
+              if (a.subtitle != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(a.subtitle!, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.3)),
+                ),
+            ]),
+          ),
+          const Icon(Icons.chevron_left_rounded, color: AppColors.outlineStrong),
+        ]),
+      ),
+    );
+  }
+}
+
+/// سەرپەڕەی کەسێک: بازنەی پیتی یەکەم + ناو + زانیارییەکان (پیلی ڕەنگاوڕەنگ)
+class SheetPersonHeader extends StatelessWidget {
+  const SheetPersonHeader({super.key, required this.name, this.pills = const [], this.icon});
+
+  final String name;
+  final List<(String, Color)> pills;
+
+  /// لە جیاتی پیتی یەکەم
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = name.trim().isEmpty ? '؟' : name.trim().characters.first;
+    return Row(children: [
+      Container(
+        width: 54,
+        height: 54,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.gradient),
+        child: icon != null
+            ? Icon(icon, color: Colors.white, size: 28)
+            : Text(initial, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
+      ),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 18.5, fontWeight: FontWeight.w900, color: AppColors.ink)),
+          if (pills.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, runSpacing: 4, children: [
+              for (final (t, c) in pills)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+                  decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+                  child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: c)),
+                ),
+            ]),
+          ],
+        ]),
+      ),
+    ]);
+  }
+}

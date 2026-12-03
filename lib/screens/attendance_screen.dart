@@ -26,6 +26,7 @@ import 'admin/admin_screen.dart' show confirmSignOut;
 import 'admin/complaints_tab.dart';
 import 'admin/vehicles_tab.dart';
 import 'attendance_requests_screen.dart';
+import 'action_sheet.dart';
 import 'attendance_widgets.dart';
 import 'face_review_screen.dart';
 import 'tracking_screen.dart';
@@ -941,28 +942,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 icon: const Icon(Icons.refresh_rounded),
               ),
               if (!widget.adminMode)
-                PopupMenuButton<String>(
+                IconButton(
                   tooltip: 'زیاتر',
                   icon: const Icon(Icons.more_vert_rounded),
-                  onSelected: _menu,
-                  itemBuilder: (_) => [
-                    if (widget.staffId != null) _mi('profile', Icons.account_circle_rounded, 'پرۆفایلەکەم'),
-                    if (_team != null) _mi('month0', Icons.fact_check_rounded, 'لیستی ئامادەبوونی ئەم مانگە (PDF)'),
-                    if (_team != null) _mi('month-1', Icons.history_rounded, 'لیستی ئامادەبوونی مانگی پێشوو (PDF)'),
-                    if (_team != null && _features.supervisorRequests)
-                      _mi('requests', Icons.person_add_alt_1_rounded, 'داواکارییەکان'),
-                    if (_features.faceReference) _mi('faces', Icons.face_retouching_natural_rounded, 'پەسەندکردنی وێنەی سەرەکی'),
-                    if ((_teams?.isNotEmpty ?? false) && _phase2 && _features.supervisorMap)
-                      _mi('map', Icons.map_rounded, 'شوێنی کرێکاران'),
-                    if (_teams?.isNotEmpty ?? false) ...[
-                      _mi('complaints', Icons.campaign_rounded, 'سکاڵاکان'),
-                      _mi('vehicles', Icons.local_shipping_rounded, 'سەیارەکان'),
-                    ],
-                    if (widget.team == null) ...[
-                      const PopupMenuDivider(),
-                      _mi('logout', Icons.logout_rounded, 'چوونەدەرەوە', color: attRed),
-                    ],
-                  ],
+                  onPressed: _openMainSheet,
                 ),
             ],
           ),
@@ -980,14 +963,52 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
   }
 
-  PopupMenuItem<String> _mi(String v, IconData icon, String text, {Color? color}) => PopupMenuItem(
-        value: v,
-        child: Row(children: [
-          Icon(icon, color: color ?? attGreen, size: 22),
-          const SizedBox(width: 12),
-          Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: color)),
+  /// ⋮ هەموو بەشەکان (پەڕەی خوارەوە)
+  Future<void> _openMainSheet() async {
+    final hasTeams = _teams?.isNotEmpty ?? false;
+    final v = await showActionSheet(
+      context,
+      header: SheetPersonHeader(
+        name: widget.me?.name ?? 'چاودێر',
+        icon: Icons.shield_rounded,
+        pills: [
+          ('چاودێر', AppColors.brand),
+          if (_team != null) (_team!.name, AppColors.muted),
+        ],
+      ),
+      sections: [
+        SheetSection(null, [
+          if (widget.staffId != null)
+            const SheetAction('profile', Icons.account_circle_rounded, 'پرۆفایلەکەم'),
+          if (_team != null && _features.supervisorRequests)
+            const SheetAction('requests', Icons.person_add_alt_1_rounded, 'داواکارییەکان',
+                subtitle: 'زیادکردن، لابردن و چاککردن', color: attBlue),
+          if (_features.faceReference)
+            const SheetAction('faces', Icons.face_retouching_natural_rounded, 'پەسەندکردنی وێنەی سەرەکی',
+                color: attOrange),
         ]),
-      );
+        SheetSection('لیستی ئامادەبوون (PDF)', [
+          if (_team != null) ...const [
+            SheetAction('month0', Icons.fact_check_rounded, 'ئەم مانگە', subtitle: 'بۆ چاپ و ئیمزا'),
+            SheetAction('month-1', Icons.history_rounded, 'مانگی پێشوو', color: AppColors.muted),
+          ],
+        ]),
+        SheetSection('مەیدان', [
+          if (hasTeams && _phase2 && _features.supervisorMap)
+            const SheetAction('map', Icons.map_rounded, 'شوێنی کرێکاران', color: attBlue),
+          if (hasTeams) ...const [
+            SheetAction('complaints', Icons.campaign_rounded, 'سکاڵاکان', color: attOrange),
+            SheetAction('vehicles', Icons.local_shipping_rounded, 'سەیارەکان', color: AppColors.muted),
+          ],
+        ]),
+        if (widget.team == null)
+          const SheetSection(null, [
+            SheetAction('logout', Icons.logout_rounded, 'چوونەدەرەوە', color: AppColors.absent),
+          ]),
+      ],
+    );
+    if (v != null && mounted) _menu(v);
+  }
 
   void _menu(String v) {
     final nav = Navigator.of(context);
@@ -1278,34 +1299,92 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final leave = roster.where((r) => r.onLeave).length;
     final absent = roster.where((r) => !r.onLeave && _absent.contains(r.workerId)).length;
     final present = roster.length - leave - absent;
-    ChoiceChip chip(Object? key, String label, Color color) => ChoiceChip(
-          label: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w800)),
-          selected: _filter == key,
-          selectedColor: color.withValues(alpha: 0.18),
-          onSelected: (on) => setState(() => _filter = on ? key : null),
-        );
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      color: Colors.white,
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('تەنها ئەوانەی نەهاتوون نیشانە بکە: ناوەکەی لە گەڕان بنووسە و لەسەری بدە. ئەوانی تر خۆکارانە ئامادەن. پاشان «ناردن».',
-                style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              chip(null, 'هەمووان ${roster.length}', AppColors.ink),
-              chip('present', 'ئامادە $present', attGreen),
-              chip('absent', 'ئامادەنەبوون $absent', attRed),
-              if (leave > 0) chip('leave', 'مۆڵەت $leave', attBlue),
-            ]),
-          ],
+    final total = roster.isEmpty ? 1 : roster.length;
+    Widget tile(Object? key, String label, int n, Color color, IconData icon) {
+      final on = _filter == key;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: on,
+          label: '$label $n',
+          excludeSemantics: true,
+          child: InkWell(
+            key: ValueKey('stat-${key ?? 'all'}'),
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => setState(() => _filter = on || key == null ? null : key),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 9),
+              decoration: BoxDecoration(
+                color: on ? color.withValues(alpha: 0.10) : AppColors.paper,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: on ? color : Colors.transparent, width: 1.6),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(icon, size: 15, color: color),
+                    const SizedBox(width: 4),
+                    Text(label, maxLines: 1, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color)),
+                  ]),
+                ),
+                const SizedBox(height: 2),
+                Text('$n',
+                    style: TextStyle(
+                        fontSize: 26, height: 1.15, fontWeight: FontWeight.w900, color: key == null ? AppColors.ink : color)),
+              ]),
+            ),
+          ),
         ),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: AppColors.softShadow,
       ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          tile(null, 'هەمووان', roster.length, AppColors.ink, Icons.groups_rounded),
+          const SizedBox(width: 8),
+          tile('present', 'ئامادە', present, AppColors.present, Icons.check_circle_rounded),
+          const SizedBox(width: 8),
+          tile('absent', 'ئامادەنەبوون', absent, AppColors.absent, Icons.cancel_rounded),
+          if (leave > 0) ...[
+            const SizedBox(width: 8),
+            tile('leave', 'مۆڵەت', leave, AppColors.leave, Icons.beach_access_rounded),
+          ],
+        ]),
+        const SizedBox(height: 10),
+        // شریتی ڕێژە: سەوز / سوور / شین
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: SizedBox(
+            height: 6,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (present > 0) Expanded(flex: present * 1000 ~/ total + 1, child: const ColoredBox(color: AppColors.present)),
+              if (absent > 0) Expanded(flex: absent * 1000 ~/ total + 1, child: const ColoredBox(color: AppColors.absent)),
+              if (leave > 0) Expanded(flex: leave * 1000 ~/ total + 1, child: const ColoredBox(color: AppColors.leave)),
+              if (roster.isEmpty) const Expanded(child: ColoredBox(color: AppColors.line)),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.muted),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text('تەنها نەهاتووەکان نیشانە بکە: ناوەکەی بگەڕێ و لەسەری بدە. ئەوانی تر خۆکار ئامادەن، پاشان «ناردن».',
+                style: TextStyle(fontSize: 12, height: 1.45, color: Theme.of(context).hintColor, fontWeight: FontWeight.w600)),
+          ),
+        ]),
+      ]),
     );
   }
 
@@ -1585,38 +1664,69 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ),
         ),
         isThreeLine: appText != null || w.isBorrowed || w.endedEarlyAt != null || mismatch || w.absentNote != null,
-        trailing: PopupMenuButton<String>(
-          onSelected: (a) => _workerMenu(w, a),
-          itemBuilder: (_) {
-            // جێگرەوەیەک لە تیمێکی ترەوە: چاودێری ئەم تیمە تەنها دەتوانێت هەڵیبوەشێنێتەوە
-            final own = widget.adminMode || !w.isBorrowed;
-            return [
-              if (own) const PopupMenuItem(value: 'profile', child: Text('پرۆفایل')),
-              const PopupMenuItem(value: 'calendar', child: Text('ڕۆژژمێری ئامادەنەبوون')),
-              // ئامادە بوو بەڵام زوو ڕۆیشتەوە (تەنها ئەمڕۆ)
-              if (!_pastDay && !w.onLeave && !absent)
-                const PopupMenuItem(value: 'left_early', child: Text('🚪 زوو ڕۆیشتەوە — ئامادەنەبوون بدە')),
-              if (_fixOnly && !w.onLeave)
-                const PopupMenuItem(value: 'correction', child: Text('✏️ داوای چاککردن (هاتوو/نەهاتوو)')),
-              if (_canAssign && w.isBorrowed && w.assignmentId != null)
-                const PopupMenuItem(value: 'cancel_assign', child: Text('هەڵوەشاندنەوەی جێگرەوە')),
-              if (_canAssign && !w.isBorrowed)
-                const PopupMenuItem(value: 'transfer', child: Text('ناردن بۆ تیمێکی تر (ئەمڕۆ)')),
-              if (own) ...[
-                PopupMenuItem(value: 'leave', child: Text(widget.adminMode ? 'زیادکردنی مۆڵەت' : 'داوای مۆڵەت')),
-                if (widget.adminMode || _features.supervisorAdjustments) ...const [
-                  PopupMenuItem(value: 'overtime', child: Text('ئیزافی کار')),
-                  PopupMenuItem(value: 'deduction', child: Text('لێبڕین')),
-                ],
-                if (!w.isBorrowed && (widget.adminMode || _features.supervisorRequests))
-                  const PopupMenuItem(value: 'remove', child: Text('داوای لابردن')),
-              ],
-            ];
-          },
+        trailing: IconButton(
+          tooltip: 'کردارەکان',
+          style: IconButton.styleFrom(backgroundColor: AppColors.mint, foregroundColor: AppColors.brand),
+          icon: const Icon(Icons.more_horiz_rounded),
+          onPressed: () => _openWorkerSheet(w, absent),
         ),
         ),
       ),
     );
+  }
+
+  /// 🧾 کردارەکانی کرێکارێک (پەڕەی خوارەوە)
+  Future<void> _openWorkerSheet(AttRosterEntry w, bool absent) async {
+    // جێگرەوەیەک لە تیمێکی ترەوە: چاودێری ئەم تیمە تەنها دەتوانێت هەڵیبوەشێنێتەوە
+    final own = widget.adminMode || !w.isBorrowed;
+    final money = widget.adminMode || _features.supervisorAdjustments;
+    final status = w.onLeave
+        ? ('مۆڵەت', AppColors.leave)
+        : absent
+            ? ('ئامادەنەبوون', AppColors.absent)
+            : ('ئامادە', AppColors.present);
+    final a = await showActionSheet(
+      context,
+      header: SheetPersonHeader(name: w.name, pills: [
+        status,
+        if (_team != null) (_team!.name, AppColors.muted),
+        if (w.isBorrowed) ('جێگرەوە', attBlue),
+      ]),
+      sections: [
+        SheetSection(null, [
+          if (own) const SheetAction('profile', Icons.badge_rounded, 'پرۆفایل', subtitle: 'زانیاری، وێنە و ژمارەی مۆبایل'),
+          const SheetAction('calendar', Icons.calendar_month_rounded, 'ڕۆژژمێری ئامادەنەبوون',
+              subtitle: 'هەموو ڕۆژەکانی ئەم مانگە', color: attBlue),
+        ]),
+        SheetSection('ئامادەبوونی ئەمڕۆ', [
+          if (!_pastDay && !w.onLeave && !absent)
+            const SheetAction('left_early', Icons.door_front_door_rounded, 'زوو ڕۆیشتەوە',
+                subtitle: 'هات بەڵام پێش کات ڕۆیشت — ئامادەنەبوون تۆمار دەکرێت', color: attOrange),
+          if (_fixOnly && !w.onLeave)
+            const SheetAction('correction', Icons.edit_note_rounded, 'داوای چاککردن',
+                subtitle: 'هاتوو/نەهاتوو بە هەڵە نیشانە کراوە — بۆ ئەدمین دەچێت', color: attBlue),
+          if (_canAssign && w.isBorrowed && w.assignmentId != null)
+            const SheetAction('cancel_assign', Icons.undo_rounded, 'هەڵوەشاندنەوەی جێگرەوە', color: attOrange),
+          if (_canAssign && !w.isBorrowed)
+            const SheetAction('transfer', Icons.swap_horiz_rounded, 'ناردن بۆ تیمێکی تر',
+                subtitle: 'تەنها بۆ ئەمڕۆ', color: attBlue),
+        ]),
+        if (own)
+          SheetSection('داواکاری و پارە', [
+            SheetAction('leave', Icons.beach_access_rounded, widget.adminMode ? 'زیادکردنی مۆڵەت' : 'داوای مۆڵەت',
+                color: AppColors.leave),
+            if (money) ...const [
+              SheetAction('overtime', Icons.more_time_rounded, 'ئیزافی کار', subtitle: 'کاتژمێر یان ڕۆژی زیادە'),
+              SheetAction('deduction', Icons.remove_circle_outline_rounded, 'لێبڕین',
+                  subtitle: 'بە هۆکار و وێنە', color: attOrange),
+            ],
+            if (!w.isBorrowed && (widget.adminMode || _features.supervisorRequests))
+              const SheetAction('remove', Icons.person_remove_rounded, 'داوای لابردن',
+                  subtitle: 'لە لیستی تیمەکە', color: AppColors.absent),
+          ]),
+      ],
+    );
+    if (a != null && mounted) await _workerMenu(w, a);
   }
 
   Widget? _bottomBar() {

@@ -119,15 +119,15 @@ void main() {
     expect(find.text('هاتوون 1'), findsNothing, reason: 'no app-based colours in phase 1');
     expect(find.textContaining('دوگمەی کاری'), findsNothing);
     expect(find.textContaining('ناکۆکن'), findsNothing);
-    expect(find.text('ئامادە 3'), findsOneWidget);
-    expect(find.text('ئامادەنەبوون 0'), findsOneWidget);
+    expect(find.bySemanticsLabel('ئامادە 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('ئامادەنەبوون 0'), findsOneWidget);
     await tester.tap(find.text('کەریم'));
     await tester.pump();
-    expect(find.text('ئامادەنەبوون 1'), findsOneWidget);
+    expect(find.bySemanticsLabel('ئامادەنەبوون 1'), findsOneWidget);
     expect(find.text('ناردن  •  1 ئامادەنەبوون لە 4'), findsOneWidget);
     // شریتی ئامادەنەبووەکان لە سەرەوە
     expect(find.text('ئامادەنەبووەکان (1)'), findsOneWidget);
-    await tester.tap(find.text('ئامادەنەبوون 1'));
+    await tester.tap(find.byKey(const ValueKey('stat-absent')));
     await tester.pump();
     expect(find.descendant(of: find.byType(ListTile), matching: find.text('کەریم')), findsOneWidget);
     expect(find.text('ئەحمەد'), findsNothing);
@@ -171,9 +171,9 @@ void main() {
     ));
     await tester.pump();
     expect(find.textContaining('🚪 زوو ڕۆیشتەوە — نەخۆش بوو'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.more_vert).first);
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
     await tester.pumpAndSettle();
-    expect(find.text('🚪 زوو ڕۆیشتەوە — ئامادەنەبوون بدە'), findsOneWidget);
+    expect(find.text('زوو ڕۆیشتەوە'), findsOneWidget);
     expect(find.text('لێبڕین'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
