@@ -623,6 +623,7 @@ as $$
            'detailed_seconds',       45,     -- هەر چەند چرکە جارێک
            'track_keep_days',        30,     -- ڕێڕەوی ورد چەند ڕۆژ هەڵدەگیرێت
            'stop_radius',            15,     -- ⏸ وەستان: لە ناو چەند مەتردا (GPSی مۆبایل ±٥–٢٠ م هەڵەی هەیە)
+           'supervisor_tracking',    true,   -- 🛣 دوای ناردنی غیابات، ڕێڕەوی چاودێر تا کۆتایی شەفت تۆمار دەکرێت (قۆناغی ١یش)
            'face_match',             true,   -- 🤖 بەراوردی خۆکاری سێلفی بە وێنەی سەرەکی (لەسەر مۆبایل)
            'face_match_min',         50,     -- لە خوار ئەم نمرەیە ← «⚠️ لەوانەیە کەسێکی تر بێت»
            'selfie_keep_days',       60)     -- سێلفی دوای چەند ڕۆژ خۆکار دەسڕدرێتەوە  -- کارکردن لە هەینی/پشوو = ئیزافی (بنەڕەت: نا، هەینی بەشێکە لە ٣٠ ڕۆژەکە)   -- پشکنینی زیندوویی لە کاتی سێلفی   -- یەک ئەکاونت بۆ یەک مۆبایل (کرێکاران)
@@ -1806,7 +1807,10 @@ begin
         continue;
       end if;
       -- قۆناغی ١: دەوامی نوێ وەرناگیرێت (تەنها چاودێر ئامادەنەبوون دەنێرێت)؛ دەوامێکی کراوە دەتوانێت تەواو ببێت
-      if not public.phase2(v_team) and not coalesce(v_exists, false) then
+      --   جگە لە چاودێر (supervisor_tracking): دوای ناردنی غیابات ڕێڕەوەکەی تۆمار دەکرێت
+      if not public.phase2(v_team) and not coalesce(v_exists, false)
+         and not (public.feature_on('supervisor_tracking')
+                  and exists (select 1 from public.workers sw where sw.id = v_worker and sw.job = 'supervisor')) then
         v_exists := null;
         continue;
       end if;

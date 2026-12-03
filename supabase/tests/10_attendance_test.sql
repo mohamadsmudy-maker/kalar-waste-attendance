@@ -659,13 +659,23 @@ select t.check(t.rows($$insert into adjustments(worker_id, kind, amount, reason_
 -- ── supervisors on the map ───────────────────────────────────────
 reset role;
 update team_shift_hours set start_time = '00:00', end_time = '23:59' where team = 'street';
+update team_shift_hours set start_time = '00:00', end_time = '23:59' where team = 'supervisors';
 set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin: phase 1, supervisor tracking off
+select t.check(set_features('{"self_attendance": false, "supervisor_tracking": false}') = 'ok', 'phase 1, no supervisor routes');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(post_events(jsonb_build_array(
+  jsonb_build_object('id', '11111111-0000-0000-0000-0000000000f0', 'session', '11111111-1111-0000-0000-0000000000f0',
+                     'kind', 'start', 'shift', 'morning', 'at', now(), 'trusted', true, 'lat', 34.64, 'lng', 45.33))) = 0,
+  'with supervisor_tracking off a supervisor cannot start in phase 1');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(set_features('{"supervisor_tracking": true}') = 'ok', 'admin turns supervisor routes on');
 select t.as_user('00000000-0000-0000-0000-000000000002');                            -- street supervisor, staff profile 30
 select t.check(post_events(jsonb_build_array(
   jsonb_build_object('id', '11111111-0000-0000-0000-000000000001', 'session', '11111111-1111-0000-0000-000000000001',
                      'kind', 'start', 'shift', 'morning', 'at', now(), 'trusted', true, 'lat', 34.6401, 'lng', 45.3301,
                      'photo', '30/11111111-1111-0000-0000-000000000001.jpg'))) = 1,
-  'a supervisor starts work without a reference photo');
+  'a supervisor starts work without a reference photo — in phase 1 too (route after sending absences)');
 select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('selfies', '30/11111111-1111-0000-0000-000000000001.jpg')$$) = 1,
                'supervisor uploads own selfie');
 select t.check((select count(*) from worker_track(30)) = 1, 'supervisor sees own track');
@@ -676,6 +686,7 @@ select t.check((select count(*) from worker_track(30)) = 1, 'and the supervisor'
 select t.check((select count(*) from together_report() where worker_a = 30 or worker_b = 30) = 0,
                'supervisors walking with workers are not flagged');
 select t.check((select count(*) from roster('street', 'morning') where worker_id = 30) = 0, 'still not in the absence list');
+select t.check(set_features('{"self_attendance": true}') = 'ok', 'back to phase 2 for the rest of the tests');
 
 -- ── monthly calendar of one worker ───────────────────────────────
 select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin

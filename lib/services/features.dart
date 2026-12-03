@@ -41,6 +41,7 @@ class Features {
     'leave_password': true,
     'face_reference': true,
     'liveness': true,
+    'supervisor_tracking': true,
     'face_match': true,
     'face_match_min': 50,
     'rest_day_overtime': false,
@@ -78,6 +79,9 @@ class Features {
   bool get leaveRequests => on('leave_requests');
   bool get leavePassword => on('leave_password');
   bool get liveness => on('liveness');
+
+  /// 🛣 دوای ناردنی غیابات، ڕێڕەوی چاودێر تا کۆتایی شەفت تۆمار دەکرێت
+  bool get supervisorTracking => on('supervisor_tracking');
 
   /// 🤖 بەراوردی خۆکاری سێلفی بە وێنەی سەرەکی (لەسەر مۆبایل)
   bool get faceMatch => on('face_match');

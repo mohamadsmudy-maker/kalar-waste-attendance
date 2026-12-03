@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../services/attendance_service.dart';
+import '../services/battery_guard.dart';
 import '../services/attendance_pdf_service.dart';
 import '../services/features.dart';
 import '../services/supervisor_reminders.dart';
@@ -395,6 +396,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   const SizedBox(height: 10),
                   const Text('📍 شوێنەکەت لەگەڵ ناردن تۆمار دەکرێت.',
                       style: TextStyle(fontSize: 12, color: Colors.black54)),
+                  if (_willTrack(shift))
+                    const Text('🛣 دوای ناردن، ڕێڕەوەکەت تا کۆتایی شەفت تۆمار دەکرێت.',
+                        style: TextStyle(fontSize: 12, color: Colors.black54)),
                 ],
               ],
             ),
@@ -418,11 +422,43 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       attSnack(context, AttendanceService.message(r), ok: r == 'ok' || r == 'queued');
       if (r == 'ok' || r == 'closed') await _load();
       if (r == 'ok') unawaited(_scheduleReminders());
+      if (r == 'ok' || r == 'queued') await _trackMe(shift);
     } catch (e) {
       debugPrint('⚠️ attendance submit: $e');
       if (mounted) attSnack(context, 'نەنێردرا — پەیوەندی ئینتەرنێت بپشکنە', ok: false);
     } finally {
       if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  /// 🛣 ئایا دوای ناردن ڕێڕەوی ئەم چاودێرە دەست پێ دەکات؟
+  bool _willTrack(String shift) =>
+      !widget.adminMode &&
+      !_pastDay &&
+      !kIsWeb &&
+      widget.testData == null &&
+      _features.supervisorTracking &&
+      !DutyService.instance.active &&
+      (widget.me?.workerShifts.any((s) => s.key == shift) ?? false);
+
+  /// 🛣 دوای ناردنی غیابات: ڕێڕەوی چاودێر تا کۆتایی شەفتەکەی (خۆکار ڕادەوەستێت)
+  Future<void> _trackMe(String shift) async {
+    if (!_willTrack(shift)) return;
+    final me = widget.me!;
+    final ws = me.workerShifts.firstWhere((s) => s.key == shift);
+    try {
+      final r = await DutyService.instance.start(ws, workerId: me.workerId);
+      if (!mounted) return;
+      if (r == DutyStartResult.ok) {
+        attSnack(context, '🛣 ڕێڕەوەکەت تا کۆتایی ${ws.name} تۆمار دەکرێت');
+        unawaited(BatteryGuard.askIfNeeded(context));
+      } else if (r == DutyStartResult.mockLocation) {
+        attSnack(context, 'GPSی ساختە دۆزرایەوە — بیکوژێنەوە', ok: false);
+      } else if (r == DutyStartResult.gpsOff || r == DutyStartResult.denied || r == DutyStartResult.deniedForever) {
+        attSnack(context, 'بۆ تۆمارکردنی ڕێڕەو، GPS هەڵبکە و ڕێگە بە شوێن بدە', ok: false);
+      }
+    } catch (e) {
+      debugPrint('⚠️ supervisor tracking: $e');
     }
   }
 
