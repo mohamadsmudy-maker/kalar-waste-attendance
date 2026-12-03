@@ -3398,8 +3398,10 @@ drop policy if exists complaints_upload on storage.objects;
 drop policy if exists complaints_read on storage.objects;
 create policy complaints_upload on storage.objects for insert to authenticated
   with check (bucket_id = 'complaints' and (public.is_admin() or public.is_supervisor()));
+-- وێنەی بەڵگەی لێبڕین (fines/...): تەنها ئەدمین؛ چاودێر دەینێرێت بەڵام دواتر نایبینێتەوە
 create policy complaints_read on storage.objects for select to authenticated
-  using (bucket_id = 'complaints' and (public.is_admin() or public.is_supervisor()));
+  using (bucket_id = 'complaints'
+         and (public.is_admin() or (public.is_supervisor() and name not like 'fines/%')));
 
 -- ── تۆماری گۆڕانکاری بۆ خشتە نوێیەکان ─────────────────────────────
 do $$

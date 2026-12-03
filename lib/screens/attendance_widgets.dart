@@ -271,8 +271,8 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
         lng: _deduction ? _pos?.longitude : null,
       );
       if (!mounted) return;
-      // لێبڕین: پێشنیاری چاپکردنی بەڵگەنامە
-      if (_deduction) await _offerPrint(saved);
+      // لێبڕین: پێشنیاری چاپکردنی بەڵگەنامە (تەنها ئەدمین؛ چاودێر دوای ناردن وێنەکە نابینێتەوە)
+      if (_deduction && widget.admin) await _offerPrint(saved);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       debugPrint('⚠️ adjustment: $e');
