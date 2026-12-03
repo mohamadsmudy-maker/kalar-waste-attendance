@@ -23,8 +23,10 @@ enum ProfileMode { admin, supervisor, self }
 const _docTitles = [
   'کارتی نیشتمانی - پێشەوە',
   'کارتی نیشتمانی - پشتەوە',
-  'کارتی زانیاری',
-  'مۆڵەتی شۆفێری',
+  'کارتی زانیاری - پێشەوە',
+  'کارتی زانیاری - پشتەوە',
+  'مۆڵەتی شۆفێری - پێشەوە',
+  'مۆڵەتی شۆفێری - پشتەوە',
   'گرێبەستی کار',
   'بڕوانامە',
 ];
@@ -1360,8 +1362,10 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
   static const _icons = <String, IconData>{
     'کارتی نیشتمانی - پێشەوە': Icons.badge_rounded,
     'کارتی نیشتمانی - پشتەوە': Icons.flip_to_back_rounded,
-    'کارتی زانیاری': Icons.contact_page_rounded,
-    'مۆڵەتی شۆفێری': Icons.directions_car_filled_rounded,
+    'کارتی زانیاری - پێشەوە': Icons.contact_page_rounded,
+    'کارتی زانیاری - پشتەوە': Icons.flip_to_back_rounded,
+    'مۆڵەتی شۆفێری - پێشەوە': Icons.directions_car_filled_rounded,
+    'مۆڵەتی شۆفێری - پشتەوە': Icons.flip_to_back_rounded,
     'گرێبەستی کار': Icons.handshake_rounded,
     'بڕوانامە': Icons.school_rounded,
   };
