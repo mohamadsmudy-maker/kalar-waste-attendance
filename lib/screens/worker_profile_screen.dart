@@ -1355,6 +1355,18 @@ class _DocTitleDialog extends StatefulWidget {
 
 class _DocTitleDialogState extends State<_DocTitleDialog> {
   final _c = TextEditingController();
+  String? _picked;
+
+  static const _icons = <String, IconData>{
+    'کارتی نیشتمانی - پێشەوە': Icons.badge_rounded,
+    'کارتی نیشتمانی - پشتەوە': Icons.flip_to_back_rounded,
+    'کارتی زانیاری': Icons.contact_page_rounded,
+    'مۆڵەتی شۆفێری': Icons.directions_car_filled_rounded,
+    'گرێبەستی کار': Icons.handshake_rounded,
+    'بڕوانامە': Icons.school_rounded,
+  };
+
+  String get _title => _c.text.trim().isNotEmpty ? _c.text.trim() : (_picked ?? '');
 
   @override
   void dispose() {
@@ -1364,38 +1376,177 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width > 700;
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: AlertDialog(
-        title: const Text('چ بەڵگەنامەیەکە؟'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final t in _docTitles) ActionChip(label: Text(t), onPressed: () => Navigator.pop(context, t)),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _c,
-                maxLength: 120,
-                decoration: const InputDecoration(labelText: 'یان ناوێکی تر بنووسە', border: OutlineInputBorder()),
-              ),
-            ],
+      child: Dialog(
+        backgroundColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // سەرپەڕە
+                Row(children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
+                        colors: [Color(0xFF12994F), Color(0xFF065A2C)],
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Icon(Icons.note_add_rounded, color: Colors.white, size: 27),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('بەڵگەنامەی نوێ', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+                      SizedBox(height: 2),
+                      Text('جۆرەکەی هەڵبژێرە، پاشان وێنەکەی بگرە یان هەڵیبژێرە',
+                          style: TextStyle(fontSize: 12.5, color: Color(0xFF5E7368))),
+                    ]),
+                  ),
+                  IconButton(
+                    tooltip: 'داخستن',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded, color: Color(0xFF5E7368)),
+                  ),
+                ]),
+                const SizedBox(height: 18),
+                // جۆرەکان
+                GridView.count(
+                  crossAxisCount: wide ? 3 : 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: wide ? 2.0 : 1.6,
+                  children: [
+                    for (final t in _docTitles)
+                      _DocTypeCard(
+                        label: t,
+                        icon: _icons[t] ?? Icons.description_rounded,
+                        selected: _picked == t && _c.text.trim().isEmpty,
+                        onTap: () => setState(() {
+                          _picked = t;
+                          _c.clear();
+                        }),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _c,
+                  maxLength: 120,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'یان ناوێکی تر بنووسە…',
+                    prefixIcon: const Icon(Icons.edit_rounded, size: 20),
+                    counterText: '',
+                    filled: true,
+                    fillColor: const Color(0xFFF2F7F4),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: attGreen, width: 1.6),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
+                      onPressed: _title.isEmpty ? null : () => Navigator.pop(context, _title),
+                      icon: const Icon(Icons.add_a_photo_rounded),
+                      label: Text(_title.isEmpty ? 'جۆرێک هەڵبژێرە' : 'دواتر: وێنەی «$_title»',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  TextButton(
+                    style: TextButton.styleFrom(minimumSize: const Size(0, 52)),
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('پاشگەزبوونەوە'),
+                  ),
+                ]),
+              ],
+            ),
           ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('پاشگەزبوونەوە')),
-          FilledButton(onPressed: () => Navigator.pop(context, _c.text), child: const Text('دواتر')),
-        ],
       ),
     );
   }
+}
+
+/// کارتی جۆری بەڵگەنامە
+class _DocTypeCard extends StatelessWidget {
+  const _DocTypeCard({required this.label, required this.icon, required this.selected, required this.onTap});
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.all(11),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFE3F3E9) : const Color(0xFFF7FAF8),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: selected ? attGreen : const Color(0xFFE1EBE5), width: selected ? 2 : 1),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: selected ? attGreen : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: selected ? null : Border.all(color: const Color(0xFFE1EBE5)),
+              ),
+              child: Icon(icon, size: 21, color: selected ? Colors.white : attGreen),
+            ),
+            const Spacer(),
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 160),
+              opacity: selected ? 1 : 0,
+              child: const Icon(Icons.check_circle_rounded, color: attGreen, size: 22),
+            ),
+          ]),
+          const Spacer(),
+          Text(label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w800,
+                  color: selected ? const Color(0xFF065A2C) : const Color(0xFF13221A))),
+        ]),
+      ),
+    ),
+  );
 }
 
 /// هەڵبژاردنی پیشە: چوارگۆشەیەکی بچووک بە ئایکۆن
