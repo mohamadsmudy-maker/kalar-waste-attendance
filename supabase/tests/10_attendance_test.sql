@@ -201,7 +201,8 @@ select t.check(post_events(jsonb_build_array(
   jsonb_build_object('id', 'aaaaaaaa-0000-0000-0000-000000000003', 'session', 'bbbbbbbb-0000-0000-0000-000000000001',
                      'kind', 'end', 'at', now(), 'lat', 34.632, 'lng', 45.322))) = 1, 'worker ends the shift');
 select t.check((select ended_at is not null from duty_sessions), 'session is closed');
-select t.check((select count(*) from worker_track(1)) = 3, 'worker sees own track');
+-- ڕێکەوتی شەفتەکە (نەک ئەمڕۆ): ئەگەر تاقیکردنەوەکە دوای نیوەشەوی عێراق بکرێت، شەفتەکە هی دوێنێیە
+select t.check((select count(*) from worker_track(1, (select work_date from duty_sessions))) = 3, 'worker sees own track');
 select t.check((select count(*) from worker_track(3)) = 0, 'not someone else''s track');
 select t.check(t.rows($$insert into locations(id, session_id, worker_id, recorded_at, lat, lng)
                values (gen_random_uuid(), 'bbbbbbbb-0000-0000-0000-000000000001', 3, now(), 1, 1)$$) = -1,

@@ -226,6 +226,31 @@ flutter build apk --release --dart-define-from-file=supabase_config.json
 ```
 APK ـەکە لە `build/app/outputs/flutter-apk/app-release.apk` دایە.
 
+**ژمارەی وەشان (`APP_BUILD`):** لە `supabase_config.json` ـدا هەر جارێک APK ـی نوێ دەنێریت یەکێکی زیاد بکە
+(1، 2، 3…). پاشان لە ئەپی ئەدمین ← کۆنترۆڵ APK ـەکە بڵاو بکەرەوە بە هەمان ژمارە؛ هەموو ئەو مۆبایلانەی
+ژمارەیان کەمترە داوای نوێکردنەوەیان لێ دەکرێت. بێ `APP_BUILD` ئەم ئاگادارکردنەوەیە کار ناکات.
+
+### 🔑 کلیلی واژۆ (یەکجار — زۆر گرنگ)
+بێ ئەمە APK بە کلیلی debug ـی ئەو کۆمپیوتەرە واژۆ دەکرێت. ئەگەر کۆمپیوتەر یان Flutter بگۆڕیت،
+مۆبایلەکان APK ـی نوێ وەرناگرن («App not installed») و دەبێت ئەپەکە بسڕنەوە.
+
+1. لە فۆڵدەری `android` ـدا (یەکجار):
+   ```
+   keytool -genkey -v -keystore kalar-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias kalar
+   ```
+2. فایلی `android/key.properties` دروست بکە:
+   ```
+   storeFile=kalar-release.jks
+   storePassword=پاسۆردەکەت
+   keyAlias=kalar
+   keyPassword=پاسۆردەکەت
+   ```
+3. `kalar-release.jks` و پاسۆردەکە لە شوێنێکی پارێزراو کۆپی بکە (فلاش/Drive). ئەگەر ون بێت،
+   هیچ نوێکردنەوەیەک ناگاتە مۆبایلەکان. هەردوو فایلەکە لە git ـدا نین.
+
+⚠️ ئەو مۆبایلانەی پێشتر APK ـی واژۆکراو بە کلیلی debug یان هەیە، یەکجار دەبێت ئەپەکە بسڕنەوە و
+APK ـی نوێ دابمەزرێنن. لەوە بەدواوە نوێکردنەوەکان ئاسایی دەبن.
+
 ### 🖥️ ئەپی Windows (بۆ ئەدمین لەسەر کۆمپیوتەر)
 هەمان ئەپە بە هەموو پانێڵی ئەدمینەوە، لە پەنجەرەیەکی گەورە. Excel ـەکان لە فۆڵدەری **Downloads** پاشەکەوت دەکرێن و خۆکارانە دەکرێنەوە.
 1. **Visual Studio 2022 Community** دابمەزرێنە (بەخۆڕایی) و لە کاتی دامەزراندندا **Desktop development with C++** هەڵبژێرە.
