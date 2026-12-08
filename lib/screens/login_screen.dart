@@ -145,20 +145,20 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 20),
           SizedBox(
             height: 52,
-            // ئاڵتوونی — هاوڕەنگی ئەڵقەی لۆگۆکە
+            // سەوزی لۆگۆکە (هاوڕەنگی سەرپەڕەکە)
             child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.gold,
-                foregroundColor: AppColors.emblemDeep,
-                disabledBackgroundColor: AppColors.gold.withValues(alpha: 0.6),
-                disabledForegroundColor: AppColors.emblemDeep,
+                backgroundColor: AppColors.emblemMid,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: AppColors.emblemMid.withValues(alpha: 0.6),
+                disabledForegroundColor: Colors.white,
               ),
               onPressed: _busy ? null : _submit,
               child: _busy
                   ? const SizedBox(
                       width: 22,
                       height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.emblemDeep))
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : Text(_register ? 'دروستکردنی ئەکاونت' : 'چوونەژوورەوە',
                       style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
             ),
