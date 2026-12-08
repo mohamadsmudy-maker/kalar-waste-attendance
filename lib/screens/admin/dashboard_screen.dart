@@ -170,8 +170,10 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
     return LayoutBuilder(builder: (context, c) {
       final wide = c.maxWidth >= 760;
       final pad = wide ? 22.0 : 12.0;
+      // کۆمپیوتەر: ناوەڕۆک لە ناوەڕاست، زۆر پان نابێت
+      final side = c.maxWidth > 1180 ? (c.maxWidth - 1140) / 2 : pad;
       return ListView(
-        padding: EdgeInsets.fromLTRB(pad, 12, pad, 30),
+        padding: EdgeInsets.fromLTRB(side, 12, side, 30),
         children: [
           // ── هەڵبژاردنی مانگ ──
           SizedBox(
@@ -196,6 +198,13 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
           ),
           const SizedBox(height: 12),
 
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('کورتەی مانگ', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5)),
+              Text('ژمارەکانی ئەو مانگەی لە سەرەوە هەڵتبژاردووە', style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+            ]),
+          ),
           // ── سەرپەڕە: کرێکار و شۆفێر ──
           _Hero(
             title: '${_mName(m.month)} ${m.month.year}${_isCurrent(m.month) ? ' — تا ئەمڕۆ' : ''}',
@@ -215,25 +224,18 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
             childAspectRatio: wide ? 2.0 : 1.45,
             children: [
               _Tile(
-                icon: Icons.cleaning_services_rounded,
+                icon: Icons.percent_rounded,
                 color: AppColors.brand,
-                label: 'کرێکار بەپێی ڕۆژی هاتن',
-                value: _num(w.equivalent, digits: 1),
-                note: '${_num(w.days)} ڕۆژ ÷ 30',
-              ),
-              _Tile(
-                icon: Icons.local_shipping_rounded,
-                color: attBlue,
-                label: 'شۆفێر بەپێی ڕۆژی هاتن',
-                value: _num(d.equivalent, digits: 1),
-                note: '${_num(d.days)} ڕۆژ ÷ 30',
+                label: 'ئامادەبوونی کرێکاران',
+                value: _pct(w.rate),
+                note: '${_num(w.days)} ڕۆژی کار لە ${w.count} کرێکار',
               ),
               _Tile(
                 icon: Icons.percent_rounded,
-                color: attOrange,
-                label: 'ئامادەبوونی کرێکاران',
-                value: _pct(w.rate),
-                note: 'لە ${w.count} کرێکار',
+                color: attBlue,
+                label: 'ئامادەبوونی شۆفێران',
+                value: _pct(d.rate),
+                note: '${_num(d.days)} ڕۆژی کار لە ${d.count} شۆفێر',
               ),
               _Tile(
                 icon: Icons.payments_rounded,
@@ -241,6 +243,13 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
                 label: 'مووچەی کرێکار و شۆفێر',
                 value: _money(w.salary + d.salary),
                 note: 'دینار',
+              ),
+              _Tile(
+                icon: Icons.person_rounded,
+                color: attOrange,
+                label: 'تێکڕای مووچەی کرێکارێک',
+                value: w.count == 0 ? '—' : _money(w.salary / w.count),
+                note: 'دینار لەم مانگەدا',
               ),
             ],
           ),
@@ -250,10 +259,18 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
           _SalaryDonutCard(month: m, money: _money, fmt: _num),
           const SizedBox(height: 12),
 
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('بەراوردی مانگەکان', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5)),
+              Text('دەست لە ستوونی هەر مانگێک بدە بۆ بینینی کورتەکەی', style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+            ]),
+          ),
           // ── چارتەکان ──
           _ChartCard(
             title: 'ژمارەی کرێکاران بەپێی مانگ',
-            subtitle: 'ژمارەی کەس لە لیست، و ژمارەیان بەپێی ڕۆژی هاتن (ڕۆژ ÷ 30)',
+            subtitle: 'ژمارەی کەس لە لیست، و ژمارەیان بەپێی ڕۆژی هاتن (کۆی ڕۆژەکان دابەش 30)',
             legend: const [('لە لیست', Color(0xFFB9D9C6)), ('بەپێی ڕۆژی هاتن', AppColors.brand)],
             groups: [
               for (final x in months)
@@ -279,7 +296,7 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
           const SizedBox(height: 12),
           _LineChartCard(
             title: 'ڕێژەی ئامادەبوون بەپێی مانگ',
-            subtitle: 'بەپێی ڕۆژی هاتن ÷ ژمارەی کەس',
+            subtitle: 'ژمارە بەپێی ڕۆژی هاتن، دابەش ژمارەی کەس',
             labels: [for (final x in months) _mName(x.month)],
             series: [
               ('کرێکار', AppColors.brand, [for (final x in months) x.job('worker').rate]),
@@ -304,7 +321,7 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
           _TableCard(months: months, mName: _mName, fmt: _num, money: _money, pct: _pct),
           const SizedBox(height: 10),
           const Text(
-            'تێبینی: «بەپێی ڕۆژی هاتن» = کۆی ڕۆژانی کاری هەمووان ÷ 30. ئەگەر کەسێک لە هەردوو شەفت بێت، ڕۆژەکانی هەر شەفتێک جیا هەژمار دەکرێن. '
+            'تێبینی: «بەپێی ڕۆژی هاتن» = کۆی ڕۆژانی کاری هەمووان دابەش 30. ئەگەر کەسێک لە هەردوو شەفت بێت، ڕۆژەکانی هەر شەفتێک جیا هەژمار دەکرێن. '
             'ژمارەکان لە لیستی مووچەوەن، بۆیە تا چاودێران ئامادەبوون نەنێرن تەواو نین.',
             style: TextStyle(fontSize: 12, color: Colors.black54),
           ),
@@ -663,7 +680,11 @@ class _SalaryDonutCard extends StatelessWidget {
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, c) => c.maxWidth >= 520
-              ? Row(children: [donut, const SizedBox(width: 24), Expanded(child: list)])
+              ? Row(children: [
+                  donut,
+                  const SizedBox(width: 32),
+                  Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: list))),
+                ])
               : Column(children: [donut, const SizedBox(height: 12), list]),
         ),
       ]),
