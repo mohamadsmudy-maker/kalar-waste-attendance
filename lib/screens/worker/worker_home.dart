@@ -1266,12 +1266,15 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
   }
 
   Future<void> _cancelLeave(Leave l) async {
-    final yes = await promptText(context, title: 'هەڵوەشاندنەوەی داوای مۆڵەت؟', hint: '', action: 'هەڵوەشاندنەوە');
-    if (yes == null) return;
+    final yes = await attConfirm(context, title: 'هەڵوەشاندنەوەی داوای مۆڵەت؟', action: 'هەڵوەشاندنەوە');
+    if (!yes) return;
     try {
       await AttendanceService.cancelLeave(l.id);
+      if (mounted) attSnack(context, 'داواکە هەڵوەشێنرایەوە');
       _load();
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵنەوەشێنرایەوە'), ok: false);
+    }
   }
 
   @override

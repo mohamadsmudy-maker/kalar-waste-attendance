@@ -68,12 +68,19 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
   }
 
   Future<void> _cancel(Leave l) async {
-    final yes = await promptText(context, title: 'هەڵوەشاندنەوەی مۆڵەتی ${l.workerName}؟', action: 'هەڵوەشاندنەوە');
-    if (yes == null) return;
+    final yes = await attConfirm(context,
+        title: 'هەڵوەشاندنەوەی مۆڵەتی ${l.workerName}؟',
+        message: 'ئەو ڕۆژانە دەبنەوە ڕۆژی ئاسایی؛ ئەگەر نەهاتبێت، ئامادەنەبوون هەژمار دەکرێت.',
+        action: 'هەڵوەشاندنەوە');
+    if (!yes) return;
     try {
       await AttendanceService.cancelLeave(l.id);
+      if (mounted) attSnack(context, 'مۆڵەتەکە هەڵوەشێنرایەوە');
       _load();
-    } catch (_) {}
+      widget.onChanged?.call();
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵنەوەشێنرایەوە'), ok: false);
+    }
   }
 
   String _teamName(String key) => widget.teams.where((t) => t.key == key).map((t) => t.name).firstOrNull ?? key;

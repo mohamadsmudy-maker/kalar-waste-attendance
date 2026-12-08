@@ -2291,8 +2291,14 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
   }
 
   Future<void> _deleteAdj(AttAdjustment a) async {
+    final yes = await attConfirm(context,
+        title: 'سڕینەوەی ${a.isOvertime ? 'ئیزافی' : 'لێبڕین'}ی ${a.workerName}؟',
+        message: '${AttendanceService.money(a.amount)}\u00A0د. • ${AttendanceService.dmy(a.date)}\n'
+            'دوای سڕینەوە لە مووچەی ئەم مانگە دەردەچێت.');
+    if (!yes) return;
     try {
       await AttendanceService.deleteAdjustment(a.id);
+      if (mounted) attSnack(context, 'سڕایەوە');
       _load();
     } catch (e) {
       if (mounted) attSnack(context, 'نەسڕایەوە', ok: false);

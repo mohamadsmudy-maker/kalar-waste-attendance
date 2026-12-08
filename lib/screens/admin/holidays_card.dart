@@ -98,6 +98,7 @@ class _HolidaysCardState extends State<HolidaysCard> {
   }
 
   Future<void> _delete(Holiday h) async {
+    if (!await attConfirm(context, title: 'سڕینەوەی پشووی ${AttendanceService.dmy(h.day)}؟')) return;
     try {
       await AttendanceService.deleteHoliday(h.day);
       await _load();

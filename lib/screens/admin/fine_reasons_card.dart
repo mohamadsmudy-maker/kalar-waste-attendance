@@ -94,8 +94,7 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
   }
 
   Future<void> _delete(FineReason r) async {
-    final yes = await promptText(context, title: 'سڕینەوەی «${r.title}»؟', action: 'سڕینەوە');
-    if (yes == null) return;
+    if (!await attConfirm(context, title: 'سڕینەوەی «${r.title}»؟')) return;
     try {
       await AttendanceService.deleteFineReason(r.id);
       _load();

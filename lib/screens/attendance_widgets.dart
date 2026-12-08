@@ -71,6 +71,32 @@ Widget attEmptyView(IconData icon, String msg) => Padding(
       ]),
     );
 
+/// پرسیاری «دڵنیایت؟» پێش کارێکی نەگەڕاوە (سڕینەوە، هەڵوەشاندنەوە). true = بەڵێ
+Future<bool> attConfirm(BuildContext context,
+    {required String title, String message = '', String action = 'سڕینەوە', bool danger = true}) async {
+  final r = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        icon: Icon(danger ? Icons.delete_outline_rounded : Icons.help_outline_rounded,
+            color: danger ? attRed : attGreen, size: 32),
+        title: Text(title, textAlign: TextAlign.center),
+        content: message.isEmpty ? null : Text(message, textAlign: TextAlign.center),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: danger ? attRed : attGreen),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    ),
+  );
+  return r == true;
+}
+
 /// دەقێک وەردەگرێت؛ null = پاشگەزبوونەوە
 Future<String?> promptText(BuildContext context,
     {required String title, String hint = '', String action = 'باشە', String initial = ''}) {
