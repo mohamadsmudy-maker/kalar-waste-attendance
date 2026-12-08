@@ -6,7 +6,8 @@
 //     خانەی زیادە (هەر شتێکی تر)، و بەڵگەنامەکان (وێنەی کارتی نیشتمانی، ...).
 //   • چاودێر: تەنها وێنە، ناو، پیشە، مۆبایل و شەفت.
 //   • کرێکار خۆی: زانیارییەکانی کار دەبینێت بەڵام ناتوانێت بیگۆڕێت.
-//   • زانیاری کەسی و وێنەی بەراورد تەنها بۆ ئەدمینە (نە چاودێر، نە کەسەکە خۆی).
+//   • ژمارەی کارتی نیشتمانی، ڕۆژی دامەزراندن، ناونیشان، بەڵگەنامەکان و وێنەی بەراورد
+//     تەنها بۆ ئەدمینە؛ کرێکار خۆی تەنها ناو، مۆبایل و ڕۆژی لەدایکبوونی دەبینێت.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -101,8 +102,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   bool get _admin => widget.mode == ProfileMode.admin;
   bool get _private => widget.mode != ProfileMode.supervisor;
 
-  /// کرێکار بۆ خۆی: وێنەی سەرەکی، بەڵگەنامەکان و زانیاری کەسی نابینێت
-  /// (تەنها زانیارییەکانی کار)
+  /// کرێکار بۆ خۆی: تەنها ناو، مۆبایل، ڕۆژی لەدایکبوون و شەفتەکانی دەبینێت
   bool get _self => widget.mode == ProfileMode.self;
 
   @override
@@ -136,7 +136,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           ? await widget.loader!()
           : (
               await AttendanceService.worker(widget.workerId),
-              _admin ? await AttendanceService.workerPrivate(widget.workerId) : null,
+              _admin
+                  ? await AttendanceService.workerPrivate(widget.workerId)
+                  : _self
+                  ? WorkerPrivate(birthDate: await AttendanceService.myBirthDate())
+                  : null,
               _admin ? await AttendanceService.documents(widget.workerId) : const <WorkerDocument>[],
             );
       if (_admin && (widget.loader == null || widget.accountLoader != null)) {
@@ -706,7 +710,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             _changed();
                           },
                         ),
-                    ] else if (_hireDate != null || !_self)
+                    ] else if (!_self)
                       _line('ڕۆژی دامەزراندن', _hireDate == null ? '—' : AttendanceService.dmy(_hireDate!)),
                     const SizedBox(height: 6),
                     for (final s in w.shifts)
@@ -790,6 +794,12 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                       ),
                       _field(_food, 'دەرماڵەی خواردنی مانگانە (دینار)', keyboard: TextInputType.number, ltr: true),
                       _field(_group, 'پەڕەی تایبەتی مووچە (بەتاڵ = ئاسایی)'),
+                    ]),
+
+                  // ── کرێکار خۆی: ناو و مۆبایل لە سەرەوەن، لێرە تەنها ڕۆژی لەدایکبوون ──
+                  if (_self && _birthDate != null)
+                    _section('زانیاری کەسی', Icons.badge_rounded, [
+                      _line('ڕۆژی لەدایکبوون', AttendanceService.dmy(_birthDate!)),
                     ]),
 
                   if (_admin) ...[

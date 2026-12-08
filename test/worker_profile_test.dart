@@ -12,7 +12,7 @@ const _worker = AttWorker(
   job: 'driver',
   shifts: [AttShiftSalary('morning', 350000), AttShiftSalary('evening', 200000)],
 );
-const _private = WorkerPrivate(nationalId: '199012345678', address: 'کەلار', extra: [('جۆری خوێن', 'O+')]);
+final _private = WorkerPrivate(nationalId: '199012345678', birthDate: DateTime(1990, 3, 4), address: 'کەلار', extra: [('جۆری خوێن', 'O+')]);
 const _teams = [AttTeam(key: 'street', name: 'کرێکارانی سەر جادە')];
 const _shifts = [AttShift(key: 'morning', name: 'شەفتی بەیانیان'), AttShift(key: 'evening', name: 'شەفتی ئێواران')];
 
@@ -60,8 +60,10 @@ void main() {
   testWidgets('worker sees no personal details and no reference photo', (tester) async {
     await _open(tester, ProfileMode.self);
     expect(find.text('ئەحمەد محەمەد'), findsOneWidget);
-    expect(find.text('زانیاری کەسی'), findsNothing, reason: 'personal details are admin-only, even for the worker');
-    expect(find.text('199012345678'), findsNothing);
+    expect(find.text('199012345678'), findsNothing, reason: 'ID number is admin-only, even for the worker');
+    expect(find.text('ڕۆژی دامەزراندن'), findsNothing, reason: 'hire date is admin-only');
+    expect(find.text('07501234567'), findsWidgets, reason: 'worker sees own phone');
+    expect(find.text('4/3/1990'), findsOneWidget, reason: 'worker sees own birth date');
     expect(find.text('ناونیشان'), findsNothing);
     expect(find.text('وێنەی سەرەکی (بۆ بەراورد)'), findsNothing);
     expect(find.byType(TextField), findsNothing);

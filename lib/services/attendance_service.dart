@@ -2283,6 +2283,12 @@ class AttendanceService {
     return r == null ? null : WorkerPrivate.fromMap(r);
   }
 
+  /// کرێکار/چاودێر: تەنها ڕۆژی لەدایکبوونی خۆی (باقی زانیاری کەسی تەنها بۆ ئەدمینە)
+  static Future<DateTime?> myBirthDate() async {
+    final r = await _db.rpc('my_birth_date');
+    return r == null ? null : DateTime.tryParse('$r');
+  }
+
   static Future<void> saveWorkerPrivate(int id, WorkerPrivate p) => _db.from('worker_private').upsert(p.toRow(id));
 
   static Future<void> saveWorkerProfile(
