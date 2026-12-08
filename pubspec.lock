@@ -95,7 +95,7 @@ packages:
       path: "third_party/bidi"
       relative: true
     source: path
-    version: "2.0.13"
+    version: "2.0.13+kurdish"
   boolean_selector:
     dependency: transitive
     description:

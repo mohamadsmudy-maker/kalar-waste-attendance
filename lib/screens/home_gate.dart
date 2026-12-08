@@ -229,7 +229,7 @@ class _SplashViewState extends State<SplashView> with SingleTickerProviderStateM
                         BoxShadow(color: Color(0x33D9B45A), blurRadius: 50, spreadRadius: 4), // درەوشانەوەی زێڕین
                       ],
                     ),
-                    child: AppEmblem(size: MediaQuery.sizeOf(context).shortestSide < 400 ? 230 : 270),
+                    child: AppEmblem(splash: true, size: MediaQuery.sizeOf(context).shortestSide < 400 ? 230 : 270),
                   ),
                 ),
               ),

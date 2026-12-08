@@ -281,15 +281,17 @@ class AppTheme {
   }
 }
 
-/// نیشانەی فەرمیی زێڕین (بازنەیی، ناوی تێدایە): شاشەی کردنەوە، چوونەژوورەوە، PDF
+/// نیشانەی فەرمیی زێڕین (بازنەیی، ناوی تێدایە): چوونەژوورەوە، ئامار، PDF.
+/// [splash]: وێنەی کرێکاری گەسکدار — تەنها بۆ شاشەی کردنەوە.
 class AppEmblem extends StatelessWidget {
-  const AppEmblem({super.key, this.size = 120});
+  const AppEmblem({super.key, this.size = 120, this.splash = false});
 
   final double size;
+  final bool splash;
 
   @override
   Widget build(BuildContext context) => Image.asset(
-        'assets/images/logo_full.png',
+        splash ? 'assets/images/splash_emblem.webp' : 'assets/images/logo_full.png',
         width: size,
         height: size,
         filterQuality: FilterQuality.medium,
