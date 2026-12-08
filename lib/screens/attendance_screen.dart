@@ -907,7 +907,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         child: Scaffold(
           backgroundColor: const Color(0xFFF2F5F3),
           appBar: AppBar(
-            backgroundColor: const Color(0xFF053D20),
+            backgroundColor: const Color(0xFF0B3326),
             foregroundColor: Colors.white,
             elevation: 0,
             scrolledUnderElevation: 0,
@@ -1820,7 +1820,7 @@ class _ShiftTab extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       decoration: BoxDecoration(
-        color: selected ? const Color(0xFF053D20) : Colors.transparent,
+        color: selected ? const Color(0xFF0B3326) : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
       ),
       child: InkWell(

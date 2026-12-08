@@ -610,15 +610,15 @@ class _SideItem extends StatelessWidget {
           child: SizedBox(
             height: 46,
             child: Row(children: [
-              // هێڵی پرتەقاڵی — وەک هێڵی سەر ئاسفاڵت
+              // هێڵی ئاڵتوونی — هاوڕەنگی ئەڵقەی لۆگۆکە
               AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 width: 4,
                 height: active ? 26 : 0,
-                decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(2)),
               ),
               const SizedBox(width: 12),
-              Icon(icon, size: 21, color: active ? AppColors.hiVis : fg),
+              Icon(icon, size: 21, color: active ? AppColors.gold : fg),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(label,
@@ -1405,7 +1405,7 @@ class _WorkersHero extends StatelessWidget {
         gradient: const LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFF053D20), Color(0xFF0A7C3E), Color(0xFF16A35A)],
+          colors: [Color(0xFF06221A), Color(0xFF0B3326), Color(0xFF1A6046)],
         ),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1908,7 +1908,7 @@ class _DailyHero extends StatelessWidget {
         gradient: const LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFF053D20), Color(0xFF0A7C3E), Color(0xFF16A35A)],
+          colors: [Color(0xFF06221A), Color(0xFF0B3326), Color(0xFF1A6046)],
         ),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -2631,7 +2631,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
                 gradient: const LinearGradient(
                   begin: AlignmentDirectional.topStart,
                   end: AlignmentDirectional.bottomEnd,
-                  colors: [Color(0xFF053D20), Color(0xFF0A7C3E), Color(0xFF16A35A)],
+                  colors: [Color(0xFF06221A), Color(0xFF0B3326), Color(0xFF1A6046)],
                 ),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -884,7 +884,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   }
 
   static const _bg = Color(0xFFF2F5F3);
-  static const _deep = Color(0xFF053D20);
+  static const _deep = Color(0xFF0B3326);
   static const _fill = Color(0xFFF4F7F5);
 
   void _openMonth(AttWorker w) => Navigator.of(context).push(
@@ -1525,7 +1525,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
                       gradient: const LinearGradient(
                         begin: Alignment.topRight,
                         end: Alignment.bottomLeft,
-                        colors: [Color(0xFF12994F), Color(0xFF065A2C)],
+                        colors: [Color(0xFF1A6046), Color(0xFF0B3326)],
                       ),
                       borderRadius: BorderRadius.circular(16),
                     ),
@@ -1662,7 +1662,7 @@ class _DocTypeCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w800,
-                  color: selected ? const Color(0xFF065A2C) : const Color(0xFF13221A))),
+                  color: selected ? const Color(0xFF0B3326) : const Color(0xFF13221A))),
         ]),
       ),
     ),

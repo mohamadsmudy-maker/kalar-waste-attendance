@@ -533,7 +533,7 @@ class _MenuCard extends StatefulWidget {
 
   /// ڕەنگەکان هەموو سەوزن (ئاڵای سەوز)، بە جیاوازییەکی کەم بۆ جیاکردنەوە
   static const tints = [
-    Color(0xFF0A7C3E),
+    Color(0xFF14563C),
     Color(0xFF00897B),
     Color(0xFF2E7D32),
     Color(0xFF0B6E5A),

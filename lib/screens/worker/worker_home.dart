@@ -1347,7 +1347,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                 gradient: const LinearGradient(
                   begin: AlignmentDirectional.topStart,
                   end: AlignmentDirectional.bottomEnd,
-                  colors: [Color(0xFF053D20), Color(0xFF0A7C3E), Color(0xFF16A35A)],
+                  colors: [Color(0xFF06221A), Color(0xFF0B3326), Color(0xFF1A6046)],
                 ),
               ),
               child: Column(children: [

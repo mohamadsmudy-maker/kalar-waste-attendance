@@ -367,7 +367,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
             slivers: [
               SliverAppBar(
                 pinned: true,
-                backgroundColor: const Color(0xFF053D20),
+                backgroundColor: const Color(0xFF0B3326),
                 foregroundColor: Colors.white,
                 centerTitle: true,
                 title: const Text('خۆناساندن', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -535,7 +535,7 @@ class _FaceHero extends StatelessWidget {
         gradient: const LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFF053D20), Color(0xFF0A7C3E), Color(0xFF16A35A)],
+          colors: [Color(0xFF06221A), Color(0xFF0B3326), Color(0xFF1A6046)],
         ),
       ),
       child: Column(

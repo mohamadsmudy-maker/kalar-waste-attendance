@@ -10,8 +10,8 @@ class AppColors {
   AppColors._();
 
   /// سەوزی شارەوانی — ناسنامەی ئەپ
-  static const brand = Color(0xFF0A7C3E);
-  static const brandDeep = Color(0xFF065A2C);
+  static const brand = Color(0xFF14563C); // سەوزی تۆخی لۆگۆکە
+  static const brandDeep = Color(0xFF0B3326);
 
   /// سەوزی کاڵ بۆ پاشبنەمای ئایکۆن و چیپ
   static const mint = Color(0xFFE3F3E9);
@@ -20,7 +20,7 @@ class AppColors {
   static const gradient = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0xFF12994F), Color(0xFF0A7C3E), Color(0xFF065A2C)],
+    colors: [Color(0xFF1A6046), Color(0xFF14503A), Color(0xFF0B3326)],
   );
 
   /// سێبەری نەرمی کارتەکان
@@ -41,8 +41,8 @@ class AppColors {
   static const hiVis = Color(0xFFF26B1D);
 
   /// ئاسفاڵت — لیستی لای ئەدمین
-  static const asphalt = Color(0xFF0B3D24);
-  static const asphaltLine = Color(0xFF175233);
+  static const asphalt = Color(0xFF0B3326);
+  static const asphaltLine = Color(0xFF17463A);
 
   /// پاشبنەما و هێڵەکان
   static const paper = Color(0xFFF2F7F4);
@@ -71,10 +71,10 @@ class AppTheme {
       onPrimary: Colors.white,
       primaryContainer: AppColors.mint,
       onPrimaryContainer: AppColors.brandDeep,
-      secondary: AppColors.hiVis,
-      onSecondary: Colors.white,
-      secondaryContainer: const Color(0xFFFFE3D3),
-      onSecondaryContainer: const Color(0xFF6B2A05),
+      secondary: AppColors.gold,
+      onSecondary: AppColors.emblemDeep,
+      secondaryContainer: AppColors.goldSoft,
+      onSecondaryContainer: const Color(0xFF4A3A10),
       error: AppColors.absent,
       surface: Colors.white,
       onSurface: AppColors.ink,
@@ -171,8 +171,8 @@ class AppTheme {
         ),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.hiVis,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.gold,
+        foregroundColor: AppColors.emblemDeep,
         elevation: 2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
       ),
@@ -214,7 +214,7 @@ class AppTheme {
       tabBarTheme: const TabBarThemeData(
         labelColor: Colors.white,
         unselectedLabelColor: Color(0xCCFFFFFF),
-        indicatorColor: AppColors.hiVis,
+        indicatorColor: AppColors.gold,
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: Colors.transparent,
         labelStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w800),

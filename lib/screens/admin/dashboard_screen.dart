@@ -125,7 +125,7 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
       child: Scaffold(
         backgroundColor: const Color(0xFFF2F5F3),
         appBar: AppBar(
-          backgroundColor: const Color(0xFF053D20),
+          backgroundColor: const Color(0xFF0B3326),
           foregroundColor: Colors.white,
           elevation: 0,
           centerTitle: true,
@@ -377,7 +377,7 @@ class _Hero extends StatelessWidget {
         gradient: const LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFF053D20), Color(0xFF0A7C3E), Color(0xFF16A35A)],
+          colors: [Color(0xFF06221A), Color(0xFF0B3326), Color(0xFF1A6046)],
         ),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
