@@ -323,9 +323,105 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
     }
   }
 
+  /// دووبارە هەوڵدان: کامێرای کۆن دادەخرێت، پاشان لە سەرەتاوە
+  Future<void> _retry() async {
+    _timeout?.cancel();
+    _diagTimer?.cancel();
+    final old = _camera;
+    setState(() {
+      _error = null;
+      _camera = null;
+      _timedOut = false;
+      _showDiag = false;
+    });
+    if (old != null) {
+      try {
+        if (old.value.isStreamingImages) await old.stopImageStream();
+      } catch (_) {}
+      await old.dispose();
+    }
+    await _start();
+  }
+
+  static const _steps = [
+    (LivenessStep.lookStraight, Icons.center_focus_strong_rounded, 'سەیرکردن'),
+    (LivenessStep.blink, Icons.visibility_off_rounded, 'تروکاندن'),
+    (LivenessStep.turn, Icons.threesixty_rounded, 'سووڕاندن'),
+    (LivenessStep.center, Icons.face_rounded, 'ناوەڕاست'),
+  ];
+
+  /// هەنگاوەکانی پشکنین لە سەرەوە: ئەوەی تەواو بووە سەوز، ئەوەی ئێستا سپی
+  Widget _stepBar() {
+    final cur = _challenge.step.index;
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      for (final (i, (st, icon, label)) in _steps.indexed) ...[
+        if (i > 0)
+          Container(width: 18, height: 2, color: st.index <= cur ? attGreen : Colors.white24),
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: st.index < cur ? attGreen : (st.index == cur ? Colors.white : Colors.white12),
+            ),
+            child: Icon(st.index < cur ? Icons.check_rounded : icon,
+                size: 20, color: st.index < cur ? Colors.white : (st.index == cur ? attGreen : Colors.white54)),
+          ),
+          const SizedBox(height: 4),
+          Text(label,
+              style: TextStyle(
+                  fontSize: 11,
+                  color: st.index == cur ? Colors.white : Colors.white60,
+                  fontWeight: st.index == cur ? FontWeight.w800 : FontWeight.w500)),
+        ]),
+      ],
+    ]);
+  }
+
+  Widget _errorView() => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: const BoxDecoration(color: Colors.white10, shape: BoxShape.circle),
+              child: const Icon(Icons.no_photography_rounded, color: Colors.white70, size: 36),
+            ),
+            const SizedBox(height: 16),
+            Text(_error!,
+                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
+                textAlign: TextAlign.center),
+            const SizedBox(height: 6),
+            const Text('ئەگەر پرسیاری ڕێگەپێدانی کامێرای کرد، «ڕێگە بدە» دابگرە.',
+                style: TextStyle(color: Colors.white60, fontSize: 13), textAlign: TextAlign.center),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: attGreen, minimumSize: const Size.fromHeight(48)),
+                onPressed: _retry,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('دووبارە هەوڵ بدەرەوە'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: _fallback,
+              style: TextButton.styleFrom(foregroundColor: Colors.white70),
+              icon: const Icon(Icons.photo_camera_rounded, size: 18),
+              label: const Text('کامێرای ئاسایی'),
+            ),
+          ]),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final c = _camera;
+    final warning = _challenge.warning;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -336,21 +432,20 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
           title: Text(widget.title),
         ),
         body: _error != null
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(_error!, style: const TextStyle(color: Colors.white), textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    FilledButton(onPressed: _fallback, child: const Text('کامێرای ئاسایی')),
-                  ]),
-                ),
-              )
+            ? _errorView()
             : c == null || !c.value.isInitialized
-                ? const Center(child: CircularProgressIndicator(color: Colors.white))
+                ? const Center(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      CircularProgressIndicator(color: Colors.white),
+                      SizedBox(height: 14),
+                      Text('کامێرا دەکرێتەوە…', style: TextStyle(color: Colors.white70)),
+                    ]),
+                  )
                 : Stack(fit: StackFit.expand, children: [
                     Center(child: CameraPreview(c)),
-                    // بازنەی ڕووخسار
+                    // دەوروبەری بازنەکە تاریک دەکرێت تا ڕووخسار بخرێتە ناوی
+                    const IgnorePointer(child: CustomPaint(painter: _OvalMask(Size(260, 340)))),
+                    // بازنەی ڕووخسار: پێشکەوتنی پشکنین
                     Center(
                       child: SizedBox(
                         width: 260,
@@ -363,22 +458,36 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
                         ),
                       ),
                     ),
+                    if (_challenge.requireLiveness)
+                      Positioned(top: 16, left: 12, right: 12, child: _stepBar()),
                     Positioned(
                       left: 16,
                       right: 16,
-                      bottom: 32,
+                      bottom: 28,
                       child: Column(children: [
                         Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)),
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                          decoration: BoxDecoration(
+                            color: const Color(0xCC000000),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: warning == null ? Colors.white24 : Colors.amberAccent),
+                          ),
                           child: Column(children: [
                             Text(_challenge.instruction,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-                            if (_challenge.warning != null) ...[
-                              const SizedBox(height: 6),
-                              Text(_challenge.warning!,
-                                  textAlign: TextAlign.center, style: const TextStyle(color: Colors.amberAccent)),
+                            if (warning != null) ...[
+                              const SizedBox(height: 8),
+                              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                const Icon(Icons.info_rounded, color: Colors.amberAccent, size: 18),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(warning,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w700)),
+                                ),
+                              ]),
                             ],
                           ]),
                         ),
@@ -394,10 +503,12 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
                         ],
                         if (_timedOut) ...[
                           const SizedBox(height: 10),
-                          TextButton(
+                          OutlinedButton.icon(
                             onPressed: _fallback,
-                            child: const Text('کار ناکات؟ کامێرای ئاسایی (⚠️ بۆ بەڕێوەبەر دیار دەبێت)',
-                                style: TextStyle(color: Colors.white70)),
+                            style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38)),
+                            icon: const Icon(Icons.photo_camera_rounded, size: 18),
+                            label: const Text('کار ناکات؟ کامێرای ئاسایی (بەڕێوەبەر ئاگادار دەبێت)'),
                           ),
                         ],
                       ]),
@@ -406,6 +517,26 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       ),
     );
   }
+}
+
+/// تاریککردنی دەرەوەی بازنەی ڕووخسار
+class _OvalMask extends CustomPainter {
+  const _OvalMask(this.oval);
+
+  final Size oval;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromCenter(center: size.center(Offset.zero), width: oval.width, height: oval.height);
+    final path = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addOval(rect);
+    canvas.drawPath(path, Paint()..color = const Color(0x8C000000));
+  }
+
+  @override
+  bool shouldRepaint(_OvalMask old) => old.oval != oval;
 }
 
 /// YUV_420_888 (سێ بەش: Y، U، V) → NV21 (Y + VU بە نۆرە)
