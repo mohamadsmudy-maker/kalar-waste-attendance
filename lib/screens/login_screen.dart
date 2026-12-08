@@ -145,11 +145,20 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 20),
           SizedBox(
             height: 52,
+            // ئاڵتوونی — هاوڕەنگی ئەڵقەی لۆگۆکە
             child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.gold,
+                foregroundColor: AppColors.emblemDeep,
+                disabledBackgroundColor: AppColors.gold.withValues(alpha: 0.6),
+                disabledForegroundColor: AppColors.emblemDeep,
+              ),
               onPressed: _busy ? null : _submit,
               child: _busy
                   ? const SizedBox(
-                      width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.emblemDeep))
                   : Text(_register ? 'دروستکردنی ئەکاونت' : 'چوونەژوورەوە',
                       style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
             ),
@@ -157,6 +166,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 8),
           if (FeatureService.current.value.signup || _register)
             TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.emblemMid),
               onPressed: _busy ? null : () => setState(() => _register = !_register),
               child: Text(_register ? 'ئەکاونتم هەیە — چوونەژوورەوە' : 'ئەکاونتم نییە — دروستکردنی ئەکاونت'),
             ),
