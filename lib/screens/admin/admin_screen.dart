@@ -146,6 +146,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           // پێشبینین (وێنە/تاقیکردنەوە): بێ Supabase
           preview: widget.preview == null ? null : const MonthStats(teams: [], topAbsent: [], days: [], pending: {}, closed: false),
           alerts: _alerts?.lines ?? const [],
+          // کۆمپیوتەر: لیستی لای ڕاست هەموو بەشەکانی تێدایە، دووبارەکردنەوەی کارتەکان پێویست نییە
+          menuGrid: MediaQuery.sizeOf(context).width < 1000,
           menu: [
         for (final (i, (icon, label, n)) in _sections.indexed)
           if (i != 0) (icon, label, n, i),
@@ -303,15 +305,22 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                         _openFaces();
                       },
                     ),
-                    _MoreTile(
-                      icon: Icons.logout_rounded,
-                      label: 'چوونەدەرەوە',
-                      onTap: () {
-                        Navigator.pop(sheet);
-                        confirmSignOut(this.context);
-                      },
-                    ),
                   ],
+                ),
+                const SizedBox(height: 8),
+                // چوونەدەرەوە جیا و سوور (نەک لە نێو بەشەکاندا)
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.absent,
+                    side: const BorderSide(color: Color(0x33C62828)),
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(sheet);
+                    confirmSignOut(this.context);
+                  },
+                  icon: const Icon(Icons.logout_rounded),
+                  label: const Text('چوونەدەرەوە'),
                 ),
               ],
             ),

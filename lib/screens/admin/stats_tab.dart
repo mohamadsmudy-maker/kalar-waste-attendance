@@ -13,7 +13,10 @@ import '../worker_month_screen.dart';
 import 'dashboard_screen.dart';
 
 class StatsTab extends StatefulWidget {
-  const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const []});
+  const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const [], this.menuGrid = true});
+
+  /// false = کارتەکانی مینیو پیشان مەدە (کۆمپیوتەر: لیستی لای ڕاست هەیە)
+  final bool menuGrid;
 
   /// ئاگادارییەکانی ئەمڕۆ (دێڕی کوردی)
   final List<String> alerts;
@@ -95,7 +98,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             _alertsCard(),
             const SizedBox(height: 12),
           ],
-          if (widget.menu.isNotEmpty) ...[
+          if (widget.menu.isNotEmpty && widget.menuGrid) ...[
             _menuGrid(),
             const SizedBox(height: 10),
           ],
@@ -212,6 +215,32 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         final cols = c.maxWidth >= 1100 ? 5 : c.maxWidth >= 900 ? 4 : c.maxWidth >= 600 ? 3 : 2;
         // مۆبایل: چوارگۆشە؛ کۆمپیوتەر: بەرزی جێگیر تا کارتەکان بەتاڵ و درێژ نەبن
         final wide = c.maxWidth >= 600;
+        // مۆبایل: تەختەیەکی چڕی ٤ ستوونی (ئایکۆن + ناو) لە یەک کارتدا، تا ئامارەکە زوو دەربکەوێت
+        if (!wide) {
+          return Container(
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: AppColors.softShadow,
+            ),
+            child: GridView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4, mainAxisSpacing: 4, crossAxisSpacing: 4, mainAxisExtent: 92),
+              children: [
+                for (final (icon, label, badge, index) in widget.menu)
+                  _MenuIcon(
+                    icon: icon,
+                    label: label,
+                    badge: badge,
+                    onTap: () => DefaultTabController.maybeOf(context)?.index = index,
+                  ),
+              ],
+            ),
+          );
+        }
         return GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -455,6 +484,41 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       ),
     );
   }
+}
+
+/// خانەی بچووکی مینیو بۆ مۆبایل
+class _MenuIcon extends StatelessWidget {
+  const _MenuIcon({required this.icon, required this.label, required this.onTap, this.badge = 0});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Badge(
+            isLabelVisible: badge > 0,
+            label: Text('$badge'),
+            backgroundColor: AppColors.hiVis,
+            child: Container(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(16)),
+              child: Icon(icon, color: AppColors.brandDeep, size: 25),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.ink)),
+        ]),
+      );
 }
 
 class _MenuCard extends StatefulWidget {
