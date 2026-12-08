@@ -21,15 +21,23 @@ enum ProfileMode { admin, supervisor, self }
 
 /// بەڵگەنامە باوەکان بۆ هەڵبژاردنی خێرا
 const _docTitles = [
-  'کارتی نیشتمانی - پێشەوە',
-  'کارتی نیشتمانی - پشتەوە',
-  'کارتی زانیاری - پێشەوە',
-  'کارتی زانیاری - پشتەوە',
-  'مۆڵەتی شۆفێری - پێشەوە',
-  'مۆڵەتی شۆفێری - پشتەوە',
+  'کارتی نیشتمانی',
+  'کارتی زانیاری',
+  'مۆڵەتی شۆفێری',
   'گرێبەستی کار',
   'بڕوانامە',
 ];
+
+/// بەڵگەنامەی دوو ڕوو: پێشەوە و پشتەوە یەک لە دوای یەک وێنەیان دەگیرێت و پێکەوە پیشان دەدرێن
+const _twoSided = {'کارتی نیشتمانی', 'کارتی زانیاری', 'مۆڵەتی شۆفێری'};
+const _front = ' - پێشەوە', _back = ' - پشتەوە';
+
+/// «کارتی نیشتمانی - پێشەوە» ← (کارتی نیشتمانی، 0)؛ «... - پشتەوە» ← 1؛ بێ ڕوو ← null
+(String, int?) _docSide(String title) {
+  if (title.endsWith(_front)) return (title.substring(0, title.length - _front.length), 0);
+  if (title.endsWith(_back)) return (title.substring(0, title.length - _back.length), 1);
+  return (title, null);
+}
 
 class WorkerProfileScreen extends StatefulWidget {
   const WorkerProfileScreen({
@@ -227,7 +235,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   }
 
   /// وێنە لە کامێرا یان گەلەری
-  Future<XFile?> _pickImage({required bool document}) async {
+  Future<XFile?> _pickImage({required bool document, String? title}) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       builder: (ctx) => Directionality(
@@ -235,6 +243,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         child: SafeArea(
           child: Wrap(
             children: [
+              if (title != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+                  child: Text(title, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900)),
+                ),
               ListTile(
                 leading: const Icon(Icons.photo_camera_rounded),
                 title: const Text('کامێرا'),
@@ -282,16 +295,41 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     }
   }
 
+  /// بەڵگەنامەکان: دوو ڕووەکان پێکەوە (ناو، پێشەوە، پشتەوە) و ئەوانی تر بە تەنها
+  (List<(String, WorkerDocument?, WorkerDocument?)>, List<WorkerDocument>) _docGroups() {
+    final pairs = <String, List<WorkerDocument?>>{};
+    final singles = <WorkerDocument>[];
+    for (final d in _docs) {
+      final (name, side) = _docSide(d.title);
+      if (side == null) {
+        singles.add(d);
+        continue;
+      }
+      final p = pairs.putIfAbsent(name, () => [null, null]);
+      if (p[side] != null) {
+        singles.add(d); // دووبارە: وەک بەڵگەنامەیەکی جیا
+      } else {
+        p[side] = d;
+      }
+    }
+    return ([for (final e in pairs.entries) (e.key, e.value[0], e.value[1])], singles);
+  }
+
   Future<void> _addDocument() async {
     final w = _w;
     if (w == null) return;
     final title = await showDialog<String>(context: context, builder: (_) => const _DocTitleDialog());
     if (title == null || title.trim().isEmpty || !mounted) return;
-    final x = await _pickImage(document: true);
-    if (x == null) return;
+    final two = _twoSided.contains(title);
+    final x = await _pickImage(document: true, title: two ? '١/٢ — پێشەوەی $title' : null);
+    if (x == null || !mounted) return;
+    // دوو ڕوو: پاشان پشتەوە (ئەگەر پاشگەز بووەوە، تەنها پێشەوە هەڵدەگیرێت)
+    final back = two ? await _pickImage(document: true, title: '٢/٢ — پشتەوەی $title') : null;
+    if (!mounted) return;
     setState(() => _saving = true);
     try {
-      await AttendanceService.addDocument(w.id, title, await x.readAsBytes());
+      await AttendanceService.addDocument(w.id, two ? '$title$_front' : title, await x.readAsBytes());
+      if (back != null) await AttendanceService.addDocument(w.id, '$title$_back', await back.readAsBytes());
       final docs = await AttendanceService.documents(w.id);
       if (mounted) setState(() => _docs = docs);
     } catch (e) {
@@ -302,13 +340,15 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     }
   }
 
-  Future<void> _deleteDocument(WorkerDocument d) async {
+  Future<void> _deleteDocument(List<WorkerDocument> ds) async {
+    final d = ds.first;
+    final name = _docSide(d.title).$1;
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title: Text('سڕینەوەی «${d.title}»؟'),
+          title: Text(ds.length > 1 ? 'سڕینەوەی «$name» (هەردوو ڕوو)؟' : 'سڕینەوەی «${d.title}»؟'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
             FilledButton(
@@ -322,8 +362,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     );
     if (yes != true) return;
     try {
-      await AttendanceService.deleteDocument(d);
-      setState(() => _docs = _docs.where((x) => x.id != d.id).toList());
+      for (final x in ds) {
+        await AttendanceService.deleteDocument(x);
+      }
+      final ids = {for (final x in ds) x.id};
+      setState(() => _docs = _docs.where((x) => !ids.contains(x.id)).toList());
     } catch (e) {
       if (mounted) attSnack(context, 'نەسڕایەوە', ok: false);
     }
@@ -809,6 +852,12 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                     if (!_self)
                       _section('بەڵگەنامەکان', Icons.folder_shared_rounded, [
                         if (_docs.isEmpty) Text(_admin ? 'وێنەی کارتی نیشتمانی و بەڵگەنامەکانی تر زیاد بکە' : '—'),
+                        ..._docGroups().$1.map((g) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: _DocPairTile(
+                                  name: g.$1, front: g.$2, back: g.$3,
+                                  onDelete: _admin ? () => _deleteDocument([?g.$2, ?g.$3]) : null),
+                            )),
                         GridView.count(
                           crossAxisCount: 2,
                           shrinkWrap: true,
@@ -817,7 +866,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                           crossAxisSpacing: 8,
                           childAspectRatio: 1.2,
                           children: [
-                            for (final d in _docs) _DocTile(doc: d, onDelete: _admin ? () => _deleteDocument(d) : null),
+                            for (final d in _docGroups().$2)
+                              _DocTile(doc: d, onDelete: _admin ? () => _deleteDocument([d]) : null),
                           ],
                         ),
                         if (_admin)
@@ -1347,6 +1397,80 @@ class _DocTile extends StatelessWidget {
   }
 }
 
+/// بەڵگەنامەی دوو ڕوو: پێشەوە و پشتەوە لە یەک کارتدا
+class _DocPairTile extends StatelessWidget {
+  const _DocPairTile({required this.name, this.front, this.back, this.onDelete});
+
+  final String name;
+  final WorkerDocument? front, back;
+  final VoidCallback? onDelete;
+
+  Widget _side(BuildContext context, WorkerDocument? d, String label) => Expanded(
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      AspectRatio(
+        aspectRatio: 1.55,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: d == null
+              ? Container(
+                  color: const Color(0xFFF2F7F4),
+                  alignment: Alignment.center,
+                  child: const Text('نییە', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.w700)),
+                )
+              : FutureBuilder<String?>(
+                  future: AttendanceService.docUrl(d.path),
+                  builder: (context, snap) {
+                    final url = snap.data;
+                    if (url == null) {
+                      return Container(
+                        color: const Color(0xFFF2F7F4),
+                        child: const Center(child: Icon(Icons.image_rounded, color: Colors.grey)),
+                      );
+                    }
+                    return InkWell(
+                      onTap: () => showImageViewer(context, url, '$name — $label'),
+                      child: Image.network(url, fit: BoxFit.cover),
+                    );
+                  },
+                ),
+        ),
+      ),
+      const SizedBox(height: 5),
+      Text(label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF5E7368))),
+    ]),
+  );
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Icon(Icons.badge_rounded, size: 20, color: attGreen),
+          const SizedBox(width: 6),
+          Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
+          if (onDelete != null)
+            IconButton(
+              tooltip: 'سڕینەوە',
+              visualDensity: VisualDensity.compact,
+              onPressed: onDelete,
+              icon: const Icon(Icons.delete_outline_rounded, size: 20, color: attRed),
+            ),
+        ]),
+        const SizedBox(height: 4),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _side(context, front, 'پێشەوە'),
+          const SizedBox(width: 8),
+          _side(context, back, 'پشتەوە'),
+        ]),
+      ]),
+    ),
+  );
+}
+
 /// ناوی بەڵگەنامە: هەڵبژاردن لە لیست یان نووسین
 class _DocTitleDialog extends StatefulWidget {
   const _DocTitleDialog();
@@ -1360,12 +1484,9 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
   String? _picked;
 
   static const _icons = <String, IconData>{
-    'کارتی نیشتمانی - پێشەوە': Icons.badge_rounded,
-    'کارتی نیشتمانی - پشتەوە': Icons.flip_to_back_rounded,
-    'کارتی زانیاری - پێشەوە': Icons.contact_page_rounded,
-    'کارتی زانیاری - پشتەوە': Icons.flip_to_back_rounded,
-    'مۆڵەتی شۆفێری - پێشەوە': Icons.directions_car_filled_rounded,
-    'مۆڵەتی شۆفێری - پشتەوە': Icons.flip_to_back_rounded,
+    'کارتی نیشتمانی': Icons.badge_rounded,
+    'کارتی زانیاری': Icons.contact_page_rounded,
+    'مۆڵەتی شۆفێری': Icons.directions_car_filled_rounded,
     'گرێبەستی کار': Icons.handshake_rounded,
     'بڕوانامە': Icons.school_rounded,
   };
@@ -1433,12 +1554,13 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
-                  childAspectRatio: wide ? 2.0 : 1.6,
+                  childAspectRatio: wide ? 1.55 : 1.3,
                   children: [
                     for (final t in _docTitles)
                       _DocTypeCard(
                         label: t,
                         icon: _icons[t] ?? Icons.description_rounded,
+                        note: _twoSided.contains(t) ? 'پێشەوە + پشتەوە' : null,
                         selected: _picked == t && _c.text.trim().isEmpty,
                         onTap: () => setState(() {
                           _picked = t;
@@ -1466,28 +1588,19 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Row(children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      ),
-                      onPressed: _title.isEmpty ? null : () => Navigator.pop(context, _title),
-                      icon: const Icon(Icons.add_a_photo_rounded),
-                      label: Text(_title.isEmpty ? 'جۆرێک هەڵبژێرە' : 'دواتر: وێنەی «$_title»',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
-                    ),
+                // پاشگەزبوونەوە: ✕ لە سەرەوە
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
-                  const SizedBox(width: 10),
-                  TextButton(
-                    style: TextButton.styleFrom(minimumSize: const Size(0, 52)),
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('پاشگەزبوونەوە'),
-                  ),
-                ]),
+                  onPressed: _title.isEmpty ? null : () => Navigator.pop(context, _title),
+                  icon: const Icon(Icons.add_a_photo_rounded),
+                  label: Text(_title.isEmpty ? 'جۆرێک هەڵبژێرە' : 'دواتر: وێنەی «$_title»',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+                ),
               ],
             ),
           ),
@@ -1499,9 +1612,10 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
 
 /// کارتی جۆری بەڵگەنامە
 class _DocTypeCard extends StatelessWidget {
-  const _DocTypeCard({required this.label, required this.icon, required this.selected, required this.onTap});
+  const _DocTypeCard({required this.label, required this.icon, required this.selected, required this.onTap, this.note});
 
   final String label;
+  final String? note;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
@@ -1541,8 +1655,10 @@ class _DocTypeCard extends StatelessWidget {
             ),
           ]),
           const Spacer(),
+          if (note != null)
+            Text(note!, maxLines: 1, style: const TextStyle(fontSize: 11.5, color: Color(0xFF5E7368), fontWeight: FontWeight.w600)),
           Text(label,
-              maxLines: 2,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w800,
