@@ -549,6 +549,14 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                       if (!w.active) _heroChip('لابراوە', Icons.block_rounded, color: const Color(0xFFFFCDD2)),
                     ],
                   ),
+                  if (w.phone.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      w.phone,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, letterSpacing: .5),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   // کردارە خێراکان
                   Row(
@@ -574,14 +582,6 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                       if (_admin) _quick(Icons.tune_rounded, 'مووچە', _editShifts),
                     ],
                   ),
-                  if (w.phone.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      w.phone,
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: .5),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -670,24 +670,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                         ),
                       const SizedBox(height: 10),
                       _field(_title, 'ناونیشانی کار (بۆ لیستی مووچە)'),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _payMode,
-                          isExpanded: true,
-                          decoration: _deco('شێوەی مووچە', Icons.payments_rounded),
-                          items: [
-                            for (final e in payModes.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
-                          ],
-                          onChanged: (v) {
-                            setState(() => _payMode = v ?? 'attendance');
-                            _changed();
-                          },
-                        ),
-                      ),
-                      _field(_food, 'دەرماڵەی خواردنی مانگانە (دینار)', keyboard: TextInputType.number, ltr: true),
-                      _field(_group, 'پەڕەی تایبەتی مووچە (بەتاڵ = ئاسایی)'),
-                      _field(_phone, 'ژمارەی مۆبایل', keyboard: TextInputType.phone, ltr: true),
+                      if (!_private) _field(_phone, 'ژمارەی مۆبایل', keyboard: TextInputType.phone, ltr: true),
                       _dateRow('ڕۆژی دامەزراندن', _hireDate, (d) => _hireDate = d, firstYear: 1990),
                       if (_job != 'supervisor')
                         SwitchListTile(
@@ -782,20 +765,37 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                         ),
                       ),
                     if (w.shifts.isEmpty) const Text('هیچ شەفتێکی نییە'),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        if (w.shifts.isNotEmpty)
-                          _action(Icons.calendar_month_rounded, 'ڕۆژژمێری ئامادەنەبوون', () => _openMonth(w)),
-                        if (_admin) _action(Icons.edit_rounded, 'ناو، شەفت و مووچە', _editShifts, color: attBlue),
-                      ],
-                    ),
+                    // ڕۆژژمێر لە سەرپەڕەدایە («ئامادەبوون»)؛ لێرە دووبارە ناکرێتەوە
+                    if (_admin) _action(Icons.edit_rounded, 'گۆڕینی ناو، شەفت و مووچە', _editShifts, color: attBlue),
                   ]),
+
+                  // ── مووچە (تەنها ئەدمین) ──
+                  if (_admin)
+                    _section('مووچە', Icons.payments_rounded, [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _payMode,
+                          isExpanded: true,
+                          decoration: _deco('شێوەی مووچە', Icons.payments_rounded),
+                          items: [
+                            for (final e in payModes.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
+                          ],
+                          onChanged: (v) {
+                            setState(() => _payMode = v ?? 'attendance');
+                            _changed();
+                          },
+                        ),
+                      ),
+                      _field(_food, 'دەرماڵەی خواردنی مانگانە (دینار)', keyboard: TextInputType.number, ltr: true),
+                      _field(_group, 'پەڕەی تایبەتی مووچە (بەتاڵ = ئاسایی)'),
+                    ]),
 
                   if (_private) ...[
                     // ── زانیاری کەسی ──
                     _section('زانیاری کەسی', Icons.badge_rounded, [
                       if (_admin) ...[
+                        _field(_phone, 'ژمارەی مۆبایل', keyboard: TextInputType.phone, ltr: true),
                         _field(_nationalId, 'ژمارەی کارتی نیشتمانی', keyboard: TextInputType.number, ltr: true),
                         _dateRow('ڕۆژی لەدایکبوون', _birthDate, (d) => _birthDate = d, firstYear: 1940),
                         _field(_address, 'ناونیشان (گەڕەک، شەقام)'),
