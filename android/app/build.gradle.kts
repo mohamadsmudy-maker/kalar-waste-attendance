@@ -4,6 +4,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// 🔔 Firebase: فایلی google-services.json (لە Firebase Console) لێرە دابنێ: android/app/google-services.json
+// ئەگەر نەبێت ئەپەکە هەر دروست دەبێت، تەنها ئاگادارکردنەوەی Firebase کار ناکات.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "iq.kalar.waste.kalar_waste_attendance"
     // flutter_local_notifications و androidx.core 1.19 پێویستیان بە SDK 37 ـە

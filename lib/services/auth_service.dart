@@ -7,6 +7,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'offline_cache.dart';
+import 'push_service.dart';
 
 class AuthService {
   AuthService._();
@@ -53,6 +54,8 @@ class AuthService {
   static Future<void> signOut() async {
     // زانیاریی هەڵگیراوی ئەم بەکارهێنەرە (بێ ئینتەرنێت) دەسڕدرێتەوە
     await OfflineCache.clearUser();
+    // ئەم مۆبایلە ئیتر ئاگادارکردنەوەی ئەدمین وەرناگرێت
+    await PushService.stop();
     await _auth.signOut();
   }
 

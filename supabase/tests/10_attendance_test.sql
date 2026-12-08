@@ -1368,4 +1368,24 @@ select t.check(submit_attendance('street', 'morning', '{}', null, 999, 45.98) = 
 select t.check((select lat is null from submissions
                  where team = 'street' and shift = 'morning' and work_date = iraq_now()::date), 'bad location is dropped');
 
+-- 🔔 تۆکنی Firebase بۆ ئەدمین
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(save_push_token('tok-admin-1-xxxxxxxxxxxxxxxxxxxx', 'android', array['repairs']) = 'ok', 'admin saves push token');
+select t.check(save_push_token('tok-admin-1-xxxxxxxxxxxxxxxxxxxx', 'android', array['faces']) = 'ok', 'token update is allowed');
+select t.check(t.rows($$select * from push_tokens$$) = -1, 'app cannot read tokens directly');
+reset role;
+select t.check((select off_groups = array['faces'] from push_tokens where token = 'tok-admin-1-xxxxxxxxxxxxxxxxxxxx'), 'off groups updated');
+set role authenticated;
+select t.check(save_push_token('', 'android') = 'invalid', 'empty token refused');
+select t.check(push_ready() = false, 'server not ready before first run');
+select t.check(t.rows($$select admin_alerts_data()$$) = -1, 'app cannot call alerts data');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(save_push_token('tok-sup-xxxxxxxxxxxxxxxxxxxxxxx', 'android') = 'forbidden', 'supervisor cannot save push token');
+select t.check(push_ready() = false, 'supervisor never ready');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select delete_push_token('tok-admin-1-xxxxxxxxxxxxxxxxxxxx');
+reset role;
+select t.check(not exists (select 1 from push_tokens where token = 'tok-admin-1-xxxxxxxxxxxxxxxxxxxx'), 'token deleted on sign out');
+set role authenticated;
+
 \echo 'ALL TESTS PASSED'

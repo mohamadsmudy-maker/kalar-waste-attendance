@@ -15,6 +15,10 @@
         android:label="ژینگەپارێزان"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Firebase: پەیامی ئەدمین (کاتێک ئەپ داخراوە) لەم کەناڵەدا دەردەکەوێت -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="admin_alerts" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

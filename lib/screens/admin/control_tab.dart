@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:file_selector/file_selector.dart';
 
 import '../../services/admin_tools.dart';
+import '../../services/push_service.dart';
 import '../../services/attendance_service.dart';
 import '../../services/features.dart';
 import '../../services/guides_pdf.dart';
@@ -482,7 +483,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                             value: !_notifOff!.contains(g),
                             onChanged: (v) {
                               setState(() => v ? _notifOff!.remove(g) : _notifOff!.add(g));
-                              AdminAlerts.setGroup(g, v);
+                              AdminAlerts.setGroup(g, v).then((_) => PushService.syncSettings());
                             },
                           ),
                       ]),

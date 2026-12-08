@@ -18,6 +18,7 @@ import '../../services/attendance_pdf_service.dart';
 import '../../services/attendance_sheet_excel.dart';
 import '../../services/payroll_excel.dart';
 import '../../services/staff_list_excel.dart';
+import '../../services/push_service.dart';
 import '../../services/admin_tools.dart';
 import '../../services/attendance_service.dart';
 import '../../services/file_export.dart';
@@ -113,6 +114,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       });
       AdminAlerts.tapped.addListener(_onAlertTap);
       _onAlertTap();
+      // Firebase: ئاگادارکردنەوە تەنانەت کاتێک ئەپەکە داخراوە (ئەگەر ڕێکخرابێت)
+      PushService.startForAdmin();
     }
   }
 

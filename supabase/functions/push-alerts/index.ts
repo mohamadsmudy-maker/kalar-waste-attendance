@@ -1,0 +1,177 @@
+// supabase/functions/push-alerts/index.ts
+//
+// 🔔 ئاگادارکردنەوەی Firebase بۆ مۆبایلی ئەدمینەکان (تەنانەت کاتێک ئەپەکە داخراوە).
+// pg_cron هەر ٢ خولەک جارێک بانگی دەکات (بڕوانە migrations/20261208000000_push.sql).
+//
+// هەمان یاسای ئەپەکە (AdminAlerts.diff): تەنها کاتێک ژمارەیەک زیاد بووە ئاگادار دەکاتەوە.
+// یەکەم جار هیچ نانێرێت، تەنها ژمارەکان پاشەکەوت دەکات.
+//
+// نهێنییەکان (Supabase → Edge Functions → Secrets):
+//   FCM_SERVICE_ACCOUNT  = هەموو ناوەڕۆکی فایلی JSON ـی service account ـی Firebase
+//   (SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY خۆیان هەن)
+//
+// Deploy:  supabase functions deploy push-alerts --no-verify-jwt
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const LABELS: Record<string, string> = {
+  requests: "داواکاریی نوێی چاودێر",
+  leaves: "داوای مۆڵەتی نوێ",
+  overtime: "ئیزافیی نوێ بۆ پەسەندکردن",
+  faces: "وێنەی سەرەکیی نوێ",
+  complaints: "سکاڵای نوێی هاووڵاتی",
+  repairs: "سەیارە پێویستی بە چاککردنەوەیە",
+  mocked: "GPSی ساختە",
+  missed_checks: "پشکنینی لەناکاو وەڵام نەدرایەوە",
+  gps_off: "لۆکەیشن کوژێنرایەوە لە کاتی کاردا",
+  together: "دوو مۆبایل پێکەوە",
+  silent: "کرێکار ماوەیەکی زۆر بێ شوێنە",
+};
+
+const groupOf = (k: string) =>
+  ["mocked", "missed_checks", "gps_off", "together", "silent"].includes(k) ? "field" : k;
+
+type Alert = { key: string; title: string; body: string };
+
+/** هەمان AdminAlerts.diff ـی ئەپەکە */
+function diff(
+  before: { counts: Record<string, number>; ns: string[] } | null,
+  counts: Record<string, number>,
+  ns: string[],
+): Alert[] {
+  if (!before) return [];
+  const out: Alert[] = [];
+  for (const k of Object.keys(LABELS)) {
+    const c = counts[k] ?? 0, was = before.counts[k] ?? 0;
+    if (c <= was) continue;
+    const n = c - was;
+    out.push({
+      key: k,
+      title: LABELS[k],
+      body: n === c
+        ? (c === 1 ? "یەک دانە چاوەڕێی تۆیە" : `${c} دانە چاوەڕێی تۆن`)
+        : `${n} دانەی نوێ • کۆی چاوەڕوان: ${c}`,
+    });
+  }
+  const fresh = ns.filter((t) => !before.ns.includes(t));
+  if (fresh.length) out.push({ key: "not_submitted", title: "ئامادەنەبوون نەنێردراوە", body: fresh.join("\n") });
+  return out;
+}
+
+// ── OAuth بۆ Firebase (JWT ـی RS256 بە کلیلی service account) ─────────
+const b64url = (data: Uint8Array | string) => {
+  const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+
+async function accessToken(sa: { client_email: string; private_key: string; token_uri?: string }) {
+  const now = Math.floor(Date.now() / 1000);
+  const tokenUri = sa.token_uri ?? "https://oauth2.googleapis.com/token";
+  const head = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claims = b64url(JSON.stringify({
+    iss: sa.client_email,
+    scope: "https://www.googleapis.com/auth/firebase.messaging",
+    aud: tokenUri,
+    iat: now,
+    exp: now + 3600,
+  }));
+  const pem = sa.private_key.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey(
+    "pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"],
+  );
+  const sig = new Uint8Array(
+    await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(`${head}.${claims}`)),
+  );
+  const res = await fetch(tokenUri, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: `${head}.${claims}.${b64url(sig)}`,
+    }),
+  });
+  const j = await res.json();
+  if (!res.ok || !j.access_token) throw new Error(`oauth: ${res.status} ${JSON.stringify(j)}`);
+  return j.access_token as string;
+}
+
+Deno.serve(async () => {
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+  const save = (patch: Record<string, unknown>) =>
+    db.from("push_state").update({ ...patch, last_run: new Date().toISOString() }).eq("id", 1);
+
+  try {
+    const { data, error } = await db.rpc("admin_alerts_data");
+    if (error) throw new Error(`admin_alerts_data: ${error.message}`);
+    const counts: Record<string, number> = {};
+    for (const k of Object.keys(LABELS)) counts[k] = Number(data?.[k] ?? 0);
+    const ns: string[] = (data?.not_submitted ?? []).map(String);
+
+    const { data: st } = await db.from("push_state").select("counts, not_submitted").eq("id", 1).maybeSingle();
+    const before = st?.counts ? { counts: st.counts, ns: (st.not_submitted ?? []) as string[] } : null;
+    const alerts = diff(before, counts, ns);
+
+    const raw = Deno.env.get("FCM_SERVICE_ACCOUNT");
+    if (!raw) {
+      await save({ counts, not_submitted: ns, fcm_ok: false, last_error: "FCM_SERVICE_ACCOUNT دانەنراوە" });
+      return Response.json({ ok: false, error: "FCM_SERVICE_ACCOUNT missing" });
+    }
+    const sa = JSON.parse(raw);
+    const token = await accessToken(sa); // کلیلەکە دروستە؟ (fcm_ok)
+
+    let sent = 0, removed = 0;
+    if (alerts.length) {
+      // تەنها تۆکنی ئەدمینەکانی ئێستا (ئەگەر کەسێک لە ئەدمینی لابرا، ئیتر ئاگادار ناکرێتەوە)
+      const { data: rows } = await db.from("push_tokens").select("token, user_id, off_groups");
+      const { data: admins } = await db.from("profiles").select("id").eq("role", "admin");
+      const adminIds = new Set((admins ?? []).map((a) => a.id));
+      const url = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
+      for (const r of rows ?? []) {
+        if (!adminIds.has(r.user_id)) continue;
+        const off = new Set<string>(r.off_groups ?? []);
+        for (const a of alerts) {
+          if (off.has(groupOf(a.key))) continue;
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: {
+                token: r.token,
+                notification: { title: a.title, body: a.body },
+                data: { key: a.key },
+                android: {
+                  priority: "high",
+                  notification: { channel_id: "admin_alerts", tag: a.key, sound: "default" },
+                },
+              },
+            }),
+          });
+          if (res.ok) {
+            sent++;
+            continue;
+          }
+          const err = await res.text();
+          // مۆبایلەکە ئەپەکەی سڕیوەتەوە یان تۆکن کۆن بووە
+          if (res.status === 404 || err.includes("UNREGISTERED") || err.includes("INVALID_ARGUMENT")) {
+            await db.from("push_tokens").delete().eq("token", r.token);
+            removed++;
+            break;
+          }
+          console.error("fcm", res.status, err);
+        }
+      }
+    }
+
+    await save({ counts, not_submitted: ns, fcm_ok: true, last_error: null });
+    return Response.json({ ok: true, alerts: alerts.length, sent, removed });
+  } catch (e) {
+    const msg = String(e instanceof Error ? e.message : e).slice(0, 500);
+    console.error(msg);
+    await save({ fcm_ok: false, last_error: msg });
+    return Response.json({ ok: false, error: msg }, { status: 500 });
+  }
+});

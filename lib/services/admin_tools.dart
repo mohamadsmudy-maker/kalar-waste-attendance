@@ -408,6 +408,9 @@ class AdminAlerts {
   static const _kNs = 'admin.alerts.not_submitted';
   static const _kOff = 'admin.alerts.off';
 
+  /// Firebase کار دەکات: سێرڤەر خۆی دەنێرێت، بۆیە ئاگادارکردنەوەی ناوخۆیی دووبارە ناکرێتەوە
+  static bool remotePush = false;
+
   /// دەستلێدانی ئاگادارکردنەوە → کلیلەکەی (ئەپی ئەدمین بەشی پەیوەندیدار دەکاتەوە)
   static final ValueNotifier<String?> tapped = ValueNotifier(null);
 
@@ -446,6 +449,8 @@ class AdminAlerts {
     _timer = null;
   }
 
+  static Future<void> ensureReady() => _init();
+
   static Future<void> _init() async {
     if (_ready || kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
     try {
@@ -456,9 +461,15 @@ class AdminAlerts {
         ),
         onDidReceiveNotificationResponse: (r) => tapped.value = r.payload,
       );
-      await _plugin
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-          ?.requestNotificationsPermission();
+      final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      await android?.requestNotificationsPermission();
+      // کەناڵی ئاگادارکردنەوە پێشوەختە دروست دەکرێت، بۆ ئەوەی پەیامی Firebase ـیش
+      // (کاتێک ئەپ داخراوە) بە دەنگ و گرنگیی بەرز بێت
+      await android?.createNotificationChannel(const AndroidNotificationChannel(
+        'admin_alerts',
+        'ئاگادارییەکانی ئەدمین',
+        importance: Importance.high,
+      ));
       _ready = true;
       // ئەپەکە بە دەستلێدانی ئاگادارکردنەوە کرایەوە
       final launch = await _plugin.getNotificationAppLaunchDetails();
@@ -486,10 +497,17 @@ class AdminAlerts {
     final fresh = diff(before, a, off: off);
     await p.setString(_kCounts, [for (final e in a.counts.entries) '${e.key}=${e.value}'].join(','));
     await p.setStringList(_kNs, a.notSubmitted);
-    if (fresh.isEmpty) return;
-    await _init();
+    if (fresh.isEmpty || remotePush) return;
     for (final (key, title, body) in fresh) {
-      await _plugin.show(
+      await showLocal(key, title, body);
+    }
+  }
+
+  /// ئاگادارکردنەوەیەک لەسەر ئەم مۆبایلە (هەروەها بۆ پەیامی Firebase کاتێک ئەپ کراوەیە)
+  static Future<void> showLocal(String key, String title, String body) async {
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+    await _init();
+    await _plugin.show(
         // هەر جۆرێک ئاگادارکردنەوەی خۆی، یەکتری ناسڕنەوە
         id: 7001 + labels.keys.toList().indexOf(key).clamp(0, 50) + (key == 'not_submitted' ? 60 : 0),
         title: title,
@@ -506,7 +524,6 @@ class AdminAlerts {
           iOS: DarwinNotificationDetails(presentSound: true),
         ),
       );
-    }
   }
 }
 

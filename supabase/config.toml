@@ -1,0 +1,5 @@
+# تەنها بۆ فەنکشنی push-alerts: pg_cron بێ JWT بانگی دەکات
+project_id = "kalar-waste-attendance"
+
+[functions.push-alerts]
+verify_jwt = false
