@@ -61,6 +61,37 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   int _pendingLeaves = 0;
   int _openComplaints = 0;
   AdminAlerts? _alerts;
+  TabController? _tabs;
+
+  /// دەستلێدانی ئاگادارکردنەوە: بەشی پەیوەندیدار دەکرێتەوە
+  void _onAlertTap() {
+    final key = AdminAlerts.tapped.value;
+    if (key == null || !mounted) return;
+    AdminAlerts.tapped.value = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // هەر پەڕە یان پەنجەرەیەک لەسەر ئەم شاشەیە کراوە بێت دادەخرێت
+      final me = ModalRoute.of(context);
+      if (me != null && !me.isCurrent) Navigator.of(context).popUntil((r) => r == me);
+      switch (key) {
+        case 'requests' || 'overtime':
+          _tabs?.animateTo(1);
+        case 'leaves':
+          _tabs?.animateTo(2);
+        case 'not_submitted':
+          _tabs?.animateTo(4);
+        case 'complaints':
+          _tabs?.animateTo(6);
+        case 'repairs':
+          _tabs?.animateTo(7);
+        case 'faces':
+          _openFaces();
+        default:
+          _openMap();
+      }
+      _loadBase();
+    });
+  }
 
   @override
   void initState() {
@@ -80,11 +111,14 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       AdminAlerts.startPolling((a) {
         if (mounted) setState(() => _alerts = a);
       });
+      AdminAlerts.tapped.addListener(_onAlertTap);
+      _onAlertTap();
     }
   }
 
   @override
   void dispose() {
+    AdminAlerts.tapped.removeListener(_onAlertTap);
     AdminAlerts.stopPolling();
     super.dispose();
   }
@@ -172,9 +206,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       child: DefaultTabController(
         length: 11,
         initialIndex: widget.initialTab,
-        child: LayoutBuilder(
-          builder: (context, c) => c.maxWidth >= 1000 ? _wide() : _narrow(),
-        ),
+        child: Builder(builder: (context) {
+          _tabs = DefaultTabController.of(context);
+          return LayoutBuilder(
+            builder: (context, c) => c.maxWidth >= 1000 ? _wide() : _narrow(),
+          );
+        }),
       ),
     );
   }

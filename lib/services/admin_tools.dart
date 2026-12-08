@@ -338,14 +338,94 @@ class AdminAlerts {
 
   static Future<AdminAlerts?> load() async => fromJson(await _db.rpc('admin_alerts'));
 
+  // ── ئاگادارکردنەوەی مۆبایل ─────────────────────────────────────────
+
+  /// جۆرەکانی ئاگادارکردنەوە (هەر جۆرێک لە «کۆنترۆڵ» بۆ ئەم مۆبایلە هەڵدەکرێت/دەکوژێنرێتەوە)
+  static const groups = {
+    'requests': ('داواکاریی چاودێران', 'زیادکردن، لابردن و چاککردنی ئامادەبوون'),
+    'leaves': ('داوای مۆڵەت', 'کاتێک کرێکار یان چاودێر داوای مۆڵەت دەکات'),
+    'overtime': ('ئیزافیی پێشنیارکراو', 'ئیزافییەک کە چاودێر نووسیویەتی و پەسەندکردنی دەوێت'),
+    'faces': ('وێنەی سەرەکی', 'وێنەی سەرەکیی نوێ بۆ پەسەندکردن'),
+    'complaints': ('سکاڵای هاووڵاتیان', 'سکاڵای نوێ'),
+    'repairs': ('چاککردنەوەی سەیارە', 'سەیارەیەک کە پێویستی بە چاککردنەوەیە'),
+    'field': ('ئاگادارییەکانی سەر کار', 'GPSی ساختە، لۆکەیشنی کوژاوە، پشکنینی وەڵامنەدراو، دوو مۆبایل پێکەوە'),
+    'not_submitted': ('ئامادەنەبوون نەنێردراوە', 'کاتێک چاودێرێک لە کاتی خۆیدا لیستەکەی نەناردووە'),
+  };
+
+  /// کلیلی خشتە → جۆر
+  static String groupOf(String key) => switch (key) {
+        'mocked' || 'missed_checks' || 'gps_off' || 'together' || 'silent' => 'field',
+        _ => key,
+      };
+
+  /// ناونیشانی ئاگادارکردنەوە بۆ هەر کلیلێک
+  static const _titles = {
+    'requests': 'داواکاریی نوێی چاودێر',
+    'leaves': 'داوای مۆڵەتی نوێ',
+    'overtime': 'ئیزافیی نوێ بۆ پەسەندکردن',
+    'faces': 'وێنەی سەرەکیی نوێ',
+    'complaints': 'سکاڵای نوێی هاووڵاتی',
+    'repairs': 'سەیارە پێویستی بە چاککردنەوەیە',
+    'mocked': 'GPSی ساختە',
+    'missed_checks': 'پشکنینی لەناکاو وەڵام نەدرایەوە',
+    'gps_off': 'لۆکەیشن کوژێنرایەوە لە کاتی کاردا',
+    'together': 'دوو مۆبایل پێکەوە',
+    'silent': 'کرێکار ماوەیەکی زۆر بێ شوێنە',
+  };
+
+  /// کام ئاگادارکردنەوە نوێیە؟ تەنها کاتێک ژمارەیەک زیاد بووە (نەک کەم بوو، بۆ نموونە دوای پەسەندکردن).
+  /// [before] null = یەکەم جار لەم مۆبایلە: هیچ ئاگادار ناکاتەوە.
+  /// → (کلیل، ناونیشان، دەق)
+  static List<(String, String, String)> diff(
+    (Map<String, int>, Set<String>)? before,
+    AdminAlerts now, {
+    Set<String> off = const {},
+  }) {
+    if (before == null) return const [];
+    final (counts, ns) = before;
+    final out = <(String, String, String)>[];
+    for (final k in labels.keys) {
+      final c = now.counts[k] ?? 0, was = counts[k] ?? 0;
+      if (c <= was || off.contains(groupOf(k))) continue;
+      final n = c - was;
+      out.add((
+        k,
+        _titles[k] ?? labels[k]!,
+        n == c ? (c == 1 ? 'یەک دانە چاوەڕێی تۆیە' : '$c دانە چاوەڕێی تۆن') : '$n دانەی نوێ • کۆی چاوەڕوان: $c',
+      ));
+    }
+    final freshNs = [for (final t in now.notSubmitted) if (!ns.contains(t)) t];
+    if (freshNs.isNotEmpty && !off.contains('not_submitted')) {
+      out.add(('not_submitted', 'ئامادەنەبوون نەنێردراوە', freshNs.join('\n')));
+    }
+    return out;
+  }
+
   static final _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
   static Timer? _timer;
-  static const _kSeen = 'admin.alerts.seen';
+  static const _kCounts = 'admin.alerts.counts';
+  static const _kNs = 'admin.alerts.not_submitted';
+  static const _kOff = 'admin.alerts.off';
 
-  /// هەر ٥ خولەک جارێک دەپشکنێت (تا ئەپی ئەدمین کراوە بێت)؛ تەنها شتی نوێ ئاگادار دەکاتەوە
+  /// دەستلێدانی ئاگادارکردنەوە → کلیلەکەی (ئەپی ئەدمین بەشی پەیوەندیدار دەکاتەوە)
+  static final ValueNotifier<String?> tapped = ValueNotifier(null);
+
+  /// جۆرە کوژێنراوەکان لەم مۆبایلە
+  static Future<Set<String>> offGroups() async =>
+      (await SharedPreferences.getInstance()).getStringList(_kOff)?.toSet() ?? <String>{};
+
+  static Future<void> setGroup(String group, bool on) async {
+    final p = await SharedPreferences.getInstance();
+    final off = p.getStringList(_kOff)?.toSet() ?? <String>{};
+    on ? off.remove(group) : off.add(group);
+    await p.setStringList(_kOff, off.toList());
+  }
+
+  /// هەر ٣ خولەک جارێک دەپشکنێت (تا ئەپی ئەدمین کراوە بێت یان لە پشتەوە بێت)؛ تەنها شتی نوێ ئاگادار دەکاتەوە
   static void startPolling(void Function(AdminAlerts) onUpdate) {
     _timer?.cancel();
+    unawaited(_init());
     Future<void> tick() async {
       try {
         final a = await load();
@@ -358,7 +438,7 @@ class AdminAlerts {
     }
 
     tick();
-    _timer = Timer.periodic(const Duration(minutes: 5), (_) => tick());
+    _timer = Timer.periodic(const Duration(minutes: 3), (_) => tick());
   }
 
   static void stopPolling() {
@@ -366,40 +446,67 @@ class AdminAlerts {
     _timer = null;
   }
 
-  static Future<void> _notifyNew(AdminAlerts a) async {
-    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
-    final p = await SharedPreferences.getInstance();
-    final seen = p.getStringList(_kSeen)?.toSet() ?? <String>{};
-    final now = a.lines.toSet();
-    final fresh = now.difference(seen);
-    await p.setStringList(_kSeen, now.toList());
-    if (fresh.isEmpty) return;
-    if (!_ready) {
+  static Future<void> _init() async {
+    if (_ready || kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+    try {
       await _plugin.initialize(
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
           iOS: DarwinInitializationSettings(),
         ),
+        onDidReceiveNotificationResponse: (r) => tapped.value = r.payload,
       );
       await _plugin
           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
           ?.requestNotificationsPermission();
       _ready = true;
+      // ئەپەکە بە دەستلێدانی ئاگادارکردنەوە کرایەوە
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      final payload = launch?.notificationResponse?.payload;
+      if (launch?.didNotificationLaunchApp == true && payload != null) tapped.value = payload;
+    } catch (e) {
+      debugPrint('⚠️ admin notifications init: $e');
     }
-    await _plugin.show(
-      id: 7001,
-      title: 'ژینگەپارێزی کەلار — ئاگاداری',
-      body: fresh.join('\n'),
-      notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'admin_alerts',
-          'ئاگادارییەکانی ئەدمین',
-          importance: Importance.high,
-          priority: Priority.high,
-          styleInformation: BigTextStyleInformation(''),
+  }
+
+  static Future<void> _notifyNew(AdminAlerts a) async {
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+    final p = await SharedPreferences.getInstance();
+    final raw = p.getString(_kCounts);
+    (Map<String, int>, Set<String>)? before;
+    if (raw != null) {
+      final m = <String, int>{};
+      for (final part in raw.split(',')) {
+        final kv = part.split('=');
+        if (kv.length == 2) m[kv[0]] = int.tryParse(kv[1]) ?? 0;
+      }
+      before = (m, p.getStringList(_kNs)?.toSet() ?? <String>{});
+    }
+    final off = p.getStringList(_kOff)?.toSet() ?? <String>{};
+    final fresh = diff(before, a, off: off);
+    await p.setString(_kCounts, [for (final e in a.counts.entries) '${e.key}=${e.value}'].join(','));
+    await p.setStringList(_kNs, a.notSubmitted);
+    if (fresh.isEmpty) return;
+    await _init();
+    for (final (key, title, body) in fresh) {
+      await _plugin.show(
+        // هەر جۆرێک ئاگادارکردنەوەی خۆی، یەکتری ناسڕنەوە
+        id: 7001 + labels.keys.toList().indexOf(key).clamp(0, 50) + (key == 'not_submitted' ? 60 : 0),
+        title: title,
+        body: body,
+        payload: key,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'admin_alerts',
+            'ئاگادارییەکانی ئەدمین',
+            importance: Importance.high,
+            priority: Priority.high,
+            styleInformation: BigTextStyleInformation(''),
+          ),
+          iOS: DarwinNotificationDetails(presentSound: true),
         ),
-      ),
-    );
+      );
+    }
   }
 }
 

@@ -36,11 +36,30 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
   @override
   bool get wantKeepAlive => true;
 
+  /// جۆرە کوژێنراوەکانی ئاگادارکردنەوە لەم مۆبایلە (یەکسەر پاشەکەوت دەبێت، نەک بۆ هەمووان)
+  Set<String>? _notifOff;
+
   @override
   void initState() {
     super.initState();
     _load();
+    AdminAlerts.offGroups().then((o) {
+      if (mounted) setState(() => _notifOff = o);
+    }).catchError((Object _) {
+      if (mounted) setState(() => _notifOff = <String>{});
+    });
   }
+
+  static IconData _notifIcon(String g) => switch (g) {
+        'requests' => Icons.inbox_rounded,
+        'leaves' => Icons.event_busy_rounded,
+        'overtime' => Icons.more_time_rounded,
+        'faces' => Icons.face_rounded,
+        'complaints' => Icons.campaign_rounded,
+        'repairs' => Icons.build_circle_rounded,
+        'field' => Icons.gps_not_fixed_rounded,
+        _ => Icons.assignment_late_rounded,
+      };
 
   /// تیمەکان بۆ پایلۆتی قۆناغی ٢
   List<AttTeam>? _teams;
@@ -448,6 +467,25 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                     }
                   }),
                 ]),
+
+                // ── ئاگادارکردنەوەکان: تەنها ئەم مۆبایلە ──
+                if (_notifOff != null)
+                  _group(Icons.notifications_rounded, 'ئاگادارکردنەوەکانی ئەم مۆبایلە',
+                      hint: 'کاتێک شتێکی نوێ دێت لەسەر مۆبایلەکەت دەردەکەوێت؛ دەستی لێ بدە، بەشەکەی دەکرێتەوە. '
+                          'ئەم ڕێکخستنە یەکسەر پاشەکەوت دەبێت و تەنها بۆ ئەم مۆبایلەیە.',
+                      [
+                        for (final MapEntry(key: g, value: (title, sub)) in AdminAlerts.groups.entries)
+                          SwitchListTile(
+                            secondary: iconBox(_notifIcon(g), on: !_notifOff!.contains(g)),
+                            title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                            subtitle: Text(sub, style: const TextStyle(fontSize: 12.5)),
+                            value: !_notifOff!.contains(g),
+                            onChanged: (v) {
+                              setState(() => v ? _notifOff!.remove(g) : _notifOff!.add(g));
+                              AdminAlerts.setGroup(g, v);
+                            },
+                          ),
+                      ]),
 
                 // ── ئەپی کرێکار ──
                 _group(Icons.face_rounded, 'ناسینەوەی کرێکار', hint: 'سێلفی، ڕووخسار و GPS لە کاتی دەستپێکردنی کار', [

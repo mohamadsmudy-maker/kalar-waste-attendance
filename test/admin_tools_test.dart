@@ -49,4 +49,26 @@ void main() {
     expect(a.lines, ['داواکاریی زیادکردن/لابردن/چاککردن: 2', 'GPSی ساختە ئەمڕۆ: 1', 'ئامادەنەبوون نەنێردراوە: ناوبازاڕ — شەفتی بەیانیان']);
     expect(a.total, 4);
   });
+
+  test('admin notifications: only increases, none on first run, per-type switch', () {
+    final now = AdminAlerts.fromJson({'requests': 3, 'leaves': 1, 'complaints': 2, 'mocked': 1,
+        'not_submitted': ['ناوبازاڕ — شەفتی بەیانیان']})!;
+    expect(AdminAlerts.diff(null, now), isEmpty, reason: 'first run on this phone');
+
+    final before = ({'requests': 1, 'leaves': 1, 'complaints': 3, 'mocked': 0}, <String>{});
+    final out = AdminAlerts.diff(before, now);
+    expect([for (final o in out) o.$1], ['requests', 'mocked', 'not_submitted']);
+    expect(out.first.$2, 'داواکاریی نوێی چاودێر');
+    expect(out.first.$3, '2 دانەی نوێ • کۆی چاوەڕوان: 3');
+    expect(out[2].$3, 'ناوبازاڕ — شەفتی بەیانیان');
+
+    // دوای پەسەندکردن ژمارە کەم دەبێتەوە: ئاگادارکردنەوە نییە
+    final after = AdminAlerts.fromJson({'requests': 2})!;
+    expect(AdminAlerts.diff(({'requests': 3}, <String>{}), after), isEmpty);
+
+    // کوژاندنەوەی جۆرێک
+    final off = AdminAlerts.diff(before, now, off: {'requests', 'field'});
+    expect([for (final o in off) o.$1], ['not_submitted']);
+    expect(AdminAlerts.groupOf('gps_off'), 'field');
+  });
 }
