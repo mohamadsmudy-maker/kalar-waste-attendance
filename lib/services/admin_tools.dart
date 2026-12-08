@@ -31,7 +31,7 @@ const appBuild = int.fromEnvironment('APP_BUILD');
 Future<pw.ThemeData> kurdishPdfTheme() => _pdfTheme();
 Future<pw.MemoryImage?> pdfLogo() => _logo();
 
-const _pdfGreen = PdfColor.fromInt(0xFF0A7C3E);
+const _pdfGreen = PdfColor.fromInt(0xFF14563C); // سەوزی لۆگۆکە
 const _pdfMint = PdfColor.fromInt(0xFFE3F3E9);
 const _pdfMuted = PdfColor.fromInt(0xFF5E7368);
 

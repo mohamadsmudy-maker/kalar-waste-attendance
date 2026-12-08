@@ -12,7 +12,7 @@ import 'admin_tools.dart';
 import 'attendance_service.dart';
 import 'file_export.dart';
 
-const _green = PdfColor.fromInt(0xFF0A7C3E);
+const _green = PdfColor.fromInt(0xFF14563C); // سەوزی لۆگۆکە
 const _red = PdfColor.fromInt(0xFFC62828);
 const _muted = PdfColor.fromInt(0xFF5E7368);
 const _line = PdfColor.fromInt(0xFFDCE5DF);

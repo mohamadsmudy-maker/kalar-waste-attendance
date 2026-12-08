@@ -9,9 +9,12 @@ import 'package:pdf/widgets.dart' as pw;
 
 import 'file_export.dart';
 
-const _green = PdfColor.fromInt(0xFF0A7C3E);
+const _green = PdfColor.fromInt(0xFF14563C); // سەوزی لۆگۆکە
 const _mint = PdfColor.fromInt(0xFFE3F3E9);
 const _muted = PdfColor.fromInt(0xFF5E7368);
+const _deepBg = PdfColor.fromInt(0xFF0B3326);
+const _gold = PdfColor.fromInt(0xFFD9B45A);
+const _goldSoft = PdfColor.fromInt(0xFFE9D9A6);
 const _warn = PdfColor.fromInt(0xFFFFF4EC);
 const _warnLine = PdfColor.fromInt(0xFFF26B1D);
 
@@ -32,15 +35,22 @@ class GuidesPdf {
 
     pw.Widget header(String title, String subtitle) => pw.Container(
       padding: const pw.EdgeInsets.all(12),
-      decoration: pw.BoxDecoration(color: _green, borderRadius: pw.BorderRadius.circular(12)),
+      decoration: pw.BoxDecoration(
+        color: _deepBg,
+        borderRadius: pw.BorderRadius.circular(12),
+        border: pw.Border.all(color: _gold, width: 1.5),
+      ),
       child: pw.Row(
         children: [
           if (logo != null)
             pw.Container(
               width: 52,
               height: 52,
-              decoration: const pw.BoxDecoration(color: PdfColors.white, shape: pw.BoxShape.circle),
-              padding: const pw.EdgeInsets.all(2),
+              decoration: pw.BoxDecoration(
+                shape: pw.BoxShape.circle,
+                border: pw.Border.all(color: _gold, width: 1.2),
+              ),
+              padding: const pw.EdgeInsets.all(1.5),
               child: pw.Image(logo),
             ),
           pw.SizedBox(width: 12),
@@ -52,7 +62,7 @@ class GuidesPdf {
                   title,
                   style: pw.TextStyle(fontSize: 19, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
                 ),
-                pw.Text(subtitle, style: const pw.TextStyle(fontSize: 10.5, color: PdfColors.white)),
+                pw.Text(subtitle, style: const pw.TextStyle(fontSize: 10.5, color: _goldSoft)),
               ],
             ),
           ),

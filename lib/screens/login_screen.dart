@@ -195,7 +195,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   constraints: BoxConstraints(minHeight: c.maxHeight),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Container(
-                      color: AppColors.brand,
+                      decoration: const BoxDecoration(gradient: AppColors.emblemGradient),
                       child: SafeArea(
                         bottom: false,
                         child: Column(children: [
@@ -203,9 +203,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             padding: EdgeInsets.fromLTRB(24, 36, 24, 28),
                             child: _BrandMark(dark: true),
                           ),
-                          Container(height: 10, color: AppColors.hiVis),
-                          Container(height: 5, color: const Color(0xFFD9DEDC)),
-                          Container(height: 10, color: AppColors.hiVis),
+                          const _GoldBand(),
                           const SizedBox(height: 18),
                         ]),
                       ),
@@ -249,7 +247,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// نیشانە: چوارگۆشەی پرتەقاڵی + ناو
+/// نیشانە: لۆگۆ + ناو
 class _BrandMark extends StatelessWidget {
   const _BrandMark({required this.dark});
 
@@ -267,23 +265,23 @@ class _BrandMark extends StatelessWidget {
               style: TextStyle(
                   fontFamily: AppTheme.display, fontSize: 22, fontWeight: FontWeight.w800, color: fg, height: 1.3)),
           Text('سیستەمی ئامادەبوونی کرێکاران',
-              style: TextStyle(fontSize: 13.5, color: dark ? const Color(0xCCFFFFFF) : AppColors.muted)),
+              style: TextStyle(fontSize: 13.5, color: dark ? AppColors.goldSoft : AppColors.muted)),
         ]),
       ),
     ]);
   }
 }
 
-/// لای کۆمپیوتەر: پانێڵی سەوز بە هێڵی ڕەنگاوڕەنگی جلی کرێکاران لە خوارەوە
+/// لای کۆمپیوتەر: پانێڵی سەوزی تۆخ (ڕەنگی لۆگۆکە) بە هێڵی ئاڵتوونی لە خوارەوە
 class _BrandPanel extends StatelessWidget {
   const _BrandPanel();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.brand,
+      decoration: const BoxDecoration(gradient: AppColors.emblemGradient),
       child: Stack(children: [
-        const Positioned(left: 0, right: 0, bottom: 64, child: _HiVisBand()),
+        const Positioned(left: 0, right: 0, bottom: 64, child: _GoldBand(thick: true)),
         Padding(
           padding: const EdgeInsets.fromLTRB(48, 56, 48, 160),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -296,7 +294,7 @@ class _BrandPanel extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text('سەر جادە · ناوبازاڕ · سەیارەی کابیسە',
-                style: TextStyle(fontSize: 15, color: Colors.white.withValues(alpha: 0.75))),
+                style: TextStyle(fontSize: 15, color: AppColors.goldSoft.withValues(alpha: 0.85))),
           ]),
         ),
       ]),
@@ -304,16 +302,18 @@ class _BrandPanel extends StatelessWidget {
   }
 }
 
-/// هێڵی پرتەقاڵی و زیوی — وەک جلی ڕەنگاوڕەنگی کرێکارانی پاککردنەوە
-class _HiVisBand extends StatelessWidget {
-  const _HiVisBand();
+/// هێڵی ئاڵتوونی — هاوڕەنگی ئەڵقەی لۆگۆکە
+class _GoldBand extends StatelessWidget {
+  const _GoldBand({this.thick = false});
+
+  final bool thick;
 
   @override
   Widget build(BuildContext context) {
     return Column(children: [
-      Container(height: 22, color: AppColors.hiVis),
-      Container(height: 10, color: const Color(0xFFD9DEDC)),
-      Container(height: 22, color: AppColors.hiVis),
+      Container(height: thick ? 4 : 3, color: AppColors.gold),
+      SizedBox(height: thick ? 5 : 4),
+      Container(height: 1.2, color: AppColors.gold.withValues(alpha: 0.55)),
     ]);
   }
 }

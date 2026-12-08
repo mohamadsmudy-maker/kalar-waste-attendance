@@ -26,6 +26,17 @@ class AppColors {
   /// سێبەری نەرمی کارتەکان
   static const softShadow = [BoxShadow(color: Color(0x140A3F24), blurRadius: 18, offset: Offset(0, 6))];
 
+  /// ڕەنگەکانی لۆگۆکە (سەوزی تۆخ + ئاڵتوونی) — بۆ هەر شوێنێک لۆگۆکەی تێدایە
+  static const emblemDeep = Color(0xFF0B3326);
+  static const emblemMid = Color(0xFF14503A);
+  static const gold = Color(0xFFD9B45A);
+  static const goldSoft = Color(0xFFE9D9A6);
+  static const emblemGradient = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0xFF14503A), Color(0xFF0B3326), Color(0xFF06221A)],
+  );
+
   /// پرتەقاڵی جلی کرێکاران — تەنها بۆ گرنگترین کردار
   static const hiVis = Color(0xFFF26B1D);
 

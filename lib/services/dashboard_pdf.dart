@@ -10,8 +10,8 @@ import 'package:pdf/widgets.dart' as pw;
 import 'admin_tools.dart';
 import 'dashboard_data.dart';
 
-const _green = PdfColor.fromInt(0xFF0A7C3E);
-const _deep = PdfColor.fromInt(0xFF053D20);
+const _green = PdfColor.fromInt(0xFF14563C); // سەوزی لۆگۆکە
+const _deep = PdfColor.fromInt(0xFF0B3326);
 const _mint = PdfColor.fromInt(0xFFE3F3E9);
 const _muted = PdfColor.fromInt(0xFF5E7368);
 const _line = PdfColor.fromInt(0xFFDCE5DF);

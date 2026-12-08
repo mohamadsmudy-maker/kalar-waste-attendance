@@ -12,7 +12,7 @@ import 'attendance_service.dart';
 class AttendancePdfService {
   AttendancePdfService._();
 
-  static const _green = PdfColor.fromInt(0xFF0F9D7A);
+  static const _green = PdfColor.fromInt(0xFF14563C); // سەوزی لۆگۆکە
 
   static Future<void> share({
     required DateTime month,

@@ -68,3 +68,9 @@ flutter:
           weight: 600
         - asset: assets/fonts/NotoKufiArabic-ExtraBold.ttf
           weight: 800
+
+# PDF: پیتە کوردییەکان (ێ ڕ ڵ ە) پێکەوە بلکێن — پاکێجی bidi (کە pdf بەکاری دەهێنێت) لەگەڵ
+# شێوە پەیوەستە کوردییەکان: بڕوانە third_party/bidi و tool/kurdish_pdf_font.py
+dependency_overrides:
+  bidi:
+    path: third_party/bidi
