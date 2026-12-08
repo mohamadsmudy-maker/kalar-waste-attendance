@@ -151,8 +151,14 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
             else if (items.isEmpty)
               attEmptyView(Icons.mark_chat_read_rounded,
                   _status == 'open' ? 'هیچ سکاڵایەکی کراوە نییە' : 'هیچ سکاڵایەک نییە')
-            else
+            else ...[
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(4, 2, 4, 4),
+                child: Text('${items.length} سکاڵا',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.muted)),
+              ),
               for (final c in items) _card(c),
+            ],
           ],
         ),
       ),
@@ -165,15 +171,47 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
       'rejected' => ('ڕەتکرایەوە', AppColors.muted),
       _ => ('کراوە', AppColors.hiVis),
     };
-    return Card(
+    final hasPhoto = c.photo != null;
+    final hasMap = c.lat != null && c.lng != null;
+    final hasCall = c.citizenPhone.isNotEmpty;
+    final hasActions = hasPhoto || hasMap || hasCall || c.open || widget.isAdmin;
+    Widget chip(IconData icon, String text, VoidCallback onTap) => Padding(
+          padding: const EdgeInsetsDirectional.only(end: 6),
+          child: ActionChip(
+            avatar: Icon(icon, size: 17, color: AppColors.brand),
+            label: Text(text),
+            labelStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.brand),
+            backgroundColor: AppColors.mint,
+            side: BorderSide.none,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            visualDensity: VisualDensity.compact,
+            onPressed: onTap,
+          ),
+        );
+    return Container(
       margin: const EdgeInsets.symmetric(vertical: 5),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Container(
+        decoration: BoxDecoration(border: BorderDirectional(start: BorderSide(color: color, width: 4))),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // سەر: شوێن، تیم، کات، دۆخ
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(12)),
+              child: Icon(Icons.location_on_rounded, color: color, size: 22),
+            ),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(c.area, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                Text(c.area, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
                 Text('${_teamName(c.team)} • ${complaintSources[c.source] ?? c.source} • ${ago(c.createdAt)}',
                     style: const TextStyle(fontSize: 12, color: AppColors.muted)),
               ]),
@@ -184,63 +222,86 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
               child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
             ),
           ]),
-          if (c.description.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(c.description),
-          ],
-          if (c.citizenName.isNotEmpty || c.citizenPhone.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text('هاووڵاتی: ${[c.citizenName, c.citizenPhone].where((s) => s.isNotEmpty).join(' — ')}',
-                style: const TextStyle(fontSize: 12.5)),
-          ],
-          if (!c.open) ...[
-            const SizedBox(height: 4),
-            Text(
-              '${c.resolvedBy.isEmpty ? '' : '${c.resolvedBy} • '}'
-              '${c.took == null ? '' : 'لە ${_took(c.took!)}دا'}'
-              '${c.resolvedNote.isEmpty ? '' : ' — ${c.resolvedNote}'}',
-              style: TextStyle(fontSize: 12.5, color: color, fontWeight: FontWeight.w600),
+          if (c.description.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.only(top: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(12)),
+              child: Text(c.description, style: const TextStyle(fontSize: 14, height: 1.45)),
             ),
+          if (c.citizenName.isNotEmpty || c.citizenPhone.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(children: [
+                const Icon(Icons.person_rounded, size: 17, color: AppColors.muted),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text('هاووڵاتی: ${[c.citizenName, c.citizenPhone].where((s) => s.isNotEmpty).join(' — ')}',
+                      style: const TextStyle(fontSize: 12.5)),
+                ),
+              ]),
+            ),
+          if (!c.open)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(c.status == 'done' ? Icons.task_alt_rounded : Icons.block_rounded, size: 17, color: color),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '${c.resolvedBy.isEmpty ? '' : '${c.resolvedBy} • '}'
+                    '${c.took == null ? '' : 'لە ${_took(c.took!)}دا'}'
+                    '${c.resolvedNote.isEmpty ? '' : ' — ${c.resolvedNote}'}',
+                    style: TextStyle(fontSize: 12.5, color: color, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ]),
+            ),
+          // کردارەکان
+          if (hasActions) ...[
+            const Divider(height: 20),
+            Row(children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(children: [
+                    if (hasPhoto) chip(Icons.image_rounded, 'وێنە', () => _showPhoto(c.photo!)),
+                    if (hasMap)
+                      chip(
+                        Icons.place_rounded,
+                        'نەخشە',
+                        () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}'),
+                            mode: LaunchMode.externalApplication),
+                      ),
+                    if (hasCall)
+                      chip(Icons.call_rounded, 'پەیوەندی', () => launchUrl(Uri(scheme: 'tel', path: c.citizenPhone))),
+                  ]),
+                ),
+              ),
+              if (c.open)
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14)),
+                  onPressed: () => _resolve(c, 'done'),
+                  icon: const Icon(Icons.task_alt_rounded, size: 19),
+                  label: const Text('چارەسەر کرا'),
+                ),
+              if (widget.isAdmin)
+                PopupMenuButton<String>(
+                  tooltip: 'زیاتر',
+                  onSelected: (v) => switch (v) {
+                    'reject' => _resolve(c, 'rejected'),
+                    'reopen' => _run(() => ComplaintService.setStatus(c.id, 'open'), 'کرایەوە'),
+                    'delete' => _run(() => ComplaintService.delete(c.id), 'سڕایەوە'),
+                    _ => null,
+                  },
+                  itemBuilder: (_) => [
+                    if (c.open) const PopupMenuItem(value: 'reject', child: Text('ڕەتکردنەوە')),
+                    if (!c.open) const PopupMenuItem(value: 'reopen', child: Text('کردنەوەی دووبارە')),
+                    const PopupMenuItem(value: 'delete', child: Text('سڕینەوە')),
+                  ],
+                ),
+            ]),
           ],
-          const SizedBox(height: 4),
-          Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            if (c.photo != null)
-              TextButton.icon(onPressed: () => _showPhoto(c.photo!), icon: const Icon(Icons.image_rounded), label: const Text('وێنە')),
-            if (c.lat != null && c.lng != null)
-              TextButton.icon(
-                onPressed: () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}'),
-                    mode: LaunchMode.externalApplication),
-                icon: const Icon(Icons.place_rounded),
-                label: const Text('نەخشە'),
-              ),
-            if (c.citizenPhone.isNotEmpty)
-              TextButton.icon(
-                onPressed: () => launchUrl(Uri(scheme: 'tel', path: c.citizenPhone)),
-                icon: const Icon(Icons.call_rounded),
-                label: const Text('پەیوەندی'),
-              ),
-            if (c.open)
-              FilledButton.tonalIcon(
-                onPressed: () => _resolve(c, 'done'),
-                icon: const Icon(Icons.task_alt_rounded),
-                label: const Text('چارەسەر کرا'),
-              ),
-            if (widget.isAdmin)
-              PopupMenuButton<String>(
-                tooltip: 'زیاتر',
-                onSelected: (v) => switch (v) {
-                  'reject' => _resolve(c, 'rejected'),
-                  'reopen' => _run(() => ComplaintService.setStatus(c.id, 'open'), 'کرایەوە'),
-                  'delete' => _run(() => ComplaintService.delete(c.id), 'سڕایەوە'),
-                  _ => null,
-                },
-                itemBuilder: (_) => [
-                  if (c.open) const PopupMenuItem(value: 'reject', child: Text('ڕەتکردنەوە')),
-                  if (!c.open) const PopupMenuItem(value: 'reopen', child: Text('کردنەوەی دووبارە')),
-                  const PopupMenuItem(value: 'delete', child: Text('سڕینەوە')),
-                ],
-              ),
-          ]),
         ]),
       ),
     );
