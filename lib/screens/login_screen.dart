@@ -62,7 +62,30 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } catch (e) {
       debugPrint('⚠️ auth: $e');
-      if (mounted) attSnack(context, AuthService.message(e), ok: false);
+      if (!mounted) return;
+      if (_register && AuthService.alreadyExists(e)) {
+        // ئەکاونتەکە لەلایەن ئیدارەوە دروست کراوە (کارتی ئەکاونت) ← چوونەژوورەوە، نەک تۆمارکردن
+        setState(() {
+          _register = false;
+          _password.clear();
+        });
+        await showDialog<void>(
+          context: context,
+          builder: (c) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: AlertDialog(
+              icon: const Icon(Icons.badge_rounded, color: AppColors.brand, size: 40),
+              title: const Text('ئەکاونتت ئامادەیە'),
+              content: Text('ژمارەی $phone پێشتر ئەکاونتی بۆ دروست کراوە (زۆرجار لەلایەن ئیدارەوە، لەگەڵ کارتێک).\n\n'
+                  'تۆمارکردنی نوێ پێویست نییە: بە ژمارەکەت و پاسۆردی سەر کارتەکەت بچۆ ژوورەوە.\n\n'
+                  'ئەگەر کارتەکەت نییە یان پاسۆردەکەت لەبیر چووە، پەیوەندی بە چاودێرەکەت یان ئیدارە بکە بۆ پاسۆردی نوێ.'),
+              actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('باشە، دەچمە ژوورەوە'))],
+            ),
+          ),
+        );
+        return;
+      }
+      attSnack(context, AuthService.message(e), ok: false);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

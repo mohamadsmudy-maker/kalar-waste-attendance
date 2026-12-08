@@ -71,12 +71,18 @@ class AuthService {
     }
   }
 
+  /// ئەم ژمارەیە ئەکاونتی هەیە (زۆرجار ئەدمین بە کارت دروستی کردووە)
+  static bool alreadyExists(Object e) {
+    final m = e is AuthException ? '${e.code ?? ''} ${e.message}'.toLowerCase() : '$e'.toLowerCase();
+    return m.contains('already registered') || m.contains('user_already_exists');
+  }
+
   /// پەیامی کوردی بۆ هەڵەی Supabase Auth
   static String message(Object e) {
     final m = e is AuthException ? '${e.code ?? ''} ${e.message}'.toLowerCase() : '$e'.toLowerCase();
     if (m.contains('invalid login') || m.contains('invalid_credentials')) return 'ژمارە یان پاسۆرد هەڵەیە';
     if (m.contains('already registered') || m.contains('user_already_exists')) {
-      return 'ئەم ژمارەیە پێشتر تۆمار کراوە — بچۆ ژوورەوە';
+      return 'ئەکاونتت پێشتر بۆ دروست کراوە — بە پاسۆردی سەر کارتەکەت بچۆ ژوورەوە';
     }
     if (m.contains('email_not_confirmed') || m.contains('not confirmed')) {
       return 'ئەکاونت دروست کرا، بەڵام لە Supabase «Confirm email» دەبێت بکوژێنرێتەوە';
