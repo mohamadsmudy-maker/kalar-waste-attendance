@@ -2120,6 +2120,8 @@ class _DailyCard extends StatelessWidget {
 /// بۆ تاقیکردنەوە/وێنە: داتای ڕاپۆرتی مانگ لەبری Supabase
 @visibleForTesting
 Future<List<AttReportRow>> Function(DateTime month)? debugReportLoader;
+@visibleForTesting
+List<AttAdjustment> debugReportAdjustments = const [];
 
 class _ReportTab extends StatefulWidget {
   const _ReportTab({required this.teams, required this.shifts});
@@ -2160,7 +2162,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     try {
       final dbg = debugReportLoader;
       final r = dbg != null
-          ? <Object>[await dbg(_month), <AttAdjustment>[], <ClosedMonth>[]]
+          ? <Object>[await dbg(_month), debugReportAdjustments, <ClosedMonth>[]]
           : await Future.wait<Object>([
               AttendanceService.monthReport(_month),
               AttendanceService.adjustments(_month),
@@ -2233,10 +2235,20 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     final future = DateTime(_month.year, _month.month).isAfter(DateTime(now.year, now.month));
     if (future) return const SizedBox.shrink();
     return Card(
+      margin: EdgeInsets.zero,
       color: c == null ? null : AppColors.asphalt,
       child: ListTile(
-        leading: Icon(c == null ? Icons.lock_open_rounded : Icons.lock_rounded,
-            color: c == null ? AppColors.muted : AppColors.hiVis),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        leading: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: c == null ? AppColors.muted.withValues(alpha: 0.10) : const Color(0x26FFFFFF),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(c == null ? Icons.lock_open_rounded : Icons.lock_rounded,
+              color: c == null ? AppColors.muted : AppColors.hiVis),
+        ),
         title: Text(c == null ? 'مانگەکە کراوەیە' : 'مانگەکە داخراوە',
             style: TextStyle(fontWeight: FontWeight.w800, color: c == null ? null : Colors.white)),
         subtitle: Text(
@@ -2244,8 +2256,8 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
               ? 'دوای دانی مووچە دایبخە تا هیچ شتێک نەگۆڕدرێت'
               : '${c.closedBy.isEmpty ? '' : '${c.closedBy} • '}'
                   '${c.closedAt == null ? '' : '${c.closedAt!.day}/${c.closedAt!.month}/${c.closedAt!.year}'}'
-                  ' — Excelی مووچە وەک کاتی داخستن دەمێنێتەوە',
-          style: TextStyle(color: c == null ? null : const Color(0xB3FFFFFF)),
+                  '\nExcelی مووچە وەک کاتی داخستن دەمێنێتەوە',
+          style: TextStyle(fontSize: 12.5, color: c == null ? null : const Color(0xB3FFFFFF)),
         ),
         trailing: _locking
             ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
@@ -2441,6 +2453,83 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
         if (!last) const Divider(height: 1, indent: 72),
       ]);
 
+  Widget _adjTile(AttAdjustment a) {
+    final color = a.isOvertime ? attGreen : attRed;
+    final meta = [
+      AttendanceService.dmy(a.date),
+      if (a.shift != null) _shiftName(widget.shifts, a.shift!),
+      if (a.createdBy.isNotEmpty) a.createdBy,
+    ].join(' • ');
+    final (String? stLabel, Color stColor) = a.isPending
+        ? ('چاوەڕوانی پەسەندکردن', const Color(0xFFB26A00))
+        : a.isRejected
+            ? ('ڕەتکراوە', AppColors.muted)
+            : (null, color);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+          child: Icon(a.isOvertime ? Icons.add_rounded : Icons.remove_rounded, color: color),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(a.workerName,
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            const SizedBox(height: 3),
+            Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(20)),
+                child: Text(
+                    '${a.isOvertime ? 'ئیزافی' : 'لێبڕین'} ${AttendanceService.money(a.amount)}\u00A0د.',
+                    style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 12.5)),
+              ),
+              if (stLabel != null)
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(a.isPending ? Icons.schedule_rounded : Icons.block_rounded, size: 14, color: stColor),
+                  const SizedBox(width: 4),
+                  Text(stLabel, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: stColor)),
+                ]),
+              if (a.hasEvidence)
+                const Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.photo_camera_rounded, size: 14, color: AppColors.muted),
+                  SizedBox(width: 4),
+                  Text('بەڵگەی هەیە', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                ]),
+            ]),
+            const SizedBox(height: 3),
+            Text(meta, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+            if (a.why.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(a.why, style: const TextStyle(fontSize: 13)),
+              ),
+          ]),
+        ),
+        PopupMenuButton<int>(
+          tooltip: 'زیاتر',
+          icon: const Icon(Icons.more_vert_rounded),
+          onSelected: (v) => v == 0 ? _printAdj(a) : _deleteAdj(a),
+          itemBuilder: (_) => const [
+            PopupMenuItem(
+                value: 0,
+                child: ListTile(leading: Icon(Icons.picture_as_pdf_rounded), title: Text('بەڵگەنامە (PDF)'))),
+            PopupMenuItem(
+                value: 1,
+                child: ListTile(
+                    leading: Icon(Icons.delete_outline_rounded, color: attRed),
+                    title: Text('سڕینەوە', style: TextStyle(color: attRed)))),
+          ],
+        ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -2454,12 +2543,29 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
       child: ListView(
         padding: const EdgeInsets.all(14),
         children: [
-          Row(children: [
-            IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_right_rounded)),
-            Expanded(
-                child: Center(child: Text('مانگی $ym', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)))),
-            IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_left_rounded)),
-          ]),
+          Container(
+            height: 48,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Row(children: [
+              IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_right_rounded)),
+              Expanded(
+                child: Center(
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(_closed == null ? Icons.calendar_month_rounded : Icons.lock_rounded,
+                        size: 18, color: _closed == null ? AppColors.brand : AppColors.asphalt),
+                    const SizedBox(width: 6),
+                    Text('مانگی $ym', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                  ]),
+                ),
+              ),
+              IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_left_rounded)),
+            ]),
+          ),
+          const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 6, children: [
             ChoiceChip(label: const Text('هەموو'), selected: _team == null, onSelected: (_) => setState(() => _team = null)),
             for (final t in widget.teams)
@@ -2550,31 +2656,21 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
             // لیستی ناوی کرێکاران لێرە لابرا (لە «کرێکاران» و فایلەکانی Excel/PDF دا هەیە)
             if (adj.isNotEmpty) ...[
               const SizedBox(height: 14),
-              const Text('لێبڕین و ئیزافییەکانی ئەم مانگە', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-              for (final a in adj)
-                ListTile(
-                  dense: true,
-                  leading: Icon(a.isOvertime ? Icons.add_circle_rounded : Icons.remove_circle_rounded,
-                      color: a.isOvertime ? attGreen : attRed),
-                  title: Text('${a.workerName} — ${a.isOvertime ? 'ئیزافی' : 'لێبڕین'} ${AttendanceService.money(a.amount)}\u00A0د.'
-                      '${a.isPending ? ' (چاوەڕوانی پەسەندکردن)' : a.isRejected ? ' (ڕەتکراوە)' : ''}'),
-                  subtitle: Text('${AttendanceService.dmy(a.date)}'
-                      '${a.shift == null ? '' : ' • ${_shiftName(widget.shifts, a.shift!)}'}'
-                      '${a.why.isEmpty ? '' : ' • ${a.why}'}'
-                      '${a.createdBy.isEmpty ? '' : ' • ${a.createdBy}'}'),
-                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (a.hasEvidence) const Icon(Icons.photo_camera_rounded, size: 16, color: Colors.black38),
-                    IconButton(
-                      tooltip: 'بەڵگەنامە (PDF)',
-                      icon: const Icon(Icons.picture_as_pdf_rounded),
-                      onPressed: () => _printAdj(a),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded),
-                      onPressed: () => _deleteAdj(a),
-                    ),
-                  ]),
-                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+                child: Text('لێبڕین و ئیزافییەکانی ئەم مانگە (${adj.length})',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.muted)),
+              ),
+              Card(
+                margin: EdgeInsets.zero,
+                clipBehavior: Clip.antiAlias,
+                child: Column(children: [
+                  for (final (i, a) in adj.indexed) ...[
+                    if (i > 0) const Divider(height: 1, indent: 72),
+                    _adjTile(a),
+                  ],
+                ]),
+              ),
             ],
           ],
         ],
