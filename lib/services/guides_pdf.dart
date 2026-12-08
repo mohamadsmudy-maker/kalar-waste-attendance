@@ -46,11 +46,6 @@ class GuidesPdf {
             pw.Container(
               width: 52,
               height: 52,
-              decoration: pw.BoxDecoration(
-                shape: pw.BoxShape.circle,
-                border: pw.Border.all(color: _gold, width: 1.2),
-              ),
-              padding: const pw.EdgeInsets.all(1.5),
               child: pw.Image(logo),
             ),
           pw.SizedBox(width: 12),
