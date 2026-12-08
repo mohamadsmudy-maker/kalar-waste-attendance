@@ -8,7 +8,7 @@ import 'payroll_excel.dart';
 
 /// پیشەکان: ناو و ڕەنگ (بۆ چارت و PDF)
 const dashJobs = [
-  ('worker', 'کرێکار', Color(0xFF0A7C3E)),
+  ('worker', 'کرێکار', Color(0xFF14563C)), // سەوزی تۆخی لۆگۆکە
   ('driver', 'شۆفێر', Color(0xFF2D6BCF)),
   ('supervisor', 'چاودێر', Color(0xFF7B3FB5)),
   ('staff', 'ستاف (ئیدارە)', Color(0xFF8A5A00)),
