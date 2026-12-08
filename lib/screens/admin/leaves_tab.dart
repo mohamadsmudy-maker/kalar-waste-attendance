@@ -2,11 +2,16 @@
 //
 // 🏖️ ئەدمین: مۆڵەتەکان. داواکارییەکانی کرێکار و چاودێرەکان پەسەند/ڕەت دەکاتەوە.
 // مۆڵەتی پەسەندکراو بە ئامادەنەبوون هەژمار ناکرێت و لە مووچە نابڕدرێت.
-// بۆ زیادکردنی مۆڵەت بۆ کەسێک: لیستی ئامادەنەبوون یان پرۆفایلەکەی ← «زیادکردنی مۆڵەت».
+// بۆ زیادکردنی مۆڵەت بۆ کەسێک: لیستی ئامادەنەبوون یان پرۆفایلەکەی، «زیادکردنی مۆڵەت».
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
+import '../../theme.dart';
 import '../attendance_widgets.dart';
+
+/// تاقیکردنەوە/وێنە: مۆڵەتەکان بێ Supabase
+@visibleForTesting
+Future<List<Leave>> Function(bool pendingOnly)? debugLeavesLoader;
 
 class LeavesTab extends StatefulWidget {
   const LeavesTab({super.key, required this.teams, required this.shifts, this.onChanged});
@@ -36,7 +41,8 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
   Future<void> _load() async {
     setState(() => _error = false);
     try {
-      final items = await AttendanceService.leaves(pendingOnly: !_history);
+      final dbg = debugLeavesLoader;
+      final items = dbg != null ? await dbg(!_history) : await AttendanceService.leaves(pendingOnly: !_history);
       if (mounted) setState(() => _items = items);
     } catch (e) {
       debugPrint('⚠️ leaves: $e');
@@ -74,83 +80,192 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
   String _shiftName(String? key) =>
       key == null ? 'هەموو شەفتەکان' : widget.shifts.where((s) => s.key == key).map((s) => s.name).firstOrNull ?? key;
 
+  static (IconData, Color) _kindLook(String kind) => switch (kind) {
+        'sick' => (Icons.medical_services_rounded, const Color(0xFFC62828)),
+        'annual' => (Icons.beach_access_rounded, attBlue),
+        'personal' => (Icons.person_rounded, const Color(0xFF6D4C9F)),
+        _ => (Icons.event_note_rounded, AppColors.muted),
+      };
+
+  Widget _meta(IconData icon, String text) => Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: 15, color: AppColors.muted),
+          const SizedBox(width: 6),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 13))),
+        ]),
+      );
+
+  Widget _card(Leave l) {
+    final (icon, color) = _kindLook(l.kind);
+    final pending = l.status == 'pending';
+    final range = l.days > 1
+        ? '${AttendanceService.dmy(l.from)} تا ${AttendanceService.dmy(l.to)}'
+        : AttendanceService.dmy(l.from);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        decoration: BoxDecoration(
+          border: BorderDirectional(start: BorderSide(color: pending ? attOrange : color, width: 4)),
+        ),
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+              child: Icon(icon, color: color),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.workerName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                Text('مۆڵەتی ${l.kindName} • ${_teamName(l.team)}',
+                    style: TextStyle(fontSize: 12.5, color: color, fontWeight: FontWeight.w700)),
+              ]),
+            ),
+            leaveStatusChip(l.status),
+          ]),
+          const SizedBox(height: 10),
+          // ماوەی مۆڵەت: ژمارەی ڕۆژ بە گەورەیی
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(color: AppColors.brand.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              const Icon(Icons.date_range_rounded, size: 18, color: AppColors.brand),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(range, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(_shiftName(l.shift), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                ]),
+              ),
+              Text('${l.days}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.brand)),
+              const SizedBox(width: 4),
+              const Text('ڕۆژ', style: TextStyle(fontSize: 13, color: AppColors.brand, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+          if (l.note.isNotEmpty) _meta(Icons.notes_rounded, 'هۆکار: ${l.note}'),
+          _meta(Icons.person_outline_rounded,
+              'داواکار: ${l.requestedByName}${l.createdAt == null ? '' : ' • ${AttendanceService.dmy(l.createdAt!)}'}'),
+          if (l.reviewedBy.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.all(8),
+              width: double.infinity,
+              decoration: BoxDecoration(color: const Color(0xFFF3F5F4), borderRadius: BorderRadius.circular(10)),
+              child: Text('بڕیاری ${l.reviewedBy}${l.reviewNote.isEmpty ? '' : ': ${l.reviewNote}'}',
+                  style: const TextStyle(fontSize: 12.5)),
+            ),
+          if (pending || l.status == 'approved') ...[
+            const SizedBox(height: 10),
+            Row(children: [
+              if (l.status == 'approved')
+                OutlinedButton.icon(
+                  onPressed: () => _cancel(l),
+                  icon: const Icon(Icons.undo_rounded, size: 18),
+                  label: const Text('هەڵوەشاندنەوە'),
+                ),
+              if (pending) ...[
+                Expanded(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(backgroundColor: attGreen),
+                    onPressed: () => _decide(l, true),
+                    icon: const Icon(Icons.check_rounded, size: 18),
+                    label: const Text('پەسەندکردن'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: attRed, side: BorderSide(color: attRed.withValues(alpha: 0.5))),
+                    onPressed: () => _decide(l, false),
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    label: const Text('ڕەتکردنەوە'),
+                  ),
+                ),
+              ],
+            ]),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  Widget _groupTitle(String text, Color color) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+        child: Text(text, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: color)),
+      );
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final items = _items;
+    final pending = items?.where((l) => l.status == 'pending').toList() ?? const <Leave>[];
+    final done = items?.where((l) => l.status != 'pending').toList() ?? const <Leave>[];
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.all(14),
-        children: [
-          const Text(
-            'مۆڵەتی پەسەندکراو بە ئامادەنەبوون هەژمار ناکرێت و لە مووچە نابڕدرێت. '
-            'بۆ زیادکردنی مۆڵەت بۆ کەسێک: لیستی ئامادەنەبوون ← ⋮ ← «زیادکردنی مۆڵەت».',
-            style: TextStyle(fontSize: 12.5),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('پیشاندانی مۆڵەتە کۆنەکانیش'),
-            value: _history,
-            onChanged: (v) {
-              setState(() => _history = v);
-              _load();
-            },
-          ),
-          if (_error)
-            attErrorView('نەتوانرا بار بکرێت', _load)
-          else if (items == null)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
-          else if (items.isEmpty)
-            attEmptyView(Icons.event_available_rounded, 'هیچ داوای مۆڵەتێکی چاوەڕوان نییە')
-          else
-            for (final l in items)
-              Card(
-                margin: const EdgeInsets.symmetric(vertical: 5),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      const Icon(Icons.event_busy_rounded, color: attBlue),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text('${l.workerName} — ${l.kindName}',
-                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
-                      ),
-                      leaveStatusChip(l.status),
-                    ]),
-                    const SizedBox(height: 6),
-                    Text('${AttendanceService.dmy(l.from)}${l.days > 1 ? ' تا ${AttendanceService.dmy(l.to)}' : ''}'
-                        '  •  ${l.days} ڕۆژ  •  ${_shiftName(l.shift)}'),
-                    Text('تیم: ${_teamName(l.team)}'),
-                    if (l.note.isNotEmpty) Text('هۆکار: ${l.note}'),
-                    Text('داواکار: ${l.requestedByName}'
-                        '${l.createdAt == null ? '' : '  •  ${AttendanceService.dmy(l.createdAt!)}'}',
-                        style: const TextStyle(fontSize: 12)),
-                    if (l.reviewedBy.isNotEmpty)
-                      Text('بڕیار: ${l.reviewedBy}${l.reviewNote.isEmpty ? '' : ' — ${l.reviewNote}'}',
-                          style: const TextStyle(fontSize: 12)),
-                    Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                      if (l.status == 'approved')
-                        TextButton(onPressed: () => _cancel(l), child: const Text('هەڵوەشاندنەوە')),
-                      if (l.status == 'pending') ...[
-                        TextButton(
-                          style: TextButton.styleFrom(foregroundColor: attRed),
-                          onPressed: () => _decide(l, false),
-                          child: const Text('ڕەتکردنەوە'),
-                        ),
-                        const SizedBox(width: 8),
-                        FilledButton(
-                          style: FilledButton.styleFrom(backgroundColor: attGreen),
-                          onPressed: () => _decide(l, true),
-                          child: const Text('پەسەندکردن'),
-                        ),
-                      ],
-                    ]),
-                  ]),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 880),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.brand.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(14),
                 ),
+                child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.info_outline_rounded, size: 20, color: AppColors.brand),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'مۆڵەتی پەسەندکراو بە ئامادەنەبوون هەژمار ناکرێت و لە مووچە نابڕدرێت. '
+                      'بۆ دانی مۆڵەت بە کەسێک: لە لیستی ئامادەنەبوون دەست لە ناوەکەی بدە، پاشان «زیادکردنی مۆڵەت».',
+                      style: TextStyle(fontSize: 12.5),
+                    ),
+                  ),
+                ]),
               ),
-        ],
+              const SizedBox(height: 12),
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('چاوەڕوان'), icon: Icon(Icons.hourglass_top_rounded)),
+                  ButtonSegment(value: true, label: Text('هەموو (کۆنیش)'), icon: Icon(Icons.history_rounded)),
+                ],
+                selected: {_history},
+                onSelectionChanged: (v) {
+                  setState(() => _history = v.first);
+                  _load();
+                },
+              ),
+              const SizedBox(height: 8),
+              if (_error)
+                attErrorView('نەتوانرا بار بکرێت', _load)
+              else if (items == null)
+                const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+              else if (items.isEmpty)
+                attEmptyView(Icons.event_available_rounded,
+                    _history ? 'هیچ مۆڵەتێک تۆمار نەکراوە' : 'هیچ داوای مۆڵەتێکی چاوەڕوان نییە')
+              else ...[
+                if (pending.isNotEmpty) ...[
+                  _groupTitle('چاوەڕوانی بڕیار (${pending.length})', attOrange),
+                  for (final l in pending) _card(l),
+                ],
+                if (done.isNotEmpty) ...[
+                  _groupTitle('بڕیار دراوە (${done.length})', AppColors.muted),
+                  for (final l in done) _card(l),
+                ],
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
