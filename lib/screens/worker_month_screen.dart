@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../services/attendance_pdf_service.dart';
 import '../services/attendance_service.dart';
+import '../theme.dart';
 import 'attendance_widgets.dart';
 
 /// ناوی ڕۆژەکانی هەفتە، لە شەممەوە
@@ -119,7 +120,11 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
         appBar: AppBar(
           backgroundColor: attGreen,
           foregroundColor: Colors.white,
-          title: Text(widget.name, style: const TextStyle(fontWeight: FontWeight.w900)),
+          title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(widget.name, style: const TextStyle(fontWeight: FontWeight.w900)),
+            if (widget.teamName.isNotEmpty)
+              Text(widget.teamName, style: const TextStyle(fontSize: 12.5, color: Color(0xCCFFFFFF))),
+          ]),
           actions: [
             PopupMenuButton<bool>(
               tooltip: 'PDF',
@@ -140,18 +145,29 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
           child: ListView(
             padding: const EdgeInsets.all(14),
             children: [
-              Row(children: [
-                IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_right_rounded)),
-                Expanded(
-                  child: Column(children: [
-                    Text('مانگی ${_month.month}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-                    Text('${_month.year}', style: const TextStyle(fontSize: 12)),
-                  ]),
+              Container(
+                height: 56,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.line),
                 ),
-                IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_left_rounded)),
-              ]),
-              if (widget.teamName.isNotEmpty) Center(child: Text(widget.teamName)),
-              const SizedBox(height: 8),
+                child: Row(children: [
+                  IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_right_rounded)),
+                  Expanded(
+                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      const Icon(Icons.calendar_month_rounded, size: 20, color: AppColors.brand),
+                      const SizedBox(width: 8),
+                      Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Text('مانگی ${_month.month}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                        Text('${_month.year}', style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                      ]),
+                    ]),
+                  ),
+                  IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_left_rounded)),
+                ]),
+              ),
+              const SizedBox(height: 10),
               Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 6, children: [
                 for (final e in dayStatusNames.entries)
                   Row(mainAxisSize: MainAxisSize.min, children: [
@@ -192,21 +208,31 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
     }
     final early = days.where((d) => d.endedEarly).length;
     final lead = days.isEmpty ? 0 : weekIndex(days.first.day);
+    Widget pill(String text, Color c) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(color: c.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(20)),
+          child: Text(text, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 13)),
+        );
+    final special = days.where((d) => d.status == 'absent' || d.status == 'leave' || d.endedEarly).toList();
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: Padding(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (widget.shifts.length > 1 || shift.isNotEmpty)
-            Text(_shiftName(shift), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
-          const SizedBox(height: 4),
-          Wrap(spacing: 12, children: [
-            Text('ئامادە ${counts['present'] ?? 0}', style: const TextStyle(color: attGreen, fontWeight: FontWeight.w800)),
-            Text('ئامادەنەبوون ${counts['absent'] ?? 0}', style: const TextStyle(color: attRed, fontWeight: FontWeight.w800)),
-            Text('مۆڵەت ${counts['leave'] ?? 0}', style: const TextStyle(color: attBlue, fontWeight: FontWeight.w800)),
-            if (early > 0) Text('زوو ڕۆیشت $early', style: const TextStyle(color: attOrange, fontWeight: FontWeight.w800)),
-          ]),
+            Row(children: [
+              const Icon(Icons.schedule_rounded, size: 18, color: AppColors.muted),
+              const SizedBox(width: 6),
+              Text(_shiftName(shift), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+            ]),
           const SizedBox(height: 8),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            pill('ئامادە ${counts['present'] ?? 0}', attGreen),
+            pill('ئامادەنەبوون ${counts['absent'] ?? 0}', attRed),
+            pill('مۆڵەت ${counts['leave'] ?? 0}', attBlue),
+            if (early > 0) pill('زوو ڕۆیشت $early', attOrange),
+          ]),
+          const SizedBox(height: 10),
           GridView.count(
             crossAxisCount: 7,
             shrinkWrap: true,
@@ -223,16 +249,47 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
               for (final d in days) _dayCell(d),
             ],
           ),
-          const SizedBox(height: 6),
-          for (final d in days.where((d) => d.status == 'absent' || d.status == 'leave' || d.endedEarly))
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 1),
-              child: Text(
-                '${AttendanceService.dmy(d.day)} (${weekDays[weekIndex(d.day)]}): ${dayStatusNames[d.status]}'
-                '${d.endedEarly ? ' — زوو ڕۆیشت${d.endReason == null ? '' : ' (${endReasons[d.endReason]})'}' : ''}',
-                style: TextStyle(fontSize: 12.5, color: d.endedEarly && d.status != 'absent' ? attOrange : dayStatusColor(d.status)),
-              ),
+          if (special.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+              decoration: BoxDecoration(color: const Color(0xFFF5F7F6), borderRadius: BorderRadius.circular(12)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 4),
+                  child: Text('ڕۆژە جیاوازەکان', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                ),
+                for (final d in special)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 5),
+                        child: Icon(Icons.circle,
+                            size: 9,
+                            color: d.endedEarly && d.status != 'absent' ? attOrange : dayStatusColor(d.status)),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: 150,
+                        child: Text('${AttendanceService.dmy(d.day)} ${weekDays[weekIndex(d.day)]}',
+                            style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                      ),
+                      Expanded(
+                        child: Text(
+                          '${dayStatusNames[d.status]}'
+                          '${d.endedEarly ? '، زوو ڕۆیشت${d.endReason == null ? '' : ' (${endReasons[d.endReason]})'}' : ''}',
+                          style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: d.endedEarly && d.status != 'absent' ? attOrange : dayStatusColor(d.status)),
+                        ),
+                      ),
+                    ]),
+                  ),
+              ]),
             ),
+          ],
         ]),
       ),
     );
