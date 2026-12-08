@@ -178,10 +178,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
             padding: const EdgeInsets.all(14),
             children: [
               if (widget.teams.length > 1)
-                // تیمەکان لە یەک ڕیزدا (بە پەنجە بەلادا دەڕوات)
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(children: [
+                Wrap(spacing: 8, runSpacing: 6, children: [
                   ChoiceChip(
                     label: const Text('هەموو تیمەکان'),
                     selected: _team == null,
@@ -191,7 +188,6 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     },
                   ),
                   for (final t in widget.teams) ...[
-                    const SizedBox(width: 8),
                     ChoiceChip(
                       avatar: CircleAvatar(backgroundColor: _teamColor(t.key), radius: 6),
                       label: Text(t.name),
@@ -203,7 +199,6 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     ),
                   ],
                 ]),
-                ),
               const SizedBox(height: 6),
               Row(children: [
                 IconButton(
