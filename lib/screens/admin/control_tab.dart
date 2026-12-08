@@ -314,21 +314,54 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         ),
       );
 
-  /// بەش: ناونیشان لە دەرەوە، ناوەڕۆک لەناو کارتێکی سپی خڕ
-  Widget _group(String title, List<Widget> children) => Column(
+  /// بەش: ناونیشان (ئایکۆن + ناو + ڕوونکردنەوە) لە دەرەوە، ناوەڕۆک لەناو کارتێکی سپی خڕ، هێڵ لە نێوانیان
+  Widget _group(IconData icon, String title, List<Widget> children, {String? hint}) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 18, 10, 6),
-            child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: AppColors.muted)),
+            padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(icon, size: 20, color: AppColors.brand),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                  if (hint != null) Text(hint, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                ]),
+              ),
+            ]),
           ),
           Card(
             margin: EdgeInsets.zero,
             clipBehavior: Clip.antiAlias,
-            child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: children)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(children: [
+                for (final (i, c) in children.indexed) ...[
+                  // هێڵ تەنها پێش سویچ/دوگمەیەکی نوێ، نەک پێش ژمارە و تێبینییەکانی هەمان سویچ
+                  if (i > 0 && c is! _Sub) const Divider(height: 1, indent: 72),
+                  c is _Sub ? c.child : c,
+                ],
+              ]),
+            ),
           ),
         ],
       );
+
+  Widget _hint(String text) => Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(72, 0, 16, 8),
+        child: Text(text, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+      );
+
+  Widget _tool(IconData icon, String title, String subtitle, Widget trailing, VoidCallback? onTap) => ListTile(
+        leading: iconBox(icon),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12.5)),
+        trailing: trailing,
+        onTap: onTap,
+      );
+
+  static const _spin = SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2));
 
   @override
   Widget build(BuildContext context) {
@@ -350,177 +383,201 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
           : null,
       body: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(10, 10, 10, 96),
-          children: [
-            _phaseCard(v['self_attendance'] == true),
-            Card(
-              child: ListTile(
-                leading: iconBox(Icons.history_rounded),
-                title: const Text('تۆماری گۆڕانکارییەکان', style: TextStyle(fontWeight: FontWeight.w900)),
-                subtitle: const Text('کێ، کەی، چی گۆڕی — ئامادەنەبوون، پارە، کرێکاران، ڕێکخستن'),
-                trailing: const Icon(Icons.chevron_left_rounded),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AuditScreen())),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(8, 10, 8, 6),
-              child: Text(
-                'هەر شتێک لێرە بکوژێنیتەوە بۆ هەموو کرێکار و چاودێرەکان ناچالاک دەبێت. '
-                'سێرڤەر خۆی ئەمە جێبەجێ دەکات. دوای گۆڕین «پاشەکەوتکردن» دابگرە.',
-                style: TextStyle(fontSize: 12.5),
-              ),
-            ),
-            _group('ئەپی کرێکار', [
-              _switch('checkin_selfie', 'سێلفی لە کاتی دەستپێکردن', 'کرێکار پێش دەستپێکردنی کار وێنەی خۆی دەگرێت',
-                  Icons.camera_front_rounded),
-              _switch('face_reference', 'وێنەی سەرەکی',
-                  'دوای دامەزراندن کرێکار وێنەیەکی ڕوون دەگرێت؛ تا پەسەند نەکرێت دەست بە کار ناکات',
-                  Icons.face_retouching_natural_rounded),
-              _switch('liveness', 'پشکنینی زیندوویی',
-                  'لە کاتی سێلفی دەبێت چاو بتروکێنێت و سەری بسووڕێنێت (وێنەی چاپکراو قبوڵ ناکرێت)',
-                  Icons.visibility_rounded),
-              _switch('face_match', 'بەراوردی خۆکاری ڕووخسار',
-                  'مۆبایلی کرێکار خۆی سێلفییەکە بە وێنەی سەرەکی بەراورد دەکات و نمرەیەک دەنێرێت. '
-                      'لە خوار سنوورەکە ← «⚠️ لەوانەیە کەسێکی تر بێت» بۆ ئێوە دەردەکەوێت؛ هیچ سزایەک خۆکار نییە. '
-                      '(تەنها ئەندرۆید/ئایفۆن)',
-                  Icons.face_unlock_rounded),
-              _number('face_match_min', 'سنووری لێکچوون', '٪', 20, 95,
-                  enabled: v['face_match'] == true, step: 5),
-              _switch('block_mock_location', 'ڕێگری لە GPSی ساختە',
-                  'ئەگەر بەرنامەی Fake GPS لە مۆبایلەکەدا بێت کرێکار ناتوانێت دەست بە کار بکات؛ هەر هەوڵێک بۆ ئەدمین دەردەکەوێت',
-                  Icons.gps_off_rounded),
-              _switch('location_tracking', 'ناردنی شوێن لە کاتی کاردا',
-                  'ئەگەر کوژایەوە تەنها شوێنی دەستپێک و کۆتایی دەنێردرێت', Icons.my_location_rounded),
-              _number('location_interval', 'هەر چەند خولەک جارێک', 'خولەک', 5, 120,
-                  enabled: v['location_tracking'] == true),
-              _switch('detailed_tracking', 'ڕێڕەوی ورد بەسەر کۆڵانەکاندا',
-                  'بۆ کرێکاران و چاودێران (ڕێکخستن ← تیمەکان): شوێن هەر چەند چرکەیەک؛ لە نەخشە دەبینیت بە کام کۆڵاندا ڕۆیشتووە. '
-                      'پاتری زیاتر دەخوات',
-                  Icons.route_rounded),
-              _number('detailed_seconds', 'هەر چەند چرکە جارێک', 'چرکە', 15, 300,
-                  enabled: v['detailed_tracking'] == true && v['location_tracking'] == true, step: 15),
-              _number('track_keep_days', 'ڕێڕەوی ورد چەند ڕۆژ هەڵبگیرێت', 'ڕۆژ', 7, 90,
-                  enabled: v['detailed_tracking'] == true, step: 7),
-              _number('stop_radius', '⏸ وەستان: لە ناو چەند مەتردا', 'م', 3, 100, enabled: v['detailed_tracking'] == true),
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(72, 0, 16, 8),
-                child: Text(
-                  'GPSی مۆبایل کاتێک کەسەکە وەستاوە ±٥–٢٠ مەتر دەلەرزێت. ژمارەی بچووک (وەک ٤) = زۆربەی وەستانەکان '
-                  'وەک جووڵە دەژمێردرێن و کاتی وەستان کەمتر لە ڕاستی دەردەکەوێت. بۆ ئەنجامی ڕاست ١٥–٢٥ م باشترە.',
-                  style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 880),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 96),
+              children: [
+                _phaseCard(v['self_attendance'] == true),
+                const SizedBox(height: 4),
+                // ڕوونکردنەوەی گشتی + ئاگاداری کاتێک گۆڕانکاری پاشەکەوت نەکراوە
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: _dirty ? attOrange.withValues(alpha: 0.10) : AppColors.brand.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(_dirty ? Icons.edit_note_rounded : Icons.info_outline_rounded,
+                        size: 20, color: _dirty ? attOrange : AppColors.brand),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _dirty
+                            ? 'گۆڕانکارییەکانت هێشتا پاشەکەوت نەکراون. لە خوارەوە «پاشەکەوتکردن» دابگرە.'
+                            : 'هەر شتێک لێرە بکوژێنیتەوە بۆ هەموو کرێکار و چاودێرەکان ناچالاک دەبێت، و سێرڤەر خۆی جێبەجێی دەکات. '
+                                'دوای گۆڕین «پاشەکەوتکردن» دابگرە.',
+                        style: TextStyle(
+                            fontSize: 12.5,
+                            color: _dirty ? attOrange : null,
+                            fontWeight: _dirty ? FontWeight.w700 : null),
+                      ),
+                    ),
+                  ]),
                 ),
-              ),
-              _switch('random_checks', 'پشکنینی لەناکاو', 'لە کاتێکی هەڕەمەکیدا داوای سێلفی لە کرێکار دەکرێت',
-                  Icons.notifications_active_rounded),
-              _number('random_checks_count', 'چەند جار لە هەر شەفتێکدا', 'جار', 1, 5, enabled: v['random_checks'] == true),
-              _number('random_check_window', 'ماوەی وەڵامدانەوە', 'خولەک', 3, 60, enabled: v['random_checks'] == true),
-              _switch('stationary_check', 'پشکنین بۆ مۆبایلی وەستاو',
-                  'ئەگەر مۆبایلی کرێکار ماوەیەک لە یەک شوێن (٦٠ مەتر) نەجووڵا، یەکسەر داوای سێلفی دەکرێت — '
-                      'ئەگەر مۆبایلەکەی جێهێشتبێت، وەڵام نادرێتەوە و بۆ ئەدمین دەردەکەوێت',
-                  Icons.phone_android_rounded),
-              _number('stationary_minutes', 'دوای چەند خولەک وەستان', 'خولەک', 10, 120,
-                  enabled: v['stationary_check'] == true, step: 5),
-              _switch('leave_requests', 'داوای مۆڵەت لە ئەپی کرێکار',
-                  'کرێکار خۆی داوای مۆڵەت دەکات؛ ئەدمین پەسەندی دەکات', Icons.event_busy_rounded),
-              _switch('leave_password', 'پاسۆرد بۆ جێهێشتنی کار',
-                  'کاتێک کرێکار پێش کات کار جێدەهێڵێت دەبێت پاسۆردەکەی بنووسێت', Icons.password_rounded),
-              _switch('worker_sees_money', 'کرێکار مووچەی خۆی دەبینێت', 'مووچە، لێبڕینی ئامادەنەبوون و کۆی پارە لە «ئەکاونتەکەم»',
-                  Icons.payments_rounded),
-              _switch('worker_sees_fines', 'کرێکار لێبڕین و ئیزافی دەبینێت', 'لیستی لێبڕین و ئیزافییەکان لەگەڵ هۆکار',
-                  Icons.receipt_long_rounded),
-            ]),
-            _group('چاودێرەکان', [
-              _switch('absence_deadline', 'کۆتا کاتی ئامادەنەبوون', 'ئەگەر کوژایەوە چاودێر هەر کاتێک دەتوانێت ئامادەنەبوون بنێرێت',
-                  Icons.lock_clock_rounded),
-              _switch('pay_by_days', 'ڕۆژی کار لە لیستی ئامادەبوونەوە',
-                  'مووچە = ڕۆژی کار × مووچەی ڕۆژانە. ڕۆژی کار = ڕۆژانی ئامادە + هەینی و پشووەکان + مۆڵەت. '
-                      'ڕۆژێک کە هیچ تۆمارێکی نییە پارەی بۆ نادرێت. ئەگەر کوژاوە بێت: ٣٠ ڕۆژ − ئامادەنەبوون',
-                  Icons.calendar_month_rounded),
-              _switch('rest_day_overtime', 'کارکردن لە هەینی و پشوو = ئیزافی',
-                  'ئەگەر کوژاوە بێت (بنەڕەت): هەینی بەشێکە لە ٣٠ ڕۆژەکە. ئەگەر هەڵبکرێت: هەر کەسێک لە هەینی/پشوو کار بکات ڕۆژێکی ئیزافی وەردەگرێت',
-                  Icons.weekend_rounded),
-              _switch('supervisor_requests', 'داوای زیادکردن و لابردنی کرێکار', 'چاودێر دەتوانێت داواکاری بنێرێت',
-                  Icons.person_add_alt_1_rounded),
-              _switch('supervisor_adjustments', 'چاودێر ئیزافی و لێبڕین تۆمار دەکات', 'ئەگەر کوژایەوە تەنها ئەدمین',
-                  Icons.edit_note_rounded),
-              _switch('supervisor_map', 'چاودێر نەخشە و ئاگادارییەکان دەبینێت', 'شوێن، سێلفی و ئاگادارییەکانی تیمەکەی',
-                  Icons.map_rounded),
-              _switch('supervisor_tracking', 'ڕێڕەوی چاودێران',
-                  'دوای ناردنی لیستی غیابات، شوێن و ڕێڕەوی چاودێر تا کۆتایی شەفت تۆمار دەکرێت؛ '
-                      'لە نەخشە ← تیمی «چاودێران» دەیبینیت (قۆناغی یەکیش)',
-                  Icons.route_rounded),
-            ]),
-            _group('ئاگادارییەکان', [
-              _switch('together_alerts', 'دوو مۆبایل پێکەوە', 'کاتێک دوو مۆبایل هەموو ڕۆژەکە پێکەوە بوون',
-                  Icons.phonelink_ring_rounded),
-              _switch('mismatch_alerts', 'چاودێر و ئەپ یەک ناڵێن', 'ئامادەنەبوون بەڵام دوگمەی داگرتووە، یان بە پێچەوانەوە',
-                  Icons.compare_arrows_rounded),
-            ]),
-            _group('وێنە و داتا', [
-              _number('selfie_keep_days', 'سێلفی دوای چەند ڕۆژ بسڕدرێتەوە', 'ڕۆژ', 14, 365, step: 7),
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(72, 0, 16, 4),
-                child: Text(
-                  'Supabaseی بێبەرامبەر تەنها ١ گیگابایت شوێنی وێنەی هەیە. ئەپی ئەدمین ڕۆژانە سێلفییە کۆنەکان دەسڕێتەوە؛ '
-                  'وێنەی سەرەکی و ئەو سێلفییانەی نیشانە کراون («ئەمە ئەو نییە») نامێنن.',
-                  style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
-                ),
-              ),
-              ListTile(
-                leading: iconBox(Icons.cleaning_services_rounded),
-                title: const Text('ئێستا پاکی بکەرەوە', style: TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: const Text('سڕینەوەی سێلفییە کۆنەکان بەبێ چاوەڕوانی'),
-                trailing: _cleaning
-                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.chevron_left_rounded),
-                onTap: _cleaning || _dirty ? null : _cleanNow,
-              ),
-              ListTile(
-                leading: iconBox(Icons.menu_book_rounded),
-                title: const Text('ڕێنمایی چاپکراو (PDF)', style: TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: const Text('سێ پەڕە: ڕێنمایی کرێکار، ڕێکخستنی مۆبایل (پاتری)، ڕێنمایی چاودێر'),
-                trailing: const Icon(Icons.print_rounded),
-                onTap: () async {
-                  try {
-                    final path = await GuidesPdf.share();
-                    if (path != null && context.mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $path');
-                  } catch (e) {
-                    if (context.mounted) attSnack(context, friendlyError(e, 'PDF دروست نەکرا'), ok: false);
-                  }
-                },
-              ),
-              ListTile(
-                leading: iconBox(Icons.system_update_rounded),
-                title: const Text('وەشانی نوێی ئەپ (APK)', style: TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text('APK ـی نوێ لێرە بار بکە؛ هەموو کرێکار و چاودێرەکان لە کاتی کردنەوەی ئەپەکەدا ئاگادار دەبن'
-                    '${appBuild > 0 ? ' • ئەم ئەپە: $appBuild' : ''}'),
-                trailing: _publishing
-                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.upload_rounded),
-                onTap: _publishing ? null : _publishApk,
-              ),
-              ListTile(
-                leading: iconBox(Icons.backup_rounded),
-                title: const Text('پشتگیری (Backup)', style: TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text(_backupProgress ??
-                    'هەموو داتاکان (کرێکاران، ئامادەنەبوون، مووچە، پارە، ...) دەکاتە فایلێکی zip. هەفتانە جارێک بیکە و لە شوێنێکی پارێزراو هەڵیبگرە.'),
-                trailing: _backupProgress != null
-                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.download_rounded),
-                onTap: _backupProgress != null ? null : _backup,
-              ),
-            ]),
-            _group('ئەکاونت', [
-              _switch('signup', 'دروستکردنی ئەکاونتی نوێ', 'دوگمەی «دروستکردنی ئەکاونت» لە شاشەی چوونەژوورەوە',
-                  Icons.app_registration_rounded),
-              _switch('device_lock', 'یەک ئەکاونت بۆ یەک مۆبایل',
-                  'ئەکاونتی کرێکار تەنها لەسەر مۆبایلی خۆی دەکرێتەوە؛ یەک مۆبایل بۆ دوو کرێکار بەکارنایەت',
-                  Icons.phonelink_lock_rounded),
-            ]),
-          ],
+
+                // ── ئامرازەکان ──
+                _group(Icons.build_rounded, 'ئامرازەکان', [
+                  _tool(Icons.history_rounded, 'تۆماری گۆڕانکارییەکان',
+                      'کێ، کەی، چی گۆڕی: ئامادەنەبوون، پارە، کرێکاران، ڕێکخستن', const Icon(Icons.chevron_left_rounded),
+                      () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AuditScreen()))),
+                  _tool(
+                      Icons.backup_rounded,
+                      'پشتگیری (Backup)',
+                      _backupProgress ??
+                          'هەموو داتاکان دەکاتە فایلێکی zip. هەفتانە جارێک بیکە و لە شوێنێکی پارێزراو هەڵیبگرە.',
+                      _backupProgress != null ? _spin : const Icon(Icons.download_rounded),
+                      _backupProgress != null ? null : _backup),
+                  _tool(
+                      Icons.system_update_rounded,
+                      'وەشانی نوێی ئەپ (APK)',
+                      'APK ـی نوێ بار بکە؛ هەمووان لە کاتی کردنەوەی ئەپەکەدا ئاگادار دەبن'
+                          '${appBuild > 0 ? ' • ئەم ئەپە: $appBuild' : ''}',
+                      _publishing ? _spin : const Icon(Icons.upload_rounded),
+                      _publishing ? null : _publishApk),
+                  _tool(Icons.menu_book_rounded, 'ڕێنمایی چاپکراو (PDF)',
+                      'سێ پەڕە: ڕێنمایی کرێکار، ڕێکخستنی مۆبایل (پاتری)، ڕێنمایی چاودێر', const Icon(Icons.print_rounded),
+                      () async {
+                    try {
+                      final path = await GuidesPdf.share();
+                      if (path != null && context.mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $path');
+                    } catch (e) {
+                      if (context.mounted) attSnack(context, friendlyError(e, 'PDF دروست نەکرا'), ok: false);
+                    }
+                  }),
+                ]),
+
+                // ── ئەپی کرێکار ──
+                _group(Icons.face_rounded, 'ناسینەوەی کرێکار', hint: 'سێلفی، ڕووخسار و GPS لە کاتی دەستپێکردنی کار', [
+                  _switch('checkin_selfie', 'سێلفی لە کاتی دەستپێکردن', 'کرێکار پێش دەستپێکردنی کار وێنەی خۆی دەگرێت',
+                      Icons.camera_front_rounded),
+                  _switch('face_reference', 'وێنەی سەرەکی',
+                      'دوای دامەزراندن کرێکار وێنەیەکی ڕوون دەگرێت؛ تا پەسەند نەکرێت دەست بە کار ناکات',
+                      Icons.face_retouching_natural_rounded),
+                  _switch('liveness', 'پشکنینی زیندوویی',
+                      'لە کاتی سێلفی دەبێت چاو بتروکێنێت و سەری بسووڕێنێت (وێنەی چاپکراو قبوڵ ناکرێت)',
+                      Icons.visibility_rounded),
+                  _switch('face_match', 'بەراوردی خۆکاری ڕووخسار',
+                      'مۆبایلی کرێکار سێلفییەکە بە وێنەی سەرەکی بەراورد دەکات. لە خوار سنوورەکە، '
+                          '«لەوانەیە کەسێکی تر بێت» بۆ ئێوە دەردەکەوێت؛ هیچ سزایەک خۆکار نییە. (تەنها ئەندرۆید و ئایفۆن)',
+                      Icons.face_unlock_rounded),
+                  _Sub(_number('face_match_min', 'سنووری لێکچوون', '٪', 20, 95,
+                      enabled: v['face_match'] == true, step: 5)),
+                  _switch('block_mock_location', 'ڕێگری لە GPSی ساختە',
+                      'ئەگەر بەرنامەی Fake GPS لە مۆبایلەکەدا بێت کرێکار ناتوانێت دەست بە کار بکات؛ هەر هەوڵێک بۆ ئەدمین دەردەکەوێت',
+                      Icons.gps_off_rounded),
+                ]),
+                _group(Icons.my_location_rounded, 'شوێن و ڕێڕەو', [
+                  _switch('location_tracking', 'ناردنی شوێن لە کاتی کاردا',
+                      'ئەگەر کوژایەوە تەنها شوێنی دەستپێک و کۆتایی دەنێردرێت', Icons.my_location_rounded),
+                  _Sub(_number('location_interval', 'هەر چەند خولەک جارێک', 'خولەک', 5, 120,
+                      enabled: v['location_tracking'] == true)),
+                  _switch('detailed_tracking', 'ڕێڕەوی ورد بەسەر کۆڵانەکاندا',
+                      'بۆ کرێکاران و چاودێران (لە ڕێکخستن، بەشی تیمەکان): شوێن هەر چەند چرکەیەک، و لە نەخشە دەبینیت '
+                          'بە کام کۆڵاندا ڕۆیشتووە. پاتری زیاتر دەخوات.',
+                      Icons.route_rounded),
+                  _Sub(_number('detailed_seconds', 'هەر چەند چرکە جارێک', 'چرکە', 15, 300,
+                      enabled: v['detailed_tracking'] == true && v['location_tracking'] == true, step: 15)),
+                  _Sub(_number('track_keep_days', 'چەند ڕۆژ هەڵبگیرێت', 'ڕۆژ', 7, 90,
+                      enabled: v['detailed_tracking'] == true, step: 7)),
+                  _Sub(_number('stop_radius', 'وەستان: لە ناو چەند مەتردا', 'م', 3, 100,
+                      enabled: v['detailed_tracking'] == true)),
+                  _Sub(_hint('GPSی مۆبایل کاتێک کەسەکە وەستاوە ±٥–٢٠ مەتر دەلەرزێت. ژمارەی بچووک (وەک ٤) واتە زۆربەی '
+                      'وەستانەکان وەک جووڵە دەژمێردرێن. بۆ ئەنجامی ڕاست ١٥–٢٥ م باشترە.')),
+                ]),
+                _group(Icons.notifications_active_rounded, 'پشکنینەکان', hint: 'دڵنیابوون لەوەی کرێکار لە سەر کارە', [
+                  _switch('random_checks', 'پشکنینی لەناکاو', 'لە کاتێکی هەڕەمەکیدا داوای سێلفی لە کرێکار دەکرێت',
+                      Icons.notifications_active_rounded),
+                  _Sub(_number('random_checks_count', 'چەند جار لە هەر شەفتێکدا', 'جار', 1, 5,
+                      enabled: v['random_checks'] == true)),
+                  _Sub(_number('random_check_window', 'ماوەی وەڵامدانەوە', 'خولەک', 3, 60,
+                      enabled: v['random_checks'] == true)),
+                  _switch('stationary_check', 'پشکنین بۆ مۆبایلی وەستاو',
+                      'ئەگەر مۆبایل ماوەیەک لە یەک شوێن (٦٠ مەتر) نەجووڵا، داوای سێلفی دەکرێت. '
+                          'ئەگەر مۆبایلەکەی جێهێشتبێت، وەڵام نادرێتەوە و بۆ ئەدمین دەردەکەوێت.',
+                      Icons.phone_android_rounded),
+                  _Sub(_number('stationary_minutes', 'دوای چەند خولەک وەستان', 'خولەک', 10, 120,
+                      enabled: v['stationary_check'] == true, step: 5)),
+                ]),
+                _group(Icons.person_rounded, 'ئەپی کرێکار: مۆڵەت و پارە', [
+                  _switch('leave_requests', 'داوای مۆڵەت لە ئەپی کرێکار',
+                      'کرێکار خۆی داوای مۆڵەت دەکات؛ ئەدمین پەسەندی دەکات', Icons.event_busy_rounded),
+                  _switch('leave_password', 'پاسۆرد بۆ جێهێشتنی کار',
+                      'کاتێک کرێکار پێش کات کار جێدەهێڵێت دەبێت پاسۆردەکەی بنووسێت', Icons.password_rounded),
+                  _switch('worker_sees_money', 'کرێکار مووچەی خۆی دەبینێت',
+                      'مووچە، لێبڕینی ئامادەنەبوون و کۆی پارە لە «ئەکاونتەکەم»', Icons.payments_rounded),
+                  _switch('worker_sees_fines', 'کرێکار لێبڕین و ئیزافی دەبینێت', 'لیستی لێبڕین و ئیزافییەکان لەگەڵ هۆکار',
+                      Icons.receipt_long_rounded),
+                ]),
+
+                // ── چاودێر ──
+                _group(Icons.badge_rounded, 'چاودێرەکان', [
+                  _switch('absence_deadline', 'کۆتا کاتی ئامادەنەبوون',
+                      'ئەگەر کوژایەوە چاودێر هەر کاتێک دەتوانێت ئامادەنەبوون بنێرێت', Icons.lock_clock_rounded),
+                  _switch('supervisor_requests', 'داوای زیادکردن و لابردنی کرێکار', 'چاودێر دەتوانێت داواکاری بنێرێت',
+                      Icons.person_add_alt_1_rounded),
+                  _switch('supervisor_adjustments', 'چاودێر ئیزافی و لێبڕین تۆمار دەکات', 'ئەگەر کوژایەوە تەنها ئەدمین',
+                      Icons.edit_note_rounded),
+                  _switch('supervisor_map', 'چاودێر نەخشە و ئاگادارییەکان دەبینێت', 'شوێن، سێلفی و ئاگادارییەکانی تیمەکەی',
+                      Icons.map_rounded),
+                  _switch('supervisor_tracking', 'ڕێڕەوی چاودێران',
+                      'دوای ناردنی لیستی غیابات، شوێن و ڕێڕەوی چاودێر تا کۆتایی شەفت تۆمار دەکرێت. '
+                          'لە نەخشە، تیمی «چاودێران» هەڵبژێرە (لە قۆناغی یەکیشدا).',
+                      Icons.route_rounded),
+                ]),
+
+                // ── مووچە ──
+                _group(Icons.calculate_rounded, 'ژماردنی مووچە', [
+                  _switch('pay_by_days', 'ڕۆژی کار لە لیستی ئامادەبوونەوە',
+                      'مووچە = ڕۆژی کار × مووچەی ڕۆژانە. ڕۆژی کار = ڕۆژانی ئامادە + هەینی و پشووەکان + مۆڵەت. '
+                          'ڕۆژێک کە هیچ تۆمارێکی نییە پارەی بۆ نادرێت. ئەگەر کوژاوە بێت: ٣٠ ڕۆژ − ئامادەنەبوون',
+                      Icons.calendar_month_rounded),
+                  _switch('rest_day_overtime', 'کارکردن لە هەینی و پشوو = ئیزافی',
+                      'ئەگەر کوژاوە بێت (بنەڕەت): هەینی بەشێکە لە ٣٠ ڕۆژەکە. ئەگەر هەڵبکرێت: هەر کەسێک لە هەینی یان پشوو '
+                          'کار بکات ڕۆژێکی ئیزافی وەردەگرێت',
+                      Icons.weekend_rounded),
+                ]),
+
+                _group(Icons.campaign_rounded, 'ئاگادارییەکان', [
+                  _switch('together_alerts', 'دوو مۆبایل پێکەوە', 'کاتێک دوو مۆبایل هەموو ڕۆژەکە پێکەوە بوون',
+                      Icons.phonelink_ring_rounded),
+                  _switch('mismatch_alerts', 'چاودێر و ئەپ یەک ناڵێن',
+                      'ئامادەنەبوون بەڵام دوگمەی داگرتووە، یان بە پێچەوانەوە', Icons.compare_arrows_rounded),
+                ]),
+
+                _group(Icons.photo_library_rounded, 'وێنەکان', [
+                  _number('selfie_keep_days', 'سێلفی دوای چەند ڕۆژ بسڕدرێتەوە', 'ڕۆژ', 14, 365, step: 7),
+                  _Sub(_hint('Supabaseی بێبەرامبەر تەنها ١ گیگابایت شوێنی وێنەی هەیە. ئەپی ئەدمین ڕۆژانە سێلفییە کۆنەکان '
+                      'دەسڕێتەوە؛ وێنەی سەرەکی و ئەو سێلفییانەی نیشانە کراون («ئەمە ئەو نییە») دەمێننەوە.')),
+                  _tool(Icons.cleaning_services_rounded, 'ئێستا پاکی بکەرەوە',
+                      _dirty ? 'سەرەتا گۆڕانکارییەکان پاشەکەوت بکە' : 'سڕینەوەی سێلفییە کۆنەکان بەبێ چاوەڕوانی',
+                      _cleaning ? _spin : const Icon(Icons.chevron_left_rounded), _cleaning || _dirty ? null : _cleanNow),
+                ]),
+
+                _group(Icons.lock_person_rounded, 'ئەکاونت', [
+                  _switch('signup', 'دروستکردنی ئەکاونتی نوێ', 'دوگمەی «دروستکردنی ئەکاونت» لە شاشەی چوونەژوورەوە',
+                      Icons.app_registration_rounded),
+                  _switch('device_lock', 'یەک ئەکاونت بۆ یەک مۆبایل',
+                      'ئەکاونتی کرێکار تەنها لەسەر مۆبایلی خۆی دەکرێتەوە؛ یەک مۆبایل بۆ دوو کرێکار بەکارنایەت',
+                      Icons.phonelink_lock_rounded),
+                ]),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
+}
+
+/// ڕیزێکی سەر بە سویچی پێشوو (ژمارە یان تێبینی): هێڵی جیاکەرەوەی پێش نایەت
+class _Sub extends StatelessWidget {
+  const _Sub(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
 }
