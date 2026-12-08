@@ -5,7 +5,8 @@
 //     زانیاری کەسی (کارتی نیشتمانی، لەدایکبوون، ناونیشان، کەسی پەیوەندی)،
 //     خانەی زیادە (هەر شتێکی تر)، و بەڵگەنامەکان (وێنەی کارتی نیشتمانی، ...).
 //   • چاودێر: تەنها وێنە، ناو، پیشە، مۆبایل و شەفت.
-//   • کرێکار خۆی: هەمووی دەبینێت بەڵام ناتوانێت بیگۆڕێت.
+//   • کرێکار خۆی: زانیارییەکانی کار دەبینێت بەڵام ناتوانێت بیگۆڕێت.
+//   • زانیاری کەسی و وێنەی بەراورد تەنها بۆ ئەدمینە (نە چاودێر، نە کەسەکە خۆی).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -100,8 +101,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   bool get _admin => widget.mode == ProfileMode.admin;
   bool get _private => widget.mode != ProfileMode.supervisor;
 
-  /// کرێکار بۆ خۆی: وێنەی سەرەکی، بەڵگەنامەکان و تێبینییە زیادەکانی ئەدمین نابینێت
-  /// (تەنها زانیارییەکانی کار و زانیاری کەسی بۆ دڵنیابوونەوە لە ڕاستییان)
+  /// کرێکار بۆ خۆی: وێنەی سەرەکی، بەڵگەنامەکان و زانیاری کەسی نابینێت
+  /// (تەنها زانیارییەکانی کار)
   bool get _self => widget.mode == ProfileMode.self;
 
   @override
@@ -135,8 +136,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           ? await widget.loader!()
           : (
               await AttendanceService.worker(widget.workerId),
-              _private ? await AttendanceService.workerPrivate(widget.workerId) : null,
-              _private && !_self ? await AttendanceService.documents(widget.workerId) : const <WorkerDocument>[],
+              _admin ? await AttendanceService.workerPrivate(widget.workerId) : null,
+              _admin ? await AttendanceService.documents(widget.workerId) : const <WorkerDocument>[],
             );
       if (_admin && (widget.loader == null || widget.accountLoader != null)) {
         try {
@@ -596,7 +597,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // ── وێنەی سەرەکی ──
-                  if (!w.isSupervisor && w.hasPhone)
+                  if (_admin && !w.isSupervisor && w.hasPhone)
                     _section('وێنەی سەرەکی (بۆ بەراورد)', Icons.face_retouching_natural_rounded, [
                       Row(
                         children: [
@@ -791,7 +792,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                       _field(_group, 'پەڕەی تایبەتی مووچە (بەتاڵ = ئاسایی)'),
                     ]),
 
-                  if (_private) ...[
+                  if (_admin) ...[
                     // ── زانیاری کەسی ──
                     _section('زانیاری کەسی', Icons.badge_rounded, [
                       if (_admin) ...[

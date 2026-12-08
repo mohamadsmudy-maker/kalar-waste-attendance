@@ -41,6 +41,7 @@ void main() {
     expect(find.text('350,000\u00A0د.'), findsOneWidget, reason: 'admin sees salaries');
     expect(find.widgetWithText(TextField, 'ژمارەی کارتی نیشتمانی'), findsOneWidget);
     expect(find.text('بەڵگەنامەی نوێ'), findsOneWidget);
+    expect(find.text('وێنەی سەرەکی (بۆ بەراورد)'), findsOneWidget, reason: 'only the admin sees the reference photo');
     expect(find.text('پاشەکەوتکردن'), findsNothing);
     await tester.enterText(find.widgetWithText(TextField, 'ناونیشان (گەڕەک، شەقام)'), 'کەلار، گەڕەکی نوێ');
     await tester.pump();
@@ -52,13 +53,17 @@ void main() {
     expect(find.text('ئەحمەد محەمەد'), findsOneWidget);
     expect(find.text('زانیاری کەسی'), findsNothing);
     expect(find.text('بەڵگەنامەکان'), findsNothing);
+    expect(find.text('وێنەی سەرەکی (بۆ بەراورد)'), findsNothing);
     expect(find.textContaining('350,000'), findsNothing);
   });
 
-  testWidgets('worker sees own details read-only', (tester) async {
+  testWidgets('worker sees no personal details and no reference photo', (tester) async {
     await _open(tester, ProfileMode.self);
-    expect(find.text('199012345678'), findsOneWidget, reason: 'own ID number, to check it is right');
-    expect(find.text('ناونیشان'), findsOneWidget);
+    expect(find.text('ئەحمەد محەمەد'), findsOneWidget);
+    expect(find.text('زانیاری کەسی'), findsNothing, reason: 'personal details are admin-only, even for the worker');
+    expect(find.text('199012345678'), findsNothing);
+    expect(find.text('ناونیشان'), findsNothing);
+    expect(find.text('وێنەی سەرەکی (بۆ بەراورد)'), findsNothing);
     expect(find.byType(TextField), findsNothing);
     // نایبینێت: بەڵگەنامەکان، تێبینییە زیادەکانی ئەدمین
     expect(find.text('بەڵگەنامەکان'), findsNothing);
@@ -113,8 +118,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('5:00 ب.ن – 1:00 د.ن'), findsOneWidget);
     expect(find.text('ڕۆژی دامەزراندن'), findsNothing, reason: 'empty: hidden');
-    expect(find.text('ناونیشان'), findsNothing, reason: 'empty: hidden');
-    expect(find.text('199012345678'), findsOneWidget);
+    expect(find.text('199012345678'), findsNothing, reason: 'personal details are admin-only');
     expect(tester.takeException(), isNull);
   });
 }

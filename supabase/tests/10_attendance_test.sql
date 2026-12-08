@@ -412,7 +412,7 @@ select t.as_user('00000000-0000-0000-0000-000000000006');                       
 select t.check((select count(*) from worker_private) = 0, 'workers cannot read each other''s details');
 reset role; update profiles set role = 'worker', worker_id = 1 where id = '00000000-0000-0000-0000-000000000005'; set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1 himself
-select t.check((select extra->0->>'value' = 'O+' from worker_private), 'worker sees own details');
+select t.check((select count(*) from worker_private) = 0, 'worker cannot read own private details (admin only)');
 select t.check((select count(*) from worker_documents) = 0, 'worker does not see own documents (admin only)');
 select t.check((select array_agg(name) from storage.objects where bucket_id = 'worker_docs') = '{1/photo_a.jpg}',
                'worker sees only own profile photo, not the document images');
@@ -440,8 +440,7 @@ select t.check((select count(*) from month_report(iraq_now()::date) where worker
 select t.as_user('00000000-0000-0000-0000-000000000002');                            -- the supervisor
 select t.check((me()->'staff'->>'id')::int = 30, 'supervisor knows its own profile');
 select t.check((me()->'teams') = '["street"]', 'still supervises street');
-select t.check((select national_id = '198001010101' from worker_private where worker_id = 30), 'supervisor sees own ID');
-select t.check((select count(*) from worker_private where worker_id <> 30) = 0, 'but not the workers'' private details');
+select t.check((select count(*) from worker_private) = 0, 'supervisor reads no private details, not even own');
 select t.check((select count(*) from storage.objects where name = '30/doc_id.jpg') = 0, 'supervisor does not see own document images (admin only)');
 select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('worker_docs', '30/face_sup.jpg')$$) = 1,
                'supervisor uploads own face photo');
