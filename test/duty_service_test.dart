@@ -259,7 +259,8 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ControlTab())));
     await tester.pumpAndSettle();
-    expect(find.byType(SwitchListTile), findsNWidgets(24));
+    // ٢٤ سویچی سێرڤەر + ٨ جۆری ئاگادارکردنەوەی ئەم مۆبایلە
+    expect(find.byType(SwitchListTile), findsNWidgets(32));
     expect(find.text('پشکنینی لەناکاو'), findsOneWidget);
     expect(find.text('پاشەکەوتکردن'), findsNothing, reason: 'save appears only after a change');
     await tester.tap(find.text('پشکنینی لەناکاو'));
