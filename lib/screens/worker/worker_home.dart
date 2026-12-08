@@ -122,7 +122,7 @@ class _WorkerHomeState extends State<WorkerHome> {
               builder: (context, _) {
                 final f = FeatureService.current.value;
                 if (!f.selfAttendance && !widget.me.selfAttendance && !DutyService.instance.active) {
-                  return const Phase1Panel();
+                  return Phase1Panel(shifts: widget.me.workerShifts);
                 }
                 return f.faceReference && widget.me.workerFaceStatus != 'approved'
                     ? FaceRefGate(me: widget.me, onRefresh: widget.onRefresh)
@@ -341,61 +341,138 @@ class NoticesCard extends StatelessWidget {
 }
 
 /// قۆناغی ١: ئامادەبوون تەنها لەلایەن چاودێرەوە تۆمار دەکرێت
+/// ڕیزبەندی: ① دۆخ (کارتی سەوز) ② ئەمڕۆ ③ کاتی کار ④ ئاگادارییەکان ⑤ پەیوەندی ⑥ دوگمەی کار (بەم زووانە)
 class Phase1Panel extends StatelessWidget {
-  const Phase1Panel({super.key});
+  const Phase1Panel({super.key, this.shifts = const []});
+
+  final List<WorkerShift> shifts;
+
+  void _soon(BuildContext context) => showDialog<void>(
+        context: context,
+        builder: (ctx) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            icon: const Icon(Icons.hourglass_top_rounded, color: AppColors.hiVis, size: 40),
+            title: const Text('بەم زووانە بەکار دەکەوێت'),
+            content: const Text(
+              'ئەم دوگمەیە بەم زووانە چالاک دەکرێت. ئەو کاتە لە سەرەتای کار دایدەگریت و پرتەقاڵی دەبێت، '
+              'لە کاتی کارکردنیش سەوز دەبێت.\n\nئێستا پێویست ناکات هیچ بکەیت — چاودێرەکەت ئامادەبوونت تۆمار دەکات.',
+              style: TextStyle(fontSize: 15.5, height: 1.6),
+            ),
+            actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('باشە'))],
+          ),
+        ),
+      );
 
   @override
-  Widget build(BuildContext context) => ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const TodayCard(),
-          const SizedBox(height: 8),
-          // 🔘 دوگمەی کار هێشتا ناچالاکە (قۆناغی ١) — کرێکار ئاشنای دەبێت
-          Center(
-            child: _BigButton(
-              on: false,
-              busy: false,
-              soon: true,
-              onTap: () => showDialog<void>(
-                context: context,
-                builder: (ctx) => Directionality(
-                  textDirection: TextDirection.rtl,
-                  child: AlertDialog(
-                    icon: const Icon(Icons.hourglass_top_rounded, color: AppColors.hiVis, size: 40),
-                    title: const Text('بەم زووانە بەکار دەکەوێت'),
-                    content: const Text(
-                      'ئەم دوگمەیە بەم زووانە چالاک دەکرێت. ئەو کاتە لە سەرەتای کار دایدەگریت و پرتەقاڵی دەبێت، '
-                      'لە کاتی کارکردنیش سەوز دەبێت.\n\nئێستا پێویست ناکات هیچ بکەیت — چاودێرەکەت ئامادەبوونت تۆمار دەکات.',
-                      style: TextStyle(fontSize: 15.5, height: 1.6),
-                    ),
-                    actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('باشە'))],
-                  ),
-                ),
-              ),
+  Widget build(BuildContext context) {
+    final timed = [for (final s in shifts) if (s.start.isNotEmpty || s.end.isNotEmpty) s];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+      children: [
+        // ① دۆخ
+        Container(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+          decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(24)),
+          child: Row(children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
+              child: const Icon(Icons.verified_user_rounded, color: Colors.white, size: 30),
             ),
-          ),
-          const SizedBox(height: 20),
-          const Text('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت',
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 10),
-          Text(
-            'لە ئێستادا پێویست ناکات دوگمەی کار دابگریت. هەموو ڕۆژێک چاودێرەکەت ئەوانەی نەهاتوون دەنێرێت.\n'
-            'لە تابی «ئەکاونتەکەم» ئامادەنەبوون و مووچەی خۆت دەبینیت.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, height: 1.7, fontWeight: FontWeight.w600, color: AppColors.ink),
-          ),
-          const SizedBox(height: 12),
-          const NoticesCard(),
-          const SizedBox(height: 12),
-          Center(
-            child: OutlinedButton.icon(
-              onPressed: () => showSupervisorContacts(context),
-              icon: const Icon(Icons.support_agent_rounded),
-              label: const Text('پەیوەندی بە چاودێرەکەم', style: TextStyle(fontSize: 15.5)),
+            const SizedBox(width: 14),
+            const Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت',
+                    style: TextStyle(color: Colors.white, fontSize: 17, height: 1.4, fontWeight: FontWeight.w900)),
+                SizedBox(height: 4),
+                Text('پێویست ناکات هیچ دوگمەیەک دابگریت.',
+                    style: TextStyle(color: Color(0xD9FFFFFF), fontSize: 14, fontWeight: FontWeight.w600)),
+              ]),
             ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        // ② ئەمڕۆ
+        const TodayCard(),
+        // ③ کاتی کار
+        if (timed.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Row(children: [
+                Icon(Icons.schedule_rounded, color: attBlue, size: 20),
+                SizedBox(width: 8),
+                Text('کاتی کارکردنت', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+              ]),
+              for (final s in timed) ...[
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(child: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.muted))),
+                  Text('${attPretty(s.start)}  تا  ${attPretty(s.end)}',
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                ]),
+              ],
+            ]),
           ),
         ],
-      );
+        // ④ ئاگادارییەکان
+        const SizedBox(height: 12),
+        const NoticesCard(),
+        // ⑤ پەیوەندی و ئەکاونت
+        const SizedBox(height: 4),
+        FilledButton.tonalIcon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: () => showSupervisorContacts(context),
+          icon: const Icon(Icons.support_agent_rounded),
+          label: const Text('پەیوەندی بە چاودێرەکەم', style: TextStyle(fontSize: 15.5)),
+        ),
+        const SizedBox(height: 10),
+        Text('ئامادەنەبوون و مووچەی خۆت لە تابی «ئەکاونتەکەم» دەبینیت.',
+            textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: Theme.of(context).hintColor)),
+        // ⑥ دوگمەی کار: بچووک و ئارام لە خوارەوە (هێشتا ناچالاکە)
+        const SizedBox(height: 18),
+        Semantics(
+          button: true,
+          label: 'دەستپێکردنی کار — بەم زووانە',
+          excludeSemantics: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => _soon(context),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3F5F4),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Row(children: [
+                const Icon(Icons.power_settings_new_rounded, color: Color(0xFF9AA5A0), size: 26),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text('دەستپێکردنی کار',
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.muted)),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(color: const Color(0xFFFFE9DA), borderRadius: BorderRadius.circular(20)),
+                  child: const Text('بەم زووانە',
+                      style: TextStyle(color: AppColors.hiVis, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -1059,21 +1136,18 @@ class _EarlyLeaveDialogState extends State<_EarlyLeaveDialog> {
 }
 
 class _BigButton extends StatelessWidget {
-  const _BigButton({required this.on, required this.busy, required this.onTap, this.soon = false});
+  const _BigButton({required this.on, required this.busy, required this.onTap});
 
   final bool on;
   final bool busy;
   final VoidCallback? onTap;
 
-  /// قۆناغی ١: خۆڵەمێشی — «بەم زووانە»
-  final bool soon;
-
   @override
   Widget build(BuildContext context) {
-    final color = soon ? const Color(0xFFB4BCB8) : (on ? AppColors.present : AppColors.hiVis);
+    final color = on ? AppColors.present : AppColors.hiVis;
     return Semantics(
       button: true,
-      label: soon ? 'دەستپێکردنی کار — بەم زووانە' : (on ? 'لە کاردام — کۆتایی کار' : 'دەستپێکردنی کار'),
+      label: on ? 'لە کاردام — کۆتایی کار' : 'دەستپێکردنی کار',
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
@@ -1083,7 +1157,7 @@ class _BigButton extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: color,
-            boxShadow: [BoxShadow(color: color.withValues(alpha: soon ? 0.25 : 0.45), blurRadius: 36, spreadRadius: 6)],
+            boxShadow: [BoxShadow(color: color.withValues(alpha: 0.45), blurRadius: 36, spreadRadius: 6)],
             border: Border.all(color: Colors.white, width: 6),
           ),
           child: Center(
@@ -1096,8 +1170,6 @@ class _BigButton extends StatelessWidget {
                         style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
                     if (on)
                       const Text('بۆ کۆتایی دایبگرە', style: TextStyle(color: Colors.white70, fontSize: 13)),
-                    if (soon)
-                      const Text('بەم زووانە', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
                   ]),
           ),
         ),
