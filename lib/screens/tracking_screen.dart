@@ -11,6 +11,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/attendance_service.dart';
+import '../theme.dart';
 import '../services/face_match.dart';
 import '../services/features.dart';
 import '../services/track_timeline.dart';
@@ -177,7 +178,10 @@ class _TrackingScreenState extends State<TrackingScreen> {
             padding: const EdgeInsets.all(14),
             children: [
               if (widget.teams.length > 1)
-                Wrap(spacing: 8, runSpacing: 6, children: [
+                // تیمەکان لە یەک ڕیزدا (بە پەنجە بەلادا دەڕوات)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(children: [
                   ChoiceChip(
                     label: const Text('هەموو تیمەکان'),
                     selected: _team == null,
@@ -186,7 +190,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       _load();
                     },
                   ),
-                  for (final t in widget.teams)
+                  for (final t in widget.teams) ...[
+                    const SizedBox(width: 8),
                     ChoiceChip(
                       avatar: CircleAvatar(backgroundColor: _teamColor(t.key), radius: 6),
                       label: Text(t.name),
@@ -196,7 +201,10 @@ class _TrackingScreenState extends State<TrackingScreen> {
                         _load();
                       },
                     ),
+                  ],
                 ]),
+                ),
+              const SizedBox(height: 6),
               Row(children: [
                 IconButton(
                   onPressed: () {
@@ -234,25 +242,43 @@ class _TrackingScreenState extends State<TrackingScreen> {
               else if (items == null)
                 const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
               else ...[
-                Text('${started.length} دەستیان بە کار کردووە • ${notStarted.length} دەستیان پێ نەکردووە',
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                presenceLegend({
-                  for (final p in AppPresence.values)
-                    p: items
-                        .where((i) => appPresence(onLeave: i.onLeave, hasPhone: i.hasPhone, started: i.startedAt != null) == p)
-                        .length,
-                }),
-                const SizedBox(height: 8),
-                _alerts(),
+                // کورتەی ڕۆژ لە یەک کارتدا
+                Container(
+                  margin: const EdgeInsets.only(top: 4, bottom: 10),
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.line),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${started.length} دەستیان بە کار کردووە • ${notStarted.length} دەستیان پێ نەکردووە',
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 6),
+                    presenceLegend({
+                      for (final p in AppPresence.values)
+                        p: items
+                            .where((i) => appPresence(onLeave: i.onLeave, hasPhone: i.hasPhone, started: i.startedAt != null) == p)
+                            .length,
+                    }),
+                    const Divider(height: 18),
+                    _alerts(),
+                  ]),
+                ),
                 _checksCard(),
                 _pairsCard(),
                 _idleCard(),
                 if (withPos.isEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
-                    child: Text('هێشتا هیچ کەسێک شوێنی نەناردووە (دەبێت کرێکار «دەستپێکردنی کار» دابگرێت)',
-                        style: TextStyle(color: Colors.grey.shade700, fontSize: 12.5)),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.muted),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text('هێشتا هیچ کەسێک شوێنی نەناردووە (دەبێت کرێکار «دەستپێکردنی کار» دابگرێت)',
+                            style: TextStyle(color: Colors.grey.shade700, fontSize: 12.5)),
+                      ),
+                    ]),
                   ),
                 ClipRRect(
                     borderRadius: BorderRadius.circular(12),
@@ -385,6 +411,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
                                       '${i.startBattery == null && i.lastBattery == null ? '' : '\n🔋 ${[if (i.startBattery != null) 'دەستپێک ${i.startBattery}%', if (i.lastBattery != null) 'دوایین ${i.lastBattery}%${i.lastBatteryAt == null ? '' : ' (${attClock(i.lastBatteryAt!)})'}'].join(' • ')}'}'
                                       '${(_idle[i.workerId]?.stoppedMinutes ?? 0) > 0 && (_idle[i.workerId]?.detailed ?? false) ? '\n⏸ وەستان: ${attMinutes(_idle[i.workerId]!.stoppedMinutes)} (${_idle[i.workerId]!.stops} جار)' : ''}'),
                       isThreeLine: i.startedAt != null,
+                      // دوگمەکان لە ناوەڕاستی کارتەکە (نەک سەرەوە)
+                      titleAlignment: ListTileTitleAlignment.center,
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         // 📍 لە کاردایە ← «ئێستا لە کوێیە؟»
                         if (i.startedAt != null && i.endedAt == null && _isToday)

@@ -1302,13 +1302,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final absent = roster.where((r) => !r.onLeave && _absent.contains(r.workerId)).length;
     final present = roster.length - leave - absent;
     final total = roster.isEmpty ? 1 : roster.length;
-    Widget tile(Object? key, String label, int n, Color color, IconData icon) {
+    Widget tile(Object? key, String label, int n, Color color, IconData icon, {String? semantic}) {
       final on = _filter == key;
       return Expanded(
         child: Semantics(
           button: true,
           selected: on,
-          label: '$label $n',
+          label: '${semantic ?? label} $n',
           excludeSemantics: true,
           child: InkWell(
             key: ValueKey('stat-${key ?? 'all'}'),
@@ -1357,7 +1357,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           const SizedBox(width: 8),
           tile('present', 'ئامادە', present, AppColors.present, Icons.check_circle_rounded),
           const SizedBox(width: 8),
-          tile('absent', 'ئامادەنەبوون', absent, AppColors.absent, Icons.cancel_rounded),
+          tile('absent', 'نەهاتوو', absent, AppColors.absent, Icons.cancel_rounded, semantic: 'ئامادەنەبوون'),
           if (leave > 0) ...[
             const SizedBox(width: 8),
             tile('leave', 'مۆڵەت', leave, AppColors.leave, Icons.beach_access_rounded),
@@ -1665,7 +1665,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             ],
           ),
         ),
-        isThreeLine: appText != null || w.isBorrowed || w.endedEarlyAt != null || mismatch || w.absentNote != null,
+        // تەنها کاتێک دوو دێڕ یان زیاتر هەبێت (ڕیزی مۆڵەت بەتاڵی زیادەی تێدا نەبێت)
+        isThreeLine: [w.isBorrowed, appText != null, !w.onLeave, absent && w.absentNote != null, w.endedEarlyAt != null]
+                .where((b) => b)
+                .length >=
+            2,
         trailing: IconButton(
           tooltip: 'کردارەکان',
           style: IconButton.styleFrom(backgroundColor: AppColors.mint, foregroundColor: AppColors.brand),
