@@ -15,20 +15,22 @@ class SheetAction {
 }
 
 class SheetSection {
-  const SheetSection(this.title, this.actions);
+  const SheetSection(this.title, this.actions, {this.grid = false});
 
   /// null = بێ ناونیشان
   final String? title;
   final List<SheetAction> actions;
+
+  /// true = خانەی چوارگۆشە لە تەنیشت یەک (بۆ دەستپێگەیشتنی خێرا)
+  final bool grid;
 }
 
 /// کردارێک هەڵدەبژێرێت ← value، یان null
-Future<String?> showActionSheet(
-  BuildContext context, {
-  required Widget header,
-  required List<SheetSection> sections,
-}) {
-  final visible = [for (final s in sections) if (s.actions.isNotEmpty) s];
+Future<String?> showActionSheet(BuildContext context, {required Widget header, required List<SheetSection> sections}) {
+  final visible = [
+    for (final s in sections)
+      if (s.actions.isNotEmpty) s,
+  ];
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
@@ -45,50 +47,151 @@ Future<String?> showActionSheet(
         ),
         child: SafeArea(
           top: false,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const SizedBox(height: 10),
-            Container(
-              width: 42,
-              height: 5,
-              decoration: BoxDecoration(color: AppColors.outlineStrong, borderRadius: BorderRadius.circular(3)),
-            ),
-            Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 6), child: header),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
-                children: [
-                  for (final s in visible) ...[
-                    if (s.title != null)
-                      Padding(
-                        padding: const EdgeInsetsDirectional.fromSTEB(8, 12, 8, 6),
-                        child: Text(s.title!,
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.muted)),
-                      )
-                    else
-                      const SizedBox(height: 8),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.line),
-                      ),
-                      child: Column(children: [
-                        for (var i = 0; i < s.actions.length; i++) ...[
-                          if (i > 0) const Divider(height: 1, indent: 70, endIndent: 14, color: AppColors.line),
-                          _ActionRow(s.actions[i], first: i == 0, last: i == s.actions.length - 1),
-                        ],
-                      ]),
-                    ),
-                  ],
-                ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 42,
+                height: 5,
+                decoration: BoxDecoration(color: AppColors.outlineStrong, borderRadius: BorderRadius.circular(3)),
               ),
-            ),
-          ]),
+              Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 6), child: header),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                  children: [
+                    for (final s in visible) ...[
+                      if (s.title != null)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(8, 12, 8, 6),
+                          child: Text(
+                            s.title!,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.muted),
+                          ),
+                        )
+                      else
+                        const SizedBox(height: 8),
+                      if (s.grid)
+                        _ActionGrid(s.actions)
+                      else
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: AppColors.line),
+                          ),
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < s.actions.length; i++) ...[
+                                if (i > 0) const Divider(height: 1, indent: 70, endIndent: 14, color: AppColors.line),
+                                _ActionRow(s.actions[i], first: i == 0, last: i == s.actions.length - 1),
+                              ],
+                            ],
+                          ),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
   );
+}
+
+/// خانەکان: هەر ڕیزێک تا ٣ (یان ٤ ئەگەر ڕێک ٤ بن)
+class _ActionGrid extends StatelessWidget {
+  const _ActionGrid(this.actions);
+
+  final List<SheetAction> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final per = actions.length == 4 ? 4 : (actions.length < 3 ? actions.length : 3);
+    final rows = <List<SheetAction>>[
+      for (var i = 0; i < actions.length; i += per)
+        actions.sublist(i, i + per > actions.length ? actions.length : i + per),
+    ];
+    return Column(
+      children: [
+        for (var r = 0; r < rows.length; r++) ...[
+          if (r > 0) const SizedBox(height: 10),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < per; i++) ...[
+                  if (i > 0) const SizedBox(width: 10),
+                  Expanded(child: i < rows[r].length ? _ActionTile(rows[r][i]) : const SizedBox()),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ActionTile extends StatelessWidget {
+  const _ActionTile(this.a);
+
+  final SheetAction a;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AppColors.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.pop(context, a.value),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 14, 6, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: a.color.withValues(alpha: 0.11),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(a.icon, color: a.color, size: 24),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                a.title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.ink, height: 1.25),
+              ),
+              if (a.subtitle != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    a.subtitle!,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11, color: AppColors.muted, height: 1.25),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ActionRow extends StatelessWidget {
@@ -108,28 +211,44 @@ class _ActionRow extends StatelessWidget {
       onTap: () => Navigator.pop(context, a.value),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
-        child: Row(children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(color: a.color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(14)),
-            child: Icon(a.icon, color: a.color, size: 23),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(a.title,
-                  style: TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w800, color: danger ? AppColors.absent : AppColors.ink)),
-              if (a.subtitle != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(a.subtitle!, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.3)),
-                ),
-            ]),
-          ),
-          const Icon(Icons.chevron_left_rounded, color: AppColors.outlineStrong),
-        ]),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: a.color.withValues(alpha: 0.11),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(a.icon, color: a.color, size: 23),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    a.title,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: danger ? AppColors.absent : AppColors.ink,
+                    ),
+                  ),
+                  if (a.subtitle != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        a.subtitle!,
+                        style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.3),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_left_rounded, color: AppColors.outlineStrong),
+          ],
+        ),
       ),
     );
   }
@@ -148,36 +267,56 @@ class SheetPersonHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final initial = name.trim().isEmpty ? '؟' : name.trim().characters.first;
-    return Row(children: [
-      Container(
-        width: 54,
-        height: 54,
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.gradient),
-        child: icon != null
-            ? Icon(icon, color: Colors.white, size: 28)
-            : Text(initial, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
-      ),
-      const SizedBox(width: 14),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 18.5, fontWeight: FontWeight.w900, color: AppColors.ink)),
-          if (pills.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Wrap(spacing: 6, runSpacing: 4, children: [
-              for (final (t, c) in pills)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-                  decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-                  child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: c)),
+    return Row(
+      children: [
+        Container(
+          width: 54,
+          height: 54,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.gradient),
+          child: icon != null
+              ? Icon(icon, color: Colors.white, size: 28)
+              : Text(
+                  initial,
+                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900),
                 ),
-            ]),
-          ],
-        ]),
-      ),
-    ]);
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 18.5, fontWeight: FontWeight.w900, color: AppColors.ink),
+              ),
+              if (pills.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final (t, c) in pills)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: c.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          t,
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: c),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }

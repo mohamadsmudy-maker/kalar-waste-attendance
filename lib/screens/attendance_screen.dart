@@ -977,23 +977,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ],
       ),
       sections: [
-        SheetSection(null, [
-          if (widget.staffId != null)
-            const SheetAction('profile', Icons.account_circle_rounded, 'پرۆفایلەکەم'),
-          if (_team != null && _features.supervisorRequests)
-            const SheetAction('requests', Icons.person_add_alt_1_rounded, 'داواکارییەکان',
-                subtitle: 'زیادکردن، لابردن و چاککردن', color: attBlue),
-          if (_features.faceReference)
-            const SheetAction('faces', Icons.face_retouching_natural_rounded, 'پەسەندکردنی وێنەی سەرەکی',
-                color: attOrange),
-        ]),
-        SheetSection('لیستی ئامادەبوون (PDF)', [
-          if (_team != null) ...const [
-            SheetAction('month0', Icons.fact_check_rounded, 'ئەم مانگە', subtitle: 'بۆ چاپ و ئیمزا'),
-            SheetAction('month-1', Icons.history_rounded, 'مانگی پێشوو', color: AppColors.muted),
-          ],
-        ]),
-        SheetSection('مەیدان', [
+        // دەستپێگەیشتنی خێرا
+        SheetSection(null, grid: true, [
           if (hasTeams && _phase2 && _features.supervisorMap)
             const SheetAction('map', Icons.map_rounded, 'شوێنی کرێکاران', color: attBlue),
           if (hasTeams) ...const [
@@ -1001,10 +986,27 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             SheetAction('vehicles', Icons.local_shipping_rounded, 'سەیارەکان', color: AppColors.muted),
           ],
         ]),
-        if (widget.team == null)
-          const SheetSection(null, [
-            SheetAction('logout', Icons.logout_rounded, 'چوونەدەرەوە', color: AppColors.absent),
-          ]),
+        SheetSection('تیمەکەم', [
+          if (_team != null && _features.supervisorRequests)
+            const SheetAction('requests', Icons.person_add_alt_1_rounded, 'داواکارییەکان',
+                subtitle: 'زیادکردن و لابردنی کرێکار، چاککردنی ئامادەبوون', color: attBlue),
+          if (_features.faceReference)
+            const SheetAction('faces', Icons.face_retouching_natural_rounded, 'وێنەی سەرەکی کرێکاران',
+                subtitle: 'پەسەندکردن یان ڕەتکردنەوە', color: attOrange),
+        ]),
+        SheetSection('لیستی ئامادەبوون بۆ چاپ (PDF)', grid: true, [
+          if (_team != null) ...const [
+            SheetAction('month0', Icons.fact_check_rounded, 'ئەم مانگە', subtitle: 'بۆ چاپ و ئیمزا'),
+            SheetAction('month-1', Icons.history_rounded, 'مانگی پێشوو', color: AppColors.muted),
+          ],
+        ]),
+        SheetSection('هەژمارەکەم', [
+          if (widget.staffId != null)
+            const SheetAction('profile', Icons.account_circle_rounded, 'پرۆفایلەکەم',
+                subtitle: 'زانیاری و وێنە'),
+          if (widget.team == null)
+            const SheetAction('logout', Icons.logout_rounded, 'چوونەدەرەوە', color: AppColors.absent),
+        ]),
       ],
     );
     if (v != null && mounted) _menu(v);
@@ -1693,18 +1695,18 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         if (w.isBorrowed) ('جێگرەوە', attBlue),
       ]),
       sections: [
-        SheetSection(null, [
-          if (own) const SheetAction('profile', Icons.badge_rounded, 'پرۆفایل', subtitle: 'زانیاری، وێنە و ژمارەی مۆبایل'),
-          const SheetAction('calendar', Icons.calendar_month_rounded, 'ڕۆژژمێری ئامادەنەبوون',
-              subtitle: 'هەموو ڕۆژەکانی ئەم مانگە', color: attBlue),
+        SheetSection(null, grid: true, [
+          if (own) const SheetAction('profile', Icons.badge_rounded, 'پرۆفایل', subtitle: 'زانیاری و وێنە'),
+          const SheetAction('calendar', Icons.calendar_month_rounded, 'ڕۆژژمێر',
+              subtitle: 'ئامادەنەبوونی ئەم مانگە', color: attBlue),
         ]),
-        SheetSection('ئامادەبوونی ئەمڕۆ', [
+        SheetSection('ئەمڕۆ', [
           if (!_pastDay && !w.onLeave && !absent)
             const SheetAction('left_early', Icons.door_front_door_rounded, 'زوو ڕۆیشتەوە',
-                subtitle: 'هات بەڵام پێش کات ڕۆیشت — ئامادەنەبوون تۆمار دەکرێت', color: attOrange),
+                subtitle: 'پێش کات ڕۆیشت ← ئامادەنەبوون', color: attOrange),
           if (_fixOnly && !w.onLeave)
             const SheetAction('correction', Icons.edit_note_rounded, 'داوای چاککردن',
-                subtitle: 'هاتوو/نەهاتوو بە هەڵە نیشانە کراوە — بۆ ئەدمین دەچێت', color: attBlue),
+                subtitle: 'بە هەڵە نیشانە کراوە ← بۆ ئەدمین', color: attBlue),
           if (_canAssign && w.isBorrowed && w.assignmentId != null)
             const SheetAction('cancel_assign', Icons.undo_rounded, 'هەڵوەشاندنەوەی جێگرەوە', color: attOrange),
           if (_canAssign && !w.isBorrowed)
@@ -1712,7 +1714,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 subtitle: 'تەنها بۆ ئەمڕۆ', color: attBlue),
         ]),
         if (own)
-          SheetSection('داواکاری و پارە', [
+          SheetSection('مۆڵەت و مووچە', [
             SheetAction('leave', Icons.beach_access_rounded, widget.adminMode ? 'زیادکردنی مۆڵەت' : 'داوای مۆڵەت',
                 color: AppColors.leave),
             if (money) ...const [
@@ -1720,9 +1722,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               SheetAction('deduction', Icons.remove_circle_outline_rounded, 'لێبڕین',
                   subtitle: 'بە هۆکار و وێنە', color: attOrange),
             ],
-            if (!w.isBorrowed && (widget.adminMode || _features.supervisorRequests))
-              const SheetAction('remove', Icons.person_remove_rounded, 'داوای لابردن',
-                  subtitle: 'لە لیستی تیمەکە', color: AppColors.absent),
+          ]),
+        if (own && !w.isBorrowed && (widget.adminMode || _features.supervisorRequests))
+          const SheetSection(null, [
+            SheetAction('remove', Icons.person_remove_rounded, 'داوای لابردن لە تیم', color: AppColors.absent),
           ]),
       ],
     );
@@ -1735,7 +1738,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final closed = _fixOnly;
     final submitted = _pastDay ? roster.any((r) => r.present != null) : (_status?.submitted ?? false);
     final label = closed
-        ? '${_pastDay ? 'ڕۆژی ڕابردوو' : 'کاتی ناردن تەواو بووە'} — بۆ چاککردن دەست لە ناوێک بدە'
+        ? 'بۆ چاککردن دەست لە ناوێک بدە'
         : _invert
         ? '${submitted ? 'ناردنەوە' : 'ناردن'}  •  ${_active(roster).where((r) => !r.onLeave && !_absent.contains(r.workerId)).length} هاتوون (پشوو)'
         : '${submitted ? 'ناردنەوە' : 'ناردن'}  •  ${_absent.length} ئامادەنەبوون لە ${_active(roster).length}';
