@@ -989,7 +989,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         SheetSection('تیمەکەم', [
           if (_team != null && _features.supervisorRequests)
             const SheetAction('requests', Icons.person_add_alt_1_rounded, 'داواکارییەکان',
-                subtitle: 'زیادکردن و لابردنی کرێکار، چاککردنی ئامادەبوون', color: attBlue),
+                subtitle: 'زیادکردن و لابردنی کرێکار', color: attBlue),
           if (_features.faceReference)
             const SheetAction('faces', Icons.face_retouching_natural_rounded, 'وێنەی سەرەکی کرێکاران',
                 subtitle: 'پەسەندکردن یان ڕەتکردنەوە', color: attOrange),

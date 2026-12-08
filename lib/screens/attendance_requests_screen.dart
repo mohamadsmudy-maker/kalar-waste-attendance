@@ -6,10 +6,14 @@
 import 'package:flutter/material.dart';
 
 import '../services/attendance_service.dart';
+import '../theme.dart';
 import 'attendance_widgets.dart';
 
 class AttendanceRequestsScreen extends StatefulWidget {
-  const AttendanceRequestsScreen({super.key, required this.team, required this.shifts});
+  const AttendanceRequestsScreen({super.key, required this.team, required this.shifts, this.loader});
+
+  /// بۆ تاقیکردنەوە
+  final Future<List<AttRequest>> Function()? loader;
 
   final AttTeam team;
   final List<AttShift> shifts;
@@ -31,7 +35,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
   Future<void> _load() async {
     setState(() => _error = false);
     try {
-      final items = await AttendanceService.requests(team: widget.team.key);
+      final items = await (widget.loader?.call() ?? AttendanceService.requests(team: widget.team.key));
       if (mounted) setState(() => _items = items);
     } catch (e) {
       debugPrint('⚠️ attendance requests: $e');
@@ -86,45 +90,101 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 96),
             children: [
-              const Text(
-                'بۆ لابردنی کرێکار: لە لیستی ئامادەنەبوون، لەسەر ⋮ ی تەنیشت ناوەکەی بدە ← «داوای لابردن».\n'
-                'هەموو زیادکردن و لابردنێک دوای پەسەندکردنی ئەدمین جێبەجێ دەبێت.',
-                style: TextStyle(fontSize: 12.5),
+              // ڕێنمایی کورت
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: attBlue.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(16)),
+                child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.info_outline_rounded, color: attBlue, size: 20),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'زیادکردن: دوگمەی «کرێکاری نوێ» لە خوارەوە.\n'
+                      'لابردن: لە لیستی ئامادەبوون لەسەر «•••»ی تەنیشت ناوەکە بدە و «داوای لابردن» هەڵبژێرە.\n'
+                      'هەموو داواکارییەک دوای پەسەندکردنی ئەدمین جێبەجێ دەبێت.',
+                      style: TextStyle(fontSize: 12.5, height: 1.6),
+                    ),
+                  ),
+                ]),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               if (_error)
                 attErrorView('نەتوانرا بار بکرێت', _load)
               else if (items == null)
                 const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
               else if (items.isEmpty)
                 attEmptyView(Icons.inbox_rounded, 'هیچ داواکارییەک نییە')
-              else
-                for (final r in items)
-                  Card(
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    child: ListTile(
-                      leading: Icon(r.isAdd ? Icons.person_add_rounded : Icons.person_remove_rounded,
-                          color: r.isAdd ? attGreen : attRed),
-                      title: Text('${r.isAdd ? 'زیادکردن' : 'لابردن'}: ${r.displayName}',
-                          style: const TextStyle(fontWeight: FontWeight.w800)),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (r.isAdd && r.shifts.isNotEmpty) Text(_shiftNames(r.shifts)),
-                          if (r.reason.isNotEmpty) Text('هۆکار: ${r.reason}'),
-                          if (r.reviewNote.isNotEmpty) Text('وەڵامی ئەدمین: ${r.reviewNote}'),
-                          if (r.createdAt != null)
-                            Text('${AttendanceService.dmy(r.createdAt!)} ${attTime(r.createdAt!)}',
-                                style: const TextStyle(fontSize: 11.5)),
-                        ],
-                      ),
-                      trailing: attRequestStatusChip(r.status),
+              else ...[
+                for (final (title, group) in [
+                  ('چاوەڕوانی ئەدمین', items.where((r) => r.status == 'pending').toList()),
+                  ('وەڵام دراوەتەوە', items.where((r) => r.status != 'pending').toList()),
+                ])
+                  if (group.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(4, 12, 4, 6),
+                      child: Text('$title (${group.length})',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.muted)),
                     ),
-                  ),
+                    for (final r in group) _card(r),
+                  ],
+              ],
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _card(AttRequest r) {
+    final color = r.isAdd ? attGreen : attRed;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(13)),
+          child: Icon(r.isAdd ? Icons.person_add_rounded : Icons.person_remove_rounded, color: color, size: 22),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(
+                child: Text(r.displayName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+              ),
+              attRequestStatusChip(r.status),
+            ]),
+            const SizedBox(height: 2),
+            Text(
+              [
+                r.isAdd ? 'زیادکردن' : 'لابردن',
+                if (r.isAdd && r.shifts.isNotEmpty) _shiftNames(r.shifts),
+                if (r.createdAt != null) AttendanceService.dmy(r.createdAt!),
+              ].join(' • '),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color),
+            ),
+            if (r.reason.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('هۆکار: ${r.reason}', style: const TextStyle(fontSize: 13)),
+              ),
+            if (r.reviewNote.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(10)),
+                child: Text('وەڵامی ئەدمین: ${r.reviewNote}', style: const TextStyle(fontSize: 12.5)),
+              ),
+          ]),
+        ),
+      ]),
     );
   }
 }

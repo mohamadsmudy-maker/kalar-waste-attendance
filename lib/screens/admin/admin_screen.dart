@@ -865,6 +865,37 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
     }
   }
 
+  /// سەری هەر کۆمەڵێک: ئایکۆن، ناو، ژمارەی چاوەڕوان و ڕوونکردنەوەیەکی کورت
+  Widget _groupHeader(IconData icon, Color color, String title, int pending, String hint) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 16, 2, 6),
+        child: Row(children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(11)),
+            child: Icon(icon, color: color, size: 19),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Flexible(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5))),
+                if (pending > 0) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                    decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(20)),
+                    child: Text('$pending',
+                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                  ),
+                ],
+              ]),
+              Text(hint, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+            ]),
+          ),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -874,30 +905,34 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
       child: ListView(
         padding: const EdgeInsets.all(14),
         children: [
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('پیشاندانی داواکارییە کۆنەکانیش'),
-            value: _history,
-            onChanged: (v) {
-              setState(() => _history = v);
+          // چاوەڕوان / هەموو
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: false, label: Text('چاوەڕوان'), icon: Icon(Icons.hourglass_top_rounded)),
+              ButtonSegment(value: true, label: Text('هەموو (کۆنیش)'), icon: Icon(Icons.history_rounded)),
+            ],
+            selected: {_history},
+            onSelectionChanged: (v) {
+              setState(() => _history = v.first);
               _load();
             },
           ),
+          const SizedBox(height: 6),
           if (_fixes.isNotEmpty) ...[
-            Text('داوای چاککردنی ئامادەبوون (${_fixes.where((c) => c.status == 'pending').length})',
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: attGreen)),
-            const Text('چاودێر بە هەڵە هاتوو/نەهاتووی کردووە؛ بە پەسەندکردن لیستەکە خۆکار چاک دەبێت.',
-                style: TextStyle(fontSize: 12.5)),
+            _groupHeader(Icons.edit_note_rounded, attBlue, 'چاککردنی ئامادەبوون',
+                _fixes.where((c) => c.status == 'pending').length,
+                'چاودێر بە هەڵە هاتوو/نەهاتووی کردووە؛ بە پەسەندکردن لیستەکە خۆکار چاک دەبێت.'),
             for (final c in _fixes) _fixCard(c),
-            const Divider(height: 24),
           ],
           if (_overtime.isNotEmpty) ...[
-            Text('ئیزافیی پێشنیارکراوی چاودێران (${_overtime.length})',
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: attGreen)),
-            const Text('تا پەسەندی نەکەیت لە مووچەدا هەژمار ناکرێت.', style: TextStyle(fontSize: 12.5)),
+            _groupHeader(Icons.more_time_rounded, attGreen, 'ئیزافیی پێشنیارکراو', _overtime.length,
+                'تا پەسەندی نەکەیت لە مووچەدا هەژمار ناکرێت.'),
             for (final a in _overtime) _overtimeCard(a),
-            const Divider(height: 24),
           ],
+          if ((items?.isNotEmpty ?? false) && !_error)
+            _groupHeader(Icons.manage_accounts_rounded, attOrange, 'زیادکردن و لابردنی کرێکار',
+                items!.where((r) => r.status == 'pending').length, 'داواکاری چاودێران بۆ گۆڕینی لیستی تیمەکانیان.'),
           if (_error)
             attErrorView('نەتوانرا بار بکرێت', _load)
           else if (items == null)
