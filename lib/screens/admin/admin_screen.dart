@@ -2792,112 +2792,185 @@ class _SettingsTabState extends State<_SettingsTab> {
         ),
       );
 
+  /// سەری بەشێک: ئایکۆن + ناونیشان + ڕوونکردنەوەی کورت
+  Widget _head(IconData icon, Color color, String title, [String? hint]) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 6, 2, 8),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              if (hint != null) Text(hint, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+            ]),
+          ),
+        ]),
+      );
+
+  Widget _box({required Widget child}) => Card(
+        margin: const EdgeInsets.only(bottom: 8),
+        child: Padding(padding: const EdgeInsets.all(12), child: child),
+      );
+
   @override
   Widget build(BuildContext context) {
     final hours = _hours;
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        const Text('کاتەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-        const Text(
-          'بۆ گۆڕین لەسەر کاتەکە بدە. بۆ سڕینەوە پەنجەی لەسەر ڕابگرە. کاتی عێراقە.\n'
-          '• دەستپێک / کۆتایی: کاتی کار؛ دوای کۆتایی ناردنی شوێنی کرێکار ڕادەوەستێت.\n'
-          '• کۆتا کاتی ئامادەنەبوون: چاودێر دوای ئەم کاتە ناتوانێت ئامادەنەبوون بنێرێت یان بیگۆڕێت. بەتاڵ (—) = تا کۆتایی ڕۆژ.',
-          style: TextStyle(fontSize: 12.5),
-        ),
-        const SizedBox(height: 8),
-        if (hours == null)
-          const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))
-        else
-          for (final t in widget.teams)
-            Card(
-              margin: const EdgeInsets.symmetric(vertical: 5),
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-                  for (final s in widget.shifts) ...[
-                    const SizedBox(height: 6),
-                    Text(s.name, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 4),
-                    Builder(builder: (_) {
-                      final k = '${t.key}/${s.key}';
-                      final h = hours[k] ?? const TeamHours();
-                      return Row(children: [
-                        _timeButton(h.start, 'دەستپێک', (v) => hours[k] = h.copyWith(start: v)),
-                        const SizedBox(width: 6),
-                        _timeButton(h.end, 'کۆتایی', (v) => hours[k] = h.copyWith(end: v)),
-                        const SizedBox(width: 6),
-                        _timeButton(h.deadline, 'کۆتا کاتی ئامادەنەبوون', (v) => hours[k] = h.copyWith(deadline: v),
-                            color: attRed),
-                      ]);
-                    }),
-                  ],
-                ]),
-              ),
-            ),
-        const SizedBox(height: 14),
-        const FineReasonsCard(),
-        const SizedBox(height: 10),
-        const HolidaysCard(),
-        const SizedBox(height: 10),
-        const ExchangeRateCard(),
-        const SizedBox(height: 14),
-        const Text('ناوی شەفتەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-        const SizedBox(height: 8),
-        for (final s in widget.shifts)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: TextField(
-              controller: _shiftName[s.key],
-              decoration: const InputDecoration(labelText: 'ناوی شەفت', isDense: true, border: OutlineInputBorder()),
+    return Column(children: [
+      Expanded(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 880),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 20),
+              children: [
+                // ── ١. کاتی کار ──
+                _head(Icons.schedule_rounded, AppColors.brand, 'کاتی کار',
+                    'دەست لە کاتەکە بدە بۆ گۆڕین، پەنجەی لەسەر ڕابگرە بۆ سڕینەوە. کاتی عێراقە.'),
+                Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.brand.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('• دەستپێک و کۆتایی: کاتی کار. دوای کۆتایی، ناردنی شوێنی کرێکار ڕادەوەستێت.',
+                        style: TextStyle(fontSize: 12.5)),
+                    Text('• کۆتا کاتی ئامادەنەبوون: دوای ئەم کاتە چاودێر ناتوانێت ئامادەنەبوون بنێرێت یان بیگۆڕێت. '
+                        'بەتاڵ (—) واتە تا کۆتایی ڕۆژ.',
+                        style: TextStyle(fontSize: 12.5, color: attRed)),
+                  ]),
+                ),
+                if (hours == null)
+                  const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))
+                else
+                  for (final t in widget.teams)
+                    _box(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          const Icon(Icons.groups_rounded, size: 18, color: AppColors.muted),
+                          const SizedBox(width: 6),
+                          Text(t.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                        ]),
+                        for (final s in widget.shifts) ...[
+                          const SizedBox(height: 8),
+                          if (widget.shifts.length > 1)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Text(s.name, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                            ),
+                          Builder(builder: (_) {
+                            final k = '${t.key}/${s.key}';
+                            final h = hours[k] ?? const TeamHours();
+                            return Row(children: [
+                              _timeButton(h.start, 'دەستپێک', (v) => hours[k] = h.copyWith(start: v)),
+                              const SizedBox(width: 6),
+                              _timeButton(h.end, 'کۆتایی', (v) => hours[k] = h.copyWith(end: v)),
+                              const SizedBox(width: 6),
+                              _timeButton(h.deadline, 'کۆتا کاتی ئامادەنەبوون',
+                                  (v) => hours[k] = h.copyWith(deadline: v),
+                                  color: attRed),
+                            ]);
+                          }),
+                        ],
+                      ]),
+                    ),
+                const SizedBox(height: 12),
+
+                // ── ٢. تیم و شەفت ──
+                _head(Icons.groups_rounded, const Color(0xFF2F5597), 'تیم و شەفتەکان',
+                    '«بەیەکەوە کار دەکەن» بۆ تیمێکی وەک کابیسەیە کە کرێکارەکانی لە یەک ئۆتۆمبێلدان. '
+                    'ئەو تیمانە ئاگاداریی «دوو مۆبایل پێکەوە» یان بۆ نایەت.'),
+                for (final t in widget.teams)
+                  _box(
+                    child: Column(children: [
+                      TextField(
+                        controller: _teamName[t.key],
+                        decoration: const InputDecoration(
+                            labelText: 'ناوی تیم',
+                            prefixIcon: Icon(Icons.badge_outlined),
+                            isDense: true,
+                            border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 4),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        secondary: const Icon(Icons.airport_shuttle_rounded),
+                        title: const Text('کرێکارەکانی بەیەکەوە کار دەکەن'),
+                        value: _worksTogether[t.key] ?? false,
+                        onChanged: (v) => setState(() => _worksTogether[t.key] = v),
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        secondary: const Icon(Icons.route_rounded),
+                        title: const Text('ڕێڕەوی ورد بەسەر کۆڵانەکاندا'),
+                        subtitle: const Text('کرێکار و چاودێر؛ شۆفێر هەرگیز (ئامێری GPS ـی سەیارە هەیە)'),
+                        value: _detailed[t.key] ?? true,
+                        onChanged: (v) => setState(() => _detailed[t.key] = v),
+                      ),
+                    ]),
+                  ),
+                _box(
+                  child: Column(children: [
+                    for (final (i, s) in widget.shifts.indexed) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      TextField(
+                        controller: _shiftName[s.key],
+                        decoration: const InputDecoration(
+                            labelText: 'ناوی شەفت',
+                            prefixIcon: Icon(Icons.wb_twilight_rounded),
+                            isDense: true,
+                            border: OutlineInputBorder()),
+                      ),
+                    ],
+                  ]),
+                ),
+                const SizedBox(height: 14),
+
+                // ── ٣. پارە و ڕۆژەکان: ئەمانە یەکسەر پاشەکەوت دەبن ──
+                _head(Icons.payments_rounded, const Color(0xFFB26A00), 'لێبڕین، پشوو و دۆلار',
+                    'ئەم بەشانە هەر گۆڕانێک یەکسەر پاشەکەوت دەکەن.'),
+                const FineReasonsCard(),
+                const SizedBox(height: 4),
+                const HolidaysCard(),
+                const SizedBox(height: 4),
+                const ExchangeRateCard(),
+              ],
             ),
           ),
-        const SizedBox(height: 14),
-        const Text('تیمەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-        const Text(
-          '«بەیەکەوە کار دەکەن»: بۆ تیمێک وەک کابیسە کە کرێکارەکانی لە یەک ئۆتۆمبێلدان. '
-          'ئەو تیمانە لە ئاگاداریی «دوو مۆبایل پێکەوە» دەردەهێنرێن.',
-          style: TextStyle(fontSize: 12.5),
         ),
-        const SizedBox(height: 8),
-        for (final t in widget.teams)
-          Card(
-            margin: const EdgeInsets.symmetric(vertical: 4),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-              child: Column(children: [
-                TextField(
-                  controller: _teamName[t.key],
-                  decoration: const InputDecoration(labelText: 'ناوی تیم', isDense: true, border: OutlineInputBorder()),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: const Text('کرێکارەکانی بەیەکەوە کار دەکەن'),
-                  value: _worksTogether[t.key] ?? false,
-                  onChanged: (v) => setState(() => _worksTogether[t.key] = v),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: const Text('ڕێڕەوی ورد بەسەر کۆڵانەکاندا'),
-                  subtitle: const Text('کرێکار و چاودێر؛ شۆفێر هەرگیز (ئامێری GPS ـی سەیارە هەیە)'),
-                  value: _detailed[t.key] ?? true,
-                  onChanged: (v) => setState(() => _detailed[t.key] = v),
-                ),
-              ]),
+      ),
+      // دوگمەی پاشەکەوت هەمیشە دیارە (بۆ کات، تیم و شەفتەکان)
+      Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: AppColors.line)),
+        ),
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 880),
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: attGreen, minimumSize: const Size.fromHeight(48)),
+              onPressed: _saving || hours == null ? null : _save,
+              icon: _saving
+                  ? const SizedBox(
+                      width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Icon(Icons.save_rounded),
+              label: const Text('پاشەکەوتکردنی کات، تیم و شەفتەکان'),
             ),
           ),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: attGreen, minimumSize: const Size.fromHeight(48)),
-          onPressed: _saving || hours == null ? null : _save,
-          icon: const Icon(Icons.save_rounded),
-          label: const Text('پاشەکەوتکردن'),
         ),
-      ],
-    );
+      ),
+    ]);
   }
 }
 

@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../theme.dart';
 import '../../services/attendance_service.dart';
 import '../attendance_widgets.dart';
 
@@ -112,11 +113,16 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('لێبڕینەکان: هۆکار و بڕ', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+          const Row(children: [
+            Icon(Icons.gavel_rounded, color: attRed),
+            SizedBox(width: 8),
+            Expanded(child: Text('هۆکار و بڕی لێبڕین', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
+          ]),
+          const SizedBox(height: 4),
           const Text(
-            'بۆ گۆڕینی بڕ دەست لە ✏️ بدە. چاودێر کاتی لێبڕین تەنها لەم لیستە هەڵدەبژێرێت و بڕەکە ناتوانێت بیگۆڕێت. '
+            'بۆ گۆڕینی بڕ دەست لە هۆکارەکە بدە. چاودێر کاتی لێبڕین تەنها لەم لیستە هەڵدەبژێرێت و بڕەکە ناتوانێت بیگۆڕێت. '
             'بۆ حاڵەتی تر «هۆکاری تر» هەیە، بەڵام دەبێت ڕوونکردنەوە بنووسێت.',
-            style: TextStyle(fontSize: 12.5),
+            style: TextStyle(fontSize: 12.5, color: AppColors.muted),
           ),
           const SizedBox(height: 6),
           if (_error)

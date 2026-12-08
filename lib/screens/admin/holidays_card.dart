@@ -5,6 +5,7 @@
 //   ئامادەنەبوونی شەممە ← هەینی پێشووتریش ئامادەنەبوون هەژمار دەکرێت.
 import 'package:flutter/material.dart';
 
+import '../../theme.dart';
 import '../../services/attendance_service.dart';
 import '../attendance_widgets.dart';
 
@@ -115,7 +116,7 @@ class _HolidaysCardState extends State<HolidaysCard> {
           Row(children: [
             const Icon(Icons.event_available_rounded, color: attBlue),
             const SizedBox(width: 8),
-            const Expanded(child: Text('پشووە فەرمییەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+            const Expanded(child: Text('پشووە فەرمییەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
             IconButton(
                 onPressed: () {
                   setState(() => _year--);
@@ -133,7 +134,7 @@ class _HolidaysCardState extends State<HolidaysCard> {
           const Text(
             'هەینی خۆکارانە پشووە. لە ڕۆژی پشوودا نەهاتن ئامادەنەبوون نییە، و هاتن = ڕۆژێکی ئیزافی. '
             'ئەوەی ڕۆژی شەممە ئامادەنەبوون بێت، هەینی پێشووتریشی بە ئامادەنەبوون هەژمار دەکرێت.',
-            style: TextStyle(fontSize: 12.5),
+            style: TextStyle(fontSize: 12.5, color: AppColors.muted),
           ),
           const SizedBox(height: 6),
           if (_error)
