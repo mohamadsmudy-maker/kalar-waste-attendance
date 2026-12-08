@@ -35,6 +35,7 @@ Future<String?> showActionSheet(BuildContext context, {required Widget header, r
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    showDragHandle: false,
     backgroundColor: Colors.transparent,
     barrierColor: const Color(0x8C0B1F14),
     builder: (ctx) => Directionality(

@@ -1703,10 +1703,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         SheetSection('ئەمڕۆ', [
           if (!_pastDay && !w.onLeave && !absent)
             const SheetAction('left_early', Icons.door_front_door_rounded, 'زوو ڕۆیشتەوە',
-                subtitle: 'پێش کات ڕۆیشت ← ئامادەنەبوون', color: attOrange),
+                subtitle: 'پێش کات ڕۆیشت، ئامادەنەبوونی بۆ دەنووسرێت', color: attOrange),
           if (_fixOnly && !w.onLeave)
             const SheetAction('correction', Icons.edit_note_rounded, 'داوای چاککردن',
-                subtitle: 'بە هەڵە نیشانە کراوە ← بۆ ئەدمین', color: attBlue),
+                subtitle: 'بە هەڵە نیشانە کراوە، بۆ ئەدمین دەچێت', color: attBlue),
           if (_canAssign && w.isBorrowed && w.assignmentId != null)
             const SheetAction('cancel_assign', Icons.undo_rounded, 'هەڵوەشاندنەوەی جێگرەوە', color: attOrange),
           if (_canAssign && !w.isBorrowed)
