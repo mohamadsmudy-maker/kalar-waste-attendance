@@ -1593,6 +1593,10 @@ class _WorkerCard extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════
 // ڕۆژانە
 // ═══════════════════════════════════════════════════════════════════
+/// بۆ تاقیکردنەوە/وێنە: داتای ڕۆژانە لەبری Supabase (ناردنەکان + لیستی هەر «تیم/شەفت»)
+@visibleForTesting
+Future<(List<AttSubmission>, Map<String, List<AttRosterEntry>>)> Function(DateTime day)? debugDailyLoader;
+
 class _DailyTab extends StatefulWidget {
   const _DailyTab({required this.teams, required this.shifts});
 
@@ -1628,6 +1632,15 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
       _rosters.clear();
     });
     try {
+      if (debugDailyLoader case final load?) {
+        final (subs, rosters) = await load(_date);
+        if (!mounted) return;
+        setState(() {
+          _subs = subs;
+          _rosters.addAll(rosters);
+        });
+        return;
+      }
       final subs = await AttendanceService.submissions(_date);
       final rosters = <String, List<AttRosterEntry>>{};
       await Future.wait([
@@ -1727,6 +1740,10 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
               const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
             else if (lists.isEmpty)
               attEmptyView(Icons.event_busy_rounded, 'هیچ لیستێک بۆ ئەم ڕۆژە نییە')
+            else if (cols == 1)
+              // مۆبایل: هەر کارتێک بەقەد ناوەڕۆکەکەی (بێ بۆشایی زیادە)
+              for (final (t, s, sub) in lists)
+                Padding(padding: const EdgeInsets.only(bottom: 10), child: _card(t, s, sub, fill: false))
             else
               GridView.builder(
                 shrinkWrap: true,
@@ -1735,7 +1752,7 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
                   crossAxisCount: cols,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  mainAxisExtent: 214,
+                  mainAxisExtent: 196,
                 ),
                 itemCount: lists.length,
                 itemBuilder: (context, i) {
@@ -1749,7 +1766,7 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
     );
   }
 
-  Widget _card(AttTeam t, AttShift s, AttSubmission? sub) {
+  Widget _card(AttTeam t, AttShift s, AttSubmission? sub, {bool fill = true}) {
     final roster = _rosters['${t.key}/${s.key}'] ?? const <AttRosterEntry>[];
     final absent = roster.where((e) => e.present == false && !e.onLeave).toList();
     final leave = roster.where((e) => e.onLeave).toList();
@@ -1779,6 +1796,7 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
       appStarted: started,
       mismatch: mismatch,
       onTap: () => _open(t, s),
+      fill: fill,
       onMap: sub?.hasLocation == true
           ? () => launchUrl(Uri.parse(sub!.mapUrl), mode: LaunchMode.externalApplication)
           : null,
@@ -1932,7 +1950,11 @@ class _DailyCard extends StatelessWidget {
     required this.mismatch,
     required this.onTap,
     this.onMap,
+    this.fill = true,
   });
+
+  /// true = لە تۆڕێکی بەرزی جێگیردا (کۆمپیوتەر)؛ false = بەقەد ناوەڕۆک (مۆبایل)
+  final bool fill;
 
   /// 📍 شوێنی چاودێر لە کاتی ناردن (null = شوێن نەنێردراوە)
   final VoidCallback? onMap;
@@ -2006,7 +2028,7 @@ class _DailyCard extends StatelessWidget {
                 appStarted > 0 ? 'بەپێی ئەپ: $appStarted کەس دەستیان بە کار کردووە' : 'کرتە بکە بۆ بینین یان تۆمارکردنی ئامادەبوون',
                 style: const TextStyle(color: Colors.black54, fontSize: 12.5),
               ),
-              const Spacer(),
+              fill ? const Spacer() : const SizedBox(height: 8),
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -2020,7 +2042,7 @@ class _DailyCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
                 child: SizedBox(
                   height: 8,
-                  child: Row(children: [
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     seg(present, attGreen),
                     seg(absent.length, attRed),
                     seg(leave.length, attBlue),
@@ -2043,7 +2065,7 @@ class _DailyCard extends StatelessWidget {
               else if (leave.isNotEmpty)
                 Text('مۆڵەت: ${leave.join('، ')}',
                     maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: attBlue, fontSize: 12.5)),
-              const Spacer(),
+              fill ? const Spacer() : const SizedBox(height: 10),
               Row(children: [
                 const Icon(Icons.schedule_send_rounded, size: 15, color: Colors.black38),
                 const SizedBox(width: 4),
@@ -2076,8 +2098,12 @@ class _DailyCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(color: attOrange.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
-                    child: Text('⚠️ $mismatch جیاوازی',
-                        style: const TextStyle(color: attOrange, fontWeight: FontWeight.w800, fontSize: 12)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.warning_amber_rounded, size: 14, color: attOrange),
+                      const SizedBox(width: 3),
+                      Text('$mismatch جیاوازی',
+                          style: const TextStyle(color: attOrange, fontWeight: FontWeight.w800, fontSize: 12)),
+                    ]),
                   ),
               ]),
             ],
