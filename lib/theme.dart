@@ -270,6 +270,22 @@ class AppTheme {
   }
 }
 
+/// نیشانەی فەرمیی زێڕین (بازنەیی، ناوی تێدایە): شاشەی کردنەوە، چوونەژوورەوە، PDF
+class AppEmblem extends StatelessWidget {
+  const AppEmblem({super.key, this.size = 120});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+        'assets/images/logo_full.png',
+        width: size,
+        height: size,
+        filterQuality: FilterQuality.medium,
+        semanticLabel: 'ژینگەپارێزی کەلار',
+      );
+}
+
 /// لۆگۆی ژینگەپارێزی کەلار (هەمان ئایکۆنی ئەپ)
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 44});

@@ -2,12 +2,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/home_gate.dart';
+import 'package:kalar_waste_attendance/theme.dart';
 
 void main() {
-  testWidgets('splash shows the app name and the loading status', (tester) async {
+  testWidgets('splash shows the emblem (with the name) and the loading status', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: SplashView(status: 'پەیوەندی بە سێرڤەر...')));
     await tester.pump(const Duration(milliseconds: 1300));
-    expect(find.text('ژینگەپارێزی کەلار'), findsOneWidget);
+    expect(find.byType(AppEmblem), findsOneWidget); // ناوەکە لە ناو نیشانە زێڕینەکەدایە
     expect(find.text('سیستەمی ئامادەبوونی کرێکاران'), findsOneWidget);
     expect(find.text('پەیوەندی بە سێرڤەر...'), findsOneWidget);
     await tester.pumpWidget(const MaterialApp(home: SplashView(status: 'ئامادەیە')));

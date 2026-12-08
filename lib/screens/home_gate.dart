@@ -212,7 +212,7 @@ class _SplashViewState extends State<SplashView> with SingleTickerProviderStateM
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF0E5C39), Color(0xFF0A4A30), Color(0xFF04261D)], // هەمان سەوزی ئایکۆنەکە
+              colors: [Color(0xFF14503A), Color(0xFF0B3326), Color(0xFF06221A)], // هەمان سەوزی لۆگۆ زێڕینەکە
             ),
           ),
           child: SizedBox.expand(
@@ -221,17 +221,15 @@ class _SplashViewState extends State<SplashView> with SingleTickerProviderStateM
                 opacity: _fade,
                 child: ScaleTransition(
                   scale: Tween<double>(begin: 0.5, end: 1).animate(_logo),
-                  child: Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFFE2B65A), width: 4), // زێڕین، وەک ئایکۆنەکە
-                      boxShadow: const [
-                        BoxShadow(color: Color(0x66000000), blurRadius: 34, offset: Offset(0, 14)),
-                        BoxShadow(color: Color(0x40E2B65A), blurRadius: 40, spreadRadius: 6),
+                      boxShadow: [
+                        BoxShadow(color: Color(0x80000000), blurRadius: 36, offset: Offset(0, 16)),
+                        BoxShadow(color: Color(0x33D9B45A), blurRadius: 50, spreadRadius: 4), // درەوشانەوەی زێڕین
                       ],
                     ),
-                    child: const AppLogo(size: 200),
+                    child: AppEmblem(size: MediaQuery.sizeOf(context).shortestSide < 400 ? 230 : 270),
                   ),
                 ),
               ),
@@ -240,13 +238,9 @@ class _SplashViewState extends State<SplashView> with SingleTickerProviderStateM
                 opacity: _text,
                 child: SlideTransition(
                   position: Tween(begin: const Offset(0, 0.4), end: Offset.zero).animate(_text),
-                  child: Column(children: const [
-                    Text('ژینگەپارێزی کەلار',
-                        style: TextStyle(
-                            fontFamily: AppTheme.display, fontSize: 34, fontWeight: FontWeight.w800, color: Colors.white)),
-                    SizedBox(height: 10),
-                    Text('سیستەمی ئامادەبوونی کرێکاران', style: TextStyle(fontSize: 17, color: Color(0xCCFFFFFF))),
-                  ]),
+                  child: const Text('سیستەمی ئامادەبوونی کرێکاران',
+                      style: TextStyle(
+                          fontFamily: AppTheme.display, fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFFE9D9A6))),
                 ),
               ),
               const SizedBox(height: 64),
