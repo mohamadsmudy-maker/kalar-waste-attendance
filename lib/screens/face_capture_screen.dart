@@ -458,13 +458,13 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
                         ),
                       ),
                     ),
-                    if (_challenge.requireLiveness)
-                      Positioned(top: 16, left: 12, right: 12, child: _stepBar()),
+                    // ڕێنمایی (چاو بتروکێنە، سەر بسووڕێنە...) لە سەرەوە، لە ژێر هەنگاوەکان
                     Positioned(
+                      top: 12,
                       left: 16,
                       right: 16,
-                      bottom: 28,
                       child: Column(children: [
+                        if (_challenge.requireLiveness) ...[_stepBar(), const SizedBox(height: 12)],
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -491,6 +491,13 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
                             ],
                           ]),
                         ),
+                      ]),
+                    ),
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      bottom: 28,
+                      child: Column(children: [
                         if (_showDiag) ...[
                           const SizedBox(height: 8),
                           Text(
