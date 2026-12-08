@@ -165,6 +165,15 @@ class _LoginScreenState extends State<LoginScreen> {
               'دوای دروستکردنی ئەکاونت، بەڕێوەبەر ڕۆڵەکەت دیاری دەکات.',
               textAlign: TextAlign.center,
               style: t.bodySmall,
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'پاسۆردت بیر چووە؟ بە چاودێرەکەت یان بەڕێوەبەر بڵێ، پاسۆردێکی نوێت بۆ دادەنێت.',
+                textAlign: TextAlign.center,
+                style: t.bodySmall?.copyWith(color: AppColors.muted),
+              ),
             ),
         ],
       ),
@@ -179,19 +188,56 @@ class _LoginScreenState extends State<LoginScreen> {
         body: LayoutBuilder(
           builder: (context, c) {
             final wide = c.maxWidth >= 900;
+            if (!wide) {
+              // مۆبایل: سەرپەڕەی سەوز (نیشانە + هێڵی جلی کرێکاران)، فۆڕم لە کارتێکی سپی
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: c.maxHeight),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Container(
+                      color: AppColors.brand,
+                      child: SafeArea(
+                        bottom: false,
+                        child: Column(children: [
+                          const Padding(
+                            padding: EdgeInsets.fromLTRB(24, 36, 24, 28),
+                            child: _BrandMark(dark: true),
+                          ),
+                          Container(height: 10, color: AppColors.hiVis),
+                          Container(height: 5, color: const Color(0xFFD9DEDC)),
+                          Container(height: 10, color: AppColors.hiVis),
+                          const SizedBox(height: 18),
+                        ]),
+                      ),
+                    ),
+                    Transform.translate(
+                      offset: const Offset(0, -12),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 440),
+                          child: Card(
+                            margin: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 24, 20, 14),
+                              child: _form(context),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+              );
+            }
             final form = Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 400),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    if (!wide) ...[const _BrandMark(dark: false), const SizedBox(height: 28)],
-                    _form(context),
-                  ]),
+                  child: _form(context),
                 ),
               ),
             );
-            if (!wide) return SafeArea(child: form);
             return Row(children: [
               const Expanded(flex: 5, child: _BrandPanel()),
               Expanded(flex: 6, child: form),
