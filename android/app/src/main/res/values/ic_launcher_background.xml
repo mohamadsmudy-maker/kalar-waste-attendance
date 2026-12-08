@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- پشتەوەی ئایکۆن (هەمان سەوزی ئایکۆنەکە) -->
-    <color name="ic_launcher_background">#19521D</color>
-    <!-- شاشەی کردنەوە: سەوزی تۆخی لۆگۆ زێڕینەکە -->
+    <color name="ic_launcher_background">#18511C</color>
+    <!-- سپلاش: سەوزی تۆخی لۆگۆکە -->
     <color name="splash_green">#0B3326</color>
 </resources>
