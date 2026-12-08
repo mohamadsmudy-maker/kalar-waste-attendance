@@ -129,6 +129,11 @@ $$;
 revoke all on function public.admin_alerts_data() from public, anon, authenticated;
 grant execute on function public.admin_alerts_data() to service_role;
 
+-- فەنکشنی push-alerts (service_role) پێویستی بەمانەیە؛ هەندێک پرۆژەی Supabase بە بنەڕەت نایدەن
+grant select, update on public.push_state to service_role;
+grant select, delete on public.push_tokens to service_role;
+grant select (id, role) on public.profiles to service_role;
+
 create or replace function public.admin_alerts()
 returns jsonb
 language plpgsql stable security definer

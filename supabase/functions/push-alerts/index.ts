@@ -156,7 +156,7 @@ Deno.serve(async () => {
           }
           const err = await res.text();
           // مۆبایلەکە ئەپەکەی سڕیوەتەوە یان تۆکن کۆن بووە
-          if (res.status === 404 || err.includes("UNREGISTERED") || err.includes("INVALID_ARGUMENT")) {
+          if (res.status === 404 || err.includes("UNREGISTERED")) {
             await db.from("push_tokens").delete().eq("token", r.token);
             removed++;
             break;
