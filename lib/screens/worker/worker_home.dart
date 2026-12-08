@@ -111,7 +111,7 @@ class _WorkerHomeState extends State<WorkerHome> {
             bottom: TabBar(
               labelColor: Colors.white,
               unselectedLabelColor: Colors.white70,
-              indicatorColor: Colors.white,
+              indicatorColor: AppColors.gold,
               tabs: [
                 const Tab(icon: Icon(Icons.touch_app_rounded), text: 'کار'),
                 if (_vehicle != null) const Tab(icon: Icon(Icons.local_shipping_rounded), text: 'سەیارەکەم'),
