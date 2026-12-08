@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
+import '../../theme.dart';
 import '../attendance_widgets.dart';
 
 /// گروپەکانی فلتەر ← ناوی خشتەکان
@@ -88,11 +89,60 @@ class _AuditScreenState extends State<AuditScreen> {
     }
   }
 
+  static (String, Color) _actionLook(String a) => switch (a) {
+        'insert' => ('زیادکرا', attGreen),
+        'delete' => ('سڕایەوە', attRed),
+        _ => ('گۆڕدرا', attBlue),
+      };
+
+  Widget _entry(AuditEntry e) {
+    final (label, color) = _actionLook(e.action);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+          child: Icon(auditIcon(e.tbl), color: color, size: 20),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(e.summary, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.5)),
+            const SizedBox(height: 4),
+            Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(20)),
+                child: Text(label, style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w800)),
+              ),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.schedule_rounded, size: 13, color: AppColors.muted),
+                const SizedBox(width: 3),
+                Text(attClock(e.at), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              ]),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.person_outline_rounded, size: 13, color: AppColors.muted),
+                const SizedBox(width: 3),
+                Text(e.actorName, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              ]),
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final q = _query.trim();
     final shown = [for (final e in _items) if (q.isEmpty || e.summary.contains(q) || e.actorName.contains(q)) e];
-    String? lastDay;
+    // کۆکردنەوە بەپێی ڕۆژ: هەر ڕۆژێک یەک کارت
+    final days = <String, List<AuditEntry>>{};
+    for (final e in shown) {
+      days.putIfAbsent(AttendanceService.dmy(e.at), () => []).add(e);
+    }
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -103,56 +153,75 @@ class _AuditScreenState extends State<AuditScreen> {
         ),
         body: RefreshIndicator(
           onRefresh: () => _load(reset: true),
-          child: ListView(
-            padding: const EdgeInsets.all(12),
-            children: [
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                for (final g in auditGroups.keys)
-                  ChoiceChip(
-                    label: Text(g),
-                    selected: _group == g,
-                    onSelected: (_) {
-                      setState(() => _group = g);
-                      _load(reset: true);
-                    },
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 880),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+                children: [
+                  TextField(
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: true,
+                      fillColor: Colors.white,
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      hintText: 'گەڕان بە ناوی کرێکار یان ئەوەی گۆڕیویەتی',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    onChanged: (v) => setState(() => _query = v),
                   ),
-              ]),
-              const SizedBox(height: 8),
-              TextField(
-                decoration: const InputDecoration(
-                  isDense: true,
-                  prefixIcon: Icon(Icons.search_rounded),
-                  hintText: 'گەڕان (ناوی کرێکار یان ئەوەی گۆڕیویەتی)',
-                  border: OutlineInputBorder(),
-                ),
-                onChanged: (v) => setState(() => _query = v),
-              ),
-              const SizedBox(height: 8),
-              if (_error) attErrorView('نەتوانرا بار بکرێت', () => _load(reset: true)),
-              if (!_error && !_loading && shown.isEmpty) attEmptyView(Icons.history_rounded, 'هیچ گۆڕانکارییەک نییە'),
-              for (final e in shown) ...[
-                if (AttendanceService.dmy(e.at) != lastDay) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10, bottom: 4),
-                    child: Text(lastDay = AttendanceService.dmy(e.at),
-                        style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen)),
-                  ),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final g in auditGroups.keys)
+                      ChoiceChip(
+                        label: Text(g),
+                        selected: _group == g,
+                        onSelected: (_) {
+                          setState(() => _group = g);
+                          _load(reset: true);
+                        },
+                      ),
+                  ]),
+                  const SizedBox(height: 6),
+                  if (_error) attErrorView('نەتوانرا بار بکرێت', () => _load(reset: true)),
+                  if (!_error && !_loading && shown.isEmpty) attEmptyView(Icons.history_rounded, 'هیچ گۆڕانکارییەک نییە'),
+                  for (final MapEntry(key: day, value: list) in days.entries) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
+                      child: Row(children: [
+                        const Icon(Icons.calendar_today_rounded, size: 16, color: attGreen),
+                        const SizedBox(width: 6),
+                        Text(day, style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen)),
+                        const SizedBox(width: 8),
+                        Text('${list.length} گۆڕانکاری', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                      ]),
+                    ),
+                    Card(
+                      margin: EdgeInsets.zero,
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(children: [
+                        for (final (i, e) in list.indexed) ...[
+                          if (i > 0) const Divider(height: 1, indent: 60),
+                          _entry(e),
+                        ],
+                      ]),
+                    ),
+                  ],
+                  if (_loading)
+                    const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
+                  if (!_loading && _more && _items.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: OutlinedButton.icon(
+                        onPressed: _load,
+                        icon: const Icon(Icons.expand_more_rounded),
+                        label: const Text('گۆڕانکاریی کۆنتر'),
+                      ),
+                    ),
                 ],
-                Card(
-                  margin: const EdgeInsets.symmetric(vertical: 2),
-                  child: ListTile(
-                    dense: true,
-                    leading: Icon(auditIcon(e.tbl),
-                        color: e.action == 'delete' ? attRed : (e.action == 'insert' ? attGreen : attBlue)),
-                    title: Text(e.summary, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${attClock(e.at)} — ${e.actorName}'),
-                  ),
-                ),
-              ],
-              if (_loading) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
-              if (!_loading && _more && _items.isNotEmpty)
-                TextButton(onPressed: _load, child: const Text('زیاتر')),
-            ],
+              ),
+            ),
           ),
         ),
       ),
