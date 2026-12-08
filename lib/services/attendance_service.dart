@@ -2152,17 +2152,28 @@ class AttendanceService {
     return [for (final r in rows) CheckItem.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
-  static final Map<String, Future<String?>> _photoUrls = {};
+  static final Map<String, (DateTime, Future<String?>)> _photoUrls = {};
+
+  /// لینکەکان ١ کاتژمێر کار دەکەن؛ دوای ٥٠ خولەک لینکی نوێ وەردەگیرێت
+  /// (ئەپی ئەدمین لەسەر کۆمپیوتەر چەند کاتژمێر کراوە دەمێنێتەوە)
+  static Future<String?> _signed(
+      Map<String, (DateTime, Future<String?>)> cache, String bucket, String path) {
+    final hit = cache[path];
+    if (hit != null && DateTime.now().difference(hit.$1) < const Duration(minutes: 50)) return hit.$2;
+    final f = () async {
+      try {
+        return await _db.storage.from(bucket).createSignedUrl(path, 3600);
+      } catch (e) {
+        cache.remove(path);
+        return null;
+      }
+    }();
+    cache[path] = (DateTime.now(), f);
+    return f;
+  }
 
   /// لینکی کاتی (١ کاتژمێر) بۆ بینینی سێلفی؛ null ئەگەر هێشتا بار نەکرابێت
-  static Future<String?> photoUrl(String path) => _photoUrls.putIfAbsent(path, () async {
-    try {
-      return await _db.storage.from('selfies').createSignedUrl(path, 3600);
-    } catch (e) {
-      _photoUrls.remove(path);
-      return null;
-    }
-  });
+  static Future<String?> photoUrl(String path) => _signed(_photoUrls, 'selfies', path);
 
   static Future<List<TrackPoint>> workerTrack(int workerId, DateTime date) async {
     final rows = await _db.rpc('worker_track', params: {'p_worker': workerId, 'p_date': ymd(date)}) as List;
@@ -2336,17 +2347,10 @@ class AttendanceService {
     } catch (_) {}
   }
 
-  static final Map<String, Future<String?>> _docUrls = {};
+  static final Map<String, (DateTime, Future<String?>)> _docUrls = {};
 
   /// لینکی کاتی بۆ وێنە یان بەڵگەنامەیەک
-  static Future<String?> docUrl(String path) => _docUrls.putIfAbsent(path, () async {
-    try {
-      return await _db.storage.from(_docsBucket).createSignedUrl(path, 3600);
-    } catch (e) {
-      _docUrls.remove(path);
-      return null;
-    }
-  });
+  static Future<String?> docUrl(String path) => _signed(_docUrls, _docsBucket, path);
 
   /// زیادکردن یان دەستکاریی ڕاستەوخۆی ئەدمین
   /// → ژمارەی (id) کەسەکە

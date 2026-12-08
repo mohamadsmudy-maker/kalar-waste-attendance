@@ -51,4 +51,26 @@ void main() {
     expect(OfflineQueue.pending.value, 0);
     expect(OfflineQueue.lastResult.value, ('street/morning', 'ok'));
   });
+
+  test('a submission saved while an older one is being sent is not lost', () async {
+    final sent = <String>[];
+    OfflineQueue.sender = (s) async {
+      sent.add('${s.shift}${s.absent}');
+      if (s.shift == 'morning' && sent.length == 1) {
+        // لە کاتی ناردندا چاودێر لیستێکی تر (و ڕاستکراوەی بەیانی) پاشەکەوت دەکات
+        await OfflineQueue.add(PendingSubmission(
+            team: 'street', shift: 'evening', absent: [7], date: '2026-11-27', savedAt: DateTime(2026, 11, 27, 18)));
+        await OfflineQueue.add(PendingSubmission(
+            team: 'street', shift: 'morning', absent: [9], date: '2026-11-27', savedAt: DateTime(2026, 11, 27, 9)));
+      }
+      return 'ok';
+    };
+    await OfflineQueue.add(PendingSubmission(
+        team: 'street', shift: 'morning', absent: [1], date: '2026-11-27', savedAt: DateTime(2026, 11, 27, 8)));
+    await OfflineQueue.flush();
+    expect(OfflineQueue.pending.value, 2, reason: 'both new ones are still waiting');
+    await OfflineQueue.flush();
+    expect(sent, ['morning[1]', 'evening[7]', 'morning[9]']);
+    expect(OfflineQueue.pending.value, 0);
+  });
 }

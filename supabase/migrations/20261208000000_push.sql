@@ -166,3 +166,7 @@ begin
   $cron$);
 end;
 $$;
+
+-- 📦 وێنەکان: سنووری قەبارە و جۆر (ئەپ تەنها JPEG ی بچووک، ~١٥٠KB، بار دەکات)
+update storage.buckets set file_size_limit = 5242880, allowed_mime_types = array['image/jpeg','image/png','image/webp']
+ where id in ('selfies', 'worker_docs', 'complaints');

@@ -152,14 +152,25 @@ class OfflineQueue {
     pending.value = list.length;
   }
 
-  /// هەمان تیم/شەفت/ڕۆژ تەنها دوایین ناردن دەمێنێت
-  static Future<void> add(PendingSubmission s) async {
-    final list = (await _load())
-      ..removeWhere((x) => x.team == s.team && x.shift == s.shift && x.date == s.date)
-      ..add(s);
-    await _save(list);
-    _ensureTimer();
+  // خوێندن و نووسینی لیستەکە یەک لە دوای یەک (add و flush پێکەوە یەکتری ناسڕنەوە)
+  static Future<void> _lock = Future.value();
+  static Future<T> _locked<T>(Future<T> Function() fn) {
+    final r = _lock.then((_) => fn());
+    _lock = r.then((_) {}, onError: (_) {});
+    return r;
   }
+
+  static bool _same(PendingSubmission a, PendingSubmission b) =>
+      a.team == b.team && a.shift == b.shift && a.date == b.date && a.savedAt == b.savedAt;
+
+  /// هەمان تیم/شەفت/ڕۆژ تەنها دوایین ناردن دەمێنێت
+  static Future<void> add(PendingSubmission s) => _locked(() async {
+        final list = (await _load())
+          ..removeWhere((x) => x.team == s.team && x.shift == s.shift && x.date == s.date)
+          ..add(s);
+        await _save(list);
+        _ensureTimer();
+      });
 
   static Future<void> init() async {
     pending.value = (await _load()).length;
@@ -181,21 +192,26 @@ class OfflineQueue {
     if (_flushing || send == null) return;
     _flushing = true;
     try {
-      final list = await _load();
-      final left = <PendingSubmission>[];
+      final list = await _locked(_load);
+      final done = <PendingSubmission>[];
       for (final s in list) {
         try {
           final r = await send(s);
           lastResult.value = ('${s.team}/${s.shift}', r);
+          done.add(s);
         } catch (e) {
-          if (isNetworkError(e)) {
-            left.add(s); // هێشتا ئینتەرنێت نییە
-          } else {
+          if (!isNetworkError(e)) {
             lastResult.value = ('${s.team}/${s.shift}', 'error');
-          }
+            done.add(s);
+          } // هەڵەی ئینتەرنێت: دەمێنێتەوە بۆ جاری داهاتوو
         }
       }
-      await _save(left);
+      // تەنها ئەوانەی نێردران لادەبرێن؛ ئەوەی لە کاتی ناردندا زیاد کرا (یان نوێ کرایەوە) دەمێنێت
+      final left = await _locked(() async {
+        final now = (await _load())..removeWhere((x) => done.any((d) => _same(d, x)));
+        await _save(now);
+        return now;
+      });
       if (left.isEmpty) {
         _timer?.cancel();
         _timer = null;
