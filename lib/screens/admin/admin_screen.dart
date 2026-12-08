@@ -2987,10 +2987,16 @@ class _UsersTab extends StatefulWidget {
   State<_UsersTab> createState() => _UsersTabState();
 }
 
+/// تاقیکردنەوە/وێنە: بەکارهێنەران بێ Supabase
+@visibleForTesting
+Future<List<AppUser>> Function()? debugUsersLoader;
+
 class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin {
   List<AppUser>? _users;
   bool _error = false;
   bool _creating = false;
+  String? _roleFilter;
+  String _query = '';
 
   /// ئەکاونت بۆ هەموو کرێکاران (یان تیمێک) + کارتی چاپکراو
   Future<void> _createAccounts() async {
@@ -3070,7 +3076,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
   Future<void> _load() async {
     setState(() => _error = false);
     try {
-      final users = await AttendanceService.users();
+      final users = await (debugUsersLoader ?? AttendanceService.users)();
       if (mounted) setState(() => _users = users);
     } catch (e) {
       debugPrint('⚠️ users: $e');
@@ -3325,74 +3331,207 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
     }
   }
 
+  static (IconData, Color) _roleLook(String r) => switch (r) {
+        'admin' => (Icons.admin_panel_settings_rounded, attBlue),
+        'supervisor' => (Icons.badge_rounded, AppColors.brand),
+        'worker' => (Icons.engineering_rounded, const Color(0xFF6D4C9F)),
+        _ => (Icons.hourglass_top_rounded, attOrange),
+      };
+
+  Widget _userCard(AppUser u) {
+    final (icon, color) = _roleLook(u.role);
+    final detail = [
+      if (u.isSupervisor && u.teams.isNotEmpty) u.teams.map((k) => _teamName(widget.teams, k)).join('، '),
+      if (u.role == 'worker' && u.workerName.isNotEmpty && u.workerName != u.label) u.workerName,
+    ].join(' • ');
+    Widget warn(IconData i, String t) => Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(children: [
+            Icon(i, size: 15, color: attRed),
+            const SizedBox(width: 4),
+            Expanded(child: Text(t, style: const TextStyle(fontSize: 12, color: attRed, fontWeight: FontWeight.w700))),
+          ]),
+        );
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _edit(u),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          child: Row(children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
+              child: Icon(icon, color: color),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Flexible(
+                    child: Text(u.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(20)),
+                    child: Text(u.role == 'pending' ? 'چاوەڕوان' : _roleName(u.role),
+                        style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
+                  ),
+                ]),
+                if (detail.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(detail, style: const TextStyle(fontSize: 12.5)),
+                  ),
+                if (u.name.isNotEmpty && u.phone.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Row(children: [
+                      const Icon(Icons.phone_rounded, size: 13, color: AppColors.muted),
+                      const SizedBox(width: 4),
+                      Text(u.phone,
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                    ]),
+                  ),
+                if (u.role == 'pending')
+                  const Padding(
+                    padding: EdgeInsets.only(top: 4),
+                    child: Text('دەست لێی بدە بۆ دانی ڕۆڵ',
+                        style: TextStyle(fontSize: 12, color: attOrange, fontWeight: FontWeight.w700)),
+                  ),
+                if (u.deviceBlockedAt != null) warn(Icons.phonelink_lock_rounded, 'هەوڵی کردنەوە لە مۆبایلێکی تر'),
+                if (u.clockWrong)
+                  warn(Icons.schedule_rounded,
+                      'کاتی مۆبایلەکەی ${(u.clockSkew!.abs() / 60).round()} خولەک ${u.clockSkew! > 0 ? 'لە پێشە' : 'لە دواوەیە'}'),
+              ]),
+            ),
+            const Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+          ]),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final users = _users;
-    final pending = users?.where((u) => u.role == 'pending').length ?? 0;
+    int count(String? r) => users == null ? 0 : users.where((u) => r == null || u.role == r).length;
+    final pending = count('pending');
+    final q = _query;
+    final shown = users
+        ?.where((u) => _roleFilter == null || u.role == _roleFilter)
+        .where((u) => q.isEmpty || u.label.contains(q) || u.phone.contains(q) || u.workerName.contains(q))
+        .toList()
+      ?..sort((a, b) => (a.role == 'pending' ? 0 : 1).compareTo(b.role == 'pending' ? 0 : 1));
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.all(14),
-        children: [
-          FilledButton.icon(
-            onPressed: _creating ? null : _createAccounts,
-            icon: _creating
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Icon(Icons.group_add_rounded),
-            label: const Text('ئەکاونت بۆ هەموو کرێکاران + کارتی چاپکراو'),
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'چاودێر و کرێکاران لە ئەپەکە بە ژمارەی مۆبایلیان ئەکاونت دروست دەکەن، پاشان لێرە ڕۆڵیان پێ دەدەیت:\n'
-            '«چاودێر» + تیمەکەی، یان «کرێکار» + ناوی لە لیستی کرێکاران (ئەگەر ژمارەکە یەک بێت خۆکارانە دەدۆزرێتەوە).',
-            style: TextStyle(fontSize: 12.5),
-          ),
-          if (pending > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text('$pending ئەکاونت چاوەڕێی ڕۆڵن',
-                  style: const TextStyle(color: attOrange, fontWeight: FontWeight.w800)),
-            ),
-          const SizedBox(height: 8),
-          if (_error)
-            attErrorView('نەتوانرا بار بکرێت', _load)
-          else if (users == null)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
-          else
-            for (final u in users)
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 880),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+            children: [
+              // ڕوونکردنەوە + دروستکردنی ئەکاونت
               Card(
-                margin: const EdgeInsets.symmetric(vertical: 3),
-                child: ListTile(
-                  onTap: () => _edit(u),
-                  leading: Icon(
-                    u.isAdmin
-                        ? Icons.admin_panel_settings_rounded
-                        : u.isSupervisor
-                            ? Icons.badge_rounded
-                            : u.role == 'worker'
-                                ? Icons.engineering_rounded
-                                : Icons.hourglass_top_rounded,
-                    color: u.isAdmin ? attBlue : (u.isSupervisor || u.role == 'worker' ? attGreen : attOrange),
-                  ),
-                  title: Text(u.label, style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text([
-                    _roleName(u.role),
-                    if (u.isSupervisor && u.teams.isNotEmpty) u.teams.map((k) => _teamName(widget.teams, k)).join('، '),
-                    if (u.role == 'worker' && u.workerName.isNotEmpty) u.workerName,
-                    if (u.name.isNotEmpty && u.phone.isNotEmpty) u.phone,
-                    if (u.clockWrong)
-                      '⏰ کاتی مۆبایلەکەی ${(u.clockSkew!.abs() / 60).round()} خولەک ${u.clockSkew! > 0 ? 'لە پێشە' : 'لە دواوەیە'}',
-                  ].join(' • ')),
-                  trailing: u.deviceBlockedAt != null
-                      ? const Tooltip(
-                          message: 'هەوڵی کردنەوە لە مۆبایلێکی تر',
-                          child: Icon(Icons.phonelink_lock_rounded, color: attRed),
-                        )
-                      : const Icon(Icons.edit_rounded),
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Icon(Icons.info_outline_rounded, color: AppColors.brand, size: 20),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'چاودێر و کرێکاران بە ژمارەی مۆبایلیان ئەکاونت دروست دەکەن، پاشان لێرە ڕۆڵیان پێ دەدەیت: '
+                          '«چاودێر» لەگەڵ تیمەکەی، یان «کرێکار» لەگەڵ ناوی لە لیستی کرێکاران. '
+                          'ئەگەر ژمارەکە یەک بێت، کرێکارەکە خۆکارانە دەدۆزرێتەوە.',
+                          style: TextStyle(fontSize: 12.5),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 10),
+                    FilledButton.tonalIcon(
+                      onPressed: _creating ? null : _createAccounts,
+                      icon: _creating
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.group_add_rounded),
+                      label: const Text('ئەکاونت بۆ هەموو کرێکاران + کارتی چاپکراو'),
+                    ),
+                  ]),
                 ),
               ),
-        ],
+              if (pending > 0) ...[
+                const SizedBox(height: 10),
+                Material(
+                  color: attOrange.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => setState(() => _roleFilter = 'pending'),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(children: [
+                        const Icon(Icons.hourglass_top_rounded, color: attOrange),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text('$pending ئەکاونت چاوەڕێی ڕۆڵن',
+                              style: const TextStyle(color: attOrange, fontWeight: FontWeight.w800)),
+                        ),
+                        const Text('پیشاندان', style: TextStyle(color: attOrange, fontWeight: FontWeight.w700)),
+                      ]),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              TextField(
+                decoration: InputDecoration(
+                  hintText: 'گەڕان بە ناو یان ژمارە',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  isDense: true,
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onChanged: (v) => setState(() => _query = v.trim()),
+              ),
+              const SizedBox(height: 8),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final (r, label) in [
+                  (null, 'هەموو'),
+                  ('pending', 'چاوەڕوان'),
+                  ('admin', 'ئەدمین'),
+                  ('supervisor', 'چاودێر'),
+                  ('worker', 'کرێکار'),
+                ])
+                  if (r == null || count(r) > 0)
+                    ChoiceChip(
+                      label: Text('$label (${count(r)})'),
+                      selected: _roleFilter == r,
+                      onSelected: (_) => setState(() => _roleFilter = r),
+                    ),
+              ]),
+              const SizedBox(height: 10),
+              if (_error)
+                attErrorView('نەتوانرا بار بکرێت', _load)
+              else if (shown == null)
+                const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+              else if (shown.isEmpty)
+                attEmptyView(Icons.person_search_rounded, 'هیچ کەسێک نەدۆزرایەوە')
+              else
+                for (final u in shown) _userCard(u),
+            ],
+          ),
+        ),
       ),
     );
   }
