@@ -45,6 +45,7 @@ flutter:
   assets:
     - assets/images/logo.png
     - assets/images/logo_full.png
+    - assets/images/logo_paper.png
     - assets/images/splash_emblem.webp
     # 🤖 MobileFaceNet بۆ بەراوردی ڕووخسار (BSD-3 — assets/models/LICENSE-mobilefacenet.txt)
     - assets/models/mobilefacenet.tflite

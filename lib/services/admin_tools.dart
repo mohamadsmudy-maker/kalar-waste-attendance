@@ -41,9 +41,11 @@ Future<pw.ThemeData> _pdfTheme() async {
   return pw.ThemeData.withFont(base: regular, bold: bold);
 }
 
+/// لۆگۆی سەوز لەسەر سپی — بۆ PDFـی سەر کاغەزی سپی (کارت، پسوولە، لێبڕین، ئامار).
+/// سەرپەڕە سەوزە تۆخەکان (ڕێنمایی) و شاشەکانی ئەپ لۆگۆی ئاڵتوونی (logo_full) بەکاردێنن.
 Future<pw.MemoryImage?> _logo() async {
   try {
-    return pw.MemoryImage((await rootBundle.load('assets/images/logo_full.png')).buffer.asUint8List());
+    return pw.MemoryImage((await rootBundle.load('assets/images/logo_paper.png')).buffer.asUint8List());
   } catch (_) {
     return null;
   }
