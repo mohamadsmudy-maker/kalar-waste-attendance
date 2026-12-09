@@ -561,8 +561,6 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       Icons.person_add_alt_1_rounded),
                   _switch('supervisor_adjustments', 'چاودێر ئیزافی و لێبڕین تۆمار دەکات', 'ئەگەر کوژایەوە تەنها ئەدمین',
                       Icons.edit_note_rounded),
-                  _switch('supervisor_map', 'چاودێر نەخشە و ئاگادارییەکان دەبینێت', 'شوێن، سێلفی و ئاگادارییەکانی تیمەکەی',
-                      Icons.map_rounded),
                   _switch('supervisor_tracking', 'ڕێڕەوی چاودێران',
                       'دوای ناردنی لیستی غیابات، شوێن و ڕێڕەوی چاودێر تا کۆتایی شەفت تۆمار دەکرێت. '
                           'لە نەخشە، تیمی «چاودێران» هەڵبژێرە (لە قۆناغی یەکیشدا).',

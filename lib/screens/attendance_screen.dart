@@ -23,13 +23,9 @@ import '../services/attendance_pdf_service.dart';
 import '../services/features.dart';
 import '../services/supervisor_reminders.dart';
 import 'admin/admin_screen.dart' show confirmSignOut;
-import 'admin/complaints_tab.dart';
-import 'admin/vehicles_tab.dart';
 import 'attendance_requests_screen.dart';
 import 'action_sheet.dart';
 import 'attendance_widgets.dart';
-import 'face_review_screen.dart';
-import 'tracking_screen.dart';
 import 'worker/worker_home.dart' show DutyPanel, FaceRefGate;
 import 'worker_month_screen.dart';
 import 'worker_profile_screen.dart';
@@ -965,7 +961,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   /// ⋮ هەموو بەشەکان (پەڕەی خوارەوە)
   Future<void> _openMainSheet() async {
-    final hasTeams = _teams?.isNotEmpty ?? false;
     final v = await showActionSheet(
       context,
       header: SheetPersonHeader(
@@ -977,22 +972,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ],
       ),
       sections: [
-        // دەستپێگەیشتنی خێرا
-        SheetSection(null, grid: true, [
-          if (hasTeams && _phase2 && _features.supervisorMap)
-            const SheetAction('map', Icons.map_rounded, 'شوێنی کرێکاران', color: attBlue),
-          if (hasTeams) ...const [
-            SheetAction('complaints', Icons.campaign_rounded, 'سکاڵاکان', color: attOrange),
-            SheetAction('vehicles', Icons.local_shipping_rounded, 'سەیارەکان', color: AppColors.muted),
-          ],
-        ]),
+        // نەخشە، سکاڵا، سەیارە و وێنەی سەرەکی تەنها بۆ ئەدمینن
         SheetSection('تیمەکەم', [
           if (_team != null && _features.supervisorRequests)
             const SheetAction('requests', Icons.person_add_alt_1_rounded, 'داواکارییەکان',
                 subtitle: 'زیادکردن و لابردنی کرێکار', color: attBlue),
-          if (_features.faceReference)
-            const SheetAction('faces', Icons.face_retouching_natural_rounded, 'وێنەی سەرەکی کرێکاران',
-                subtitle: 'پەسەندکردن یان ڕەتکردنەوە', color: attOrange),
         ]),
         SheetSection('لیستی ئامادەبوون بۆ چاپ (PDF)', grid: true, [
           if (_team != null) ...const [
@@ -1034,23 +1018,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         _exportMonthSheet(-1);
       case 'requests':
         nav.push(MaterialPageRoute(builder: (_) => AttendanceRequestsScreen(team: _team!, shifts: _shifts)));
-      case 'faces':
-        nav.push(MaterialPageRoute(builder: (_) => FaceReviewScreen(teams: _teams ?? const [])));
-      case 'map':
-        nav.push(MaterialPageRoute(builder: (_) => TrackingScreen(teams: _teams!)));
-      case 'complaints':
-      case 'vehicles':
-        nav.push(MaterialPageRoute(
-          builder: (_) => Directionality(
-            textDirection: TextDirection.rtl,
-            child: Scaffold(
-              appBar: AppBar(title: Text(v == 'complaints' ? 'سکاڵاکان' : 'سەیارەکان')),
-              body: v == 'complaints'
-                  ? ComplaintsTab(teams: _teams!, isAdmin: false)
-                  : VehiclesTab(isAdmin: false, shifts: _shifts),
-            ),
-          ),
-        ));
       case 'logout':
         confirmSignOut(context);
     }

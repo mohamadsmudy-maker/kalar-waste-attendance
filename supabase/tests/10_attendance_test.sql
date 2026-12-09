@@ -487,15 +487,20 @@ select t.check(submit_face_ref('40/face_1.jpg') = 'ok', 'reference photo submitt
 select t.check(review_face_ref(40, true) = 'forbidden', 'workers cannot approve themselves');
 
 select t.as_user('00000000-0000-0000-0000-000000000002');                            -- street supervisor
-select t.check((select count(*) from pending_faces() where worker_id = 40) = 1, 'supervisor sees the pending photo');
+select t.check((select count(*) from pending_faces()) = 0 and (select count(*) from all_faces()) = 0,
+               'supervisor does not see reference photos (admin only)');
+select t.check((select count(*) from storage.objects where name = '40/face_1.jpg') = 0, 'supervisor cannot open it');
+select t.check(review_face_ref(40, false) = 'forbidden', 'supervisor cannot review');
+select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
+select t.check((select count(*) from pending_faces() where worker_id = 40) = 1, 'admin sees the pending photo');
 select t.check((select status from all_faces() where worker_id = 40) = 'pending', 'all_faces lists the photo with its status');
-select t.check((select count(*) from storage.objects where name = '40/face_1.jpg') = 1, 'supervisor can open it');
-select t.check(review_face_ref(40, false) = 'ok', 'supervisor rejects an unclear photo');
+select t.check((select count(*) from storage.objects where name = '40/face_1.jpg') = 1, 'admin can open it');
+select t.check(review_face_ref(40, false) = 'ok', 'admin rejects an unclear photo');
 select t.as_user('00000000-0000-0000-0000-000000000008');
 select t.check(me()->'worker'->>'face_status' = 'rejected', 'worker is told to retake');
 select t.check(submit_face_ref('40/face_1.jpg') = 'ok', 'worker retakes');
-select t.as_user('00000000-0000-0000-0000-000000000003');                            -- market + street supervisor
-select t.check(review_face_ref(40, true) = 'ok', 'supervisor approves');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(review_face_ref(40, true) = 'ok', 'admin approves');
 select t.as_user('00000000-0000-0000-0000-000000000008');
 select t.check(submit_face_ref('40/face_2.jpg') = 'forbidden', 'an approved photo cannot be swapped by the worker');
 select t.check((select count(*) from storage.objects where name = '40/face_1.jpg') = 1,
@@ -776,7 +781,10 @@ select t.check(post_events(jsonb_build_array(jsonb_build_object('id', gen_random
                'kind', 'start', 'shift', 'morning', 'at', now(), 'trusted', true, 'lat', 34.6, 'lng', 45.3))) = 1,
                'the substitute starts work under the compactor hours');
 select t.as_user('00000000-0000-0000-0000-000000000009');
+select t.check((select count(*) from duty_overview('compactor')) = 0, 'supervisors have no map (admin only)');
+select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check((select home_team = 'street' from duty_overview('compactor') where worker_id = 62), 'the compactor map shows the substitute');
+select t.as_user('00000000-0000-0000-0000-000000000009');
 select t.check(cancel_assignment((select id from assignments where worker_id = 62)) = 'ok', 'the transfer can be cancelled');
 select t.as_user('00000000-0000-0000-0000-000000000006');                            -- a worker
 select t.check(assign_worker(62, 'market', iraq_now()::date) = 'forbidden', 'workers cannot move people');
@@ -1039,18 +1047,17 @@ select t.check((select trips = 4 and fuel_liters = 60 and repair_cost = 25000 an
 
 -- ── 📣 سکاڵاکان ───────────────────────────────────────────────────
 select t.as_user('00000000-0000-0000-0000-000000000002');                            -- street supervisor
-select t.check(t.rows($$insert into complaints (area, team, status) values ('گەڕەکی شەهیدان', 'street', 'done')$$) = 1,
-               'supervisor records a complaint for their team');
-select t.check((select status = 'open' and created_by_name = 'چاودێری جادە' from complaints), 'it starts open');
-select t.check(t.rows($$insert into complaints (area, team) values ('بازاڕ', 'market')$$) = -1, 'not for another team');
+select t.check(t.rows($$insert into complaints (area, team) values ('گەڕەکی شەهیدان', 'street')$$) = -1,
+               'supervisors cannot record complaints (admin only)');
+select t.check((select count(*) from vehicles) = 0, 'supervisors see no vehicles');
 select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(t.rows($$insert into complaints (area, team, status) values ('گەڕەکی شەهیدان', 'street', 'done')$$) = 1,
+               'admin records a complaint');
+select t.check((select status = 'open' from complaints where team = 'street'), 'it starts open');
 select t.check(t.rows($$insert into complaints (area, team) values ('کۆگا', 'compactor')$$) = 1, 'admin records one for the compactor team');
 select t.as_user('00000000-0000-0000-0000-000000000002');
-select t.check((select count(*) from complaints) = 1, 'the street supervisor does not see the compactor complaint');
-select t.check(t.rows($$update complaints set status = 'done', resolved_note = 'پاک کرایەوە', area = 'گۆڕدرا' where team = 'street'$$) = 1,
-               'supervisor marks it done');
-select t.check((select status = 'done' and resolved_by = 'چاودێری جادە' and area = 'گەڕەکی شەهیدان' from complaints where team = 'street'),
-               '…but cannot rewrite it');
+select t.check((select count(*) from complaints) = 0, 'supervisors see no complaints');
+select t.check(t.rows($$update complaints set status = 'done'$$) = 0, 'supervisors cannot change complaints');
 select t.check(t.rows($$delete from complaints$$) = 0, 'only the admin deletes');
 
 
