@@ -37,6 +37,7 @@ import 'holidays_card.dart';
 import 'leaves_tab.dart';
 import 'payroll_import_screen.dart';
 import 'stats_tab.dart';
+import 'summary_tab.dart';
 import 'vehicles_tab.dart';
 import '../../theme.dart';
 import '../../widgets/pro_bottom_nav.dart';
@@ -75,24 +76,29 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       // هەر پەڕە یان پەنجەرەیەک لەسەر ئەم شاشەیە کراوە بێت دادەخرێت
       final me = ModalRoute.of(context);
       if (me != null && !me.isCurrent) Navigator.of(context).popUntil((r) => r == me);
-      switch (key) {
-        case 'requests' || 'overtime':
-          _tabs?.animateTo(1);
-        case 'leaves':
-          _tabs?.animateTo(2);
-        case 'not_submitted':
-          _tabs?.animateTo(4);
-        case 'complaints':
-          _tabs?.animateTo(6);
-        case 'repairs':
-          _tabs?.animateTo(7);
-        case 'faces':
-          _openFaces();
-        default:
-          _openMap();
-      }
+      _openKey(key);
       _loadBase();
     });
+  }
+
+  /// بەشی پەیوەندیدار بە ئاگادارییەک دەکاتەوە
+  void _openKey(String key) {
+    switch (key) {
+      case 'requests' || 'overtime':
+        _tabs?.animateTo(1);
+      case 'leaves':
+        _tabs?.animateTo(2);
+      case 'not_submitted':
+        _tabs?.animateTo(4);
+      case 'complaints':
+        _tabs?.animateTo(6);
+      case 'repairs':
+        _tabs?.animateTo(7);
+      case 'faces':
+        _openFaces();
+      default:
+        _openMap();
+    }
   }
 
   @override
@@ -165,7 +171,11 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     (Icons.manage_accounts_rounded, 'بەکارهێنەران', 0),
     (Icons.tune_rounded, 'ڕێکخستن', 0),
     (Icons.toggle_on_rounded, 'کۆنترۆڵ', 0),
+    (Icons.wb_sunny_rounded, 'کورتەی ئەمڕۆ', _alerts?.total ?? 0),
   ];
+
+  /// ژمارەی «کورتەی ئەمڕۆ» لە لیستی بەشەکان
+  static const _summary = 11;
 
   void _openFaces() => Navigator.of(context)
       .push(MaterialPageRoute(builder: (_) => FaceReviewScreen(teams: _teams ?? const [], isAdmin: true)));
@@ -188,7 +198,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           menuGrid: MediaQuery.sizeOf(context).width < 1000,
           menu: [
         for (final (i, (icon, label, n)) in _sections.indexed)
-          if (i != 0) (icon, label, n, i),
+          if (i != 0 && i != _summary) (icon, label, n, i),
       ]),
       _RequestsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
       LeavesTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
@@ -200,6 +210,15 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       _UsersTab(teams: teams, shifts: _shifts),
       _SettingsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
       const ControlTab(),
+      SummaryTab(
+        shifts: _shifts,
+        alerts: _alerts ?? (widget.preview != null ? const AdminAlerts({}, []) : null),
+        loader: widget.preview == null ? null : () async => ('', const <AttSubmission>[]),
+        onOpen: _openKey,
+        onFaces: _openFaces,
+        onMap: (_teams?.isNotEmpty ?? false) ? _openMap : null,
+        onSignOut: () => confirmSignOut(context),
+      ),
     ]);
   }
 
@@ -208,7 +227,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: DefaultTabController(
-        length: 11,
+        length: 12,
         initialIndex: widget.initialTab,
         child: Builder(builder: (context) {
           _tabs = DefaultTabController.of(context);
@@ -220,8 +239,9 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     );
   }
 
-  /// مۆبایل: بەشە سەرەکییەکان لە خوارەوە (ئامار، ڕۆژانە، کرێکاران، ڕاپۆرت) + «زیاتر» بۆ ئەوانی تر
-  static const _primary = [0, 4, 3, 5];
+  /// مۆبایل: بەشە سەرەکییەکان لە خوارەوە (ئامار، ڕۆژانە، کرێکاران، ڕاپۆرت، کورتەی ئەمڕۆ).
+  /// بەشەکانی تر لە «ئامار» ەوە دەکرێنەوە و دوگمەی گەڕانەوەیان هەیە.
+  static const _primary = [0, 4, 3, 5, _summary];
 
   Widget _narrow() => Builder(
     builder: (context) {
@@ -231,19 +251,31 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         builder: (context, _) {
           final sections = _sections;
           final nav = _primary.indexOf(tabs.index);
-          final moreBadge = [
-            for (final (i, s) in sections.indexed)
-              if (!_primary.contains(i)) s.$3,
-          ].fold<int>(0, (a, b) => a + b);
-          return Scaffold(
+          final home = tabs.index == 0;
+          // دوگمەی گەڕانەوەی مۆبایل: هەر بەشێک ← ئامار (نەک داخستنی ئەپ)
+          return PopScope(
+            canPop: home,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) tabs.index = 0;
+            },
+            child: Scaffold(
             appBar: AppBar(
               centerTitle: false,
               toolbarHeight: 66,
-              titleSpacing: 16,
+              titleSpacing: home ? 16 : 0,
+              leading: home
+                  ? null
+                  : IconButton(
+                      tooltip: 'گەڕانەوە',
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      onPressed: () => tabs.index = 0,
+                    ),
               title: Row(
                 children: [
-                  const AppLogo(size: 42),
-                  const SizedBox(width: 12),
+                  if (home) ...[
+                    const AppLogo(size: 42),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,99 +308,28 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
             ),
             body: _content(),
             bottomNavigationBar: ProBottomNav(
-              currentIndex: nav < 0 ? _primary.length : nav,
-              onTap: (n) => n == _primary.length ? _openMore(context, tabs) : tabs.index = _primary[n],
-              onReselect: (n) {
-                if (n == _primary.length) _openMore(context, tabs);
-              },
+              // بەشێک لە «ئامار» ەوە کرایەوە: «ئامار» دیار دەمێنێت
+              currentIndex: nav < 0 ? 0 : nav,
+              onTap: (n) => tabs.index = _primary[n],
               items: [
                 for (final i in _primary)
                   ProNavItem(
-                    label: sections[i].$2 == 'ڕاپۆرتی مانگ' ? 'مووچە' : sections[i].$2,
+                    label: switch (sections[i].$2) {
+                      'ڕاپۆرتی مانگ' => 'مووچە',
+                      'کورتەی ئەمڕۆ' => 'ئەمڕۆ',
+                      final l => l,
+                    },
                     icon: sections[i].$1,
                     activeIcon: sections[i].$1,
                     badge: sections[i].$3,
                   ),
-                ProNavItem(
-                  label: nav < 0 ? sections[tabs.index].$2 : 'زیاتر',
-                  icon: Icons.apps_rounded,
-                  activeIcon: nav < 0 ? sections[tabs.index].$1 : Icons.apps_rounded,
-                  badge: moreBadge,
-                ),
               ],
+            ),
             ),
           );
         },
       );
     },
-  );
-
-  /// هەموو بەشەکان وەک تەختەیەک
-  Future<void> _openMore(BuildContext context, TabController tabs) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (sheet) => Directionality(
-      textDirection: TextDirection.rtl,
-      child: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('هەموو بەشەکان', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 12),
-                GridView.count(
-                  crossAxisCount: 4,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  childAspectRatio: 0.92,
-                  children: [
-                    for (final (i, (icon, label, n)) in _sections.indexed)
-                      _MoreTile(
-                        icon: icon,
-                        label: label,
-                        badge: n,
-                        active: tabs.index == i,
-                        onTap: () {
-                          Navigator.pop(sheet);
-                          tabs.index = i;
-                        },
-                      ),
-                    _MoreTile(
-                      icon: Icons.face_retouching_natural_rounded,
-                      label: 'وێنەی سەرەکی',
-                      onTap: () {
-                        Navigator.pop(sheet);
-                        _openFaces();
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                // چوونەدەرەوە جیا و سوور (نەک لە نێو بەشەکاندا)
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.absent,
-                    side: const BorderSide(color: Color(0x33C62828)),
-                    minimumSize: const Size.fromHeight(48),
-                  ),
-                  onPressed: () {
-                    Navigator.pop(sheet);
-                    confirmSignOut(this.context);
-                  },
-                  icon: const Icon(Icons.logout_rounded),
-                  label: const Text('چوونەدەرەوە'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
   );
 
   /// کۆمپیوتەر: لیستی ئاسفاڵتی لای ڕاست + ناوەڕۆک
@@ -544,48 +505,6 @@ class PersonCard extends StatelessWidget {
           ),
         ),
       );
-}
-
-class _MoreTile extends StatelessWidget {
-  const _MoreTile({required this.icon, required this.label, required this.onTap, this.badge = 0, this.active = false});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final int badge;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    borderRadius: BorderRadius.circular(14),
-    onTap: onTap,
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Badge(
-          isLabelVisible: badge > 0,
-          label: Text('$badge'),
-          backgroundColor: AppColors.hiVis,
-          child: Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: active ? AppColors.brand : AppColors.mint,
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Icon(icon, color: active ? Colors.white : AppColors.brandDeep, size: 25),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          style: TextStyle(fontSize: 12, height: 1.25, fontWeight: active ? FontWeight.w800 : FontWeight.w600),
-        ),
-      ],
-    ),
-  );
 }
 
 class _SideItem extends StatelessWidget {
