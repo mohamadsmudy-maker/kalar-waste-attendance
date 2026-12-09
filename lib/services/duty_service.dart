@@ -447,7 +447,7 @@ class DutyService extends ChangeNotifier {
     if (_notificationsReady) return;
     await _notifications.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('@drawable/ic_stat_logo'),
         iOS: DarwinInitializationSettings(),
       ),
     );

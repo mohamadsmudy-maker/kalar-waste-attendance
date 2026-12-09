@@ -568,7 +568,7 @@ class AdminAlerts {
     try {
       await _plugin.initialize(
         settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          android: AndroidInitializationSettings('@drawable/ic_stat_logo'),
           iOS: DarwinInitializationSettings(),
         ),
         onDidReceiveNotificationResponse: (r) => tapped.value = r.payload,
