@@ -1424,6 +1424,16 @@ select t.check((select array_agg((m->>'worker_id')::int order by (m->>'i')::int)
                'matched by name, first names, phone; duplicates by phone and shift; a wrong phone does not bring someone else');
 select t.check((select array_agg(m->>'by' order by (m->>'i')::int) from imp, jsonb_array_elements(r->'matches') m)
                = array['name', 'partial', 'partial', 'name', 'name', null, null, 'name', 'phone'], 'match reasons');
+-- 🔍 بەراورد لەگەڵ ژمێردنی سیستەم
+select t.check((select r->'compare' is not null and (r->'compare'->>'system_rows')::int > 0 from imp), 'check returns a comparison');
+select t.check((select (c->>'file_net')::numeric = 300007 and (c->>'system_net')::numeric is not null and (c->>'i')::int = 1
+                  from imp, jsonb_array_elements(r->'compare'->'rows') c where (c->>'worker_id')::int = 950 and c->>'shift' = 'morning'),
+               'same person twice in a shift is summed and compared with the system');
+select t.check((select count(*) = 0 from imp, jsonb_array_elements(r->'compare'->'rows') c
+                 where c->>'file_net' is not null and c->>'file_net' = c->>'system_net' and c->>'file_days' = c->>'system_days'),
+               'equal rows are not listed');
+select t.check((select count(*) > 0 from imp, jsonb_array_elements(r->'compare'->'rows') c where c->>'file_net' is null),
+               'people only in the system are listed');
 select t.check(name_skel('رێباز بورهان عبدالقادر') = name_skel('ریباز برهان عبدالقادر') and name_key('ئوسامە') = name_key('أوسامة'),
                'spelling variants: vowels, hamza');
 select t.check(import_month_payroll('2026-06-01', (select jsonb_agg(x) from jsonb_array_elements('[
@@ -1431,6 +1441,7 @@ select t.check(import_month_payroll('2026-06-01', (select jsonb_agg(x) from json
   {"name":"دانا عمر ئەحمەد","phone":"7700000951","job":"driver","shift":"evening","net":250000,"monthly_salary":400000,"work_days":19},
   {"name":"کەسێکی نەناسراو","job":"staff","shift":"morning","payroll_group":"شارەوانی","net":5}]') x), true)->>'status' = 'ok', 'import saved');
 select t.check(month_closed('2026-06-01'), 'imported month is closed');
+select t.check(coalesce(import_month_payroll('2026-06-01', '[{"name":"x","net":1}]', true)->'compare', 'null') = 'null'::jsonb, 'no comparison when saving');
 select t.check((select count(*) = 3 and sum(net) = 550005 from payroll('2026-06-01')), 'payroll shows the imported list');
 select t.check((select days_absent = 11 and work_days = 19 and team = 'street' and phone = '7700000951'
                   from payroll('2026-06-01') where worker_id = 951), 'imported row: days and team');

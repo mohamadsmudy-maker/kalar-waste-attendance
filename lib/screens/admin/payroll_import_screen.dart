@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/attendance_service.dart';
+import '../../services/file_export.dart';
 import '../../services/payroll_import.dart';
 import '../../services/xlsx_reader.dart';
 import '../../theme.dart';
@@ -357,12 +358,152 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
     );
   }
 
+  static String _shiftLabel(String k) => switch (k) {
+        'morning' => 'بەیانیان',
+        'evening' => 'ئێواران',
+        _ => k,
+      };
+
+  Future<void> _exportCompare(ParsedPayroll p, PayrollCompare c) async {
+    final m = _month!;
+    try {
+      final bytes = buildCompareXlsx(c, m, _total(p), shiftName: _shiftLabel);
+      final saved = await exportFile(bytes, 'berawrdi_mucha_${m.year}_${m.month.toString().padLeft(2, '0')}.xlsx',
+          subject: 'بەراوردی مووچەی مانگی ${m.month}/${m.year}');
+      if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $saved');
+    } catch (e) {
+      debugPrint('⚠️ compare excel: $e');
+      if (mounted) attSnack(context, 'Excel دروست نەکرا', ok: false);
+    }
+  }
+
+  /// 🔍 بەراورد لەگەڵ ژمێردنی سیستەم
+  Widget _compareCard(ParsedPayroll p, PayrollCompare c) {
+    if (c.error != null) {
+      return _note(Icons.error_outline_rounded, attRed, 'بەراورد لەگەڵ سیستەم نەکرا: ${c.error}');
+    }
+    final fileTotal = _total(p);
+    final diff = fileTotal - c.systemTotal;
+    String money(num? v) => v == null ? '—' : AttendanceService.money(v);
+    String signed(num v) => '${v > 0 ? '+' : (v < 0 ? '−' : '')}${AttendanceService.money(v.abs())}';
+    Widget totalBox(String label, String value, Color color) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(14)),
+            child: Column(children: [
+              Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 2),
+              FittedBox(
+                child: Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: color)),
+              ),
+            ]),
+          ),
+        );
+    Widget group(String title, String sub, Color color, List<CompareRow> rows) => rows.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.line),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Material(
+                type: MaterialType.transparency,
+                child: ExpansionTile(
+                  title: Text('$title (${rows.length})',
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: color)),
+                  subtitle: Text(sub, style: const TextStyle(fontSize: 12)),
+                  children: [
+                    for (final r in rows.take(300))
+                      ListTile(
+                        dense: true,
+                        title: Text('${r.name} • ${_shiftLabel(r.shift)}',
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: Text([
+                          'فایل: ${money(r.fileNet)}${r.fileDays == null ? '' : ' (${r.fileDays} ڕۆژ)'}',
+                          'سیستەم: ${money(r.systemNet)}${r.systemDays == null ? '' : ' (${r.systemDays} ڕۆژ)'}',
+                        ].join('   •   ')),
+                        trailing: r.diff == 0
+                            ? null
+                            : Text(signed(r.diff),
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w900, color: r.diff > 0 ? attRed : attGreen)),
+                      ),
+                    if (rows.length > 300)
+                      const Padding(
+                        padding: EdgeInsets.all(10),
+                        child: Text('ئەوانی تر لە فایلی Excel ـی بەراوردەکەدا هەن'),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Row(children: [
+            Icon(Icons.compare_arrows_rounded, color: AppColors.brand),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text('بەراورد لەگەڵ ژمێردنی سیستەم',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+            ),
+          ]),
+          const Padding(
+            padding: EdgeInsets.only(top: 4, bottom: 10),
+            child: Text(
+              'سیستەم مووچەی هەر کەسێک لە ئامادەبوون، مۆڵەت، لێبڕین و ئیزافیی ئەو مانگە دەژمێرێت. '
+              'ئەگەر ئامادەبوون بۆ هەموو ڕۆژەکان تۆمار نەکرابێت، جیاوازی زۆر دەبێت.',
+              style: TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.5),
+            ),
+          ),
+          Row(children: [
+            totalBox('فایل', money(fileTotal), AppColors.brandDeep),
+            const SizedBox(width: 8),
+            totalBox('سیستەم', money(c.systemTotal), attBlue),
+            const SizedBox(width: 8),
+            totalBox('جیاوازی', diff == 0 ? '0' : signed(diff), diff == 0 ? attGreen : (diff > 0 ? attRed : attGreen)),
+          ]),
+          const SizedBox(height: 10),
+          Text(
+            c.rows.isEmpty
+                ? '✓ هەموو کەسەکان لە فایل و سیستەمدا وەک یەکن'
+                : '${c.same} کەس وەک یەکن • ${c.differ.length} جیاوازن'
+                    '${c.onlyFile.isEmpty ? '' : ' • ${c.onlyFile.length} تەنها لە فایل'}'
+                    '${c.onlySystem.isEmpty ? '' : ' • ${c.onlySystem.length} تەنها لە سیستەم'}',
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+          ),
+          group('مووچە یان ڕۆژیان جیاوازە', '+ واتە فایلەکە زیاترە لە سیستەم', const Color(0xFFB26A00), c.differ),
+          group('تەنها لە فایلدا', 'لە سیستەمدا مووچەیان بۆ ئەم شەفتە نییە', attRed, c.onlyFile),
+          group('تەنها لە سیستەمدا', 'لە فایلەکەدا نین', attBlue, c.onlySystem),
+          if (c.rows.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => _exportCompare(p, c),
+              icon: const Icon(Icons.table_view_rounded),
+              label: const Text('بەراوردەکە وەک Excel'),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
   Widget _checkCard(ParsedPayroll p, ImportResult c) {
     final unmatched = p.rows.where((r) => r.workerId == null).toList();
     final review = p.rows.where((r) => r.workerId != null && r.matchedBy != 'name').toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _note(Icons.check_circle_rounded, attGreen,
           '${c.matched} لە ${p.rows.length} ناو بە کرێکارەکانی سیستەم بەسترانەوە.'),
+      if (c.compare != null) ...[
+        const SizedBox(height: 12),
+        _compareCard(p, c.compare!),
+      ],
       if (c.closed) ...[
         const SizedBox(height: 8),
         _note(Icons.lock_rounded, const Color(0xFFB26A00),

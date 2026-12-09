@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'xlsx_reader.dart';
+import 'xlsx_writer.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
 
@@ -342,6 +343,72 @@ ParsedPayroll parsePayrollXlsx(Uint8List bytes) {
   return ParsedPayroll(sheets, month: month, suggestedRate: rate);
 }
 
+/// 🔍 یەک جیاوازی لە نێوان فایل و ژمێردنی سیستەم (کەس + شەفت)
+class CompareRow {
+  const CompareRow({
+    required this.name,
+    required this.shift,
+    this.workerId,
+    this.fileNet,
+    this.systemNet,
+    this.fileDays,
+    this.systemDays,
+  });
+
+  final String name, shift;
+  final int? workerId;
+
+  /// null = لەو لایەدا نییە
+  final num? fileNet, systemNet;
+  final int? fileDays, systemDays;
+
+  bool get onlyFile => systemNet == null;
+  bool get onlySystem => fileNet == null;
+
+  /// فایل − سیستەم
+  num get diff => (fileNet ?? 0) - (systemNet ?? 0);
+
+  factory CompareRow.fromMap(Map<String, dynamic> m) => CompareRow(
+        name: '${m['name'] ?? ''}',
+        shift: '${m['shift'] ?? ''}',
+        workerId: (m['worker_id'] as num?)?.toInt(),
+        fileNet: m['file_net'] as num?,
+        systemNet: m['system_net'] as num?,
+        fileDays: (m['file_days'] as num?)?.toInt(),
+        systemDays: (m['system_days'] as num?)?.toInt(),
+      );
+}
+
+/// 🔍 بەراوردی لیستی فایل لەگەڵ ژمێردنی سیستەم بۆ هەمان مانگ
+class PayrollCompare {
+  const PayrollCompare({this.systemTotal = 0, this.systemRows = 0, this.same = 0, this.rows = const [], this.error});
+
+  final num systemTotal;
+  final int systemRows;
+
+  /// ژمارەی کەس+شەفت کە هەمان مووچە و ڕۆژیان هەیە
+  final int same;
+
+  /// تەنها جیاوازییەکان (گەورەترین جیاوازی یەکەم)
+  final List<CompareRow> rows;
+  final String? error;
+
+  List<CompareRow> get differ => [for (final r in rows) if (!r.onlyFile && !r.onlySystem) r];
+  List<CompareRow> get onlyFile => [for (final r in rows) if (r.onlyFile) r];
+  List<CompareRow> get onlySystem => [for (final r in rows) if (r.onlySystem) r];
+
+  static PayrollCompare? fromJson(Object? v) {
+    if (v is! Map) return null;
+    if (v['error'] != null) return PayrollCompare(error: '${v['error']}');
+    return PayrollCompare(
+      systemTotal: (v['system_total'] as num?) ?? 0,
+      systemRows: (v['system_rows'] as num?)?.toInt() ?? 0,
+      same: (v['same'] as num?)?.toInt() ?? 0,
+      rows: [for (final r in (v['rows'] as List? ?? const [])) CompareRow.fromMap(Map<String, dynamic>.from(r as Map))],
+    );
+  }
+}
+
 /// ئەنجامی پشکنین/هەڵگرتن لە سێرڤەر
 class ImportResult {
   ImportResult({
@@ -350,7 +417,11 @@ class ImportResult {
     required this.unmatched,
     required this.closed,
     required this.attendanceRows,
+    this.compare,
   });
+
+  /// بەراورد لەگەڵ ژمێردنی سیستەم (تەنها لە پشکنیندا)
+  final PayrollCompare? compare;
 
   /// 'checked' | 'ok' | 'already' | 'future' | 'forbidden'
   final String status;
@@ -393,6 +464,42 @@ class PayrollImport {
       unmatched: rows.where((x) => x.workerId == null).length,
       closed: r['closed'] == true,
       attendanceRows: (r['attendance_rows'] as num?)?.toInt() ?? 0,
+      compare: PayrollCompare.fromJson(r['compare']),
     );
   }
+}
+
+/// 📊 بەراوردەکە وەک Excel: هەر جیاوازییەک ڕیزێک
+Uint8List buildCompareXlsx(PayrollCompare c, DateTime month, num fileTotal, {String Function(String shift)? shiftName}) {
+  final sh = XSheet('بەراورد');
+  final ym = '${month.month}-${month.year}';
+  sh.add([XCell('بەراوردی لیستی مووچەی مانگی $ym لەگەڵ ژمێردنی سیستەم', XStyle.title)], height: 26);
+  sh.merges.add('A1:H1');
+  sh.add([
+    XCell('کۆی فایل', XStyle.totalLabel),
+    XCell(fileTotal, XStyle.totalMoney),
+    XCell('کۆی سیستەم', XStyle.totalLabel),
+    XCell(c.systemTotal, XStyle.totalMoney),
+    XCell('جیاوازی', XStyle.totalLabel),
+    XCell(fileTotal - c.systemTotal, XStyle.totalMoney),
+  ]);
+  sh.add([]);
+  sh.add([
+    for (final h in ['ناو', 'شەفت', 'مووچەی فایل', 'مووچەی سیستەم', 'جیاوازی', 'ڕۆژی فایل', 'ڕۆژی سیستەم', 'تێبینی'])
+      XCell(h, XStyle.header),
+  ]);
+  for (final r in c.rows) {
+    sh.add([
+      XCell(r.name, XStyle.name),
+      XCell(shiftName?.call(r.shift) ?? r.shift),
+      XCell(r.fileNet, XStyle.money),
+      XCell(r.systemNet, XStyle.money),
+      XCell(r.diff, XStyle.money),
+      XCell(r.fileDays),
+      XCell(r.systemDays),
+      XCell(r.onlyFile ? 'تەنها لە فایل' : (r.onlySystem ? 'تەنها لە سیستەم' : '')),
+    ]);
+  }
+  sh.widths.addAll({0: 30, 1: 12, 2: 15, 3: 15, 4: 14, 5: 10, 6: 11, 7: 16});
+  return buildXlsx([sh]);
 }

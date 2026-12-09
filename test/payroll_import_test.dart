@@ -79,6 +79,40 @@ void main() {
     expect(p.rows[1].matchedName, 'N1');
   });
 
+  test('comparison with the system: parsed, grouped and exported', () {
+    final p = parsePayrollXlsx(bytes);
+    final res = PayrollImport.applyResult({
+      'status': 'checked',
+      'matches': const [],
+      'compare': {
+        'system_total': 1000,
+        'system_rows': 3,
+        'same': 1,
+        'rows': [
+          {'i': 1, 'worker_id': 5, 'name': 'A', 'shift': 'morning', 'file_net': 900, 'system_net': 600, 'file_days': 30, 'system_days': 20},
+          {'i': 2, 'worker_id': 6, 'name': 'B', 'shift': 'evening', 'file_net': 100, 'system_net': null},
+          {'worker_id': 7, 'name': 'C', 'shift': 'morning', 'file_net': null, 'system_net': 50, 'system_days': 2},
+        ],
+      },
+    }, p.rows);
+    final c = res.compare!;
+    expect(c.systemTotal, 1000);
+    expect(c.same, 1);
+    expect(c.differ.single.diff, 300);
+    expect(c.onlyFile.single.name, 'B');
+    expect(c.onlySystem.single.diff, -50);
+    final x = readXlsx(buildCompareXlsx(c, DateTime(2026, 11), 1300, shiftName: (k) => k == 'morning' ? 'بەیانیان' : 'ئێواران'));
+    final rows = x.single.rows;
+    expect(rows.any((r) => r.contains('A') && r.contains(300)), isTrue);
+    expect(rows.any((r) => r.contains('C') && r.contains('تەنها لە سیستەم')), isTrue);
+    expect(rows.any((r) => r.contains(1300) && r.contains(1000)), isTrue);
+  });
+
+  test('comparison error is reported', () {
+    expect(PayrollCompare.fromJson({'error': 'x'})!.error, 'x');
+    expect(PayrollCompare.fromJson(null), isNull);
+  });
+
   test('not an Excel file', () {
     expect(() => readXlsx(Uint8List.fromList([1, 2, 3])), throwsA(isA<XlsxFormatException>()));
   });
