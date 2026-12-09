@@ -1645,7 +1645,11 @@ class AttendanceService {
 
   static Future<List<AttShift>> shifts() async {
     final rows = await OfflineCache.fetch('shifts', () => _db.from('shifts').select().order('sort')) as List;
-    return [for (final r in rows) AttShift.fromMap(Map<String, dynamic>.from(r as Map))];
+    final list = [for (final r in rows) AttShift.fromMap(Map<String, dynamic>.from(r as Map))];
+    // شەفتی بەیانیان هەمیشە یەکەمە (لای ڕاست)، پاشان ئێواران، پاشان ئەوانی تر بە پێی sort
+    int rank(AttShift s) => switch (s.key) { 'morning' => -2, 'evening' => -1, _ => s.sort };
+    list.sort((a, b) => rank(a).compareTo(rank(b)));
+    return list;
   }
 
   static Future<List<AttRosterEntry>> roster(String team, String shift, {DateTime? date}) async {
