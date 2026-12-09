@@ -1,13 +1,11 @@
 // lib/screens/admin/dashboard_screen.dart
 //
-// 📊 داشبۆردی ئامار — بە چاو ببینە:
-//   • کۆی کرێکار و شۆفێر (ژمارەی کەس)
-//   • «ژمارە بەپێی ڕۆژی هاتن»: کۆی ڕۆژانی کاری هەمووان ÷ ٣٠
-//     (بۆ نموونە ٣٠٠٠ ڕۆژ ÷ ٣٠ = ١٠٠ کرێکاری تەواو)
-//   • ڕێژەی ئامادەبوون، ژمارەی کەس و مووچە بەپێی مانگ
-// داتاکە لە لیستی مووچەی هەر مانگێکە (payroll) — هەمان ژمارەکانی Excel.
-import 'dart:math' as math;
-
+// 📊 داشبۆردی ئامار
+//   • سەرپەڕە: کۆی مووچەی هەموو ستاف + هێڵی مانگەکان (دەست لێدان = هەڵبژاردن)
+//   • ڕاستگۆیی داتا: مانگێک کە ئامادەبوونی تەواو تۆمار نەکراوە نیشانە دەکرێت و
+//     لەگەڵ مانگی تەواو بەراورد ناکرێت؛ مانگەکانی پێش دەستپێکردنی سیستەم پیشان نادرێن.
+//   • هێزی کار (کرێکار و شۆفێر)، پێکهاتەی مووچە، ڕەوتی مانگەکان، خشتە.
+// «بەپێی ڕۆژی هاتن» = کۆی ڕۆژانی کاری هەمووان ÷ ٣٠.
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
@@ -18,27 +16,65 @@ import '../../services/payroll_excel.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 
+/// دۆخی داتای ئامادەبوونی مانگێک
+enum DataQuality { complete, partial, none }
+
 class StatsDashboardScreen extends StatefulWidget {
-  const StatsDashboardScreen({super.key, this.loader});
+  const StatsDashboardScreen({super.key, this.loader, this.coverage});
 
   /// بۆ تاقیکردنەوە
   final Future<List<PayrollRow>> Function(DateTime month)? loader;
+
+  /// بۆ تاقیکردنەوە: ڕۆژانی تۆمارکراو بەپێی مانگ
+  final Future<Map<DateTime, int>> Function(DateTime from, DateTime to)? coverage;
 
   @override
   State<StatsDashboardScreen> createState() => _StatsDashboardScreenState();
 }
 
+// ── ڕەنگەکان ──
+const _deep = AppColors.brandDeep;
+const _bg = Color(0xFFF1F4F2);
+const _card = Colors.white;
+const _line = Color(0xFFE2E9E5);
+const _ink = AppColors.ink;
+const _muted = AppColors.muted;
+const _gold = AppColors.gold;
+const _amber = Color(0xFFB7791F);
+const _workerC = AppColors.brand;
+const _driverC = attBlue;
+
 class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
   static const _monthNames = [
-    'کانوونی ٢', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران',
-    'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی ١', 'تشرینی ٢', 'کانوونی ١',
+    'کانوونی ٢',
+    'شوبات',
+    'ئازار',
+    'نیسان',
+    'ئایار',
+    'حوزەیران',
+    'تەممووز',
+    'ئاب',
+    'ئەیلوول',
+    'تشرینی ١',
+    'تشرینی ٢',
+    'کانوونی ١',
   ];
 
   int _span = 6;
   List<MonthSummary>? _months;
-  int _sel = 0; // مانگی هەڵبژێردراو (index)
+  List<DataQuality> _quality = const [];
+  List<(int, int)> _days = const []; // (تۆمارکراو، ڕۆژی کار)
+  int _hidden = 0; // مانگەکانی پێش دەستپێکردن
+  int _sel = 0;
+  int _trend = 0; // 0 ژمارە، 1 ئامادەبوون، 2 مووچە
   bool _error = false;
   bool _exporting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
 
   Future<void> _exportPdf() async {
     final months = _months;
@@ -47,8 +83,12 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
     try {
       final bytes = await DashboardPdf.build(months, months[_sel], monthName: _mName);
       final m = months[_sel].month;
-      final saved = await exportFile(bytes, 'amar_${m.year}_${m.month.toString().padLeft(2, '0')}.pdf',
-          mime: 'application/pdf', subject: 'ڕاپۆرتی ئامار');
+      final saved = await exportFile(
+        bytes,
+        'amar_${m.year}_${m.month.toString().padLeft(2, '0')}.pdf',
+        mime: 'application/pdf',
+        subject: 'ڕاپۆرتی ئامار',
+      );
       if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $saved');
     } catch (e) {
       debugPrint('⚠️ dashboard pdf: $e');
@@ -58,10 +98,16 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
     }
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
+  /// ڕۆژانی کاری مانگێک (هەینی ناژمێردرێت)؛ مانگی ئێستا تەنها تا ئەمڕۆ
+  static int _workDays(DateTime m) {
+    final now = DateTime.now();
+    final last = DateTime(m.year, m.month + 1, 0);
+    final end = last.isAfter(now) ? DateTime(now.year, now.month, now.day) : last;
+    var n = 0;
+    for (var d = DateTime(m.year, m.month, 1); !d.isAfter(end); d = DateTime(d.year, d.month, d.day + 1)) {
+      if (d.weekday != DateTime.friday) n++;
+    }
+    return n;
   }
 
   Future<void> _load() async {
@@ -73,15 +119,43 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
     final months = [for (var i = _span - 1; i >= 0; i--) DateTime(now.year, now.month - i)];
     try {
       final load = widget.loader ?? AttendanceService.payroll;
-      final rows = await Future.wait(months.map(load));
-      final list = [for (var i = 0; i < months.length; i++) MonthSummary(months[i], rows[i])];
-      // مانگە بەتاڵەکانی سەرەتا لادەبرێن
-      while (list.length > 1 && list.first.empty) {
-        list.removeAt(0);
+      final covFn = widget.coverage ?? (widget.loader == null ? AttendanceService.attendanceCoverage : null);
+      final rowsF = Future.wait(months.map(load));
+      Map<DateTime, int>? cov;
+      if (covFn != null) {
+        try {
+          cov = await covFn(months.first, DateTime(now.year, now.month + 1, 0));
+        } catch (e) {
+          debugPrint('⚠️ coverage: $e'); // بێ ئەمە داشبۆرد هەر کار دەکات
+        }
+      }
+      final rows = await rowsF;
+      var list = [for (var i = 0; i < months.length; i++) MonthSummary(months[i], rows[i])];
+      var days = [for (final m in months) (cov == null ? -1 : (cov[DateTime(m.year, m.month)] ?? 0), _workDays(m))];
+      var q = [
+        for (final (rec, need) in days)
+          rec < 0
+              ? DataQuality.complete
+              : rec == 0
+              ? DataQuality.none
+              : rec >= need * .6
+              ? DataQuality.complete
+              : DataQuality.partial,
+      ];
+      // مانگەکانی سەرەتا: بەتاڵ یان پێش دەستپێکردنی تۆمارکردنی ئامادەبوون
+      var hidden = 0;
+      while (list.length > 1 && (list.first.empty || q.first == DataQuality.none)) {
+        list = list.sublist(1);
+        q = q.sublist(1);
+        days = days.sublist(1);
+        hidden++;
       }
       if (!mounted) return;
       setState(() {
         _months = list;
+        _quality = q;
+        _days = days;
+        _hidden = hidden;
         // مانگی ئێستا هێشتا تەواو نەبووە: مانگی پێشوو هەڵدەبژێردرێت
         _sel = list.length > 1 && _isCurrent(list.last.month) ? list.length - 2 : list.length - 1;
       });
@@ -92,6 +166,7 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
   }
 
   String _mName(DateTime m) => _monthNames[m.month - 1];
+  String _mFull(DateTime m) => '${_mName(m)} ${m.year}';
   bool _isCurrent(DateTime m) {
     final n = DateTime.now();
     return m.year == n.year && m.month == n.month;
@@ -101,7 +176,8 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
     final s = v.toStringAsFixed(digits);
     final parts = s.split('.');
     final b = StringBuffer();
-    final i = parts[0];
+    final i = parts[0].replaceFirst('-', '');
+    if (parts[0].startsWith('-')) b.write('-');
     for (var k = 0; k < i.length; k++) {
       if (k > 0 && (i.length - k) % 3 == 0) b.write(',');
       b.write(i[k]);
@@ -117,16 +193,26 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
 
   static String _pct(double? r) => r == null ? '—' : '${(r * 100).round()}٪';
 
+  /// مانگی پێشووی تەواو (بۆ بەراورد)؛ null ئەگەر ئەم مانگە یان هیچ مانگێکی پێشوو تەواو نەبێت
+  int? _prevComplete(int i) {
+    if (_quality[i] != DataQuality.complete) return null;
+    for (var k = i - 1; k >= 0; k--) {
+      if (_quality[k] == DataQuality.complete && !_months![k].empty) return k;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final months = _months;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF2F5F3),
+        backgroundColor: _bg,
         appBar: AppBar(
-          backgroundColor: const Color(0xFF0B3326),
+          backgroundColor: _deep,
           foregroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
           elevation: 0,
           centerTitle: true,
           title: const Text('داشبۆردی ئامار', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -149,7 +235,11 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
               tooltip: 'ڕاپۆرتی PDF',
               onPressed: _months == null || _exporting ? null : _exportPdf,
               icon: _exporting
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
                   : const Icon(Icons.picture_as_pdf_rounded),
             ),
             IconButton(onPressed: _load, tooltip: 'نوێکردنەوە', icon: const Icon(Icons.refresh_rounded)),
@@ -158,919 +248,1154 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
         body: _error
             ? attErrorView('نەتوانرا بار بکرێت', _load)
             : months == null
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(onRefresh: _load, child: _body(months)),
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(onRefresh: _load, child: _body(months)),
       ),
     );
   }
 
   Widget _body(List<MonthSummary> months) {
     final m = months[_sel];
-    final w = m.job('worker'), d = m.job('driver');
-    return LayoutBuilder(builder: (context, c) {
-      final wide = c.maxWidth >= 760;
-      final pad = wide ? 22.0 : 12.0;
-      // کۆمپیوتەر: ناوەڕۆک لە ناوەڕاست، زۆر پان نابێت
-      final side = c.maxWidth > 1180 ? (c.maxWidth - 1140) / 2 : pad;
-      return ListView(
-        padding: EdgeInsets.fromLTRB(side, 12, side, 30),
-        children: [
-          // ── هەڵبژاردنی مانگ ──
-          SizedBox(
-            height: 44,
-            child: ListView(scrollDirection: Axis.horizontal, children: [
-              for (var i = months.length - 1; i >= 0; i--)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
-                  child: ChoiceChip(
-                    label: Text('${_mName(months[i].month)} ${months[i].month.year}'
-                        '${_isCurrent(months[i].month) ? ' (تا ئێستا)' : ''}'),
-                    selected: _sel == i,
-                    showCheckmark: false,
-                    selectedColor: AppColors.brand,
-                    labelStyle: TextStyle(fontWeight: FontWeight.w800, color: _sel == i ? Colors.white : Colors.black87),
-                    backgroundColor: Colors.white,
-                    side: BorderSide(color: _sel == i ? AppColors.brand : const Color(0xFFE3E9E5)),
-                    onSelected: (_) => setState(() => _sel = i),
-                  ),
-                ),
-            ]),
-          ),
-          const SizedBox(height: 12),
+    final q = _quality[_sel];
+    return LayoutBuilder(
+      builder: (context, c) {
+        final wide = c.maxWidth >= 820;
+        final side = c.maxWidth > 1200 ? (c.maxWidth - 1160) / 2 : (wide ? 22.0 : 12.0);
 
-          // ── کۆی مووچەی هەموو ستاف: مانگی هەڵبژێردراو + هەموو مانگەکان ──
-          _PayrollTotalCard(
-            months: months,
-            selected: _sel,
-            label: (x) => '${_mName(x)} ${x.year}${_isCurrent(x) ? ' (تا ئێستا)' : ''}',
-            fmt: _num,
-            onSelect: (i) => setState(() => _sel = i),
-          ),
-          const SizedBox(height: 6),
-
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('کورتەی مانگ', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5)),
-              Text('ژمارەکانی ئەو مانگەی لە سەرەوە هەڵتبژاردووە', style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
-            ]),
-          ),
-          // ── سەرپەڕە: کرێکار و شۆفێر ──
-          _Hero(
-            title: '${_mName(m.month)} ${m.month.year}${_isCurrent(m.month) ? ' — تا ئەمڕۆ' : ''}',
-            workers: w,
-            drivers: d,
-          ),
-          const SizedBox(height: 12),
-
-          // ── کارتە بچووکەکان ──
-          GridView.count(
-            crossAxisCount: wide ? 4 : 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: wide ? 2.0 : 1.45,
-            children: [
-              _Tile(
-                icon: Icons.percent_rounded,
-                color: AppColors.brand,
-                label: 'ئامادەبوونی کرێکاران',
-                value: _pct(w.rate),
-                note: '${_num(w.days)} ڕۆژی کار لە ${w.count} کرێکار',
-              ),
-              _Tile(
-                icon: Icons.percent_rounded,
-                color: attBlue,
-                label: 'ئامادەبوونی شۆفێران',
-                value: _pct(d.rate),
-                note: '${_num(d.days)} ڕۆژی کار لە ${d.count} شۆفێر',
-              ),
-              _Tile(
-                icon: Icons.payments_rounded,
-                color: const Color(0xFF7B3FB5),
-                label: 'مووچەی کرێکار و شۆفێر',
-                value: _money(w.salary + d.salary),
-                note: 'دینار',
-              ),
-              _Tile(
-                icon: Icons.person_rounded,
-                color: attOrange,
-                label: 'تێکڕای مووچەی کرێکارێک',
-                value: w.count == 0 ? '—' : _money(w.salary / w.count),
-                note: 'دینار لەم مانگەدا',
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // ── مووچە بەپێی پیشە (بازنەیی) ──
-          _SalaryDonutCard(month: m, money: _money, fmt: _num),
-          const SizedBox(height: 12),
-
-          const SizedBox(height: 10),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('بەراوردی مانگەکان', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5)),
-              Text('دەست لە ستوونی هەر مانگێک بدە بۆ بینینی کورتەکەی', style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
-            ]),
-          ),
-          // ── چارتەکان ──
-          _ChartCard(
-            title: 'ژمارەی کرێکاران بەپێی مانگ',
-            subtitle: 'ژمارەی کەس لە لیست، و ژمارەیان بەپێی ڕۆژی هاتن (کۆی ڕۆژەکان دابەش 30)',
-            legend: const [('لە لیست', Color(0xFFB9D9C6)), ('بەپێی ڕۆژی هاتن', AppColors.brand)],
-            groups: [
-              for (final x in months)
-                _BarGroup(_mName(x.month), [x.job('worker').count.toDouble(), x.job('worker').equivalent],
-                    [const Color(0xFFB9D9C6), AppColors.brand], [_num(x.job('worker').count), _num(x.job('worker').equivalent)]),
-            ],
-            selected: _sel,
-            onSelect: (i) => setState(() => _sel = i),
-          ),
-          const SizedBox(height: 12),
-          _ChartCard(
-            title: 'ژمارەی شۆفێران بەپێی مانگ',
-            subtitle: 'ژمارەی کەس لە لیست، و ژمارەیان بەپێی ڕۆژی هاتن',
-            legend: const [('لە لیست', Color(0xFFBFD3F2)), ('بەپێی ڕۆژی هاتن', attBlue)],
-            groups: [
-              for (final x in months)
-                _BarGroup(_mName(x.month), [x.job('driver').count.toDouble(), x.job('driver').equivalent],
-                    [const Color(0xFFBFD3F2), attBlue], [_num(x.job('driver').count), _num(x.job('driver').equivalent)]),
-            ],
-            selected: _sel,
-            onSelect: (i) => setState(() => _sel = i),
-          ),
-          const SizedBox(height: 12),
-          _LineChartCard(
-            title: 'ڕێژەی ئامادەبوون بەپێی مانگ',
-            subtitle: 'ژمارە بەپێی ڕۆژی هاتن، دابەش ژمارەی کەس',
-            labels: [for (final x in months) _mName(x.month)],
-            series: [
-              ('کرێکار', AppColors.brand, [for (final x in months) x.job('worker').rate]),
-              ('شۆفێر', attBlue, [for (final x in months) x.job('driver').rate]),
-            ],
-            selected: _sel,
-            onSelect: (i) => setState(() => _sel = i),
-          ),
-          const SizedBox(height: 12),
-          _StackedCard(
-            title: 'مووچە بەپێی مانگ و پیشە',
-            subtitle: 'کۆی وەرگیراوی هەموو کارمەندان (دینار)',
-            months: months,
-            label: _mName,
-            money: _money,
-            selected: _sel,
-            onSelect: (i) => setState(() => _sel = i),
-          ),
-          const SizedBox(height: 12),
-
-          // ── خشتەی هەموو مانگەکان ──
-          _TableCard(months: months, mName: _mName, fmt: _num, money: _money, pct: _pct),
-          const SizedBox(height: 10),
-          const Text(
-            'تێبینی: «بەپێی ڕۆژی هاتن» = کۆی ڕۆژانی کاری هەمووان دابەش 30. ئەگەر کەسێک لە هەردوو شەفت بێت، ڕۆژەکانی هەر شەفتێک جیا هەژمار دەکرێن. '
-            'ژمارەکان لە لیستی مووچەوەن، بۆیە تا چاودێران ئامادەبوون نەنێرن تەواو نین.',
-            style: TextStyle(fontSize: 12, color: Colors.black54),
-          ),
-        ],
-      );
-    });
-  }
-}
-
-/// سەرپەڕەی سەوز: کرێکار و شۆفێر (کەس و بەپێی ڕۆژ)
-class _Hero extends StatelessWidget {
-  const _Hero({required this.title, required this.workers, required this.drivers});
-
-  final String title;
-  final JobMonth workers, drivers;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget block(String label, IconData icon, JobMonth j) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(16)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Icon(icon, size: 18, color: Colors.white70),
-                const SizedBox(width: 6),
-                Text(label, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
-              ]),
-              const SizedBox(height: 4),
-              Text(_StatsDashboardScreenState._num(j.count),
-                  style: const TextStyle(
-                      fontFamily: AppTheme.display, color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, height: 1.2)),
-              Text('${_StatsDashboardScreenState._num(j.equivalent, digits: 1)} بەپێی ڕۆژی هاتن',
-                  style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: j.rate ?? 0,
-                  minHeight: 6,
-                  backgroundColor: Colors.white24,
-                  valueColor: const AlwaysStoppedAnimation(Colors.white),
-                ),
-              ),
-            ]),
-          ),
+        final hero = _HeroCard(
+          months: months,
+          quality: _quality,
+          selected: _sel,
+          label: _mName,
+          fullLabel: (x) => '${_mFull(x)}${_isCurrent(x) ? ' (تا ئێستا)' : ''}',
+          prev: _prevComplete(_sel),
+          onSelect: (i) => setState(() => _sel = i),
         );
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFF06221A), Color(0xFF0B3326), Color(0xFF1A6046)],
-        ),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(title,
-            style: const TextStyle(
-                fontFamily: AppTheme.display, color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 12),
-        Row(children: [
-          block('کرێکار', Icons.cleaning_services_rounded, workers),
-          const SizedBox(width: 10),
-          block('شۆفێر', Icons.local_shipping_rounded, drivers),
-        ]),
-      ]),
+        final warn = q == DataQuality.complete
+            ? null
+            : _DataNotice(current: _isCurrent(m.month), recorded: _days[_sel].$1, needed: _days[_sel].$2);
+        final force = _WorkforceCard(month: m);
+        final comp = _CompositionCard(month: m);
+        final trend = _TrendCard(
+          months: months,
+          quality: _quality,
+          label: _mName,
+          selected: _sel,
+          mode: _trend,
+          onMode: (v) => setState(() => _trend = v),
+          onSelect: (i) => setState(() => _sel = i),
+        );
+        final table = _TableCard(
+          months: months,
+          quality: _quality,
+          label: _mFull,
+          selected: _sel,
+          onSelect: (i) => setState(() => _sel = i),
+        );
+        Widget pair(Widget a, Widget b) => wide
+            ? IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: a),
+                    const SizedBox(width: 14),
+                    Expanded(child: b),
+                  ],
+                ),
+              )
+            : Column(children: [a, const SizedBox(height: 12), b]);
+
+        return ListView(
+          padding: EdgeInsets.fromLTRB(side, 14, side, 32),
+          children: [
+            hero,
+            if (warn != null) ...[const SizedBox(height: 12), warn],
+            const SizedBox(height: 22),
+            _SectionTitle(
+              '${_mFull(m.month)}${_isCurrent(m.month) ? ' — تا ئەمڕۆ' : ''}',
+              'هێزی کار و پێکهاتەی مووچەی ئەو مانگەی هەڵتبژاردووە',
+            ),
+            pair(force, comp),
+            const SizedBox(height: 22),
+            const _SectionTitle('ڕەوتی مانگەکان', 'دەست لە ستوونی هەر مانگێک بدە بۆ هەڵبژاردنی'),
+            trend,
+            const SizedBox(height: 12),
+            table,
+            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                '«بەپێی ڕۆژی هاتن» = کۆی ڕۆژانی کاری هەمووان دابەش ٣٠؛ ئەگەر کەسێک لە دوو شەفت بێت، هەر شەفتێک جیا دەژمێردرێت. '
+                'ژمارەکان لە لیستی مووچەوەن. مانگێک کە ئامادەبوونی کەمتر لە ٦٠٪ ـی ڕۆژانی کاری تۆمار کرابێت «ناتەواو»ـە و بەراورد ناکرێت.'
+                '${_hidden > 0 ? ' $_hidden مانگی پێش دەستپێکردنی تۆمارکردن پیشان نادرێت.' : ''}',
+                style: const TextStyle(fontSize: 12, color: _muted, height: 1.6),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
 
-/// 💰 کۆی مووچەی هەموو ستاف: ژمارەی تەواو بە دینار بۆ مانگی هەڵبژێردراو، جیاوازی لەگەڵ مانگی پێشوو،
-/// و لیستی هەموو مانگەکان (دەست لێدان مانگەکە هەڵدەبژێرێت).
-class _PayrollTotalCard extends StatelessWidget {
-  const _PayrollTotalCard(
-      {required this.months, required this.selected, required this.label, required this.fmt, required this.onSelect});
+// ═════════════════════════ بەشەکان ═════════════════════════
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, this.sub);
+  final String title, sub;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(fontFamily: AppTheme.display, fontWeight: FontWeight.w900, fontSize: 18, color: _ink),
+        ),
+        const SizedBox(height: 2),
+        Text(sub, style: const TextStyle(fontSize: 12.5, color: _muted)),
+      ],
+    ),
+  );
+}
+
+BoxDecoration _cardDeco() => BoxDecoration(
+  color: _card,
+  borderRadius: BorderRadius.circular(22),
+  border: Border.all(color: _line),
+);
+
+/// 🟢 سەرپەڕە: کۆی مووچە + هێڵی مانگەکان
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({
+    required this.months,
+    required this.quality,
+    required this.selected,
+    required this.label,
+    required this.fullLabel,
+    required this.prev,
+    required this.onSelect,
+  });
 
   final List<MonthSummary> months;
+  final List<DataQuality> quality;
   final int selected;
-  final String Function(DateTime) label;
-  final String Function(num, {int digits}) fmt;
+  final String Function(DateTime) label, fullLabel;
+  final int? prev;
   final ValueChanged<int> onSelect;
 
   @override
   Widget build(BuildContext context) {
     final m = months[selected];
-    final prev = selected > 0 ? months[selected - 1] : null;
-    final diff = prev == null || prev.salary == 0 ? null : m.salary - prev.salary;
-    final max = months.fold<num>(1, (a, x) => x.salary > a ? x.salary : a);
-    final up = (diff ?? 0) >= 0;
+    final q = quality[selected];
+    final p = prev == null ? null : months[prev!];
+    final diff = p == null || p.salary == 0 ? null : m.salary - p.salary;
+    final fmt = _StatsDashboardScreenState._num;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE3E9E5)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('کۆی مووچەی هەموو ستاف',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: AppColors.muted)),
-        const SizedBox(height: 2),
-        Text(label(m.month), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-        const SizedBox(height: 8),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-            Text(fmt(m.salary),
-                style: const TextStyle(
-                    fontFamily: AppTheme.display,
-                    fontSize: 38,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0B3326),
-                    height: 1.1)),
-            const SizedBox(width: 8),
-            const Text('دینار', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.muted)),
-          ]),
+        borderRadius: BorderRadius.circular(26),
+        gradient: const LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [Color(0xFF06221A), _deep, Color(0xFF14503A)],
         ),
-        const SizedBox(height: 6),
-        Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          Text('${fmt(m.people)} کەس لە لیستی مووچە',
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.muted)),
-          if (diff != null && diff != 0)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: (up ? attRed : attGreen).withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                '${up ? '▲' : '▼'} ${fmt(diff.abs())} ${up ? 'زیاتر' : 'کەمتر'} لە ${label(prev!.month)}',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: up ? attRed : attGreen),
-              ),
-            ),
-        ]),
-        if (months.length > 1) ...[
-          const SizedBox(height: 12),
-          const Divider(height: 1),
-          const SizedBox(height: 6),
-          for (var i = months.length - 1; i >= 0; i--)
-            InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () => onSelect(i),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-                child: Row(children: [
-                  SizedBox(
-                    width: 118,
-                    child: Text(label(months[i].month),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: i == selected ? FontWeight.w900 : FontWeight.w600,
-                            color: i == selected ? const Color(0xFF0B3326) : Colors.black87)),
-                  ),
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(
-                        value: (months[i].salary / max).toDouble(),
-                        minHeight: 8,
-                        backgroundColor: const Color(0xFFEFF3F1),
-                        valueColor: AlwaysStoppedAnimation(i == selected ? AppColors.brand : const Color(0xFFB9D9C6)),
-                      ),
+        boxShadow: const [BoxShadow(color: Color(0x1F0B3326), blurRadius: 20, offset: Offset(0, 6))],
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final info = Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'کۆی مووچەی هەموو ستاف',
+                      style: TextStyle(color: Color(0xCCFFFFFF), fontWeight: FontWeight.w700, fontSize: 14),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  SizedBox(
-                    width: 104,
-                    child: Text(months[i].empty ? '—' : fmt(months[i].salary),
-                        textAlign: TextAlign.end,
-                        style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: i == selected ? FontWeight.w900 : FontWeight.w700,
-                            fontFeatures: const [FontFeature.tabularFigures()])),
-                  ),
-                ]),
+                  _QualityPill(q, dark: true),
+                ],
               ),
-            ),
-        ],
-      ]),
+              const SizedBox(height: 4),
+              Text(
+                fullLabel(m.month),
+                style: const TextStyle(
+                  fontFamily: AppTheme.display,
+                  color: _gold,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
+              ),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      fmt(m.salary),
+                      style: const TextStyle(
+                        fontFamily: AppTheme.display,
+                        fontSize: 44,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        height: 1.1,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'دینار',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xB3FFFFFF)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _HeroChip(Icons.groups_rounded, '${fmt(m.people)} کەس لە لیستی مووچە'),
+                  if (diff != null && diff != 0)
+                    _HeroChip(
+                      diff > 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+                      '${fmt(diff.abs())} ${diff > 0 ? 'زیاتر' : 'کەمتر'} لە ${label(p!.month)}',
+                    )
+                  else if (q != DataQuality.complete && months.length > 1)
+                    const _HeroChip(Icons.block_rounded, 'بەراورد ناکرێت', muted: true),
+                ],
+              ),
+            ],
+          );
+          final strip = _MonthStrip(
+            months: months,
+            quality: quality,
+            selected: selected,
+            label: label,
+            onSelect: onSelect,
+          );
+          if (c.maxWidth >= 760) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: info),
+                const SizedBox(width: 28),
+                SizedBox(width: (months.length * 84.0).clamp(220, 520).toDouble(), child: strip),
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [info, const SizedBox(height: 16), strip],
+          );
+        },
+      ),
     );
   }
 }
 
-/// کارتی ژمارەیەک
-class _Tile extends StatelessWidget {
-  const _Tile({required this.icon, required this.color, required this.label, required this.value, required this.note});
-
+class _HeroChip extends StatelessWidget {
+  const _HeroChip(this.icon, this.text, {this.muted = false});
   final IconData icon;
-  final Color color;
-  final String label, value, note;
+  final String text;
+  final bool muted;
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Row(children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
-              child: Icon(icon, size: 17, color: color),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.black54, height: 1.3)),
-            ),
-          ]),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(value,
-                style: TextStyle(fontFamily: AppTheme.display, fontSize: 24, fontWeight: FontWeight.w800, color: color)),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .10), borderRadius: BorderRadius.circular(20)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: muted ? Colors.white54 : _gold),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            text,
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: muted ? Colors.white60 : Colors.white),
           ),
-          Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Colors.black45)),
-        ]),
-      );
+        ),
+      ],
+    ),
+  );
 }
 
-/// ستوونێکی چارت (یەک مانگ، یەک یان چەند بەها)
-class _BarGroup {
-  const _BarGroup(this.label, this.values, this.colors, this.texts);
-
-  final String label;
-  final List<double> values;
-  final List<Color> colors;
-  final List<String> texts;
-}
-
-/// چارتی ستوونی بە دەست دروستکراو (بێ کتێبخانە)
-class _ChartCard extends StatelessWidget {
-  const _ChartCard({
-    required this.title,
-    required this.subtitle,
-    required this.legend,
-    required this.groups,
+/// هێڵی مانگەکان لە ناو سەرپەڕە: ستوونی بچووک بەپێی مووچە
+class _MonthStrip extends StatelessWidget {
+  const _MonthStrip({
+    required this.months,
+    required this.quality,
     required this.selected,
+    required this.label,
     required this.onSelect,
   });
 
-  final String title, subtitle;
-  final List<(String, Color)> legend;
-  final List<_BarGroup> groups;
+  final List<MonthSummary> months;
+  final List<DataQuality> quality;
   final int selected;
+  final String Function(DateTime) label;
   final ValueChanged<int> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    final max =
-        groups.fold<double>(0, (a, g) => g.values.fold<double>(a, (b, v) => v > b ? v : b)).clamp(1, double.infinity);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-        Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.black54)),
-        if (legend.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Wrap(spacing: 14, children: [
-            for (final (l, c) in legend)
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                Container(width: 10, height: 10, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
-                const SizedBox(width: 4),
-                Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-              ]),
-          ]),
-        ],
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 170,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            for (var i = 0; i < groups.length; i++)
-              Expanded(
+    final max = months.fold<num>(1, (a, x) => x.salary > a ? x.salary : a);
+    return SizedBox(
+      height: 92,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < months.length; i++)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: i == selected,
+                label: label(months[i].month),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(14),
                   onTap: () => onSelect(i),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
                     decoration: BoxDecoration(
-                      color: i == selected ? const Color(0xFFF2F5F3) : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
+                      color: i == selected ? Colors.white.withValues(alpha: .12) : Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                      Expanded(
-                        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          for (var k = 0; k < groups[i].values.length; k++)
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 1.5),
-                                child: LayoutBuilder(builder: (context, bc) {
-                                  final h = (bc.maxHeight - 24) * (groups[i].values[k] / max).clamp(0, 1);
-                                  return Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(groups[i].texts[k],
-                                          style: TextStyle(
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.w800,
-                                              color: i == selected ? Colors.black87 : Colors.black54)),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    AnimatedContainer(
-                                      duration: const Duration(milliseconds: 350),
-                                      curve: Curves.easeOutCubic,
-                                      height: h < 2 && groups[i].values[k] > 0 ? 2 : h,
-                                      decoration: BoxDecoration(
-                                        color: groups[i].colors[k],
-                                        borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-                                      ),
-                                    ),
-                                  ]);
-                                }),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: FractionallySizedBox(
+                              heightFactor: (months[i].salary / max).clamp(.04, 1).toDouble(),
+                              widthFactor: .55,
+                              child: _Bar(
+                                color: i == selected ? _gold : Colors.white.withValues(alpha: .45),
+                                partial: quality[i] != DataQuality.complete,
+                                radius: 5,
                               ),
                             ),
-                        ]),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(groups[i].label,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          label(months[i].month),
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          overflow: TextOverflow.fade,
+                          softWrap: false,
                           style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: i == selected ? FontWeight.w900 : FontWeight.w600,
-                              color: i == selected ? AppColors.brand : Colors.black54)),
-                    ]),
+                            fontSize: 11.5,
+                            fontWeight: i == selected ? FontWeight.w900 : FontWeight.w600,
+                            color: i == selected ? Colors.white : Colors.white60,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-          ]),
-        ),
-      ]),
+            ),
+        ],
+      ),
     );
   }
 }
 
-/// خشتەی کورتی هەموو مانگەکان
-class _TableCard extends StatelessWidget {
-  const _TableCard({required this.months, required this.mName, required this.fmt, required this.money, required this.pct});
-
-  final List<MonthSummary> months;
-  final String Function(DateTime) mName;
-  final String Function(num, {int digits}) fmt;
-  final String Function(num) money;
-  final String Function(double?) pct;
+/// ستوونێک؛ ئەگەر داتاکە ناتەواو بێت: هێڵکاری + چوارچێوە
+class _Bar extends StatelessWidget {
+  const _Bar({required this.color, this.partial = false, this.radius = 6});
+  final Color color;
+  final bool partial;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
-    const head = TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: Colors.black54);
-    const cell = TextStyle(fontWeight: FontWeight.w700, fontSize: 13);
+    final r = BorderRadius.vertical(top: Radius.circular(radius));
+    if (!partial) {
+      return DecoratedBox(
+        decoration: BoxDecoration(color: color, borderRadius: r),
+      );
+    }
+    return ClipRRect(
+      borderRadius: r,
+      child: CustomPaint(
+        painter: _HatchPainter(color),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: r,
+            border: Border.all(color: color, width: 1.4),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HatchPainter extends CustomPainter {
+  _HatchPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color.withValues(alpha: color.a * .55)
+      ..strokeWidth = 1.4;
+    for (double x = -size.height; x < size.width; x += 6) {
+      canvas.drawLine(Offset(x, size.height), Offset(x + size.height, 0), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HatchPainter old) => old.color != color;
+}
+
+class _QualityPill extends StatelessWidget {
+  const _QualityPill(this.q, {this.dark = false});
+  final DataQuality q;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    if (q == DataQuality.complete) {
+      return dark ? const SizedBox.shrink() : const _Dot(AppColors.present, 'تەواو');
+    }
+    final text = q == DataQuality.partial ? 'داتای ناتەواو' : 'بێ ئامادەبوون';
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('خشتەی مانگەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-        const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: DataTable(
-            headingRowHeight: 38,
-            dataRowMinHeight: 38,
-            dataRowMaxHeight: 42,
-            horizontalMargin: 4,
-            columnSpacing: 18,
-            columns: const [
-              DataColumn(label: Text('مانگ', style: head)),
-              DataColumn(label: Text('کرێکار', style: head), numeric: true),
-              DataColumn(label: Text('بەپێی ڕۆژ', style: head), numeric: true),
-              DataColumn(label: Text('ئامادەبوون', style: head), numeric: true),
-              DataColumn(label: Text('شۆفێر', style: head), numeric: true),
-              DataColumn(label: Text('بەپێی ڕۆژ', style: head), numeric: true),
-              DataColumn(label: Text('مووچەی کرێکار', style: head), numeric: true),
-              DataColumn(label: Text('مووچەی شۆفێر', style: head), numeric: true),
-              DataColumn(label: Text('مووچەی چاودێر', style: head), numeric: true),
-              DataColumn(label: Text('مووچەی ستاف', style: head), numeric: true),
-              DataColumn(label: Text('کۆی مووچە', style: head), numeric: true),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: dark ? _gold.withValues(alpha: .18) : _amber.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.warning_amber_rounded, size: 14, color: dark ? _gold : _amber),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: dark ? _gold : _amber),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot(this.color, this.text);
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 8,
+        height: 8,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 5),
+      Text(
+        text,
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color),
+      ),
+    ],
+  );
+}
+
+/// ⚠️ ڕوونکردنەوە: ئامادەبوونی ئەم مانگە تەواو تۆمار نەکراوە
+class _DataNotice extends StatelessWidget {
+  const _DataNotice({required this.current, required this.recorded, required this.needed});
+  final bool current;
+  final int recorded, needed;
+
+  @override
+  Widget build(BuildContext context) {
+    final fmt = _StatsDashboardScreenState._num;
+    final head = recorded <= 0
+        ? 'هیچ ئامادەبوونێک بۆ ئەم مانگە تۆمار نەکراوە'
+        : 'تەنها ${fmt(recorded)} ڕۆژ لە ${fmt(needed)} ڕۆژی کار${current ? 'ی تا ئەمڕۆ' : ''} ئامادەبوونی تۆمار کراوە';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF7E8),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF0D9A8)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_rounded, color: _amber, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  head,
+                  style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF6B4A0E), height: 1.4),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'بۆیە ئامادەبوون و مووچەی ئەم مانگە ڕاستەقینە نین و لەگەڵ مانگەکانی تر بەراورد ناکرێن. '
+                  'کاتێک چاودێران هەموو ڕۆژێک لیستەکان بنێرن، ژمارەکان ڕاست دەبنەوە.',
+                  style: TextStyle(fontSize: 12.5, color: Color(0xFF7A5A1E), height: 1.55),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 👷 هێزی کار: کرێکار و شۆفێر
+class _WorkforceCard extends StatelessWidget {
+  const _WorkforceCard({required this.month});
+  final MonthSummary month;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = month.job('worker'), d = month.job('driver');
+    final pay = w.salary + d.salary;
+    final fmt = _StatsDashboardScreenState._num;
+    final money = _StatsDashboardScreenState._money;
+    return Container(
+      decoration: _cardDeco(),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'هێزی کار',
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: _ink),
+          ),
+          const SizedBox(height: 12),
+          _JobRow(label: 'کرێکار', icon: Icons.cleaning_services_rounded, color: _workerC, j: w),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Divider(height: 1, color: _line),
+          ),
+          _JobRow(label: 'شۆفێر', icon: Icons.local_shipping_rounded, color: _driverC, j: d),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(child: _MiniStat('مووچەی کرێکار و شۆفێر', '${money(pay)} دینار')),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _MiniStat('تێکڕای مووچەی کرێکارێک', w.count == 0 ? '—' : '${fmt(w.salary / w.count)} دینار'),
+              ),
             ],
-            rows: [
-              for (final m in months.reversed)
-                DataRow(cells: [
-                  DataCell(Text('${mName(m.month)} ${m.month.year}', style: cell)),
-                  DataCell(Text(fmt(m.job('worker').count), style: cell)),
-                  DataCell(Text(fmt(m.job('worker').equivalent, digits: 1),
-                      style: cell.copyWith(color: AppColors.brand, fontWeight: FontWeight.w900))),
-                  DataCell(Text(pct(m.job('worker').rate), style: cell)),
-                  DataCell(Text(fmt(m.job('driver').count), style: cell)),
-                  DataCell(Text(fmt(m.job('driver').equivalent, digits: 1),
-                      style: cell.copyWith(color: attBlue, fontWeight: FontWeight.w900))),
-                  for (final (j, _, _) in dashJobs) DataCell(Text(money(m.job(j).salary), style: cell)),
-                  DataCell(Text(money(m.salary), style: cell.copyWith(fontWeight: FontWeight.w900))),
-                ]),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _JobRow extends StatelessWidget {
+  const _JobRow({required this.label, required this.icon, required this.color, required this.j});
+  final String label;
+  final IconData icon;
+  final Color color;
+  final JobMonth j;
+
+  @override
+  Widget build(BuildContext context) {
+    final fmt = _StatsDashboardScreenState._num;
+    return Row(
+      children: [
+        _Ring(value: j.rate, color: color, size: 66),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 17, color: color),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: 14),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: fmt(j.count),
+                      style: const TextStyle(
+                        fontFamily: AppTheme.display,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: _ink,
+                      ),
+                    ),
+                    const TextSpan(
+                      text: '  کەس لە لیست',
+                      style: TextStyle(fontSize: 12.5, color: _muted),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '${fmt(j.equivalent, digits: 1)} کەس بەپێی ڕۆژی هاتن  •  ${fmt(j.days)} ڕۆژی کار',
+                style: const TextStyle(fontSize: 12, color: _muted),
+              ),
             ],
           ),
         ),
-      ]),
+      ],
     );
   }
 }
 
-/// مووچە بەپێی پیشە: بازنەی ڕەنگاوڕەنگ + لیست
-class _SalaryDonutCard extends StatelessWidget {
-  const _SalaryDonutCard({required this.month, required this.money, required this.fmt});
+/// بازنەی ڕێژەی ئامادەبوون
+class _Ring extends StatelessWidget {
+  const _Ring({required this.value, required this.color, this.size = 64});
+  final double? value;
+  final Color color;
+  final double size;
 
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        SizedBox.expand(
+          child: CircularProgressIndicator(
+            value: value ?? 0,
+            strokeWidth: 7,
+            strokeCap: StrokeCap.round,
+            backgroundColor: color.withValues(alpha: .12),
+            valueColor: AlwaysStoppedAnimation(color),
+          ),
+        ),
+        Text(
+          _StatsDashboardScreenState._pct(value),
+          style: TextStyle(fontFamily: AppTheme.display, fontWeight: FontWeight.w800, fontSize: 16, color: color),
+        ),
+      ],
+    ),
+  );
+}
+
+class _MiniStat extends StatelessWidget {
+  const _MiniStat(this.label, this.value);
+  final String label, value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(color: const Color(0xFFF4F7F5), borderRadius: BorderRadius.circular(14)),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 11.5, color: _muted),
+        ),
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            value,
+            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: _ink),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// 💰 پێکهاتەی مووچە بەپێی پیشە: ستوونی ئاسۆیی ١٠٠٪ + لیست
+class _CompositionCard extends StatelessWidget {
+  const _CompositionCard({required this.month});
   final MonthSummary month;
-  final String Function(num) money;
-  final String Function(num, {int digits}) fmt;
 
   @override
   Widget build(BuildContext context) {
-    final total = month.salary;
+    final total = month.salary == 0 ? 1 : month.salary;
     final parts = [
-      for (final (j, name, c) in dashJobs)
-        if (month.job(j).salary > 0) (name, c, month.job(j).salary, month.job(j).count),
+      for (final (key, name, color) in dashJobs)
+        if (month.job(key).count > 0) (name, color, month.job(key)),
     ];
-    final donut = SizedBox(
-      width: 150,
-      height: 150,
-      child: Stack(alignment: Alignment.center, children: [
-        CustomPaint(
-          size: const Size(150, 150),
-          painter: _DonutPainter([for (final p in parts) (p.$3.toDouble(), p.$2)]),
-        ),
-        Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('کۆی گشتی', style: TextStyle(fontSize: 11.5, color: Colors.black54)),
-          Text(money(total), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-        ]),
-      ]),
-    );
-    final list = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (final (name, c, v, n) in parts)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: Row(children: [
-            Container(width: 12, height: 12, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(4))),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text('$name  ($n کەس)', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-            ),
-            Text(money(v), style: TextStyle(fontWeight: FontWeight.w900, color: c)),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 40,
-              child: Text(total == 0 ? '' : '${(v / total * 100).round()}٪',
-                  textAlign: TextAlign.end, style: const TextStyle(fontSize: 12, color: Colors.black54)),
-            ),
-          ]),
-        ),
-      if (parts.isEmpty) const Text('هێشتا مووچە بۆ ئەم مانگە نییە', style: TextStyle(color: Colors.black54)),
-    ]);
+    final fmt = _StatsDashboardScreenState._num;
+    final money = _StatsDashboardScreenState._money;
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('مووچە بەپێی هەموو ستاف', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-        const Text('کرێکار، شۆفێر، چاودێر و ستافی ئیدارە', style: TextStyle(fontSize: 12, color: Colors.black54)),
-        const SizedBox(height: 12),
-        LayoutBuilder(
-          builder: (context, c) => c.maxWidth >= 520
-              ? Row(children: [
-                  donut,
-                  const SizedBox(width: 32),
-                  Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: list))),
-                ])
-              : Column(children: [donut, const SizedBox(height: 12), list]),
-        ),
-      ]),
-    );
-  }
-}
-
-class _DonutPainter extends CustomPainter {
-  _DonutPainter(this.parts);
-
-  final List<(double, Color)> parts;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final total = parts.fold<double>(0, (a, p) => a + p.$1);
-    final rect = Rect.fromLTWH(12, 12, size.width - 24, size.height - 24);
-    final bg = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 22
-      ..color = const Color(0xFFEDF1EE);
-    canvas.drawArc(rect, 0, math.pi * 2, false, bg);
-    if (total <= 0) return;
-    var start = -math.pi / 2;
-    for (final (v, c) in parts) {
-      final sweep = v / total * math.pi * 2;
-      final p = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 22
-        ..strokeCap = StrokeCap.butt
-        ..color = c;
-      canvas.drawArc(rect, start, math.max(0, sweep - 0.03), false, p);
-      start += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DonutPainter old) => old.parts != parts;
-}
-
-/// چارتی هێڵی (ڕێژەی ئامادەبوون)
-class _LineChartCard extends StatelessWidget {
-  const _LineChartCard({
-    required this.title,
-    required this.subtitle,
-    required this.labels,
-    required this.series,
-    required this.selected,
-    required this.onSelect,
-  });
-
-  final String title, subtitle;
-  final List<String> labels;
-  final List<(String, Color, List<double?>)> series;
-  final int selected;
-  final ValueChanged<int> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final rtl = Directionality.of(context) == TextDirection.rtl;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-        Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.black54)),
-        const SizedBox(height: 6),
-        Wrap(spacing: 14, children: [
-          for (final (l, c, _) in series)
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Container(width: 14, height: 4, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(2))),
-              const SizedBox(width: 4),
-              Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-            ]),
-        ]),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 180,
-          child: LayoutBuilder(builder: (context, c) {
-            final step = c.maxWidth / labels.length;
-            return GestureDetector(
-              onTapDown: (d) {
-                var i = (d.localPosition.dx / step).floor().clamp(0, labels.length - 1);
-                if (rtl) i = labels.length - 1 - i;
-                onSelect(i);
-              },
-              child: CustomPaint(
-                size: Size(c.maxWidth, 180),
-                painter: _LinePainter(labels: labels, series: series, selected: selected, rtl: rtl),
+      decoration: _cardDeco(),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'مووچە بەپێی پیشە',
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: _ink),
+          ),
+          const SizedBox(height: 2),
+          const Text('بەشی هەر پیشەیەک لە کۆی مووچە', style: TextStyle(fontSize: 12, color: _muted)),
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              height: 18,
+              child: Row(
+                children: [
+                  for (final (_, color, j) in parts)
+                    if (j.salary > 0)
+                      Expanded(
+                        flex: (j.salary / total * 1000).round().clamp(1, 1000),
+                        child: Container(color: color, margin: const EdgeInsetsDirectional.only(end: 2)),
+                      ),
+                  if (parts.every((p) => p.$3.salary <= 0)) const Expanded(child: ColoredBox(color: _line)),
+                ],
               ),
-            );
-          }),
-        ),
-      ]),
-    );
-  }
-}
-
-class _LinePainter extends CustomPainter {
-  _LinePainter({required this.labels, required this.series, required this.selected, required this.rtl});
-
-  final List<String> labels;
-  final List<(String, Color, List<double?>)> series;
-  final int selected;
-  final bool rtl;
-
-  void _text(Canvas canvas, String t, Offset at, {double size = 10.5, Color color = Colors.black54, bool bold = false}) {
-    final tp = TextPainter(
-      text: TextSpan(
-        text: t,
-        style: TextStyle(
-          fontFamily: AppTheme.display,
-          fontFamilyFallback: AppTheme.fallback,
-          fontSize: size,
-          color: color,
-          fontWeight: bold ? FontWeight.w800 : null,
-        ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (final (name, color, j) in parts)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: name,
+                            style: const TextStyle(fontWeight: FontWeight.w800, color: _ink),
+                          ),
+                          TextSpan(
+                            text: '  ${fmt(j.count)} کەس',
+                            style: const TextStyle(fontSize: 12, color: _muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Text(
+                    money(j.salary),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      color: color,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  SizedBox(
+                    width: 46,
+                    child: Text(
+                      '${(j.salary / total * 100).round()}٪',
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(fontSize: 12, color: _muted),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (parts.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Text(
+                'هیچ کەسێک لە لیستی مووچەی ئەم مانگەدا نییە',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: _muted),
+              ),
+            ),
+        ],
       ),
-      textDirection: TextDirection.rtl,
-    )..layout();
-    tp.paint(canvas, at - Offset(tp.width / 2, tp.height / 2));
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const top = 14.0, bottom = 22.0;
-    final h = size.height - top - bottom;
-    final step = size.width / labels.length;
-    double x(int i) => rtl ? size.width - (i + .5) * step : (i + .5) * step;
-    double y(double v) => top + h * (1 - v.clamp(0, 1));
-    // هێڵە یارمەتیدەرەکان: 0، 50، 100٪
-    final grid = Paint()
-      ..color = const Color(0xFFE8EDEA)
-      ..strokeWidth = 1;
-    for (final v in [0.0, .5, 1.0]) {
-      canvas.drawLine(Offset(0, y(v)), Offset(size.width, y(v)), grid);
-    }
-    // ستوونی هەڵبژێردراو
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x(selected), size.height / 2), width: step - 6, height: size.height),
-          const Radius.circular(10)),
-      Paint()..color = const Color(0xFFF2F5F3),
     );
-    for (final (si, (_, c, vals)) in series.indexed) {
-      final path = Path();
-      var started = false;
-      for (var i = 0; i < vals.length; i++) {
-        final v = vals[i];
-        if (v == null) continue;
-        final p = Offset(x(i), y(v));
-        started ? path.lineTo(p.dx, p.dy) : path.moveTo(p.dx, p.dy);
-        started = true;
-      }
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = c
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
-          ..strokeJoin = StrokeJoin.round,
-      );
-      for (var i = 0; i < vals.length; i++) {
-        final v = vals[i];
-        if (v == null) continue;
-        final p = Offset(x(i), y(v));
-        canvas.drawCircle(p, 5, Paint()..color = Colors.white);
-        canvas.drawCircle(p, 3.5, Paint()..color = c);
-        if (i == selected) {
-          // یەکەم هێڵ: ژمارە لە خوارەوە، ئەوانی تر لە سەرەوە (بۆ ئەوەی بەسەر یەکدا نەکەون)
-          _text(canvas, '${(v * 100).round()}٪', p + Offset(0, si == 0 ? 13 : -13), color: c, bold: true);
-        }
-      }
-    }
-    for (var i = 0; i < labels.length; i++) {
-      _text(canvas, labels[i], Offset(x(i), size.height - 8),
-          color: i == selected ? AppColors.brand : Colors.black54, bold: i == selected);
-    }
   }
-
-  @override
-  bool shouldRepaint(_LinePainter old) => old.selected != selected || old.series != series;
 }
 
-/// ستوونی چینکراو: مووچەی هەر مانگێک بەپێی پیشە
-class _StackedCard extends StatelessWidget {
-  const _StackedCard({
-    required this.title,
-    required this.subtitle,
+/// 📈 ڕەوتی مانگەکان: یەک کارت، سێ بینین
+class _TrendCard extends StatelessWidget {
+  const _TrendCard({
     required this.months,
+    required this.quality,
     required this.label,
-    required this.money,
     required this.selected,
+    required this.mode,
+    required this.onMode,
     required this.onSelect,
   });
 
-  final String title, subtitle;
   final List<MonthSummary> months;
+  final List<DataQuality> quality;
   final String Function(DateTime) label;
-  final String Function(num) money;
-  final int selected;
-  final ValueChanged<int> onSelect;
+  final int selected, mode;
+  final ValueChanged<int> onMode, onSelect;
 
   @override
   Widget build(BuildContext context) {
-    final max = months.fold<double>(1, (a, m) => m.salary > a ? m.salary.toDouble() : a);
+    final fmt = _StatsDashboardScreenState._num;
+    final money = _StatsDashboardScreenState._money;
+    final pct = _StatsDashboardScreenState._pct;
+    // هەر مانگێک: لیستی (بەها، ڕەنگ)، و نووسینی سەرەوە
+    late final List<(String, Color)> legend;
+    late final List<List<(double, Color)>> values;
+    late final List<String> tops;
+    late final String note;
+    switch (mode) {
+      case 1:
+        legend = const [('کرێکار', _workerC), ('شۆفێر', _driverC)];
+        values = [
+          for (final m in months) [(m.job('worker').rate ?? 0, _workerC), (m.job('driver').rate ?? 0, _driverC)],
+        ];
+        tops = [for (final m in months) pct(m.job('worker').rate)];
+        note = 'ڕێژەی ئامادەبوون: ژمارە بەپێی ڕۆژی هاتن دابەش ژمارەی کەس';
+      case 2:
+        legend = [for (final (_, n, c) in dashJobs) (n, c)];
+        values = [
+          for (final m in months) [for (final (k, _, c) in dashJobs) (m.job(k).salary.toDouble(), c)],
+        ];
+        tops = [for (final m in months) m.empty ? '—' : money(m.salary)];
+        note = 'کۆی مووچە، بەشی هەر پیشەیەک بە ڕەنگێک';
+      default:
+        legend = const [('لە لیست', Color(0xFFB9D9C6)), ('بەپێی ڕۆژی هاتن', _workerC)];
+        values = [
+          for (final m in months)
+            [(m.job('worker').count.toDouble(), const Color(0xFFB9D9C6)), (m.job('worker').equivalent, _workerC)],
+        ];
+        tops = [for (final m in months) fmt(m.job('worker').equivalent, digits: 0)];
+        note = 'ژمارەی کرێکار: لە لیست، و بەپێی ڕۆژی هاتن';
+    }
+    final stacked = mode == 2;
+    final max = mode == 1
+        ? 1.0
+        : values.fold<double>(1, (a, v) {
+            final t = stacked
+                ? v.fold<double>(0, (s, x) => s + x.$1)
+                : v.fold<double>(0, (s, x) => x.$1 > s ? x.$1 : s);
+            return t > a ? t : a;
+          });
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-        Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.black54)),
-        const SizedBox(height: 6),
-        Wrap(spacing: 14, children: [
-          for (final (_, name, c) in dashJobs)
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Container(width: 10, height: 10, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
-              const SizedBox(width: 4),
-              Text(name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-            ]),
-        ]),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 190,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            for (var i = 0; i < months.length; i++)
-              Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => onSelect(i),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                    decoration: BoxDecoration(
-                      color: i == selected ? const Color(0xFFF2F5F3) : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
+      decoration: _cardDeco(),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SegmentedButton<int>(
+            showSelectedIcon: false,
+            style: ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              backgroundColor: WidgetStateProperty.resolveWith(
+                (s) => s.contains(WidgetState.selected) ? _deep : Colors.transparent,
+              ),
+              foregroundColor: WidgetStateProperty.resolveWith(
+                (s) => s.contains(WidgetState.selected) ? Colors.white : _ink,
+              ),
+              side: const WidgetStatePropertyAll(BorderSide(color: _line)),
+            ),
+            segments: const [
+              ButtonSegment(value: 0, label: Text('ژمارە')),
+              ButtonSegment(value: 1, label: Text('ئامادەبوون')),
+              ButtonSegment(value: 2, label: Text('مووچە')),
+            ],
+            selected: {mode},
+            onSelectionChanged: (s) => onMode(s.first),
+          ),
+          const SizedBox(height: 12),
+          Text(note, style: const TextStyle(fontSize: 12.5, color: _muted)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 14,
+            runSpacing: 4,
+            children: [
+              for (final (n, c) in legend)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3)),
                     ),
-                    child: LayoutBuilder(builder: (context, bc) {
-                      final avail = bc.maxHeight - 48;
-                      final m = months[i];
-                      return Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(money(m.salary),
-                              style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: i == selected ? Colors.black87 : Colors.black54)),
+                    const SizedBox(width: 5),
+                    Text(n, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              if (quality.any((q) => q != DataQuality.complete))
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(width: 12, height: 12, child: _Bar(color: _muted, partial: true, radius: 2)),
+                    const SizedBox(width: 5),
+                    const Text(
+                      'داتای ناتەواو',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _muted),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 210,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: months.length * 130.0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (var i = 0; i < months.length; i++)
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => onSelect(i),
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
+                            decoration: BoxDecoration(
+                              color: i == selected ? const Color(0xFFEFF4F1) : Colors.transparent,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              children: [
+                                Text(
+                                  tops[i],
+                                  maxLines: 1,
+                                  overflow: TextOverflow.fade,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: quality[i] == DataQuality.complete ? _ink : _muted,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Expanded(
+                                  child: stacked
+                                      ? _StackBar(
+                                          parts: values[i],
+                                          max: max,
+                                          partial: quality[i] != DataQuality.complete,
+                                        )
+                                      : Row(
+                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          children: [
+                                            for (final (v, c) in values[i])
+                                              Expanded(
+                                                child: Padding(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 1.5),
+                                                  child: FractionallySizedBox(
+                                                    alignment: Alignment.bottomCenter,
+                                                    heightFactor: (v / max).clamp(.015, 1).toDouble(),
+                                                    child: _Bar(color: c, partial: quality[i] != DataQuality.complete),
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  label(months[i].month),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.fade,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: i == selected ? FontWeight.w900 : FontWeight.w600,
+                                    color: i == selected ? _deep : _muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 2),
-                        ClipRRect(
-                          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-                          child: Column(children: [
-                            // سەرەوە بۆ خوارەوە: ستاف، چاودێر، شۆفێر، کرێکار
-                            for (final (j, _, c) in dashJobs.reversed)
-                              Container(height: avail * (m.job(j).salary / max), color: c),
-                          ]),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(label(m.month),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: i == selected ? FontWeight.w900 : FontWeight.w600,
-                                color: i == selected ? AppColors.brand : Colors.black54)),
-                      ]);
-                    }),
-                  ),
+                      ),
+                  ],
                 ),
               ),
-          ]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StackBar extends StatelessWidget {
+  const _StackBar({required this.parts, required this.max, required this.partial});
+  final List<(double, Color)> parts;
+  final double max;
+  final bool partial;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = parts.fold<double>(0, (s, x) => s + x.$1);
+    if (total <= 0) return const SizedBox.shrink();
+    return FractionallySizedBox(
+      alignment: Alignment.bottomCenter,
+      heightFactor: (total / max).clamp(.015, 1).toDouble(),
+      widthFactor: .7,
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (v, c) in parts.reversed)
+              if (v > 0)
+                Expanded(
+                  flex: (v / total * 1000).round().clamp(1, 1000),
+                  child: _Bar(color: c, partial: partial, radius: 0),
+                ),
+          ],
         ),
-      ]),
+      ),
+    );
+  }
+}
+
+/// 📋 خشتەی مانگەکان
+class _TableCard extends StatelessWidget {
+  const _TableCard({
+    required this.months,
+    required this.quality,
+    required this.label,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final List<MonthSummary> months;
+  final List<DataQuality> quality;
+  final String Function(DateTime) label;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final fmt = _StatsDashboardScreenState._num;
+    final pct = _StatsDashboardScreenState._pct;
+    const head = TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _muted);
+    const cell = TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]);
+    return Container(
+      decoration: _cardDeco(),
+      padding: const EdgeInsets.fromLTRB(8, 14, 8, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(8, 0, 8, 10),
+            child: Text(
+              'خشتەی مانگەکان',
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: _ink),
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Row(
+              children: [
+                Expanded(flex: 5, child: Text('مانگ', style: head)),
+                Expanded(
+                  flex: 3,
+                  child: Text('کرێکار', style: head, textAlign: TextAlign.center),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text('ئامادەبوون', style: head, textAlign: TextAlign.center),
+                ),
+                Expanded(
+                  flex: 5,
+                  child: Text('کۆی مووچە', style: head, textAlign: TextAlign.end),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: _line),
+          for (var i = months.length - 1; i >= 0; i--)
+            InkWell(
+              onTap: () => onSelect(i),
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+                decoration: BoxDecoration(
+                  color: i == selected ? const Color(0xFFEFF4F1) : null,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: quality[i] == DataQuality.complete ? AppColors.present : _amber,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              label(months[i].month),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: cell.copyWith(fontWeight: i == selected ? FontWeight.w900 : FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      flex: 3,
+                      child: Text(fmt(months[i].job('worker').count), style: cell, textAlign: TextAlign.center),
+                    ),
+                    Expanded(
+                      flex: 3,
+                      child: Text(
+                        quality[i] == DataQuality.complete ? pct(months[i].job('worker').rate) : '—',
+                        style: cell.copyWith(color: _workerC),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    Expanded(
+                      flex: 5,
+                      child: Text(months[i].empty ? '—' : fmt(months[i].salary), style: cell, textAlign: TextAlign.end),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+            child: Wrap(
+              spacing: 14,
+              children: const [_Dot(AppColors.present, 'ئامادەبوونی تەواو'), _Dot(_amber, 'ناتەواو')],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1616,4 +1616,12 @@ select t.check((select count(*) from expiring_documents()) = 0 and (select count
                'expiry list and supervisor report are admin only');
 select t.as_user('00000000-0000-0000-0000-000000000001');
 
+
+-- 📊 attendance_coverage: تەنها ئەدمین
+select t.check((select coalesce(sum(records), 0) from attendance_coverage('2000-01-01', '2100-01-01'))
+               = (select count(*) from attendance), 'coverage counts all attendance for admin');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((select count(*) from attendance_coverage('2000-01-01', '2100-01-01')) = 0, 'coverage is admin only');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+
 \echo 'ALL TESTS PASSED'

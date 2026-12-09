@@ -8,8 +8,10 @@ import 'package:kalar_waste_attendance/services/payroll_excel.dart';
 void main() {
   test('workers by attendance days = total days / 30, drivers counted apart', () {
     final m = MonthSummary(DateTime(2026, 11), [
-      for (var i = 0; i < 100; i++) PayrollRow(workerId: i, name: 'w', job: 'worker', shift: 'morning', workDays: 30, net: 1000),
-      for (var i = 0; i < 100; i++) PayrollRow(workerId: 200 + i, name: 'w', job: 'worker', shift: 'morning', workDays: 0, net: 0),
+      for (var i = 0; i < 100; i++)
+        PayrollRow(workerId: i, name: 'w', job: 'worker', shift: 'morning', workDays: 30, net: 1000),
+      for (var i = 0; i < 100; i++)
+        PayrollRow(workerId: 200 + i, name: 'w', job: 'worker', shift: 'morning', workDays: 0, net: 0),
       const PayrollRow(workerId: 900, name: 'd', job: 'driver', shift: 'morning', workDays: 15, net: 500),
     ]);
     expect(m.job('worker').count, 200);
@@ -36,24 +38,63 @@ void main() {
     await t.binding.setSurfaceSize(const Size(420, 2400));
     final now = DateTime.now();
     final last = DateTime(now.year, now.month - 1);
-    await t.pumpWidget(MaterialApp(
-      home: StatsDashboardScreen(
-        loader: (m) async => m == last
-            ? [
-                const PayrollRow(workerId: 1, name: 'a', job: 'worker', shift: 'morning', workDays: 30, net: 94000000),
-                const PayrollRow(workerId: 2, name: 'b', job: 'staff', shift: 'morning', workDays: 30, net: 307400),
-              ]
-            : m.isBefore(last)
-                ? [const PayrollRow(workerId: 1, name: 'a', job: 'worker', shift: 'morning', workDays: 30, net: 90000000)]
-                : const <PayrollRow>[],
+    await t.pumpWidget(
+      MaterialApp(
+        home: StatsDashboardScreen(
+          loader: (m) async => m == last
+              ? [
+                  const PayrollRow(
+                    workerId: 1,
+                    name: 'a',
+                    job: 'worker',
+                    shift: 'morning',
+                    workDays: 30,
+                    net: 94000000,
+                  ),
+                  const PayrollRow(workerId: 2, name: 'b', job: 'staff', shift: 'morning', workDays: 30, net: 307400),
+                ]
+              : m.isBefore(last)
+              ? [const PayrollRow(workerId: 1, name: 'a', job: 'worker', shift: 'morning', workDays: 30, net: 90000000)]
+              : const <PayrollRow>[],
+        ),
       ),
-    ));
+    );
     await t.pumpAndSettle();
     expect(find.text('کۆی مووچەی هەموو ستاف'), findsOneWidget);
     expect(find.text('94,307,400'), findsWidgets);
     expect(find.text('2 کەس لە لیستی مووچە'), findsOneWidget);
-    expect(find.textContaining('▲ 4,307,400 زیاتر'), findsOneWidget);
+    expect(find.textContaining('4,307,400 زیاتر'), findsOneWidget);
     expect(find.text('90,000,000'), findsWidgets);
+    await t.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('months without attendance are hidden or marked, never compared', (t) async {
+    await t.binding.setSurfaceSize(const Size(420, 2600));
+    final now = DateTime.now();
+    final last = DateTime(now.year, now.month - 1), prev = DateTime(now.year, now.month - 2);
+    await t.pumpWidget(
+      MaterialApp(
+        home: StatsDashboardScreen(
+          loader: (m) async => [
+            PayrollRow(
+              workerId: 1,
+              name: 'a',
+              job: 'worker',
+              shift: 'morning',
+              workDays: 30,
+              net: m == prev ? 9000000 : 2000000,
+            ),
+          ],
+          // دوو مانگ پێش: تەواو؛ مانگی پێشوو: یەک ڕۆژ؛ پێشتر: هیچ
+          coverage: (from, to) async => {prev: 26, last: 1, DateTime(now.year, now.month): 1},
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('بەراورد ناکرێت'), findsOneWidget);
+    expect(find.textContaining('تەنها 1 ڕۆژ'), findsOneWidget);
+    expect(find.byIcon(Icons.trending_down_rounded), findsNothing);
+    expect(find.textContaining('مانگی پێش دەستپێکردنی تۆمارکردن'), findsOneWidget);
     await t.binding.setSurfaceSize(null);
   });
 }

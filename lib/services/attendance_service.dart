@@ -2461,6 +2461,15 @@ class AttendanceService {
     return [for (final r in rows) PayrollRow.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
+  /// 📊 چەند ڕۆژی هەر مانگێک ئامادەبوونی بۆ تۆمار کراوە (تەنها ئەدمین) → {یەکەمی مانگ: ڕۆژ}
+  static Future<Map<DateTime, int>> attendanceCoverage(DateTime from, DateTime to) async {
+    final rows = await _db.rpc('attendance_coverage', params: {'p_from': ymd(from), 'p_to': ymd(to)}) as List;
+    return {
+      for (final r in rows)
+        DateTime.parse('${(r as Map)['month']}'): (r['days'] as num?)?.toInt() ?? 0,
+    };
+  }
+
   static Future<List<AttReportRow>> monthReport(DateTime month) async {
     final rows = await _db.rpc('month_report', params: {'p_month': ymd(DateTime(month.year, month.month))}) as List;
     return [for (final r in rows) AttReportRow.fromMap(Map<String, dynamic>.from(r as Map))];
