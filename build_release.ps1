@@ -16,6 +16,20 @@ if (-not $cfg.SUPABASE_URL -or $cfg.SUPABASE_URL -like "*xxxx*" -or -not $cfg.SU
     exit 1
 }
 
+# 🔔 ئاگادارکردنەوە: بێ google-services.json ئەپەکە دروست دەبێت بەڵام ئاگادارکردنەوە ناگات
+if (-not (Test-Path "android\app\google-services.json")) {
+    Write-Host "⚠️ android\app\google-services.json نییە: ئاگادارکردنەوە (Push) لەم APK ـەدا کار ناکات." -ForegroundColor Yellow
+    $ans = Read-Host "   هەر بەردەوام بم؟ (y/n)"
+    if ($ans -ne "y") { exit 1 }
+}
+# 🔑 کلیلی واژۆ: بێ ئەمە APK بە کلیلی debug واژۆ دەکرێت (دواتر نوێکردنەوە کێشە دروست دەکات)
+if (-not (Test-Path "android\key.properties")) {
+    Write-Host "⚠️ android\key.properties نییە: APK بە کلیلی debug واژۆ دەکرێت." -ForegroundColor Yellow
+    Write-Host "   سەیری بەشی «🔑 کلیلی واژۆ» لە README بکە پێش ئەوەی APK بۆ کرێکاران بنێریت."
+    $ans = Read-Host "   هەر بەردەوام بم؟ (y/n)"
+    if ($ans -ne "y") { exit 1 }
+}
+
 Write-Host "📦 flutter pub get ..." -ForegroundColor Cyan
 flutter pub get
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

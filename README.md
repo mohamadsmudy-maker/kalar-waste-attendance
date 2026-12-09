@@ -226,7 +226,8 @@ flutter build apk --release --dart-define-from-file=supabase_config.json
 ```
 APK ـەکە لە `build/app/outputs/flutter-apk/app-release.apk` دایە.
 
-**ژمارەی وەشان (`APP_BUILD`):** لە `supabase_config.json` ـدا هەر جارێک APK ـی نوێ دەنێریت یەکێکی زیاد بکە
+**ژمارەی وەشان (`APP_BUILD`):** `build_release.ps1` خۆی ژمارەیەکی نوێ دادەنێت (پێویست بە دەستکاری نییە).
+ئەگەر بە دەست `flutter build` دەکەیت، لە `supabase_config.json` ـدا هەر جارێک یەکێکی زیاد بکە
 (1، 2، 3…). پاشان لە ئەپی ئەدمین ← کۆنترۆڵ APK ـەکە بڵاو بکەرەوە بە هەمان ژمارە؛ هەموو ئەو مۆبایلانەی
 ژمارەیان کەمترە داوای نوێکردنەوەیان لێ دەکرێت. بێ `APP_BUILD` ئەم ئاگادارکردنەوەیە کار ناکات.
 
