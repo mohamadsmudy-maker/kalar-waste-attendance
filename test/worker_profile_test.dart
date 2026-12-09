@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/worker_profile_screen.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/pay_history.dart';
+import 'package:kalar_waste_attendance/services/staff_tools.dart';
 
 const _worker = AttWorker(
   id: 1,
@@ -149,7 +150,7 @@ void main() {
   });
 
   testWidgets('family documents are grouped by person and can be printed', (tester) async {
-    tester.view.physicalSize = const Size(1080, 9000);
+    tester.view.physicalSize = const Size(1080, 12000);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
     const docs = [
@@ -184,5 +185,73 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'ناوی هاوسەر'), 'فاطمە');
     await tester.pumpAndSettle();
     expect(find.text('دواتر: وێنەی «کارتی نیشتمانی»'), findsOneWidget);
+  });
+
+  testWidgets('leave balance, equipment, badge and document expiry for the admin', (tester) async {
+    tester.view.physicalSize = const Size(1080, 14000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    final soon = DateTime.now().add(const Duration(days: 10));
+    final docs = [
+      WorkerDocument(id: 'l', title: 'مۆڵەتی شۆفێری', path: '1/l.jpg', expiresOn: soon),
+    ];
+    final equip = [
+      Equipment(id: 1, item: 'جلی کار', qty: 2, givenOn: DateTime(2026, 11, 2)),
+      Equipment(id: 2, item: 'گسک', qty: 1, givenOn: DateTime(2026, 10, 1), returnedOn: DateTime(2026, 11, 1)),
+    ];
+    await tester.pumpWidget(MaterialApp(
+      home: WorkerProfileScreen(
+        workerId: 1,
+        mode: ProfileMode.admin,
+        teams: _teams,
+        shifts: _shifts,
+        loader: () async => (_worker, _private, docs),
+        payLoader: () async => _history,
+        staffLoader: () async => (
+          const LeaveBalance(year: 2026, allowance: 20, annual: 5, sick: 2),
+          equip,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('مۆڵەتی ساڵی 2026'), findsOneWidget);
+    expect(find.text('15'), findsOneWidget);
+    expect(find.text('2 ڕۆژ'), findsOneWidget, reason: 'sick days shown');
+    expect(find.text('جل و ئامێر'), findsOneWidget);
+    expect(find.text('جلی کار × 2'), findsOneWidget);
+    expect(find.text('لای کرێکارە (1)'), findsOneWidget);
+    expect(find.text('گەڕاوەتەوە (1)'), findsOneWidget);
+    expect(find.text('باجی کرێکار (PDF)'), findsOneWidget);
+    expect(find.textContaining('بەسەردەچێت:'), findsOneWidget);
+    expect(find.textContaining('(10 ڕۆژ)'), findsOneWidget);
+
+    await tester.tap(find.text('زیادکردن'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ChoiceChip, 'پێڵاو'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'تۆمارکردن')).onPressed, isNull);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'پێڵاو'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'تۆمارکردن')).onPressed, isNotNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the supervisor sees no leave/equipment/badge controls', (tester) async {
+    tester.view.physicalSize = const Size(1080, 9000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: WorkerProfileScreen(
+        workerId: 1,
+        mode: ProfileMode.supervisor,
+        teams: _teams,
+        shifts: _shifts,
+        loader: () async => (_worker, null, const <WorkerDocument>[]),
+        payLoader: () async => _history,
+        staffLoader: () async => (null, <Equipment>[]),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('جل و ئامێر'), findsNothing);
+    expect(find.text('باجی کرێکار (PDF)'), findsNothing);
   });
 }

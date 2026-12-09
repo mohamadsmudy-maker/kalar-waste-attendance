@@ -112,6 +112,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
   }
 
   static const _alertIcons = {
+    'expiring': Icons.event_busy_rounded,
     'requests': Icons.inbox_rounded,
     'leaves': Icons.event_busy_rounded,
     'overtime': Icons.more_time_rounded,

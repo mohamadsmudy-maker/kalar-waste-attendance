@@ -29,6 +29,7 @@ const LABELS: Record<string, string> = {
   together: "دوو مۆبایل پێکەوە",
   silent: "کرێکار ماوەیەکی زۆر بێ شوێنە",
   outside: "کرێکار لە دەرەوەی ناوچەی کارە",
+  expiring: "بەڵگەنامەیەک خەریکە بەسەردەچێت",
 };
 
 const groupOf = (k: string) =>

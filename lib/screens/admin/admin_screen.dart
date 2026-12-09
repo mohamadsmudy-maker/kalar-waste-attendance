@@ -10,6 +10,7 @@
 //   • کۆنترۆڵ: هەڵکردن/کوژاندنەوەی هەموو تایبەتمەندییەک
 
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -26,6 +27,8 @@ import '../../services/fine_doc_pdf.dart';
 import '../../services/auth_service.dart';
 import '../../services/duty_service.dart';
 import '../../services/ops_service.dart';
+import '../../services/badge_pdf.dart';
+import 'staff_reports.dart';
 import '../attendance_screen.dart';
 import '../face_review_screen.dart';
 import '../tracking_screen.dart';
@@ -98,6 +101,9 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _openFaces();
       case 'weekly':
         _tabs?.animateTo(_summary);
+      case 'expiring':
+        Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => ExpiringDocsScreen(teams: _teams ?? const [], shifts: _shifts)));
       default:
         _openMap();
     }
@@ -2642,6 +2648,27 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
                   'Excel ـی کۆمپانیا • مانگەکە بەو لیستەوە دادەخرێت', _importPayroll,
                   last: true, trailing: Icons.chevron_left_rounded),
             ),
+            const SizedBox(height: 14),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(6, 0, 6, 6),
+              child: Text('ڕاپۆرتی تر', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.muted)),
+            ),
+            Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: Column(children: [
+                _exportTile(Icons.assignment_ind_rounded, AppColors.brandDeep, 'ڕاپۆرتی چاودێران',
+                    'ناردنی لیست لە کاتی خۆیدا، ئامادەنەبوون و لێبڕین', () {
+                  Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => SupervisorReportScreen(initialMonth: _month)));
+                }, trailing: Icons.chevron_left_rounded),
+                _exportTile(Icons.event_busy_rounded, attOrange, 'بەسەرچوونی بەڵگەنامە',
+                    'مۆڵەتی شۆفێری، کارت… کە بەسەرچووە یان نزیکە', () {
+                  Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => ExpiringDocsScreen(teams: widget.teams, shifts: widget.shifts)));
+                }, last: true, trailing: Icons.chevron_left_rounded),
+              ]),
+            ),
             const SizedBox(height: 8),
             if (rows.isEmpty) attEmptyView(Icons.bar_chart_rounded, 'هیچ داتایەک بۆ ئەم مانگە نییە'),
             // لیستی ناوی کرێکاران لێرە لابرا (لە «کرێکاران» و فایلەکانی Excel/PDF دا هەیە)
@@ -3034,6 +3061,70 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
       }
     } catch (e) {
       debugPrint('⚠️ team cards: $e');
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
+    } finally {
+      if (mounted) setState(() => _creating = false);
+    }
+  }
+
+  /// 🪪 باجی کرێکارانی تیمێک: ٩ باج لە هەر پەڕەیەکی A4
+  Future<void> _teamBadges() async {
+    String? team = widget.teams.firstOrNull?.key;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          icon: const Icon(Icons.badge_rounded, size: 36),
+          title: const Text('باجی کرێکاران'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text(
+              'باج بۆ هەموو کرێکارە چالاکەکانی تیمەکە: وێنە، ناو، کار و تیم. پشتەوەی باجەکان لە پەڕەی دواتردایە '
+              'بۆ چاپی دوو ڕوو. QR ـی چوونەژوورەوەی تێدا نییە، بۆیە ئەگەر ون بێت مەترسیی نییە.',
+              style: TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 10),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final t in widget.teams)
+                ChoiceChip(label: Text(t.name), selected: team == t.key, onSelected: (_) => set(() => team = t.key)),
+            ]),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('پاشگەزبوونەوە')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('دروستکردن')),
+          ],
+        ),
+      ),
+    );
+    if (go != true || team == null || !mounted) return;
+    setState(() => _creating = true);
+    try {
+      final ws = (await AttendanceService.workers(team: team)).where((w) => w.active).toList()
+        ..sort((a, b) => a.name.compareTo(b.name));
+      final photos = await Future.wait([
+        for (final w in ws)
+          w.photo == null
+              ? Future<Uint8List?>.value()
+              : AttendanceService.docBytes(w.photo!).then<Uint8List?>((b) => b).catchError((Object _) => null),
+      ]);
+      if (ws.isNotEmpty) {
+        final name = _teamName(widget.teams, team!);
+        final pdf = await BadgePdf.build([
+          for (final (i, w) in ws.indexed)
+            BadgeData(id: w.id, name: w.name, job: w.jobName, team: name, photo: photos[i]),
+        ]);
+        await exportFile(pdf, 'باج_$name.pdf', mime: 'application/pdf', subject: 'باجی کرێکاران');
+      }
+      if (mounted) {
+        final noPhoto = photos.where((p) => p == null).length;
+        attSnack(
+            context,
+            ws.isEmpty
+                ? 'هیچ کرێکارێکی چالاک لەم تیمەدا نییە'
+                : '${ws.length} باج دروست کرا${noPhoto > 0 ? ' ($noPhoto بێ وێنە)' : ''}',
+            ok: ws.isNotEmpty);
+      }
+    } catch (e) {
+      debugPrint('⚠️ badges: $e');
       if (mounted) attSnack(context, friendlyError(e), ok: false);
     } finally {
       if (mounted) setState(() => _creating = false);
@@ -3513,6 +3604,12 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                       onPressed: _creating ? null : _newTeamCards,
                       icon: const Icon(Icons.qr_code_2_rounded),
                       label: const Text('کارتی نوێ بە QR بۆ کرێکارانی تیمێک'),
+                    ),
+                    const SizedBox(height: 6),
+                    OutlinedButton.icon(
+                      onPressed: _creating ? null : _teamBadges,
+                      icon: const Icon(Icons.badge_rounded),
+                      label: const Text('باجی کرێکارانی تیمێک (PDF)'),
                     ),
                   ]),
                 ),

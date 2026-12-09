@@ -17,6 +17,8 @@ import '../services/admin_tools.dart';
 import '../services/attendance_service.dart';
 import '../services/documents_pdf.dart';
 import '../services/file_export.dart';
+import '../services/badge_pdf.dart';
+import '../services/staff_tools.dart';
 import 'admin/audit_screen.dart';
 import 'attendance_widgets.dart';
 import 'pay_history_card.dart';
@@ -56,6 +58,7 @@ class WorkerProfileScreen extends StatefulWidget {
     this.loader,
     this.accountLoader,
     this.payLoader,
+    this.staffLoader,
   });
 
   /// بۆ تاقیکردنەوە: مێژووی مووچە
@@ -70,6 +73,9 @@ class WorkerProfileScreen extends StatefulWidget {
   /// بۆ تاقیکردنەوە: ئەکاونتی ئەپ
   final Future<Map<String, dynamic>?> Function()? accountLoader;
 
+  /// بۆ تاقیکردنەوە: مۆڵەتی ساڵانە و جل و ئامێر
+  final Future<(LeaveBalance?, List<Equipment>)> Function()? staffLoader;
+
   final int workerId;
   final ProfileMode mode;
   final List<AttTeam> teams;
@@ -82,6 +88,10 @@ class WorkerProfileScreen extends StatefulWidget {
 class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   AttWorker? _w;
   List<WorkerDocument> _docs = const [];
+
+  /// 🏖 مۆڵەتی ئەمساڵ و 👕 جل و ئامێر
+  LeaveBalance? _leave;
+  List<Equipment> _equip = const [];
   bool _error = false;
   bool _saving = false;
   bool _dirty = false;
@@ -158,6 +168,20 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           debugPrint('⚠️ account: $e');
         }
         _accountLoaded = true;
+      }
+      if (widget.loader == null || widget.staffLoader != null) {
+        try {
+          final (lb, eq) = widget.staffLoader != null
+              ? await widget.staffLoader!()
+              : (
+                  await LeaveBalance.load(widget.workerId).catchError((Object _) => null),
+                  _admin ? await Equipment.list(widget.workerId) : const <Equipment>[],
+                );
+          _leave = lb;
+          _equip = eq;
+        } catch (e) {
+          debugPrint('⚠️ staff tools: $e');
+        }
       }
       if (!mounted) return;
       setState(() {
@@ -863,6 +887,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                     ]),
                   if (_admin && (widget.loader == null || widget.payLoader != null))
                     PayHistoryCard(workerId: widget.workerId, shifts: widget.shifts, loader: widget.payLoader),
+                  if (_leave != null) _leaveSection(_leave!),
+                  if (_admin && _w != null) _equipmentSection(),
 
                   // ── کرێکار خۆی: ناو و مۆبایل لە سەرەوەن، لێرە تەنها ڕۆژی لەدایکبوون ──
                   if (_self && _birthDate != null)
@@ -948,7 +974,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                 padding: const EdgeInsets.only(bottom: 8),
                                 child: _DocPairTile(
                                     name: g.$1, front: g.$2, back: g.$3,
-                                    onDelete: _admin ? () => _deleteDocument([?g.$2, ?g.$3]) : null),
+                                    onDelete: _admin ? () => _deleteDocument([?g.$2, ?g.$3]) : null,
+                                    onExpiry: _admin ? () => _setExpiry([?g.$2, ?g.$3]) : null),
                               )),
                           GridView.count(
                             crossAxisCount: 2,
@@ -959,7 +986,10 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             childAspectRatio: 1.2,
                             children: [
                               for (final d in _docGroups(docs).$2)
-                                _DocTile(doc: d, onDelete: _admin ? () => _deleteDocument([d]) : null),
+                                _DocTile(
+                                    doc: d,
+                                    onDelete: _admin ? () => _deleteDocument([d]) : null,
+                                    onExpiry: _admin ? () => _setExpiry([d]) : null),
                             ],
                           ),
                         ],
@@ -968,6 +998,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             _action(Icons.add_photo_alternate_rounded, 'بەڵگەنامەی نوێ', _saving ? null : _addDocument),
                             if (_docs.isNotEmpty)
                               _action(Icons.print_rounded, 'PDF بۆ چاپ (A4)', _saving ? null : _printDocuments),
+                            _action(Icons.badge_rounded, 'باجی کرێکار (PDF)', _saving ? null : _printBadge),
                           ]),
                       ]),
                   ],
@@ -1280,6 +1311,275 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         ),
       );
 
+  // ── 🏖 مۆڵەتی ساڵانە ───────────────────────────────────────────────
+  Widget _leaveSection(LeaveBalance b) {
+    final used = b.annual, total = b.allowance;
+    final ratio = total <= 0 ? 0.0 : (used / total).clamp(0.0, 1.0);
+    final over = b.remaining < 0;
+    return _section('مۆڵەتی ساڵی ${b.year}', Icons.beach_access_rounded, [
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Text('${b.remaining}',
+            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: over ? attRed : attGreen, height: 1)),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(over ? 'ڕۆژ زیاتر لە ماوەی مۆڵەت' : 'ڕۆژ ماوە لە $total ڕۆژی مۆڵەتی ساڵانە',
+              style: const TextStyle(fontSize: 13, color: Colors.black54)),
+        ),
+      ]),
+      const SizedBox(height: 10),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: LinearProgressIndicator(
+          value: ratio,
+          minHeight: 9,
+          backgroundColor: const Color(0xFFE5EFE9),
+          color: over ? attRed : (ratio > .8 ? attOrange : attGreen),
+        ),
+      ),
+      const SizedBox(height: 10),
+      _line('مۆڵەتی ساڵانە', '$used ڕۆژ'),
+      if (b.sick > 0) _line('نەخۆشی', '${b.sick} ڕۆژ'),
+      if (b.personal > 0) _line('کاری تایبەت', '${b.personal} ڕۆژ'),
+      if (b.other > 0) _line('هی تر', '${b.other} ڕۆژ'),
+      const Text('تەنها مۆڵەتی پەسەندکراو؛ هەینی و پشووی فەرمی ناژمێردرێن.',
+          style: TextStyle(fontSize: 11.5, color: Colors.black45)),
+    ]);
+  }
+
+  // ── 👕 جل و ئامێر ──────────────────────────────────────────────────
+  Widget _equipmentSection() {
+    final out = _equip.where((e) => !e.returned).toList();
+    final back = _equip.where((e) => e.returned).toList();
+    String d(DateTime x) => AttendanceService.dmy(x);
+    Widget row(Equipment e) => Container(
+          margin: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+          decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(12)),
+          child: Row(children: [
+            Icon(e.returned ? Icons.assignment_return_rounded : Icons.checkroom_rounded,
+                size: 20, color: e.returned ? Colors.grey : attGreen),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${e.item}${e.qty > 1 ? ' × ${e.qty}' : ''}',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        decoration: e.returned ? TextDecoration.lineThrough : null,
+                        color: e.returned ? Colors.black45 : null)),
+                Text(
+                    'دراوە ${d(e.givenOn)}${e.returned ? ' • گەڕاوەتەوە ${d(e.returnedOn!)}' : ''}'
+                    '${e.note.isEmpty ? '' : ' • ${e.note}'}',
+                    style: const TextStyle(fontSize: 12, color: Colors.black54)),
+              ]),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'زیاتر',
+              onSelected: (v) => _equipAction(e, v),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'return', child: Text(e.returned ? 'هێشتا لای کرێکارە' : 'گەڕایەوە')),
+                const PopupMenuItem(value: 'delete', child: Text('سڕینەوە')),
+              ],
+            ),
+          ]),
+        );
+    return _section('جل و ئامێر', Icons.checkroom_rounded, [
+      if (_equip.isEmpty)
+        const Text('هیچ شتێک تۆمار نەکراوە. جلی کار، پێڵاو، دەستکێش، گسک… ئەوەی دەدرێت بە کرێکار لێرە بنووسە.',
+            style: TextStyle(fontSize: 13, color: Colors.black54)),
+      if (out.isNotEmpty) ...[
+        Text('لای کرێکارە (${out.length})', style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen)),
+        const SizedBox(height: 6),
+        for (final e in out) row(e),
+      ],
+      if (back.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        Text('گەڕاوەتەوە (${back.length})', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.black45)),
+        const SizedBox(height: 6),
+        for (final e in back) row(e),
+      ],
+      _action(Icons.add_rounded, 'زیادکردن', _saving ? null : _addEquipment),
+    ]);
+  }
+
+  Future<void> _reloadEquipment() async {
+    final l = await Equipment.list(widget.workerId);
+    if (mounted) setState(() => _equip = l);
+  }
+
+  Future<void> _equipAction(Equipment e, String v) async {
+    try {
+      if (v == 'return') {
+        await Equipment.setReturned(e.id, e.returned ? null : DateTime.now());
+      } else if (v == 'delete') {
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (c) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: AlertDialog(
+              title: Text('سڕینەوەی «${e.item}»؟'),
+              content: const Text('تەنها ئەگەر بە هەڵە تۆمار کرابێت. ئەگەر گەڕاوەتەوە، «گەڕایەوە» هەڵبژێرە.'),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('نەخێر')),
+                FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: attRed),
+                  onPressed: () => Navigator.pop(c, true),
+                  child: const Text('سڕینەوە'),
+                ),
+              ],
+            ),
+          ),
+        );
+        if (ok != true) return;
+        await Equipment.delete(e.id);
+      }
+      await _reloadEquipment();
+    } catch (err) {
+      if (mounted) attSnack(context, friendlyError(err, 'نەکرا'), ok: false);
+    }
+  }
+
+  Future<void> _addEquipment() async {
+    final item = TextEditingController(), note = TextEditingController();
+    var qty = 1;
+    var on = DateTime.now();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: const Text('جل یان ئامێر'),
+            content: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  for (final x in Equipment.common)
+                    ChoiceChip(
+                      label: Text(x),
+                      selected: item.text == x,
+                      onSelected: (_) => set(() => item.text = x),
+                    ),
+                ]),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: item,
+                  maxLength: 80,
+                  onChanged: (_) => set(() {}),
+                  decoration: const InputDecoration(labelText: 'ناو', counterText: ''),
+                ),
+                const SizedBox(height: 8),
+                Row(children: [
+                  const Text('ژمارە'),
+                  const Spacer(),
+                  IconButton(
+                      onPressed: qty <= 1 ? null : () => set(() => qty--),
+                      icon: const Icon(Icons.remove_circle_outline_rounded)),
+                  Text('$qty', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  IconButton(
+                      onPressed: qty >= 100 ? null : () => set(() => qty++),
+                      icon: const Icon(Icons.add_circle_outline_rounded)),
+                ]),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.event_rounded),
+                  label: Text('ڕێکەوت: ${AttendanceService.dmy(on)}'),
+                  onPressed: () async {
+                    final d = await showDatePicker(
+                        context: c, initialDate: on, firstDate: DateTime(2020), lastDate: DateTime.now());
+                    if (d != null) set(() => on = d);
+                  },
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: note,
+                  maxLength: 200,
+                  decoration: const InputDecoration(labelText: 'تێبینی (قەبارە، ڕەنگ…)', counterText: ''),
+                ),
+              ]),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('پاشگەزبوونەوە')),
+              FilledButton(
+                  onPressed: item.text.trim().isEmpty ? null : () => Navigator.pop(c, true), child: const Text('تۆمارکردن')),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await Equipment.add(widget.workerId, item.text, qty: qty, givenOn: on, note: note.text);
+      await _reloadEquipment();
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'تۆمار نەکرا'), ok: false);
+    }
+  }
+
+  // ── 🪪 باجی کرێکار ─────────────────────────────────────────────────
+  Future<void> _printBadge() async {
+    final w = _w;
+    if (w == null) return;
+    setState(() => _saving = true);
+    try {
+      Uint8List? photo;
+      if (w.photo != null) {
+        try {
+          photo = await AttendanceService.docBytes(w.photo!);
+        } catch (_) {}
+      }
+      if (photo == null && mounted) {
+        attSnack(context, 'وێنەی پرۆفایلی نییە؛ باجەکە بێ وێنە دروست دەکرێت', ok: false);
+      }
+      final pdf = await BadgePdf.build([
+        BadgeData(id: w.id, name: w.name, job: w.jobName, team: _teamName(w.team), photo: photo),
+      ]);
+      await exportFile(pdf, 'باج_${w.name}.pdf', mime: 'application/pdf', subject: 'باجی ${w.name}');
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'PDF دروست نەکرا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  // ── ⏰ کاتی بەسەرچوونی بەڵگەنامە ─────────────────────────────────────
+  Future<void> _setExpiry(List<WorkerDocument> ds) async {
+    final cur = ds.map((d) => d.expiresOn).whereType<DateTime>().firstOrNull;
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      helpText: 'کەی بەسەردەچێت؟',
+      initialDate: cur ?? DateTime(now.year + 1, now.month, now.day),
+      firstDate: DateTime(now.year - 5),
+      lastDate: DateTime(now.year + 20),
+    );
+    if (picked == null && cur == null) return;
+    if (!mounted) return;
+    var value = picked;
+    if (picked == null) {
+      // پاشگەزبوونەوە لە کاتێکدا بەروارێک هەیە ← پرسیار: لابردن؟
+      final rm = await showDialog<bool>(
+        context: context,
+        builder: (c) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: const Text('کاتی بەسەرچوون لاببرێت؟'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('نەخێر')),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('لابردن')),
+            ],
+          ),
+        ),
+      );
+      if (rm != true) return;
+      value = null;
+    }
+    try {
+      await ExpiringDoc.setExpiry([for (final d in ds) d.id], value);
+      final docs = await AttendanceService.documents(widget.workerId);
+      if (mounted) setState(() => _docs = docs);
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'نەکرا'), ok: false);
+    }
+  }
+
   Widget _section(String title, IconData icon, List<Widget> children) => Container(
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
@@ -1482,10 +1782,10 @@ void showImageViewer(BuildContext context, String url, String title) {
 }
 
 class _DocTile extends StatelessWidget {
-  const _DocTile({required this.doc, this.onDelete});
+  const _DocTile({required this.doc, this.onDelete, this.onExpiry});
 
   final WorkerDocument doc;
-  final VoidCallback? onDelete;
+  final VoidCallback? onDelete, onExpiry;
 
   @override
   Widget build(BuildContext context) {
@@ -1527,6 +1827,11 @@ class _DocTile extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (doc.expiresOn != null || onExpiry != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+                    child: _ExpiryChip(on: doc.expiresOn, onTap: onExpiry),
+                  ),
               ],
             ),
           );
@@ -1536,13 +1841,51 @@ class _DocTile extends StatelessWidget {
   }
 }
 
+/// ⏰ کاتی بەسەرچوون: سوور ئەگەر بەسەرچووە، پرتەقاڵی ئەگەر لە ٣٠ ڕۆژدا
+class _ExpiryChip extends StatelessWidget {
+  const _ExpiryChip({this.on, this.onTap});
+
+  final DateTime? on;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now();
+    final left = on == null ? null : DateTime(on!.year, on!.month, on!.day).difference(DateTime(today.year, today.month, today.day)).inDays;
+    final c = left == null ? Colors.black45 : (left < 0 ? attRed : (left <= 30 ? attOrange : attGreen));
+    final text = on == null
+        ? 'کاتی بەسەرچوون دابنێ'
+        : left! < 0
+            ? 'بەسەرچووە: ${AttendanceService.dmy(on!)}'
+            : 'بەسەردەچێت: ${AttendanceService.dmy(on!)}${left <= 30 ? ' ($left ڕۆژ)' : ''}';
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(color: c.withValues(alpha: .10), borderRadius: BorderRadius.circular(10)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(on == null ? Icons.add_alarm_rounded : Icons.event_busy_rounded, size: 15, color: c),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: c)),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
 /// بەڵگەنامەی دوو ڕوو: پێشەوە و پشتەوە لە یەک کارتدا
 class _DocPairTile extends StatelessWidget {
-  const _DocPairTile({required this.name, this.front, this.back, this.onDelete});
+  const _DocPairTile({required this.name, this.front, this.back, this.onDelete, this.onExpiry});
 
   final String name;
   final WorkerDocument? front, back;
-  final VoidCallback? onDelete;
+  final VoidCallback? onDelete, onExpiry;
 
   Widget _side(BuildContext context, WorkerDocument? d, String label) => Expanded(
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1605,6 +1948,13 @@ class _DocPairTile extends StatelessWidget {
           const SizedBox(width: 8),
           _side(context, back, 'پشتەوە'),
         ]),
+        if ((front ?? back)?.expiresOn != null || onExpiry != null) ...[
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: _ExpiryChip(on: front?.expiresOn ?? back?.expiresOn, onTap: onExpiry),
+          ),
+        ],
       ]),
     ),
   );

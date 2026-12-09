@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:file_selector/file_selector.dart';
 
 import '../../services/admin_tools.dart';
+import '../../services/staff_tools.dart';
 import '../../services/push_service.dart';
 import '../../services/attendance_service.dart';
 import '../../services/features.dart';
@@ -44,6 +45,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
   void initState() {
     super.initState();
     _load();
+    _loadLeave();
     AdminAlerts.offGroups().then((o) {
       if (mounted) setState(() => _notifOff = o);
     }).catchError((Object _) {
@@ -59,6 +61,8 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         'complaints' => Icons.campaign_rounded,
         'repairs' => Icons.build_circle_rounded,
         'field' => Icons.gps_not_fixed_rounded,
+        'expiring' => Icons.event_busy_rounded,
+        'weekly' => Icons.summarize_rounded,
         _ => Icons.assignment_late_rounded,
       };
 
@@ -287,6 +291,78 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     }
   }
 
+  /// 🏖 ماوەی مۆڵەتی ساڵانە (ڕۆژ)؛ یەکسەر پاشەکەوت دەکرێت
+  int? _leaveDays;
+  bool _leaveSaving = false;
+  bool _leaveFailed = false;
+
+  Future<void> _loadLeave() async {
+    if (_leaveFailed) setState(() => _leaveFailed = false);
+    try {
+      final d = await LeaveBalance.allowanceSetting();
+      if (mounted) setState(() => _leaveDays = d);
+    } catch (e) {
+      debugPrint('⚠️ leave policy: $e');
+      if (mounted) setState(() => _leaveFailed = true);
+    }
+  }
+
+  Future<void> _saveLeave(int d) async {
+    setState(() {
+      _leaveDays = d;
+      _leaveSaving = true;
+    });
+    try {
+      final r = await LeaveBalance.setAllowance(d);
+      if (mounted && r != 'ok') attSnack(context, 'تەنها ئەدمین دەتوانێت', ok: false);
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
+      await _loadLeave();
+    } finally {
+      if (mounted) setState(() => _leaveSaving = false);
+    }
+  }
+
+  Widget _leaveCard() {
+    final d = _leaveDays;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
+        child: Row(children: [
+          iconBox(Icons.beach_access_rounded, on: true),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('مۆڵەتی ساڵانە', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+              Text('چەند ڕۆژ مۆڵەت بۆ هەر کرێکارێک لە ساڵێکدا (لە پرۆفایل ماوەکەی دەردەکەوێت)',
+                  style: TextStyle(fontSize: 12, color: Colors.black54)),
+            ]),
+          ),
+          if (d == null && _leaveFailed)
+            IconButton(tooltip: 'دووبارە', onPressed: _loadLeave, icon: const Icon(Icons.refresh_rounded))
+          else if (d == null)
+            const Padding(
+                padding: EdgeInsets.all(12),
+                child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
+          else ...[
+            IconButton(
+              onPressed: _leaveSaving || d <= 0 ? null : () => _saveLeave(d - 1),
+              icon: const Icon(Icons.remove_circle_outline_rounded),
+            ),
+            SizedBox(
+              width: 54,
+              child: Text('$d ڕۆژ', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900)),
+            ),
+            IconButton(
+              onPressed: _leaveSaving || d >= 90 ? null : () => _saveLeave(d + 1),
+              icon: const Icon(Icons.add_circle_outline_rounded),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
   Widget _phaseCard(bool phase2) => Card(
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -411,6 +487,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 96),
               children: [
                 _phaseCard(v['self_attendance'] == true),
+                _leaveCard(),
                 const SizedBox(height: 4),
                 // ڕوونکردنەوەی گشتی + ئاگاداری کاتێک گۆڕانکاری پاشەکەوت نەکراوە
                 Container(

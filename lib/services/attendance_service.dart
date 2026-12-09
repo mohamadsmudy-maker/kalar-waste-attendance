@@ -622,12 +622,16 @@ class WorkerDocument {
     this.createdAt,
     this.relation = '',
     this.person = '',
+    this.expiresOn,
   });
 
   final String id;
   final String title;
   final String path;
   final DateTime? createdAt;
+
+  /// ⏰ کاتی بەسەرچوون (مۆڵەتی شۆفێری، کارتی نیشتەجێبوون…)
+  final DateTime? expiresOn;
 
   /// 👪 خاوەنی بەڵگەنامەکە: '' = کرێکار خۆی، یان spouse | child | father | mother | other
   final String relation;
@@ -651,6 +655,7 @@ class WorkerDocument {
     createdAt: DateTime.tryParse('${m['created_at'] ?? ''}')?.toLocal(),
     relation: '${m['relation'] ?? ''}',
     person: '${m['person'] ?? ''}',
+    expiresOn: m['expires_on'] == null ? null : DateTime.tryParse('${m['expires_on']}'),
   );
 }
 

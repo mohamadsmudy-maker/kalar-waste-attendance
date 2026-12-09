@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
+import 'package:kalar_waste_attendance/services/badge_pdf.dart';
 import 'package:kalar_waste_attendance/services/documents_pdf.dart';
 
 Uint8List _jpg(int w, int h, int r, int g, int b) {
@@ -70,5 +71,23 @@ void main() {
     expect(String.fromCharCodes(pdf.take(5)), '%PDF-');
     final out = Platform.environment['SHOT_DIR'];
     if (out != null) File('$out/documents.pdf').writeAsBytesSync(pdf);
+  });
+
+  test('badges: 9 fronts per page, then backs', () async {
+    final badges = [
+      for (var i = 0; i < 11; i++)
+        BadgeData(
+          id: 120 + i,
+          name: i == 1 ? 'عبدالرحمن محمد عبدالله ئەحمەد کەریم' : 'کرێکاری ژمارە $i',
+          job: i == 0 ? 'شۆفێر' : 'کرێکار',
+          team: 'کرێکارانی سەر جادە',
+          photo: i.isEven ? _jpg(300, 360, 90, 90, 90) : null,
+        ),
+    ];
+    expect(badges.first.number, 'KW-00120');
+    final pdf = await BadgePdf.build(badges, year: 2026);
+    expect(String.fromCharCodes(pdf.take(5)), '%PDF-');
+    final out = Platform.environment['SHOT_DIR'];
+    if (out != null) File('$out/badges.pdf').writeAsBytesSync(pdf);
   });
 }
