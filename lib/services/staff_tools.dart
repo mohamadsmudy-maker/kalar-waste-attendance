@@ -3,7 +3,6 @@
 // 🧰 ئامرازەکانی ستاف (ئەدمین):
 //   • جل و ئامێری دراو بە کرێکار
 //   • بەسەرچوونی بەڵگەنامەکان
-//   • ماوەی مۆڵەتی ساڵانە
 //   • ڕاپۆرتی چاودێران
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -156,49 +155,6 @@ class ExpiringDoc {
       .from('worker_documents')
       .update({'expires_on': on == null ? null : AttendanceService.ymd(on)})
       .inFilter('id', docIds);
-}
-
-// ═══════════════════════════════════════════════════════════════════
-// 🏖 مۆڵەتی ساڵانە
-// ═══════════════════════════════════════════════════════════════════
-class LeaveBalance {
-  const LeaveBalance({
-    required this.year,
-    required this.allowance,
-    this.annual = 0,
-    this.sick = 0,
-    this.personal = 0,
-    this.other = 0,
-  });
-
-  final int year, allowance, annual, sick, personal, other;
-
-  int get remaining => allowance - annual;
-
-  static LeaveBalance? fromJson(Object? v) {
-    if (v is! Map) return null;
-    int n(String k) => (v[k] as num?)?.toInt() ?? 0;
-    return LeaveBalance(
-      year: n('year'),
-      allowance: n('allowance'),
-      annual: n('annual'),
-      sick: n('sick'),
-      personal: n('personal'),
-      other: n('other'),
-    );
-  }
-
-  static Future<LeaveBalance?> load(int workerId, {int? year}) async =>
-      fromJson(await _db.rpc('leave_balance', params: {'p_worker': workerId, 'p_year': year}));
-
-  static Future<int> allowanceSetting() async {
-    final r = await _db.rpc('leave_policy');
-    return r is Map ? ((r['annual_days'] as num?)?.toInt() ?? 20) : 20;
-  }
-
-  /// → 'ok' | 'forbidden' | 'invalid'
-  static Future<String> setAllowance(int days) async =>
-      '${await _db.rpc('set_leave_policy', params: {'p_annual_days': days})}';
 }
 
 // ═══════════════════════════════════════════════════════════════════

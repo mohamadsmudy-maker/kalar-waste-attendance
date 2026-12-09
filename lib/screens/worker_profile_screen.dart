@@ -73,8 +73,8 @@ class WorkerProfileScreen extends StatefulWidget {
   /// بۆ تاقیکردنەوە: ئەکاونتی ئەپ
   final Future<Map<String, dynamic>?> Function()? accountLoader;
 
-  /// بۆ تاقیکردنەوە: مۆڵەتی ساڵانە و جل و ئامێر
-  final Future<(LeaveBalance?, List<Equipment>)> Function()? staffLoader;
+  /// بۆ تاقیکردنەوە: جل و ئامێر
+  final Future<List<Equipment>> Function()? staffLoader;
 
   final int workerId;
   final ProfileMode mode;
@@ -90,7 +90,6 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   List<WorkerDocument> _docs = const [];
 
   /// 🏖 مۆڵەتی ئەمساڵ و 👕 جل و ئامێر
-  LeaveBalance? _leave;
   List<Equipment> _equip = const [];
   bool _error = false;
   bool _saving = false;
@@ -171,14 +170,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       }
       if (widget.loader == null || widget.staffLoader != null) {
         try {
-          final (lb, eq) = widget.staffLoader != null
+          _equip = widget.staffLoader != null
               ? await widget.staffLoader!()
-              : (
-                  await LeaveBalance.load(widget.workerId).catchError((Object _) => null),
-                  _admin ? await Equipment.list(widget.workerId) : const <Equipment>[],
-                );
-          _leave = lb;
-          _equip = eq;
+              : _admin
+                  ? await Equipment.list(widget.workerId)
+                  : const <Equipment>[];
         } catch (e) {
           debugPrint('⚠️ staff tools: $e');
         }
@@ -887,7 +883,6 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                     ]),
                   if (_admin && (widget.loader == null || widget.payLoader != null))
                     PayHistoryCard(workerId: widget.workerId, shifts: widget.shifts, loader: widget.payLoader),
-                  if (_leave != null) _leaveSection(_leave!),
                   if (_admin && _w != null) _equipmentSection(),
 
                   // ── کرێکار خۆی: ناو و مۆبایل لە سەرەوەن، لێرە تەنها ڕۆژی لەدایکبوون ──
@@ -1310,41 +1305,6 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           ),
         ),
       );
-
-  // ── 🏖 مۆڵەتی ساڵانە ───────────────────────────────────────────────
-  Widget _leaveSection(LeaveBalance b) {
-    final used = b.annual, total = b.allowance;
-    final ratio = total <= 0 ? 0.0 : (used / total).clamp(0.0, 1.0);
-    final over = b.remaining < 0;
-    return _section('مۆڵەتی ساڵی ${b.year}', Icons.beach_access_rounded, [
-      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Text('${b.remaining}',
-            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: over ? attRed : attGreen, height: 1)),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(over ? 'ڕۆژ زیاتر لە ماوەی مۆڵەت' : 'ڕۆژ ماوە لە $total ڕۆژی مۆڵەتی ساڵانە',
-              style: const TextStyle(fontSize: 13, color: Colors.black54)),
-        ),
-      ]),
-      const SizedBox(height: 10),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: LinearProgressIndicator(
-          value: ratio,
-          minHeight: 9,
-          backgroundColor: const Color(0xFFE5EFE9),
-          color: over ? attRed : (ratio > .8 ? attOrange : attGreen),
-        ),
-      ),
-      const SizedBox(height: 10),
-      _line('مۆڵەتی ساڵانە', '$used ڕۆژ'),
-      if (b.sick > 0) _line('نەخۆشی', '${b.sick} ڕۆژ'),
-      if (b.personal > 0) _line('کاری تایبەت', '${b.personal} ڕۆژ'),
-      if (b.other > 0) _line('هی تر', '${b.other} ڕۆژ'),
-      const Text('تەنها مۆڵەتی پەسەندکراو؛ هەینی و پشووی فەرمی ناژمێردرێن.',
-          style: TextStyle(fontSize: 11.5, color: Colors.black45)),
-    ]);
-  }
 
   // ── 👕 جل و ئامێر ──────────────────────────────────────────────────
   Widget _equipmentSection() {

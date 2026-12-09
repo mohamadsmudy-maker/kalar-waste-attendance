@@ -29,10 +29,7 @@ void main() {
     expect(ExpiringDoc.label(-3), '3 ڕۆژە بەسەرچووە');
   });
 
-  test('leave balance and supervisor rows parse', () {
-    final b = LeaveBalance.fromJson({'year': 2026, 'allowance': 20, 'annual': 23, 'sick': 1})!;
-    expect(b.remaining, -3);
-    expect(LeaveBalance.fromJson(null), isNull);
+  test('supervisor rows parse', () {
     final r = SupervisorRow.fromMap({
       'team': 'street',
       'team_name': 'سەر جادە',

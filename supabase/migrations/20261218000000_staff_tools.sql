@@ -1,8 +1,7 @@
--- 🧰 پێنج تایبەتمەندی:
+-- 🧰 تایبەتمەندییەکان:
 --   ١. جل و ئامێری دراو بە کرێکار (worker_equipment)
 --   ٢. بەسەرچوونی بەڵگەنامە (worker_documents.expires_on) + ئاگاداری «expiring»
---   ٣. ماوەی مۆڵەتی ساڵانە (app_settings 'leave_policy') + leave_balance
---   ٤. ڕاپۆرتی چاودێران (supervisor_report)
+--   ٣. ڕاپۆرتی چاودێران (supervisor_report)
 --   (باجی کرێکار تەنها لە ئەپەکەدایە: PDF)
 
 -- ── ١. جل و ئامێر ───────────────────────────────────────────────────
@@ -45,73 +44,7 @@ $$;
 revoke all on function public.expiring_documents(int) from public, anon;
 grant execute on function public.expiring_documents(int) to authenticated;
 
--- ── ٣. مۆڵەتی ساڵانە ────────────────────────────────────────────────
-create or replace function public.leave_policy()
-returns jsonb
-language sql stable security definer
-set search_path = public
-as $$
-  select jsonb_build_object('annual_days', 20)
-         || coalesce((select value from public.app_settings where key = 'leave_policy'), '{}');
-$$;
-revoke all on function public.leave_policy() from public, anon;
-grant execute on function public.leave_policy() to authenticated;
-
--- → 'ok' | 'forbidden' | 'invalid'
-create or replace function public.set_leave_policy(p_annual_days int)
-returns text
-language plpgsql security definer
-set search_path = public
-as $$
-begin
-  if not public.is_admin() then return 'forbidden'; end if;
-  if p_annual_days is null or p_annual_days not between 0 and 90 then return 'invalid'; end if;
-  insert into public.app_settings (key, value) values ('leave_policy', jsonb_build_object('annual_days', p_annual_days))
-  on conflict (key) do update set value = public.app_settings.value || excluded.value, updated_at = now();
-  insert into public.audit_log (actor, actor_name, tbl, action, summary)
-  values (auth.uid(), coalesce(public.my_name(), 'سیستەم'), 'app_settings', 'update',
-          'مۆڵەتی ساڵانە: ' || p_annual_days || ' ڕۆژ');
-  return 'ok';
-end;
-$$;
-revoke all on function public.set_leave_policy(int) from public, anon;
-grant execute on function public.set_leave_policy(int) to authenticated;
-
--- ڕۆژەکانی مۆڵەتی پەسەندکراو لە ساڵێکدا (هەینی و پشووی فەرمی ناژمێردرێن)
--- ئەدمین، چاودێری کرێکارەکە، یان کرێکار بۆ خۆی → {year, allowance, annual, sick, personal, other, remaining}
-create or replace function public.leave_balance(p_worker bigint, p_year int default null)
-returns jsonb
-language plpgsql stable security definer
-set search_path = public
-as $$
-declare
-  y int := coalesce(p_year, extract(year from public.iraq_now())::int);
-  a date := make_date(y, 1, 1);
-  b date := make_date(y, 12, 31);
-  v jsonb;
-  allow int := (public.leave_policy()->>'annual_days')::int;
-begin
-  if not (public.is_admin() or public.can_worker(p_worker) or public.my_staff_id() = p_worker) then
-    return null;
-  end if;
-  select coalesce(jsonb_object_agg(k, n), '{}') into v from (
-    select l.kind as k, count(*)::int as n
-      from public.leaves l
-      cross join lateral generate_series(greatest(l.from_date, a), least(l.to_date, b), interval '1 day') g(day)
-     where l.worker_id = p_worker and l.status = 'approved' and l.to_date >= a and l.from_date <= b
-       and public.rest_day(g.day::date) is null
-     group by l.kind) x;
-  return jsonb_build_object(
-    'year', y, 'allowance', allow,
-    'annual', coalesce((v->>'annual')::int, 0), 'sick', coalesce((v->>'sick')::int, 0),
-    'personal', coalesce((v->>'personal')::int, 0), 'other', coalesce((v->>'other')::int, 0),
-    'remaining', allow - coalesce((v->>'annual')::int, 0));
-end;
-$$;
-revoke all on function public.leave_balance(bigint, int) from public, anon;
-grant execute on function public.leave_balance(bigint, int) to authenticated;
-
--- ── ٤. ڕاپۆرتی چاودێران ─────────────────────────────────────────────
+-- ── ٣. ڕاپۆرتی چاودێران ─────────────────────────────────────────────
 -- بۆ هەر تیم/شەفتێک لە مانگێکدا: چەند ڕۆژ دەبوو لیست بنێردرێت، لە کاتی خۆی، درەنگ، نەنێردراو؛
 -- ئامادەنەبوون و لێبڕینەکان. ڕۆژی هەینی/پشوو و ئەمڕۆ (پێش کۆتا کات) ناژمێردرێن.
 create or replace function public.supervisor_report(p_month date default null)

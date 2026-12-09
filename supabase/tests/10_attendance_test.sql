@@ -1575,29 +1575,18 @@ reset role;
 insert into worker_documents (worker_id, title, path, expires_on)
 values (301, 'مۆڵەتی شۆفێری - پێشەوە', '301/lic.jpg', iraq_now()::date + 10),
        (301, 'بڕوانامە', '301/cert.jpg', iraq_now()::date + 200);
-insert into leaves (worker_id, from_date, to_date, kind, status) values
-  (301, '2031-03-02', '2031-03-04', 'annual', 'approved'),
-  (301, '2031-03-06', '2031-03-08', 'annual', 'approved'),
-  (301, '2031-03-09', '2031-03-09', 'sick', 'approved'),
-  (301, '2031-04-01', '2031-04-05', 'annual', 'pending');
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check((select count(*) from expiring_documents() where worker_id = 301) = 1
                and (select days_left from expiring_documents() where worker_id = 301) = 10, 'document expiring in 10 days listed');
 select t.check((select count(*) from expiring_documents(365) where worker_id = 301) = 2, 'longer window shows more');
 select t.check((admin_alerts()->>'expiring')::int >= 1, 'expiring counted in alerts');
-select t.check((leave_balance(301, 2031)->>'annual')::int = 5 and (leave_balance(301, 2031)->>'sick')::int = 1,
-               'approved leave days counted without Fridays; pending ignored');
-select t.check((leave_balance(301, 2031)->>'remaining')::int = 15, 'default 20 days a year');
-select t.check(set_leave_policy(24) = 'ok' and set_leave_policy(200) = 'invalid', 'admin sets the yearly allowance');
-select t.check((leave_balance(301, 2031)->>'remaining')::int = 19, 'remaining follows the allowance');
 select t.check(not exists (select 1 from supervisor_report() where expected <> on_time + late + missing),
                'supervisor report adds up');
 select t.as_user('00000000-0000-0000-0000-000000000002');
 select t.check(t.rows($$select * from worker_equipment$$) <= 0, 'others cannot read equipment');
 select t.check((select count(*) from expiring_documents()) = 0 and (select count(*) from supervisor_report()) = 0,
                'expiry list and supervisor report are admin only');
-select t.check(set_leave_policy(10) = 'forbidden', 'only admin sets leave policy');
 select t.as_user('00000000-0000-0000-0000-000000000001');
 
 \echo 'ALL TESTS PASSED'
