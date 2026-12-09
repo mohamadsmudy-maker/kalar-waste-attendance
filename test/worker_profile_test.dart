@@ -147,4 +147,42 @@ void main() {
     await _open(tester, ProfileMode.self);
     expect(find.text('مووچەی مانگەکان'), findsNothing);
   });
+
+  testWidgets('family documents are grouped by person and can be printed', (tester) async {
+    tester.view.physicalSize = const Size(1080, 9000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    const docs = [
+      WorkerDocument(id: 'a', title: 'کارتی نیشتمانی - پێشەوە', path: '1/a.jpg'),
+      WorkerDocument(id: 'b', title: 'کارتی نیشتمانی - پشتەوە', path: '1/b.jpg'),
+      WorkerDocument(id: 'c', title: 'کارتی نیشتمانی - پێشەوە', path: '1/c.jpg', relation: 'child', person: 'سارا'),
+    ];
+    await tester.pumpWidget(MaterialApp(
+      home: WorkerProfileScreen(
+        workerId: 1,
+        mode: ProfileMode.admin,
+        teams: _teams,
+        shifts: _shifts,
+        loader: () async => (_worker, _private, docs),
+        payLoader: () async => _history,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('خۆی'), findsOneWidget);
+    expect(find.text('منداڵ: سارا'), findsOneWidget);
+    expect(find.text('PDF بۆ چاپ (A4)'), findsOneWidget);
+
+    await tester.tap(find.text('بەڵگەنامەی نوێ'));
+    await tester.pumpAndSettle();
+    expect(find.text('هی کێیە؟'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'منداڵ: سارا'), findsOneWidget, reason: 'known family members offered');
+    await tester.tap(find.widgetWithText(ChoiceChip, 'هاوسەر (نوێ)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('کارتی نیشتمانی').last);
+    await tester.pumpAndSettle();
+    expect(find.text('ناوەکە بنووسە'), findsOneWidget, reason: 'a family card needs the person name');
+    await tester.enterText(find.widgetWithText(TextField, 'ناوی هاوسەر'), 'فاطمە');
+    await tester.pumpAndSettle();
+    expect(find.text('دواتر: وێنەی «کارتی نیشتمانی»'), findsOneWidget);
+  });
 }

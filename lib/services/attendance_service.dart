@@ -615,18 +615,42 @@ class WorkerPrivate {
 
 /// بەڵگەنامەیەکی کرێکار (کارتی نیشتمانی، بڕوانامە، ...)
 class WorkerDocument {
-  const WorkerDocument({required this.id, required this.title, required this.path, this.createdAt});
+  const WorkerDocument({
+    required this.id,
+    required this.title,
+    required this.path,
+    this.createdAt,
+    this.relation = '',
+    this.person = '',
+  });
 
   final String id;
   final String title;
   final String path;
   final DateTime? createdAt;
 
+  /// 👪 خاوەنی بەڵگەنامەکە: '' = کرێکار خۆی، یان spouse | child | father | mother | other
+  final String relation;
+
+  /// ناوی ئەو کەسە (بۆ کرێکار خۆی بەتاڵە)
+  final String person;
+
+  /// پەیوەندییەکان بە ڕیز (بۆ هەڵبژاردن و ڕیزکردن)
+  static const relations = {'': 'خۆی', 'spouse': 'هاوسەر', 'child': 'منداڵ', 'father': 'باوک', 'mother': 'دایک', 'other': 'تر'};
+
+  /// کلیلی خاوەن بۆ کۆکردنەوە: «child|سارا»
+  String get ownerKey => relation.isEmpty ? '' : '$relation|${person.trim()}';
+
+  /// «منداڵ: سارا»
+  String get ownerLabel => relation.isEmpty ? 'خۆی' : '${relations[relation] ?? relation}: ${person.trim()}';
+
   factory WorkerDocument.fromMap(Map<String, dynamic> m) => WorkerDocument(
     id: '${m['id']}',
     title: '${m['title'] ?? ''}',
     path: '${m['path']}',
     createdAt: DateTime.tryParse('${m['created_at'] ?? ''}')?.toLocal(),
+    relation: '${m['relation'] ?? ''}',
+    person: '${m['person'] ?? ''}',
   );
 }
 
@@ -2342,13 +2366,23 @@ class AttendanceService {
     }
   }
 
-  static Future<void> addDocument(int workerId, String title, Uint8List bytes) async {
+  static Future<void> addDocument(int workerId, String title, Uint8List bytes,
+      {String relation = '', String person = ''}) async {
     final path = '$workerId/doc_${_newName()}.jpg';
     await _db.storage
         .from(_docsBucket)
         .uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'image/jpeg'));
-    await _db.from('worker_documents').insert({'worker_id': workerId, 'title': title.trim(), 'path': path});
+    await _db.from('worker_documents').insert({
+      'worker_id': workerId,
+      'title': title.trim(),
+      'path': path,
+      'relation': relation,
+      'person': relation.isEmpty ? '' : person.trim(),
+    });
   }
+
+  /// وێنەی بەڵگەنامە (بۆ PDF)
+  static Future<Uint8List> docBytes(String path) => _db.storage.from(_docsBucket).download(path);
 
   static Future<void> deleteDocument(WorkerDocument d) async {
     await _db.from('worker_documents').delete().eq('id', d.id);

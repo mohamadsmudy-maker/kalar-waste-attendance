@@ -1554,4 +1554,16 @@ select t.check(t.rows($$select * from login_qr$$) = -1, 'qr table not readable')
 select t.check(t.rows($$select * from qr_login_lookup('x')$$) = -1, 'app cannot look up qr');
 select t.as_user('00000000-0000-0000-0000-000000000001');
 
+-- 👪 بەڵگەنامەی خێزان
+reset role;
+insert into worker_documents (worker_id, title, path, relation, person) values (301, 'کارتی نیشتمانی - پێشەوە', '301/a.jpg', 'child', 'سارا');
+select t.check(t.err($$insert into worker_documents (worker_id, title, path, relation, person) values (301, 'x', '301/b.jpg', 'spouse', ' ')$$) is not null,
+               'family document needs a name');
+select t.check(t.err($$insert into worker_documents (worker_id, title, path, relation) values (301, 'x', '301/b.jpg', 'cousin')$$) is not null,
+               'unknown relation rejected');
+select t.check((select relation = '' and person = '' from worker_documents where worker_id = 301 and path <> '301/a.jpg' limit 1) is not false,
+               'old documents belong to the worker');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+
 \echo 'ALL TESTS PASSED'

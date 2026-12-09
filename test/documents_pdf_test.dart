@@ -1,0 +1,74 @@
+// test/documents_pdf_test.dart
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:kalar_waste_attendance/services/attendance_service.dart';
+import 'package:kalar_waste_attendance/services/documents_pdf.dart';
+
+Uint8List _jpg(int w, int h, int r, int g, int b) {
+  final im = img.Image(width: w, height: h);
+  img.fill(im, color: img.ColorRgb8(r, g, b));
+  img.drawRect(im, x1: 10, y1: 10, x2: w - 10, y2: h - 10, color: img.ColorRgb8(255, 255, 255), thickness: 6);
+  return Uint8List.fromList(img.encodeJpg(im));
+}
+
+WorkerDocument _d(String id, String title, {String rel = '', String person = ''}) =>
+    WorkerDocument(id: id, title: title, path: id, relation: rel, person: person);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('documents are grouped by owner, front and back paired', () {
+    final docs = [
+      _d('c1', 'کارتی نیشتمانی - پێشەوە', rel: 'child', person: 'سارا'),
+      _d('w2', 'کارتی نیشتمانی - پشتەوە'),
+      _d('s1', 'کارتی نیشتمانی - پێشەوە', rel: 'spouse', person: 'فاطمە'),
+      _d('w1', 'کارتی نیشتمانی - پێشەوە'),
+      _d('w3', 'گرێبەستی کار'),
+      _d('w4', 'پسوولەی خۆراک'),
+      _d('c2', 'کارتی نیشتمانی - پشتەوە', rel: 'child', person: 'سارا'),
+      _d('x', 'بێ وێنە'),
+    ];
+    final bytes = {
+      for (final d in docs)
+        if (d.id != 'x') d.path: Uint8List(1),
+    };
+    final g = DocumentsPdf.group(docs, bytes);
+    expect([for (final o in g) o.label], ['خۆی', 'هاوسەر: فاطمە', 'منداڵ: سارا']);
+    final self = g.first.docs;
+    expect(self.first.title, 'کارتی نیشتمانی');
+    expect(self.first.back, isNotNull);
+    expect([for (final d in self.skip(1)) d.title], ['پسوولەی خۆراک', 'گرێبەستی کار'], reason: 'cards before pages');
+    expect(self.last.card, isFalse);
+    expect(g[1].docs.single.back, isNull, reason: 'spouse has only the front');
+  });
+
+  test('printable A4 with real-size cards', () async {
+    final owners = [
+      PrintOwner('خۆی', [
+        PrintDoc('کارتی نیشتمانی', front: _jpg(856, 540, 30, 110, 80), back: _jpg(856, 540, 60, 90, 160)),
+        PrintDoc('پسوولەی خۆراک', front: _jpg(700, 500, 200, 150, 60)),
+        PrintDoc('مۆڵەتی شۆفێری', front: _jpg(856, 540, 120, 60, 60)),
+        PrintDoc('گرێبەستی کار', front: _jpg(1200, 1600, 230, 230, 230), card: false),
+      ]),
+      PrintOwner('هاوسەر: فاطمە', [
+        PrintDoc('کارتی نیشتمانی', front: _jpg(856, 540, 140, 60, 130), back: _jpg(856, 540, 90, 60, 130)),
+      ]),
+      PrintOwner('منداڵ: سارا', [
+        PrintDoc('کارتی نیشتمانی', front: _jpg(856, 540, 40, 140, 160), back: _jpg(856, 540, 40, 100, 160)),
+      ]),
+      PrintOwner('منداڵ: ئاراس', [PrintDoc('کارتی نیشتمانی', front: _jpg(856, 540, 160, 140, 40))]),
+    ];
+    final pdf = await DocumentsPdf.build(
+      name: 'ئەحمەد کەریم محمود',
+      subtitle: 'کرێکار • سەر جادە',
+      photo: _jpg(300, 300, 90, 90, 90),
+      owners: owners,
+    );
+    expect(String.fromCharCodes(pdf.take(5)), '%PDF-');
+    final out = Platform.environment['SHOT_DIR'];
+    if (out != null) File('$out/documents.pdf').writeAsBytesSync(pdf);
+  });
+}

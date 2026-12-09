@@ -15,6 +15,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../services/admin_tools.dart';
 import '../services/attendance_service.dart';
+import '../services/documents_pdf.dart';
+import '../services/file_export.dart';
 import 'admin/audit_screen.dart';
 import 'attendance_widgets.dart';
 import 'pay_history_card.dart';
@@ -307,10 +309,10 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   }
 
   /// بەڵگەنامەکان: دوو ڕووەکان پێکەوە (ناو، پێشەوە، پشتەوە) و ئەوانی تر بە تەنها
-  (List<(String, WorkerDocument?, WorkerDocument?)>, List<WorkerDocument>) _docGroups() {
+  (List<(String, WorkerDocument?, WorkerDocument?)>, List<WorkerDocument>) _docGroups(List<WorkerDocument> docs) {
     final pairs = <String, List<WorkerDocument?>>{};
     final singles = <WorkerDocument>[];
-    for (final d in _docs) {
+    for (final d in docs) {
       final (name, side) = _docSide(d.title);
       if (side == null) {
         singles.add(d);
@@ -326,11 +328,66 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     return ([for (final e in pairs.entries) (e.key, e.value[0], e.value[1])], singles);
   }
 
+  /// 👪 بەڵگەنامەکان بەپێی خاوەن: خۆی، پاشان هاوسەر، منداڵەکان، باوک، دایک، تر
+  List<(WorkerDocument, List<WorkerDocument>)> _docOwners() {
+    final m = <String, List<WorkerDocument>>{};
+    for (final d in _docs) {
+      m.putIfAbsent(d.ownerKey, () => []).add(d);
+    }
+    final order = WorkerDocument.relations.keys.toList();
+    final l = [for (final v in m.values) (v.first, v)]
+      ..sort((a, b) {
+        final c = order.indexOf(a.$1.relation).compareTo(order.indexOf(b.$1.relation));
+        return c != 0 ? c : a.$1.person.compareTo(b.$1.person);
+      });
+    return l;
+  }
+
+  /// 🖨 هەموو بەڵگەنامەکان بە PDF ی A4 بۆ چاپ
+  Future<void> _printDocuments() async {
+    final w = _w;
+    if (w == null || _docs.isEmpty) return;
+    setState(() => _saving = true);
+    try {
+      final bytes = <String, Uint8List>{};
+      await Future.wait([
+        for (final d in _docs)
+          AttendanceService.docBytes(d.path).then((b) => bytes[d.path] = b).catchError((Object e) {
+            debugPrint('⚠️ doc bytes: $e');
+            return Uint8List(0);
+          }),
+      ]);
+      bytes.removeWhere((_, b) => b.isEmpty);
+      Uint8List? photo;
+      if (w.photo != null) {
+        try {
+          photo = await AttendanceService.docBytes(w.photo!);
+        } catch (_) {}
+      }
+      final pdf = await DocumentsPdf.build(
+        name: w.name,
+        subtitle: [w.jobName, _teamName(w.team)].where((x) => x.isNotEmpty).join(' • '),
+        photo: photo,
+        owners: DocumentsPdf.group(_docs, bytes),
+      );
+      await exportFile(pdf, 'بەڵگەنامەکانی_${w.name}.pdf', mime: 'application/pdf', subject: 'بەڵگەنامەکانی ${w.name}');
+      if (mounted && bytes.length < _docs.length) {
+        attSnack(context, '${_docs.length - bytes.length} وێنە بار نەکرا و لە PDF ـەکەدا نییە', ok: false);
+      }
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'PDF دروست نەکرا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Future<void> _addDocument() async {
     final w = _w;
     if (w == null) return;
-    final title = await showDialog<String>(context: context, builder: (_) => const _DocTitleDialog());
-    if (title == null || title.trim().isEmpty || !mounted) return;
+    final known = {for (final d in _docs) if (d.relation.isNotEmpty) d.ownerKey: (d.relation, d.person)}.values.toList();
+    final picked = await showDialog<(String, String, String)>(context: context, builder: (_) => _DocTitleDialog(known: known));
+    if (picked == null || picked.$1.trim().isEmpty || !mounted) return;
+    final (title, relation, person) = picked;
     final two = _twoSided.contains(title);
     final x = await _pickImage(document: true, title: two ? '١/٢ — پێشەوەی $title' : null);
     if (x == null || !mounted) return;
@@ -339,8 +396,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     if (!mounted) return;
     setState(() => _saving = true);
     try {
-      await AttendanceService.addDocument(w.id, two ? '$title$_front' : title, await x.readAsBytes());
-      if (back != null) await AttendanceService.addDocument(w.id, '$title$_back', await back.readAsBytes());
+      await AttendanceService.addDocument(w.id, two ? '$title$_front' : title, await x.readAsBytes(),
+          relation: relation, person: person);
+      if (back != null) {
+        await AttendanceService.addDocument(w.id, '$title$_back', await back.readAsBytes(), relation: relation, person: person);
+      }
       final docs = await AttendanceService.documents(w.id);
       if (mounted) setState(() => _docs = docs);
     } catch (e) {
@@ -353,7 +413,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
 
   Future<void> _deleteDocument(List<WorkerDocument> ds) async {
     final d = ds.first;
-    final name = _docSide(d.title).$1;
+    final name = '${_docSide(d.title).$1}${d.relation.isEmpty ? '' : ' (${d.ownerLabel})'}';
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
@@ -870,27 +930,45 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                     // ── بەڵگەنامەکان (تەنها ئەدمین) ──
                     if (!_self)
                       _section('بەڵگەنامەکان', Icons.folder_shared_rounded, [
-                        if (_docs.isEmpty) Text(_admin ? 'وێنەی کارتی نیشتمانی و بەڵگەنامەکانی تر زیاد بکە' : '—'),
-                        ..._docGroups().$1.map((g) => Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: _DocPairTile(
-                                  name: g.$1, front: g.$2, back: g.$3,
-                                  onDelete: _admin ? () => _deleteDocument([?g.$2, ?g.$3]) : null),
-                            )),
-                        GridView.count(
-                          crossAxisCount: 2,
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          mainAxisSpacing: 8,
-                          crossAxisSpacing: 8,
-                          childAspectRatio: 1.2,
-                          children: [
-                            for (final d in _docGroups().$2)
-                              _DocTile(doc: d, onDelete: _admin ? () => _deleteDocument([d]) : null),
-                          ],
-                        ),
+                        if (_docs.isEmpty)
+                          Text(_admin ? 'وێنەی کارتی نیشتمانی و بەڵگەنامەکانی تر زیاد بکە، هی خۆی و خێزانەکەشی' : '—'),
+                        for (final (owner, docs) in _docOwners()) ...[
+                          if (owner.relation.isNotEmpty || _docOwners().length > 1)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4, bottom: 8),
+                              child: Row(children: [
+                                Icon(owner.relation.isEmpty ? Icons.person_rounded : Icons.family_restroom_rounded,
+                                    size: 18, color: attGreen),
+                                const SizedBox(width: 6),
+                                Text(owner.ownerLabel,
+                                    style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen, fontSize: 14.5)),
+                              ]),
+                            ),
+                          ..._docGroups(docs).$1.map((g) => Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: _DocPairTile(
+                                    name: g.$1, front: g.$2, back: g.$3,
+                                    onDelete: _admin ? () => _deleteDocument([?g.$2, ?g.$3]) : null),
+                              )),
+                          GridView.count(
+                            crossAxisCount: 2,
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                            childAspectRatio: 1.2,
+                            children: [
+                              for (final d in _docGroups(docs).$2)
+                                _DocTile(doc: d, onDelete: _admin ? () => _deleteDocument([d]) : null),
+                            ],
+                          ),
+                        ],
                         if (_admin)
-                          _action(Icons.add_photo_alternate_rounded, 'بەڵگەنامەی نوێ', _saving ? null : _addDocument),
+                          Wrap(spacing: 8, runSpacing: 8, children: [
+                            _action(Icons.add_photo_alternate_rounded, 'بەڵگەنامەی نوێ', _saving ? null : _addDocument),
+                            if (_docs.isNotEmpty)
+                              _action(Icons.print_rounded, 'PDF بۆ چاپ (A4)', _saving ? null : _printDocuments),
+                          ]),
                       ]),
                   ],
                 ],
@@ -1534,7 +1612,10 @@ class _DocPairTile extends StatelessWidget {
 
 /// ناوی بەڵگەنامە: هەڵبژاردن لە لیست یان نووسین
 class _DocTitleDialog extends StatefulWidget {
-  const _DocTitleDialog();
+  const _DocTitleDialog({this.known = const []});
+
+  /// ئەندامانی خێزان کە پێشتر بەڵگەنامەیان هەیە: (relation, person)
+  final List<(String, String)> known;
 
   @override
   State<_DocTitleDialog> createState() => _DocTitleDialogState();
@@ -1542,7 +1623,14 @@ class _DocTitleDialog extends StatefulWidget {
 
 class _DocTitleDialogState extends State<_DocTitleDialog> {
   final _c = TextEditingController();
+  final _person = TextEditingController();
   String? _picked;
+
+  /// خاوەن: '' = خۆی
+  String _relation = '';
+
+  /// ئەندامێکی ناسراو هەڵبژێردراوە (ناوەکەی دیارە)
+  bool _knownPicked = false;
 
   static const _icons = <String, IconData>{
     'کارتی نیشتمانی': Icons.badge_rounded,
@@ -1554,10 +1642,72 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
 
   String get _title => _c.text.trim().isNotEmpty ? _c.text.trim() : (_picked ?? '');
 
+  bool get _ready => _title.isNotEmpty && (_relation.isEmpty || _person.text.trim().isNotEmpty);
+
   @override
   void dispose() {
     _c.dispose();
+    _person.dispose();
     super.dispose();
+  }
+
+  /// 👪 بەڵگەنامەکە هی کێیە؟
+  Widget _owner() {
+    const rels = WorkerDocument.relations;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('هی کێیە؟', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+      const SizedBox(height: 8),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        ChoiceChip(
+          avatar: const Icon(Icons.person_rounded, size: 18),
+          label: const Text('خۆی'),
+          selected: _relation.isEmpty,
+          onSelected: (_) => setState(() {
+            _relation = '';
+            _knownPicked = false;
+            _person.clear();
+          }),
+        ),
+        for (final (r, p) in widget.known)
+          ChoiceChip(
+            avatar: const Icon(Icons.family_restroom_rounded, size: 18),
+            label: Text('${rels[r] ?? r}: $p'),
+            selected: _knownPicked && _relation == r && _person.text.trim() == p,
+            onSelected: (_) => setState(() {
+              _relation = r;
+              _person.text = p;
+              _knownPicked = true;
+            }),
+          ),
+        for (final e in rels.entries.skip(1))
+          ChoiceChip(
+            label: Text(widget.known.isEmpty ? e.value : '${e.value} (نوێ)'),
+            selected: !_knownPicked && _relation == e.key,
+            onSelected: (_) => setState(() {
+              _relation = e.key;
+              if (_knownPicked) _person.clear();
+              _knownPicked = false;
+            }),
+          ),
+      ]),
+      if (_relation.isNotEmpty && !_knownPicked) ...[
+        const SizedBox(height: 10),
+        TextField(
+          controller: _person,
+          maxLength: 80,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: 'ناوی ${rels[_relation]}',
+            prefixIcon: const Icon(Icons.badge_outlined, size: 20),
+            counterText: '',
+            filled: true,
+            fillColor: const Color(0xFFF2F7F4),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+          ),
+        ),
+      ],
+      const SizedBox(height: 16),
+    ]);
   }
 
   @override
@@ -1608,6 +1758,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
                   ),
                 ]),
                 const SizedBox(height: 18),
+                _owner(),
                 // جۆرەکان
                 GridView.count(
                   crossAxisCount: wide ? 3 : 2,
@@ -1655,9 +1806,14 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
                     minimumSize: const Size.fromHeight(52),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
-                  onPressed: _title.isEmpty ? null : () => Navigator.pop(context, _title),
+                  onPressed: !_ready ? null : () => Navigator.pop(context, (_title, _relation, _person.text.trim())),
                   icon: const Icon(Icons.add_a_photo_rounded),
-                  label: Text(_title.isEmpty ? 'جۆرێک هەڵبژێرە' : 'دواتر: وێنەی «$_title»',
+                  label: Text(
+                      _title.isEmpty
+                          ? 'جۆرێک هەڵبژێرە'
+                          : !_ready
+                              ? 'ناوەکە بنووسە'
+                              : 'دواتر: وێنەی «$_title»',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
