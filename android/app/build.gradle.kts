@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -13,9 +15,11 @@ if (file("google-services.json").exists()) {
 // 🔑 کلیلی واژۆی APK: android/key.properties (لە git دا نییە — بڕوانە README، «کلیلی واژۆ»).
 // گرنگ: هەمیشە هەمان کلیل بەکاربهێنە، ئەگەرنا مۆبایلەکان APK ـی نوێ وەک نوێکردنەوە وەرناگرن.
 // ئەگەر فایلەکە نەبێت، کلیلی debug ـی ئەم کۆمپیوتەرە بەکاردێت (تەنها بۆ تاقیکردنەوە).
-val keyProps = java.util.Properties().apply {
-    val f = rootProject.file("key.properties")
-    if (f.exists()) f.inputStream().use { load(it) }
+// (`java.util.Properties()` لێرە کار ناکات: `java` لە Gradle ناوی extension ـێکە، بۆیە import کراوە)
+val keyProps = Properties()
+val keyPropsFile = rootProject.file("key.properties")
+if (keyPropsFile.exists()) {
+    keyPropsFile.inputStream().use { stream -> keyProps.load(stream) }
 }
 
 android {
