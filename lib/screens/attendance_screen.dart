@@ -25,6 +25,7 @@ import '../services/supervisor_reminders.dart';
 import 'admin/admin_screen.dart' show confirmSignOut;
 import 'attendance_requests_screen.dart';
 import 'action_sheet.dart';
+import 'remove_request_sheet.dart';
 import 'attendance_widgets.dart';
 import 'worker/worker_home.dart' show DutyPanel, FaceRefGate;
 import 'worker_month_screen.dart';
@@ -101,6 +102,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   bool _dirty = false;
   bool _loading = false;
   bool _sending = false;
+
+  /// پەنجەرەیەک کراوەتەوە: نوێکردنەوەی خۆکار ڕادەگیرێت
+  bool _modalOpen = false;
   String? _error;
   String _query = '';
 
@@ -166,7 +170,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     if (widget.testData == null && !_pastDay) {
       _live = Timer.periodic(const Duration(minutes: 1), (_) {
         // تەنها کاتێک چاودێر هیچی نەگۆڕیوە، بۆ ئەوەی نیشانەکانی تێک نەچن
-        if (mounted && _phase2 && !_dirty && !_loading && !_sending) _load();
+        if (mounted && _phase2 && !_dirty && !_loading && !_sending && !_modalOpen) _load();
       });
     }
     if (widget.me?.workerId != null && !widget.adminMode) {
@@ -550,21 +554,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       case 'cancel_assign':
         await _cancelAssignment(w);
       case 'remove':
-        final reason = await promptText(
+        _modalOpen = true;
+        final sent = await showRemoveRequestSheet(
           context,
-          title: 'داوای لابردنی ${w.name}',
-          hint: 'هۆکار (بۆ نموونە: وازی هێناوە)',
-          action: 'ناردنی داواکاری',
-        );
-        if (reason == null) return;
-        try {
-          final r = await AttendanceService.requestRemove(w.workerId, reason: reason);
-          if (mounted) {
-            attSnack(context, r == 'ok' ? 'داواکاری نێردرا بۆ ئەدمین' : AttendanceService.message(r), ok: r == 'ok');
-          }
-        } catch (e) {
-          if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
-        }
+          workerName: w.name,
+          subtitle: team.name,
+          send: (reason) => AttendanceService.requestRemove(w.workerId, reason: reason),
+        ).whenComplete(() => _modalOpen = false);
+        if (sent && mounted) attSnack(context, 'داواکاری نێردرا بۆ ئەدمین ✅');
     }
   }
 
