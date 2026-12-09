@@ -379,7 +379,7 @@ create table if not exists public.leaves (
   from_date         date not null,
   to_date           date not null,
   shift             text references public.shifts(key) on update cascade,
-  kind              text not null default 'other' check (kind in ('sick', 'annual', 'personal', 'other')),
+  kind              text not null default 'other' check (kind in ('sick', 'personal', 'other')),
   note              text check (note is null or length(note) <= 500),
   status            text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'cancelled')),
   requested_by      uuid references public.profiles(id) on delete set null,
@@ -2292,7 +2292,7 @@ begin
     return 'disabled';
   end if;
   if p_from is null or p_to is null or p_to < p_from or p_to - p_from > 90
-     or p_kind not in ('sick', 'annual', 'personal', 'other')
+     or p_kind not in ('sick', 'personal', 'other')
      or (p_shift is not null and not exists (select 1 from public.shifts where key = p_shift))
      or (not v_admin and p_from < public.iraq_now()::date - 7) then
     return 'invalid';

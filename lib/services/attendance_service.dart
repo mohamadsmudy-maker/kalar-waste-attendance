@@ -307,7 +307,7 @@ class AvailableWorker {
 }
 
 /// جۆرەکانی مۆڵەت و هۆکاری جێهێشتنی کار
-const leaveKinds = {'sick': 'نەخۆشی', 'annual': 'مۆڵەتی ساڵانە', 'personal': 'کاری تایبەت', 'other': 'هی تر'};
+const leaveKinds = {'sick': 'نەخۆشی', 'personal': 'کاری تایبەت', 'other': 'هی تر'};
 const endReasons = {'sick': 'نەخۆشی', 'personal': 'کاری تایبەت', 'other': 'هۆکاری تر'};
 
 /// مۆڵەتێک
@@ -335,7 +335,7 @@ class Leave {
   final DateTime to;
   final String? shift;
 
-  /// sick | annual | personal | other
+  /// sick | personal | other
   final String kind;
 
   /// pending | approved | rejected | cancelled

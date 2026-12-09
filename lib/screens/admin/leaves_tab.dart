@@ -89,7 +89,6 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
 
   static (IconData, Color) _kindLook(String kind) => switch (kind) {
         'sick' => (Icons.medical_services_rounded, const Color(0xFFC62828)),
-        'annual' => (Icons.beach_access_rounded, attBlue),
         'personal' => (Icons.person_rounded, const Color(0xFF6D4C9F)),
         _ => (Icons.event_note_rounded, AppColors.muted),
       };

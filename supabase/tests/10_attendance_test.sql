@@ -617,9 +617,10 @@ select t.check((select r.days_absent from month_report(iraq_now()::date) r where
                'a day on approved leave is never an absence (no deduction)');
 select t.check((select days_absent = case when rest_day(iraq_now()::date) is null then 1 else 0 end
                   from month_report(iraq_now()::date) where worker_id = 50), 'the elderly worker absent without leave is counted');
-select t.check(request_leave(50, iraq_now()::date + 10, iraq_now()::date + 11, 'annual') = 'ok', 'admin adds a leave');
-select t.check((select status = 'approved' from leaves where worker_id = 50 and kind = 'annual'), 'admin leaves are approved at once');
-select t.check(cancel_leave((select id from leaves where worker_id = 50 and kind = 'annual')) = 'ok', 'admin can cancel a leave');
+select t.check(request_leave(50, iraq_now()::date + 10, iraq_now()::date + 11, 'other') = 'ok', 'admin adds a leave');
+select t.check((select status = 'approved' from leaves where worker_id = 50 and kind = 'other'), 'admin leaves are approved at once');
+select t.check(request_leave(50, iraq_now()::date + 20, iraq_now()::date + 20, 'annual') = 'invalid', 'no annual leave kind');
+select t.check(cancel_leave((select id from leaves where worker_id = 50 and kind = 'other')) = 'ok', 'admin can cancel a leave');
 
 -- leaving work early
 select t.as_user('00000000-0000-0000-0000-000000000006');                            -- worker 21 (account 006)

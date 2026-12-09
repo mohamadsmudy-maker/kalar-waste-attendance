@@ -93,13 +93,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('نەخۆشی'), findsOneWidget);
-    await tester.tap(find.text('مۆڵەتی ساڵانە'));
+    await tester.tap(find.text('کاری تایبەت'));
     await tester.pump();
     await tester.enterText(find.widgetWithText(TextField, 'هۆکار / تێبینی'), 'سەفەر');
     await tester.tap(find.text('ناردن'));
     await tester.pumpAndSettle();
     final f = await result;
-    expect(f!.kind, 'annual');
+    expect(f!.kind, 'personal');
+    expect(find.text('مۆڵەتی ساڵانە'), findsNothing);
     expect(f.note, 'سەفەر');
     expect(f.from, DateTime(2026, 11, 23));
     expect(f.shift, isNull, reason: 'all shifts by default');
