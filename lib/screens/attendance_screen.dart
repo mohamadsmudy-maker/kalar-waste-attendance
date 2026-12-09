@@ -1063,11 +1063,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ?.where((r) => q.isEmpty || r.name.contains(q))
         .where(_matches)
         .toList();
+    final ready = roster != null && roster.isNotEmpty;
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
-        children: [
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+            sliver: SliverList.list(children: [
           if (teams.length > 1)
             SizedBox(
               height: 42,
@@ -1128,12 +1131,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             )
           else if (roster != null && roster.isEmpty)
             attEmptyView(Icons.groups_rounded, 'هیچ کرێکارێک لەم شەفتەدا نییە.\nلە دوگمەی سەرەوە داوای زیادکردن بنێرە.')
-          else if (roster != null) ...[
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
+          ]),
+          ),
+          // 🔎 گەڕان و فلتەرەکان: لە سەرەوە دەمێننەوە کاتی سکرۆڵ
+          if (ready)
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _PinnedBar(
+                height: 122,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  TextField(
                     controller: _search,
                     focusNode: _searchFocus,
                     decoration: InputDecoration(
@@ -1159,10 +1166,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     ),
                     onChanged: (v) => setState(() => _query = v),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 8),
+                  _filterPills(roster),
+                ]),
+              ),
             ),
-            const SizedBox(height: 8),
+          if (ready)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+              sliver: SliverList.list(children: [
             _absentBar(roster),
             _lentBanner(roster),
             _summary(roster),
@@ -1206,8 +1218,66 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 child: Center(child: Text('کەس لەم بەشەدا نییە', style: TextStyle(color: Theme.of(context).hintColor))),
               ),
             for (final (i, w) in shown.indexed) _workerTile(w, i + 1),
-          ],
+              ]),
+            ),
         ],
+      ),
+    );
+  }
+
+  /// فلتەرەکان وەک شریتێکی بچووک لە ژێر گەڕان (لە سەرەوە دەمێنێتەوە)
+  Widget _filterPills(List<AttRosterEntry> all) {
+    final roster = _active(all);
+    final items = <(Object?, String, int, Color, String?)>[];
+    if (_phase2) {
+      final counts = <AppPresence, int>{};
+      for (final w in roster) {
+        counts.update(_presence(w), (v) => v + 1, ifAbsent: () => 1);
+      }
+      items.add((null, 'هەمووان', roster.length, AppColors.ink, null));
+      for (final (p, label) in const [
+        (AppPresence.came, 'هاتوون'),
+        (AppPresence.notCame, 'نەهاتوون'),
+        (AppPresence.leave, 'مۆڵەت'),
+        (AppPresence.noPhone, 'بێ مۆبایل'),
+      ]) {
+        if ((counts[p] ?? 0) > 0 || p == AppPresence.came || p == AppPresence.notCame) {
+          items.add((p, label, counts[p] ?? 0, presenceColor(p), null));
+        }
+      }
+    } else {
+      final leave = roster.where((r) => r.onLeave).length;
+      final absent = roster.where((r) => !r.onLeave && _absent.contains(r.workerId)).length;
+      items
+        ..add((null, 'هەمووان', roster.length, AppColors.ink, null))
+        ..add(('present', 'ئامادە', roster.length - leave - absent, AppColors.present, null))
+        ..add(('absent', 'نەهاتوو', absent, AppColors.absent, 'ئامادەنەبوون'));
+      if (leave > 0) items.add(('leave', 'مۆڵەت', leave, AppColors.leave, null));
+    }
+    // هەموویان دیار دەبن: ئەگەر جێ نەبوو کەمێک بچووک دەکرێنەوە (نەک سکرۆڵ)
+    return SizedBox(
+      height: 40,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Row(
+        children: [
+          for (final (key, label, n, color, semantic) in items)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: _FilterPill(
+                key: _phase2 ? null : ValueKey('stat-${key ?? 'all'}'),
+                label: label,
+                count: n,
+                color: color,
+                dot: key != null,
+                semantic: _phase2 ? null : '${semantic ?? label} $n',
+                selected: _filter == key,
+                onTap: () => setState(() => _filter = _filter == key || key == null ? null : key),
+              ),
+            ),
+        ],
+        ),
       ),
     );
   }
@@ -1295,100 +1365,34 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     attSnack(context, '${ids.length} کەس وەک ئامادەنەبوون نیشانە کران؛ پێش ناردن بیانپشکنە');
   }
 
-  /// قۆناغی ١: تەنها نیشانەی چاودێر — ژمارەی ئامادەنەبوون و ئامادە و فلتەر
+  /// قۆناغی ١: شریتی ڕێژە + ڕێنمایی (ژمارەکان و فلتەر لە شریتی سەرەوەن)
   Widget _phase1Summary(List<AttRosterEntry> all) {
     final roster = _active(all);
     final leave = roster.where((r) => r.onLeave).length;
     final absent = roster.where((r) => !r.onLeave && _absent.contains(r.workerId)).length;
     final present = roster.length - leave - absent;
-    final total = roster.isEmpty ? 1 : roster.length;
-    Widget tile(Object? key, String label, int n, Color color, IconData icon, {String? semantic}) {
-      final on = _filter == key;
-      return Expanded(
-        child: Semantics(
-          button: true,
-          selected: on,
-          label: '${semantic ?? label} $n',
-          excludeSemantics: true,
-          child: InkWell(
-            key: ValueKey('stat-${key ?? 'all'}'),
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => setState(() => _filter = on || key == null ? null : key),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 9),
-              decoration: BoxDecoration(
-                color: on ? color.withValues(alpha: 0.10) : AppColors.paper,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: on ? color : Colors.transparent, width: 1.6),
-              ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(icon, size: 15, color: color),
-                    const SizedBox(width: 4),
-                    Text(label, maxLines: 1, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color)),
-                  ]),
-                ),
-                const SizedBox(height: 2),
-                Text('$n',
-                    style: TextStyle(
-                        fontSize: 26, height: 1.15, fontWeight: FontWeight.w900, color: key == null ? AppColors.ink : color)),
-              ]),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: AppColors.softShadow,
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          tile(null, 'هەمووان', roster.length, AppColors.ink, Icons.groups_rounded),
-          const SizedBox(width: 8),
-          tile('present', 'ئامادە', present, AppColors.present, Icons.check_circle_rounded),
-          const SizedBox(width: 8),
-          tile('absent', 'نەهاتوو', absent, AppColors.absent, Icons.cancel_rounded, semantic: 'ئامادەنەبوون'),
-          if (leave > 0) ...[
-            const SizedBox(width: 8),
-            tile('leave', 'مۆڵەت', leave, AppColors.leave, Icons.beach_access_rounded),
-          ],
-        ]),
-        const SizedBox(height: 10),
-        // شریتی ڕێژە: سەوز / سوور / شین
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: SizedBox(
-            height: 6,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (present > 0) Expanded(flex: present * 1000 ~/ total + 1, child: const ColoredBox(color: AppColors.present)),
-              if (absent > 0) Expanded(flex: absent * 1000 ~/ total + 1, child: const ColoredBox(color: AppColors.absent)),
-              if (leave > 0) Expanded(flex: leave * 1000 ~/ total + 1, child: const ColoredBox(color: AppColors.leave)),
-              if (roster.isEmpty) const Expanded(child: ColoredBox(color: AppColors.line)),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.muted),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text('تەنها نەهاتووەکان نیشانە بکە: ناوەکەی بگەڕێ و لەسەری بدە. ئەوانی تر خۆکار ئامادەن، پاشان «ناردن».',
-                style: TextStyle(fontSize: 12, height: 1.45, color: Theme.of(context).hintColor, fontWeight: FontWeight.w600)),
-          ),
-        ]),
-      ]),
+    return _ProgressCard(
+      segments: [(present, AppColors.present), (absent, AppColors.absent), (leave, AppColors.leave)],
+      headline: roster.isEmpty ? '' : '${(present * 100 / roster.length).round()}٪ ئامادە',
+      children: [
+        _hint(Icons.info_outline_rounded,
+            'تەنها نەهاتووەکان نیشانە بکە: ناوەکەی بگەڕێ و لەسەری بدە. ئەوانی تر خۆکار ئامادەن، پاشان «ناردن».'),
+      ],
     );
   }
+
+  Widget _hint(IconData icon, String text, {Color? color}) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, size: 16, color: color ?? AppColors.muted),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(text,
+            style: TextStyle(
+                fontSize: 12.5, height: 1.45, color: color ?? AppColors.muted, fontWeight: FontWeight.w700)),
+      ),
+    ],
+  );
 
   Widget _summary(List<AttRosterEntry> all) {
     if (!_phase2) return _phase1Summary(all);
@@ -1401,79 +1405,48 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     }
     final mismatches = roster.where(_mismatch).length;
     final notCame = counts[AppPresence.notCame] ?? 0;
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      color: Colors.white,
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('کێ هاتووە؟ (بەپێی دوگمەی «دەستپێکردنی کار»ی ئەپ)',
-                style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                ChoiceChip(
-                  label: Text('هەمووان ${roster.length}'),
-                  selected: _filter == null,
-                  onSelected: (_) => setState(() => _filter = null),
-                ),
-                for (final (p, label) in const [
-                  (AppPresence.came, 'هاتوون'),
-                  (AppPresence.notCame, 'نەهاتوون'),
-                  (AppPresence.leave, 'مۆڵەت'),
-                  (AppPresence.noPhone, 'بێ مۆبایل'),
-                ])
-                  if ((counts[p] ?? 0) > 0 || p == AppPresence.came || p == AppPresence.notCame)
-                    ChoiceChip(
-                      avatar: CircleAvatar(backgroundColor: presenceColor(p), radius: 6),
-                      label: Text('$label ${counts[p] ?? 0}',
-                          style: TextStyle(color: presenceColor(p), fontWeight: FontWeight.w800)),
-                      selected: _filter == p,
-                      selectedColor: presenceColor(p).withValues(alpha: 0.18),
-                      onSelected: (on) => setState(() => _filter = on ? p : null),
-                    ),
-              ],
+    final came = counts[AppPresence.came] ?? 0;
+    final withApp = roster.length - (counts[AppPresence.noPhone] ?? 0) - (counts[AppPresence.leave] ?? 0);
+    return _ProgressCard(
+      segments: [
+        for (final p in AppPresence.values) (counts[p] ?? 0, presenceColor(p)),
+      ],
+      headline: withApp <= 0 ? '' : '$came لە $withApp دەستیان پێکردووە',
+      children: [
+        _hint(Icons.palette_outlined, 'ڕەنگ: بەپێی دوگمەی «دەستپێکردنی کار»ی ئەپ. ✓/✗: نیشانەی تۆ.'),
+        const SizedBox(height: 6),
+        mismatches > 0
+            ? _hint(Icons.warning_amber_rounded, '$mismatches کەس ناکۆکن — دووبارە بیانپشکنە.', color: attOrange)
+            : _hint(Icons.verified_rounded, 'هەمووی یەک دەگرنەوە.', color: attGreen),
+        if (borrowed > 0 || lent > 0) ...[
+          const SizedBox(height: 6),
+          _hint(
+            Icons.swap_horiz_rounded,
+            [
+              if (borrowed > 0) '$borrowed جێگرەوە لە تیمی تر',
+              if (lent > 0) '$lent کەس ئەمڕۆ لە تیمێکی ترن',
+            ].join('   •   '),
+            color: attBlue,
+          ),
+        ],
+        if (notCame > 0 && !_closed) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.tonalIcon(
+              style: FilledButton.styleFrom(
+                foregroundColor: attRed,
+                backgroundColor: attRed.withValues(alpha: .09),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: _markNotCame,
+              icon: const Icon(Icons.playlist_remove_rounded),
+              label: Text('$notCame سوورەکە وەک ئامادەنەبوون نیشانە بکە'),
             ),
-            if (borrowed > 0 || lent > 0)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  [
-                    if (borrowed > 0) '🔁 $borrowed جێگرەوە لە تیمی تر',
-                    if (lent > 0) '$lent کەس ئەمڕۆ لە تیمێکی ترن',
-                  ].join('   •   '),
-                  style: const TextStyle(fontSize: 12.5, color: attBlue, fontWeight: FontWeight.w700),
-                ),
-              ),
-            const SizedBox(height: 6),
-            Text(
-              'ڕەنگ: بەپێی دوگمەی کاری ئەپ. ✓/✗: نیشانەی تۆ. '
-              '${mismatches > 0 ? '⚠️ $mismatches کەس ناکۆکن — دووبارە بیانپشکنە.' : '✅ هەمووی یەک دەگرنەوە.'}',
-              style: TextStyle(
-                fontSize: 12.5,
-                color: mismatches > 0 ? attOrange : Theme.of(context).hintColor,
-                fontWeight: mismatches > 0 ? FontWeight.w700 : null,
-              ),
-            ),
-            if (notCame > 0 && !_closed)
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: attRed),
-                  onPressed: _markNotCame,
-                  icon: const Icon(Icons.playlist_remove_rounded),
-                  label: Text('$notCame سوورەکە وەک ئامادەنەبوون نیشانە بکە'),
-                ),
-              ),
-          ],
-        ),
-      ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -2098,6 +2071,135 @@ class _MyAttendanceCardState extends State<MyAttendanceCard> {
           ],
         ]),
       ),
+    );
+  }
+}
+
+/// شریتی سەرەوە (گەڕان + فلتەر) کە کاتی سکرۆڵ دەمێنێتەوە
+class _PinnedBar extends SliverPersistentHeaderDelegate {
+  _PinnedBar({required this.child, required this.height});
+
+  final Widget child;
+  final double height;
+
+  @override
+  double get minExtent => height;
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final lifted = overlapsContent || shrinkOffset > 0;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF2F5F3),
+        boxShadow: lifted ? const [BoxShadow(color: Color(0x1A0A3F24), blurRadius: 14, offset: Offset(0, 6))] : null,
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      alignment: Alignment.center,
+      child: child,
+    );
+  }
+
+  @override
+  bool shouldRebuild(_PinnedBar old) => true;
+}
+
+/// فلتەرێک: خاڵی ڕەنگ + ناو + ژمارە
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    super.key,
+    required this.label,
+    required this.count,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+    this.dot = true,
+    this.semantic,
+  });
+
+  final String label;
+  final int count;
+  final Color color;
+  final bool selected, dot;
+  final String? semantic;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? Colors.white : color;
+    final pill = Material(
+      color: selected ? (dot ? color : AppColors.brandDeep) : Colors.white,
+      shape: StadiumBorder(side: BorderSide(color: selected ? Colors.transparent : color.withValues(alpha: .25))),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (dot) ...[
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: selected ? Colors.white : color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 7),
+            ] else if (selected) ...[
+              const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+              const SizedBox(width: 5),
+            ],
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '$label '),
+                TextSpan(text: '$count', style: const TextStyle(fontWeight: FontWeight.w900)),
+              ]),
+              style: TextStyle(color: selected || dot ? fg : AppColors.ink, fontWeight: FontWeight.w700, fontSize: 13.5),
+            ),
+          ]),
+        ),
+      ),
+    );
+    return semantic == null
+        ? pill
+        : Semantics(button: true, selected: selected, label: semantic, excludeSemantics: true, child: pill);
+  }
+}
+
+/// کارتی کورتە: شریتی ڕێژەی ڕەنگاوڕەنگ + دێڕی سەرەکی + ڕێنمایی
+class _ProgressCard extends StatelessWidget {
+  const _ProgressCard({required this.segments, required this.headline, required this.children});
+
+  final List<(int, Color)> segments;
+  final String headline;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = segments.fold<int>(0, (a, s) => a + s.$1);
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: AppColors.softShadow),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (headline.isNotEmpty) ...[
+          Text(headline, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: AppColors.ink)),
+          const SizedBox(height: 8),
+        ],
+        ClipRRect(
+          borderRadius: BorderRadius.circular(5),
+          child: SizedBox(
+            height: 8,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final (n, c) in segments)
+                if (n > 0) Expanded(flex: n * 1000 ~/ (total == 0 ? 1 : total) + 1, child: ColoredBox(color: c)),
+              if (total == 0) const Expanded(child: ColoredBox(color: AppColors.line)),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 10),
+        ...children,
+      ]),
     );
   }
 }
