@@ -1493,6 +1493,8 @@ select t.check(save_team_area('nope', '[[34.60,45.30],[34.60,45.31],[34.61,45.31
 select t.check(save_team_area('street', '[[34.60,45.30],[34.60,45.32],[34.62,45.32],[34.62,45.30]]') = 'ok', 'area saved');
 select t.check((select jsonb_array_length(team_areas_list()) = 1), 'areas listed');
 reset role;
+create temp table ob as select outside_now_count() as n;   -- کرێکارانی تری تاقیکردنەوە
+grant select on ob to authenticated;
 insert into duty_sessions (id, worker_id, shift, work_date, started_at)
 values ('00000000-0000-0000-0000-00000000a950', 950, 'morning', iraq_now()::date, now() - interval '1 hour');
 insert into locations (id, session_id, worker_id, recorded_at, lat, lng, accuracy) values
@@ -1502,12 +1504,22 @@ insert into locations (id, session_id, worker_id, recorded_at, lat, lng, accurac
 set role authenticated;
 select t.check((select out_points = 1 and total_points = 2 and now_outside and team = 'street' and name = 'ئاراز حسن كريم'
                   from outside_area() where worker_id = 950), 'worker outside the team area (inaccurate point ignored)');
-select t.check((admin_alerts()->>'outside')::int >= 1, 'outside counted in alerts');
+reset role;
+select t.check(outside_now_count() = (select n from ob), 'a single point outside is not an alert yet (GPS jitter)');
+insert into locations (id, session_id, worker_id, recorded_at, lat, lng, accuracy) values
+  (gen_random_uuid(), '00000000-0000-0000-0000-00000000a950', 950, now() - interval '4 minutes', 34.66, 45.31, 15),
+  (gen_random_uuid(), '00000000-0000-0000-0000-00000000a950', 950, now() - interval '3 minutes', 34.67, 45.31, 15);
+select t.check(outside_now_count() = (select n + 1 from ob), 'three latest points outside: alert');
+set role authenticated;
+select t.check((admin_alerts()->>'outside')::int = (select n + 1 from ob), 'outside counted in alerts');
 reset role;
 insert into locations (id, session_id, worker_id, recorded_at, lat, lng, accuracy) values
   (gen_random_uuid(), '00000000-0000-0000-0000-00000000a950', 950, now() - interval '1 minute', 34.605, 45.305, 15);
 set role authenticated;
-select t.check((select not now_outside and out_points = 1 from outside_area() where worker_id = 950), 'back inside: not outside now');
+select t.check((select not now_outside and out_points = 3 from outside_area() where worker_id = 950), 'back inside: not outside now');
+reset role;
+select t.check(outside_now_count() = (select n from ob), 'back inside: no alert');
+set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000002');
 select t.check(save_team_area('street', '[]') = 'forbidden' and team_areas_list() is null
                and (select count(*) from outside_area()) = 0, 'areas are admin only');
@@ -1542,6 +1554,12 @@ update workers set active = false where id = 301;
 set role service_role;
 select t.check((select count(*) from qr_login_lookup((select h from qh))) = 0, 'inactive worker cannot log in with qr');
 reset role;
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select count(*) = 1 and bool_and(x->>'password' ~ '^\d{6}$' and x->'qr' = 'null'::jsonb)
+                  from jsonb_array_elements(admin_new_cards(p_worker => 301)) x),
+               'inactive worker: new password still works from the profile, but no qr');
+reset role;
 update workers set active = true where id = 301;
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000001');
@@ -1575,13 +1593,14 @@ select t.check(t.err($$insert into worker_equipment (worker_id, item, given_on, 
 reset role;
 insert into worker_documents (worker_id, title, path, expires_on)
 values (301, 'مۆڵەتی شۆفێری - پێشەوە', '301/lic.jpg', iraq_now()::date + 10),
+       (301, 'مۆڵەتی شۆفێری - پشتەوە', '301/lic2.jpg', iraq_now()::date + 10),
        (301, 'بڕوانامە', '301/cert.jpg', iraq_now()::date + 200);
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000001');
-select t.check((select count(*) from expiring_documents() where worker_id = 301) = 1
-               and (select days_left from expiring_documents() where worker_id = 301) = 10, 'document expiring in 10 days listed');
-select t.check((select count(*) from expiring_documents(365) where worker_id = 301) = 2, 'longer window shows more');
-select t.check((admin_alerts()->>'expiring')::int >= 1, 'expiring counted in alerts');
+select t.check((select count(*) from expiring_documents() where worker_id = 301) = 2
+               and (select bool_and(days_left = 10) from expiring_documents() where worker_id = 301), 'document expiring in 10 days listed');
+select t.check((select count(*) from expiring_documents(365) where worker_id = 301) = 3, 'longer window shows more');
+select t.check((admin_alerts()->>'expiring')::int = 1, 'expiring counted in alerts (both sides of a card count once)');
 select t.check(not exists (select 1 from supervisor_report() where expected <> on_time + late + missing),
                'supervisor report adds up');
 select t.as_user('00000000-0000-0000-0000-000000000002');

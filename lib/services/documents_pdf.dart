@@ -68,7 +68,7 @@ class DocumentsPdf {
         if (p[side] == null) {
           p[side] = b;
         } else {
-          o.$3.add(PrintDoc(name, front: b));
+          o.$3.add(PrintDoc(name, front: b, card: cardTitles.contains(name)));
         }
       }
     }
@@ -81,10 +81,14 @@ class DocumentsPdf {
     return [
       for (final k in keys)
         PrintOwner(owners[k]!.$1.ownerLabel, [
-          for (final e in owners[k]!.$2.entries) PrintDoc(e.key, front: e.value[0], back: e.value[1]),
+          // پێشەوە/پشتەوە: کارتە، مەگەر لاپەڕەیەک بێت (بڕوانامە…) کە تەنها یەک ڕووی هەیە
+          for (final e in owners[k]!.$2.entries)
+            if (cardTitles.contains(e.key) || e.value[1] != null) PrintDoc(e.key, front: e.value[0], back: e.value[1]),
           // کارتە تاکەکان پێش لاپەڕەکان
           ...owners[k]!.$3.where((d) => d.card),
           ...owners[k]!.$3.where((d) => !d.card),
+          for (final e in owners[k]!.$2.entries)
+            if (!cardTitles.contains(e.key) && e.value[1] == null) PrintDoc(e.key, front: e.value[0], card: false),
         ]),
     ];
   }

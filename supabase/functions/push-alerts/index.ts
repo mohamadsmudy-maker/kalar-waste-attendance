@@ -120,11 +120,16 @@ Deno.serve(async () => {
     const alerts = diff(before, counts, ns);
 
     // 📊 کورتەی هەفتە
-    const weeklyDay = weeklyDue(new Date(), st?.weekly_sent ?? null);
-    if (weeklyDay) {
+    const weeklyDue_ = weeklyDue(new Date(), st?.weekly_sent ?? null);
+    // تەنها کاتێک ڕاپۆرتەکە بە سەرکەوتوویی دروست کرا «نێردرا» تۆمار دەکرێت؛ ئەگەر نا لە خولی دواتر هەوڵ دەدرێتەوە
+    let weeklyDay: string | null = null;
+    if (weeklyDue_) {
       const { data: wk, error: we } = await db.rpc("weekly_report_data");
       if (we) console.error("weekly", we.message);
-      else if (wk) alerts.push(weeklyAlert(wk as Weekly));
+      else if (wk) {
+        alerts.push(weeklyAlert(wk as Weekly));
+        weeklyDay = weeklyDue_;
+      }
     }
 
     const raw = Deno.env.get("FCM_SERVICE_ACCOUNT");
