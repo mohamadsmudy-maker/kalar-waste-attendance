@@ -1032,8 +1032,14 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         _line('چوونەژوورەوە بە', '${acc['login'] ?? ''}'),
         _line('ڕۆڵ', acc['role'] == 'supervisor' ? 'چاودێر' : (acc['role'] == 'admin' ? 'ئەدمین' : 'کرێکار')),
         _line('مۆبایل', acc['device_bound'] == true ? 'بەستراوە بە مۆبایلەکەیەوە' : 'هێشتا نەچووەتە ژوورەوە'),
-        Wrap(spacing: 8, children: [
-          _action(Icons.password_rounded, 'پاسۆردی نوێ', _saving ? null : () => _newPassword(w), color: attOrange),
+        if (acc['role'] == 'worker')
+          _line('QR', acc['qr_at'] == null ? 'نییە' : 'هەیە (${AttendanceService.dmy(DateTime.parse('${acc['qr_at']}').toLocal())})'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          _action(acc['role'] == 'worker' ? Icons.qr_code_2_rounded : Icons.password_rounded,
+              acc['role'] == 'worker' ? 'کارتی نوێ (پاسۆرد + QR)' : 'پاسۆردی نوێ', _saving ? null : () => _newPassword(w),
+              color: attOrange),
+          if (acc['qr_at'] != null)
+            _action(Icons.qr_code_rounded, 'هەڵوەشاندنەوەی QR', _saving ? null : () => _revokeQr(w), color: attRed),
         ]),
       ] else ...[
         Text(
@@ -1059,7 +1065,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       if (!mounted) return;
       switch (a.status) {
         case 'created':
-          await _showPassword(a);
+          await _showPassword((await AccountService.withQr([a])).first);
         case 'linked':
           attSnack(context, 'ئەکاونتێکی پێشووی هەبوو؛ پێکەوە بەستران ✅');
         case 'exists':
@@ -1080,14 +1086,45 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     }
   }
 
-  Future<void> _newPassword(AttWorker w) async {
+  Future<void> _revokeQr(AttWorker w) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title: const Text('پاسۆردی نوێ'),
-          content: Text('پاسۆردێکی نوێ بۆ ${w.name} دروست دەکرێت و پاسۆردە کۆنەکە کار ناکات. بەردەوام بیت؟'),
+          title: const Text('هەڵوەشاندنەوەی QR'),
+          content: Text('QR ی سەر کارتی ${w.name} ئیتر کار ناکات (بۆ نموونە کارتەکە ون بووە). '
+              'پاسۆردەکەی وەک خۆی دەمێنێت. بەردەوام بیت؟'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('هەڵوەشاندنەوە')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final r = await AccountService.revokeQr(w.id);
+      _account = await AccountService.accountOf(w.id);
+      if (!mounted) return;
+      setState(() {});
+      attSnack(context, r == 'ok' ? 'QR هەڵوەشایەوە' : 'نەتوانرا', ok: r == 'ok');
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'نەتوانرا'), ok: false);
+    }
+  }
+
+  Future<void> _newPassword(AttWorker w) async {
+    final worker = _account?['role'] == 'worker';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: Text(worker ? 'کارتی نوێ' : 'پاسۆردی نوێ'),
+          content: Text(worker
+              ? 'پاسۆرد و QR ی نوێ بۆ ${w.name} دروست دەکرێت. کارتە کۆنەکەی (پاسۆرد و QR) یەکسەر کار ناکات. بەردەوام بیت؟'
+              : 'پاسۆردێکی نوێ بۆ ${w.name} دروست دەکرێت و پاسۆردە کۆنەکە کار ناکات. بەردەوام بیت؟'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('بەڵێ')),
@@ -1097,14 +1134,15 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     );
     if (ok != true) return;
     try {
-      final p = await AccountService.newPassword(w.id);
+      final cards = await AccountService.newCards(workerId: w.id);
+      _account = await AccountService.accountOf(w.id);
       if (!mounted) return;
-      if (!RegExp(r'^\d{6}$').hasMatch(p)) {
+      setState(() {});
+      if (cards.isEmpty || !RegExp(r'^\d{6}$').hasMatch(cards.first.password ?? '')) {
         attSnack(context, 'نەتوانرا', ok: false);
         return;
       }
-      await _showPassword(CreatedAccount(
-          workerId: w.id, name: w.name, phone: '${_account?['login'] ?? w.phone}', team: w.team, password: p, status: 'created'));
+      await _showPassword(cards.first);
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e, 'نەتوانرا'), ok: false);
     }
@@ -1119,7 +1157,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           child: AlertDialog(
             title: Text('ئەکاونتی ${a.name}'),
             content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('ئەمانە بدە بە کەسەکە. پاسۆردەکە تەنها ئێستا دەردەکەوێت.', style: TextStyle(fontSize: 12.5)),
+              Text(
+                  a.qr == null
+                      ? 'ئەمانە بدە بە کەسەکە. پاسۆردەکە تەنها ئێستا دەردەکەوێت.'
+                      : 'کارتی PDF چاپ بکە و بیدە بە کەسەکە: QR و پاسۆرد تەنها ئێستا دەردەکەون.',
+                  style: const TextStyle(fontSize: 12.5)),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(14),

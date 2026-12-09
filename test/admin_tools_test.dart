@@ -19,6 +19,27 @@ void main() {
     if (out != null) File('$out/cards.pdf').writeAsBytesSync(pdf);
   });
 
+  test('account cards with a login QR', () async {
+    final a = CreatedAccount.fromMap({
+      'worker_id': 7,
+      'name': 'ئەحمەد کەریم',
+      'phone': '07501112233',
+      'team': 'street',
+      'password': '482913',
+      'qr': 'KWA1:${'aB3_-' * 6}Zz',
+    });
+    expect(a.status, 'created', reason: 'new cards have no status from the server');
+    expect(a.qr, startsWith('KWA1:'));
+    final b = const CreatedAccount(workerId: 8, name: 'ب', phone: '07', team: 'street', password: '1', status: 'created')
+        .withQr('KWA1:x');
+    expect(b.qr, 'KWA1:x');
+    expect(b.password, '1');
+    final pdf = await AccountService.slipsPdf([a, b.withQr(null)], (_) => 'سەر جادە');
+    expect(String.fromCharCodes(pdf.take(5)), '%PDF-');
+    final out = Platform.environment['SHOT_DIR'];
+    if (out != null) File('$out/qr_cards.pdf').writeAsBytesSync(pdf);
+  });
+
   test('payslips PDF: three per page', () async {
     final rows = [
       for (var i = 0; i < 4; i++)

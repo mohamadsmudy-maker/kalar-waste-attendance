@@ -62,6 +62,7 @@ class CreatedAccount {
     required this.team,
     this.password,
     required this.status,
+    this.qr,
   });
 
   final int workerId;
@@ -69,6 +70,12 @@ class CreatedAccount {
   final String phone;
   final String team;
   final String? password;
+
+  /// 🔳 QR ی چوونەژوورەوە (تەنها کرێکار؛ تەنها کاتی دروستکردن دەزانرێت)
+  final String? qr;
+
+  CreatedAccount withQr(String? q) =>
+      CreatedAccount(workerId: workerId, name: name, phone: phone, team: team, password: password, status: status, qr: q);
 
   /// created | linked | exists | bad_phone | taken
   final String status;
@@ -79,7 +86,8 @@ class CreatedAccount {
     phone: '${m['phone'] ?? ''}',
     team: '${m['team'] ?? ''}',
     password: m['password'] as String?,
-    status: '${m['status'] ?? ''}',
+    status: '${m['status'] ?? 'created'}',
+    qr: m['qr'] as String?,
   );
 }
 
@@ -108,6 +116,36 @@ class AccountService {
   static Future<String> newPassword(int workerId) async =>
       '${await _db.rpc('admin_new_password', params: {'p_worker': workerId})}';
 
+  /// QR بۆ ئەکاونتە تازەکان (کرێکار) زیاد دەکات؛ ئەگەر نەکرا، کارتەکە هەر بە پاسۆرد دەمێنێت
+  static Future<List<CreatedAccount>> withQr(List<CreatedAccount> accounts) async {
+    if (accounts.isEmpty) return accounts;
+    try {
+      final r = await _db.rpc('admin_login_qr', params: {'p_workers': [for (final a in accounts) a.workerId]});
+      final m = {
+        for (final x in (r as List? ?? const []))
+          if (x is Map) (x['worker_id'] as num).toInt(): '${x['qr']}',
+      };
+      return [for (final a in accounts) a.withQr(m[a.workerId])];
+    } catch (e) {
+      debugPrint('⚠️ login qr: $e');
+      return accounts;
+    }
+  }
+
+  /// کارتی نوێ (پاسۆرد + QR ی نوێ) بۆ کەسێک یان هەموو کرێکارانی تیمێک کە ئەکاونتیان هەیە.
+  /// کارتە کۆنەکان یەکسەر کار ناکەن.
+  static Future<List<CreatedAccount>> newCards({int? workerId, String? team}) async {
+    final r = await _db.rpc('admin_new_cards', params: {'p_worker': workerId, 'p_team': team});
+    return [
+      for (final x in (r as List? ?? const []))
+        if (x is Map) CreatedAccount.fromMap(Map<String, dynamic>.from(x)),
+    ];
+  }
+
+  /// هەڵوەشاندنەوەی QR (کارت ون بوو) — پاسۆرد وەک خۆی دەمێنێت
+  static Future<String> revokeQr(int workerId) async =>
+      '${await _db.rpc('admin_revoke_login_qr', params: {'p_worker': workerId})}';
+
   /// کارتی یەک کەس بە PDF (بۆ چاپ یان ناردن)
   static Future<String?> shareCard(CreatedAccount a, String teamName) async {
     final bytes = await slipsPdf([a], (_) => teamName);
@@ -128,7 +166,7 @@ class AccountService {
       child: pw.Row(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          if (logo != null) pw.Image(logo, width: 44, height: 44),
+          if (logo != null) pw.Image(logo, width: a.qr == null ? 44 : 30, height: a.qr == null ? 44 : 30),
           pw.SizedBox(width: 8),
           pw.Expanded(
             child: pw.Column(
@@ -147,7 +185,7 @@ class AccountService {
                   child: pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
-                      pw.Text('ژمارەی مۆبایل:  ${a.phone}', style: const pw.TextStyle(fontSize: 10.5)),
+                      pw.Text('ژمارەی مۆبایل:  ${a.phone}', style: pw.TextStyle(fontSize: a.qr == null ? 10.5 : 9)),
                       pw.Text(
                         'پاسۆرد:  ${a.password ?? '—'}',
                         style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: _pdfGreen),
@@ -157,12 +195,31 @@ class AccountService {
                 ),
                 pw.SizedBox(height: 4),
                 pw.Text(
-                  'ئەپەکە بکەرەوە، ژمارە و پاسۆرد بنووسە، پاشان «چوونەژوورەوە». پاسۆردەکە بە کەس مەڵێ.',
+                  a.qr == null
+                      ? 'ئەپەکە بکەرەوە، ژمارە و پاسۆرد بنووسە، پاشان «چوونەژوورەوە». پاسۆردەکە بە کەس مەڵێ.'
+                      : 'لە ئەپەکە دوگمەی QR دابگرە و ئەم کۆدە بخوێنەوە. کارتەکە بە کەس مەدە.',
                   style: const pw.TextStyle(fontSize: 7.5, color: _pdfMuted),
                 ),
               ],
             ),
           ),
+          if (a.qr != null) ...[
+            pw.SizedBox(width: 6),
+            pw.Column(
+              mainAxisAlignment: pw.MainAxisAlignment.center,
+              children: [
+                pw.BarcodeWidget(
+                  barcode: pw.Barcode.qrCode(errorCorrectLevel: pw.BarcodeQRCorrectionLevel.medium),
+                  data: a.qr!,
+                  width: 84,
+                  height: 84,
+                  drawText: false,
+                ),
+                pw.SizedBox(height: 2),
+                pw.Text('بۆ چوونەژوورەوە', style: const pw.TextStyle(fontSize: 7, color: _pdfMuted)),
+              ],
+            ),
+          ],
         ],
       ),
     );

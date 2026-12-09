@@ -38,6 +38,28 @@ class AuthService {
   static Future<void> signIn(String phone, String password) =>
       _auth.signInWithPassword(email: emailFor(phone), password: password);
 
+  /// 🔳 چوونەژوورەوە بە QR ی سەر کارتی کرێکار (Edge function «qr-login»).
+  /// → null = سەرکەوتوو، 'invalid' = کارتەکە کۆنە/هەڵەیە، 'network' = ئینتەرنێت نییە
+  static Future<String?> signInWithQr(String qr) async {
+    if (!isLoginQr(qr)) return 'invalid';
+    try {
+      final r = await Supabase.instance.client.functions.invoke('qr-login', body: {'qr': qr.trim()});
+      final hash = r.data is Map ? (r.data as Map)['token_hash'] as String? : null;
+      if (hash == null) return 'invalid';
+      await _auth.verifyOTP(type: OtpType.email, tokenHash: hash);
+      return null;
+    } on FunctionException catch (e) {
+      return e.status == 400 || e.status == 401 ? 'invalid' : 'network';
+    } on AuthException {
+      return 'invalid';
+    } catch (_) {
+      return 'network';
+    }
+  }
+
+  /// شێوەی QR ی کارت: KWA1: + ٣٢ پیت
+  static bool isLoginQr(String s) => RegExp(r'^KWA1:[A-Za-z0-9_-]{32}$').hasMatch(s.trim());
+
   /// ئەکاونتی نوێ؛ هەتا ئەدمین ڕۆڵی پێ نەدات هیچ نابینێت.
   static Future<void> signUp(String phone, String password, String name) async {
     final r = await _auth.signUp(

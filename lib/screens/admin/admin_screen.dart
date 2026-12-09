@@ -2989,6 +2989,57 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
   String? _roleFilter;
   String _query = '';
 
+  /// 🔳 کارتی نوێ (پاسۆرد + QR) بۆ هەموو کرێکارانی تیمێک کە ئەکاونتیان هەیە
+  Future<void> _newTeamCards() async {
+    String? team = widget.teams.firstOrNull?.key;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          icon: const Icon(Icons.qr_code_2_rounded, size: 36),
+          title: const Text('کارتی نوێ بە QR'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text(
+              'بۆ هەر کرێکارێکی ئەم تیمە کە ئەکاونتی هەیە، پاسۆرد و QR ی نوێ دروست دەکرێت و کارتەکان (PDF) ئامادە دەکرێن.\n\n'
+              '⚠️ کارت و پاسۆردە کۆنەکان یەکسەر کار ناکەن. ئەوانەی ئێستا لە ژوورەوەن دەرناکرێن.\n'
+              'کارتەکان تەنها ئەم جارە دەردەکەون — PDF ـەکە هەڵبگرە.',
+              style: TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 10),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final t in widget.teams)
+                ChoiceChip(label: Text(t.name), selected: team == t.key, onSelected: (_) => set(() => team = t.key)),
+            ]),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('پاشگەزبوونەوە')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('دروستکردن')),
+          ],
+        ),
+      ),
+    );
+    if (go != true || team == null || !mounted) return;
+    setState(() => _creating = true);
+    try {
+      final cards = await AccountService.newCards(team: team);
+      if (cards.isNotEmpty) {
+        final pdf = await AccountService.slipsPdf(cards, (k) => _teamName(widget.teams, k));
+        final now = DateTime.now();
+        await exportFile(pdf, 'کارتی_QR_${_teamName(widget.teams, team!)}_${now.year}-${now.month}-${now.day}.pdf',
+            mime: 'application/pdf', subject: 'کارتی QR');
+      }
+      if (mounted) {
+        attSnack(context, cards.isEmpty ? 'هیچ کرێکارێکی ئەم تیمە ئەکاونتی نییە' : '${cards.length} کارت دروست کرا (PDF)',
+            ok: cards.isNotEmpty);
+      }
+    } catch (e) {
+      debugPrint('⚠️ team cards: $e');
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
+    } finally {
+      if (mounted) setState(() => _creating = false);
+    }
+  }
+
   /// ئەکاونت بۆ هەموو کرێکاران (یان تیمێک) + کارتی چاپکراو
   Future<void> _createAccounts() async {
     String? team;
@@ -3023,7 +3074,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
     setState(() => _creating = true);
     try {
       final res = await AccountService.createAll(team: team);
-      final created = res.where((a) => a.status == 'created').toList();
+      final created = await AccountService.withQr(res.where((a) => a.status == 'created').toList());
       int n(String s) => res.where((a) => a.status == s).length;
       if (created.isNotEmpty) {
         final pdf = await AccountService.slipsPdf(created, (k) => _teamName(widget.teams, k));
@@ -3456,6 +3507,12 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.group_add_rounded),
                       label: const Text('ئەکاونت بۆ هەموو کرێکاران + کارتی چاپکراو'),
+                    ),
+                    const SizedBox(height: 6),
+                    OutlinedButton.icon(
+                      onPressed: _creating ? null : _newTeamCards,
+                      icon: const Icon(Icons.qr_code_2_rounded),
+                      label: const Text('کارتی نوێ بە QR بۆ کرێکارانی تیمێک'),
                     ),
                   ]),
                 ),

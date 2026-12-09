@@ -1,12 +1,14 @@
 // lib/screens/login_screen.dart
 //
 // چوونەژوورەوە / دروستکردنی ئەکاونت بە ژمارەی مۆبایل و پاسۆرد.
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
 import '../services/features.dart';
 import '../theme.dart';
 import 'attendance_widgets.dart';
+import 'qr_scan_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -91,6 +93,25 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// 🔳 کامێرا تەنها لە مۆبایل
+  static bool get _canScan =>
+      !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
+
+  Future<void> _scanQr() async {
+    final qr = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const QrScanScreen()));
+    if (qr == null || !mounted) return;
+    setState(() => _busy = true);
+    final r = await AuthService.signInWithQr(qr);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (r == 'invalid') {
+      attSnack(context, 'ئەم کارتە کار ناکات (کۆنە یان هەڵوەشاوەتەوە). بە ژمارە و پاسۆرد بچۆ ژوورەوە، یان کارتی نوێ وەربگرە.',
+          ok: false);
+    } else if (r != null) {
+      attSnack(context, 'ئینتەرنێت نییە — دووبارە هەوڵ بدەوە', ok: false);
+    }
+  }
+
   Widget _form(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return AutofillGroup(
@@ -100,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Text(_register ? 'ئەکاونتی نوێ' : 'چوونەژوورەوە', style: t.headlineSmall),
           const SizedBox(height: 4),
           Text(
-            _register ? 'ناو و ژمارەی مۆبایلەکەت بنووسە.' : 'بە ژمارەی مۆبایل و پاسۆردەکەت.',
+            _register ? 'ناو و ژمارەی مۆبایلەکەت بنووسە.' : _canScan ? 'بە ژمارەی مۆبایل و پاسۆرد، یان بە QR ی سەر کارتەکەت.' : 'بە ژمارەی مۆبایل و پاسۆردەکەت.',
             style: t.bodyMedium?.copyWith(color: AppColors.muted),
           ),
           const SizedBox(height: 22),
@@ -163,6 +184,22 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
             ),
           ),
+          if (!_register && _canScan) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 52,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.emblemMid,
+                  side: const BorderSide(color: AppColors.emblemMid, width: 1.5),
+                ),
+                onPressed: _busy ? null : _scanQr,
+                icon: const Icon(Icons.qr_code_scanner_rounded),
+                label: const Text('چوونەژوورەوە بە QR ی کارتەکەت',
+                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           if (FeatureService.current.value.signup || _register)
             TextButton(

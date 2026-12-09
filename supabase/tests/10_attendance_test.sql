@@ -1515,4 +1515,43 @@ select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(save_team_area('street', '[]') = 'ok', 'area delete ok');
 select t.check(jsonb_array_length(team_areas_list()) = 0, 'area deleted');
 
+-- 🔳 چوونەژوورەوە بە QR
+select t.check(admin_login_qr(array[301::bigint]) is not null, 'admin makes a qr');
+create temp table qr1 as select x->>'qr' as qr, (x->>'worker_id')::bigint as wid from jsonb_array_elements(admin_login_qr(array[301::bigint, 302, 303])) x;
+select t.check((select count(*) from qr1) = 2 and (select bool_and(qr ~ '^KWA1:[A-Za-z0-9_-]{32}$') from qr1),
+               'qr only for worker accounts (no account → skipped)');
+create temp table cards as select x from jsonb_array_elements(admin_new_cards(p_worker => 301)) x;
+select t.check((select x->>'password' ~ '^\d{6}$' and x->>'qr' like 'KWA1:%' and x->>'phone' = '07501112233' from cards),
+               'new card: password and qr');
+select t.check((admin_worker_account(301)->>'qr_at') is not null, 'profile shows the qr date');
+reset role;
+select t.check((select encrypted_password = extensions.crypt((select x->>'password' from cards), encrypted_password)
+                  from auth.users where email = '07501112233@kalar-waste.app'), 'new card password works');
+create temp table qh as select encode(extensions.digest(substr((select x->>'qr' from cards), 6), 'sha256'), 'hex') as h,
+  (select bool_and(encode(extensions.digest(substr(qr, 6), 'sha256'), 'hex') not in (select token_hash from login_qr)) from qr1
+    where wid = 301) as old_gone;
+grant select on qh to service_role;
+grant usage on schema t to service_role;
+grant execute on all functions in schema t to service_role;
+select t.check((select old_gone from qh), 'old qr replaced by the new card');
+set role service_role;
+select t.check((select email from qr_login_lookup((select h from qh))) = '07501112233@kalar-waste.app', 'qr finds the worker');
+reset role;
+update workers set active = false where id = 301;
+set role service_role;
+select t.check((select count(*) from qr_login_lookup((select h from qh))) = 0, 'inactive worker cannot log in with qr');
+reset role;
+update workers set active = true where id = 301;
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(jsonb_array_length(admin_new_cards(p_team => 'market')) >= 1, 'cards for a whole team');
+select t.check(admin_revoke_login_qr(301) = 'ok', 'qr revoke ok');
+select t.check((admin_worker_account(301)->>'qr_at') is null, 'qr revoked');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(admin_new_cards(p_worker => 301) is null and admin_login_qr(array[301::bigint]) is null
+               and admin_revoke_login_qr(301) = 'forbidden', 'qr cards are admin only');
+select t.check(t.rows($$select * from login_qr$$) = -1, 'qr table not readable');
+select t.check(t.rows($$select * from qr_login_lookup('x')$$) = -1, 'app cannot look up qr');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+
 \echo 'ALL TESTS PASSED'
