@@ -254,13 +254,13 @@ void main() {
   });
 
   testWidgets('admin control tab lists every switch', (tester) async {
-    tester.view.physicalSize = const Size(1080, 20000);
+    tester.view.physicalSize = const Size(1080, 26000);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ControlTab())));
     await tester.pumpAndSettle();
-    // ٢٤ سویچی سێرڤەر + ٨ جۆری ئاگادارکردنەوەی ئەم مۆبایلە
-    expect(find.byType(SwitchListTile), findsNWidgets(32));
+    // ٢٤ سویچی سێرڤەر + ٩ جۆری ئاگادارکردنەوەی ئەم مۆبایلە
+    expect(find.byType(SwitchListTile), findsNWidgets(33));
     expect(find.text('پشکنینی لەناکاو'), findsOneWidget);
     expect(find.text('پاشەکەوتکردن'), findsNothing, reason: 'save appears only after a change');
     await tester.tap(find.text('پشکنینی لەناکاو'));

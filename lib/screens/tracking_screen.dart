@@ -14,7 +14,9 @@ import '../services/attendance_service.dart';
 import '../theme.dart';
 import '../services/face_match.dart';
 import '../services/features.dart';
+import '../services/team_areas.dart';
 import '../services/track_timeline.dart';
+import 'admin/team_area_screen.dart';
 import 'attendance_widgets.dart';
 import 'face_review_screen.dart';
 
@@ -71,9 +73,15 @@ Widget mapWithNotice(Widget map) => Stack(children: [
     ]);
 
 class TrackingScreen extends StatefulWidget {
-  const TrackingScreen({super.key, required this.teams, this.overviewLoader});
+  const TrackingScreen({super.key, required this.teams, this.overviewLoader, this.isAdmin = false, this.areaLoader});
 
   final List<AttTeam> teams;
+
+  /// ئەدمین: دوگمەی «ناوچەی کار» و پشکنینی دەرچوون لە ناوچە
+  final bool isAdmin;
+
+  /// بۆ تاقیکردنەوە: ناوچەکان و ئەوانەی لە دەرەوە بوون
+  final Future<(List<TeamArea>, List<OutsideItem>)> Function(DateTime date)? areaLoader;
 
   /// بۆ تاقیکردنەوە: لەبری Supabase (ئاگادارییەکان بەتاڵ دەبن)
   final Future<List<DutyOverview>> Function(String team, DateTime date)? overviewLoader;
@@ -106,6 +114,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
   List<PairCheck> _pairs = const [];
   List<CheckItem> _checks = const [];
   List<FaceFlag> _flags = const [];
+  List<TeamArea> _areas = const [];
+  List<OutsideItem> _outside = const [];
   bool _error = false;
 
   bool get _isToday => AttendanceService.ymd(_date) == AttendanceService.ymd(DateTime.now());
@@ -135,6 +145,13 @@ class _TrackingScreenState extends State<TrackingScreen> {
         test ? Future.value(<LocationGap>[]) : AttendanceService.locationGaps(_date).catchError((Object _) => <LocationGap>[]),
         test ? Future.value(<IdleRow>[]) : AttendanceService.idleReport(_date).catchError((Object _) => <IdleRow>[]),
         test ? Future.value(<PairCheck>[]) : AttendanceService.togetherChecks(_date).catchError((Object _) => <PairCheck>[]),
+        widget.areaLoader != null
+            ? widget.areaLoader!(_date)
+            : !widget.isAdmin || test
+                ? Future.value((<TeamArea>[], <OutsideItem>[]))
+                : Future.wait([TeamAreas.list(), TeamAreas.outside(_date)])
+                    .then((l) => (l[0] as List<TeamArea>, l[1] as List<OutsideItem>))
+                    .catchError((Object _) => (<TeamArea>[], <OutsideItem>[])),
       ]);
       if (mounted) {
         setState(() {
@@ -146,6 +163,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
           _gaps = (r[5] as List<LocationGap>).where((g) => _inTeam(g.team)).toList();
           _idle = {for (final x in r[6] as List<IdleRow>) x.workerId: x};
           _pairs = (r[7] as List<PairCheck>).where((p) => _inTeam(p.team)).toList();
+          final (areas, outside) = r[8] as (List<TeamArea>, List<OutsideItem>);
+          _areas = areas.where((a) => _inTeam(a.team)).toList();
+          _outside = outside.where((o) => _inTeam(o.team)).toList();
         });
       }
     } catch (e) {
@@ -170,7 +190,18 @@ class _TrackingScreenState extends State<TrackingScreen> {
           foregroundColor: Colors.white,
           centerTitle: true,
           title: const Text('شوێنی کرێکاران', style: TextStyle(fontWeight: FontWeight.w900)),
-          actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
+          actions: [
+            if (widget.isAdmin)
+              IconButton(
+                tooltip: 'ناوچەی کاری تیمەکان',
+                onPressed: () async {
+                  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => TeamAreaScreen(teams: widget.teams)));
+                  _load();
+                },
+                icon: const Icon(Icons.pentagon_outlined),
+              ),
+            IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
+          ],
         ),
         body: RefreshIndicator(
           onRefresh: _load,
@@ -295,6 +326,17 @@ class _TrackingScreenState extends State<TrackingScreen> {
                         ),
                         children: [
                           osmTiles(),
+                          if (_areas.isNotEmpty)
+                            PolygonLayer(polygons: [
+                              for (final a in _areas)
+                                if (a.points.length >= 3)
+                                  Polygon(
+                                    points: a.points,
+                                    color: _teamColor(a.team).withValues(alpha: .08),
+                                    borderColor: _teamColor(a.team).withValues(alpha: .7),
+                                    borderStrokeWidth: 2,
+                                  ),
+                            ]),
                           MarkerLayer(markers: [
                             for (final i in withPos)
                               Marker(
@@ -436,7 +478,7 @@ extension on _TrackingScreenState {
     final deviceTime = (_items ?? const <DutyOverview>[]).where((i) => i.deviceTime).toList();
     final mocked = (_items ?? const <DutyOverview>[]).where((i) => i.mocked > 0).toList();
     if (_mismatch.isEmpty && _together.isEmpty && badChecks.isEmpty && _flags.isEmpty && deviceTime.isEmpty && mocked.isEmpty &&
-        _gaps.isEmpty) {
+        _gaps.isEmpty && _outside.isEmpty) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
@@ -456,9 +498,16 @@ extension on _TrackingScreenState {
           Row(children: [
             const Icon(Icons.warning_amber_rounded, color: attRed),
             const SizedBox(width: 8),
-            Text('ئاگادارییەکان (${_mismatch.length + _together.length + badChecks.length + _flags.length + deviceTime.length + mocked.length + _gaps.length})',
+            Text('ئاگادارییەکان (${_mismatch.length + _together.length + badChecks.length + _flags.length + deviceTime.length + mocked.length + _gaps.length + _outside.length})',
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
           ]),
+          for (final o in _outside)
+            _alertLine(
+              Icons.wrong_location_rounded,
+              '${o.name}: ${o.nowOutside ? 'ئێستا لە دەرەوەی ناوچەی کاری تیمەکەیەتی' : 'لە دەرەوەی ناوچەی کار بوو'}'
+              '${o.firstOut == null ? '' : ' (${attClock(o.firstOut!)}${o.lastOut != null && o.lastOut != o.firstOut ? ' – ${attClock(o.lastOut!)}' : ''})'}'
+              ' — ${o.percent}٪ ی شوێنەکانی لە دەرەوە بوون',
+            ),
           for (final g in _gaps)
             _alertLine(
               g.gpsOff ? Icons.location_off_rounded : Icons.signal_cellular_connected_no_internet_0_bar_rounded,

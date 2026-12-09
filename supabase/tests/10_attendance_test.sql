@@ -1454,4 +1454,65 @@ select t.check((select count(*) from workers where id between 950 and 954) = 5 a
                'no workers added');
 select t.check(t.rows($$select _import_payroll('2026-05-01', '[]', true, true, 'x')$$) = -1, 'internal function is not callable');
 
+-- 💰 مێژووی مووچەی کرێکارێک
+select t.check(import_month_payroll((date_trunc('month', iraq_now()) - interval '2 months')::date,
+  '[{"name":"اراز حسن کریم","job":"worker","shift":"morning","net":123,"work_days":28,"notes":"n"}]', true)->>'status' = 'ok',
+  'closed month for history');
+select t.check((select count(*) = 1 from worker_pay_history(950, 12) h
+                 where h.closed and h.net = 123 and h.work_days = 28 and h.shift = 'morning'
+                   and h.month = (date_trunc('month', iraq_now()) - interval '2 months')::date),
+               'history shows the closed month from the saved list');
+select t.check((select count(*) > 0 from attendance a join worker_pay_history(a.worker_id, 1) h on not h.closed
+                 where a.work_date >= date_trunc('month', iraq_now())::date),
+               'history shows the open month from the live calculation');
+select t.check((select count(*) = 0 from worker_pay_history(950, 0) h where h.month < date_trunc('month', iraq_now())::date),
+               'months are limited');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((select count(*) from worker_pay_history(950, 12)) = 0, 'history is admin only');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+
+-- 📊 کورتەی هەفتانە
+create temp table wk as select weekly_report() as r;
+select t.check((select (r->>'to')::date = iraq_now()::date and (r->>'from')::date = iraq_now()::date - 6 from wk), 'week is the last 7 days');
+select t.check((select (r->>'present')::int + (r->>'absent')::int
+                  = (select count(*) from attendance where work_date between iraq_now()::date - 6 and iraq_now()::date) from wk),
+               'week counts attendance');
+select t.check((select jsonb_array_length(r->'top_absent') <= 5 from wk), 'top absent limited to 5');
+select t.check((select (r->>'absent')::int = 0 or jsonb_array_length(r->'top_absent') > 0 from wk), 'top absent listed');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(weekly_report() is null, 'weekly report is admin only');
+select t.check(t.rows($$select weekly_report_data()$$) = -1, 'app cannot call weekly data');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+
+-- 🗺️ ناوچەی کاری تیم
+select t.check(point_in_area('[[0,0],[0,1],[1,1],[1,0]]', 0.5, 0.5) and not point_in_area('[[0,0],[0,1],[1,1],[1,0]]', 1.5, 0.5),
+               'point in area');
+select t.check(save_team_area('street', '[[34.60,45.30],[34.60,45.31]]') = 'invalid', 'area needs 3 points');
+select t.check(save_team_area('nope', '[[34.60,45.30],[34.60,45.31],[34.61,45.31]]') = 'invalid', 'unknown team');
+select t.check(save_team_area('street', '[[34.60,45.30],[34.60,45.32],[34.62,45.32],[34.62,45.30]]') = 'ok', 'area saved');
+select t.check((select jsonb_array_length(team_areas_list()) = 1), 'areas listed');
+reset role;
+insert into duty_sessions (id, worker_id, shift, work_date, started_at)
+values ('00000000-0000-0000-0000-00000000a950', 950, 'morning', iraq_now()::date, now() - interval '1 hour');
+insert into locations (id, session_id, worker_id, recorded_at, lat, lng, accuracy) values
+  (gen_random_uuid(), '00000000-0000-0000-0000-00000000a950', 950, now() - interval '50 minutes', 34.61, 45.31, 10),
+  (gen_random_uuid(), '00000000-0000-0000-0000-00000000a950', 950, now() - interval '30 minutes', 34.70, 45.31, 500),
+  (gen_random_uuid(), '00000000-0000-0000-0000-00000000a950', 950, now() - interval '5 minutes', 34.65, 45.31, 15);
+set role authenticated;
+select t.check((select out_points = 1 and total_points = 2 and now_outside and team = 'street' and name = 'ئاراز حسن كريم'
+                  from outside_area() where worker_id = 950), 'worker outside the team area (inaccurate point ignored)');
+select t.check((admin_alerts()->>'outside')::int >= 1, 'outside counted in alerts');
+reset role;
+insert into locations (id, session_id, worker_id, recorded_at, lat, lng, accuracy) values
+  (gen_random_uuid(), '00000000-0000-0000-0000-00000000a950', 950, now() - interval '1 minute', 34.605, 45.305, 15);
+set role authenticated;
+select t.check((select not now_outside and out_points = 1 from outside_area() where worker_id = 950), 'back inside: not outside now');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(save_team_area('street', '[]') = 'forbidden' and team_areas_list() is null
+               and (select count(*) from outside_area()) = 0, 'areas are admin only');
+select t.check(t.rows($$select * from team_areas$$) = -1, 'area table not readable directly');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(save_team_area('street', '[]') = 'ok', 'area delete ok');
+select t.check(jsonb_array_length(team_areas_list()) = 0, 'area deleted');
+
 \echo 'ALL TESTS PASSED'

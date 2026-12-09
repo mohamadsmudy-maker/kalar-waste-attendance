@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/worker_profile_screen.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
+import 'package:kalar_waste_attendance/services/pay_history.dart';
 
 const _worker = AttWorker(
   id: 1,
@@ -16,6 +17,12 @@ final _private = WorkerPrivate(nationalId: '199012345678', birthDate: DateTime(1
 const _teams = [AttTeam(key: 'street', name: 'کرێکارانی سەر جادە')];
 const _shifts = [AttShift(key: 'morning', name: 'شەفتی بەیانیان'), AttShift(key: 'evening', name: 'شەفتی ئێواران')];
 
+final _history = PayHistory.group([
+  {'month': '2026-11-01', 'shift': 'morning', 'net': 350000, 'work_days': 30, 'notes': '', 'closed': true},
+  {'month': '2026-11-01', 'shift': 'evening', 'net': 150000, 'work_days': 22, 'notes': '8 ڕۆژ ئامادەنەبوون', 'closed': true},
+  {'month': '2026-12-01', 'shift': 'morning', 'net': 100000, 'work_days': 9, 'notes': '', 'closed': false},
+]);
+
 Future<void> _open(WidgetTester tester, ProfileMode mode) async {
   tester.view.physicalSize = const Size(1080, 9000);
   tester.view.devicePixelRatio = 2.6;
@@ -27,6 +34,7 @@ Future<void> _open(WidgetTester tester, ProfileMode mode) async {
       teams: _teams,
       shifts: _shifts,
       loader: () async => (_worker, mode == ProfileMode.supervisor ? null : _private, const <WorkerDocument>[]),
+      payLoader: () async => _history,
     ),
   ));
   await tester.pumpAndSettle();
@@ -122,5 +130,21 @@ void main() {
     expect(find.text('ڕۆژی دامەزراندن'), findsNothing, reason: 'empty: hidden');
     expect(find.text('199012345678'), findsNothing, reason: 'personal details are admin-only');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('admin sees pay history month by month; others do not', (tester) async {
+    expect(_history.first.month, DateTime(2026, 12), reason: 'newest first');
+    expect(_history.last.net, 500000, reason: 'both shifts summed');
+    await _open(tester, ProfileMode.admin);
+    expect(find.text('مووچەی مانگەکان'), findsOneWidget);
+    expect(find.text('تشرینی ٢ 2026'), findsOneWidget);
+    expect(find.text('500,000 د.'), findsOneWidget);
+    expect(find.text('تا ئێستا'), findsOneWidget, reason: 'open month is marked');
+    await tester.tap(find.text('تشرینی ٢ 2026'));
+    await tester.pumpAndSettle();
+    expect(find.text('شەفتی ئێواران: 150,000 د. • 22 ڕۆژ کار'), findsOneWidget);
+    expect(find.text('8 ڕۆژ ئامادەنەبوون'), findsOneWidget);
+    await _open(tester, ProfileMode.self);
+    expect(find.text('مووچەی مانگەکان'), findsNothing);
   });
 }

@@ -10,20 +10,27 @@ import '../../theme.dart';
 import '../attendance_widgets.dart';
 import 'audit_screen.dart';
 import 'dashboard_screen.dart';
+import '../worker_profile_screen.dart';
 
 class SummaryTab extends StatefulWidget {
   const SummaryTab({
     super.key,
     required this.shifts,
+    this.teams = const [],
     required this.alerts,
     required this.onOpen,
     required this.onFaces,
     required this.onSignOut,
     this.onMap,
     this.loader,
+    this.weeklyLoader,
   });
 
   final List<AttShift> shifts;
+  final List<AttTeam> teams;
+
+  /// بۆ تاقیکردنەوە: کورتەی هەفتە
+  final Future<WeeklyReport?> Function()? weeklyLoader;
   final AdminAlerts? alerts;
 
   /// بەشی پەیوەندیدار دەکاتەوە (هەمان کلیلەکانی AdminAlerts)
@@ -59,6 +66,8 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
   String _name = '';
   List<AttSubmission>? _subs;
   bool _error = false;
+  WeeklyReport? _week;
+  bool _weekLoaded = false;
 
   @override
   bool get wantKeepAlive => true;
@@ -69,8 +78,20 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
     _load();
   }
 
+  Future<void> _loadWeek() async {
+    try {
+      final w = await (widget.weeklyLoader ?? WeeklyReport.load)();
+      if (mounted) setState(() => _week = w);
+    } catch (e) {
+      debugPrint('⚠️ weekly: $e');
+    } finally {
+      if (mounted) setState(() => _weekLoaded = true);
+    }
+  }
+
   Future<void> _load() async {
     setState(() => _error = false);
+    _loadWeek();
     try {
       final dbg = widget.loader;
       final (String name, List<AttSubmission> subs) = dbg != null
@@ -102,6 +123,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
     'gps_off': Icons.location_disabled_rounded,
     'together': Icons.phonelink_rounded,
     'silent': Icons.signal_cellular_off_rounded,
+    'outside': Icons.wrong_location_rounded,
   };
 
   String _shiftName(String k) => widget.shifts.where((s) => s.key == k).firstOrNull?.name ?? k;
@@ -151,6 +173,11 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
           const SizedBox(height: 18),
 
           // ── کورتەڕێ ──
+          if (_week != null || !_weekLoaded) ...[
+            _heading('هەفتەی ڕابردوو'),
+            _weekly(),
+            const SizedBox(height: 18),
+          ],
           _heading('کورتەڕێ'),
           GridView.count(
             crossAxisCount: 2,
@@ -385,6 +412,100 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+
+  /// 📊 کورتەی ٧ ڕۆژی ڕابردوو
+  Widget _weekly() {
+    final w = _week;
+    if (w == null) {
+      return Container(
+        decoration: _card,
+        padding: const EdgeInsets.all(18),
+        child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      );
+    }
+    final rate = w.rate;
+    Widget fact(IconData icon, String text, Color color) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600))),
+          ]),
+        );
+    return Container(
+      decoration: _card,
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('${w.from.day}/${w.from.month} – ${w.to.day}/${w.to.month}',
+                style: const TextStyle(fontSize: 12.5, color: AppColors.muted, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            if (rate == null)
+              const Text('لەم هەفتەیەدا هیچ ئامادەبوونێک تۆمار نەکراوە', style: TextStyle(fontWeight: FontWeight.w700))
+            else ...[
+              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text('${(rate * 100).round()}٪',
+                    style: const TextStyle(
+                        fontFamily: AppTheme.display, fontSize: 32, fontWeight: FontWeight.w800, color: AppColors.brand)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text('ئامادەبوون • ${AttendanceService.money(w.present)} ئامادە، '
+                        '${AttendanceService.money(w.absent)} ئامادەنەبوو',
+                        style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: rate,
+                  minHeight: 8,
+                  backgroundColor: attRed.withValues(alpha: .15),
+                  valueColor: const AlwaysStoppedAnimation(AppColors.brand),
+                ),
+              ),
+            ],
+            if (w.deductionCount > 0)
+              fact(Icons.remove_circle_outline_rounded,
+                  'لێبڕین: ${w.deductionCount} دانە، ${AttendanceService.money(w.deductions)} دینار', attRed),
+            if (w.overtimeCount > 0) fact(Icons.add_circle_outline_rounded, 'ئیزافی: ${w.overtimeCount} دانە', attGreen),
+            if (w.leaves > 0) fact(Icons.event_busy_rounded, 'مۆڵەت: ${w.leaves}', attBlue),
+            if (w.complaints > 0) fact(Icons.campaign_rounded, 'سکاڵای نوێ: ${w.complaints}', attOrange),
+            if (w.topAbsent.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              const Text('زۆرترین ئامادەنەبوون', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+              for (final (id, name, days) in w.topAbsent)
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => WorkerProfileScreen(
+                          workerId: id, mode: ProfileMode.admin, teams: widget.teams, shifts: widget.shifts))),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Row(children: [
+                      Expanded(
+                        child: Text(name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                      ),
+                      Text('$days ڕۆژ', style: const TextStyle(color: attRed, fontWeight: FontWeight.w900)),
+                      const Icon(Icons.chevron_left_rounded, color: AppColors.muted, size: 20),
+                    ]),
+                  ),
+                ),
+            ],
+          ]),
         ),
       ),
     );

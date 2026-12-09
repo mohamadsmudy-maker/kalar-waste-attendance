@@ -301,6 +301,53 @@ class UpdateService {
 // ═══════════════════════════════════════════════════════════════════
 // 🔔 ئاگادارییەکانی ئەدمین
 // ═══════════════════════════════════════════════════════════════════
+/// 📊 کورتەی ٧ ڕۆژی ڕابردوو (ئەدمین)
+class WeeklyReport {
+  const WeeklyReport({
+    required this.from,
+    required this.to,
+    this.present = 0,
+    this.absent = 0,
+    this.topAbsent = const [],
+    this.deductions = 0,
+    this.deductionCount = 0,
+    this.overtimeCount = 0,
+    this.leaves = 0,
+    this.complaints = 0,
+  });
+
+  final DateTime from, to;
+  final int present, absent;
+  final List<(int workerId, String name, int days)> topAbsent;
+  final num deductions;
+  final int deductionCount, overtimeCount, leaves, complaints;
+
+  /// ڕێژەی ئامادەبوون (null = هیچ تۆمار نەکراوە)
+  double? get rate => present + absent == 0 ? null : present / (present + absent);
+
+  static WeeklyReport? fromJson(Object? v) {
+    if (v is! Map) return null;
+    int n(String k) => (v[k] as num?)?.toInt() ?? 0;
+    return WeeklyReport(
+      from: DateTime.tryParse('${v['from']}') ?? DateTime.now(),
+      to: DateTime.tryParse('${v['to']}') ?? DateTime.now(),
+      present: n('present'),
+      absent: n('absent'),
+      topAbsent: [
+        for (final x in (v['top_absent'] as List? ?? const []))
+          if (x is Map) ((x['worker_id'] as num?)?.toInt() ?? 0, '${x['name'] ?? ''}', (x['days'] as num?)?.toInt() ?? 0),
+      ],
+      deductions: (v['deductions'] as num?) ?? 0,
+      deductionCount: n('deduction_count'),
+      overtimeCount: n('overtime_count'),
+      leaves: n('leaves'),
+      complaints: n('complaints'),
+    );
+  }
+
+  static Future<WeeklyReport?> load() async => fromJson(await _db.rpc('weekly_report'));
+}
+
 class AdminAlerts {
   const AdminAlerts(this.counts, this.notSubmitted);
 
@@ -319,6 +366,7 @@ class AdminAlerts {
     'gps_off': 'لۆکەیشنیان کوژاندەوە لە کاتی کاردا',
     'together': 'دوو مۆبایل پێکەوە (پشکنینی هاوکات)',
     'silent': 'لە کاتی کاردا بێ شوێن (ماوەیەکی زۆر)',
+    'outside': 'ئێستا لە دەرەوەی ناوچەی کارن',
   };
 
   int get total => counts.values.fold(0, (a, b) => a + b) + notSubmitted.length;
@@ -350,13 +398,14 @@ class AdminAlerts {
     'faces': ('وێنەی سەرەکی', 'وێنەی سەرەکیی نوێ بۆ پەسەندکردن'),
     'complaints': ('سکاڵای هاووڵاتیان', 'سکاڵای نوێ'),
     'repairs': ('چاککردنەوەی سەیارە', 'سەیارەیەک کە پێویستی بە چاککردنەوەیە'),
-    'field': ('ئاگادارییەکانی سەر کار', 'GPSی ساختە، لۆکەیشنی کوژاوە، پشکنینی وەڵامنەدراو، دوو مۆبایل پێکەوە'),
+    'field': ('ئاگادارییەکانی سەر کار', 'GPSی ساختە، لۆکەیشنی کوژاوە، پشکنینی وەڵامنەدراو، دوو مۆبایل پێکەوە، دەرەوەی ناوچە'),
     'not_submitted': ('ئامادەنەبوون نەنێردراوە', 'کاتێک چاودێرێک لە کاتی خۆیدا لیستەکەی نەناردووە'),
+    'weekly': ('کورتەی هەفتە', 'هەموو هەینییەک دوای ٦ی ئێوارە: ئامادەبوون، ئامادەنەبوون و لێبڕینی هەفتە'),
   };
 
   /// کلیلی خشتە → جۆر
   static String groupOf(String key) => switch (key) {
-        'mocked' || 'missed_checks' || 'gps_off' || 'together' || 'silent' => 'field',
+        'mocked' || 'missed_checks' || 'gps_off' || 'together' || 'silent' || 'outside' => 'field',
         _ => key,
       };
 
@@ -373,6 +422,7 @@ class AdminAlerts {
     'gps_off': 'لۆکەیشن کوژێنرایەوە لە کاتی کاردا',
     'together': 'دوو مۆبایل پێکەوە',
     'silent': 'کرێکار ماوەیەکی زۆر بێ شوێنە',
+    'outside': 'کرێکار لە دەرەوەی ناوچەی کارە',
   };
 
   /// کام ئاگادارکردنەوە نوێیە؟ تەنها کاتێک ژمارەیەک زیاد بووە (نەک کەم بوو، بۆ نموونە دوای پەسەندکردن).

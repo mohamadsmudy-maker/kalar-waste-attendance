@@ -96,6 +96,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _tabs?.animateTo(7);
       case 'faces':
         _openFaces();
+      case 'weekly':
+        _tabs?.animateTo(_summary);
       default:
         _openMap();
     }
@@ -181,7 +183,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       .push(MaterialPageRoute(builder: (_) => FaceReviewScreen(teams: _teams ?? const [], isAdmin: true)));
 
   void _openMap() =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => TrackingScreen(teams: _teams ?? const [])));
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => TrackingScreen(teams: _teams ?? const [], isAdmin: true)));
 
   Widget _content() {
     final teams = _teams;
@@ -212,6 +214,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       const ControlTab(),
       SummaryTab(
         shifts: _shifts,
+        teams: teams,
+        weeklyLoader: widget.preview == null ? null : () async => null,
         alerts: _alerts ?? (widget.preview != null ? const AdminAlerts({}, []) : null),
         loader: widget.preview == null ? null : () async => ('', const <AttSubmission>[]),
         onOpen: _openKey,

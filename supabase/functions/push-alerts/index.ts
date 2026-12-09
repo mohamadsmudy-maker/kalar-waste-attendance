@@ -10,8 +10,11 @@
 //   FCM_SERVICE_ACCOUNT  = هەموو ناوەڕۆکی فایلی JSON ـی service account ـی Firebase
 //   (SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY خۆیان هەن)
 //
+// 📊 هەروەها هەموو هەینییەک دوای کاتژمێر ٦ی ئێوارە (کاتی عێراق) کورتەی هەفتە دەنێرێت (weekly_report_data).
+//
 // Deploy:  supabase functions deploy push-alerts --no-verify-jwt
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { type Alert, type Weekly, weeklyAlert, weeklyDue } from "./weekly.ts";
 
 const LABELS: Record<string, string> = {
   requests: "داواکاریی نوێی چاودێر",
@@ -25,12 +28,11 @@ const LABELS: Record<string, string> = {
   gps_off: "لۆکەیشن کوژێنرایەوە لە کاتی کاردا",
   together: "دوو مۆبایل پێکەوە",
   silent: "کرێکار ماوەیەکی زۆر بێ شوێنە",
+  outside: "کرێکار لە دەرەوەی ناوچەی کارە",
 };
 
 const groupOf = (k: string) =>
-  ["mocked", "missed_checks", "gps_off", "together", "silent"].includes(k) ? "field" : k;
-
-type Alert = { key: string; title: string; body: string };
+  ["mocked", "missed_checks", "gps_off", "together", "silent", "outside"].includes(k) ? "field" : k;
 
 /** هەمان AdminAlerts.diff ـی ئەپەکە */
 function diff(
@@ -111,9 +113,18 @@ Deno.serve(async () => {
     for (const k of Object.keys(LABELS)) counts[k] = Number(data?.[k] ?? 0);
     const ns: string[] = (data?.not_submitted ?? []).map(String);
 
-    const { data: st } = await db.from("push_state").select("counts, not_submitted").eq("id", 1).maybeSingle();
+    const { data: st } = await db.from("push_state").select("counts, not_submitted, weekly_sent").eq("id", 1)
+      .maybeSingle();
     const before = st?.counts ? { counts: st.counts, ns: (st.not_submitted ?? []) as string[] } : null;
     const alerts = diff(before, counts, ns);
+
+    // 📊 کورتەی هەفتە
+    const weeklyDay = weeklyDue(new Date(), st?.weekly_sent ?? null);
+    if (weeklyDay) {
+      const { data: wk, error: we } = await db.rpc("weekly_report_data");
+      if (we) console.error("weekly", we.message);
+      else if (wk) alerts.push(weeklyAlert(wk as Weekly));
+    }
 
     const raw = Deno.env.get("FCM_SERVICE_ACCOUNT");
     if (!raw) {
@@ -166,7 +177,10 @@ Deno.serve(async () => {
       }
     }
 
-    await save({ counts, not_submitted: ns, fcm_ok: true, last_error: null });
+    await save({
+      counts, not_submitted: ns, fcm_ok: true, last_error: null,
+      ...(weeklyDay ? { weekly_sent: weeklyDay } : {}),
+    });
     return Response.json({ ok: true, alerts: alerts.length, sent, removed });
   } catch (e) {
     const msg = String(e instanceof Error ? e.message : e).slice(0, 500);

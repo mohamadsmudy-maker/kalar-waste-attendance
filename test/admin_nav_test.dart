@@ -4,6 +4,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/admin/admin_screen.dart';
+import 'package:kalar_waste_attendance/screens/admin/summary_tab.dart';
+import 'package:kalar_waste_attendance/services/admin_tools.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 
 void main() {
@@ -54,4 +56,41 @@ void main() {
     expect(find.byType(AdminAttendanceScreen), findsOneWidget);
     await t.binding.setSurfaceSize(null);
   });
+
+  testWidgets('today page shows the last week', (t) async {
+    await t.binding.setSurfaceSize(const Size(412, 2000));
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SummaryTab(
+          shifts: shifts,
+          alerts: const AdminAlerts({'leaves': 2}, ['ناوبازاڕ — بەیانیان']),
+          loader: () async => ('هاوڕێ', [
+                AttSubmission(team: 'bazar', shift: 'morning', date: _d, absentCount: 3, totalCount: 40),
+              ]),
+          weeklyLoader: () async => WeeklyReport.fromJson({
+            'from': '2026-12-03', 'to': '2026-12-09', 'present': 900, 'absent': 100,
+            'top_absent': [{'worker_id': 5, 'name': 'ئارام', 'days': 4}],
+            'deductions': 25000, 'deduction_count': 2, 'overtime_count': 0, 'leaves': 0, 'complaints': 1,
+          }),
+          onOpen: (_) {},
+          onFaces: () {},
+          onSignOut: () {},
+        ),
+      ),
+    ));
+    await t.pumpAndSettle();
+    expect(find.textContaining('، هاوڕێ'), findsOneWidget);
+    expect(find.text('37'), findsOneWidget, reason: 'present today');
+    expect(find.text('داوای مۆڵەت'), findsOneWidget);
+    expect(find.text('ئامادەبوونی نەنێردراوە: ناوبازاڕ — بەیانیان'), findsOneWidget);
+    expect(find.text('هەفتەی ڕابردوو'), findsOneWidget);
+    expect(find.text('3/12 – 9/12'), findsOneWidget);
+    expect(find.text('90٪'), findsOneWidget);
+    expect(find.text('لێبڕین: 2 دانە، 25,000 دینار'), findsOneWidget);
+    expect(find.text('ئارام'), findsOneWidget);
+    expect(find.text('4 ڕۆژ'), findsOneWidget);
+    await t.binding.setSurfaceSize(null);
+  });
 }
+
+final _d = DateTime(2026, 12, 9);

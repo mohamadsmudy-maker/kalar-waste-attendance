@@ -17,6 +17,8 @@ import '../services/admin_tools.dart';
 import '../services/attendance_service.dart';
 import 'admin/audit_screen.dart';
 import 'attendance_widgets.dart';
+import 'pay_history_card.dart';
+import '../services/pay_history.dart';
 import 'worker_month_screen.dart';
 
 enum ProfileMode { admin, supervisor, self }
@@ -51,7 +53,11 @@ class WorkerProfileScreen extends StatefulWidget {
     this.shiftHours = const {},
     this.loader,
     this.accountLoader,
+    this.payLoader,
   });
+
+  /// بۆ تاقیکردنەوە: مێژووی مووچە
+  final Future<List<PayMonth>> Function()? payLoader;
 
   /// کاتی کاری هەر شەفتێک (کرێکار بۆ خۆی): key ← "5:00 ب.ن – 1:00 د.ن"
   final Map<String, String> shiftHours;
@@ -795,6 +801,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                       _field(_food, 'دەرماڵەی خواردنی مانگانە (دینار)', keyboard: TextInputType.number, ltr: true),
                       _field(_group, 'پەڕەی تایبەتی مووچە (بەتاڵ = ئاسایی)'),
                     ]),
+                  if (_admin && (widget.loader == null || widget.payLoader != null))
+                    PayHistoryCard(workerId: widget.workerId, shifts: widget.shifts, loader: widget.payLoader),
 
                   // ── کرێکار خۆی: ناو و مۆبایل لە سەرەوەن، لێرە تەنها ڕۆژی لەدایکبوون ──
                   if (_self && _birthDate != null)
