@@ -35,6 +35,7 @@ import 'exchange_rate_card.dart';
 import 'fine_reasons_card.dart';
 import 'holidays_card.dart';
 import 'leaves_tab.dart';
+import 'payroll_import_screen.dart';
 import 'stats_tab.dart';
 import 'vehicles_tab.dart';
 import '../../theme.dart';
@@ -2477,8 +2478,17 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     }
   }
 
+  /// 📥 زیادکردنی لیستی مووچەی مانگێک لە Excel ـی کۆمپانیا
+  Future<void> _importPayroll() async {
+    final m = await Navigator.push<DateTime>(
+        context, MaterialPageRoute(builder: (_) => const PayrollImportScreen()));
+    if (m == null || !mounted) return;
+    _month = DateTime(m.year, m.month);
+    await _load();
+  }
+
   Widget _exportTile(IconData icon, Color color, String title, String sub, VoidCallback? onTap,
-          {bool busy = false, bool last = false}) =>
+          {bool busy = false, bool last = false, IconData trailing = Icons.download_rounded}) =>
       Column(children: [
         ListTile(
           onTap: onTap,
@@ -2494,7 +2504,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
           ),
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
           subtitle: Text(sub, style: const TextStyle(fontSize: 12.5)),
-          trailing: Icon(Icons.download_rounded, color: onTap == null ? AppColors.outlineStrong : color),
+          trailing: Icon(trailing, color: onTap == null ? AppColors.outlineStrong : color),
         ),
         if (!last) const Divider(height: 1, indent: 72),
       ]);
@@ -2696,6 +2706,18 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
                 _exportTile(Icons.grid_on_rounded, attGreen, 'خشتەی ئامادەنەبوونی هەموو کرێکاران',
                     'PDF • ڕەنگاوڕەنگ، ئامادەی چاپ', _pdf ? null : _exportGrid, last: true),
               ]),
+            ),
+            const SizedBox(height: 14),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(6, 0, 6, 6),
+              child: Text('زیادکردنی فایل', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.muted)),
+            ),
+            Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: _exportTile(Icons.upload_file_rounded, const Color(0xFF1D6F42), 'زیادکردنی لیستی مووچەی مانگێک',
+                  'Excel ـی کۆمپانیا • مانگەکە بەو لیستەوە دادەخرێت', _importPayroll,
+                  last: true, trailing: Icons.chevron_left_rounded),
             ),
             const SizedBox(height: 8),
             if (rows.isEmpty) attEmptyView(Icons.bar_chart_rounded, 'هیچ داتایەک بۆ ئەم مانگە نییە'),

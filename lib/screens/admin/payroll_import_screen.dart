@@ -1,0 +1,409 @@
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../services/attendance_service.dart';
+import '../../services/payroll_import.dart';
+import '../../services/xlsx_reader.dart';
+import '../../theme.dart';
+import '../attendance_widgets.dart';
+
+/// 📥 هاوردەکردنی لیستی مووچەی مانگێک لە Excel ـی کۆمپانیا.
+/// فایلەکە دەخوێندرێتەوە، هەر ناوێک بە کرێکارێکی سیستەم دەبەسترێتەوە، و دوای پەسەندکردن
+/// مانگەکە بە هەمان لیستەوە دادەخرێت (ڕاپۆرت، Excel و پسوولەکان هەمان ژمارە دەدەن).
+class PayrollImportScreen extends StatefulWidget {
+  const PayrollImportScreen({super.key, this.debugBytes});
+
+  /// بۆ تاقیکردنەوە: فایل بەبێ هەڵبژاردن
+  final Uint8List? debugBytes;
+
+  @override
+  State<PayrollImportScreen> createState() => _PayrollImportScreenState();
+}
+
+class _PayrollImportScreenState extends State<PayrollImportScreen> {
+  String? _fileName;
+  ParsedPayroll? _parsed;
+  DateTime? _month;
+  final _rate = TextEditingController();
+  ImportResult? _check;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final b = widget.debugBytes;
+    if (b != null) WidgetsBinding.instance.addPostFrameCallback((_) => _read('test.xlsx', b));
+  }
+
+  @override
+  void dispose() {
+    _rate.dispose();
+    super.dispose();
+  }
+
+  num get _rateValue => num.tryParse(_rate.text.replaceAll(',', '').trim()) ?? 0;
+
+  Future<void> _pick() async {
+    final f = await openFile(acceptedTypeGroups: const [
+      XTypeGroup(
+        label: 'Excel',
+        extensions: ['xlsx'],
+        uniformTypeIdentifiers: ['org.openxmlformats.spreadsheetml.sheet'],
+        mimeTypes: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+      ),
+    ]);
+    if (f == null) return;
+    await _read(f.name, await f.readAsBytes());
+  }
+
+  Future<void> _read(String name, Uint8List bytes) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _parsed = null;
+      _check = null;
+      _fileName = name;
+    });
+    try {
+      final p = parsePayrollXlsx(bytes);
+      if (p.rows.isEmpty) throw const XlsxFormatException('هیچ ناوێک لەم فایلەدا نەدۆزرایەوە');
+      final now = DateTime.now();
+      final cur = DateTime(now.year, now.month);
+      var m = p.month ?? DateTime(now.year, now.month - 1);
+      if (m.isAfter(cur)) m = cur;
+      setState(() {
+        _parsed = p;
+        _month = m;
+        _rate.text = p.suggestedRate == null ? '' : _num(p.suggestedRate!);
+      });
+    } on XlsxFormatException catch (e) {
+      setState(() => _error = e.message);
+    } catch (e) {
+      debugPrint('⚠️ payroll import read: $e');
+      setState(() => _error = 'فایلەکە نەخوێندرایەوە. دڵنیابە کە فایلی Excel (.xlsx) ـە.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  bool get _rateOk => !(_parsed?.hasUsd ?? false) || _rateValue > 0;
+
+  Future<void> _runCheck() async {
+    final p = _parsed, m = _month;
+    if (p == null || m == null || !_rateOk) return;
+    setState(() {
+      _busy = true;
+      _check = null;
+    });
+    try {
+      final r = await PayrollImport.send(m, p.rows, _rateValue);
+      if (!mounted) return;
+      if (r.status != 'checked') {
+        attSnack(context, _statusText(r.status), ok: false);
+      } else {
+        setState(() => _check = r);
+      }
+    } catch (e) {
+      debugPrint('⚠️ payroll import check: $e');
+      if (mounted) attSnack(context, friendlyError(e, 'پشکنین نەکرا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _apply() async {
+    final p = _parsed, m = _month, c = _check;
+    if (p == null || m == null || c == null) return;
+    final ym = '${m.month}/${m.year}';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        icon: const Icon(Icons.lock_rounded, size: 36),
+        title: Text('زیادکردنی لیستی مانگی $ym'),
+        content: Text([
+          '${p.rows.length} ناو، کۆی ${AttendanceService.money(_total(p))} دینار.',
+          if (c.unmatched > 0) '${c.unmatched} ناو بە هیچ کرێکارێکەوە نەبەسترایەوە؛ لە لیستەکەدا دەمێنن بەڵام پسوولەیان نییە.',
+          if (c.closed) '⚠️ ئەم مانگە پێشتر داخراوە. لیستی ئێستای دەسڕدرێتەوە و ئەم لیستە جێی دەگرێتەوە.',
+          'مانگەکە دادەخرێت و ڕاپۆرت، Excel و پسوولەکانی ئەم مانگە لەم لیستەوە دەبن.',
+        ].join('\n\n')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('نەخێر')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('زیادی بکە')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final r = await PayrollImport.send(m, p.rows, _rateValue, apply: true, replace: c.closed);
+      if (!mounted) return;
+      if (r.status == 'ok') {
+        attSnack(context, 'لیستی مانگی $ym زیاد کرا ✅');
+        Navigator.pop(context, m);
+      } else {
+        attSnack(context, _statusText(r.status), ok: false);
+      }
+    } catch (e) {
+      debugPrint('⚠️ payroll import apply: $e');
+      if (mounted) attSnack(context, friendlyError(e, 'زیاد نەکرا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  static String _statusText(String s) => switch (s) {
+        'future' => 'مانگی داهاتوو زیاد ناکرێت',
+        'empty' => 'هیچ ناوێک نییە',
+        'already' => 'ئەم مانگە پێشتر داخراوە',
+        'forbidden' => 'تەنها ئەدمین دەتوانێت',
+        _ => 'هەڵەیەک ڕوویدا ($s)',
+      };
+
+  static String _num(num v) =>
+      v == v.roundToDouble() ? AttendanceService.money(v) : v.toStringAsFixed(2).replaceAll(RegExp(r'0$'), '');
+
+  num _total(ParsedPayroll p) => p.sheets.fold<num>(0, (a, s) => a + s.total(_rateValue));
+
+  void _shiftMonth(int d) {
+    final m = _month;
+    if (m == null) return;
+    final n = DateTime(m.year, m.month + d);
+    final now = DateTime.now();
+    if (n.isAfter(DateTime(now.year, now.month))) return;
+    setState(() {
+      _month = n;
+      _check = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _parsed;
+    return Scaffold(
+      appBar: AppBar(title: const Text('زیادکردنی لیستی مووچە لە Excel')),
+      body: AbsorbPointer(
+        absorbing: _busy,
+        child: ListView(
+          padding: const EdgeInsets.all(14),
+          children: [
+            _fileCard(),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              _note(Icons.error_outline_rounded, attRed, _error!),
+            ],
+            if (p != null) ...[
+              const SizedBox(height: 12),
+              _settingsCard(p),
+              const SizedBox(height: 12),
+              _sheetsCard(p),
+              const SizedBox(height: 12),
+              if (_check == null)
+                FilledButton.icon(
+                  onPressed: _busy || !_rateOk ? null : _runCheck,
+                  icon: _busy ? _spinner() : const Icon(Icons.manage_search_rounded),
+                  label: const Text('پشکنینی ناوەکان'),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                )
+              else ...[
+                _checkCard(p, _check!),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: _busy ? null : _apply,
+                  icon: _busy ? _spinner() : const Icon(Icons.lock_rounded),
+                  label: Text('زیادکردن و داخستنی مانگی ${_month!.month}/${_month!.year}'),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                ),
+              ],
+            ],
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _spinner() =>
+      const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white));
+
+  Widget _note(IconData icon, Color color, String text) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(14)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5, height: 1.5))),
+        ]),
+      );
+
+  Widget _fileCard() => Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (_fileName == null)
+              const Text(
+                'فایلی Excel ـی لیستی مووچەی مانگێک هەڵبژێرە، هەمان شێوەی لیستی کۆمپانیا '
+                '(پەڕەکانی ئیدارە، شۆفێران، بەیانیان، ئێواران، بیانی…).\n'
+                'هیچ کرێکارێک زیاد یان نەگۆڕدرێت؛ تەنها لیستی مووچەی ئەو مانگە هەڵدەگیرێت.',
+                style: TextStyle(fontSize: 13.5, height: 1.6, color: AppColors.muted),
+              )
+            else
+              Row(children: [
+                const Icon(Icons.description_rounded, color: Color(0xFF1D6F42)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(_fileName!,
+                      maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              ]),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _pick,
+              icon: const Icon(Icons.upload_file_rounded),
+              label: Text(_fileName == null ? 'هەڵبژاردنی فایل' : 'فایلێکی تر'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+            ),
+          ]),
+        ),
+      );
+
+  Widget _settingsCard(ParsedPayroll p) {
+    final m = _month!;
+    final now = DateTime.now();
+    final canNext = DateTime(m.year, m.month + 1).isAfter(DateTime(now.year, now.month)) == false;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('مانگ', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted)),
+          const SizedBox(height: 6),
+          Container(
+            height: 48,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.line)),
+            child: Row(children: [
+              IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_right_rounded)),
+              Expanded(
+                child: Text('مانگی ${m.month} / ${m.year}',
+                    textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              ),
+              IconButton(
+                  onPressed: canNext ? () => _shiftMonth(1) : null, icon: const Icon(Icons.chevron_left_rounded)),
+            ]),
+          ),
+          if (p.month == null)
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text('مانگ لە فایلەکەدا نەدۆزرایەوە؛ دڵنیابە کە ئەمە مانگی ڕاستە.',
+                  style: TextStyle(fontSize: 12.5, color: Color(0xFFB26A00))),
+            ),
+          if (p.hasUsd) ...[
+            const SizedBox(height: 14),
+            TextField(
+              controller: _rate,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
+              onChanged: (_) => setState(() => _check = null),
+              decoration: InputDecoration(
+                labelText: 'نرخی دۆلار (دینار بۆ ١\$)',
+                helperText: p.suggestedRate == null
+                    ? 'کرێکارە بیانییەکان بە دۆلارن؛ نرخی ئەو مانگە بنووسە'
+                    : 'لە پەڕەی پووختەی فایلەکەوە وەرگیرا',
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  Widget _sheetsCard(ParsedPayroll p) {
+    final rate = _rateValue;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        for (final s in p.sheets)
+          ListTile(
+            dense: true,
+            title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+            subtitle: Text('${s.rows.length} ناو'),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(
+                s.usd
+                    ? '${_num(s.rawTotal)}\$ = ${AttendanceService.money(s.total(rate))}'
+                    : AttendanceService.money(s.total(rate)),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(width: 6),
+              if (s.fileTotal != null)
+                Tooltip(
+                  message: s.fileTotal == s.rawTotal ? 'وەک کۆی ناو فایلەکەیە' : 'کۆی فایلەکە: ${_num(s.fileTotal!)}',
+                  child: Icon(s.fileTotal == s.rawTotal ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
+                      size: 18, color: s.fileTotal == s.rawTotal ? attGreen : const Color(0xFFB26A00)),
+                ),
+            ]),
+          ),
+        const Divider(height: 1),
+        ListTile(
+          title: Text('کۆی گشتی • ${p.rows.length} ناو', style: const TextStyle(fontWeight: FontWeight.w900)),
+          trailing: Text('${AttendanceService.money(_total(p))} د.',
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: AppColors.brandDeep)),
+        ),
+      ]),
+    );
+  }
+
+  Widget _checkCard(ParsedPayroll p, ImportResult c) {
+    final unmatched = p.rows.where((r) => r.workerId == null).toList();
+    final review = p.rows.where((r) => r.workerId != null && r.matchedBy != 'name').toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _note(Icons.check_circle_rounded, attGreen,
+          '${c.matched} لە ${p.rows.length} ناو بە کرێکارەکانی سیستەم بەسترانەوە.'),
+      if (c.closed) ...[
+        const SizedBox(height: 8),
+        _note(Icons.lock_rounded, const Color(0xFFB26A00),
+            'ئەم مانگە پێشتر داخراوە. ئەگەر بەردەوام بیت، لیستە کۆنەکەی ئەم لیستە جێی دەگرێتەوە.'),
+      ] else if (c.attendanceRows > 0) ...[
+        const SizedBox(height: 8),
+        _note(Icons.info_outline_rounded, attBlue,
+            'ئەم مانگە ${c.attendanceRows} تۆماری ئامادەبوونی تێدایە. ئەوانە دەمێنن، بەڵام مووچەی ئەم مانگە لەم لیستەوە دەبێت.'),
+      ],
+      if (unmatched.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _listCard('نەبەسترانەوە (${unmatched.length})',
+            'لە لیستەکەدا دەمێنن، بەڵام لە سیستەمدا نین یان ناویان زۆر جیاوازە', attRed, [
+          for (final r in unmatched) (r.name, r.sheet),
+        ]),
+      ],
+      if (review.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _listCard('بە ناوی نزیک یان مۆبایل بەسترانەوە (${review.length})', 'تکایە بپشکنە', const Color(0xFFB26A00), [
+          for (final r in review) (r.name, '← ${r.matchedName} • ${r.sheet}'),
+        ]),
+      ],
+    ]);
+  }
+
+  Widget _listCard(String title, String sub, Color color, List<(String, String)> items) => Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          initiallyExpanded: items.length <= 12,
+          leading: Icon(Icons.person_search_rounded, color: color),
+          title: Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: 14.5)),
+          subtitle: Text(sub, style: const TextStyle(fontSize: 12.5)),
+          children: [
+            for (final (a, b) in items)
+              ListTile(
+                dense: true,
+                title: Text(a, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(b),
+              ),
+          ],
+        ),
+      );
+}

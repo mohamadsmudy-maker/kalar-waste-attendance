@@ -1390,4 +1390,57 @@ reset role;
 select t.check(not exists (select 1 from push_tokens where token = 'tok-admin-1-xxxxxxxxxxxxxxxxxxxx'), 'token deleted on sign out');
 set role authenticated;
 
+-- 📥 هاوردەکردنی لیستی مووچەی مانگێک لە Excel
+reset role;
+insert into workers (id, team, name, phone, job) values
+  (950, 'street', 'ئاراز حسن كريم', '07700000950', 'worker'),
+  (951, 'street', 'دانا عمر', '07700000951', 'driver'),
+  (952, 'street', 'هیوا حمە فرج', null, 'worker'),
+  (953, 'street', 'سالح جلال', null, 'worker'),
+  (954, 'market', 'سالح جلال', '07700000954', 'worker');
+insert into worker_shifts (worker_id, shift, monthly_salary) values
+  (950, 'morning', 300000), (951, 'evening', 400000), (952, 'morning', 300000), (953, 'morning', 300000), (954, 'evening', 300000);
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(import_month_payroll('2026-06-01', '[{"name":"x","net":1}]', true)->>'status' = 'forbidden', 'import is admin only');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(name_key('ئاراز حسن كريم') = name_key('اراز حسن کریم'), 'name key ignores Arabic/Kurdish spelling');
+select t.check(import_month_payroll('2099-01-01', '[{"name":"x","net":1}]', true)->>'status' = 'future', 'future month refused');
+create temp table imp as select import_month_payroll('2026-06-01', $$[
+  {"name":"اراز حسن کریم","phone":null,"job":"worker","shift":"morning","net":300000,"monthly_salary":300000,"work_days":30},
+  {"name":"دانا عمر ئەحمەد","phone":"7700000951","job":"driver","shift":"evening","net":250000,"monthly_salary":400000,"work_days":19,"notes":"x"},
+  {"name":"هیوا حمه فرج  محمد","job":"worker","shift":"morning","net":100000},
+  {"name":"سالح جلال","phone":"07700000954","job":"worker","shift":"evening","net":10},
+  {"name":"سالح جلال","job":"worker","shift":"morning","net":20},
+  {"name":"کەسێکی نەناسراو","job":"staff","shift":"morning","payroll_group":"شارەوانی","net":5},
+  {"name":"مەریوان کەریم","phone":"07700000950","job":"worker","shift":"morning","net":6},
+  {"name":"ئاراز حسن كريم","job":"worker","shift":"morning","net":7},
+  {"name":"دانا بورهان","phone":"07700000951","job":"driver","shift":"morning","net":8}
+]$$::jsonb) as r;
+select t.check((select r->>'status' = 'checked' from imp), 'check only (nothing saved)');
+select t.check(not month_closed('2026-06-01'), 'month not closed by a check');
+select t.check((select array_agg((m->>'worker_id')::int order by (m->>'i')::int) from imp, jsonb_array_elements(r->'matches') m)
+               = array[950, 951, 952, 954, 953, null, null, 950, 951]::int[],
+               'matched by name, first names, phone; duplicates by phone and shift; a wrong phone does not bring someone else');
+select t.check((select array_agg(m->>'by' order by (m->>'i')::int) from imp, jsonb_array_elements(r->'matches') m)
+               = array['name', 'partial', 'partial', 'name', 'name', null, null, 'name', 'phone'], 'match reasons');
+select t.check(name_skel('رێباز بورهان عبدالقادر') = name_skel('ریباز برهان عبدالقادر') and name_key('ئوسامە') = name_key('أوسامة'),
+               'spelling variants: vowels, hamza');
+select t.check(import_month_payroll('2026-06-01', (select jsonb_agg(x) from jsonb_array_elements('[
+  {"name":"اراز حسن کریم","job":"worker","shift":"morning","net":300000,"monthly_salary":300000,"work_days":30},
+  {"name":"دانا عمر ئەحمەد","phone":"7700000951","job":"driver","shift":"evening","net":250000,"monthly_salary":400000,"work_days":19},
+  {"name":"کەسێکی نەناسراو","job":"staff","shift":"morning","payroll_group":"شارەوانی","net":5}]') x), true)->>'status' = 'ok', 'import saved');
+select t.check(month_closed('2026-06-01'), 'imported month is closed');
+select t.check((select count(*) = 3 and sum(net) = 550005 from payroll('2026-06-01')), 'payroll shows the imported list');
+select t.check((select days_absent = 11 and work_days = 19 and team = 'street' and phone = '7700000951'
+                  from payroll('2026-06-01') where worker_id = 951), 'imported row: days and team');
+select t.check((select worker_id = 0 and payroll_group = 'شارەوانی' from payroll('2026-06-01') where name = 'کەسێکی نەناسراو'),
+               'unmatched person is kept (no worker)');
+select t.check(import_month_payroll('2026-06-01', '[{"name":"x","net":1}]', true)->>'status' = 'already', 'closed month needs replace');
+select t.check(import_month_payroll('2026-06-01', '[{"name":"x","net":7}]', true, true)->>'status' = 'ok', 'replace works');
+select t.check((select sum(net) = 7 from payroll('2026-06-01')), 'replaced');
+select t.check((select count(*) from workers where id between 950 and 954) = 5 and (select count(*) from workers where name = 'x') = 0,
+               'no workers added');
+select t.check(t.rows($$select _import_payroll('2026-05-01', '[]', true, true, 'x')$$) = -1, 'internal function is not callable');
+
 \echo 'ALL TESTS PASSED'
