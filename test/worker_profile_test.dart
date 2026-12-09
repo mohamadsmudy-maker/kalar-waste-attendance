@@ -42,15 +42,24 @@ Future<void> _open(WidgetTester tester, ProfileMode mode) async {
   expect(tester.takeException(), isNull);
 }
 
+Future<void> _tab(WidgetTester tester, String label) async {
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('admin can edit everything', (tester) async {
     await _open(tester, ProfileMode.admin);
     expect(find.text('ئەحمەد محەمەد'), findsOneWidget);
     expect(find.text('شۆفێر'), findsWidgets);
     expect(find.text('350,000\u00A0د.'), findsOneWidget, reason: 'admin sees salaries');
-    expect(find.widgetWithText(TextField, 'ژمارەی کارتی نیشتمانی'), findsOneWidget);
+    expect(find.text('بەڵگەنامەکان'), findsNothing, reason: 'other tabs are hidden until chosen');
+    await _tab(tester, 'بەڵگەنامە');
     expect(find.text('بەڵگەنامەی نوێ'), findsOneWidget);
+    await _tab(tester, 'ئەکاونت');
     expect(find.text('وێنەی سەرەکی (بۆ بەراورد)'), findsOneWidget, reason: 'only the admin sees the reference photo');
+    await _tab(tester, 'زانیاری');
+    expect(find.widgetWithText(TextField, 'ژمارەی کارتی نیشتمانی'), findsOneWidget);
     expect(find.text('پاشەکەوتکردن'), findsNothing);
     await tester.enterText(find.widgetWithText(TextField, 'ناونیشان (گەڕەک، شەقام)'), 'کەلار، گەڕەکی نوێ');
     await tester.pump();
@@ -85,8 +94,10 @@ void main() {
 
   testWidgets('admin still sees documents and extra details', (tester) async {
     await _open(tester, ProfileMode.admin);
-    expect(find.text('بەڵگەنامەکان'), findsOneWidget);
+    await _tab(tester, 'زانیاری');
     expect(find.text('زانیاری زیاتر'), findsOneWidget);
+    await _tab(tester, 'بەڵگەنامە');
+    expect(find.text('بەڵگەنامەکان'), findsOneWidget);
   });
 
   testWidgets('supervisor profile shows the supervisor job', (tester) async {
@@ -169,6 +180,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+    await _tab(tester, 'بەڵگەنامە');
     expect(find.text('خۆی'), findsOneWidget);
     expect(find.text('منداڵ: سارا'), findsOneWidget);
     expect(find.text('PDF بۆ چاپ (A4)'), findsOneWidget);
@@ -211,13 +223,15 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+    await _tab(tester, 'بەڵگەنامە');
+    expect(find.text('باجی کرێکار (PDF)'), findsOneWidget);
+    expect(find.textContaining('بەسەردەچێت:'), findsOneWidget);
+    expect(find.textContaining('(10 ڕۆژ)'), findsOneWidget);
+    await _tab(tester, 'زانیاری');
     expect(find.text('جل و ئامێر'), findsOneWidget);
     expect(find.text('جلی کار × 2'), findsOneWidget);
     expect(find.text('لای کرێکارە (1)'), findsOneWidget);
     expect(find.text('گەڕاوەتەوە (1)'), findsOneWidget);
-    expect(find.text('باجی کرێکار (PDF)'), findsOneWidget);
-    expect(find.textContaining('بەسەردەچێت:'), findsOneWidget);
-    expect(find.textContaining('(10 ڕۆژ)'), findsOneWidget);
 
     await tester.tap(find.text('زیادکردن'));
     await tester.pumpAndSettle();
