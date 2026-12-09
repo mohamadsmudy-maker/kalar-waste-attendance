@@ -40,8 +40,19 @@ class MonthSummary {
       j.days += r.workDays;
       j.salary += r.net;
       salary += r.net;
+      if (r.workerId > 0) {
+        _ids.add(r.workerId);
+      } else {
+        _unlinked++;
+      }
     }
   }
+
+  final Set<int> _ids = {};
+  int _unlinked = 0;
+
+  /// ژمارەی کەس لە لیستی مووچە (هەر کەسێک یەک جار، تەنانەت ئەگەر لە دوو شەفت بێت)
+  int get people => _ids.length + _unlinked;
 
   final DateTime month;
   final Map<String, JobMonth> by = {};

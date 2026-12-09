@@ -198,6 +198,16 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
           ),
           const SizedBox(height: 12),
 
+          // ── کۆی مووچەی هەموو ستاف: مانگی هەڵبژێردراو + هەموو مانگەکان ──
+          _PayrollTotalCard(
+            months: months,
+            selected: _sel,
+            label: (x) => '${_mName(x)} ${x.year}${_isCurrent(x) ? ' (تا ئێستا)' : ''}',
+            fmt: _num,
+            onSelect: (i) => setState(() => _sel = i),
+          ),
+          const SizedBox(height: 6),
+
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -210,7 +220,6 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
             title: '${_mName(m.month)} ${m.month.year}${_isCurrent(m.month) ? ' — تا ئەمڕۆ' : ''}',
             workers: w,
             drivers: d,
-            salary: _money(m.salary),
           ),
           const SizedBox(height: 12),
 
@@ -333,11 +342,10 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
 
 /// سەرپەڕەی سەوز: کرێکار و شۆفێر (کەس و بەپێی ڕۆژ)
 class _Hero extends StatelessWidget {
-  const _Hero({required this.title, required this.workers, required this.drivers, required this.salary});
+  const _Hero({required this.title, required this.workers, required this.drivers});
 
   final String title;
   final JobMonth workers, drivers;
-  final String salary;
 
   @override
   Widget build(BuildContext context) {
@@ -381,23 +389,130 @@ class _Hero extends StatelessWidget {
         ),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(
-            child: Text(title,
-                style: const TextStyle(
-                    fontFamily: AppTheme.display, color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
-          ),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            const Text('کۆی مووچە', style: TextStyle(color: Colors.white70, fontSize: 12)),
-            Text(salary, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
-          ]),
-        ]),
+        Text(title,
+            style: const TextStyle(
+                fontFamily: AppTheme.display, color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
         Row(children: [
           block('کرێکار', Icons.cleaning_services_rounded, workers),
           const SizedBox(width: 10),
           block('شۆفێر', Icons.local_shipping_rounded, drivers),
         ]),
+      ]),
+    );
+  }
+}
+
+/// 💰 کۆی مووچەی هەموو ستاف: ژمارەی تەواو بە دینار بۆ مانگی هەڵبژێردراو، جیاوازی لەگەڵ مانگی پێشوو،
+/// و لیستی هەموو مانگەکان (دەست لێدان مانگەکە هەڵدەبژێرێت).
+class _PayrollTotalCard extends StatelessWidget {
+  const _PayrollTotalCard(
+      {required this.months, required this.selected, required this.label, required this.fmt, required this.onSelect});
+
+  final List<MonthSummary> months;
+  final int selected;
+  final String Function(DateTime) label;
+  final String Function(num, {int digits}) fmt;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = months[selected];
+    final prev = selected > 0 ? months[selected - 1] : null;
+    final diff = prev == null || prev.salary == 0 ? null : m.salary - prev.salary;
+    final max = months.fold<num>(1, (a, x) => x.salary > a ? x.salary : a);
+    final up = (diff ?? 0) >= 0;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE3E9E5)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('کۆی مووچەی هەموو ستاف',
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: AppColors.muted)),
+        const SizedBox(height: 2),
+        Text(label(m.month), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+        const SizedBox(height: 8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+            Text(fmt(m.salary),
+                style: const TextStyle(
+                    fontFamily: AppTheme.display,
+                    fontSize: 38,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0B3326),
+                    height: 1.1)),
+            const SizedBox(width: 8),
+            const Text('دینار', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.muted)),
+          ]),
+        ),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text('${fmt(m.people)} کەس لە لیستی مووچە',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.muted)),
+          if (diff != null && diff != 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: (up ? attRed : attGreen).withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '${up ? '▲' : '▼'} ${fmt(diff.abs())} ${up ? 'زیاتر' : 'کەمتر'} لە ${label(prev!.month)}',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: up ? attRed : attGreen),
+              ),
+            ),
+        ]),
+        if (months.length > 1) ...[
+          const SizedBox(height: 12),
+          const Divider(height: 1),
+          const SizedBox(height: 6),
+          for (var i = months.length - 1; i >= 0; i--)
+            InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => onSelect(i),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                child: Row(children: [
+                  SizedBox(
+                    width: 118,
+                    child: Text(label(months[i].month),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: i == selected ? FontWeight.w900 : FontWeight.w600,
+                            color: i == selected ? const Color(0xFF0B3326) : Colors.black87)),
+                  ),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: (months[i].salary / max).toDouble(),
+                        minHeight: 8,
+                        backgroundColor: const Color(0xFFEFF3F1),
+                        valueColor: AlwaysStoppedAnimation(i == selected ? AppColors.brand : const Color(0xFFB9D9C6)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 104,
+                    child: Text(months[i].empty ? '—' : fmt(months[i].salary),
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: i == selected ? FontWeight.w900 : FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()])),
+                  ),
+                ]),
+              ),
+            ),
+        ],
       ]),
     );
   }

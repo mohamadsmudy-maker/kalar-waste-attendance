@@ -1,5 +1,7 @@
 // test/dashboard_test.dart — داشبۆردی ئامار: ژمارە بەپێی ڕۆژی هاتن = کۆی ڕۆژەکان ÷ 30
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/admin/dashboard_screen.dart';
 import 'package:kalar_waste_attendance/services/dashboard_data.dart';
 import 'package:kalar_waste_attendance/services/payroll_excel.dart';
 
@@ -17,5 +19,41 @@ void main() {
     expect(m.job('driver').count, 1);
     expect(m.job('driver').equivalent, 0.5);
     expect(m.salary, 100500);
+  });
+
+  test('people: each person once, unlinked payroll rows counted', () {
+    final m = MonthSummary(DateTime(2026, 11), [
+      const PayrollRow(workerId: 1, name: 'a', job: 'worker', shift: 'morning', net: 100),
+      const PayrollRow(workerId: 1, name: 'a', job: 'worker', shift: 'evening', net: 50),
+      const PayrollRow(workerId: 2, name: 'b', job: 'driver', shift: 'morning', net: 200),
+      const PayrollRow(workerId: 0, name: 'new', job: 'worker', shift: 'morning', net: 10),
+    ]);
+    expect(m.people, 3);
+    expect(m.salary, 360);
+  });
+
+  testWidgets('payroll total of all staff is shown in full for each month', (t) async {
+    await t.binding.setSurfaceSize(const Size(420, 2400));
+    final now = DateTime.now();
+    final last = DateTime(now.year, now.month - 1);
+    await t.pumpWidget(MaterialApp(
+      home: StatsDashboardScreen(
+        loader: (m) async => m == last
+            ? [
+                const PayrollRow(workerId: 1, name: 'a', job: 'worker', shift: 'morning', workDays: 30, net: 94000000),
+                const PayrollRow(workerId: 2, name: 'b', job: 'staff', shift: 'morning', workDays: 30, net: 307400),
+              ]
+            : m.isBefore(last)
+                ? [const PayrollRow(workerId: 1, name: 'a', job: 'worker', shift: 'morning', workDays: 30, net: 90000000)]
+                : const <PayrollRow>[],
+      ),
+    ));
+    await t.pumpAndSettle();
+    expect(find.text('کۆی مووچەی هەموو ستاف'), findsOneWidget);
+    expect(find.text('94,307,400'), findsWidgets);
+    expect(find.text('2 کەس لە لیستی مووچە'), findsOneWidget);
+    expect(find.textContaining('▲ 4,307,400 زیاتر'), findsOneWidget);
+    expect(find.text('90,000,000'), findsWidgets);
+    await t.binding.setSurfaceSize(null);
   });
 }
