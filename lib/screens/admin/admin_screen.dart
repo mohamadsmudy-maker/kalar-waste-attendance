@@ -1571,7 +1571,17 @@ class _WorkersHero extends StatelessWidget {
 
 /// دوگمەی تیم لەگەڵ ژمارە
 class _TeamPill extends StatelessWidget {
-  const _TeamPill({required this.label, required this.icon, required this.count, required this.selected, required this.onTap});
+  const _TeamPill({
+    required this.label,
+    required this.icon,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+    this.dot,
+  });
+
+  /// خاڵی دۆخ (بۆ نموونە پرتەقاڵی = لیستی نەنێردراو)
+  final Color? dot;
 
   final String label;
   final IconData icon;
@@ -1596,6 +1606,17 @@ class _TeamPill extends StatelessWidget {
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(icon, size: 18, color: selected ? Colors.white : AppColors.brand),
+                if (dot != null)
+                  Container(
+                    margin: const EdgeInsetsDirectional.only(start: 4),
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: dot,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: selected ? Colors.white : Colors.transparent, width: 1.2),
+                    ),
+                  ),
                 const SizedBox(width: 6),
                 Text(label,
                     style: TextStyle(fontWeight: FontWeight.w800, color: selected ? Colors.white : Colors.black87)),
@@ -1799,6 +1820,9 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
   final Map<String, List<AttRosterEntry>> _rosters = {};
   bool _error = false;
 
+  /// فلتەری تیم (null = هەموو)
+  String? _teamFilter;
+
   @override
   bool get wantKeepAlive => true;
 
@@ -1895,11 +1919,16 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
     }
     final sent = lists.where((x) => x.$3 != null).length;
     // کۆکردنەوە بەپێی تیم (بە ڕیزی تیمەکان، بەیانیان پێش ئێواران)
-    final byTeam = <(AttTeam, List<(AttShift, AttSubmission?)>)>[
+    final allTeams = <(AttTeam, List<(AttShift, AttSubmission?)>)>[
       for (final t in widget.teams)
         if (lists.any((x) => x.$1.key == t.key))
           (t, [for (final s in widget.shifts) for (final x in lists) if (x.$1.key == t.key && x.$2.key == s.key) (s, x.$3)]),
     ];
+    final byTeam = [for (final g in allTeams) if (_teamFilter == null || g.$1.key == _teamFilter) g];
+    int teamPeople(String key) => [
+          for (final e in _rosters.entries)
+            if (e.key.startsWith('$key/')) e.value.length,
+        ].fold(0, (a, b) => a + b);
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -1925,6 +1954,37 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
               onPick: _pickDay,
             ),
             const SizedBox(height: 14),
+            if (allTeams.length > 1) ...[
+              // ── تیمەکان (وەک لاپەڕەی کارمەندان) ──
+              SizedBox(
+                height: 44,
+                child: ListView(scrollDirection: Axis.horizontal, children: [
+                  _TeamPill(
+                    label: 'هەموو',
+                    icon: Icons.apps_rounded,
+                    count: people,
+                    selected: _teamFilter == null,
+                    dot: sent == lists.length ? attGreen : attOrange,
+                    onTap: () => setState(() => _teamFilter = null),
+                  ),
+                  for (final (t, sh) in allTeams)
+                    _TeamPill(
+                      label: t.name,
+                      icon: switch (t.key) {
+                        'supervisors' => Icons.badge_rounded,
+                        'compactor' => Icons.local_shipping_rounded,
+                        'market' => Icons.storefront_rounded,
+                        _ => Icons.cleaning_services_rounded,
+                      },
+                      count: teamPeople(t.key),
+                      selected: _teamFilter == t.key,
+                      dot: sh.every((x) => x.$2 != null) ? attGreen : attOrange,
+                      onTap: () => setState(() => _teamFilter = _teamFilter == t.key ? null : t.key),
+                    ),
+                ]),
+              ),
+              const SizedBox(height: 12),
+            ],
             if (_error)
               attErrorView('نەتوانرا بار بکرێت', _load)
             else if (subs == null)
@@ -1934,7 +1994,7 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
             else ...[
               // هەر تیمێک یەک کارت؛ هەر شەفتێک یەک ڕیزی کورت
               if (byTeam.any((g) => g.$2.any((x) => x.$2 == null)))
-                _sectionLabel('چاوەڕێی ناردن', sent == lists.length ? 0 : lists.length - sent, attOrange),
+                _sectionLabel('چاوەڕێی ناردن', [for (final g in byTeam) ...g.$2].where((x) => x.$2 == null).length, attOrange),
               Wrap(spacing: 12, runSpacing: 10, children: [
                 for (final g in byTeam)
                   if (g.$2.any((x) => x.$2 == null))
