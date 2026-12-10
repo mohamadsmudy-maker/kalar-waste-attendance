@@ -1180,7 +1180,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                 _search.clear();
                               }),
                             ),
-                      hintText: 'ناوی ئەوەی نەهاتووە بنووسە…',
+                      hintText: _phase2 ? 'گەڕان بە ناو…' : 'ناوی ئەوەی نەهاتووە بنووسە…',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -1229,11 +1229,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w800, color: attOrange),
                 ),
               )
-            else if (_phase2)
+            else if (_phase2 && !_autoMode)
               Text(
-                _autoMode
-                    ? 'بێ مۆبایلەکان: لەسەر ناوی ئەوانە بدە کە نەهاتوون. خاوەن مۆبایلەکان تەنها چاودێری بکە.'
-                    : 'لەسەر ناوی ئەوانە بدە کە ئامادەنەبوون. ئەوانی تر ئامادە تۆمار دەکرێن.',
+                'لەسەر ناوی ئەوانە بدە کە ئامادەنەبوون. ئەوانی تر ئامادە تۆمار دەکرێن.',
                 style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12.5),
               ),
             const SizedBox(height: 6),
@@ -1249,7 +1247,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               for (final (title, sub, icon, list) in [
                 ('بێ مۆبایل', 'تۆ ئامادەبوونیان دەنێریت', Icons.fact_check_rounded,
                     [for (final w in shown) if (!w.hasPhone) w]),
-                ('خاوەن مۆبایل', 'بە دوگمەی کار خۆیان ئامادە دەبن، تۆ چاودێریان بکە', Icons.phone_android_rounded,
+                ('خاوەن مۆبایل', 'کە گەیشتە لات و دوگمەی کاری داگرت، خۆکار ئامادە دەبێت', Icons.phone_android_rounded,
                     [for (final w in shown) if (w.hasPhone) w]),
               ])
                 if (list.isNotEmpty) ...[
@@ -1462,6 +1460,34 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     ],
   );
 
+  /// ڕوونکردنەوەی دۆخی خۆکار (یەکجار، نەک لەسەر هەر کرێکارێک)
+  void _autoHelp() {
+    final money = widget.adminMode || _features.supervisorAdjustments;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('چۆن کار دەکات؟'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _hint(Icons.fact_check_rounded, 'بێ مۆبایل: تۆ نیشانەیان دەکەیت و دەینێریت. ئامادەبوونی خۆشت لەگەڵیدا دەچێت.'),
+            const SizedBox(height: 10),
+            _hint(Icons.phone_android_rounded,
+                'خاوەن مۆبایل: کە گەیشتە لات و دوگمەی «دەستپێکردنی کار»ی داگرت، خۆکار ئامادە دەبێت. '
+                'ئەگەر تا کۆتایی شەفت دایینەگرێت، ئامادەنەبوو دەبێت.'),
+            const SizedBox(height: 10),
+            _hint(Icons.touch_app_rounded, 'ئەگەر هات بەڵام مۆبایلەکەی کار ناکات، دەست لە ناوەکەی بدە.'),
+            if (money) ...[
+              const SizedBox(height: 10),
+              _hint(Icons.remove_circle_outline_rounded, 'لێبڕین: سێ خاڵەکەی کەسەکە، پاشان «لێبڕین».', color: attOrange),
+            ],
+          ]),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('تێگەیشتم'))],
+        ),
+      ),
+    );
+  }
+
   Widget _summary(List<AttRosterEntry> all) {
     if (!_phase2) return _phase1Summary(all);
     final roster = _active(all);
@@ -1486,21 +1512,23 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           : withApp <= 0 ? '' : '$came لە $withApp دەستیان پێکردووە',
       children: [
         if (_autoMode)
-          _hint(Icons.phone_android_rounded,
-              'خاوەن مۆبایل خۆی ئامادە دەبێت کاتێک لە لای تۆ دوگمەی «دەستپێکردنی کار» دادەگرێت. '
-              'تۆ تەنها بێ مۆبایلەکان نیشانە بکە و بنێرە؛ ئامادەبوونی خۆشت لەگەڵیدا دەچێت.')
+          InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: _autoHelp,
+            child: Row(children: [
+              Expanded(child: _hint(Icons.phone_android_rounded, 'تەنها بێ مۆبایلەکان نیشانە بکە و بنێرە.')),
+              const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.brand),
+            ]),
+          )
         else
           _hint(Icons.palette_outlined, 'ڕەنگ: بەپێی دوگمەی «دەستپێکردنی کار»ی ئەپ. ✓/✗: نیشانەی تۆ.'),
-        if (_autoMode && (widget.adminMode || _features.supervisorAdjustments)) ...[
+        if (mismatches > 0) ...[
           const SizedBox(height: 6),
-          _hint(Icons.remove_circle_outline_rounded,
-              'لیستی هەمووان لای تۆیە. بۆ لێبڕین دەست لە سێ خاڵەکەی کەسەکە بدە و «لێبڕین» هەڵبژێرە.',
-              color: attOrange),
+          _hint(Icons.warning_amber_rounded, '$mismatches کەس ناکۆکن — دووبارە بیانپشکنە.', color: attOrange),
+        ] else if (!_autoMode) ...[
+          const SizedBox(height: 6),
+          _hint(Icons.verified_rounded, 'هەمووی یەک دەگرنەوە.', color: attGreen),
         ],
-        const SizedBox(height: 6),
-        mismatches > 0
-            ? _hint(Icons.warning_amber_rounded, '$mismatches کەس ناکۆکن — دووبارە بیانپشکنە.', color: attOrange)
-            : _hint(Icons.verified_rounded, 'هەمووی یەک دەگرنەوە.', color: attGreen),
         if (borrowed > 0 || lent > 0) ...[
           const SizedBox(height: 6),
           _hint(
@@ -1643,6 +1671,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final auto = _auto(w);
     // 📱 خاوەن مۆبایل کە هێشتا دوگمەی کاری دانەگرتووە: چاوەڕێ (نە ئامادە، نە ئامادەنەبوو)
     final waiting = auto && !absent && w.startedAt == null;
+    // دۆخی خۆکار: تەنها یەک دێڕی کورت (ڕوونکردنەوەکە یەکجار لە سەرەوەی بەشەکەیە)
+    final autoText = !auto
+        ? null
+        : absent
+            ? (w.startedAt != null ? 'هات — ${attClock(w.startedAt!)} • ئامادەنەبوو' : 'ئامادەنەبوو')
+            : waiting
+                ? 'چاوەڕێی دوگمەی کار'
+                : 'هات — ${attClock(w.startedAt!)}';
     final mark = w.onLeave ? attBlue : (absent ? attRed : (waiting ? AppColors.muted : attGreen));
     // قۆناغی ١ و ئامادە و هیچ تێبینییەک: تەنها یەک دێڕ (لیستێکی کورتتر بۆ ١٠٠+ کەس)
     final plain = !_phase2 && _restDay == null && !absent && !w.onLeave && !w.isBorrowed && w.endedEarlyAt == null && !mismatch;
@@ -1709,17 +1745,18 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   text: 'لە «${w.borrowedFrom}» ـەوە${w.replacesName == null ? '' : ' — لە شوێنی ${w.replacesName}'}\n',
                   style: const TextStyle(color: attBlue, fontWeight: FontWeight.w800, fontSize: 12.5),
                 ),
-              if (appText != null)
+              if (autoText != null)
+                TextSpan(
+                  text: autoText,
+                  style: TextStyle(
+                      color: absent ? attRed : (waiting ? attOrange : attGreen), fontWeight: FontWeight.w800, fontSize: 13),
+                )
+              else if (appText != null)
                 TextSpan(
                   text: appText,
                   style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12.5),
                 ),
-              if (!w.onLeave && auto)
-                TextSpan(
-                  text: '${appText == null ? '' : '\n'}${absent ? 'ئامادەنەبوو' : (waiting ? 'کە گەیشتە لات و دوگمەکەی داگرت ئامادە دەبێت' : 'ئامادە — خۆکار لە ئەپەوە')}',
-                  style: TextStyle(color: absent ? attRed : (waiting ? AppColors.muted : attGreen), fontWeight: FontWeight.w800),
-                )
-              else if (!w.onLeave)
+              if (!w.onLeave && !auto)
                 TextSpan(
                   text:
                       '${appText == null ? '' : '\n'}نیشانەی تۆ: ${absent ? (_restDay != null ? 'نەهات (پشوو)' : 'ئامادەنەبوون') : (_invert ? 'هات — ئیزافی' : 'ئامادە')}',
@@ -1744,7 +1781,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ),
         ),
         // تەنها کاتێک دوو دێڕ یان زیاتر هەبێت (ڕیزی مۆڵەت بەتاڵی زیادەی تێدا نەبێت)
-        isThreeLine: [w.isBorrowed, appText != null, !w.onLeave, absent && w.absentNote != null, w.endedEarlyAt != null]
+        isThreeLine: [w.isBorrowed, appText != null || autoText != null, !w.onLeave && !auto, absent && w.absentNote != null, w.endedEarlyAt != null]
                 .where((b) => b)
                 .length >=
             2,

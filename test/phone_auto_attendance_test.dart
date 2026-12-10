@@ -35,8 +35,8 @@ void main() {
     await tester.pump();
     expect(find.text('بێ مۆبایل (2)'), findsOneWidget);
     expect(find.text('خاوەن مۆبایل (3)'), findsOneWidget);
-    expect(find.textContaining('کە گەیشتە لات و دوگمەکەی داگرت ئامادە دەبێت', findRichText: true), findsOneWidget);
-    expect(find.textContaining('ئامادە — خۆکار لە ئەپەوە', findRichText: true), findsOneWidget);
+    expect(find.textContaining('چاوەڕێی دوگمەی کار', findRichText: true), findsOneWidget);
+    expect(find.textContaining('هات — ', findRichText: true), findsOneWidget);
     expect(find.textContaining('سوورەکە وەک ئامادەنەبوون'), findsNothing);
     expect(find.textContaining('کەس ناکۆکن'), findsNothing);
     expect(find.text('ناردن  •  0 ئامادەنەبوون لە 2 بێ مۆبایل'), findsOneWidget);
@@ -44,7 +44,7 @@ void main() {
     expect(find.text('3 لە 4 هاتوون  •  1 نەهاتوون'), findsOneWidget);
     expect(find.text('هاتوون 3'), findsOneWidget);
     expect(find.text('نەهاتوون 1'), findsOneWidget);
-    expect(find.textContaining('«لێبڕین» هەڵبژێرە'), findsOneWidget);
+    expect(find.text('تەنها بێ مۆبایلەکان نیشانە بکە و بنێرە.'), findsOneWidget);
 
     await tester.tap(find.text('مام ڕەسوڵ'));
     await tester.pump();
