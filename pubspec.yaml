@@ -46,6 +46,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/logo.png
+    - assets/images/logo_gold.png
     - assets/images/logo_full.png
     - assets/images/logo_white.png
     - assets/images/logo_paper.png

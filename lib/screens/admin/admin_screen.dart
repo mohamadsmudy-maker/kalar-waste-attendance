@@ -319,7 +319,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
               title: Row(
                 children: [
                   if (home) ...[
-                    const AppLogo(size: 42),
+                    const AppLogo(size: 54),
                     const SizedBox(width: 12),
                   ],
                   Expanded(
@@ -469,7 +469,7 @@ class _AdminSidebar extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
               child: Row(children: [
-                const AppLogo(size: 48),
+                const AppLogo(size: 60),
                 const SizedBox(width: 12),
                 const Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -315,7 +315,7 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Image.asset(
-        'assets/images/logo.png',
+        'assets/images/logo_gold.png', // زەردی شەفاف
         width: size,
         height: size,
         filterQuality: FilterQuality.medium,
