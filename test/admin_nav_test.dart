@@ -91,6 +91,34 @@ void main() {
     expect(find.text('4 ڕۆژ'), findsOneWidget);
     await t.binding.setSurfaceSize(null);
   });
+
+  testWidgets('home menu is grouped and has store + workshop', (t) async {
+    await pump(t);
+    for (final g in ['کارمەندان', 'ئامادەبوون و مووچە', 'ئۆتۆمبێل و مەخزەن', 'گشتی']) {
+      await t.scrollUntilVisible(find.text(g).first, 150, scrollable: find.byType(Scrollable).first);
+      expect(find.text(g), findsWidgets);
+    }
+    expect(find.text('مەخزەن'), findsOneWidget);
+    expect(find.text('وەرشە'), findsOneWidget);
+    expect(find.text('ئەکاونتەکان'), findsOneWidget);
+    await t.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('staff page has clear add + accounts buttons', (t) async {
+    debugWorkersLoader = () async => const [
+          AttWorker(id: 1, team: 'bazar', name: 'هێمن عومەر', shifts: [AttShiftSalary('morning', 300000)]),
+        ];
+    addTearDown(() => debugWorkersLoader = null);
+    await pump(t, tab: 3);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const ValueKey('workers-add')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('workers-accounts')));
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('ئەکاونت بۆ یەک کارمەند'), findsOneWidget);
+    await t.binding.setSurfaceSize(null);
+  });
 }
 
 final _d = DateTime(2026, 12, 9);

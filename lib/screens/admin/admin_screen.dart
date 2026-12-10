@@ -43,6 +43,9 @@ import 'leaves_tab.dart';
 import 'payroll_import_screen.dart';
 import 'stats_tab.dart';
 import 'summary_tab.dart';
+import '../../widgets/identity_qr.dart';
+import '../store/store_screen.dart';
+import '../workshop/workshop_screen.dart';
 import 'vehicles_tab.dart';
 import '../../theme.dart';
 import '../../widgets/pro_bottom_nav.dart';
@@ -180,12 +183,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     (Icons.insights_rounded, 'ئامار', 0),
     (Icons.inbox_rounded, 'داواکاری', _pending),
     (Icons.event_busy_rounded, 'مۆڵەت', _pendingLeaves),
-    (Icons.groups_rounded, 'کرێکاران', 0),
+    (Icons.groups_rounded, 'کارمەندان', 0),
     (Icons.today_rounded, 'ڕۆژانە', 0),
     (Icons.payments_rounded, 'ڕاپۆرتی مانگ', 0),
     (Icons.campaign_rounded, 'سکاڵاکان', _openComplaints),
     (Icons.local_shipping_rounded, 'سەیارەکان', 0),
-    (Icons.manage_accounts_rounded, 'بەکارهێنەران', 0),
+    (Icons.manage_accounts_rounded, 'ئەکاونتەکان', 0),
     (Icons.tune_rounded, 'ڕێکخستن', 0),
     (Icons.toggle_on_rounded, 'کۆنترۆڵ', 0),
     (Icons.wb_sunny_rounded, 'کورتەی ئەمڕۆ', _alerts?.total ?? 0),
@@ -193,6 +196,26 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
 
   /// ژمارەی «کورتەی ئەمڕۆ» لە لیستی بەشەکان
   static const _summary = 11;
+
+  /// بەشەکانی دەرەوەی تابەکان (پەڕەی جیا دەکەنەوە)
+  static const _store = -1, _workshop = -2;
+
+  /// گرووپی بەشەکان، بۆ ئەوەی هەر شتێک بە ئاسانی بدۆزرێتەوە و تێکەڵ نەبن
+  static const _groups = <(String, List<int>)>[
+    ('کارمەندان', [3, 8, 1, 2]),
+    ('ئامادەبوون و مووچە', [4, 5]),
+    ('ئۆتۆمبێل و مەخزەن', [7, _store, _workshop]),
+    ('گشتی', [6, 9, 10]),
+  ];
+
+  /// بەشەکانی دەرەوەی تابەکان
+  static const _extras = <(IconData, String, int, int)>[
+    (Icons.warehouse_rounded, 'مەخزەن', 0, _store),
+    (Icons.car_repair_rounded, 'وەرشە', 0, _workshop),
+  ];
+
+  void _openExtra(int i) => Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => i == _store ? const StoreScreen(admin: true) : const WorkshopScreen(admin: true)));
 
   void _openFaces() => Navigator.of(context)
       .push(MaterialPageRoute(builder: (_) => FaceReviewScreen(teams: _teams ?? const [], isAdmin: true)));
@@ -213,9 +236,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           alerts: _alerts?.lines ?? const [],
           // کۆمپیوتەر: لیستی لای ڕاست هەموو بەشەکانی تێدایە، دووبارەکردنەوەی کارتەکان پێویست نییە
           menuGrid: MediaQuery.sizeOf(context).width < 1000,
+          groups: _groups,
+          onOpen: _openExtra,
           menu: [
         for (final (i, (icon, label, n)) in _sections.indexed)
           if (i != 0 && i != _summary) (icon, label, n, i),
+        ..._extras,
       ]),
       _RequestsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
       LeavesTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
@@ -356,6 +382,9 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     body: Row(children: [
       _AdminSidebar(
         sections: _sections,
+        groups: _groups,
+        extras: _extras,
+        onExtra: _openExtra,
         onFaces: _openFaces,
         onMap: (_teams?.isNotEmpty ?? false) ? _openMap : null,
         onSignOut: () => confirmSignOut(context),
@@ -377,9 +406,51 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
 
 /// لیستی لای ئەدمین: ئاسفاڵتی تاریک، بەشی هەڵبژێردراو هێڵێکی پرتەقاڵی وەک هێڵی شەقامی هەیە
 class _AdminSidebar extends StatelessWidget {
-  const _AdminSidebar({required this.sections, required this.onFaces, required this.onSignOut, this.onMap});
+  /// بەشەکان بە گرووپ: سەرەکی (ئامار، ئەمڕۆ) لە سەرەوە، پاشان هەر گرووپێک بە ناونیشانەوە
+  List<Widget> _items(TabController tabs) {
+    Widget tab(int i) => _SideItem(
+        icon: sections[i].$1,
+        label: sections[i].$2,
+        badge: sections[i].$3,
+        active: tabs.index == i,
+        onTap: () => tabs.index = i);
+    if (groups.isEmpty) return [for (var i = 0; i < sections.length; i++) tab(i)];
+    final used = {for (final (_, ids) in groups) ...ids};
+    return [
+      for (var i = 0; i < sections.length; i++)
+        if (!used.contains(i)) tab(i),
+      for (final (title, ids) in groups) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 14, 22, 4),
+          child: Text(title,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0x80FFFFFF))),
+        ),
+        for (final i in ids)
+          if (i >= 0)
+            tab(i)
+          else
+            for (final e in extras)
+              if (e.$4 == i) _SideItem(icon: e.$1, label: e.$2, onTap: () => onExtra?.call(i)),
+      ],
+    ];
+  }
+
+  const _AdminSidebar({
+    required this.sections,
+    required this.onFaces,
+    required this.onSignOut,
+    this.onMap,
+    this.groups = const [],
+    this.extras = const [],
+    this.onExtra,
+  });
 
   final List<(IconData, String, int)> sections;
+
+  /// گرووپەکان: (ناونیشان، ژمارەی بەشەکان)؛ ژمارەی نێگەتیڤ = [extras]
+  final List<(String, List<int>)> groups;
+  final List<(IconData, String, int, int)> extras;
+  final void Function(int)? onExtra;
   final VoidCallback onFaces;
   final VoidCallback? onMap;
   final VoidCallback onSignOut;
@@ -413,8 +484,7 @@ class _AdminSidebar extends StatelessWidget {
             // هەموو لیستەکە دەخشێت، بۆ ئەوەی لە پەنجەرەی کورتدا هیچ بەشێک نەبڕدرێت
             Expanded(
               child: ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
-                for (final (i, (icon, label, n)) in sections.indexed)
-                  _SideItem(icon: icon, label: label, badge: n, active: tabs.index == i, onTap: () => tabs.index = i),
+                ..._items(tabs),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 6),
                   child: Divider(color: AppColors.asphaltLine, height: 1),
@@ -1007,6 +1077,9 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
   bool _exporting = false;
   String _q = '';
 
+  /// ئەکاونتی ئەپ: ژمارەی کارمەند ← ڕۆڵ (null = هێشتا بار نەکراوە)
+  Map<int, String>? _acc;
+
   Future<void> _exportStaff() async {
     setState(() => _exporting = true);
     try {
@@ -1034,6 +1107,13 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
     try {
       final items = await (debugWorkersLoader ?? () => AttendanceService.workers(includeInactive: _inactive))();
       if (mounted) setState(() => _all = items);
+      if (debugWorkersLoader == null) {
+        // ئەکاونتەکان: بۆ ئەوەی لەسەر هەر کارتێک دیار بێت ئەکاونتی هەیە یان نا
+        final users = await AttendanceService.users().catchError((Object _) => <AppUser>[]);
+        if (mounted && users.isNotEmpty) {
+          setState(() => _acc = {for (final u in users) if (u.workerId != null) u.workerId!: u.role});
+        }
+      }
     } catch (e) {
       debugPrint('⚠️ att workers: $e');
       if (mounted) setState(() => _error = true);
@@ -1071,9 +1151,9 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
           id: w?.id, team: team, name: f.name, phone: f.phone, note: f.note, job: f.job, shifts: f.shifts);
       if (!mounted) return;
       if (w == null) {
-        // کەسی نوێ: پرۆفایلەکەی دەکرێتەوە بۆ وێنە، ڕۆژی لەدایکبوون و ئەکاونت
-        attSnack(context, 'زیاد کرا ✅ — وێنە، ڕۆژی لەدایکبوون و ئەکاونتی لێرە زیاد بکە');
-        await _openProfile(id);
+        // کەسی نوێ: پرۆفایلەکەی لە بەشی «ئەکاونت و QR» دەکرێتەوە
+        attSnack(context, 'زیاد کرا ✅ — ئێستا «دروستکردنی ئەکاونت» دابگرە بۆ ئەوەی بچێتە ناو ئەپەکە');
+        await _openProfile(id, tab: 3);
       } else {
         attSnack(context, 'پاشەکەوت کرا ✅');
         _load();
@@ -1117,6 +1197,18 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
           if (w.phone.isNotEmpty)
             const SheetAction('call', Icons.call_rounded, 'پەیوەندی', subtitle: 'تەلەفۆن', color: attGreen),
         ]),
+        SheetSection('ئەکاونت و ناسنامە', [
+          SheetAction('account', Icons.key_rounded, 'ئەکاونتی ئەپ',
+              subtitle: switch (_acc?[w.id]) {
+                null when _acc == null => 'چوونەژوورەوە: دروستکردن، پاسۆرد و کارتی QR',
+                null => 'هێشتا ئەکاونتی نییە: دروستکردنی ئەکاونت',
+                'pending' => 'داوای ئەکاونتی ناردووە: پەسەندکردن',
+                _ => 'هەیەتی: پاسۆردی نوێ، کارتی QR، مۆبایلی نوێ',
+              },
+              color: attBlue),
+          const SheetAction('qr', Icons.qr_code_2_rounded, 'QR ـی ناسنامە',
+              subtitle: 'بۆ مەخزەن: پیشاندان یان چاپکردنی باج', color: Color(0xFFB7791F)),
+        ]),
         SheetSection('دەستکاری', [
           const SheetAction('edit', Icons.edit_note_rounded, 'دەستکاری / مووچە',
               subtitle: 'ناو، تیم، شەفت، مووچە و ژمارەی مۆبایل', color: Color(0xFF8A5A00)),
@@ -1143,13 +1235,18 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
         _setActive(w, true);
       case 'call':
         launchUrl(Uri.parse('tel:${w.phone}'));
+      case 'account':
+        _openProfile(w.id, tab: 3);
+      case 'qr':
+        showIdentityQr(context, workerId: w.id, name: w.name, sub: w.jobName);
     }
   }
 
-  Future<void> _openProfile(int id) async {
+  Future<void> _openProfile(int id, {int tab = 0}) async {
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => WorkerProfileScreen(
         workerId: id,
+        initialTab: tab,
         mode: ProfileMode.admin,
         teams: widget.teams,
         shifts: widget.shifts,
@@ -1211,6 +1308,8 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
               onAdd: () => _edit(),
               onExport: _exporting ? null : _exportStaff,
               exporting: _exporting,
+              noAccount: _acc == null ? null : items?.where((w) => w.active && !_acc!.containsKey(w.id)).length,
+              onAccounts: () => DefaultTabController.maybeOf(context)?.index = 8,
             ),
             const SizedBox(height: 14),
             // ── تیمەکان ──
@@ -1325,6 +1424,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
                   final w = items[i];
                   return _WorkerCard(
                     w: w,
+                    account: _acc == null ? null : (_acc![w.id] ?? ''),
                     teamName: _team == _allKey || _team == _staffKey ? _teamName(widget.teams, w.team) : null,
                     shiftName: (k) => _shiftName(widget.shifts, k),
                     onTap: () => _profile(w),
@@ -1354,6 +1454,8 @@ class _WorkersHero extends StatelessWidget {
     required this.onAdd,
     required this.onExport,
     required this.exporting,
+    this.noAccount,
+    this.onAccounts,
   });
 
   final String title;
@@ -1362,6 +1464,10 @@ class _WorkersHero extends StatelessWidget {
   final VoidCallback onAdd;
   final VoidCallback? onExport;
   final bool exporting;
+
+  /// ژمارەی کارمەندە چالاکەکانی بێ ئەکاونتی ئەپ (null = نەزانراو)
+  final int? noAccount;
+  final VoidCallback? onAccounts;
 
   @override
   Widget build(BuildContext context) {
@@ -1385,15 +1491,19 @@ class _WorkersHero extends StatelessWidget {
         ),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('کارمەندان', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
-              Text(title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontFamily: AppTheme.display, color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+              // ناوی درێژ بچووک دەبێتەوە، نابڕدرێت
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(title,
+                    maxLines: 1,
+                    style: const TextStyle(
+                        fontFamily: AppTheme.display, color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+              ),
             ]),
           ),
           IconButton.filledTonal(
@@ -1404,23 +1514,54 @@ class _WorkersHero extends StatelessWidget {
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : const Icon(Icons.table_view_rounded),
           ),
-          const SizedBox(width: 8),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: AppColors.brand,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
-            onPressed: onAdd,
-            icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
-            label: const Text('نوێ', style: TextStyle(fontWeight: FontWeight.w800)),
-          ),
         ]),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         Wrap(runSpacing: 10, children: [
           stat('کەسی چالاک', '$active'),
           if (total != active) stat('لابراو', '${total - active}'),
           for (final (l, v) in salaries) stat(l, v),
+        ]),
+        const SizedBox(height: 14),
+        // ── کردارە سەرەکییەکان: کارمەندی نوێ + ئەکاونتی ئەپ ──
+        Row(children: [
+          Expanded(
+            child: FilledButton.icon(
+              key: const ValueKey('workers-add'),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: AppColors.brand,
+                minimumSize: const Size(0, 46),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: onAdd,
+              icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
+              label: const FittedBox(
+                  fit: BoxFit.scaleDown, child: Text('کارمەندی نوێ', style: TextStyle(fontWeight: FontWeight.w800))),
+            ),
+          ),
+          if (onAccounts != null) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const ValueKey('workers-accounts'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 46),
+                  side: const BorderSide(color: Colors.white54),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: onAccounts,
+                icon: const Icon(Icons.key_rounded, size: 19),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    (noAccount ?? 0) > 0 ? 'ئەکاونتەکان • $noAccount بێ ئەکاونت' : 'ئەکاونتەکان',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ]),
       ]),
     );
@@ -1498,9 +1639,13 @@ class _JobFilter extends StatelessWidget {
 
 /// کارتی کەسێک: ڕەنگی پیشە لە لای ڕاست، وێنە، ناو، شەفت و مووچە
 class _WorkerCard extends StatelessWidget {
-  const _WorkerCard({required this.w, required this.shiftName, required this.onTap, required this.menu, this.teamName});
+  const _WorkerCard(
+      {required this.w, required this.shiftName, required this.onTap, required this.menu, this.teamName, this.account});
 
   final AttWorker w;
+
+  /// ئەکاونتی ئەپ: null = نەزانراو، '' = نییە، 'pending' = چاوەڕوان، هی تر = ڕۆڵ
+  final String? account;
   final String? teamName;
   final String Function(String) shiftName;
   final VoidCallback onTap;
@@ -1575,6 +1720,29 @@ class _WorkerCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Row(children: [
+                    if (account != null) ...[
+                      Tooltip(
+                        message: switch (account) {
+                          '' => 'هێشتا ئەکاونتی ئەپی نییە',
+                          'pending' => 'داوای ئەکاونتی ناردووە',
+                          _ => 'ئەکاونتی ئەپی هەیە',
+                        },
+                        child: Icon(
+                          switch (account) {
+                            '' => Icons.key_off_rounded,
+                            'pending' => Icons.hourglass_top_rounded,
+                            _ => Icons.key_rounded,
+                          },
+                          size: 15,
+                          color: switch (account) {
+                            '' => Colors.black26,
+                            'pending' => attOrange,
+                            _ => attGreen,
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     for (final s in w.shifts.take(2)) ...[
                       Icon(s.shift == 'evening' ? Icons.nights_stay_rounded : Icons.wb_sunny_rounded,
                           size: 14, color: s.shift == 'evening' ? attBlue : attOrange),
@@ -3598,6 +3766,67 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
     );
   }
 
+  /// کارتی ڕێنمایی: ئایکۆن، ناونیشان، ڕوونکردنەوە، دوگمەکان
+  Widget _howCard({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String body,
+    required List<Widget> children,
+  }) =>
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, color: color, size: 21),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900))),
+          ]),
+          const SizedBox(height: 8),
+          Text(body, style: const TextStyle(fontSize: 13, height: 1.55, color: Colors.black54)),
+          const SizedBox(height: 10),
+          ...children,
+        ]),
+      );
+
+  Widget _bulkTile(IconData icon, String title, String sub, VoidCallback onTap) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Material(
+          color: AppColors.mint.withValues(alpha: .55),
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: _creating ? null : onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+              child: Row(children: [
+                _creating
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : Icon(icon, color: AppColors.brand),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Text(sub, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                  ]),
+                ),
+                const Icon(Icons.chevron_left_rounded, color: AppColors.brand),
+              ]),
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -3619,59 +3848,18 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
           child: ListView(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
             children: [
-              // ڕوونکردنەوە + دروستکردنی ئەکاونت
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Icon(Icons.info_outline_rounded, color: AppColors.brand, size: 20),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'چاودێر و کرێکاران بە ژمارەی مۆبایلیان ئەکاونت دروست دەکەن، پاشان لێرە ڕۆڵیان پێ دەدەیت: '
-                          '«چاودێر» لەگەڵ تیمەکەی، یان «کرێکار» لەگەڵ ناوی لە لیستی کرێکاران. '
-                          'ئەگەر ژمارەکە یەک بێت، کرێکارەکە خۆکارانە دەدۆزرێتەوە.',
-                          style: TextStyle(fontSize: 12.5),
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(height: 10),
-                    FilledButton.tonalIcon(
-                      onPressed: _creating ? null : _createAccounts,
-                      icon: _creating
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.group_add_rounded),
-                      label: const Text('ئەکاونت بۆ هەموو کرێکاران + کارتی چاپکراو'),
-                    ),
-                    const SizedBox(height: 6),
-                    OutlinedButton.icon(
-                      onPressed: _creating ? null : _newTeamCards,
-                      icon: const Icon(Icons.qr_code_2_rounded),
-                      label: const Text('کارتی نوێ بە QR بۆ کرێکارانی تیمێک'),
-                    ),
-                    const SizedBox(height: 6),
-                    OutlinedButton.icon(
-                      onPressed: _creating ? null : _teamBadges,
-                      icon: const Icon(Icons.badge_rounded),
-                      label: const Text('باجی کرێکارانی تیمێک (PDF)'),
-                    ),
-                  ]),
-                ),
-              ),
+              // ── ١. داواکارییە چاوەڕوانەکان (لە سەرەوە، بۆ ئەوەی ون نەبن) ──
               if (pending > 0) ...[
-                const SizedBox(height: 10),
                 Material(
                   color: attOrange.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                     onTap: () => Navigator.of(context)
                         .push(MaterialPageRoute(builder: (_) => AccountRequestsScreen(teams: widget.teams)))
                         .then((_) => _load()),
                     child: Padding(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(14),
                       child: Row(children: [
                         const Icon(Icons.hourglass_top_rounded, color: attOrange),
                         const SizedBox(width: 8),
@@ -3680,11 +3868,56 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                               style: const TextStyle(color: attOrange, fontWeight: FontWeight.w800)),
                         ),
                         const Text('بینین و پەسەندکردن', style: TextStyle(color: attOrange, fontWeight: FontWeight.w700)),
+                        const Icon(Icons.chevron_left_rounded, color: attOrange),
                       ]),
                     ),
                   ),
                 ),
+                const SizedBox(height: 10),
               ],
+              // ── ٢. ئەکاونت بۆ یەک کەس ──
+              _howCard(
+                icon: Icons.person_add_alt_1_rounded,
+                color: attBlue,
+                title: 'ئەکاونت بۆ یەک کارمەند',
+                body: 'لە «کارمەندان» دەست لە ⋯ ی کارمەندەکە بدە ← «ئەکاونتی ئەپ» ← «دروستکردنی ئەکاونت». '
+                    'پاسۆرد و کارتی QR ـی چوونەژوورەوە وەردەگریت. کارمەندی نوێش دوای زیادکردن ڕاستەوخۆ دەچێتە ئەو بەشە.',
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => DefaultTabController.maybeOf(context)?.index = 3,
+                    icon: const Icon(Icons.groups_rounded),
+                    label: const Text('بڕۆ بۆ کارمەندان'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              // ── ٣. بە کۆمەڵ ──
+              _howCard(
+                icon: Icons.groups_rounded,
+                color: AppColors.brand,
+                title: 'بە کۆمەڵ (تیمێک یان هەمووان)',
+                body: 'ئەکاونت، کارتی چوونەژوورەوە و باج بۆ چەند کەسێک پێکەوە، بە PDF ـی ئامادەی چاپ.',
+                children: [
+                  _bulkTile(Icons.group_add_rounded, 'ئەکاونت بۆ هەموو کرێکاران + کارتی چاپکراو',
+                      'تەنها بۆ ئەوانەی هێشتا ئەکاونتیان نییە', _createAccounts),
+                  _bulkTile(Icons.qr_code_2_rounded, 'کارتی نوێ بە QR بۆ کرێکارانی تیمێک',
+                      'پاسۆرد و QR ـی چوونەژوورەوەی نوێ؛ کارتە کۆنەکان کار ناکەن', _newTeamCards),
+                  _bulkTile(Icons.badge_rounded, 'باجی کرێکارانی تیمێک (PDF)',
+                      'باجی ناسنامە بە QR بۆ مەخزەن؛ پاسۆرد ناگۆڕێت', _teamBadges),
+                ],
+              ),
+              const SizedBox(height: 10),
+              // ── ٤. ڕۆڵەکان ──
+              const Padding(
+                padding: EdgeInsets.fromLTRB(4, 6, 4, 0),
+                child: Text('هەموو ئەکاونتەکان',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+              ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(4, 2, 4, 0),
+                child: Text('دەست لە هەر کەسێک بدە بۆ گۆڕینی ڕۆڵ، تیم، پاسۆرد یان مۆبایل.',
+                    style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+              ),
               const SizedBox(height: 12),
               TextField(
                 decoration: InputDecoration(

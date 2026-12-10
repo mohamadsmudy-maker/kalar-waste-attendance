@@ -56,7 +56,8 @@ void main() {
     expect(find.text('بەڵگەنامەکان'), findsNothing, reason: 'other tabs are hidden until chosen');
     await _tab(tester, 'بەڵگەنامە');
     expect(find.text('بەڵگەنامەی نوێ'), findsOneWidget);
-    await _tab(tester, 'ئەکاونت');
+    await _tab(tester, 'ئەکاونت و QR');
+    expect(find.byKey(const ValueKey('identity-qr-tile')), findsOneWidget, reason: 'identity QR for the store');
     expect(find.text('وێنەی سەرەکی (بۆ بەراورد)'), findsOneWidget, reason: 'only the admin sees the reference photo');
     await _tab(tester, 'زانیاری');
     expect(find.widgetWithText(TextField, 'ژمارەی کارتی نیشتمانی'), findsOneWidget);
@@ -69,6 +70,12 @@ void main() {
   testWidgets('supervisor sees only basic info', (tester) async {
     await _open(tester, ProfileMode.supervisor);
     expect(find.text('ئەحمەد محەمەد'), findsOneWidget);
+    // QR ـی ناسنامە لە هەموو پرۆفایلێکدا هەیە (بۆ مەخزەن)
+    await tester.tap(find.byKey(const ValueKey('profile-qr')));
+    await tester.pumpAndSettle();
+    expect(find.text('KW-00001'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     expect(find.text('زانیاری کەسی'), findsNothing);
     expect(find.text('بەڵگەنامەکان'), findsNothing);
     expect(find.text('وێنەی سەرەکی (بۆ بەراورد)'), findsNothing);

@@ -24,6 +24,7 @@ import 'attendance_widgets.dart';
 import 'pay_history_card.dart';
 import '../services/pay_history.dart';
 import 'worker_month_screen.dart';
+import '../widgets/identity_qr.dart';
 
 enum ProfileMode { admin, supervisor, self }
 
@@ -59,7 +60,11 @@ class WorkerProfileScreen extends StatefulWidget {
     this.accountLoader,
     this.payLoader,
     this.staffLoader,
+    this.initialTab = 0,
   });
+
+  /// تابی سەرەتا (ئەدمین): ٠ کار و مووچە، ١ زانیاری، ٢ بەڵگەنامە، ٣ ئەکاونت و QR
+  final int initialTab;
 
   /// بۆ تاقیکردنەوە: مێژووی مووچە
   final Future<List<PayMonth>> Function()? payLoader;
@@ -96,7 +101,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   bool _dirty = false;
 
   /// تابی هەڵبژێردراو (ئەدمین): ٠ کار و مووچە، ١ زانیاری، ٢ بەڵگەنامە، ٣ ئەکاونت
-  int _tab = 0;
+  late int _tab = widget.initialTab;
 
   /// ئەکاونتی ئەپ (تەنها ئەدمین): {login, role, device_bound}، null = نییە
   Map<String, dynamic>? _account;
@@ -543,9 +548,24 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
             scrolledUnderElevation: 0,
             centerTitle: true,
             title: Text(
-              _job == 'supervisor' ? 'پرۆفایلی چاودێر' : 'پرۆفایلی کرێکار',
+              switch (_job) {
+                'supervisor' => 'پرۆفایلی چاودێر',
+                'driver' => 'پرۆفایلی شۆفێر',
+                'staff' => 'پرۆفایلی کارمەند',
+                _ => 'پرۆفایلی کرێکار',
+              },
               style: const TextStyle(fontWeight: FontWeight.w900),
             ),
+            actions: [
+              // QR ـی ناسنامە: بۆ مەخزەن و وەرشە (هەمان کۆدی سەر باج)
+              if (w != null)
+                IconButton(
+                  key: const ValueKey('profile-qr'),
+                  tooltip: 'QR ـی ناسنامە',
+                  icon: const Icon(Icons.qr_code_2_rounded),
+                  onPressed: () => showIdentityQr(context, workerId: w.id, name: w.name, sub: w.jobName),
+                ),
+            ],
           ),
           // شریتی پاشەکەوتکردن لە خوارەوە (ناوەڕۆک داناپۆشێت)
           bottomNavigationBar: AnimatedSize(
@@ -574,7 +594,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       (Icons.work_rounded, 'کار و مووچە', 0),
       (Icons.badge_rounded, 'زانیاری', 0),
       (Icons.folder_shared_rounded, 'بەڵگەنامە', _docs.length),
-      (Icons.key_rounded, 'ئەکاونت', 0),
+      (Icons.key_rounded, 'ئەکاونت و QR', 0),
     ];
     return CustomScrollView(
       slivers: [
@@ -1001,6 +1021,19 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                       ] else ...[
                         // ── ئەکاونتی ئەپ (تەنها ئەدمین) ──
                         if (_admin && _accountLoaded) _accountSection(w),
+                        // ── QR ـی ناسنامە: بۆ مەخزەن و وەرشە ──
+                        if (_admin)
+                          _section('QR ـی ناسنامە (مەخزەن)', Icons.qr_code_2_rounded, [
+                            const Text(
+                              'هەر کارمەندێک QR ـێکی ناسنامەی هەیە: لە ئەکاونتی خۆیدا و لەسەر باجەکەی. '
+                              'مەخزەندار سکانی دەکات بۆ ئەوەی گاز و کەرەستە لەسەر ئەو تۆمار بکات. بۆ چوونەژوورەوە نییە.',
+                              style: TextStyle(fontSize: 13, color: Colors.black54, height: 1.5),
+                            ),
+                            const SizedBox(height: 8),
+                            IdentityQrTile(workerId: w.id, name: w.name, sub: w.jobName),
+                            const SizedBox(height: 8),
+                            _action(Icons.badge_rounded, 'باجی کرێکار (PDF)', _saving ? null : _printBadge),
+                          ]),
                         // ── وێنەی سەرەکی ──
                         if (_admin && !w.isSupervisor && w.hasPhone)
                           _section('وێنەی سەرەکی (بۆ بەراورد)', Icons.face_retouching_natural_rounded, [
@@ -1386,7 +1419,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   Widget _accountSection(AttWorker w) {
     final acc = _account;
     final noPhone = !w.hasPhone && w.job != 'supervisor';
-    return _section('ئەکاونتی ئەپ', Icons.key_rounded, [
+    return _section('ئەکاونتی ئەپ (چوونەژوورەوە)', Icons.key_rounded, [
       if (acc != null) ...[
         _line('چوونەژوورەوە بە', '${acc['login'] ?? ''}'),
         _line('ڕۆڵ', acc['role'] == 'supervisor' ? 'چاودێر' : (acc['role'] == 'admin' ? 'ئەدمین' : 'کرێکار')),

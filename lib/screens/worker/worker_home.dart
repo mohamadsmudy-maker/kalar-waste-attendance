@@ -27,6 +27,7 @@ import '../../services/battery_guard.dart';
 import '../../services/ops_service.dart';
 import '../attendance_widgets.dart';
 import '../../theme.dart';
+import '../../widgets/identity_qr.dart';
 import '../face_capture_screen.dart';
 import '../worker_profile_screen.dart';
 
@@ -1294,7 +1295,16 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         children: [
           // ① خۆم
           _profileCard(),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
+          // QR ـی ناسنامە: بۆ مەخزەن (گاز، جل، کەرەستە)
+          if (widget.me.workerId != null) ...[
+            IdentityQrTile(
+              workerId: widget.me.workerId!,
+              name: widget.me.workerName.isNotEmpty ? widget.me.workerName : widget.me.label,
+              sub: widget.me.workerTeamName,
+            ),
+            const SizedBox(height: 12),
+          ],
           // ② مانگ
           Container(
             height: 48,

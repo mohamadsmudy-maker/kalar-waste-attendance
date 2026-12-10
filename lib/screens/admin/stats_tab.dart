@@ -13,7 +13,7 @@ import '../worker_month_screen.dart';
 import 'dashboard_screen.dart';
 
 class StatsTab extends StatefulWidget {
-  const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const [], this.menuGrid = true});
+  const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const [], this.menuGrid = true, this.groups = const [], this.onOpen});
 
   /// false = کارتەکانی مینیو پیشان مەدە (کۆمپیوتەر: لیستی لای ڕاست هەیە)
   final bool menuGrid;
@@ -23,6 +23,12 @@ class StatsTab extends StatefulWidget {
 
   /// کارتەکانی مینیو: (ئایکۆن، ناو، ژمارەی چاوەڕوان، ژمارەی بەش)
   final List<(IconData, String, int, int)> menu;
+
+  /// گرووپی بەشەکان: (ناونیشان، ژمارەی بەشەکان بە ڕیز). بەتاڵ = هەمووی پێکەوە
+  final List<(String, List<int>)> groups;
+
+  /// بەشێک کە تاب نییە (ژمارەی نێگەتیڤ: مەخزەن، وەرشە…)
+  final void Function(int index)? onOpen;
 
   final List<AttTeam> teams;
   final List<AttShift> shifts;
@@ -200,68 +206,113 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
   static const _about = {
     'داواکاری': 'زیادکردن و لابردنی کرێکار',
     'مۆڵەت': 'داواکانی مۆڵەت',
-    'کرێکاران': 'لیست، مووچە و پرۆفایل',
+    'کارمەندان': 'لیست، مووچە، پرۆفایل و QR',
     'ڕۆژانە': 'ئامادەنەبوونی ئەمڕۆ',
     'ڕاپۆرتی مانگ': 'مووچە، Excel و PDF',
     'سکاڵاکان': 'شوێنی پاکنەکراوە',
     'سەیارەکان': 'گەشت و سووتەمەنی',
-    'بەکارهێنەران': 'چاودێر و ڕۆڵەکان',
+    'ئەکاونتەکان': 'ئەکاونتی ئەپ، پاسۆرد، کارت و باج',
+    'مەخزەن': 'گاز، جل و کەرەستە',
+    'وەرشە': 'چاکردنەوەی ئۆتۆمبێل',
     'ڕێکخستن': 'کاتی کار و تیمەکان',
     'کۆنترۆڵ': 'سویچ و پشتگیری',
   };
 
   /// کارتەکانی مینیو: هەموو بەشەکان بە یەک دەستلێدان (شێوازی ڕێبەری کەلار)
+  void _openMenu(BuildContext context, int index) {
+    if (index < 0) {
+      widget.onOpen?.call(index);
+    } else {
+      DefaultTabController.maybeOf(context)?.index = index;
+    }
+  }
+
+  /// گرووپەکان: هەر گرووپێک ناونیشانێکی هەیە تا بەشەکان تێکەڵ نەبن
+  List<(String?, List<(IconData, String, int, int)>)> get _grouped {
+    if (widget.groups.isEmpty) return [(null, widget.menu)];
+    final byIndex = {for (final m in widget.menu) m.$4: m};
+    final used = <int>{};
+    final out = <(String?, List<(IconData, String, int, int)>)>[];
+    for (final (title, ids) in widget.groups) {
+      final items = [for (final i in ids) if (byIndex[i] != null) byIndex[i]!];
+      used.addAll(ids);
+      if (items.isNotEmpty) out.add((title, items));
+    }
+    final rest = [for (final m in widget.menu) if (!used.contains(m.$4)) m];
+    if (rest.isNotEmpty) out.add(('هی تر', rest));
+    return out;
+  }
+
+  Widget _groupTitle(String? t) => t == null
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+          child: Text(t,
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: AppColors.muted)),
+        );
+
+  /// کارتەکانی مینیو: هەموو بەشەکان بە یەک دەستلێدان، بە گرووپ
   Widget _menuGrid() => LayoutBuilder(builder: (context, c) {
         final cols = c.maxWidth >= 1100 ? 5 : c.maxWidth >= 900 ? 4 : c.maxWidth >= 600 ? 3 : 2;
-        // مۆبایل: چوارگۆشە؛ کۆمپیوتەر: بەرزی جێگیر تا کارتەکان بەتاڵ و درێژ نەبن
         final wide = c.maxWidth >= 600;
-        // مۆبایل: تەختەیەکی چڕی ٤ ستوونی (ئایکۆن + ناو) لە یەک کارتدا، تا ئامارەکە زوو دەربکەوێت
+        final groups = _grouped;
+        // مۆبایل: هەر گرووپێک کارتێکی سپی بە ئایکۆنی ٤ ستوونی
         if (!wide) {
-          return Container(
-            padding: const EdgeInsets.fromLTRB(6, 12, 6, 6),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(22),
-              boxShadow: AppColors.softShadow,
-            ),
-            child: GridView(
+          return Column(children: [
+            for (final (title, items) in groups)
+              Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.fromLTRB(6, 12, 6, 6),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: AppColors.softShadow,
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  _groupTitle(title),
+                  GridView(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 4, mainAxisSpacing: 4, crossAxisSpacing: 4, mainAxisExtent: 92),
+                    children: [
+                      for (final (icon, label, badge, index) in items)
+                        _MenuIcon(
+                          icon: icon,
+                          label: label,
+                          badge: badge,
+                          onTap: () => _openMenu(context, index),
+                        ),
+                    ],
+                  ),
+                ]),
+              ),
+          ]);
+        }
+        var n = 0;
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final (title, items) in groups) ...[
+            _groupTitle(title),
+            GridView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 4, mainAxisSpacing: 4, crossAxisSpacing: 4, mainAxisExtent: 92),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: cols, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 150),
               children: [
-                for (final (icon, label, badge, index) in widget.menu)
-                  _MenuIcon(
+                for (final (icon, label, badge, index) in items)
+                  _MenuCard(
                     icon: icon,
                     label: label,
+                    about: _about[label] ?? '',
+                    tint: _MenuCard.tints[n++ % _MenuCard.tints.length],
                     badge: badge,
-                    onTap: () => DefaultTabController.maybeOf(context)?.index = index,
+                    onTap: () => _openMenu(context, index),
                   ),
               ],
             ),
-          );
-        }
-        return GridView(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: wide
-              ? SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: cols, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 150)
-              // مۆبایل: کورت و ڕێک (نەک چوارگۆشەی گەورەی بەتاڵ)
-              : const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 146),
-          children: [
-            for (final (n, (icon, label, badge, index)) in widget.menu.indexed)
-              _MenuCard(
-                icon: icon,
-                label: label,
-                about: _about[label] ?? '',
-                tint: _MenuCard.tints[n % _MenuCard.tints.length],
-                badge: badge,
-                onTap: () => DefaultTabController.maybeOf(context)?.index = index,
-              ),
+            const SizedBox(height: 14),
           ],
-        );
+        ]);
       });
 
   /// ژمارەی سەرەکی: ڕێژەی ئامادەنەبوونی هەموو تیمەکان

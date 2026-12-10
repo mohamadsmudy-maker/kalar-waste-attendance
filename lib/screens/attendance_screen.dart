@@ -38,6 +38,7 @@ import 'worker_profile_screen.dart';
 import '../services/duty_service.dart';
 import '../services/offline_cache.dart';
 import '../theme.dart';
+import '../widgets/identity_qr.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({
@@ -1015,6 +1016,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           if (widget.staffId != null)
             const SheetAction('profile', Icons.account_circle_rounded, 'پرۆفایلەکەم',
                 subtitle: 'زانیاری و وێنە'),
+          if (widget.staffId != null)
+            const SheetAction('myqr', Icons.qr_code_2_rounded, 'QR ـی ناسنامەکەم',
+                subtitle: 'بۆ وەرگرتنی کەرەستە لە مەخزەن', color: Color(0xFFB7791F)),
           if (widget.team == null)
             const SheetAction('logout', Icons.logout_rounded, 'چوونەدەرەوە', color: AppColors.absent),
         ]),
@@ -1026,6 +1030,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   void _menu(String v) {
     final nav = Navigator.of(context);
     switch (v) {
+      case 'myqr':
+        showIdentityQr(context,
+            workerId: widget.staffId!,
+            name: widget.me?.workerName.isNotEmpty ?? false ? widget.me!.workerName : (widget.me?.label ?? ''),
+            sub: widget.me?.workerTeamName ?? '');
       case 'profile':
         nav.push(MaterialPageRoute(
           builder: (_) => WorkerProfileScreen(
