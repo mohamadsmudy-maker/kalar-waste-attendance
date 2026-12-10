@@ -608,8 +608,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         }
       case 'correction':
         await _askCorrection(w);
-      case 'left_early':
-        await _leftEarly(w);
       case 'transfer':
         await _transferOut(w);
       case 'cancel_assign':
@@ -802,33 +800,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   /// ناردنی کرێکارێکی ئەم تیمە بۆ تیمێکی تر بۆ ئەمڕۆ
-  /// 🚪 ئامادە بوو بەڵام زوو ڕۆیشتەوە ← ئامادەنەبوون (تەنانەت دوای کۆتا کاتی ناردن، تا کۆتایی ئەمڕۆ)
-  Future<void> _leftEarly(AttRosterEntry w) async {
-    final shift = _shift;
-    if (shift == null) return;
-    final note = await promptText(
-      context,
-      title: '${w.name} زوو ڕۆیشتەوە؟',
-      hint: 'هۆکار (ئارەزوومەندانە) — بۆ نموونە: کاتژمێر ٩ ڕۆیشت',
-      action: 'ئامادەنەبوون بدە',
-    );
-    if (note == null || !mounted) return;
-    try {
-      final r = await AttendanceService.markLeftEarly(w.workerId, shift, note: note.trim().isEmpty ? null : note.trim());
-      if (!mounted) return;
-      attSnack(context, r == 'ok' ? '${w.name}: ئامادەنەبوون تۆمار کرا — زوو ڕۆیشتەوە ✅' : AttendanceService.message(r), ok: r == 'ok');
-      if (r != 'ok') return;
-      if (_dirty) {
-        // گۆڕانکارییە نەنێردراوەکانی چاودێر نەفەوتێن
-        setState(() => _absent.add(w.workerId));
-      } else {
-        await _load();
-      }
-    } catch (e) {
-      if (mounted) attSnack(context, friendlyError(e, 'تۆمار نەکرا'), ok: false);
-    }
-  }
-
   Future<void> _transferOut(AttRosterEntry w) async {
     final team = _team, shift = _shift;
     if (team == null || shift == null) return;
@@ -1812,9 +1783,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               subtitle: 'ئامادەنەبوونی ئەم مانگە', color: attBlue),
         ]),
         SheetSection('ئەمڕۆ', [
-          if (!_pastDay && !w.onLeave && !absent)
-            const SheetAction('left_early', Icons.door_front_door_rounded, 'زوو ڕۆیشتەوە',
-                subtitle: 'پێش کات ڕۆیشت، ئامادەنەبوونی بۆ دەنووسرێت', color: attOrange),
           if (_fixOnly && !w.onLeave)
             const SheetAction('correction', Icons.edit_note_rounded, 'داوای چاککردن',
                 subtitle: 'بە هەڵە نیشانە کراوە، بۆ ئەدمین دەچێت', color: attBlue),

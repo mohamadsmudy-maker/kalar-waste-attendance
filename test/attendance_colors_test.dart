@@ -173,7 +173,7 @@ void main() {
     expect(find.textContaining('🚪 زوو ڕۆیشتەوە — نەخۆش بوو'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
     await tester.pumpAndSettle();
-    expect(find.text('زوو ڕۆیشتەوە'), findsOneWidget);
+    expect(find.text('زوو ڕۆیشتەوە'), findsNothing, reason: 'زوو ڕۆیشتنەوە لە لێبڕین هەیە');
     expect(find.text('لێبڕین'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
