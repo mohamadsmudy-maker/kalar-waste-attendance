@@ -33,6 +33,7 @@ import '../attendance_screen.dart';
 import '../face_review_screen.dart';
 import '../tracking_screen.dart';
 import 'account_requests_screen.dart';
+import '../action_sheet.dart';
 import 'complaints_tab.dart';
 import 'control_tab.dart';
 import 'exchange_rate_card.dart';
@@ -1094,6 +1095,57 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
 
   Future<void> _profile(AttWorker w) => _openProfile(w.id);
 
+  /// مەنیوی کردارەکانی کەسێک (لە خوارەوە)
+  Future<void> _actions(AttWorker w) async {
+    final color = _WorkerCard.jobColor(w.job);
+    final a = await showActionSheet(
+      context,
+      header: SheetPersonHeader(
+        name: w.name,
+        pills: [
+          (w.jobName, color),
+          (_teamName(widget.teams, w.team), AppColors.muted),
+          for (final s in w.shifts) (_shiftName(widget.shifts, s.shift), attOrange),
+          if (!w.active) ('لابراوە', attRed),
+        ],
+      ),
+      sections: [
+        SheetSection(null, grid: true, [
+          const SheetAction('profile', Icons.account_circle_rounded, 'پرۆفایل', subtitle: 'زانیاری و بەڵگەنامە'),
+          const SheetAction('calendar', Icons.calendar_month_rounded, 'ڕۆژژمێر',
+              subtitle: 'ئامادەبوونی مانگ', color: attBlue),
+          if (w.phone.isNotEmpty)
+            const SheetAction('call', Icons.call_rounded, 'پەیوەندی', subtitle: 'تەلەفۆن', color: attGreen),
+        ]),
+        SheetSection('دەستکاری', [
+          const SheetAction('edit', Icons.edit_note_rounded, 'دەستکاری / مووچە',
+              subtitle: 'ناو، تیم، شەفت، مووچە و ژمارەی مۆبایل', color: Color(0xFF8A5A00)),
+          if (w.active)
+            const SheetAction('deactivate', Icons.person_off_rounded, 'لابردن',
+                subtitle: 'لە لیست و مووچە دەردەچێت؛ مێژووەکەی دەمێنێت', color: attRed)
+          else
+            const SheetAction('activate', Icons.settings_backup_restore_rounded, 'گەڕاندنەوە',
+                subtitle: 'دووبارە دەبێتەوە بە کارمەندی چالاک', color: attGreen),
+        ]),
+      ],
+    );
+    if (!mounted) return;
+    switch (a) {
+      case 'edit':
+        _edit(w);
+      case 'profile':
+        _profile(w);
+      case 'calendar':
+        _calendar(w);
+      case 'deactivate':
+        _setActive(w, false);
+      case 'activate':
+        _setActive(w, true);
+      case 'call':
+        launchUrl(Uri.parse('tel:${w.phone}'));
+    }
+  }
+
   Future<void> _openProfile(int id) async {
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => WorkerProfileScreen(
@@ -1276,25 +1328,11 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
                     teamName: _team == _allKey || _team == _staffKey ? _teamName(widget.teams, w.team) : null,
                     shiftName: (k) => _shiftName(widget.shifts, k),
                     onTap: () => _profile(w),
-                    menu: PopupMenuButton<String>(
+                    menu: IconButton(
+                      key: ValueKey('worker-menu-${w.id}'),
+                      tooltip: 'کردارەکان',
                       icon: const Icon(Icons.more_horiz_rounded, color: Colors.black45),
-                      onSelected: (a) => switch (a) {
-                        'edit' => _edit(w),
-                        'profile' => _profile(w),
-                        'calendar' => _calendar(w),
-                        'deactivate' => _setActive(w, false),
-                        'activate' => _setActive(w, true),
-                        _ => null,
-                      },
-                      itemBuilder: (_) => [
-                        const PopupMenuItem(value: 'profile', child: Text('پرۆفایل')),
-                        const PopupMenuItem(value: 'calendar', child: Text('ڕۆژژمێری ئامادەنەبوون')),
-                        const PopupMenuItem(value: 'edit', child: Text('دەستکاری / مووچە')),
-                        if (w.active)
-                          const PopupMenuItem(value: 'deactivate', child: Text('لابردن'))
-                        else
-                          const PopupMenuItem(value: 'activate', child: Text('گەڕاندنەوە')),
-                      ],
+                      onPressed: () => _actions(w),
                     ),
                   );
                 },

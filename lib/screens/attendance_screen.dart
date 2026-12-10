@@ -1448,13 +1448,25 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
   }
 
-  Widget _assignMenu(AttRosterEntry w) => PopupMenuButton<String>(
-    onSelected: (a) => _workerMenu(w, a),
-    itemBuilder: (_) => [
-      const PopupMenuItem(value: 'calendar', child: Text('ڕۆژژمێری ئامادەنەبوون')),
-      if (_canAssign && w.assignmentId != null)
-        const PopupMenuItem(value: 'cancel_assign', child: Text('هەڵوەشاندنەوەی گواستنەوە')),
-    ],
+  Widget _assignMenu(AttRosterEntry w) => IconButton(
+    tooltip: 'کردارەکان',
+    icon: const Icon(Icons.more_vert_rounded),
+    onPressed: () async {
+      final a = await showActionSheet(
+        context,
+        header: SheetPersonHeader(name: w.name, pills: [if (w.phone.isNotEmpty) (w.phone, AppColors.muted)]),
+        sections: [
+          SheetSection(null, [
+            const SheetAction('calendar', Icons.calendar_month_rounded, 'ڕۆژژمێری ئامادەنەبوون',
+                subtitle: 'ئامادەبوون و ئامادەنەبوونی هەر ڕۆژێکی مانگ', color: attBlue),
+            if (_canAssign && w.assignmentId != null)
+              const SheetAction('cancel_assign', Icons.undo_rounded, 'هەڵوەشاندنەوەی گواستنەوە',
+                  subtitle: 'دەگەڕێتەوە بۆ تیمی خۆی', color: attRed),
+          ]),
+        ],
+      );
+      if (a != null && mounted) _workerMenu(w, a);
+    },
   );
 
   /// کرێکاری ئەم تیمە کە ئەمڕۆ لە تیمێکی ترە — خۆڵەمێشی، دەستکاری ناکرێت
