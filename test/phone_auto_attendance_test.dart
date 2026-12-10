@@ -40,10 +40,16 @@ void main() {
     expect(find.textContaining('سوورەکە وەک ئامادەنەبوون'), findsNothing);
     expect(find.textContaining('کەس ناکۆکن'), findsNothing);
     expect(find.text('ناردن  •  0 ئامادەنەبوون لە 2 بێ مۆبایل'), findsOneWidget);
+    // لیستی هەمووان: هاتوو/نەهاتوو بۆ هەردوو بەش
+    expect(find.text('3 لە 4 هاتوون  •  1 نەهاتوون'), findsOneWidget);
+    expect(find.text('هاتوون 3'), findsOneWidget);
+    expect(find.text('نەهاتوون 1'), findsOneWidget);
+    expect(find.textContaining('«لێبڕین» هەڵبژێرە'), findsOneWidget);
 
     await tester.tap(find.text('مام ڕەسوڵ'));
     await tester.pump();
     expect(find.text('ناردن  •  1 ئامادەنەبوون لە 2 بێ مۆبایل'), findsOneWidget);
+    expect(find.text('2 لە 4 هاتوون  •  2 نەهاتوون'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

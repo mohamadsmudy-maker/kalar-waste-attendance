@@ -133,7 +133,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final f = _filter;
     if (f == null) return true;
     if (r.isLent) return false;
-    if (f is AppPresence) return _presence(r) == f;
+    if (f is AppPresence) return _dayPresence(r) == f;
     final absent = _absent.contains(r.workerId);
     return switch (f) {
       'absent' => absent,
@@ -1300,7 +1300,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     if (_phase2) {
       final counts = <AppPresence, int>{};
       for (final w in roster) {
-        counts.update(_presence(w), (v) => v + 1, ifAbsent: () => 1);
+        counts.update(_dayPresence(w), (v) => v + 1, ifAbsent: () => 1);
       }
       items.add((null, 'هەمووان', roster.length, AppColors.ink, null));
       for (final (p, label) in const [
@@ -1409,6 +1409,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   AppPresence _presence(AttRosterEntry w) =>
       appPresence(onLeave: w.onLeave, hasPhone: w.hasPhone, started: w.startedAt != null);
 
+  /// بۆ ژمارە و فلتەر: لە دۆخی خۆکار هەمووان «هات/نەهات»ن (بێ مۆبایل بەپێی نیشانەی چاودێر)
+  AppPresence _dayPresence(AttRosterEntry w) {
+    final p = _presence(w);
+    if (!_autoMode) return p;
+    if (p == AppPresence.noPhone) return _absent.contains(w.workerId) ? AppPresence.notCame : AppPresence.came;
+    if (p == AppPresence.came && _absent.contains(w.workerId)) return AppPresence.notCame;
+    return p;
+  }
+
   /// ئەپ و نیشانەی چاودێر یەک ناڵێن؟ (هات بەڵام ئامادەنەبوون، یان نەهات بەڵام ئامادە)
   bool _mismatch(AttRosterEntry w) {
     if (w.isLent || !_phase2 || _auto(w)) return false;
@@ -1489,7 +1498,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final borrowed = roster.where((r) => r.isBorrowed).length;
     final counts = <AppPresence, int>{};
     for (final w in roster) {
-      counts.update(_presence(w), (v) => v + 1, ifAbsent: () => 1);
+      counts.update(_dayPresence(w), (v) => v + 1, ifAbsent: () => 1);
     }
     final mismatches = roster.where(_mismatch).length;
     final notCame = counts[AppPresence.notCame] ?? 0;
@@ -1499,7 +1508,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       segments: [
         for (final p in AppPresence.values) (counts[p] ?? 0, presenceColor(p)),
       ],
-      headline: withApp <= 0 ? '' : '$came لە $withApp دەستیان پێکردووە',
+      headline: _autoMode
+          ? (roster.length - (counts[AppPresence.leave] ?? 0) <= 0
+              ? ''
+              : '$came لە ${roster.length - (counts[AppPresence.leave] ?? 0)} هاتوون  •  $notCame نەهاتوون')
+          : withApp <= 0 ? '' : '$came لە $withApp دەستیان پێکردووە',
       children: [
         if (_autoMode)
           _hint(Icons.phone_android_rounded,
@@ -1507,6 +1520,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               'تۆ تەنها بێ مۆبایلەکان نیشانە بکە و بنێرە؛ ئامادەبوونی خۆشت لەگەڵیدا دەچێت.')
         else
           _hint(Icons.palette_outlined, 'ڕەنگ: بەپێی دوگمەی «دەستپێکردنی کار»ی ئەپ. ✓/✗: نیشانەی تۆ.'),
+        if (_autoMode && (widget.adminMode || _features.supervisorAdjustments)) ...[
+          const SizedBox(height: 6),
+          _hint(Icons.remove_circle_outline_rounded,
+              'لیستی هەمووان لای تۆیە. بۆ لێبڕین دەست لە سێ خاڵەکەی کەسەکە بدە و «لێبڕین» هەڵبژێرە.',
+              color: attOrange),
+        ],
         const SizedBox(height: 6),
         mismatches > 0
             ? _hint(Icons.warning_amber_rounded, '$mismatches کەس ناکۆکن — دووبارە بیانپشکنە.', color: attOrange)
