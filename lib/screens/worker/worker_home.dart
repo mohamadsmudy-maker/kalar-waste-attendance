@@ -1311,6 +1311,14 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     final isCurrent = _month.year == ServerClock.now().year && _month.month == ServerClock.now().month;
 
     final money = FeatureService.current.value.workerSeesMoney;
+    // 🗓 مانگی ئێستا: تەنها ڕۆژە تێپەڕیوەکان (ئەمڕۆ ناژمێردرێت تا تەواو نەبێت)
+    final span = isCurrent ? (ServerClock.now().day - 1).clamp(0, 30) : 30;
+    int paidDays(AttReportRow r) => (span - r.daysAbsent).clamp(0, span);
+    num dayPay(AttReportRow r) => r.salary / 30;
+    num basePay(AttReportRow r) => (dayPay(r) * paidDays(r)).round();
+    // خەرجیی خواردن یان هەر زیادەیەکی تر کە لە net ـدایە
+    num extra(AttReportRow r) => r.net - (r.salary - r.absenceDeduction - r.deductions + r.overtime);
+    num earned(AttReportRow r) => basePay(r) + r.overtime - r.deductions + extra(r);
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -1385,13 +1393,22 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
               ),
               child: Column(children: [
                 if (money) ...[
-                  Text(isCurrent ? 'تا ئێستا بۆت دەمێنێتەوە' : 'کۆی پارەی ئەم مانگە',
+                  Text(isCurrent ? 'مووچەکەت تا ئەمڕۆ' : 'کۆی پارەی ئەم مانگە',
                       style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 15)),
                   const SizedBox(height: 2),
                   FittedBox(
-                    child: Text('${m(sum((r) => r.net))} دینار',
+                    child: Text('${m(isCurrent ? sum(earned) : sum((r) => r.net))} دینار',
+                        key: const Key('account-earned'),
                         style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: Colors.white)),
                   ),
+                  if (isCurrent)
+                    Text(
+                      span == 0
+                          ? 'یەکەم ڕۆژی مانگە، ئەمڕۆ دوای تەواوبوون دەژمێردرێت'
+                          : 'بۆ $span ڕۆژی تێپەڕیوی ئەم مانگە (ئەمڕۆ ناژمێردرێت)',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12),
+                    ),
                   const SizedBox(height: 12),
                 ],
                 Row(children: [
@@ -1432,7 +1449,28 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                   icon: Icons.receipt_long_rounded,
                   color: AppColors.brand,
                   title: rows.length > 1 ? 'وردەکاری — ${_shiftName(r.shift)}' : 'وردەکاری مووچە',
-                  children: [
+                  children: isCurrent
+                      ? [
+                          _line('مووچەی مانگانە', '${m(r.salary)}\u00A0د.'),
+                          _line('مووچەی ڕۆژێک', '${m(dayPay(r).round())}\u00A0د.'),
+                          _line('ڕۆژانی ئامادەبوون', '${r.daysPresent}'),
+                          _line('ڕۆژانی بە پارە تا ئەمڕۆ', '${paidDays(r)} لە $span'),
+                          Text('ئامادەبوون + هەینی و پشووی فەرمی + مۆڵەت',
+                              style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
+                          _line('پارەی ئەو ڕۆژانە', '${m(basePay(r))}\u00A0د.'),
+                          if (r.daysAbsent > 0)
+                            _line('ڕۆژانی بێ پارە', '${r.daysAbsent}', color: attRed),
+                          if (r.overtime > 0) _line('ئیزافی کار', '+${m(r.overtime)}\u00A0د.', color: attGreen),
+                          if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)}\u00A0د.', color: attRed),
+                          if (extra(r) != 0)
+                            _line('خەرجیی تر', '${extra(r) > 0 ? '+' : '−'}${m(extra(r).abs())}\u00A0د.'),
+                          const Divider(height: 16),
+                          _line('کۆ تا ئەمڕۆ', '${m(earned(r))}\u00A0د.', bold: true),
+                          const SizedBox(height: 4),
+                          Text('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠. ڕۆژەکانی داهاتوو دوای تێپەڕبوونیان زیاد دەبن.',
+                              style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
+                        ]
+                      : [
                     _line('مووچەی مانگانە', '${m(r.salary)}\u00A0د.'),
                     _line('ڕۆژانی ئامادەبوون', '${r.daysPresent}'),
                     _line('ڕۆژانی ئامادەنەبوون', '${r.daysAbsent}', color: r.daysAbsent > 0 ? attRed : null),

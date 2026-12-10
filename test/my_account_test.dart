@@ -44,6 +44,12 @@ void main() {
     await t.pump();
     await t.pump();
     expect(find.text('مووچە و لێبڕینەکانم'), findsOneWidget);
+    // مانگی ئێستا: مووچەی ڕۆژە تێپەڕیوە بە پارەکان + ئیزافی − لێبڕین
+    final span = (DateTime.now().day - 1).clamp(0, 30);
+    final paid = (span - 2).clamp(0, span);
+    final earned = (10000 * paid) - 5000;
+    expect(find.text('مووچەکەت تا ئەمڕۆ'), findsOneWidget);
+    expect(find.text('${AttendanceService.money(earned)} دینار'), findsOneWidget);
     expect(find.text('ڕۆژانی بێ پارە (2)'), findsOneWidget);
     expect(find.text('هۆکار: زوو ڕۆیشتەوە'), findsOneWidget);
     expect(find.textContaining('ئامادەبوون تۆمار نەکراوە'), findsOneWidget);
