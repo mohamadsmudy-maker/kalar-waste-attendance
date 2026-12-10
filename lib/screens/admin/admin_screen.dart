@@ -32,6 +32,7 @@ import 'staff_reports.dart';
 import '../attendance_screen.dart';
 import '../face_review_screen.dart';
 import '../tracking_screen.dart';
+import 'account_requests_screen.dart';
 import 'complaints_tab.dart';
 import 'control_tab.dart';
 import 'exchange_rate_card.dart';
@@ -99,6 +100,13 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _tabs?.animateTo(7);
       case 'faces':
         _openFaces();
+      case 'accounts':
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => AccountRequestsScreen(teams: _teams ?? const [])))
+            .then((_) async {
+          final a = await AdminAlerts.load();
+          if (mounted && a != null) setState(() => _alerts = a);
+        });
       case 'weekly':
         _tabs?.animateTo(_summary);
       case 'expiring':
@@ -3621,17 +3629,19 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                   borderRadius: BorderRadius.circular(14),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(14),
-                    onTap: () => setState(() => _roleFilter = 'pending'),
+                    onTap: () => Navigator.of(context)
+                        .push(MaterialPageRoute(builder: (_) => AccountRequestsScreen(teams: widget.teams)))
+                        .then((_) => _load()),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Row(children: [
                         const Icon(Icons.hourglass_top_rounded, color: attOrange),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text('$pending ئەکاونت چاوەڕێی ڕۆڵن',
+                          child: Text('$pending داواکاریی ئەکاونتی نوێ',
                               style: const TextStyle(color: attOrange, fontWeight: FontWeight.w800)),
                         ),
-                        const Text('پیشاندان', style: TextStyle(color: attOrange, fontWeight: FontWeight.w700)),
+                        const Text('بینین و پەسەندکردن', style: TextStyle(color: attOrange, fontWeight: FontWeight.w700)),
                       ]),
                     ),
                   ),

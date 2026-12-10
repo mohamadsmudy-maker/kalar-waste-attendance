@@ -20,6 +20,7 @@ import { type Alert, type Weekly, weeklyAlert, weeklyDue } from "./weekly.ts";
 import { type WorkshopData, workshopAlerts } from "./workshop.ts";
 
 const LABELS: Record<string, string> = {
+  accounts: "داواکاریی ئەکاونتی نوێ",
   requests: "داواکاریی نوێی چاودێر",
   leaves: "داوای مۆڵەتی نوێ",
   overtime: "ئیزافیی نوێ بۆ پەسەندکردن",

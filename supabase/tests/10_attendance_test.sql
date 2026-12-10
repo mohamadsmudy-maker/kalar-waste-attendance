@@ -1787,4 +1787,27 @@ select t.check(set_my_name(' ') = 'invalid', 'empty name rejected');
 select t.check(set_my_name('  ئەدمینی   سەرەکی ') = 'ok', 'admin renames self');
 select t.check(my_name() = 'ئەدمینی سەرەکی', '…name trimmed and saved');
 
+-- ── 👤 داواکاریی ئەکاونت ──
+reset role;
+insert into workers (id, team, name, phone) values (990, 'street', 'کرێکاری داواکار', '+964 770 555 1234');
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000090', '07705551234@kalar-waste.app', '{"name":"داواکار","phone":"07705551234"}'),
+  ('00000000-0000-0000-0000-000000000091', '07709990000@kalar-waste.app', '{"name":"نەناسراو","phone":"07709990000"}');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((select count(*) from account_requests()) = 0, 'supervisor sees no account requests');
+select t.check(reject_account('00000000-0000-0000-0000-000000000091') = 'forbidden', 'supervisor cannot reject');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select worker_id from account_requests() where id = '00000000-0000-0000-0000-000000000090') = 990,
+               'request matched to the worker with the same phone');
+select t.check((select worker_id from account_requests() where id = '00000000-0000-0000-0000-000000000091') is null,
+               'unknown phone has no match');
+select t.check((admin_alerts() ->> 'accounts')::int >= 2, 'admin alerts count account requests');
+select t.check(reject_account('00000000-0000-0000-0000-000000000001') = 'not_found', 'cannot reject an approved account');
+select t.check(reject_account('00000000-0000-0000-0000-000000000091') = 'ok', 'admin rejects a request');
+select t.check(not exists (select 1 from profiles where id = '00000000-0000-0000-0000-000000000091'), '…account removed');
+select t.check(set_user_role('00000000-0000-0000-0000-000000000090', 'worker', '{}', 990) = 'ok', 'approve as worker');
+select t.check(not exists (select 1 from account_requests() where id = '00000000-0000-0000-0000-000000000090'),
+               '…no longer a request');
+
 \echo 'ALL TESTS PASSED'

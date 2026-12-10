@@ -7,7 +7,8 @@ import 'package:kalar_waste_attendance/services/store_service.dart';
 const _items = [
   StoreItem(id: 1, name: 'گاز (گازۆیل)', unit: 'لیتر', kind: 'fuel', onHand: 420, inQty: 500, monthOut: 80),
   StoreItem(id: 2, name: 'گسک', unit: 'دانە', kind: 'item', onHand: 7, inQty: 10, monthOut: 3),
-  StoreItem(id: 3, name: 'جزمە', unit: 'جووت', kind: 'item', onHand: 0, minQty: 5),
+  StoreItem(id: 3, name: 'جزمە', unit: 'جووت', kind: 'item', onHand: 0, minQty: 5, inQty: 10),
+  StoreItem(id: 4, name: 'بێڵ', unit: 'دانە', kind: 'item'),
 ];
 
 void main() {
@@ -125,6 +126,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining('420', findRichText: true), findsOneWidget);
     expect(find.text('نەماوە'), findsOneWidget);
+    expect(find.text('هێشتا نەهاتووە'), findsOneWidget);
     await t.tap(find.text('ئۆتۆمبێل'));
     await t.pumpAndSettle();
     expect(find.textContaining('120,010', findRichText: true), findsOneWidget);

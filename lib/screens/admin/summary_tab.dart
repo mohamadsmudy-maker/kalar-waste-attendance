@@ -120,6 +120,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
 
   static const _alertIcons = {
     'expiring': Icons.event_busy_rounded,
+    'accounts': Icons.person_add_alt_1_rounded,
     'requests': Icons.inbox_rounded,
     'leaves': Icons.event_busy_rounded,
     'overtime': Icons.more_time_rounded,
@@ -174,6 +175,12 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
             ),
           ),
           const SizedBox(height: 18),
+
+          // ── 👤 داواکاریی ئەکاونت: کارتی جیا و دیار ──
+          if ((widget.alerts?.counts['accounts'] ?? 0) > 0) ...[
+            _accountsCard(widget.alerts!.counts['accounts']!),
+            const SizedBox(height: 18),
+          ],
 
           // ── پێویستی بە کارە ──
           _heading('پێویستی بە کارە'),
@@ -381,12 +388,53 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
   }
 
   /// لیستی ئەو شتانەی پێویستیان بە کارە؛ دەستلێدان بەشەکە دەکاتەوە
+  Widget _accountsCard(int n) => Material(
+        key: const ValueKey('accounts-card'),
+        color: const Color(0xFFFFF4EA),
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => widget.onOpen('accounts'),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: attOrange.withValues(alpha: 0.45), width: 1.4),
+            ),
+            child: Row(children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(color: attOrange, borderRadius: BorderRadius.circular(14)),
+                child: const Icon(Icons.person_add_alt_1_rounded, color: Colors.white, size: 26),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(n == 1 ? 'داواکارییەکی ئەکاونتی نوێ' : '$n داواکاریی ئەکاونتی نوێ',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF8A3A0C))),
+                  const SizedBox(height: 2),
+                  const Text('کرێکار ئەکاونتی دروست کردووە و چاوەڕێی پەسەندکردنی تۆیە',
+                      style: TextStyle(fontSize: 12.5, color: Color(0xFF8A5A3C))),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(color: attOrange, borderRadius: BorderRadius.circular(12)),
+                child: const Text('بینین', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+              ),
+            ]),
+          ),
+        ),
+      );
+
   Widget _todo() {
     final a = widget.alerts;
     final items = <(IconData, String, String, String)>[
       if (a != null) ...[
         for (final e in AdminAlerts.labels.entries)
-          if ((a.counts[e.key] ?? 0) > 0)
+          if ((a.counts[e.key] ?? 0) > 0 && e.key != 'accounts')
             (_alertIcons[e.key] ?? Icons.info_rounded, e.value, '${a.counts[e.key]}', e.key),
         for (final t in a.notSubmitted)
           (Icons.assignment_late_rounded, 'ئامادەبوونی نەنێردراوە: $t', '', 'not_submitted'),
