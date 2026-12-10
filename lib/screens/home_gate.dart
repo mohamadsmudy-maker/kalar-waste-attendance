@@ -4,6 +4,7 @@
 // نەچووەتە ژوورەوە ← چوونەژوورەوە؛ چاوەڕوان ← «چاوەڕێی ئەدمین بکە»؛
 // چاودێر ← لیستی ئامادەنەبوون؛ ئەدمین ← پانێڵی ئەدمین.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -317,81 +318,221 @@ class SplashView extends StatefulWidget {
   State<SplashView> createState() => _SplashViewState();
 }
 
-class _SplashViewState extends State<SplashView> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))
-    ..forward();
-  late final Animation<double> _logo = CurvedAnimation(parent: _c, curve: const Interval(0, 0.7, curve: Curves.easeOutBack));
-  late final Animation<double> _fade = CurvedAnimation(parent: _c, curve: const Interval(0, 0.5, curve: Curves.easeOut));
-  late final Animation<double> _text = CurvedAnimation(parent: _c, curve: const Interval(0.35, 1, curve: Curves.easeOut));
+class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
+  // 🎬 جوڵەی سەرەتا (یەکجار): بازنەی زێڕین خۆی دەکێشێت ← نیشانە لە خوارەوە بەرز دەبێتەوە
+  // ← تیشکێکی زێڕین بەسەریدا تێدەپەڕێت ← تێکست دەردەکەوێت.
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
+  // 🌬 دوای ئەوە: درەوشانەوەیەکی هێواش و خاڵەکانی بارکردن (بەردەوام)
+  late final AnimationController _loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+
+  Animation<double> _iv(double a, double b, [Curve c = Curves.easeOutCubic]) =>
+      CurvedAnimation(parent: _c, curve: Interval(a, b, curve: c));
+  late final _ring = _iv(0.0, 0.42, Curves.easeInOutCubic);
+  late final _rise = _iv(0.18, 0.62, Curves.easeOutBack);
+  late final _fade = _iv(0.18, 0.42);
+  late final _shine = _iv(0.58, 0.86, Curves.easeInOut);
+  late final _title = _iv(0.68, 0.92);
+  late final _status = _iv(0.82, 1.0);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (MediaQuery.of(context).disableAnimations) {
+        _c.value = 1; // کەسێک جوڵەی کوژاندووەتەوە
+      } else {
+        _c.forward();
+      }
+      _loop.repeat();
+    });
+  }
 
   @override
   void dispose() {
     _c.dispose();
+    _loop.dispose();
     super.dispose();
   }
 
+  static const _gold = Color(0xFFD9B45A);
+  static const _goldSoft = Color(0xFFE9D9A6);
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF14503A), Color(0xFF0B3326), Color(0xFF06221A)], // هەمان سەوزی لۆگۆ زێڕینەکە
-            ),
-          ),
-          child: SizedBox.expand(
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              FadeTransition(
-                opacity: _fade,
-                child: ScaleTransition(
-                  scale: Tween<double>(begin: 0.5, end: 1).animate(_logo),
-                  child: DecoratedBox(
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(color: Color(0x80000000), blurRadius: 36, offset: Offset(0, 16)),
-                        BoxShadow(color: Color(0x33D9B45A), blurRadius: 50, spreadRadius: 4), // درەوشانەوەی زێڕین
-                      ],
-                    ),
-                    child: AppEmblem(splash: true, size: MediaQuery.sizeOf(context).shortestSide < 400 ? 230 : 270),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 40),
-              FadeTransition(
-                opacity: _text,
-                child: SlideTransition(
-                  position: Tween(begin: const Offset(0, 0.4), end: Offset.zero).animate(_text),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 32),
-                    child: Text('سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontFamily: AppTheme.display, fontSize: 20, fontWeight: FontWeight.w700,
-                            height: 1.6, color: Color(0xFFE9D9A6))),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 64),
-              FadeTransition(
-                opacity: _text,
-                child: Column(children: [
-                  const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                  ),
-                  const SizedBox(height: 14),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 250),
-                    child: Text(widget.status,
-                        key: ValueKey(widget.status), style: const TextStyle(fontSize: 14.5, color: Color(0xB3FFFFFF))),
-                  ),
-                ]),
-              ),
-            ]),
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context).shortestSide < 400 ? 230.0 : 270.0;
+    return Scaffold(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF14503A), Color(0xFF0B3326), Color(0xFF06221A)], // هەمان سەوزی لۆگۆ زێڕینەکە
           ),
         ),
-      );
+        child: SizedBox.expand(
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            SizedBox(
+              width: size + 56,
+              height: size + 56,
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_c, _loop]),
+                builder: (context, child) {
+                  // درەوشانەوە دوای تەواوبوونی جوڵەی سەرەتا
+                  final breathe = _c.isCompleted ? (1 - (2 * _loop.value - 1).abs()) : 0.0;
+                  return Stack(alignment: Alignment.center, children: [
+                    // هالەی زێڕین
+                    Container(
+                      width: size,
+                      height: size,
+                      decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
+                        BoxShadow(
+                          color: _gold.withValues(alpha: (0.30 + 0.12 * breathe) * _fade.value),
+                          blurRadius: 50 + 20 * breathe,
+                          spreadRadius: 4 + 6 * breathe,
+                        ),
+                      ]),
+                    ),
+                    // بازنەی زێڕین کە خۆی دەکێشێت
+                    CustomPaint(
+                      size: Size.square(size + 40),
+                      painter: _RingPainter(progress: _ring.value, color: _gold),
+                    ),
+                    // نیشانەکە: لە خوارەوە بەرز دەبێتەوە
+                    Opacity(
+                      opacity: _fade.value,
+                      child: Transform.translate(
+                        offset: Offset(0, 60 * (1 - _rise.value)),
+                        child: Transform.scale(
+                          scale: 0.72 + 0.28 * _rise.value,
+                          child: Stack(children: [
+                            child!,
+                            // تیشکی زێڕین بەسەر نیشانەکەدا
+                            if (_shine.value > 0 && _shine.value < 1)
+                              ClipOval(
+                                child: SizedBox(
+                                  width: size,
+                                  height: size,
+                                  child: FractionalTranslation(
+                                    translation: Offset(-1.2 + 2.4 * _shine.value, 0),
+                                    child: Transform.rotate(
+                                      angle: -0.45,
+                                      child: const DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(colors: [
+                                            Color(0x00FFF6D8),
+                                            Color(0x66FFF6D8),
+                                            Color(0x00FFF6D8),
+                                          ], stops: [0.35, 0.5, 0.65]),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ]);
+                },
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: Color(0x80000000), blurRadius: 36, offset: Offset(0, 16))],
+                  ),
+                  child: AppEmblem(splash: true, size: size),
+                ),
+              ),
+            ),
+            const SizedBox(height: 26),
+            FadeTransition(
+              opacity: _title,
+              child: SlideTransition(
+                position: Tween(begin: const Offset(0, 0.35), end: Offset.zero).animate(_title),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 32),
+                  child: Text('سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontFamily: AppTheme.display, fontSize: 20, fontWeight: FontWeight.w700,
+                          height: 1.6, color: _goldSoft)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 56),
+            FadeTransition(
+              opacity: _status,
+              child: Column(children: [
+                AnimatedBuilder(
+                  animation: _loop,
+                  builder: (context, _) => Row(mainAxisSize: MainAxisSize.min, children: [
+                    for (var i = 0; i < 3; i++)
+                      Builder(builder: (context) {
+                        // سێ خاڵی زێڕین کە بە نۆرە بەرز دەبنەوە
+                        final t = ((_loop.value - i * 0.15) % 1.0);
+                        final up = t < 0.4 ? (1 - ((t / 0.4) * 2 - 1).abs()) : 0.0;
+                        return Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          transform: Matrix4.translationValues(0, -7 * up, 0),
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color.lerp(const Color(0x66D9B45A), _goldSoft, up),
+                          ),
+                        );
+                      }),
+                  ]),
+                ),
+                const SizedBox(height: 16),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  child: Text(widget.status,
+                      key: ValueKey(widget.status), style: const TextStyle(fontSize: 14.5, color: Color(0xB3FFFFFF))),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// بازنەیەکی زێڕین کە لە سەرەوە دەست پێدەکات و بە دەوری نیشانەکەدا خۆی دەکێشێت
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.progress, required this.color});
+
+  final double progress;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0) return;
+    final rect = Offset.zero & size;
+    final r = rect.deflate(3);
+    final sweep = 2 * math.pi * progress;
+    canvas.drawArc(
+      r,
+      -math.pi / 2,
+      sweep,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..color = color.withValues(alpha: 0.85),
+    );
+    // خاڵێکی ڕووناک لە سەری هێڵەکە
+    if (progress < 1) {
+      final a = -math.pi / 2 + sweep;
+      final c = r.center + Offset(math.cos(a), math.sin(a)) * (r.width / 2);
+      canvas.drawCircle(c, 6, Paint()..color = const Color(0x55FFF6D8)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+      canvas.drawCircle(c, 2.6, Paint()..color = const Color(0xFFFFF6D8));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.progress != progress;
 }

@@ -7,7 +7,8 @@ import 'package:kalar_waste_attendance/theme.dart';
 void main() {
   testWidgets('splash shows the emblem (with the name) and the loading status', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: SplashView(status: 'پەیوەندی بە سێرڤەر...')));
-    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 2600));
     expect(find.byType(AppEmblem), findsOneWidget); // ناوەکە لە ناو نیشانە زێڕینەکەدایە
     expect(find.text('سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار'), findsOneWidget);
     expect(find.text('پەیوەندی بە سێرڤەر...'), findsOneWidget);
