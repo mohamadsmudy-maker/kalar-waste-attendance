@@ -9,6 +9,7 @@ import '../../services/attendance_service.dart';
 import '../../services/ops_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
+import '../store/store_screen.dart';
 
 String _money(num v) => AttendanceService.money(v);
 String _num(num v) => v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(1);
@@ -95,6 +96,24 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
         child: ListView(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 96),
           children: [
+            if (widget.isAdmin && widget.preview == null) ...[
+              Material(
+                color: AppColors.brandDeep,
+                borderRadius: BorderRadius.circular(18),
+                child: ListTile(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  leading: const Icon(Icons.warehouse_rounded, color: AppColors.gold),
+                  title: const Text('مەخزەن: گاز و کەرەستە',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                  subtitle: const Text('دان بە QR، هاتن، کیلۆمەتری ئۆتۆمبێل',
+                      style: TextStyle(color: Colors.white70, fontSize: 12.5)),
+                  trailing: const Icon(Icons.chevron_left_rounded, color: Colors.white),
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true))),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
             // مانگ
             Container(
               height: 48,

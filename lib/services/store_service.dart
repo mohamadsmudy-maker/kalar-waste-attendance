@@ -1,0 +1,379 @@
+// lib/services/store_service.dart
+//
+// 📦 مەخزەن: بڕی ماوە، هاتن، دان بە کرێکار/ئۆتۆمبێل (بە QR)، گەڕانەوە، کیلۆمەتری ئۆتۆمبێل.
+// تەنها ئەدمین و ئەو چاودێرانەی ئەدمین کردوونی بە «بەرپرسی مەخزەن».
+import 'dart:typed_data';
+
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'admin_tools.dart';
+
+SupabaseClient get _db => Supabase.instance.client;
+
+num _n(Object? v) => v is num ? v : num.tryParse('${v ?? ''}') ?? 0;
+DateTime? _t(Object? v) => v == null ? null : DateTime.tryParse('$v')?.toLocal();
+
+/// ژمارەی جوان: 12.0 → 12 ، 12.5 → 12.5 ، 1200 → 1,200
+String storeQty(num v) {
+  final neg = v < 0;
+  final a = v.abs();
+  final whole = a.truncate();
+  final frac = ((a - whole) * 10).round();
+  final s = whole.toString();
+  final b = StringBuffer(neg ? '-' : '');
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  if (frac != 0) b.write('.$frac');
+  return b.toString();
+}
+
+class StoreItem {
+  const StoreItem({
+    required this.id,
+    required this.name,
+    required this.unit,
+    required this.kind,
+    this.minQty = 0,
+    this.active = true,
+    this.inQty = 0,
+    this.outQty = 0,
+    this.onHand = 0,
+    this.monthOut = 0,
+    this.lastAt,
+  });
+
+  final int id;
+  final String name, unit, kind;
+  final num minQty, inQty, outQty, onHand, monthOut;
+  final bool active;
+  final DateTime? lastAt;
+
+  bool get fuel => kind == 'fuel';
+  bool get low => active && (onHand <= 0 || (minQty > 0 && onHand <= minQty));
+
+  factory StoreItem.fromMap(Map m) => StoreItem(
+    id: _n(m['item_id'] ?? m['id']).toInt(),
+    name: '${m['name'] ?? ''}',
+    unit: '${m['unit'] ?? 'دانە'}',
+    kind: '${m['kind'] ?? 'item'}',
+    minQty: _n(m['min_qty']),
+    active: m['active'] != false,
+    inQty: _n(m['in_qty']),
+    outQty: _n(m['out_qty']),
+    onHand: _n(m['on_hand']),
+    monthOut: _n(m['month_out']),
+    lastAt: _t(m['last_at']),
+  );
+}
+
+class StoreVehicle {
+  const StoreVehicle({
+    required this.id,
+    required this.name,
+    this.plate,
+    this.driver,
+    this.odometer,
+    this.baseSet = false,
+    this.kmMonth = 0,
+    this.fuelMonth = 0,
+    this.lastFuelAt,
+    this.lastFuel,
+  });
+
+  final int id;
+  final String name;
+  final String? plate, driver;
+  final int? odometer;
+  final bool baseSet;
+  final num kmMonth, fuelMonth;
+  final DateTime? lastFuelAt;
+  final num? lastFuel;
+
+  String get label => plate == null || plate!.isEmpty ? name : '$name ($plate)';
+  String get qr => 'KV:$id';
+
+  /// لیتر بۆ هەر ١٠٠ کیلۆمەتر لەم مانگەدا (null ئەگەر کیلۆمەتر کەم بێت)
+  double? get per100 => kmMonth >= 20 && fuelMonth > 0 ? fuelMonth / kmMonth * 100 : null;
+
+  factory StoreVehicle.fromMap(Map m) => StoreVehicle(
+    id: _n(m['id']).toInt(),
+    name: '${m['name'] ?? ''}',
+    plate: m['plate'] as String?,
+    driver: m['driver'] as String?,
+    odometer: m['odometer'] == null ? null : _n(m['odometer']).toInt(),
+    baseSet: m['base_set'] == true,
+    kmMonth: _n(m['km_month']),
+    fuelMonth: _n(m['fuel_month']),
+    lastFuelAt: _t(m['last_fuel_at']),
+    lastFuel: m['last_fuel'] == null ? null : _n(m['last_fuel']),
+  );
+}
+
+class StoreMove {
+  const StoreMove({
+    required this.id,
+    required this.at,
+    required this.kind,
+    required this.item,
+    required this.unit,
+    required this.qty,
+    this.workerId,
+    this.worker,
+    this.vehicleId,
+    this.vehicle,
+    this.odometer,
+    this.cost,
+    this.note = '',
+    this.by = '',
+    this.returned = false,
+  });
+
+  final int id;
+  final DateTime at;
+  final String kind, item, unit, note, by;
+  final num qty;
+  final int? workerId, vehicleId, odometer;
+  final String? worker, vehicle;
+  final num? cost;
+  final bool returned;
+
+  /// کرێکار دەتوانێت بیگەڕێنێتەوە
+  bool get returnable => kind == 'out' && workerId != null && !returned;
+
+  factory StoreMove.fromMap(Map m) => StoreMove(
+    id: _n(m['id']).toInt(),
+    at: _t(m['at']) ?? DateTime.now(),
+    kind: '${m['kind']}',
+    item: '${m['item'] ?? ''}',
+    unit: '${m['unit'] ?? ''}',
+    qty: _n(m['qty']),
+    workerId: m['worker_id'] == null ? null : _n(m['worker_id']).toInt(),
+    worker: m['worker'] as String?,
+    vehicleId: m['vehicle_id'] == null ? null : _n(m['vehicle_id']).toInt(),
+    vehicle: m['vehicle'] as String?,
+    odometer: m['odometer'] == null ? null : _n(m['odometer']).toInt(),
+    cost: m['cost'] == null ? null : _n(m['cost']),
+    note: '${m['note'] ?? ''}',
+    by: '${m['by_name'] ?? ''}',
+    returned: m['returned'] == true,
+  );
+}
+
+/// وەرگر: کرێکار یان ئۆتۆمبێل
+class StoreTarget {
+  const StoreTarget.worker(this.id, this.name, {this.sub = ''}) : vehicle = false;
+  const StoreTarget.vehicle(this.id, this.name, {this.sub = ''}) : vehicle = true;
+
+  final int id;
+  final String name, sub;
+  final bool vehicle;
+}
+
+class IssueResult {
+  const IssueResult(this.status, {this.onHand, this.odometer});
+  final String status;
+  final num? onHand;
+  final int? odometer;
+  bool get ok => status == 'ok';
+}
+
+class StoreService {
+  StoreService._();
+
+  static Future<bool> canUse() async {
+    try {
+      return await _db.rpc('is_store_keeper') == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<List<StoreItem>> stock() async {
+    final r = await _db.rpc('store_stock') as List;
+    return [for (final m in r) StoreItem.fromMap(m as Map)];
+  }
+
+  static Future<List<StoreVehicle>> vehicles() async {
+    final r = await _db.rpc('store_vehicles') as List;
+    return [for (final m in r) StoreVehicle.fromMap(m as Map)];
+  }
+
+  static Future<List<StoreMove>> history({int? item, int? worker, int? vehicle, int limit = 150}) async {
+    final r = await _db.rpc(
+      'store_history',
+      params: {'p_item': item, 'p_worker': worker, 'p_vehicle': vehicle, 'p_limit': limit},
+    ) as List;
+    return [for (final m in r) StoreMove.fromMap(m as Map)];
+  }
+
+  static Future<String> receive(int item, num qty, {num? cost, String note = ''}) async =>
+      '${await _db.rpc('store_receive', params: {'p_item': item, 'p_qty': qty, 'p_cost': cost, 'p_note': note})}';
+
+  static Future<IssueResult> issue(int item, num qty, StoreTarget to, {String note = ''}) async {
+    final r = await _db.rpc(
+      'store_issue',
+      params: {
+        'p_item': item,
+        'p_qty': qty,
+        'p_worker': to.vehicle ? null : to.id,
+        'p_vehicle': to.vehicle ? to.id : null,
+        'p_note': note,
+      },
+    ) as Map;
+    return IssueResult(
+      '${r['status']}',
+      onHand: r['on_hand'] == null ? null : _n(r['on_hand']),
+      odometer: r['odometer'] == null ? null : _n(r['odometer']).toInt(),
+    );
+  }
+
+  static Future<String> giveBack(int moveId) async => '${await _db.rpc('store_return', params: {'p_move': moveId})}';
+
+  static Future<String> adjust(int item, num actual, {String note = ''}) async =>
+      '${await _db.rpc('store_adjust', params: {'p_item': item, 'p_actual': actual, 'p_note': note})}';
+
+  static Future<String> saveItem({
+    int? id,
+    required String name,
+    required String unit,
+    required String kind,
+    num min = 0,
+    bool active = true,
+  }) async =>
+      '${await _db.rpc('store_item_save', params: {'p_id': id, 'p_name': name, 'p_unit': unit, 'p_kind': kind, 'p_min': min, 'p_active': active})}';
+
+  static Future<String> setOdometer(int vehicle, int km) async =>
+      '${await _db.rpc('set_vehicle_odometer', params: {'p_vehicle': vehicle, 'p_km': km})}';
+
+  /// QR → وەرگر؛ یان پەیامی هەڵە (String)
+  static Future<Object> lookup(String code) async {
+    final r = await _db.rpc('store_lookup', params: {'p_code': code}) as Map;
+    final st = '${r['status']}';
+    if (st == 'ok') {
+      final team = '${r['team'] ?? ''}';
+      final title = '${r['title'] ?? ''}';
+      return r['type'] == 'vehicle'
+          ? StoreTarget.vehicle(_n(r['id']).toInt(), '${r['name']}', sub: '${r['plate'] ?? ''}')
+          : StoreTarget.worker(
+              _n(r['id']).toInt(),
+              '${r['name']}',
+              sub: [if (title.isNotEmpty) title, if (team.isNotEmpty) team].join(' • '),
+            );
+    }
+    return switch (st) {
+      'inactive' => 'ئەم کەسە/ئۆتۆمبێلە ناچالاکە',
+      'not_found' => 'لە سیستەمەکەدا نییە',
+      'forbidden' => 'دەسەڵاتی مەخزەنت نییە',
+      _ => 'ئەمە QR ـی باجی کرێکار یان ستیکەری ئۆتۆمبێل نییە',
+    };
+  }
+
+  static Future<List<StoreTarget>> people(String q) async {
+    final r = await _db.rpc('store_people', params: {'p_q': q}) as List;
+    return [
+      for (final m in r)
+        StoreTarget.worker(
+          _n((m as Map)['id']).toInt(),
+          '${m['name']}',
+          sub: [if ('${m['title'] ?? ''}'.isNotEmpty) '${m['title']}', '${m['team'] ?? ''}'].join(' • '),
+        ),
+    ];
+  }
+
+  static Future<List<(String, String, bool)>> keepers() async {
+    final r = await _db.rpc('store_keepers') as List;
+    return [for (final m in r) ('${(m as Map)['id']}', '${m['name']}', m['store_keeper'] == true)];
+  }
+
+  static Future<String> setKeeper(String profile, bool on) async =>
+      '${await _db.rpc('set_store_keeper', params: {'p_profile': profile, 'p_on': on})}';
+
+  static String message(String s) => switch (s) {
+    'ok' => 'تۆمار کرا',
+    'forbidden' => 'دەسەڵاتت نییە',
+    'invalid' => 'ژمارەکە دروست نییە',
+    'not_found' => 'نەدۆزرایەوە یان ناچالاکە',
+    'short' => 'ئەوەندە لە مەخزەن نییە',
+    'whole' => 'بۆ کرێکار ژمارەی تەواو بنووسە (١ تا ١٠٠)',
+    'duplicate' => 'پێشتر تۆمار کراوە',
+    'same' => 'هیچ جیاوازییەک نییە',
+    _ => 'هەڵەیەک ڕوویدا',
+  };
+}
+
+/// 🏷 ستیکەری QR بۆ ئۆتۆمبێلەکان (٨ لە هەر پەڕەیەکی A4)
+class VehicleStickerPdf {
+  VehicleStickerPdf._();
+
+  static Future<Uint8List> build(List<StoreVehicle> list) async {
+    final theme = await kurdishPdfTheme();
+    final logo = await pdfLogo();
+    final doc = pw.Document(theme: theme, title: 'ستیکەری ئۆتۆمبێل');
+    const green = PdfColor.fromInt(0xFF14563C);
+    const w = 90 * PdfPageFormat.mm, h = 62 * PdfPageFormat.mm;
+
+    pw.Widget sticker(StoreVehicle v) => pw.Container(
+      width: w,
+      height: h,
+      padding: const pw.EdgeInsets.all(8),
+      decoration: pw.BoxDecoration(
+        borderRadius: pw.BorderRadius.circular(8),
+        border: pw.Border.all(color: PdfColors.grey500, width: .6, style: pw.BorderStyle.dashed),
+      ),
+      child: pw.Row(
+        children: [
+          pw.BarcodeWidget(
+            barcode: pw.Barcode.qrCode(errorCorrectLevel: pw.BarcodeQRCorrectionLevel.high),
+            data: v.qr,
+            width: 44 * PdfPageFormat.mm,
+            height: 44 * PdfPageFormat.mm,
+            drawText: false,
+          ),
+          pw.SizedBox(width: 8),
+          pw.Expanded(
+            child: pw.Column(
+              mainAxisAlignment: pw.MainAxisAlignment.center,
+              children: [
+                if (logo != null) pw.Image(logo, width: 28, height: 28),
+                pw.SizedBox(height: 4),
+                pw.Text(
+                  v.name,
+                  textAlign: pw.TextAlign.center,
+                  style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: green),
+                ),
+                if ((v.plate ?? '').isNotEmpty) pw.Text(v.plate!, style: const pw.TextStyle(fontSize: 11)),
+                pw.SizedBox(height: 6),
+                pw.Text('ژینگەپارێزی کەلار', style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+                pw.Text(
+                  'KV-${v.id.toString().padLeft(4, '0')}',
+                  style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: green),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    for (var p = 0; p < list.length; p += 8) {
+      final page = list.sublist(p, (p + 8).clamp(0, list.length));
+      doc.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(10 * PdfPageFormat.mm),
+          textDirection: pw.TextDirection.rtl,
+          build: (_) => pw.Wrap(
+            spacing: 6 * PdfPageFormat.mm,
+            runSpacing: 6 * PdfPageFormat.mm,
+            children: [for (final v in page) sticker(v)],
+          ),
+        ),
+      );
+    }
+    return doc.save();
+  }
+}

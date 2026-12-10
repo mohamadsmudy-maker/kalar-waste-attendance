@@ -1624,4 +1624,66 @@ select t.as_user('00000000-0000-0000-0000-000000000002');
 select t.check((select count(*) from attendance_coverage('2000-01-01', '2100-01-01')) = 0, 'coverage is admin only');
 select t.as_user('00000000-0000-0000-0000-000000000001');
 
+
+-- ── 📦 مەخزەن ──────────────────────────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000002');                            -- چاودێر، هێشتا بەرپرس نییە
+select t.check(not is_store_keeper() and (select count(*) from store_stock()) = 0, 'a plain supervisor has no store access');
+select t.check(store_receive((select id from store_items where name = 'گسک'), 10) = 'forbidden', '…and cannot receive');
+select t.check(set_store_keeper('00000000-0000-0000-0000-000000000002', true) = 'forbidden', 'only admin assigns keepers');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(set_store_keeper('00000000-0000-0000-0000-000000000006', true) = 'not_found', 'only supervisors can be keepers');
+select t.check(set_store_keeper('00000000-0000-0000-0000-000000000002', true) = 'ok', 'admin makes a supervisor the store keeper');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((select count(*) from store_stock()) = 7, 'seeded items: fuel + 6 items');
+select t.check(store_receive((select id from store_items where name = 'گسک'), 10, 50000, 'کڕین') = 'ok', 'keeper receives brooms');
+select t.check(store_receive((select id from store_items where kind = 'fuel'), 500) = 'ok', 'keeper receives fuel');
+select t.check(store_receive((select id from store_items where name = 'گسک'), -3) = 'invalid', 'negative receive rejected');
+select t.check((store_issue((select id from store_items where name = 'گسک'), 3, 1, null, ''))->>'status' = 'ok', 'keeper gives 3 brooms to worker 1');
+select t.check((select on_hand from store_stock() where name = 'گسک') = 7, 'brooms on hand 10 - 3 = 7');
+select t.check((store_issue((select id from store_items where name = 'گسک'), 8, 1, null, ''))->>'status' = 'short', 'cannot give more than on hand');
+select t.check((store_issue((select id from store_items where name = 'گسک'), 1.5, 1, null, ''))->>'status' = 'whole', 'items given to a worker are whole');
+select t.check((store_issue((select id from store_items where name = 'گسک'), 1, 1, 1, ''))->>'status' = 'invalid', 'worker or vehicle, not both');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select qty from worker_equipment where worker_id = 1 and item = 'گسک' order by id desc limit 1) = 3,
+               'the brooms are on the worker''s equipment list');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(store_return((select id from store_moves where kind = 'out' and worker_id = 1 order by id desc limit 1)) = 'ok', 'items come back');
+select t.check(store_return((select id from store_moves where kind = 'out' and worker_id = 1 order by id desc limit 1)) = 'duplicate', '…only once');
+select t.check((select on_hand from store_stock() where name = 'گسک') = 10, 'returned brooms are back in stock');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select returned_on is not null from worker_equipment where worker_id = 1 and item = 'گسک' order by id desc limit 1),
+               'returned on the worker''s list too');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((store_lookup('KW-00001'))->>'name' = 'ئەحمەد' and (store_lookup('kw:1'))->>'type' = 'worker', 'badge QR finds the worker');
+select t.check((store_lookup('KV:1'))->>'type' = 'vehicle', 'sticker QR finds the vehicle');
+select t.check((select count(*) from store_people('ئەحم')) >= 1 and (select count(*) from store_people('1')) = 0, 'search by name (2+ letters)');
+select t.check((store_lookup('KWX-1'))->>'status' = 'unknown' and (store_lookup('KW:99999'))->>'status' = 'not_found', 'unknown codes');
+select t.check(store_adjust((select id from store_items where name = 'گسک'), 9) = 'forbidden', 'stock count correction is admin only');
+
+-- کیلۆمەتر: یەک جار دەنووسرێت، پاشان لە ڕێڕەوی شۆفێرەکەوە زیاد دەکرێت
+select t.check(set_vehicle_odometer(1, 120000) = 'ok', 'keeper sets the odometer once');
+reset role;
+update vehicles set odometer_base_at = now() - interval '3 hours' where id = 1;     -- تاقیکردنەوە لە یەک transaction ـدایە
+insert into duty_sessions (id, worker_id, shift, work_date, started_at)
+values ('00000000-0000-0000-0000-0000000000f1', (select driver_id from vehicles where id = 1), 'morning',
+        (now() at time zone 'Asia/Baghdad')::date, now() - interval '2 hours');
+insert into track_points (session_id, worker_id, at, lat, lng, acc)
+select '00000000-0000-0000-0000-0000000000f1', (select driver_id from vehicles where id = 1), now() - make_interval(mins => 60 - g), 34.60 + g * 0.009, 45.30, 10
+  from generate_series(0, 10) g;                                                     -- ~١٠ × ١کم
+insert into track_points (session_id, worker_id, at, lat, lng, acc)                  -- لەرزینی GPS و خاڵی ناڕوون
+values ('00000000-0000-0000-0000-0000000000f1', (select driver_id from vehicles where id = 1), now() - interval '5 min', 34.69001, 45.30, 10),
+       ('00000000-0000-0000-0000-0000000000f1', (select driver_id from vehicles where id = 1), now() - interval '4 min', 35.5, 45.30, 400);
+select public.vehicle_km_refresh();
+set role authenticated;
+select t.check((select odometer from store_vehicles() where id = 1) = 120010, 'odometer grows by the driven km (jitter and bad points ignored)');
+select t.check((store_issue((select id from store_items where kind = 'fuel'), 80, null, 1, ''))->>'odometer' = '120010',
+               'fuel is recorded with the current km');
+select t.check((select fuel_month from store_vehicles() where id = 1) = 80 and (select on_hand from store_stock() where kind = 'fuel') = 420,
+               'fuel this month and fuel left');
+select t.as_user('00000000-0000-0000-0000-000000000003');
+select t.check((select count(*) from store_history()) = 0 and t.rows($$select * from store_moves$$) <= 0, 'other supervisors see nothing');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(store_adjust((select id from store_items where name = 'گسک'), 8, 'ژماردن') = 'ok', 'admin corrects the count');
+select t.check((select on_hand from store_stock() where name = 'گسک') = 8, '…and stock follows the count');
+
 \echo 'ALL TESTS PASSED'

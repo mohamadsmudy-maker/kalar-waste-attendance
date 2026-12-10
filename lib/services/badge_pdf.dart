@@ -4,6 +4,7 @@
 // ڕووی پێشەوە: لۆگۆ، وێنە، ناو، کار، تیم و ژمارە. ڕووی پشتەوە (یەکسانە بۆ هەمووان) لە پەڕەی دواتردا،
 // بە ڕیزی پێچەوانە بۆ چاپی دوو ڕوو.
 // ⚠️ QR ی چوونەژوورەوە لەسەر باج نییە: باج لە ملدایە و هەموو کەس دەیبینێت.
+// QR ـی باج تەنها ژمارەی کارمەندە (KW:123) بۆ مەخزەن: نهێنی نییە و ناتوانرێت پێی بچیتە ژوورەوە.
 import 'dart:typed_data';
 
 import 'package:pdf/pdf.dart';
@@ -27,6 +28,9 @@ class BadgeData {
 
   /// ژمارەی کارمەند: KW-00123
   String get number => 'KW-${id.toString().padLeft(5, '0')}';
+
+  /// QR ـی ناسینەوە بۆ مەخزەن
+  String get qr => 'KW:$id';
 }
 
 class BadgePdf {
@@ -118,6 +122,14 @@ class BadgePdf {
             pw.Text(b.team, style: const pw.TextStyle(fontSize: 7.5, color: _muted)),
           ],
           pw.Spacer(),
+          pw.BarcodeWidget(
+            barcode: pw.Barcode.qrCode(errorCorrectLevel: pw.BarcodeQRCorrectionLevel.medium),
+            data: b.qr,
+            width: 14 * PdfPageFormat.mm,
+            height: 14 * PdfPageFormat.mm,
+            drawText: false,
+          ),
+          pw.SizedBox(height: 1.5),
           pw.Text(b.number, style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: _green)),
           pw.SizedBox(height: 2),
           pw.Container(height: 1.6 * PdfPageFormat.mm, color: _gold),

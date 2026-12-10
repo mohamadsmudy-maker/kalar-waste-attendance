@@ -1,13 +1,17 @@
 // lib/screens/qr_scan_screen.dart
 //
-// 🔳 خوێندنەوەی QR ی سەر کارتی کرێکار بۆ چوونەژوورەوە. دەقی QR ـەکە دەگەڕێنێتەوە.
+// 🔳 خوێندنەوەی QR: بە بنەڕەت QR ی کارتی چوونەژوورەوە؛ یان هەر QR ـێک کە `accept` قبووڵی بکات
+// (بۆ نموونە باجی کرێکار و ستیکەری ئۆتۆمبێل لە مەخزەن). دەقی QR ـەکە دەگەڕێنێتەوە.
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../services/auth_service.dart';
 
 class QrScanScreen extends StatefulWidget {
-  const QrScanScreen({super.key});
+  const QrScanScreen({super.key, this.accept, this.title, this.hint, this.wrongHint});
+
+  final bool Function(String)? accept;
+  final String? title, hint, wrongHint;
 
   @override
   State<QrScanScreen> createState() => _QrScanScreenState();
@@ -28,7 +32,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
     if (_done) return;
     for (final b in c.barcodes) {
       final v = b.rawValue ?? '';
-      if (AuthService.isLoginQr(v)) {
+      if ((widget.accept ?? AuthService.isLoginQr)(v)) {
         _done = true;
         Navigator.of(context).pop(v.trim());
         return;
@@ -46,7 +50,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
         appBar: AppBar(
           backgroundColor: Colors.black,
           foregroundColor: Colors.white,
-          title: const Text('QR ی کارتەکەت بخوێنەوە'),
+          title: Text(widget.title ?? 'QR ی کارتەکەت بخوێنەوە'),
           actions: [
             IconButton(
               tooltip: 'چرای مۆبایل',
@@ -67,7 +71,9 @@ class _QrScanScreenState extends State<QrScanScreen> {
                     child: Text(
                       error.errorCode == MobileScannerErrorCode.permissionDenied
                           ? 'ڕێگە بە کامێرا بدە (Settings ← Apps ← ئەپەکە ← Permissions ← Camera)'
-                          : 'کامێرا کار ناکات. بە ژمارە و پاسۆرد بچۆ ژوورەوە.',
+                          : widget.accept == null
+                              ? 'کامێرا کار ناکات. بە ژمارە و پاسۆرد بچۆ ژوورەوە.'
+                              : 'کامێرا کار ناکات. بە ناو بگەڕێ.',
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.white, fontSize: 16),
                     ),
@@ -98,8 +104,8 @@ class _QrScanScreenState extends State<QrScanScreen> {
                 ),
                 child: Text(
                   _wrong
-                      ? 'ئەمە QR ی کارتی چوونەژوورەوە نییە. QR ـەکەی سەر کارتەکەت بخەرە ناو چوارچێوەکە.'
-                      : 'QR ـەکەی سەر کارتەکەت بخەرە ناو چوارچێوەکە.',
+                      ? widget.wrongHint ?? 'ئەمە QR ی کارتی چوونەژوورەوە نییە. QR ـەکەی سەر کارتەکەت بخەرە ناو چوارچێوەکە.'
+                      : widget.hint ?? 'QR ـەکەی سەر کارتەکەت بخەرە ناو چوارچێوەکە.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w700),
                 ),
