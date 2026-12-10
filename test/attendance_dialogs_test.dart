@@ -78,7 +78,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('کەریم'), findsOneWidget);
     expect(find.text('بە ڕۆژ'), findsOneWidget, reason: 'overtime defaults to days');
-    expect(find.textContaining('ژمارەی ڕۆژ (بۆ نموونە'), findsOneWidget);
+    expect(find.textContaining('بۆ نموونە ٦'), findsOneWidget);
     await tester.tap(find.text('بە پارە'));
     await tester.pump();
     expect(find.text('بڕ (دینار)'), findsOneWidget);
@@ -118,8 +118,9 @@ void main() {
               FineReason(id: 2, title: 'کارەکەی بە باشی نەکردووە', amount: 10000),
             ]);
     await tester.pumpAndSettle();
-    expect(find.text('هێلەکی لەبەر نەکردووە (5,000)'), findsOneWidget);
-    await tester.tap(find.text('هێلەکی لەبەر نەکردووە (5,000)'));
+    expect(find.text('هێلەکی لەبەر نەکردووە'), findsOneWidget);
+    expect(find.text('5,000'), findsOneWidget);
+    await tester.tap(find.text('هێلەکی لەبەر نەکردووە'));
     await tester.pump();
     final amount = tester.widget<TextField>(find.widgetWithText(TextField, 'بڕ (دینار)'));
     expect(amount.controller!.text, '5000');
@@ -128,6 +129,9 @@ void main() {
     await tester.pump();
     expect(tester.widget<TextField>(find.widgetWithText(TextField, 'بڕ (دینار)')).enabled, isTrue);
     expect(find.text('ڕوونکردنەوە (پێویستە)'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'بڕ (دینار)'), '7500');
+    await tester.pump();
+    expect(find.text('تۆمارکردنی لێبڕین • 7,500'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

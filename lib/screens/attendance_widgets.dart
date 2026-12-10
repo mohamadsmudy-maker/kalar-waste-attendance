@@ -205,8 +205,12 @@ Future<bool?> showAdjustmentDialog(
   bool admin = false,
   Future<List<FineReason>> Function()? reasonsLoader,
 }) {
-  return showDialog<bool>(
+  return showModalBottomSheet<bool>(
     context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    constraints: const BoxConstraints(maxWidth: 600),
     builder: (_) => _AdjustmentDialog(
       workerId: workerId,
       workerName: workerName,
@@ -292,6 +296,9 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
   @override
   void initState() {
     super.initState();
+    _amount.addListener(() {
+      if (mounted) setState(() {});
+    });
     widget.reasonsLoader().then((r) {
       if (mounted) setState(() => _reasons = r);
     }).catchError((Object e) {
@@ -411,167 +418,468 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
     }
   }
 
-  /// بەشی بەڵگە: وێنە و شوێن
-  Widget _evidence() => Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: const Color(0xFFF2F5F3), borderRadius: BorderRadius.circular(12)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('بەڵگە (ئارەزوومەندانە)', style: TextStyle(fontWeight: FontWeight.w800)),
-          const Text('وێنەی شوێنەکە و لۆکەیشن، بۆ بەڵگەنامەی چاپکراو', style: TextStyle(fontSize: 12, color: Colors.black54)),
-          const SizedBox(height: 8),
-          Row(children: [
-            if (_photo != null) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.memory(_photo!, width: 64, height: 64, fit: BoxFit.cover),
-              ),
-              const SizedBox(width: 8),
-            ],
-            Expanded(
-              child: Wrap(spacing: 6, runSpacing: 6, children: [
-                OutlinedButton.icon(
-                  onPressed: _saving ? null : _takePhoto,
-                  icon: Icon(_photo == null ? Icons.photo_camera_rounded : Icons.cameraswitch_rounded, size: 18),
-                  label: Text(_photo == null ? 'وێنە' : 'وێنەی تر'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _saving || _locating ? null : _locate,
-                  icon: _locating
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                      : Icon(_pos == null ? Icons.my_location_rounded : Icons.location_on_rounded,
-                          size: 18, color: _pos == null ? null : attGreen),
-                  label: Text(_pos == null ? 'لۆکەیشن' : 'لۆکەیشن ✓'),
-                ),
-              ]),
-            ),
-          ]),
+  Color get _accent => _deduction ? attRed : attGreen;
+
+  static const _line = Color(0xFFE4EAE6);
+  static const _soft = Color(0xFFF4F7F5);
+
+  Widget _label(String t, {Widget? trailing}) => Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 8),
+        child: Row(children: [
+          Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+          const Spacer(),
+          ?trailing,
         ]),
       );
+
+  /// دوو کارتی گەورە: لێبڕین / ئیزافی کار
+  Widget _kindPicker() {
+    Widget tile(String value, IconData icon, String title, String sub, Color c) {
+      final on = _kind == value;
+      return Expanded(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          decoration: BoxDecoration(
+            color: on ? c : Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: on ? c : _line, width: 1.4),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: _saving ? null : () => setState(() => _kind = value),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                child: Row(children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: on ? Colors.white.withValues(alpha: .18) : c.withValues(alpha: .1),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(icon, size: 20, color: on ? Colors.white : c),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(title,
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: on ? Colors.white : Colors.black87)),
+                      Text(sub,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.5, color: on ? Colors.white70 : Colors.black45)),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(children: [
+      tile('deduction', Icons.remove_circle_rounded, 'لێبڕین', 'کەمکردنەوە لە مووچە', attRed),
+      const SizedBox(width: 10),
+      tile('overtime', Icons.more_time_rounded, 'ئیزافی کار', 'زیادکردن بۆ مووچە', attGreen),
+    ]);
+  }
+
+  /// هۆکارێک: ڕیزێکی گەورە بە بڕەکەی
+  Widget _reasonTile({required String title, String? amount, required bool on, required VoidCallback onTap, IconData? icon}) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Material(
+          color: on ? attRed.withValues(alpha: .07) : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: on ? attRed : _line, width: on ? 1.6 : 1),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: _saving ? null : onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              child: Row(children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: on ? attRed : Colors.transparent,
+                    border: Border.all(color: on ? attRed : const Color(0xFFC5CFC9), width: 2),
+                  ),
+                  child: on ? const Icon(Icons.check_rounded, size: 14, color: Colors.white) : null,
+                ),
+                const SizedBox(width: 12),
+                if (icon != null) ...[Icon(icon, size: 18, color: Colors.black54), const SizedBox(width: 6)],
+                Expanded(
+                  child: Text(title,
+                      style: TextStyle(fontWeight: on ? FontWeight.w900 : FontWeight.w700, fontSize: 14.5)),
+                ),
+                if (amount != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: on ? attRed : _soft,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(amount,
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(
+                            fontWeight: FontWeight.w900, fontSize: 13, color: on ? Colors.white : Colors.black87)),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  /// بڕ: گەورە لە ناوەڕاست
+  Widget _amountField() {
+    final locked = !(_days || _amountEditable);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      decoration: BoxDecoration(
+        color: locked ? _soft : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: locked ? _soft : _accent.withValues(alpha: .5), width: 1.4),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        TextField(
+          controller: _amount,
+          enabled: !locked,
+          textAlign: TextAlign.center,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            _days ? FilteringTextInputFormatter.allow(RegExp(r'^\d{0,2}(\.5?)?')) : FilteringTextInputFormatter.digitsOnly,
+          ],
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: locked ? Colors.black87 : _accent),
+          decoration: InputDecoration(
+            labelText: _days ? null : 'بڕ (دینار)',
+            hintText: _days ? 'بۆ نموونە ٦ (٥ هەینی + ١ پشوو)' : '0',
+            hintStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.black38),
+            floatingLabelAlignment: FloatingLabelAlignment.center,
+            filled: false,
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            disabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            suffixText: _days ? 'ڕۆژ' : 'د.ع',
+            suffixStyle: const TextStyle(fontWeight: FontWeight.w800, color: Colors.black45),
+            prefixIcon: locked ? const Icon(Icons.lock_rounded, size: 18, color: Colors.black38) : null,
+          ),
+        ),
+        if (_days || locked)
+          Text(
+            _days ? 'بڕەکە خۆکارانە: مووچەی ڕۆژێک × ژمارەی ڕۆژ' : 'بڕەکە لەلایەن بەڕێوەبەرەوە دیاری کراوە',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 11.5, color: Colors.black45, fontWeight: FontWeight.w600),
+          ),
+      ]),
+    );
+  }
+
+  /// شەفت و بەروار: دوو خانەی بچووک لە تەنیشت یەک
+  Widget _whenRow() {
+    Widget box({required IconData icon, required String label, required String value, VoidCallback? onTap}) => Expanded(
+          child: Material(
+            color: _soft,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: _saving ? null : onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                child: Row(children: [
+                  Icon(icon, size: 20, color: attGreen),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(label, style: const TextStyle(fontSize: 11, color: Colors.black45, fontWeight: FontWeight.w700)),
+                      Text(value,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5)),
+                    ]),
+                  ),
+                  const Icon(Icons.expand_more_rounded, size: 18, color: Colors.black38),
+                ]),
+              ),
+            ),
+          ),
+        );
+    final shiftName = widget.shifts.where((s) => s.key == _shift).map((s) => s.name).firstOrNull ?? 'دیاری نەکراو';
+    return Row(children: [
+      if (widget.shifts.length > 1) ...[
+        box(
+          icon: Icons.schedule_rounded,
+          label: 'شەفت',
+          value: shiftName,
+          onTap: () async {
+            final v = await showModalBottomSheet<String>(
+              context: context,
+              builder: (ctx) => Directionality(
+                textDirection: TextDirection.rtl,
+                child: SafeArea(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const SizedBox(height: 8),
+                    for (final s in [null, ...widget.shifts])
+                      ListTile(
+                        leading: Icon(
+                          s?.key == _shift ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                          color: s?.key == _shift ? attGreen : Colors.black38,
+                        ),
+                        title: Text(s?.name ?? 'دیاری نەکراو', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        onTap: () => Navigator.pop(ctx, s?.key ?? ''),
+                      ),
+                    const SizedBox(height: 8),
+                  ]),
+                ),
+              ),
+            );
+            if (v != null) setState(() => _shift = v.isEmpty ? null : v);
+          },
+        ),
+        const SizedBox(width: 10),
+      ],
+      box(
+        icon: Icons.calendar_month_rounded,
+        label: 'بەروار',
+        value: AttendanceService.dmy(_date),
+        onTap: () async {
+          final d = await showDatePicker(
+            context: context,
+            initialDate: _date,
+            firstDate: DateTime.now().subtract(const Duration(days: 62)),
+            lastDate: DateTime.now().add(const Duration(days: 1)),
+          );
+          if (d != null) setState(() => _date = d);
+        },
+      ),
+    ]);
+  }
+
+  /// بەشی بەڵگە: وێنە و شوێن
+  Widget _evidence() {
+    Widget tile({required Widget child, required VoidCallback? onTap, required bool done}) => Expanded(
+          child: Material(
+            color: done ? attGreen.withValues(alpha: .07) : Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: done ? attGreen.withValues(alpha: .6) : _line, width: 1.2),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(onTap: _saving ? null : onTap, child: SizedBox(height: 92, child: child)),
+          ),
+        );
+    Widget inner(IconData icon, String title, String sub, Color c) => Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 26, color: c),
+            const SizedBox(height: 4),
+            Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: c)),
+            Text(sub, style: const TextStyle(fontSize: 11, color: Colors.black45)),
+          ],
+        );
+    return Row(children: [
+      tile(
+        done: _photo != null,
+        onTap: _takePhoto,
+        child: _photo == null
+            ? inner(Icons.photo_camera_rounded, 'وێنە', 'وێنەی شوێنەکە', attGreen)
+            : Stack(fit: StackFit.expand, children: [
+                Image.memory(_photo!, fit: BoxFit.cover),
+                Container(color: Colors.black26),
+                const Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.check_circle_rounded, color: Colors.white, size: 26),
+                    Text('وێنەی تر', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                  ]),
+                ),
+              ]),
+      ),
+      const SizedBox(width: 10),
+      tile(
+        done: _pos != null,
+        onTap: _locating ? null : _locate,
+        child: _locating
+            ? const Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.4)))
+            : _pos == null
+                ? inner(Icons.my_location_rounded, 'لۆکەیشن', 'شوێنی ئێستا', attGreen)
+                : inner(Icons.location_on_rounded, 'لۆکەیشن ✓', '± ${_pos!.accuracy.round()} مەتر', attGreen),
+      ),
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) {
     final reasons = _reasons;
+    final amount = num.tryParse(_amount.text.replaceAll(',', '').trim());
+    final initials = widget.workerName.trim().isEmpty ? '?' : widget.workerName.trim().characters.first;
+    final saveLabel = _deduction
+        ? (amount != null && amount > 0 ? 'تۆمارکردنی لێبڕین • ${AttendanceService.money(amount)}' : 'تۆمارکردنی لێبڕین')
+        : (widget.admin ? 'تۆمارکردنی ئیزافی' : 'ناردنی ئیزافی بۆ ئەدمین');
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: AlertDialog(
-        title: Text(widget.workerName),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'overtime', label: Text('ئیزافی کار')),
-                  ButtonSegment(value: 'deduction', label: Text('لێبڕین')),
-                ],
-                selected: {_kind},
-                onSelectionChanged: (s) => setState(() => _kind = s.first),
-              ),
-              const SizedBox(height: 12),
-              if (_deduction) ...[
-                const Text('هۆکار', style: TextStyle(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                if (reasons == null)
-                  const LinearProgressIndicator()
-                else
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final r in reasons)
-                      ChoiceChip(
-                        label: Text('${r.title} (${AttendanceService.money(r.amount)})'),
-                        selected: _reason?.id == r.id,
-                        onSelected: (_) => _pickReason(r),
-                      ),
-                    ChoiceChip(label: const Text('هۆکاری تر'), selected: _other, onSelected: (_) => _pickReason(null)),
-                  ]),
-                const SizedBox(height: 12),
-              ],
-              if (!_deduction && !widget.admin)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: attOrange.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Text(
-                    'ئیزافی پێشنیارە: دەچێت بۆ ئەدمین و تا پەسەندی نەکات لە مووچەدا هەژمار ناکرێت.',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              if (!_deduction) ...[
-                SegmentedButton<bool>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: true, label: Text('بە ڕۆژ')),
-                    ButtonSegment(value: false, label: Text('بە پارە')),
-                  ],
-                  selected: {_byDays},
-                  onSelectionChanged: (s) => setState(() {
-                    _byDays = s.first;
-                    _amount.clear();
-                  }),
-                ),
-                const SizedBox(height: 10),
-              ],
-              TextField(
-                controller: _amount,
-                enabled: _days || _amountEditable,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [
-                  _days ? FilteringTextInputFormatter.allow(RegExp(r'^\d{0,2}(\.5?)?')) : FilteringTextInputFormatter.digitsOnly,
-                ],
-                decoration: InputDecoration(
-                  labelText: _days ? 'ژمارەی ڕۆژ (بۆ نموونە ٦ = ٥ هەینی + ١ پشوو)' : 'بڕ (دینار)',
-                  border: const OutlineInputBorder(),
-                  helperText: _days
-                      ? 'بڕەکە خۆکارانە: مووچەی ڕۆژێک × ژمارەی ڕۆژ'
-                      : (_amountEditable ? null : 'بڕەکە لەلایەن بەڕێوەبەرەوە دیاری کراوە'),
-                ),
-              ),
-              const SizedBox(height: 10),
-              if (widget.shifts.length > 1)
-                DropdownButtonFormField<String?>(
-                  initialValue: _shift,
-                  decoration: const InputDecoration(labelText: 'شەفت', border: OutlineInputBorder()),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('دیاری نەکراو')),
-                    for (final s in widget.shifts) DropdownMenuItem(value: s.key, child: Text(s.name)),
-                  ],
-                  onChanged: (v) => setState(() => _shift = v),
-                ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.calendar_month_rounded),
-                label: Text('بەروار: ${AttendanceService.dmy(_date)}'),
-                onPressed: () async {
-                  final d = await showDatePicker(
-                    context: context,
-                    initialDate: _date,
-                    firstDate: DateTime.now().subtract(const Duration(days: 62)),
-                    lastDate: DateTime.now().add(const Duration(days: 1)),
-                  );
-                  if (d != null) setState(() => _date = d);
-                },
-              ),
-              const SizedBox(height: 10),
-              if (_deduction) _evidence(),
-              TextField(
-                controller: _note,
-                maxLength: 300,
-                decoration: InputDecoration(
-                  labelText: _deduction && _other && !widget.admin ? 'ڕوونکردنەوە (پێویستە)' : 'تێبینی (ئارەزوومەندانە)',
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ],
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: Container(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .94),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // ── سەرپەڕە ──
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 10),
+                width: 42,
+                height: 5,
+                decoration: BoxDecoration(color: const Color(0xFFD5DDD8), borderRadius: BorderRadius.circular(3)),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 10, 4),
+              child: Row(children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: _accent.withValues(alpha: .12), shape: BoxShape.circle),
+                  child: Text(initials, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: _accent)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(widget.workerName,
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                    Text(_deduction ? 'لێبڕین لە مووچە' : 'ئیزافی کار',
+                        style: TextStyle(color: _accent, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                  ]),
+                ),
+                IconButton(
+                  tooltip: 'داخستن',
+                  onPressed: _saving ? null : () => Navigator.pop(context),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ]),
+            ),
+            // ── ناوەڕۆک ──
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _kindPicker(),
+                  if (_deduction) ...[
+                    _label('هۆکار'),
+                    if (reasons == null)
+                      const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator())
+                    else ...[
+                      for (final r in reasons)
+                        _reasonTile(
+                          title: r.title,
+                          amount: AttendanceService.money(r.amount),
+                          on: _reason?.id == r.id,
+                          onTap: () => _pickReason(r),
+                        ),
+                      _reasonTile(
+                        title: 'هۆکاری تر',
+                        icon: Icons.edit_note_rounded,
+                        on: _other,
+                        onTap: () => _pickReason(null),
+                      ),
+                    ],
+                  ],
+                  if (!_deduction) ...[
+                    if (!widget.admin)
+                      Container(
+                        margin: const EdgeInsets.only(top: 14),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: attOrange.withValues(alpha: 0.09),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Icon(Icons.info_outline_rounded, size: 18, color: attOrange),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'ئیزافی پێشنیارە: دەچێت بۆ ئەدمین و تا پەسەندی نەکات لە مووچەدا هەژمار ناکرێت.',
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ]),
+                      ),
+                    _label('چۆن؟'),
+                    SegmentedButton<bool>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: true, label: Text('بە ڕۆژ'), icon: Icon(Icons.event_available_rounded)),
+                        ButtonSegment(value: false, label: Text('بە پارە'), icon: Icon(Icons.payments_rounded)),
+                      ],
+                      selected: {_byDays},
+                      onSelectionChanged: (s) => setState(() {
+                        _byDays = s.first;
+                        _amount.clear();
+                      }),
+                    ),
+                  ],
+                  _label(_days ? 'ژمارەی ڕۆژ' : 'بڕ'),
+                  _amountField(),
+                  _label('کەی؟'),
+                  _whenRow(),
+                  if (_deduction) ...[
+                    _label('بەڵگە',
+                        trailing: const Text('ئارەزوومەندانە', style: TextStyle(fontSize: 11.5, color: Colors.black45))),
+                    _evidence(),
+                  ],
+                  _label(_deduction && _other && !widget.admin ? 'ڕوونکردنەوە' : 'تێبینی'),
+                  TextField(
+                    controller: _note,
+                    maxLength: 300,
+                    minLines: 2,
+                    maxLines: 4,
+                    decoration: InputDecoration(
+                      labelText: _deduction && _other && !widget.admin ? 'ڕوونکردنەوە (پێویستە)' : 'تێبینی (ئارەزوومەندانە)',
+                      alignLabelWithHint: true,
+                      filled: true,
+                      fillColor: _soft,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+            // ── دوگمەی تۆمارکردن ──
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEEF2EF)))),
+              child: SafeArea(
+                top: false,
+                child: SizedBox(
+                  height: 54,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _accent,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                    onPressed: _saving ? null : _save,
+                    icon: _saving
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+                        : Icon(_deduction ? Icons.remove_circle_outline_rounded : Icons.add_circle_outline_rounded),
+                    label: Text(saveLabel, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                  ),
+                ),
+              ),
+            ),
+          ]),
         ),
-        actions: [
-          TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: const Text('پاشگەزبوونەوە')),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('تۆمارکردن')),
-        ],
       ),
     );
   }
