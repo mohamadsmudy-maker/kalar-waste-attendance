@@ -1686,4 +1686,51 @@ select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(store_adjust((select id from store_items where name = 'گسک'), 8, 'ژماردن') = 'ok', 'admin corrects the count');
 select t.check((select on_hand from store_stock() where name = 'گسک') = 8, '…and stock follows the count');
 
+-- ── 🔧 وەرشە ──────────────────────────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000003');                            -- چاودێرێکی ئاسایی
+select t.check(not is_workshop() and (select count(*) from workshop_vehicles()) = 0, 'a plain supervisor has no workshop access');
+select t.check((workshop_save(1, 'repair', 'گۆڕینی فلتەر'))->>'status' = 'forbidden', '…and cannot record repairs');
+select t.check(set_workshop('00000000-0000-0000-0000-000000000003', true) = 'forbidden', 'only admin assigns workshop staff');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(set_workshop('00000000-0000-0000-0000-000000000003', true) = 'ok', 'admin makes a supervisor workshop staff');
+select t.check((select workshop from workshop_staff() where id = '00000000-0000-0000-0000-000000000003'), 'listed as workshop staff');
+insert into vehicle_repairs (vehicle_id, description) values (1, 'برێک دەنگ دەدات');           -- کێشەیەکی ڕاپۆرتکراو
+select t.as_user('00000000-0000-0000-0000-000000000003');
+select t.check((select open_count from workshop_vehicles() where id = 1) = 1, 'the reported problem shows as open');
+select t.check((workshop_save(1, 'oil', 'گۆڕینی زەیت و فلتەر',
+                 '[{"name":"زەیتی بزوێنەر","qty":12,"price":9000},{"name":"فلتەری زەیت","qty":1,"price":15000}]'::jsonb,
+                 25000, 'وەرشەی ئازاد', 'R-1001', null, null, 130000))->>'cost' = '148000',
+               'oil change: 12×9000 + 15000 + 25000 labour = 148000');
+select t.check((select odometer = 120010 and next_km = 130000 and receipt_no = 'R-1001' and status = 'done'
+                  from workshop_history(1) where kind = 'oil'), 'km taken from the vehicle, next oil change kept');
+select t.check((select jsonb_array_length(parts) from workshop_history(1) where kind = 'oil') = 2, 'parts listed');
+select t.check((select oil_next_km from workshop_vehicles() where id = 1) = 130000, 'next oil change on the vehicle card');
+select t.check((workshop_save(1, 'repair', 'گۆڕینی پاتی برێک', '[{"name":"پاتی برێک","qty":4,"price":20000}]'::jsonb, 30000,
+                 p_repair => (select id from workshop_history(1) where status = 'open')))->>'status' = 'ok',
+               'the reported problem is closed by a repair');
+select t.check((select problem = 'برێک دەنگ دەدات' and work = 'گۆڕینی پاتی برێک' and cost = 110000
+                  from workshop_history(1) where work = 'گۆڕینی پاتی برێک'), 'problem and work both kept; 80000 + 30000');
+select t.check((select open_count = 0 and count_year = 3 and cost_year = 283000 from workshop_vehicles() where id = 1),
+               'nothing open; 3 repairs (with the earlier tyre), 283000 this year');
+select t.check((select total from workshop_summary('2000-01-01', '2100-01-01') where vehicle_id = 1) = 283000, 'summary per vehicle');
+select t.check((select count(*) from workshop_part_names()) = 3, 'part names for suggestions');
+select t.check((workshop_save(1, 'repair', 'x'))->>'status' = 'invalid'
+               and (workshop_save(1, 'magic', 'گۆڕین'))->>'status' = 'invalid'
+               and (workshop_save(1, 'repair', 'گۆڕین', '[{"name":"","qty":1}]'::jsonb))->>'status' = 'invalid'
+               and (workshop_save(1, 'repair', 'گۆڕین', '[{"name":"x","qty":0}]'::jsonb))->>'status' = 'invalid'
+               and (workshop_save(1, 'repair', 'گۆڕین', p_photo => '2/a.jpg'))->>'status' = 'invalid'
+               and (workshop_save(1, 'repair', 'گۆڕین', p_date => current_date + 5))->>'status' = 'invalid'
+               and (workshop_save(99999, 'repair', 'گۆڕین'))->>'status' = 'not_found', 'bad input rejected');
+select t.check(workshop_delete((select id from workshop_history(1) where work = 'گۆڕینی پاتی برێک')) = 'not_found',
+               'cannot delete a record someone else created');
+select t.check(workshop_delete((select id from workshop_history(1) where kind = 'oil')) = 'ok', 'the author can delete their own record');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((select count(*) from workshop_history()) = 0 and t.rows($$select * from vehicle_repair_parts$$) <= 0,
+               'other supervisors see no workshop records');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select count(*) from workshop_history()) = 2, 'admin sees the workshop records');
+select t.check(workshop_delete((select id from workshop_history(1) where work = 'گۆڕینی پاتی برێک')) = 'ok', 'admin deletes any record');
+select t.check((select count(*) from workshop_history(1)) = 1 and (select count(*) from workshop_part_names()) = 0,
+               '…with its parts');
+
 \echo 'ALL TESTS PASSED'

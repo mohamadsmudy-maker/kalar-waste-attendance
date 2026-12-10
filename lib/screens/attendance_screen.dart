@@ -27,7 +27,9 @@ import 'attendance_requests_screen.dart';
 import 'action_sheet.dart';
 import 'remove_request_sheet.dart';
 import 'store/store_screen.dart';
+import 'workshop/workshop_screen.dart';
 import '../services/store_service.dart';
+import '../services/workshop_service.dart';
 import 'attendance_widgets.dart';
 import 'worker/worker_home.dart' show DutyPanel, FaceRefGate;
 import 'worker_month_screen.dart';
@@ -110,6 +112,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   /// 📦 ئەم چاودێرە بەرپرسی مەخزەنە
   bool _storeKeeper = false;
+  bool _workshop = false;
   String? _error;
   String _query = '';
 
@@ -173,6 +176,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     if (!widget.adminMode && widget.testData == null) {
       StoreService.canUse().then((v) {
         if (mounted && v) setState(() => _storeKeeper = true);
+      });
+      WorkshopService.canUse().then((v) {
+        if (mounted && v) setState(() => _workshop = true);
       });
     }
     OfflineQueue.lastResult.addListener(_onQueuedSent);
@@ -990,6 +996,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             const SheetAction('store', Icons.warehouse_rounded, 'مەخزەن',
                 subtitle: 'گاز و کەرەستە: دان و هاتن', color: Color(0xFFB7791F)),
           ]),
+        if (_workshop)
+          SheetSection('وەرشە', [
+            const SheetAction('workshop', Icons.car_repair_rounded, 'وەرشە',
+                subtitle: 'چاکردنەوەی ئۆتۆمبێل بە QR', color: Color(0xFF2F4A5C)),
+          ]),
         SheetSection('لیستی ئامادەبوون بۆ چاپ (PDF)', grid: true, [
           if (_team != null) ...const [
             SheetAction('month0', Icons.fact_check_rounded, 'ئەم مانگە', subtitle: 'بۆ چاپ و ئیمزا'),
@@ -1032,6 +1043,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         nav.push(MaterialPageRoute(builder: (_) => AttendanceRequestsScreen(team: _team!, shifts: _shifts)));
       case 'store':
         nav.push(MaterialPageRoute(builder: (_) => const StoreScreen()));
+      case 'workshop':
+        nav.push(MaterialPageRoute(builder: (_) => const WorkshopScreen()));
       case 'logout':
         confirmSignOut(context);
     }

@@ -10,6 +10,7 @@ import '../../services/ops_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../store/store_screen.dart';
+import '../workshop/workshop_screen.dart';
 
 String _money(num v) => AttendanceService.money(v);
 String _num(num v) => v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(1);
@@ -110,6 +111,22 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                   trailing: const Icon(Icons.chevron_left_rounded, color: Colors.white),
                   onTap: () => Navigator.of(context)
                       .push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true))),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Material(
+                color: const Color(0xFF2F4A5C),
+                borderRadius: BorderRadius.circular(18),
+                child: ListTile(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  leading: const Icon(Icons.car_repair_rounded, color: AppColors.gold),
+                  title: const Text('وەرشە: چاکردنەوەی ئۆتۆمبێل',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                  subtitle: const Text('پارچە، وەسڵ، نرخ و مێژووی هەر ئۆتۆمبێلێک',
+                      style: TextStyle(color: Colors.white70, fontSize: 12.5)),
+                  trailing: const Icon(Icons.chevron_left_rounded, color: Colors.white),
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const WorkshopScreen(admin: true))),
                 ),
               ),
               const SizedBox(height: 10),

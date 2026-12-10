@@ -1,0 +1,288 @@
+// lib/services/workshop_service.dart
+//
+// 🔧 وەرشە: چاکردنەوەی ئۆتۆمبێلەکان — پارچە، ژمارەی وەسڵ، نرخ، وێنەی وەسڵ، کیلۆمەتر.
+// تەنها ئەدمین و ئەو چاودێرانەی ئەدمین کردوونی بە «بەرپرسی وەرشە».
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+SupabaseClient get _db => Supabase.instance.client;
+
+num _n(Object? v) => v is num ? v : num.tryParse('${v ?? ''}') ?? 0;
+int? _i(Object? v) => v == null ? null : _n(v).toInt();
+String _s(Object? v) => v == null ? '' : '$v';
+
+/// جۆرەکانی کار: (ناو، ئایکۆن-کۆد)
+const repairKinds = <String, String>{
+  'repair': 'چاکردنەوە',
+  'oil': 'گۆڕینی زەیت',
+  'service': 'سێرڤیس',
+  'tires': 'تایە',
+  'electric': 'کارەبا',
+  'body': 'بۆدی و بۆیە',
+  'other': 'تر',
+};
+
+/// ستیکەری ئۆتۆمبێل: KV:5 یان KV-0005
+int? vehicleIdFromQr(String raw) {
+  final m = RegExp(r'^\s*KV[:\-]0*(\d{1,12})\s*$', caseSensitive: false).firstMatch(raw);
+  return m == null ? null : int.tryParse(m.group(1)!);
+}
+
+class WorkshopVehicle {
+  const WorkshopVehicle({
+    required this.id,
+    required this.name,
+    this.plate,
+    this.kind = 'compactor',
+    this.active = true,
+    this.driver,
+    this.odometer,
+    this.openCount = 0,
+    this.countYear = 0,
+    this.costMonth = 0,
+    this.costYear = 0,
+    this.lastDate,
+    this.lastTitle,
+    this.oilNextKm,
+  });
+
+  final int id;
+  final String name, kind;
+  final String? plate, driver, lastTitle;
+  final bool active;
+  final int? odometer, oilNextKm;
+  final int openCount, countYear;
+  final num costMonth, costYear;
+  final DateTime? lastDate;
+
+  String get label => plate == null || plate!.isEmpty ? name : '$name ($plate)';
+
+  /// کیلۆمەتری ماوە بۆ گۆڕینی زەیت (نێگەتیڤ = تێپەڕیوە)
+  int? get oilLeft => oilNextKm == null || odometer == null ? null : oilNextKm! - odometer!;
+
+  factory WorkshopVehicle.fromMap(Map m) => WorkshopVehicle(
+    id: _n(m['id']).toInt(),
+    name: _s(m['name']),
+    plate: m['plate'] as String?,
+    kind: _s(m['kind']),
+    active: m['active'] != false,
+    driver: m['driver'] as String?,
+    odometer: _i(m['odometer']),
+    openCount: _n(m['open_count']).toInt(),
+    countYear: _n(m['count_year']).toInt(),
+    costMonth: _n(m['cost_month']),
+    costYear: _n(m['cost_year']),
+    lastDate: m['last_date'] == null ? null : DateTime.tryParse('${m['last_date']}'),
+    lastTitle: m['last_title'] as String?,
+    oilNextKm: _i(m['oil_next_km']),
+  );
+}
+
+class RepairPart {
+  const RepairPart(this.name, this.qty, this.price);
+  final String name;
+  final num qty, price;
+  num get total => (qty * price).round();
+  Map<String, Object> toJson() => {'name': name.trim(), 'qty': qty, 'price': price};
+}
+
+class Repair {
+  const Repair({
+    required this.id,
+    required this.vehicleId,
+    required this.vehicle,
+    required this.date,
+    required this.open,
+    required this.kind,
+    this.problem = '',
+    this.work = '',
+    this.shop = '',
+    this.receiptNo = '',
+    this.labor = 0,
+    this.partsCost = 0,
+    this.cost = 0,
+    this.odometer,
+    this.nextKm,
+    this.photo,
+    this.reportedBy = '',
+    this.doneBy = '',
+    this.parts = const [],
+    this.mine = false,
+  });
+
+  final int id, vehicleId;
+  final String vehicle, kind, problem, work, shop, receiptNo, reportedBy, doneBy;
+  final DateTime date;
+  final bool open, mine;
+  final num labor, partsCost, cost;
+  final int? odometer, nextKm;
+  final String? photo;
+  final List<RepairPart> parts;
+
+  String get title => work.isNotEmpty ? work : problem;
+  String get kindName => repairKinds[kind] ?? kind;
+
+  /// کێشەی ڕاپۆرتکراو کە جیاوازە لە ئەوەی کرا
+  String? get reported => problem.isNotEmpty && work.isNotEmpty && problem != work ? problem : null;
+
+  factory Repair.fromMap(Map m) => Repair(
+    id: _n(m['id']).toInt(),
+    vehicleId: _n(m['vehicle_id']).toInt(),
+    vehicle: _s(m['vehicle']),
+    date: DateTime.parse('${m['work_date']}'),
+    open: m['status'] == 'open',
+    kind: _s(m['kind']).isEmpty ? 'repair' : _s(m['kind']),
+    problem: _s(m['problem']),
+    work: _s(m['work']),
+    shop: _s(m['shop']),
+    receiptNo: _s(m['receipt_no']),
+    labor: _n(m['labor']),
+    partsCost: _n(m['parts_cost']),
+    cost: _n(m['cost']),
+    odometer: _i(m['odometer']),
+    nextKm: _i(m['next_km']),
+    photo: m['photo'] as String?,
+    reportedBy: _s(m['reported_by']),
+    doneBy: _s(m['done_by']),
+    mine: m['mine'] == true,
+    parts: [
+      for (final p in (m['parts'] as List? ?? const []))
+        RepairPart(_s((p as Map)['name']), _n(p['qty']), _n(p['price'])),
+    ],
+  );
+}
+
+class VehicleCost {
+  const VehicleCost(this.vehicleId, this.vehicle, this.repairs, this.parts, this.labor, this.total);
+  final int vehicleId, repairs;
+  final String vehicle;
+  final num parts, labor, total;
+}
+
+class SaveResult {
+  const SaveResult(this.status, {this.cost, this.odometer});
+  final String status;
+  final num? cost;
+  final int? odometer;
+  bool get ok => status == 'ok';
+}
+
+class WorkshopService {
+  WorkshopService._();
+
+  static Future<bool> canUse() async {
+    try {
+      return await _db.rpc('is_workshop') == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<List<WorkshopVehicle>> vehicles() async {
+    final r = await _db.rpc('workshop_vehicles') as List;
+    return [for (final m in r) WorkshopVehicle.fromMap(m as Map)];
+  }
+
+  static Future<List<Repair>> history({int? vehicle, int limit = 200}) async {
+    final r = await _db.rpc('workshop_history', params: {'p_vehicle': vehicle, 'p_limit': limit}) as List;
+    return [for (final m in r) Repair.fromMap(m as Map)];
+  }
+
+  static Future<List<VehicleCost>> summary(DateTime from, DateTime to) async {
+    String d(DateTime x) => '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}';
+    final r = await _db.rpc('workshop_summary', params: {'p_from': d(from), 'p_to': d(to)}) as List;
+    return [
+      for (final m in r)
+        VehicleCost(
+          _n((m as Map)['vehicle_id']).toInt(),
+          _s(m['vehicle']),
+          _n(m['repairs']).toInt(),
+          _n(m['parts']),
+          _n(m['labor']),
+          _n(m['total']),
+        ),
+    ];
+  }
+
+  /// ناوی پارچە بەکارهاتووەکان ← دوایین نرخ
+  static Future<Map<String, num>> partNames() async {
+    try {
+      final r = await _db.rpc('workshop_part_names') as List;
+      return {for (final m in r) _s((m as Map)['name']): _n(m['last_price'])};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// وێنەی وەسڵ ← ڕێڕەو لە storage
+  static Future<String> uploadPhoto(int vehicle, Uint8List bytes) async {
+    final path = '$vehicle/${DateTime.now().millisecondsSinceEpoch}_${bytes.length}.jpg';
+    await _db.storage
+        .from('workshop')
+        .uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+    return path;
+  }
+
+  static Future<String?> photoUrl(String path) async {
+    try {
+      return await _db.storage.from('workshop').createSignedUrl(path, 3600);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<SaveResult> save({
+    required int vehicle,
+    required String kind,
+    required String work,
+    List<RepairPart> parts = const [],
+    num labor = 0,
+    String shop = '',
+    String receipt = '',
+    String? photo,
+    int? odometer,
+    int? nextKm,
+    DateTime? date,
+    int? repair,
+  }) async {
+    final r = await _db.rpc(
+      'workshop_save',
+      params: {
+        'p_vehicle': vehicle,
+        'p_kind': kind,
+        'p_work': work.trim(),
+        'p_parts': [for (final p in parts) p.toJson()],
+        'p_labor': labor,
+        'p_shop': shop.trim(),
+        'p_receipt': receipt.trim(),
+        'p_photo': photo,
+        'p_odometer': odometer,
+        'p_next_km': nextKm,
+        'p_date': date == null
+            ? null
+            : '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+        'p_repair': repair,
+      },
+    ) as Map;
+    return SaveResult('${r['status']}', cost: r['cost'] == null ? null : _n(r['cost']), odometer: _i(r['odometer']));
+  }
+
+  static Future<String> delete(int id) async => '${await _db.rpc('workshop_delete', params: {'p_id': id})}';
+
+  static Future<List<(String, String, bool)>> staff() async {
+    final r = await _db.rpc('workshop_staff') as List;
+    return [for (final m in r) ('${(m as Map)['id']}', '${m['name']}', m['workshop'] == true)];
+  }
+
+  static Future<String> setStaff(String profile, bool on) async =>
+      '${await _db.rpc('set_workshop', params: {'p_profile': profile, 'p_on': on})}';
+
+  static String message(String s) => switch (s) {
+    'ok' => 'تۆمار کرا',
+    'forbidden' => 'دەسەڵاتی وەرشەت نییە',
+    'invalid' => 'زانیارییەکان دروست نین',
+    'not_found' => 'نەدۆزرایەوە',
+    _ => 'هەڵەیەک ڕوویدا',
+  };
+}
