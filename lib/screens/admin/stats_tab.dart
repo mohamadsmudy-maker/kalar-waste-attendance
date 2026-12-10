@@ -682,7 +682,7 @@ class _HeroBanner extends StatelessWidget {
             PositionedDirectional(
               end: wide ? 10 : -30,
               top: wide ? -95 : -70,
-              child: Opacity(opacity: 0.1, child: AppEmblem(size: wide ? 230 : 160)),
+              child: Opacity(opacity: 0.12, child: AppEmblem(white: true, size: wide ? 230 : 160)),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(greet, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 15.5)),

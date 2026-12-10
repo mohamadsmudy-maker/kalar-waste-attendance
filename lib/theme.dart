@@ -281,17 +281,25 @@ class AppTheme {
   }
 }
 
-/// نیشانەی فەرمیی زێڕین (بازنەیی، ناوی تێدایە): چوونەژوورەوە، ئامار، PDF.
-/// [splash]: وێنەی کرێکاری گەسکدار — تەنها بۆ شاشەی کردنەوە.
+/// نیشانەی فەرمی (بازنەیی، ناوی تێدایە):
+///   • ئاسایی: زێڕینی ڕووت لەسەر باکگراوندی سەوزی تۆخ (چوونەژوورەوە، ڕێنمایی).
+///   • [splash]: مەدالیای زێڕینی مێتاڵی — شاشەی کردنەوە.
+///   • [white]: هێڵی سپی — نیشانەی ئاوی کاڵ لەسەر کارتە سەوزەکان.
+/// PDFـی سەر کاغەزی سپی لۆگۆی سەوز (logo_paper) بەکاردێنن، ئایکۆن و سەرپەڕەی ئەدمین AppLogo.
 class AppEmblem extends StatelessWidget {
-  const AppEmblem({super.key, this.size = 120, this.splash = false});
+  const AppEmblem({super.key, this.size = 120, this.splash = false, this.white = false});
 
   final double size;
   final bool splash;
+  final bool white;
 
   @override
   Widget build(BuildContext context) => Image.asset(
-        splash ? 'assets/images/splash_emblem.webp' : 'assets/images/logo_full.png',
+        splash
+            ? 'assets/images/splash_emblem.webp'
+            : white
+                ? 'assets/images/logo_white.png'
+                : 'assets/images/logo_full.png',
         width: size,
         height: size,
         filterQuality: FilterQuality.medium,
@@ -299,7 +307,7 @@ class AppEmblem extends StatelessWidget {
       );
 }
 
-/// لۆگۆی ژینگەپارێزی کەلار (هەمان ئایکۆنی ئەپ)
+/// لۆگۆی ژینگەپارێزی کەلار: هەمان ئایکۆنی ئەپ (زێڕین لەسەر سەوزی تۆخ، چوارگۆشەی گۆشە خڕ)
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 44});
 
