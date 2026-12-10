@@ -476,7 +476,7 @@ class _AdminSidebar extends StatelessWidget {
                     Text('ژینگەپارێزی کەلار',
                         style: TextStyle(fontFamily: AppTheme.display, fontSize: 16, fontWeight: FontWeight.w800,
                             color: Colors.white, height: 1.3)),
-                    Text('سیستەمی ئامادەبوونی کرێکاران', style: TextStyle(fontSize: 12.5, color: Color(0xB3FFFFFF))),
+                    Text('سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار', style: TextStyle(fontSize: 12.5, color: Color(0xB3FFFFFF))),
                   ]),
                 ),
               ]),

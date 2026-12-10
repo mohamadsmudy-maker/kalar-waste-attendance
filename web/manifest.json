@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#0B3326",
     "theme_color": "#0A4A30",
-    "description": "سیستەمی ئامادەبوونی کرێکارانی ژینگەپارێزی کەلار",
+    "description": "سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار",
     "orientation": "any",
     "prefer_related_applications": false,
     "icons": [

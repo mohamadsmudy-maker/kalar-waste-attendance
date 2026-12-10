@@ -9,7 +9,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SplashView(status: 'پەیوەندی بە سێرڤەر...')));
     await tester.pump(const Duration(milliseconds: 1300));
     expect(find.byType(AppEmblem), findsOneWidget); // ناوەکە لە ناو نیشانە زێڕینەکەدایە
-    expect(find.text('سیستەمی ئامادەبوونی کرێکاران'), findsOneWidget);
+    expect(find.text('سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار'), findsOneWidget);
     expect(find.text('پەیوەندی بە سێرڤەر...'), findsOneWidget);
     await tester.pumpWidget(const MaterialApp(home: SplashView(status: 'ئامادەیە')));
     await tester.pump(const Duration(milliseconds: 300));

@@ -363,9 +363,14 @@ class _SplashViewState extends State<SplashView> with SingleTickerProviderStateM
                 opacity: _text,
                 child: SlideTransition(
                   position: Tween(begin: const Offset(0, 0.4), end: Offset.zero).animate(_text),
-                  child: const Text('سیستەمی ئامادەبوونی کرێکاران',
-                      style: TextStyle(
-                          fontFamily: AppTheme.display, fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFFE9D9A6))),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 32),
+                    child: Text('سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontFamily: AppTheme.display, fontSize: 20, fontWeight: FontWeight.w700,
+                            height: 1.6, color: Color(0xFFE9D9A6))),
+                  ),
                 ),
               ),
               const SizedBox(height: 64),
