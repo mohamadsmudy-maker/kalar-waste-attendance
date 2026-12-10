@@ -1779,4 +1779,12 @@ select t.check((select count(*) from app_errors_list()) = 1 and (select count fr
 select t.check(app_errors_clear() = 'ok', 'admin clears errors');
 select t.check((select count(*) from app_errors_list()) = 0, '…cleared');
 
+-- ── 👤 پرۆفایلی ئەدمین ──
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(set_my_name('ناوی نوێ') = 'forbidden', 'supervisor cannot use set_my_name');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(set_my_name(' ') = 'invalid', 'empty name rejected');
+select t.check(set_my_name('  ئەدمینی   سەرەکی ') = 'ok', 'admin renames self');
+select t.check(my_name() = 'ئەدمینی سەرەکی', '…name trimmed and saved');
+
 \echo 'ALL TESTS PASSED'

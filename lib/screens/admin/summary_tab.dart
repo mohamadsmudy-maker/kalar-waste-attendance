@@ -9,6 +9,7 @@ import '../../services/attendance_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import 'audit_screen.dart';
+import 'admin_profile_screen.dart';
 import 'dashboard_screen.dart';
 import '../worker_profile_screen.dart';
 
@@ -64,6 +65,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
   ];
 
   String _name = '';
+  String _phone = '';
   List<AttSubmission>? _subs;
   bool _error = false;
   WeeklyReport? _week;
@@ -97,7 +99,10 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
       final (String name, List<AttSubmission> subs) = dbg != null
           ? await dbg()
           : await (
-              AttendanceService.me().then((u) => u?.name ?? '').catchError((Object _) => ''),
+              AttendanceService.me().then((u) {
+                _phone = u?.phone ?? '';
+                return u?.name ?? '';
+              }).catchError((Object _) => ''),
               AttendanceService.submissions(DateTime.now()),
             ).wait;
       if (!mounted) return;
@@ -216,12 +221,24 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
               child: Column(
                 children: [
                   ListTile(
+                    key: const Key('my-profile'),
+                    onTap: () => _openProfile(),
                     leading: const CircleAvatar(
                       backgroundColor: AppColors.mint,
                       child: Icon(Icons.admin_panel_settings_rounded, color: AppColors.brand),
                     ),
                     title: Text(_name.isEmpty ? 'ئەدمین' : _name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: Text('ئەدمین${appBuild > 0 ? ' • وەشانی $appBuild' : ''}'),
+                    subtitle: Text('پرۆفایلەکەم${appBuild > 0 ? ' • وەشانی $appBuild' : ''}'),
+                    trailing: const Icon(Icons.chevron_left_rounded),
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  ListTile(
+                    key: const Key('my-password'),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
+                    ),
+                    leading: const Icon(Icons.lock_reset_rounded, color: AppColors.brand),
+                    title: const Text('گۆڕینی پاسۆرد', style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   ListTile(
@@ -239,6 +256,15 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
         ],
       ),
     );
+  }
+
+  Future<void> _openProfile() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AdminProfileScreen(name: _name, phone: _phone, appBuild: appBuild, onSignOut: widget.onSignOut),
+      ),
+    );
+    if (mounted) _load();
   }
 
   static final _card = BoxDecoration(

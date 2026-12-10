@@ -1988,6 +1988,9 @@ class AttendanceService {
     return r is Map ? AppUser.fromMap(Map<String, dynamic>.from(r)) : null;
   }
 
+  /// 👤 ئەدمین ناوی خۆی دەگۆڕێت → 'ok' | 'invalid' | 'forbidden'
+  static Future<String> setMyName(String name) async => '${await _db.rpc('set_my_name', params: {'p_name': name.trim()})}';
+
   static Future<List<AppUser>> users() async {
     final rows = await OfflineCache.fetch(
         'users', () => _db.from('profiles').select('*, supervisor_teams(team), workers(name, team)').order('created_at')) as List;

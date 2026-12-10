@@ -96,6 +96,24 @@ class AuthService {
     }
   }
 
+  /// 🔑 گۆڕینی پاسۆردی خۆی: سەرەتا پاسۆردی ئێستا دەپشکنرێت.
+  /// → 'ok' | 'wrong' (پاسۆردی ئێستا هەڵەیە) | 'weak' | 'same' | 'network'
+  static Future<String> changePassword(String current, String next) async {
+    try {
+      if (!await verifyPassword(current)) return 'wrong';
+      if (current == next) return 'same';
+      await _auth.updateUser(UserAttributes(password: next));
+      return 'ok';
+    } on AuthException catch (e) {
+      final m = '${e.code ?? ''} ${e.message}'.toLowerCase();
+      if (m.contains('same')) return 'same';
+      if (m.contains('weak') || m.contains('pwned') || m.contains('leaked') || m.contains('characters')) return 'weak';
+      return 'network';
+    } catch (_) {
+      return 'network';
+    }
+  }
+
   /// ئەم ژمارەیە ئەکاونتی هەیە (زۆرجار ئەدمین بە کارت دروستی کردووە)
   static bool alreadyExists(Object e) {
     final m = e is AuthException ? '${e.code ?? ''} ${e.message}'.toLowerCase() : '$e'.toLowerCase();
