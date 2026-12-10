@@ -121,6 +121,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
   static const _alertIcons = {
     'expiring': Icons.event_busy_rounded,
     'accounts': Icons.person_add_alt_1_rounded,
+    'devices': Icons.phonelink_setup_rounded,
     'requests': Icons.inbox_rounded,
     'leaves': Icons.event_busy_rounded,
     'overtime': Icons.more_time_rounded,
@@ -177,8 +178,8 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
           const SizedBox(height: 18),
 
           // ── 👤 داواکاریی ئەکاونت: کارتی جیا و دیار ──
-          if ((widget.alerts?.counts['accounts'] ?? 0) > 0) ...[
-            _accountsCard(widget.alerts!.counts['accounts']!),
+          if ((widget.alerts?.counts['accounts'] ?? 0) + (widget.alerts?.counts['devices'] ?? 0) > 0) ...[
+            _accountsCard(widget.alerts!.counts['accounts'] ?? 0, widget.alerts!.counts['devices'] ?? 0),
             const SizedBox(height: 18),
           ],
 
@@ -388,7 +389,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
   }
 
   /// لیستی ئەو شتانەی پێویستیان بە کارە؛ دەستلێدان بەشەکە دەکاتەوە
-  Widget _accountsCard(int n) => Material(
+  Widget _accountsCard(int n, int devices) => Material(
         key: const ValueKey('accounts-card'),
         color: const Color(0xFFFFF4EA),
         borderRadius: BorderRadius.circular(20),
@@ -411,11 +412,15 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(n == 1 ? 'داواکارییەکی ئەکاونتی نوێ' : '$n داواکاریی ئەکاونتی نوێ',
+                  Text(
+                      [
+                        if (n > 0) n == 1 ? 'داواکارییەکی ئەکاونتی نوێ' : '$n داواکاریی ئەکاونتی نوێ',
+                        if (devices > 0) devices == 1 ? 'داوای مۆبایلی نوێ' : '$devices داوای مۆبایلی نوێ',
+                      ].join(' • '),
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF8A3A0C))),
                   const SizedBox(height: 2),
-                  const Text('کرێکار ئەکاونتی دروست کردووە و چاوەڕێی پەسەندکردنی تۆیە',
-                      style: TextStyle(fontSize: 12.5, color: Color(0xFF8A5A3C))),
+                  Text(n > 0 ? 'کرێکار ئەکاونتی دروست کردووە و چاوەڕێی پەسەندکردنی تۆیە' : 'کرێکار مۆبایلەکەی گۆڕیوە و چاوەڕێی ڕێگەپێدانی تۆیە',
+                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF8A5A3C))),
                 ]),
               ),
               const SizedBox(width: 8),
@@ -434,7 +439,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
     final items = <(IconData, String, String, String)>[
       if (a != null) ...[
         for (final e in AdminAlerts.labels.entries)
-          if ((a.counts[e.key] ?? 0) > 0 && e.key != 'accounts')
+          if ((a.counts[e.key] ?? 0) > 0 && e.key != 'accounts' && e.key != 'devices')
             (_alertIcons[e.key] ?? Icons.info_rounded, e.value, '${a.counts[e.key]}', e.key),
         for (final t in a.notSubmitted)
           (Icons.assignment_late_rounded, 'ئامادەبوونی نەنێردراوە: $t', '', 'not_submitted'),

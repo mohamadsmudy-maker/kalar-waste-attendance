@@ -58,3 +58,59 @@ class AccountRequest {
   static Future<String> reject(String id) async =>
       '${await Supabase.instance.client.rpc('reject_account', params: {'p_user': id})}';
 }
+
+/// 📱 کرێکارێک مۆبایلەکەی گۆڕیوە و داوای ڕێگەپێدان دەکات
+class DeviceRequest {
+  const DeviceRequest({
+    required this.id,
+    required this.name,
+    required this.phone,
+    required this.requestedAt,
+    this.boundAt,
+    this.workerName,
+    this.workerTeam,
+  });
+
+  final String id;
+  final String name;
+  final String phone;
+  final DateTime requestedAt;
+
+  /// کەی بە مۆبایلە کۆنەکەوە بەسترابوو
+  final DateTime? boundAt;
+  final String? workerName;
+  final String? workerTeam;
+
+  factory DeviceRequest.fromMap(Map<String, dynamic> m) => DeviceRequest(
+    id: '${m['id']}',
+    name: '${m['name'] ?? ''}'.trim(),
+    phone: '${m['phone'] ?? ''}'.trim(),
+    requestedAt: DateTime.tryParse('${m['requested_at']}')?.toLocal() ?? DateTime.now(),
+    boundAt: DateTime.tryParse('${m['bound_at']}')?.toLocal(),
+    workerName: m['worker_name'] as String?,
+    workerTeam: m['worker_team'] as String?,
+  );
+
+  @visibleForTesting
+  static Future<List<DeviceRequest>> Function()? debugLoader;
+
+  static Future<List<DeviceRequest>> load() async {
+    final l = debugLoader;
+    if (l != null) return l();
+    final rows = await Supabase.instance.client.rpc('device_requests') as List;
+    return [for (final r in rows) DeviceRequest.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  /// ئەدمین: ڕەتکردنەوە (مۆبایلە کۆنەکە دەمێنێت) → 'ok' | 'forbidden'
+  static Future<String> deny(String id) async =>
+      '${await Supabase.instance.client.rpc('deny_device_request', params: {'p_user': id})}';
+
+  /// کرێکار: داوای ڕێگەپێدان → 'ok' | 'not_bound' | 'not_found'
+  static Future<String> send() async => '${await Supabase.instance.client.rpc('request_new_device')}';
+
+  /// کرێکار: کەی داوای کردووە (null = هێشتا نا)
+  static Future<DateTime?> mine() async {
+    final v = await Supabase.instance.client.rpc('my_device_request');
+    return v == null ? null : DateTime.tryParse('$v')?.toLocal();
+  }
+}

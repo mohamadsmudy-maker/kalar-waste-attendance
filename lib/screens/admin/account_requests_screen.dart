@@ -19,6 +19,7 @@ class AccountRequestsScreen extends StatefulWidget {
 
 class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
   List<AccountRequest>? _items;
+  List<DeviceRequest> _devices = const [];
   String? _error;
   final _busy = <String>{};
 
@@ -30,10 +31,11 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
 
   Future<void> _load() async {
     try {
-      final l = await AccountRequest.load();
+      final (l, d) = await (AccountRequest.load(), DeviceRequest.load()).wait;
       if (!mounted) return;
       setState(() {
         _items = l;
+        _devices = d;
         _error = null;
       });
     } catch (e) {
@@ -285,7 +287,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                 );
               }
               if (items == null) return const Center(child: CircularProgressIndicator());
-              if (items.isEmpty) {
+              if (items.isEmpty && _devices.isEmpty) {
                 return ListView(
                   padding: EdgeInsets.fromLTRB(side, 60, side, 40),
                   children: [
@@ -304,7 +306,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'کاتێک کرێکارێک لە ئەپەکە ئەکاونت دروست دەکات، لێرە دەردەکەوێت و ئاگادار دەکرێیتەوە.',
+                      'کاتێک کرێکارێک ئەکاونت دروست دەکات یان داوای ڕێگەپێدانی مۆبایلی نوێ دەکات، لێرە دەردەکەوێت و ئاگادار دەکرێیتەوە.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.grey.shade700),
                     ),
@@ -315,14 +317,171 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
               return ListView(
                 padding: EdgeInsets.fromLTRB(side, 14, side, 30),
                 children: [
-                  _header(items.length, matched),
-                  const SizedBox(height: 14),
-                  for (final r in items) ...[_card(r), const SizedBox(height: 12)],
+                  if (_devices.isNotEmpty) ...[
+                    _section(Icons.phonelink_setup_rounded, 'مۆبایلی نوێ', _devices.length),
+                    for (final d in _devices) ...[_deviceCard(d), const SizedBox(height: 12)],
+                    const SizedBox(height: 8),
+                  ],
+                  if (items.isNotEmpty) ...[
+                    if (_devices.isNotEmpty) _section(Icons.person_add_alt_1_rounded, 'ئەکاونتی نوێ', items.length),
+                    _header(items.length, matched),
+                    const SizedBox(height: 14),
+                    for (final r in items) ...[_card(r), const SizedBox(height: 12)],
+                  ],
                 ],
               );
             },
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _section(IconData icon, String title, int n) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+    child: Row(
+      children: [
+        Icon(icon, size: 20, color: AppColors.brand),
+        const SizedBox(width: 8),
+        Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(color: attOrange, borderRadius: BorderRadius.circular(10)),
+          child: Text(
+            '$n',
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _runDevice(DeviceRequest d, Future<String> Function() action, String done) async {
+    setState(() => _busy.add(d.id));
+    try {
+      final res = await action();
+      if (!mounted) return;
+      if (res == 'ok') {
+        attSnack(context, done);
+        setState(() => _devices = _devices.where((x) => x.id != d.id).toList());
+      } else {
+        attSnack(context, AttendanceService.message(res), ok: false);
+        _load();
+      }
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _busy.remove(d.id));
+    }
+  }
+
+  Future<void> _denyDevice(DeviceRequest d) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('ڕەتکردنەوەی مۆبایلی نوێ'),
+          content: Text('«${d.workerName ?? d.name}» هەر لەسەر مۆبایلە کۆنەکەی دەتوانێت ئەپەکە بەکاربهێنێت.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('پاشگەزبوونەوە')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: attRed),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('ڕەتکردنەوە'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) await _runDevice(d, () => DeviceRequest.deny(d.id), 'داواکارییەکە ڕەتکرایەوە');
+  }
+
+  Widget _deviceCard(DeviceRequest d) {
+    final busy = _busy.contains(d.id);
+    final title = (d.workerName ?? '').isNotEmpty ? d.workerName! : (d.name.isEmpty ? d.phone : d.name);
+    return Container(
+      key: ValueKey('dev-${d.id}'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: attBlue.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: attBlue.withValues(alpha: 0.12),
+                child: const Icon(Icons.phonelink_setup_rounded, color: attBlue),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text(
+                      [if ((d.workerTeam ?? '').isNotEmpty) d.workerTeam!, if (d.phone.isNotEmpty) d.phone].join(' • '),
+                      style: TextStyle(color: Colors.grey.shade700),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(color: const Color(0xFFF1F3F0), borderRadius: BorderRadius.circular(20)),
+                child: Text(_ago(d.requestedAt), style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: attBlue.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(12)),
+            child: Text(
+              'داوای کردووە لەسەر مۆبایلێکی نوێ بچێتە ژوورەوە'
+              '${d.boundAt == null ? '' : '. مۆبایلی پێشووی لە ${AttendanceService.dmy(d.boundAt!)} بەسترابوو'}.',
+              style: TextStyle(color: Colors.grey.shade800, fontSize: 13),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (busy)
+            const Center(
+              child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator(strokeWidth: 2)),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.end,
+              children: [
+                FilledButton.icon(
+                  key: ValueKey('allow-${d.id}'),
+                  style: FilledButton.styleFrom(backgroundColor: attGreen),
+                  onPressed: () => _runDevice(
+                    d,
+                    () => AttendanceService.resetDevice(d.id),
+                    'ڕێگە درا ✅ ئێستا دەتوانێت لە مۆبایلە نوێیەکەی بچێتە ژوورەوە',
+                  ),
+                  icon: const Icon(Icons.check_rounded),
+                  label: const Text('ڕێگە بدە بە مۆبایلی نوێ'),
+                ),
+                TextButton.icon(
+                  key: ValueKey('deny-${d.id}'),
+                  style: TextButton.styleFrom(foregroundColor: attRed),
+                  onPressed: () => _denyDevice(d),
+                  icon: const Icon(Icons.close_rounded),
+                  label: const Text('ڕەتکردنەوە'),
+                ),
+              ],
+            ),
+        ],
       ),
     );
   }

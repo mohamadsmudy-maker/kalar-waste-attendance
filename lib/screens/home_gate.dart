@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../services/account_requests.dart';
 import '../services/admin_tools.dart';
 import '../services/attendance_service.dart';
 import '../services/offline_cache.dart';
@@ -117,6 +118,7 @@ class _HomeGateState extends State<HomeGate> {
         onRefresh: _load,
       );
     }
+    if (_deviceProblem == 'other_device') return _DeviceLocked(onRefresh: _load);
     if (_deviceProblem != null) {
       return _Waiting(
         icon: Icons.phonelink_lock_rounded,
@@ -168,6 +170,129 @@ class _Waiting extends StatelessWidget {
                 FilledButton.icon(
                   style: FilledButton.styleFrom(backgroundColor: attGreen),
                   onPressed: onRefresh,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('نوێکردنەوە'),
+                ),
+                TextButton(onPressed: AuthService.signOut, child: const Text('چوونەدەرەوە')),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 📱 ئەکاونتەکە بە مۆبایلێکی ترەوە بەستراوە: کرێکار لێرەوە داوای ڕێگەپێدان لە ئەدمین دەکات
+class _DeviceLocked extends StatefulWidget {
+  const _DeviceLocked({required this.onRefresh});
+
+  final VoidCallback onRefresh;
+
+  @override
+  State<_DeviceLocked> createState() => _DeviceLockedState();
+}
+
+class _DeviceLockedState extends State<_DeviceLocked> {
+  DateTime? _sentAt;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    DeviceRequest.mine().then((v) {
+      if (mounted) setState(() => _sentAt = v);
+    }).catchError((Object _) {});
+  }
+
+  Future<void> _send() async {
+    setState(() => _busy = true);
+    try {
+      final r = await DeviceRequest.send();
+      if (!mounted) return;
+      if (r == 'ok') {
+        setState(() => _sentAt = DateTime.now());
+      } else if (r == 'not_bound') {
+        widget.onRefresh(); // پێشتر ڕێگەی پێدراوە
+      } else {
+        attSnack(context, 'داواکارییەکە نەنێردرا', ok: false);
+      }
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'داواکارییەکە نەنێردرا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sent = _sentAt;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(28),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.phonelink_lock_rounded, size: 64, color: attGreen),
+                const SizedBox(height: 16),
+                const Text(
+                  'ئەم ئەکاونتە بە مۆبایلێکی ترەوە بەستراوە و تەنها لەوێ دەکرێتەوە.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  sent == null
+                      ? 'ئەگەر مۆبایلەکەت گۆڕیوە، دوگمەی خوارەوە دابگرە. داواکارییەکەت دەچێتە لای بەڕێوەبەر.'
+                      : 'کاتێک بەڕێوەبەر ڕێگەی پێدایت، «نوێکردنەوە» دابگرە.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14.5, color: Colors.grey.shade700),
+                ),
+                const SizedBox(height: 22),
+                if (sent != null)
+                  Container(
+                    key: const ValueKey('device-request-sent'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: attGreen.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: attGreen.withValues(alpha: 0.3)),
+                    ),
+                    child: Column(children: [
+                      const Icon(Icons.mark_email_read_rounded, color: attGreen, size: 30),
+                      const SizedBox(height: 6),
+                      const Text('داواکارییەکەت نێردرا ✅',
+                          style: TextStyle(color: attGreen, fontSize: 16, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 2),
+                      Text('${AttendanceService.dmy(sent)} • ${attClock(sent)}',
+                          style: TextStyle(color: Colors.grey.shade700)),
+                    ]),
+                  )
+                else
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      key: const ValueKey('device-request'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: attGreen,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
+                      onPressed: _busy ? null : _send,
+                      icon: _busy
+                          ? const SizedBox(
+                              width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          : const Icon(Icons.send_to_mobile_rounded),
+                      label: const Text('داوای ڕێگەپێدان لە بەڕێوەبەر',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: widget.onRefresh,
                   icon: const Icon(Icons.refresh_rounded),
                   label: const Text('نوێکردنەوە'),
                 ),

@@ -1810,4 +1810,31 @@ select t.check(set_user_role('00000000-0000-0000-0000-000000000090', 'worker', '
 select t.check(not exists (select 1 from account_requests() where id = '00000000-0000-0000-0000-000000000090'),
                '…no longer a request');
 
+-- ── 📱 داوای مۆبایلی نوێ ──
+reset role;
+update profiles set device_id = 'old-phone-0000000000', device_bound_at = now() where id = '00000000-0000-0000-0000-000000000090';
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000090');
+select t.check(my_device_request() is null, 'no device request yet');
+select t.check(request_new_device() = 'ok', 'worker asks for a new phone');
+select t.check(my_device_request() is not null, '…request recorded');
+select t.check((select count(*) from device_requests()) = 0, 'worker cannot list device requests');
+select t.check(deny_device_request('00000000-0000-0000-0000-000000000090') = 'forbidden', 'worker cannot deny');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select worker_name from device_requests() where id = '00000000-0000-0000-0000-000000000090') = 'کرێکاری داواکار',
+               'admin sees the device request with the worker');
+select t.check((admin_alerts() ->> 'devices')::int = 1, 'admin alert counts device requests');
+select t.check(deny_device_request('00000000-0000-0000-0000-000000000090') = 'ok', 'admin denies');
+select t.check((admin_alerts() ->> 'devices')::int = 0, '…request cleared');
+select t.check((select device_id from profiles where id = '00000000-0000-0000-0000-000000000090') = 'old-phone-0000000000',
+               '…old phone kept');
+select t.as_user('00000000-0000-0000-0000-000000000090');
+select t.check(request_new_device() = 'ok', 'worker asks again');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(reset_device('00000000-0000-0000-0000-000000000090') = 'ok', 'admin allows the new phone');
+select t.check((select device_id is null and device_request_at is null from profiles
+                 where id = '00000000-0000-0000-0000-000000000090'), '…unbound and request closed');
+select t.as_user('00000000-0000-0000-0000-000000000090');
+select t.check(request_new_device() = 'not_bound', 'nothing to ask when not bound');
+
 \echo 'ALL TESTS PASSED'

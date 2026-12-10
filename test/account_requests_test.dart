@@ -5,7 +5,11 @@ import 'package:kalar_waste_attendance/services/account_requests.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 
 void main() {
-  tearDown(() => AccountRequest.debugLoader = null);
+  setUp(() => DeviceRequest.debugLoader = () async => const []);
+  tearDown(() {
+    AccountRequest.debugLoader = null;
+    DeviceRequest.debugLoader = null;
+  });
 
   Future<void> pump(WidgetTester t, List<AccountRequest> l) async {
     AccountRequest.debugLoader = () async => l;
@@ -59,6 +63,26 @@ void main() {
   testWidgets('empty state', (t) async {
     await pump(t, const []);
     expect(find.text('هیچ داواکارییەک نییە'), findsOneWidget);
+  });
+
+  testWidgets('device requests get their own section', (t) async {
+    DeviceRequest.debugLoader = () async => [
+      DeviceRequest(
+        id: 'd',
+        name: 'کاوە',
+        phone: '0750',
+        requestedAt: DateTime.now(),
+        boundAt: DateTime(2026, 11, 2),
+        workerName: 'کاوە ئەحمەد',
+        workerTeam: 'جادە',
+      ),
+    ];
+    await pump(t, const []);
+    expect(find.text('مۆبایلی نوێ'), findsOneWidget);
+    expect(find.text('کاوە ئەحمەد'), findsOneWidget);
+    expect(find.byKey(const ValueKey('allow-d')), findsOneWidget);
+    expect(find.byKey(const ValueKey('deny-d')), findsOneWidget);
+    expect(find.text('هیچ داواکارییەک نییە'), findsNothing);
   });
 
   test('fromMap', () {

@@ -100,7 +100,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _tabs?.animateTo(7);
       case 'faces':
         _openFaces();
-      case 'accounts':
+      case 'accounts' || 'devices':
         Navigator.of(context)
             .push(MaterialPageRoute(builder: (_) => AccountRequestsScreen(teams: _teams ?? const [])))
             .then((_) async {
