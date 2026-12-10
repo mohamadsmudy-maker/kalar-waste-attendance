@@ -124,7 +124,9 @@ void main() {
     expect(find.textContaining('25٪'), findsOneWidget);
     expect(find.textContaining('سەلام: لە دەرەوەی ناوچەی کار بوو'), findsOneWidget);
 
-    await tester.tap(find.text('ناوبازاڕ').first);
+    await tester.dragUntilVisible(
+        find.byKey(const ValueKey('team-market')), find.byKey(const ValueKey('team-bar')), const Offset(150, 0));
+    await tester.tap(find.byKey(const ValueKey('team-market')));
     await tester.pumpAndSettle();
     expect(find.textContaining('ئەحمەد:'), findsNothing, reason: 'filtered by team');
   });

@@ -46,7 +46,9 @@ void main() {
     expect(find.text('چاودێر'), findsOneWidget, reason: 'supervisor badge');
     expect(find.text('2 دەستیان بە کار کردووە • 1 دەستیان پێ نەکردووە'), findsOneWidget);
 
-    await tester.tap(find.text('ناوبازاڕ').first);
+    await tester.dragUntilVisible(
+        find.byKey(const ValueKey('team-market')), find.byKey(const ValueKey('team-bar')), const Offset(150, 0));
+    await tester.tap(find.byKey(const ValueKey('team-market')));
     await tester.pumpAndSettle();
     expect(find.text('ئەحمەد'), findsNothing);
     expect(find.text('سەلام'), findsOneWidget);
