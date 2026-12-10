@@ -107,8 +107,20 @@ class _HomeGateState extends State<HomeGate> {
     }
   }
 
+  // 🎬 کاتێک بارکردن تەواو دەبێت، سپلاش بە نەرمی کاڵ دەبێتەوە و ئەپەکە دەردەکەوێت
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: const Duration(milliseconds: 420),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, a) => FadeTransition(
+          opacity: a,
+          child: ScaleTransition(scale: Tween<double>(begin: 0.98, end: 1).animate(a), child: child),
+        ),
+        child: KeyedSubtree(key: ValueKey(_loading), child: _body(context)),
+      );
+
+  Widget _body(BuildContext context) {
     if (_loading) return SplashView(status: _status);
     if (!AuthService.signedIn) return const LoginScreen();
     final me = _me;
@@ -321,17 +333,21 @@ class SplashView extends StatefulWidget {
 class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
   // 🎬 جوڵەی سەرەتا (یەکجار): بازنەی زێڕین خۆی دەکێشێت ← نیشانە لە خوارەوە بەرز دەبێتەوە
   // ← تیشکێکی زێڕین بەسەریدا تێدەپەڕێت ← تێکست دەردەکەوێت.
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+  // ✨ تۆزی زێڕین کە بە هێواشی بەرز دەبێتەوە
+  late final AnimationController _dust = AnimationController(vsync: this, duration: const Duration(seconds: 12));
   // 🌬 دوای ئەوە: درەوشانەوەیەکی هێواش و خاڵەکانی بارکردن (بەردەوام)
   late final AnimationController _loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
 
   Animation<double> _iv(double a, double b, [Curve c = Curves.easeOutCubic]) =>
       CurvedAnimation(parent: _c, curve: Interval(a, b, curve: c));
-  late final _ring = _iv(0.0, 0.42, Curves.easeInOutCubic);
-  late final _rise = _iv(0.18, 0.62, Curves.easeOutBack);
-  late final _fade = _iv(0.18, 0.42);
-  late final _shine = _iv(0.58, 0.86, Curves.easeInOut);
-  late final _title = _iv(0.68, 0.92);
+  // 🌅 بەرەبەیان: ڕووناکییەکی زێڕین لە پشت نیشانەکەوە هەڵدێت
+  late final _dawn = _iv(0.0, 0.55, Curves.easeOutCubic);
+  late final _ring = _iv(0.08, 0.5, Curves.easeInOutCubic);
+  // نیشانەکە لە ناوەڕاستی شاشەوە (هەمان شوێنی سپلاشی مۆبایل) بەرز دەبێتەوە بۆ شوێنی خۆی
+  late final _lift = _iv(0.3, 0.72, Curves.easeInOutCubic);
+    late final _shine = _iv(0.6, 0.86, Curves.easeInOut);
+  late final _title = _iv(0.66, 0.9);
   late final _status = _iv(0.82, 1.0);
 
   @override
@@ -345,6 +361,7 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
         _c.forward();
       }
       _loop.repeat();
+      _dust.repeat();
     });
   }
 
@@ -352,6 +369,7 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
   void dispose() {
     _c.dispose();
     _loop.dispose();
+    _dust.dispose();
     super.dispose();
   }
 
@@ -370,8 +388,15 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
             colors: [Color(0xFF14503A), Color(0xFF0B3326), Color(0xFF06221A)], // هەمان سەوزی لۆگۆ زێڕینەکە
           ),
         ),
-        child: SizedBox.expand(
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        child: Stack(fit: StackFit.expand, children: [
+          // ✨ تۆزی زێڕین
+          IgnorePointer(
+            child: AnimatedBuilder(
+              animation: Listenable.merge([_dust, _title]),
+              builder: (context, _) => CustomPaint(painter: _DustPainter(t: _dust.value, opacity: _title.value)),
+            ),
+          ),
+          Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             SizedBox(
               width: size + 56,
               height: size + 56,
@@ -380,18 +405,26 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
                 builder: (context, child) {
                   // درەوشانەوە دوای تەواوبوونی جوڵەی سەرەتا
                   final breathe = _c.isCompleted ? (1 - (2 * _loop.value - 1).abs()) : 0.0;
-                  return Stack(alignment: Alignment.center, children: [
-                    // هالەی زێڕین
-                    Container(
-                      width: size,
-                      height: size,
-                      decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
-                        BoxShadow(
-                          color: _gold.withValues(alpha: (0.30 + 0.12 * breathe) * _fade.value),
-                          blurRadius: 50 + 20 * breathe,
-                          spreadRadius: 4 + 6 * breathe,
+                  // نیشانەکە سەرەتا لە ناوەڕاستی شاشەیە، وەک سپلاشی مۆبایل؛ دواتر بەرز دەبێتەوە
+                  final dy = 101 * (1 - _lift.value); // نیوەی بەرزیی تێکست و بارکردنی خوارەوە
+                  return Transform.translate(
+                    offset: Offset(0, dy),
+                    child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                    // 🌅 ڕووناکیی بەرەبەیان لە پشت نیشانەکە
+                    Transform.translate(
+                      offset: Offset(0, 40 * (1 - _dawn.value)),
+                      child: Container(
+                        width: (size + 160) * (0.6 + 0.4 * _dawn.value),
+                        height: (size + 160) * (0.6 + 0.4 * _dawn.value),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(colors: [
+                            const Color(0xFFE9C46A).withValues(alpha: (0.34 + 0.10 * breathe) * _dawn.value),
+                            const Color(0xFFE9C46A).withValues(alpha: 0.10 * _dawn.value),
+                            const Color(0x00E9C46A),
+                          ], stops: const [0.0, 0.5, 1.0]),
                         ),
-                      ]),
+                      ),
                     ),
                     // بازنەی زێڕین کە خۆی دەکێشێت
                     CustomPaint(
@@ -399,12 +432,9 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
                       painter: _RingPainter(progress: _ring.value, color: _gold),
                     ),
                     // نیشانەکە: لە خوارەوە بەرز دەبێتەوە
-                    Opacity(
-                      opacity: _fade.value,
-                      child: Transform.translate(
-                        offset: Offset(0, 60 * (1 - _rise.value)),
-                        child: Transform.scale(
-                          scale: 0.72 + 0.28 * _rise.value,
+                    // سپلاشی مۆبایل لۆگۆکە بە ١٨٠ پیکسڵ پیشان دەدات؛ لێرەوە گەورە دەبێت
+                    Transform.scale(
+                          scale: (180 / size) + (1 - 180 / size) * _lift.value,
                           child: Stack(children: [
                             child!,
                             // تیشکی زێڕین بەسەر نیشانەکەدا
@@ -431,10 +461,9 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
                                 ),
                               ),
                           ]),
-                        ),
-                      ),
                     ),
-                  ]);
+                  ]),
+                  );
                 },
                 child: DecoratedBox(
                   decoration: const BoxDecoration(
@@ -494,10 +523,40 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
               ]),
             ),
           ]),
-        ),
+        ]),
       ),
     );
   }
+}
+
+/// ✨ چەند تۆزێکی زێڕینی بچووک کە بە هێواشی بەرز دەبنەوە (ژمارەکان جێگیرن، هەڕەمەکی نین)
+class _DustPainter extends CustomPainter {
+  _DustPainter({required this.t, required this.opacity});
+
+  final double t;
+  final double opacity;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (opacity <= 0) return;
+    final paint = Paint();
+    for (var i = 0; i < 22; i++) {
+      final x = ((i * 0.6180339) % 1.0);
+      final speed = 0.6 + (i * 37 % 10) / 14;
+      final phase = (i * 0.137) % 1.0;
+      final y = 1.08 - ((t * speed + phase) % 1.0) * 1.16;
+      final r = 0.8 + (i * 53 % 7) / 4;
+      final sway = math.sin((t * 2 * math.pi * speed) + i) * 10;
+      // لە خوارەوە و سەرەوە کاڵ دەبێتەوە
+      final edge = (1 - ((y - 0.5).abs() * 2)).clamp(0.0, 1.0);
+      final a = (0.2 + (i % 4) * 0.1) * edge * opacity;
+      paint.color = const Color(0xFFF1DC9A).withValues(alpha: a);
+      canvas.drawCircle(Offset(x * size.width + sway, y * size.height), r, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DustPainter old) => old.t != t || old.opacity != opacity;
 }
 
 /// بازنەیەکی زێڕین کە لە سەرەوە دەست پێدەکات و بە دەوری نیشانەکەدا خۆی دەکێشێت
