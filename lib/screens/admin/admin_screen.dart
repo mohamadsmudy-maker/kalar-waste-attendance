@@ -3883,7 +3883,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                 icon: Icons.person_add_alt_1_rounded,
                 color: attBlue,
                 title: 'ئەکاونت بۆ یەک کارمەند',
-                body: 'لە «کارمەندان» دەست لە ⋯ ی کارمەندەکە بدە ← «ئەکاونتی ئەپ» ← «دروستکردنی ئەکاونت». '
+                body: 'لە «کارمەندان» دەست لە سێ خاڵەکەی (...) سەر کارتی کارمەندەکە بدە، پاشان «ئەکاونتی ئەپ»، پاشان «دروستکردنی ئەکاونت». '
                     'پاسۆرد و کارتی QR ـی چوونەژوورەوە وەردەگریت. کارمەندی نوێش دوای زیادکردن ڕاستەوخۆ دەچێتە ئەو بەشە.',
                 children: [
                   OutlinedButton.icon(
