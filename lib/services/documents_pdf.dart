@@ -40,7 +40,34 @@ class DocumentsPdf {
   DocumentsPdf._();
 
   /// ناوی بەڵگەنامەکانی قەبارەی کارت (ئەوانی تر وەک لاپەڕە دادەنرێن)
-  static const cardTitles = {'کارتی نیشتمانی', 'کارتی زانیاری', 'مۆڵەتی شۆفێری', 'پسوولەی خۆراک', 'کارتی نیشتەجێبوون'};
+  static const cardTitles = {
+    'کارتی نیشتمانی',
+    'کارتی زانیاری',
+    'مۆڵەتی شۆفێری',
+    'پسوولەی خۆراک',
+    'کارتی نیشتەجێبوون',
+    'ساڵانەی ئۆتۆمبێل',
+  };
+
+  /// قەبارەی وێنەکە (پان ÷ بەرز)؛ null = نەناسرایەوە
+  static double? _ratio(Uint8List? b) {
+    if (b == null) return null;
+    try {
+      final m = pw.MemoryImage(b);
+      final w = m.width, h = m.height;
+      if (w == null || h == null || w == 0 || h == 0) return null;
+      return w / h;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// کارتە؟ بە ناو، یان بە شێوەی وێنەکە (کارتی ستاندارد ≈ 1.59؛ لاپەڕەی A4 ≈ 0.71 یان 1.41)
+  static bool _isCard(String name, Uint8List? b) {
+    if (cardTitles.contains(name)) return true;
+    final r = _ratio(b);
+    return r != null && r >= 1.45 && r <= 1.8;
+  }
 
   static const _front = ' - پێشەوە', _back = ' - پشتەوە';
 
@@ -62,13 +89,13 @@ class DocumentsPdf {
         side = 1;
       }
       if (side == null) {
-        o.$3.add(PrintDoc(name, front: b, card: cardTitles.contains(name)));
+        o.$3.add(PrintDoc(name, front: b, card: _isCard(name, b)));
       } else {
         final p = o.$2.putIfAbsent(name, () => [null, null]);
         if (p[side] == null) {
           p[side] = b;
         } else {
-          o.$3.add(PrintDoc(name, front: b, card: cardTitles.contains(name)));
+          o.$3.add(PrintDoc(name, front: b, card: _isCard(name, b)));
         }
       }
     }
@@ -83,12 +110,12 @@ class DocumentsPdf {
         PrintOwner(owners[k]!.$1.ownerLabel, [
           // پێشەوە/پشتەوە: کارتە، مەگەر لاپەڕەیەک بێت (بڕوانامە…) کە تەنها یەک ڕووی هەیە
           for (final e in owners[k]!.$2.entries)
-            if (cardTitles.contains(e.key) || e.value[1] != null) PrintDoc(e.key, front: e.value[0], back: e.value[1]),
+            if (_isCard(e.key, e.value[0]) || e.value[1] != null) PrintDoc(e.key, front: e.value[0], back: e.value[1]),
           // کارتە تاکەکان پێش لاپەڕەکان
           ...owners[k]!.$3.where((d) => d.card),
           ...owners[k]!.$3.where((d) => !d.card),
           for (final e in owners[k]!.$2.entries)
-            if (!cardTitles.contains(e.key) && e.value[1] == null) PrintDoc(e.key, front: e.value[0], card: false),
+            if (!_isCard(e.key, e.value[0]) && e.value[1] == null) PrintDoc(e.key, front: e.value[0], card: false),
         ]),
     ];
   }
@@ -177,7 +204,15 @@ class DocumentsPdf {
       for (final d in o.docs.where((d) => !d.card && d.back == null))
         pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [image(d.front, 177.2 * PdfPageFormat.mm, 120 * PdfPageFormat.mm), caption(d.title)],
+          children: [
+            image(
+              d.front,
+              177.2 * PdfPageFormat.mm,
+              // بەرزی بەپێی شێوەی وێنەکە (بێ بۆشایی زیادە)، زۆرترین نزیکەی پەڕەیەک
+              ((177.2 / (_ratio(d.front) ?? 1.48)).clamp(60, 230)) * PdfPageFormat.mm,
+            ),
+            caption(d.title),
+          ],
         ),
     ];
 

@@ -46,6 +46,30 @@ void main() {
     expect(g[1].docs.single.back, isNull, reason: 'spouse has only the front');
   });
 
+  test('card-shaped photos sit with the cards, page-shaped ones go last', () {
+    final docs = [
+      _d('a', 'کارتی نیشتمانی - پێشەوە'),
+      _d('b', 'کارتی نیشتمانی - پشتەوە'),
+      _d('c', 'ساڵانەی ئۆتۆمبێل'),
+      _d('d', 'ناسنامەی کۆمپانیا'), // ناوێکی نەناسراو، بەڵام شێوەی کارتە
+      _d('e', 'بڕوانامە'), // شێوەی A4
+    ];
+    final bytes = {
+      'a': _jpg(856, 540, 30, 110, 80),
+      'b': _jpg(856, 540, 60, 90, 160),
+      'c': _jpg(900, 600, 230, 210, 60),
+      'd': _jpg(800, 500, 90, 90, 200),
+      'e': _jpg(1240, 1754, 230, 230, 230),
+    };
+    final self = DocumentsPdf.group(docs, bytes).single.docs;
+    expect([for (final d in self) (d.title, d.card)], [
+      ('کارتی نیشتمانی', true),
+      ('ساڵانەی ئۆتۆمبێل', true),
+      ('ناسنامەی کۆمپانیا', true),
+      ('بڕوانامە', false),
+    ]);
+  });
+
   test('printable A4 with real-size cards', () async {
     final owners = [
       PrintOwner('خۆی', [
