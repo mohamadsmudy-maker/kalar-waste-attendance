@@ -1894,6 +1894,12 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
       present += r.length - a - l;
     }
     final sent = lists.where((x) => x.$3 != null).length;
+    // کۆکردنەوە بەپێی تیم (بە ڕیزی تیمەکان، بەیانیان پێش ئێواران)
+    final byTeam = <(AttTeam, List<(AttShift, AttSubmission?)>)>[
+      for (final t in widget.teams)
+        if (lists.any((x) => x.$1.key == t.key))
+          (t, [for (final s in widget.shifts) for (final x in lists) if (x.$1.key == t.key && x.$2.key == s.key) (s, x.$3)]),
+    ];
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -1925,67 +1931,71 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
               const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
             else if (lists.isEmpty)
               attEmptyView(Icons.event_busy_rounded, 'هیچ لیستێک بۆ ئەم ڕۆژە نییە')
-            else if (cols == 1)
-              // مۆبایل: هەر کارتێک بەقەد ناوەڕۆکەکەی (بێ بۆشایی زیادە)
-              for (final (t, s, sub) in lists)
-                Padding(padding: const EdgeInsets.only(bottom: 10), child: _card(t, s, sub, fill: false))
-            else
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: cols,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  mainAxisExtent: 196,
-                ),
-                itemCount: lists.length,
-                itemBuilder: (context, i) {
-                  final (t, s, sub) = lists[i];
-                  return _card(t, s, sub);
-                },
-              ),
+            else ...[
+              // هەر تیمێک یەک کارت؛ هەر شەفتێک یەک ڕیزی کورت
+              if (byTeam.any((g) => g.$2.any((x) => x.$2 == null)))
+                _sectionLabel('چاوەڕێی ناردن', sent == lists.length ? 0 : lists.length - sent, attOrange),
+              Wrap(spacing: 12, runSpacing: 10, children: [
+                for (final g in byTeam)
+                  if (g.$2.any((x) => x.$2 == null))
+                    SizedBox(width: (c.maxWidth - (wide ? 44 : 24) - 12 * (cols - 1)) / cols, child: _teamCard(g.$1, g.$2)),
+              ]),
+              if (byTeam.any((g) => g.$2.every((x) => x.$2 != null))) ...[
+                const SizedBox(height: 14),
+                _sectionLabel('هەمووی نێردراوە', byTeam.where((g) => g.$2.every((x) => x.$2 != null)).length, attGreen,
+                    unit: 'تیم'),
+                Wrap(spacing: 12, runSpacing: 10, children: [
+                  for (final g in byTeam)
+                    if (g.$2.every((x) => x.$2 != null))
+                      SizedBox(width: (c.maxWidth - (wide ? 44 : 24) - 12 * (cols - 1)) / cols, child: _teamCard(g.$1, g.$2)),
+                ]),
+              ],
+            ],
           ],
         );
       }),
     );
   }
 
-  Widget _card(AttTeam t, AttShift s, AttSubmission? sub, {bool fill = true}) {
-    final roster = _rosters['${t.key}/${s.key}'] ?? const <AttRosterEntry>[];
-    final absent = roster.where((e) => e.present == false && !e.onLeave).toList();
-    final leave = roster.where((e) => e.onLeave).toList();
-    final started = roster.where((e) => e.startedAt != null).length;
-    // ئەپ و چاودێر یەک ناڵێن
-    final mismatch = sub == null
-        ? 0
-        : roster
-            .where((w) =>
-                !w.onLeave &&
-                ((w.startedAt != null && w.present == false) || (w.hasPhone && w.startedAt == null && w.present == true)))
-            .length;
-    return _DailyCard(
-      team: t.name,
-      shift: s.name,
-      evening: s.key == 'evening',
-      sent: sub != null,
-      sentLine: sub == null
-          ? null
-          : [
-              if (sub.submittedAt != null) attClock(sub.submittedAt!),
-              if (sub.submittedBy.isNotEmpty) sub.submittedBy,
-            ].join(' • '),
-      total: roster.length,
-      absent: absent.map((e) => e.name).toList(),
-      leave: leave.map((e) => e.name).toList(),
-      appStarted: started,
-      mismatch: mismatch,
-      onTap: () => _open(t, s),
-      fill: fill,
-      onMap: sub?.hasLocation == true
-          ? () => launchUrl(Uri.parse(sub!.mapUrl), mode: LaunchMode.externalApplication)
-          : null,
-    );
+  Widget _sectionLabel(String title, int n, Color c, {String unit = 'لیست'}) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+        child: Row(children: [
+          Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+          const SizedBox(width: 8),
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+          const SizedBox(width: 6),
+          Text('$n $unit', style: const TextStyle(color: Colors.black54, fontSize: 12.5, fontWeight: FontWeight.w700)),
+        ]),
+      );
+
+  Widget _teamCard(AttTeam t, List<(AttShift, AttSubmission?)> shifts) {
+    final rows = <_ShiftRow>[];
+    var people = 0;
+    for (final (s, sub) in shifts) {
+      final roster = _rosters['${t.key}/${s.key}'] ?? const <AttRosterEntry>[];
+      people += roster.length;
+      rows.add(_ShiftRow(
+        shift: s.name,
+        evening: s.key == 'evening',
+        sub: sub,
+        total: roster.length,
+        absent: [for (final e in roster) if (e.present == false && !e.onLeave) e.name],
+        leave: roster.where((e) => e.onLeave).length,
+        started: roster.where((e) => e.startedAt != null).length,
+        mismatch: sub == null
+            ? 0
+            : roster
+                .where((w) =>
+                    !w.onLeave &&
+                    ((w.startedAt != null && w.present == false) || (w.hasPhone && w.startedAt == null && w.present == true)))
+                .length,
+        onTap: () => _open(t, s),
+        onMap: sub?.hasLocation == true
+            ? () => launchUrl(Uri.parse(sub!.mapUrl), mode: LaunchMode.externalApplication)
+            : null,
+      ));
+    }
+    return _DailyTeamCard(team: t.name, people: people, rows: rows);
   }
 }
 
@@ -2120,180 +2130,176 @@ class _DailyHero extends StatelessWidget {
   }
 }
 
-/// کارتی لیستێک (تیم × شەفت)
-class _DailyCard extends StatelessWidget {
-  const _DailyCard({
-    required this.team,
+/// یەک ڕیزی شەفت لە کارتی تیمدا
+class _ShiftRow {
+  const _ShiftRow({
     required this.shift,
     required this.evening,
-    required this.sent,
-    required this.sentLine,
+    required this.sub,
     required this.total,
     required this.absent,
     required this.leave,
-    required this.appStarted,
+    required this.started,
     required this.mismatch,
     required this.onTap,
     this.onMap,
-    this.fill = true,
   });
-
-  /// true = لە تۆڕێکی بەرزی جێگیردا (کۆمپیوتەر)؛ false = بەقەد ناوەڕۆک (مۆبایل)
-  final bool fill;
-
-  /// 📍 شوێنی چاودێر لە کاتی ناردن (null = شوێن نەنێردراوە)
-  final VoidCallback? onMap;
-
-  final String team, shift;
-  final bool evening, sent;
-  final String? sentLine;
-  final int total, appStarted, mismatch;
-  final List<String> absent, leave;
+  final String shift;
+  final bool evening;
+  final AttSubmission? sub;
+  final int total, leave, started, mismatch;
+  final List<String> absent;
   final VoidCallback onTap;
+  final VoidCallback? onMap;
+}
+
+/// کارتی تیمێک: هەموو شەفتەکانی بە ڕیزی کورت
+class _DailyTeamCard extends StatelessWidget {
+  const _DailyTeamCard({required this.team, required this.people, required this.rows});
+
+  final String team;
+  final int people;
+  final List<_ShiftRow> rows;
 
   @override
   Widget build(BuildContext context) {
-    final accent = sent ? attGreen : attOrange;
-    final present = total - absent.length - leave.length;
-    Widget seg(int n, Color c) => n <= 0 ? const SizedBox.shrink() : Expanded(flex: n, child: ColoredBox(color: c));
-    Widget count(String label, int n, Color c) => Padding(
-          padding: const EdgeInsetsDirectional.only(end: 14),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text('$n', style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: 17)),
-            const SizedBox(width: 4),
-            Text(label, style: const TextStyle(color: Colors.black54, fontSize: 12.5)),
-          ]),
-        );
+    final allSent = rows.every((r) => r.sub != null);
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          decoration: BoxDecoration(border: BorderDirectional(start: BorderSide(color: accent, width: 4))),
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: (evening ? attBlue : attOrange).withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(evening ? Icons.nights_stay_rounded : Icons.wb_sunny_rounded,
-                    size: 20, color: evening ? attBlue : attOrange),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(team,
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                  Text('$shift • $total کەس', style: const TextStyle(color: Colors.black54, fontSize: 12.5)),
-                ]),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(sent ? Icons.check_circle_rounded : Icons.hourglass_top_rounded, size: 15, color: accent),
-                  const SizedBox(width: 4),
-                  Text(sent ? 'نێردرا' : 'چاوەڕێ',
-                      style: TextStyle(color: accent, fontWeight: FontWeight.w800, fontSize: 12.5)),
-                ]),
-              ),
-            ]),
-            const SizedBox(height: 12),
-            if (!sent) ...[
-              Text('چاودێر هێشتا لیستی نەناردووە',
-                  style: const TextStyle(color: attOrange, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 4),
-              Text(
-                appStarted > 0 ? 'بەپێی ئەپ: $appStarted کەس دەستیان بە کار کردووە' : 'کرتە بکە بۆ بینین یان تۆمارکردنی ئامادەبوون',
-                style: const TextStyle(color: Colors.black54, fontSize: 12.5),
-              ),
-              fill ? const Spacer() : const SizedBox(height: 8),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text('کردنەوە', style: TextStyle(color: accent, fontWeight: FontWeight.w800)),
-                  Icon(Icons.chevron_left_rounded, color: accent),
-                ]),
-              ),
-            ] else ...[
-              // شریتی ڕێژە: ئامادە / ئامادەنەبوو / مۆڵەت
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: SizedBox(
-                  height: 8,
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    seg(present, attGreen),
-                    seg(absent.length, attRed),
-                    seg(leave.length, attBlue),
-                    if (total == 0) const Expanded(child: ColoredBox(color: Color(0xFFE6ECE8))),
-                  ]),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(children: [
-                count('ئامادە', present, attGreen),
-                count('ئامادەنەبوو', absent.length, attRed),
-                count('مۆڵەت', leave.length, attBlue),
-              ]),
-              const SizedBox(height: 6),
-              if (absent.isNotEmpty)
-                Text('ئامادەنەبوو: ${absent.join('، ')}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: attRed, fontSize: 12.5, fontWeight: FontWeight.w700))
-              else if (leave.isNotEmpty)
-                Text('مۆڵەت: ${leave.join('، ')}',
-                    maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: attBlue, fontSize: 12.5)),
-              fill ? const Spacer() : const SizedBox(height: 10),
-              Row(children: [
-                const Icon(Icons.schedule_send_rounded, size: 15, color: Colors.black38),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(sentLine ?? '',
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.black54, fontSize: 12)),
-                ),
-                if (onMap != null)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 6),
-                    child: Tooltip(
-                      message: 'شوێنی چاودێر لە کاتی ناردن',
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: onMap,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration:
-                              BoxDecoration(color: attBlue.withValues(alpha: .1), borderRadius: BorderRadius.circular(10)),
-                          child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(Icons.location_on_rounded, size: 14, color: attBlue),
-                            SizedBox(width: 2),
-                            Text('شوێن', style: TextStyle(color: attBlue, fontWeight: FontWeight.w800, fontSize: 12)),
-                          ]),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (mismatch > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: attOrange.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.warning_amber_rounded, size: 14, color: attOrange),
-                      const SizedBox(width: 3),
-                      Text('$mismatch جیاوازی',
-                          style: const TextStyle(color: attOrange, fontWeight: FontWeight.w800, fontSize: 12)),
-                    ]),
-                  ),
-              ]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+          child: Row(children: [
+            Expanded(
+              child: Text(team,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            ),
+            Text('$people کەس', style: const TextStyle(color: Colors.black54, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            if (allSent) ...[
+              const SizedBox(width: 6),
+              const Icon(Icons.check_circle_rounded, size: 18, color: attGreen),
             ],
           ]),
         ),
+        for (final (i, r) in rows.indexed) ...[
+          if (i > 0) const Divider(height: 1, indent: 14, endIndent: 14, color: Color(0xFFEEF2EF)),
+          _row(r),
+        ],
+        const SizedBox(height: 4),
+      ]),
+    );
+  }
+
+  Widget _row(_ShiftRow r) {
+    final sent = r.sub != null;
+    final accent = sent ? attGreen : attOrange;
+    final present = r.total - r.absent.length - r.leave;
+    final shiftColor = r.evening ? attBlue : attOrange;
+    Widget chip(IconData icon, String text, Color c, {VoidCallback? onTap}) => Padding(
+          padding: const EdgeInsetsDirectional.only(start: 6),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(color: c.withValues(alpha: .1), borderRadius: BorderRadius.circular(10)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 13, color: c),
+                const SizedBox(width: 3),
+                Text(text, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 11.5)),
+              ]),
+            ),
+          ),
+        );
+    final sentAt = r.sub?.submittedAt;
+    return InkWell(
+      onTap: r.onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 9, 10, 9),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(color: shiftColor.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
+              child: Icon(r.evening ? Icons.nights_stay_rounded : Icons.wb_sunny_rounded, size: 17, color: shiftColor),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${r.shift} • ${r.total} کەس',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+                Text(
+                  sent
+                      ? [
+                          '$present ئامادە',
+                          if (r.absent.isNotEmpty) '${r.absent.length} ئامادەنەبوو',
+                          if (r.leave > 0) '${r.leave} مۆڵەت',
+                        ].join('  •  ')
+                      : r.started > 0
+                          ? 'نەنێردراوە • ${r.started} لە ئەپ دەستیان پێکردووە'
+                          : 'لیست نەنێردراوە',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: sent ? Colors.black54 : attOrange, fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ]),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(sent ? Icons.check_rounded : Icons.hourglass_top_rounded, size: 14, color: accent),
+                const SizedBox(width: 3),
+                Text(sent ? (sentAt != null ? attClock(sentAt) : 'نێردرا') : 'چاوەڕێ',
+                    style: TextStyle(color: accent, fontWeight: FontWeight.w800, fontSize: 12)),
+              ]),
+            ),
+            const Icon(Icons.chevron_left_rounded, size: 20, color: Colors.black26),
+          ]),
+          if (sent && r.total > 0) ...[
+            const SizedBox(height: 7),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 42, end: 20),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: SizedBox(
+                  height: 5,
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (present > 0) Expanded(flex: present, child: const ColoredBox(color: attGreen)),
+                    if (r.absent.isNotEmpty) Expanded(flex: r.absent.length, child: const ColoredBox(color: attRed)),
+                    if (r.leave > 0) Expanded(flex: r.leave, child: const ColoredBox(color: attBlue)),
+                  ]),
+                ),
+              ),
+            ),
+          ],
+          if (sent && r.absent.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 42),
+              child: Text('ئامادەنەبوو: ${r.absent.join('، ')}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: attRed, fontSize: 12, fontWeight: FontWeight.w700)),
+            ),
+          ],
+          if (sent && (r.sub!.submittedBy.isNotEmpty || r.onMap != null || r.mismatch > 0))
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 42, top: 5),
+              child: Row(children: [
+                Expanded(
+                  child: Text(r.sub!.submittedBy.isEmpty ? '' : 'ناردنی ${r.sub!.submittedBy}',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.black45, fontSize: 11.5)),
+                ),
+                if (r.mismatch > 0) chip(Icons.warning_amber_rounded, '${r.mismatch} جیاوازی', attOrange),
+                if (r.onMap != null) chip(Icons.location_on_rounded, 'شوێن', attBlue, onTap: r.onMap),
+              ]),
+            ),
+        ]),
       ),
     );
   }
