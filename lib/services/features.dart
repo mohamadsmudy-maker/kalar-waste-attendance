@@ -53,6 +53,8 @@ class Features {
     'detailed_seconds': 45,
     'track_keep_days': 30,
     'stop_radius': 15,
+    // 📱 قۆناغی ٢: خاوەن مۆبایل بە دوگمەی کار ئامادە دەبێت؛ چاودێر تەنها بێ مۆبایلەکان و خۆی دەنێرێت
+    'phone_auto_attendance': false,
   };
 
   bool on(String key) => (values[key] ?? defaults[key]) == true;
@@ -61,6 +63,9 @@ class Features {
   /// قۆناغی ٢: کرێکار و شۆفێر خۆیان «دەستپێکردنی کار» دادەگرن (شوێن، سێلفی، پشکنین).
   /// قۆناغی ١ (بنەڕەت): تەنها چاودێر ئامادەنەبوونەکان نیشانە دەکات؛ ئەپی کرێکار دوگمەی کاری تێدا نییە.
   bool get selfAttendance => on('self_attendance');
+
+  /// 📱 قۆناغی ٢: ئامادەبوونی خاوەن مۆبایل لە دوگمەی «دەستپێکردنی کار»ەوە دێت، نەک لە لیستی چاودێر
+  bool get phoneAutoAttendance => on('phone_auto_attendance');
 
   bool get locationTracking => on('location_tracking');
   Duration get locationInterval => Duration(minutes: number('location_interval').clamp(5, 120));
@@ -139,6 +144,13 @@ class FeatureService {
   }
 
   /// تەنها ئەدمین → 'ok' | 'forbidden'
+  /// 📱 چالاککردنی ئامادەبوونی خۆکاری خاوەن مۆبایل (کاتی چالاککردن هەڵدەگیرێت)
+  static Future<String> setPhoneAuto(bool on) async {
+    final r = await Supabase.instance.client.rpc('set_phone_auto', params: {'p_on': on});
+    if ('$r' == 'ok') await load();
+    return '$r';
+  }
+
   static Future<String> save(Map<String, dynamic> values) async {
     final r = await Supabase.instance.client.rpc('set_features', params: {'p_values': values});
     if ('$r' == 'ok') await load();

@@ -29,7 +29,7 @@ select t.check((select string_agg(team || ' ' || shift || ' ' || to_char(start_t
                'default working hours');
 update profiles set role = 'admin' where phone = '07500000001';                       -- first admin by SQL
 -- تاقیکردنەوە کۆنەکان بە شێوازی کۆن (مووچەی تەواو − ئامادەنەبوون)؛ شێوازی نوێ لە کۆتاییدا تاقی دەکرێتەوە
-insert into app_settings (key, value) values ('features', '{"pay_by_days": false}')
+insert into app_settings (key, value) values ('features', '{"pay_by_days": false, "phone_auto_attendance": false}')
 on conflict (key) do update set value = app_settings.value || excluded.value;
 insert into workers (id, team, name) values (1, 'street', 'ئەحمەد'), (2, 'street', 'کەریم'), (3, 'market', 'سەلام');
 insert into worker_shifts (worker_id, shift, monthly_salary) values
@@ -1853,5 +1853,56 @@ select t.check((select device_id is null and device_request_at is null from prof
                  where id = '00000000-0000-0000-0000-000000000090'), '…unbound and request closed');
 select t.as_user('00000000-0000-0000-0000-000000000090');
 select t.check(request_new_device() = 'not_bound', 'nothing to ask when not bound');
+
+-- ── 📱 قۆناغی ٢: ئامادەبوونی خۆکاری خاوەن مۆبایل ──
+reset role;
+update app_settings set value = value || '{"phone_auto_attendance": true, "self_attendance": true}' where key = 'features';
+insert into workers (id, team, name, has_phone) values
+  (500, 'street', 'مۆبایلدار', true), (501, 'street', 'بێ مۆبایل', false), (502, 'street', 'مۆبایلداری دووەم', true);
+insert into worker_shifts (worker_id, shift, monthly_salary) values (500, 'morning', 300000), (501, 'morning', 300000), (502, 'morning', 300000);
+insert into duty_sessions (id, worker_id, shift, work_date, started_at)
+values ('cccccccc-0000-0000-0000-000000000500', 500, 'morning', iraq_now()::date, now());
+select t.check((select present from attendance where worker_id = 500 and shift = 'morning' and work_date = iraq_now()::date),
+               'phone worker is present as soon as he starts work');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(phone_auto(500, 'street') and not phone_auto(501, 'street'), 'only phone workers are automatic');
+select t.check(submit_attendance('street', 'morning', '{501}') = 'ok', 'supervisor sends only the workers without a phone');
+select t.check((select not present from attendance where worker_id = 501 and shift = 'morning' and work_date = iraq_now()::date),
+               '…the one without a phone is absent');
+select t.check((select present from attendance where worker_id = 500 and shift = 'morning' and work_date = iraq_now()::date),
+               '…the phone worker stays present');
+select t.check(not exists (select 1 from attendance where worker_id = 502 and work_date = iraq_now()::date),
+               '…a phone worker who has not started is not marked by the supervisor');
+select t.check(submit_attendance('street', 'morning', '{500}') = 'ok', 'resend with an override');
+select t.check((select not present from attendance where worker_id = 500 and shift = 'morning' and work_date = iraq_now()::date),
+               'supervisor can still mark a phone worker absent (pressed start but is not here)');
+select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'resend without it');
+select t.check((select present from attendance where worker_id = 500 and shift = 'morning' and work_date = iraq_now()::date),
+               '…and undo it');
+reset role;
+create temp table pa as
+  select x::date as d from generate_series(iraq_now()::date - 7, iraq_now()::date - 1, interval '1 day') x
+   where rest_day(x::date) is null limit 1;
+select t.check(phone_auto_absent((select d from pa)) >= 2, 'after the shift, phone workers who never started are absent');
+select t.check((select not present and note = auto_absent_note() from attendance
+                 where worker_id = 502 and shift = 'morning' and work_date = (select d from pa)), '…with the reason');
+select t.check(not exists (select 1 from attendance where worker_id = 501 and work_date = (select d from pa)),
+               '…workers without a phone are left to the supervisor');
+insert into duty_sessions (id, worker_id, shift, work_date, started_at)
+values ('cccccccc-0000-0000-0000-000000000502', 502, 'morning', (select d from pa), now());
+select t.check((select present from attendance where worker_id = 502 and shift = 'morning' and work_date = (select d from pa)),
+               'a start that reached the server late turns the automatic absence into present');
+insert into app_settings (key, value) values ('phone_auto_since', to_jsonb(iraq_now()))
+on conflict (key) do update set value = excluded.value;
+delete from attendance where worker_id = 502 and work_date = (select d from pa);
+delete from duty_sessions where worker_id = 502;
+select t.check(phone_auto_absent((select d from pa)) = 0, 'shifts before the switch was turned on are never marked absent');
+update app_settings set value = value || '{"phone_auto_attendance": false}' where key = 'features';
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(set_phone_auto(true) = 'forbidden', 'only admin turns it on');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(set_phone_auto(true) = 'ok' and set_phone_auto(false) = 'ok', 'admin turns it on and off');
 
 \echo 'ALL TESTS PASSED'

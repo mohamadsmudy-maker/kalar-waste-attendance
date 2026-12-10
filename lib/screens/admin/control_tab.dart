@@ -290,6 +290,45 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     }
   }
 
+  /// 📱 قۆناغی ٢: ئامادەبوونی خۆکاری خاوەن مۆبایل
+  bool _autoSaving = false;
+
+  Future<void> _setPhoneAuto(bool on) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(on ? 'ئامادەبوونی خۆکاری خاوەن مۆبایل؟' : 'گەڕانەوە بۆ ناردنی چاودێر؟'),
+        content: Text(on
+            ? 'کرێکار و شۆفێری خاوەن مۆبایل کاتێک گەیشتنە لای چاودێر و دوگمەی «دەستپێکردنی کار»یان داگرت، ئامادە تۆمار دەکرێن. '
+                'ئەوەی تا کۆتایی شەفت دوگمەکەی دانەگرێت، خۆکار ئامادەنەبوو دەبێت.\n\n'
+                'چاودێر تەنها بێ مۆبایلەکان و خۆی دەنێرێت. ئەمە لە شەفتی داهاتووەوە دەست پێدەکات.\n\n'
+                '⚠️ پێش ئەمە دڵنیابە هەموو خاوەن مۆبایلەکان ئەپەکەیان هەیە و دەزانن دوگمەکە دابگرن، '
+                'و ئەوانەی مۆبایلیان نییە لە پرۆفایلەکەیان «مۆبایلی زیرەک» ناچالاک کراوە.'
+            : 'چاودێر دووبارە ئامادەبوونی هەمووان دەنێرێت، و ئامادەنەبوونی خۆکار ناوەستێت.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نا')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('بەڵێ')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _autoSaving = true);
+    try {
+      final r = await FeatureService.setPhoneAuto(on);
+      if (!mounted) return;
+      if (r == 'ok') {
+        setState(() => _values = {..._values!, 'phone_auto_attendance': on});
+        attSnack(context, on ? 'ئامادەبوونی خۆکار چالاک کرا ✅' : 'چاودێر دووبارە هەمووان دەنێرێت ✅');
+      } else {
+        attSnack(context, 'تەنها ئەدمین دەتوانێت', ok: false);
+      }
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _autoSaving = false);
+    }
+  }
+
   Widget _phaseCard(bool phase2) => Card(
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -311,6 +350,23 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
               selected: {phase2},
               onSelectionChanged: _phaseSaving ? null : (s) => _setPhase(s.first),
             ),
+            if (phase2) ...[
+              const SizedBox(height: 8),
+              SwitchListTile(
+                key: const Key('phone-auto-switch'),
+                contentPadding: EdgeInsets.zero,
+                secondary: _autoSaving
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.phone_android_rounded),
+                title: const Text('خاوەن مۆبایل خۆی ئامادە دەبێت',
+                    style: TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: const Text(
+                    'بە دوگمەی «دەستپێکردنی کار». چاودێر تەنها بێ مۆبایلەکان و خۆی دەنێرێت.',
+                    style: TextStyle(fontSize: 12)),
+                value: _values?['phone_auto_attendance'] == true,
+                onChanged: _autoSaving ? null : _setPhoneAuto,
+              ),
+            ],
             if (!phase2 && _teams != null && _teams!.isNotEmpty) ...[
               const SizedBox(height: 12),
               const Text('پایلۆت: ئەم تیمانە پێشتر بچنە قۆناغی ٢',
