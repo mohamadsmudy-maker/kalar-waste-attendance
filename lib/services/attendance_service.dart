@@ -1463,12 +1463,16 @@ class PendingFace {
     this.submittedAt,
     this.status = 'pending',
     this.reviewedBy,
+    this.job = 'worker',
   });
 
   final int workerId;
   final String name;
   final String team;
   final String faceRef;
+
+  /// worker | driver | staff | supervisor (بۆ گرووپکردن)
+  final String job;
 
   /// pending | approved | rejected | none (ئەدمین داوای وێنەی نوێی کردووە)
   final String status;
@@ -1487,6 +1491,7 @@ class PendingFace {
     submittedAt: DateTime.tryParse('${m['submitted_at'] ?? ''}')?.toLocal(),
     status: '${m['status'] ?? 'pending'}',
     reviewedBy: m['reviewed_by'] as String?,
+    job: '${m['job'] ?? 'worker'}',
   );
 }
 

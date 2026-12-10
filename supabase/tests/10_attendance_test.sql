@@ -494,6 +494,7 @@ select t.check(review_face_ref(40, false) = 'forbidden', 'supervisor cannot revi
 select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
 select t.check((select count(*) from pending_faces() where worker_id = 40) = 1, 'admin sees the pending photo');
 select t.check((select status from all_faces() where worker_id = 40) = 'pending', 'all_faces lists the photo with its status');
+select t.check((select job from all_faces() where worker_id = 40) is not null, 'all_faces returns the job for grouping');
 select t.check((select count(*) from storage.objects where name = '40/face_1.jpg') = 1, 'admin can open it');
 select t.check(review_face_ref(40, false) = 'ok', 'admin rejects an unclear photo');
 select t.as_user('00000000-0000-0000-0000-000000000008');

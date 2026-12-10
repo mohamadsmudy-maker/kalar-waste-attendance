@@ -272,6 +272,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
   bool _error = false;
   _FaceFilter? _filter; // null تا یەکەمجار بار دەبێت
   String _q = '';
+  String? _group; // null = هەموو گرووپەکان
 
   @override
   void initState() {
@@ -296,6 +297,53 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
   }
 
   String _team(String key) => widget.teams.where((t) => t.key == key).map((t) => t.name).firstOrNull ?? key;
+
+  /// 👥 گرووپی هەر کەسێک: چاودێران، کرێکارانی هەر تیمێک، شۆفێران، ئیدارە
+  String _groupKey(PendingFace f) => switch (f.job) {
+    'supervisor' => 'supervisor',
+    'driver' => 'driver',
+    'staff' => 'staff',
+    _ => 'team:${f.team}',
+  };
+
+  String _groupTitle(String key) => switch (key) {
+    'supervisor' => 'چاودێرەکان',
+    'driver' => 'شۆفێران',
+    'staff' => 'ئیدارە',
+    'team:market' => 'کرێکارانی بازاڕ',
+    'team:street' => 'کرێکارانی جادە',
+    'team:compactor' => 'کرێکارانی کابیسە',
+    _ => 'کرێکارانی ${_team(key.substring(5))}',
+  };
+
+  IconData _groupIcon(String key) => switch (key) {
+    'supervisor' => Icons.shield_rounded,
+    'driver' => Icons.local_shipping_rounded,
+    'staff' => Icons.badge_rounded,
+    'team:market' => Icons.storefront_rounded,
+    'team:compactor' => Icons.delete_sweep_rounded,
+    _ => Icons.cleaning_services_rounded,
+  };
+
+  /// ڕیزی گرووپەکان: چاودێران، بازاڕ، جادە، کابیسە، تیمەکانی تر، شۆفێران، ئیدارە
+  int _groupOrder(String key) => switch (key) {
+    'supervisor' => 0,
+    'team:market' => 1,
+    'team:street' => 2,
+    'team:compactor' => 3,
+    'driver' => 8,
+    'staff' => 9,
+    _ => 5,
+  };
+
+  List<String> _groupsOf(Iterable<PendingFace> list) {
+    final keys = {for (final f in list) _groupKey(f)}.toList()
+      ..sort((a, b) {
+        final c = _groupOrder(a).compareTo(_groupOrder(b));
+        return c != 0 ? c : _groupTitle(a).compareTo(_groupTitle(b));
+      });
+    return keys;
+  }
 
   bool _match(PendingFace f, _FaceFilter flt) => switch (flt) {
     _FaceFilter.all => true,
@@ -349,12 +397,15 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
   Widget build(BuildContext context) {
     final items = _items;
     final flt = _filter ?? _FaceFilter.all;
-    final shown = items == null
+    final visible = items == null
         ? const <PendingFace>[]
         : [
             for (final f in items)
               if (_match(f, flt) && (_q.isEmpty || f.name.contains(_q))) f,
           ];
+    final groups = _groupsOf(visible);
+    final group = groups.contains(_group) ? _group : null;
+    final shown = [for (final f in visible) if (group == null || _groupKey(f) == group) f];
     int n(_FaceFilter x) => items == null ? 0 : items.where((f) => _match(f, x)).length;
 
     return Directionality(
@@ -392,6 +443,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
                           ),
                           const SizedBox(height: 12),
                           TextField(
+                            key: const Key('face-search'),
                             onChanged: (v) => setState(() => _q = v.trim()),
                             decoration: InputDecoration(
                               hintText: 'گەڕان بە ناو…',
@@ -405,6 +457,24 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
                               ),
                             ),
                           ),
+                          // 👥 گرووپەکان
+                          if (groups.length > 1) ...[
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              height: 40,
+                              child: ListView(
+                                key: const Key('face-groups'),
+                                scrollDirection: Axis.horizontal,
+                                children: [
+                                  _groupChip('هەموو', visible.length, Icons.apps_rounded, group == null,
+                                      () => setState(() => _group = null)),
+                                  for (final g in groups)
+                                    _groupChip(_groupTitle(g), visible.where((f) => _groupKey(f) == g).length,
+                                        _groupIcon(g), group == g, () => setState(() => _group = g)),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -440,25 +510,42 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
                     final w = c.crossAxisExtent - side * 2;
                     final cols = (w / 215).floor().clamp(2, 6);
                     final cell = (w - 12 * (cols - 1)) / cols;
+                    // هەر گرووپێک ناونیشانی خۆی و خانەکانی خۆی
+                    final parts = group == null ? groups : [group];
                     return SliverPadding(
-                      padding: EdgeInsets.fromLTRB(side, 8, side, 24),
-                      sliver: SliverGrid(
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: cols,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          mainAxisExtent: cell * 4 / 3 + 92,
-                        ),
-                        delegate: SliverChildBuilderDelegate((context, i) {
-                          final f = shown[i];
-                          return _FaceCard(
-                            face: f,
-                            team: _team(f.team),
-                            onApprove: f.status == 'approved' ? null : () => _decide(f, true),
-                            onReject: f.status == 'pending' ? () => _decide(f, false) : null,
-                            onReset: widget.isAdmin && f.status != 'none' ? () => _reset(f) : null,
-                          );
-                        }, childCount: shown.length),
+                      padding: EdgeInsets.fromLTRB(side, 0, side, 24),
+                      sliver: SliverMainAxisGroup(
+                        slivers: [
+                          for (final g in parts) ...[
+                            SliverToBoxAdapter(
+                              child: _GroupHeader(
+                                title: _groupTitle(g),
+                                icon: _groupIcon(g),
+                                count: shown.where((f) => _groupKey(f) == g).length,
+                                pending: shown.where((f) => _groupKey(f) == g && f.status == 'pending').length,
+                              ),
+                            ),
+                            SliverGrid(
+                              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: cols,
+                                mainAxisSpacing: 12,
+                                crossAxisSpacing: 12,
+                                mainAxisExtent: cell * 4 / 3 + 104,
+                              ),
+                              delegate: SliverChildListDelegate([
+                                for (final f in shown)
+                                  if (_groupKey(f) == g)
+                                    _FaceCard(
+                                      face: f,
+                                      team: f.job == 'worker' ? '' : _team(f.team),
+                                      onApprove: f.status == 'approved' ? null : () => _decide(f, true),
+                                      onReject: f.status == 'pending' ? () => _decide(f, false) : null,
+                                      onReset: widget.isAdmin && f.status != 'none' ? () => _reset(f) : null,
+                                    ),
+                              ]),
+                            ),
+                          ],
+                        ],
                       ),
                     );
                   },
@@ -469,6 +556,73 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
       ),
     );
   }
+}
+
+/// دوگمەیەکی گرووپ لە ڕیزی سەرەوە
+Widget _groupChip(String label, int n, IconData icon, bool on, VoidCallback onTap) => Padding(
+  padding: const EdgeInsetsDirectional.only(end: 8),
+  child: Material(
+    color: on ? const Color(0xFF0B3326) : Colors.white,
+    borderRadius: BorderRadius.circular(20),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 16, color: on ? const Color(0xFFE9D9A6) : const Color(0xFF0B3326)),
+          const SizedBox(width: 6),
+          Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: on ? Colors.white : Colors.black87)),
+          const SizedBox(width: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+            decoration: BoxDecoration(
+              color: on ? Colors.white24 : const Color(0xFFE6ECE8),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text('$n',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: on ? Colors.white : Colors.black54)),
+          ),
+        ]),
+      ),
+    ),
+  ),
+);
+
+/// ناونیشانی گرووپ لە سەرەوەی خانەکانی
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.title, required this.icon, required this.count, required this.pending});
+
+  final String title;
+  final IconData icon;
+  final int count, pending;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 18, 2, 10),
+    child: Row(children: [
+      Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(color: const Color(0xFF0B3326), borderRadius: BorderRadius.circular(10)),
+        child: Icon(icon, size: 18, color: const Color(0xFFE9D9A6)),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+      ),
+      if (pending > 0) ...[
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(color: attOrange.withValues(alpha: .14), borderRadius: BorderRadius.circular(10)),
+          child: Text('$pending چاوەڕێ',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: attOrange)),
+        ),
+        const SizedBox(width: 8),
+      ],
+      Text('$count کەس', style: const TextStyle(fontSize: 12.5, color: Colors.black54, fontWeight: FontWeight.w700)),
+    ]),
+  );
 }
 
 /// بانەری سەرەوە: ژمارەکان، هەر یەکێکیان فلتەرێکە
@@ -514,11 +668,14 @@ class _FaceHero extends StatelessWidget {
                       color: on ? accent : Colors.white,
                     ),
                   ),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, color: on ? Colors.black54 : Colors.white70),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: TextStyle(fontSize: 11.5, color: on ? Colors.black54 : Colors.white70),
+                    ),
                   ),
                 ],
               ),
@@ -560,20 +717,28 @@ class _FaceHero extends StatelessWidget {
                 ),
               ),
               SizedBox(
-                width: 58,
-                height: 58,
+                width: 64,
+                height: 64,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    CircularProgressIndicator(
+                    SizedBox.expand(
+                      child: CircularProgressIndicator(
                       value: pct,
                       strokeWidth: 6,
                       backgroundColor: Colors.white24,
                       valueColor: const AlwaysStoppedAnimation(Colors.white),
                     ),
-                    Text(
-                      '${(pct * 100).round()}%',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13),
+                    ),
+                    const SizedBox.expand(),
+                    Padding(
+                      padding: const EdgeInsets.all(11),
+                      child: FittedBox(
+                        child: Text(
+                          '${(pct * 100).round()}٪',
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -583,11 +748,11 @@ class _FaceHero extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              tile(_FaceFilter.pending, 'چاوەڕێی بڕیار', pending, Icons.hourglass_top_rounded, attOrange),
+              tile(_FaceFilter.pending, 'چاوەڕێ', pending, Icons.hourglass_top_rounded, attOrange),
               const SizedBox(width: 8),
               tile(_FaceFilter.approved, 'پەسەندکراو', approved, Icons.verified_rounded, attGreen),
               const SizedBox(width: 8),
-              tile(_FaceFilter.other, 'ڕەت / نوێ', other, Icons.replay_rounded, attRed),
+              tile(_FaceFilter.other, 'ڕەتکراو', other, Icons.replay_rounded, attRed),
               const SizedBox(width: 8),
               tile(_FaceFilter.all, 'هەموو', total, Icons.people_alt_rounded, attBlue),
             ],
@@ -680,7 +845,9 @@ class _FaceCard extends StatelessWidget {
                           height: 1.25,
                         ),
                       ),
-                      Text(team, maxLines: 1, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                      if (team.isNotEmpty)
+                        Text(team, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white70, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -699,7 +866,7 @@ class _FaceCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          f.status != 'pending' && f.reviewedBy != null ? '$when • ${f.reviewedBy}' : when,
+                          when,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 11.5, color: Colors.black54),
@@ -707,6 +874,18 @@ class _FaceCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (f.status != 'pending' && (f.reviewedBy ?? '').isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Row(children: [
+                        const Icon(Icons.how_to_reg_rounded, size: 14, color: Colors.black45),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(f.reviewedBy!, maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+                        ),
+                      ]),
+                    ),
                   const Spacer(),
                   Row(
                     children: [
@@ -745,7 +924,7 @@ class _FaceCard extends StatelessWidget {
                             ),
                             onPressed: onReset,
                             icon: const Icon(Icons.replay_rounded, size: 18),
-                            label: const Text('داوای وێنەی نوێ', maxLines: 1, overflow: TextOverflow.fade, softWrap: false),
+                            label: const FittedBox(fit: BoxFit.scaleDown, child: Text('وێنەی نوێ', maxLines: 1)),
                           ),
                         ),
                     ],
