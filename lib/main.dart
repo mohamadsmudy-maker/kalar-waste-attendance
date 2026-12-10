@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'screens/attendance_widgets.dart' show attTime;
 import 'screens/home_gate.dart';
 import 'services/attendance_service.dart';
+import 'services/error_reporter.dart';
 import 'services/offline_cache.dart';
 import 'theme.dart';
 
@@ -24,6 +25,7 @@ Future<void> main() async {
     // ناردنە دواخراوەکانی چاودێر (بێ ئینتەرنێت) کاتێک ئینتەرنێت گەڕایەوە
     OfflineQueue.sender = AttendanceService.sendPending;
     await OfflineQueue.init();
+    ErrorReporter.install();
   }
   runApp(const WasteAttendanceApp(configured: _url != '' && _key != ''));
 }

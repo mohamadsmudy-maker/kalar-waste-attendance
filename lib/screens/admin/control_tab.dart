@@ -17,6 +17,7 @@ import '../../services/guides_pdf.dart';
 import '../../services/file_export.dart';
 import '../../services/ops_service.dart';
 import '../attendance_widgets.dart';
+import 'app_errors_screen.dart';
 import 'audit_screen.dart';
 import '../../theme.dart';
 
@@ -442,6 +443,9 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
 
                 // ── ئامرازەکان ──
                 _group(Icons.build_rounded, 'ئامرازەکان', [
+                  _tool(Icons.bug_report_rounded, 'هەڵەکانی ئەپ',
+                      'ئەو هەڵانەی لەسەر مۆبایلی کرێکار و چاودێران ڕوویانداوە', const Icon(Icons.chevron_left_rounded),
+                      () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppErrorsScreen()))),
                   _tool(Icons.history_rounded, 'تۆماری گۆڕانکارییەکان',
                       'کێ، کەی، چی گۆڕی: ئامادەنەبوون، پارە، کرێکاران، ڕێکخستن', const Icon(Icons.chevron_left_rounded),
                       () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AuditScreen()))),

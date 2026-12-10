@@ -97,7 +97,8 @@ create policy workshop_read on storage.objects for select to authenticated
   using (bucket_id = 'workshop' and public.is_workshop());
 
 -- ── ئۆتۆمبێلەکان بۆ وەرشە ──
-create or replace function public.workshop_vehicles()
+drop function if exists public.workshop_vehicles();
+create function public.workshop_vehicles()
 returns table (id bigint, name text, plate text, kind text, active boolean, driver text, odometer int,
                open_count int, count_year int, cost_month numeric, cost_year numeric,
                last_date date, last_title text, oil_next_km int)
@@ -235,7 +236,8 @@ end;
 $$;
 
 -- ── ڕاپۆرت: تێچووی هەر ئۆتۆمبێلێک لە ماوەیەکدا ──
-create or replace function public.workshop_summary(p_from date, p_to date)
+drop function if exists public.workshop_summary(date, date);
+create function public.workshop_summary(p_from date, p_to date)
 returns table (vehicle_id bigint, vehicle text, plate text, repairs int, parts numeric, labor numeric, total numeric)
 language sql stable security definer
 set search_path = public

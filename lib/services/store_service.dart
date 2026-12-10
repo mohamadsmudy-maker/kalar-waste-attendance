@@ -44,7 +44,11 @@ class StoreItem {
     this.onHand = 0,
     this.monthOut = 0,
     this.lastAt,
+    this.avgPrice,
   });
+
+  /// نرخی ناوەندی دانەیەک (لە هاتنە نرخدارەکان)
+  final num? avgPrice;
 
   final int id;
   final String name, unit, kind;
@@ -67,6 +71,7 @@ class StoreItem {
     onHand: _n(m['on_hand']),
     monthOut: _n(m['month_out']),
     lastAt: _t(m['last_at']),
+    avgPrice: m['avg_price'] == null ? null : _n(m['avg_price']),
   );
 }
 

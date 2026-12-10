@@ -1,6 +1,6 @@
 // lib/services/push_service.dart
 //
-// 🔔 ئاگادارکردنەوەی Firebase (FCM) بۆ ئەدمین: تەنانەت کاتێک ئەپەکە بە تەواوی داخراوە.
+// 🔔 ئاگادارکردنەوەی Firebase (FCM) بۆ ئەدمین و بەرپرسی وەرشە: تەنانەت کاتێک ئەپەکە بە تەواوی داخراوە.
 //
 // چۆن کار دەکات:
 //  ١) ئەپی ئەدمین «تۆکن»ـی مۆبایلەکەی لە Supabase پاشەکەوت دەکات (save_push_token).
@@ -32,8 +32,10 @@ class PushService {
 
   static bool get _supported => !kIsWeb && Platform.isAndroid;
 
-  /// ئەپی ئەدمین: یەک جار دوای چوونەژوورەوە
-  static Future<void> startForAdmin() async {
+  /// ئەدمین و بەرپرسی وەرشە: یەک جار دوای چوونەژوورەوە
+  static Future<void> startForAdmin() => start();
+
+  static Future<void> start() async {
     if (!_supported || _started) return;
     _started = true;
     try {

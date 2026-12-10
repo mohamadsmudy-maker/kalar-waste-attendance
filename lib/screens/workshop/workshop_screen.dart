@@ -250,6 +250,7 @@ class _Hero extends StatelessWidget {
     final year = list.fold<num>(0, (a, v) => a + v.costYear);
     final open = list.fold<int>(0, (a, v) => a + v.openCount);
     final oil = list.where((v) => v.oilLeft != null && v.oilLeft! <= 500).length;
+    final fuel = list.fold<num>(0, (a, v) => a + v.fuelCostMonth);
     Widget chip(IconData i, String t, Color c) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(color: c.withValues(alpha: .18), borderRadius: BorderRadius.circular(20)),
@@ -304,6 +305,13 @@ class _Hero extends StatelessWidget {
             'ئەمساڵ: ${money(year)} دینار',
             style: const TextStyle(color: _gold, fontWeight: FontWeight.w700),
           ),
+          if (fuel > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              'گازی ئەم مانگە: ${money(fuel)} دینار  •  کۆ: ${money(month + fuel)}',
+              style: const TextStyle(color: Colors.white70, fontSize: 12.5),
+            ),
+          ],
           if (open > 0 || oil > 0) ...[
             const SizedBox(height: 12),
             Wrap(
@@ -711,6 +719,37 @@ class _VehicleHead extends StatelessWidget {
               stat('چاکردنەوەی ئەمساڵ', '${v.countYear}'),
             ],
           ),
+          if (v.fuelMonth > 0 || v.kmMonth > 0) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .07),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('تێچووی تەواوی ئەم مانگە', style: TextStyle(color: Colors.white60, fontSize: 11.5)),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${money(v.totalMonth)} د',
+                    style: const TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 18),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      'چاکردنەوە ${money(v.costMonth)}',
+                      'گاز ${storeQty(v.fuelMonth)} لیتر = ${money(v.fuelCostMonth)}',
+                      '${storeQty(v.kmMonth.round())} کم',
+                      if (v.perKm != null) '${money(v.perKm!)} د بۆ هەر کم',
+                    ].join('  •  '),
+                    style: const TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.5),
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (v.oilLeft != null) ...[
             const SizedBox(height: 12),
             Container(
@@ -867,7 +906,21 @@ class _RepairCardState extends State<RepairCard> {
                             child: Row(
                               children: [
                                 Expanded(
-                                  child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                  child: Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: p.name,
+                                          style: const TextStyle(fontWeight: FontWeight.w700),
+                                        ),
+                                        if (p.fromStore)
+                                          const TextSpan(
+                                            text: '  مەخزەن',
+                                            style: TextStyle(fontSize: 11, color: AppColors.brand),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                                 Text(
                                   '${storeQty(p.qty)} × ${money(p.price)}',
@@ -992,7 +1045,8 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
     final total = rows?.fold<num>(0, (a, r) => a + r.total) ?? 0;
     final parts = rows?.fold<num>(0, (a, r) => a + r.parts) ?? 0;
     final labor = rows?.fold<num>(0, (a, r) => a + r.labor) ?? 0;
-    final top = rows == null || rows.isEmpty ? 1 : rows.first.total;
+    final fuel = rows?.fold<num>(0, (a, r) => a + r.fuelCost) ?? 0;
+    final top = rows == null || rows.isEmpty ? 1 : rows.map((r) => r.all).reduce((a, b) => a > b ? a : b);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -1034,9 +1088,9 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('کۆی تێچوو', style: TextStyle(color: Colors.white70)),
+                          const Text('کۆی تێچوو (چاکردنەوە + گاز)', style: TextStyle(color: Colors.white70)),
                           Text(
-                            '${money(total)} دینار',
+                            '${money(total + fuel)} دینار',
                             style: const TextStyle(
                               color: Colors.white,
                               fontFamily: AppTheme.display,
@@ -1046,7 +1100,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'پارچە: ${money(parts)}   •   کرێی وەستا: ${money(labor)}',
+                            'پارچە: ${money(parts)}   •   کرێی وەستا: ${money(labor)}   •   گاز: ${money(fuel)}',
                             style: const TextStyle(color: _gold, fontWeight: FontWeight.w700),
                           ),
                         ],
@@ -1056,7 +1110,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
                     if (rows.isEmpty)
                       const Padding(
                         padding: EdgeInsets.all(30),
-                        child: Text('لەم ماوەیەدا هیچ چاکردنەوەیەک نییە', textAlign: TextAlign.center),
+                        child: Text('لەم ماوەیەدا هیچ چاکردنەوە و گازێک نییە', textAlign: TextAlign.center),
                       ),
                     for (final r in rows)
                       Container(
@@ -1075,14 +1129,14 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
                                 Expanded(
                                   child: Text(r.vehicle, style: const TextStyle(fontWeight: FontWeight.w900)),
                                 ),
-                                Text('${money(r.total)} د', style: const TextStyle(fontWeight: FontWeight.w900)),
+                                Text('${money(r.all)} د', style: const TextStyle(fontWeight: FontWeight.w900)),
                               ],
                             ),
                             const SizedBox(height: 8),
                             ClipRRect(
                               borderRadius: BorderRadius.circular(6),
                               child: LinearProgressIndicator(
-                                value: top <= 0 ? 0 : (r.total / top).toDouble(),
+                                value: top <= 0 ? 0 : (r.all / top).toDouble(),
                                 minHeight: 8,
                                 backgroundColor: const Color(0xFFEDF1EF),
                                 color: AppColors.brand,
@@ -1090,7 +1144,13 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              '${r.repairs} چاکردنەوە  •  پارچە ${money(r.parts)}  •  وەستا ${money(r.labor)}',
+                              [
+                                '${r.repairs} چاکردنەوە',
+                                'پارچە ${money(r.parts)}',
+                                'وەستا ${money(r.labor)}',
+                                if (r.fuelLiters > 0) 'گاز ${storeQty(r.fuelLiters)} لیتر = ${money(r.fuelCost)}',
+                                if (r.perKm != null) '${money(r.perKm!)} د بۆ هەر کم',
+                              ].join('  •  '),
                               style: const TextStyle(fontSize: 12, color: _muted),
                             ),
                           ],

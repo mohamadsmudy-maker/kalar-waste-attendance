@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/workshop/repair_form_screen.dart';
 import 'package:kalar_waste_attendance/screens/workshop/workshop_screen.dart';
+import 'package:kalar_waste_attendance/services/error_reporter.dart';
 import 'package:kalar_waste_attendance/services/workshop_service.dart';
 
 const _v = WorkshopVehicle(
@@ -55,6 +56,10 @@ Future<void> _form(WidgetTester t, {Future<SaveResult> Function(RepairDraft)? on
       home: RepairFormScreen(
         vehicle: _v,
         partNames: const {'فلتەری زەیت': 15000},
+        storeItems: const [
+          WsStoreItem(1, 'گاز (گازۆیل)', 'لیتر', 400, avgPrice: 1000, fuel: true),
+          WsStoreItem(2, 'فلتەری هەوا', 'دانە', 3, avgPrice: 22000),
+        ],
         onSave: onSave ?? (_) async => const SaveResult('ok'),
       ),
     ),
@@ -162,5 +167,43 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('زەیتی بزوێنەر'), findsOneWidget);
     expect(find.text('ژمارەی وەسڵ: R-1001'), findsOneWidget);
+  });
+
+  testWidgets('a part from the store: price filled in, cannot take more than is left', (t) async {
+    RepairDraft? sent;
+    await _form(
+      t,
+      onSave: (d) async {
+        sent = d;
+        return const SaveResult('ok');
+      },
+    );
+    await t.enterText(find.byKey(const Key('repair-work')), 'گۆڕینی فلتەری هەوا');
+    await t.tap(find.byKey(const Key('part-store')));
+    await t.pumpAndSettle();
+    expect(find.text('گاز (گازۆیل)'), findsNothing); // گاز لە مەخزەنەوە دەدرێت، نەک لێرە
+    await t.tap(find.byKey(const Key('store-item-2')));
+    await t.pumpAndSettle();
+    expect(find.text('22,000'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('part-qty-0')), '5');
+    await t.tap(find.byKey(const Key('repair-save')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('تەنها 3 دانە فلتەری هەوا ماوە'), findsOneWidget);
+    expect(sent, isNull);
+    await t.enterText(find.byKey(const Key('part-qty-0')), '2');
+    await t.tap(find.byKey(const Key('repair-save')));
+    await t.pumpAndSettle();
+    expect(sent!.parts.single.itemId, 2);
+    expect(sent!.parts.single.toJson()['item'], 2);
+    expect(sent!.total, 44000);
+  });
+
+  test('vehicle cost per km and network errors are not reported', () {
+    const v = WorkshopVehicle(id: 1, name: 'a', costMonth: 100000, fuelCostMonth: 400000, kmMonth: 500);
+    expect(v.totalMonth, 500000);
+    expect(v.perKm, 1000);
+    expect(const WorkshopVehicle(id: 1, name: 'a', kmMonth: 5).perKm, isNull);
+    expect(ErrorReporter.isNoise(Exception('SocketException: Failed host lookup')), isTrue);
+    expect(ErrorReporter.isNoise(StateError('Bad state: No element')), isFalse);
   });
 }

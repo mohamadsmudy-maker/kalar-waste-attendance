@@ -638,7 +638,8 @@ class _FuelHero extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'ئەم مانگە دراوە: ${storeQty(item.monthOut)} ${item.unit}',
+                      'ئەم مانگە دراوە: ${storeQty(item.monthOut)} ${item.unit}'
+                      '${item.avgPrice == null ? '' : '  •  نرخی ${item.unit}: ${storeQty(item.avgPrice!)} د'}',
                       style: const TextStyle(color: Colors.white70, fontSize: 12.5),
                     ),
                   ],
@@ -1149,7 +1150,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
         controller: _cost,
         enabled: !_busy,
         keyboardType: TextInputType.number,
-        decoration: storeInput('نرخی گشتی (ئارەزوومەندانە)', suffix: 'دینار'),
+        decoration: storeInput('نرخی گشتی (بۆ ژماردنی تێچوو)', suffix: 'دینار'),
       ),
       const SizedBox(height: 10),
       TextField(

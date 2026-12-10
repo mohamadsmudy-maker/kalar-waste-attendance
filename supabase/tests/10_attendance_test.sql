@@ -1733,4 +1733,50 @@ select t.check(workshop_delete((select id from workshop_history(1) where work = 
 select t.check((select count(*) from workshop_history(1)) = 1 and (select count(*) from workshop_part_names()) = 0,
                '…with its parts');
 
+-- ── 🔗 وەرشە و مەخزەن، نرخی گاز، ئاگادارکردنەوە، هەڵەکانی ئەپ ──
+select t.as_user('00000000-0000-0000-0000-000000000003');                            -- وەرشە، نەک مەخزەن
+select t.check((select avg_price = 5000 and on_hand = 8 from workshop_store_items() where name = 'گسک'),
+               'workshop sees store items with their average price (50000 / 10)');
+select t.check((workshop_save(1, 'other', 'گسکی ناو ئۆتۆمبێل',
+                 jsonb_build_array(jsonb_build_object('name', 'گسک', 'qty', 2, 'price', 5000,
+                                                      'item', (select id from workshop_store_items() where name = 'گسک')))))->>'status' = 'ok',
+               'a part taken from the store');
+select t.check((workshop_save(1, 'other', 'زۆر',
+                 jsonb_build_array(jsonb_build_object('name', 'گسک', 'qty', 4, 'item', (select id from workshop_store_items() where name = 'گسک')),
+                                   jsonb_build_object('name', 'گسک', 'qty', 3, 'item', (select id from workshop_store_items() where name = 'گسک')))))->>'status' = 'short',
+               'two rows of the same item cannot exceed what is left (6)');
+select t.check((select (parts->0->>'store')::boolean from workshop_history(1) where work = 'گسکی ناو ئۆتۆمبێل'), 'the part is marked as from the store');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select on_hand from store_stock() where name = 'گسک') = 6, 'store goes down by 2');
+select t.check((select count(*) from store_history(p_vehicle => 1) where item = 'گسک') = 1, 'the store history shows it went to the vehicle');
+select t.as_user('00000000-0000-0000-0000-000000000003');
+select t.check(workshop_delete((select id from workshop_history(1) where work = 'گسکی ناو ئۆتۆمبێل')) = 'ok', 'delete the repair');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select on_hand from store_stock() where name = 'گسک') = 8, '…and the parts go back to the store');
+
+select t.check(store_receive((select id from store_items where kind = 'fuel'), 100, 100000) = 'ok', 'priced fuel arrives');
+select t.check((select avg_price from store_stock() where kind = 'fuel') = 1000, 'fuel price per litre from priced deliveries');
+select t.check((select fuel_month = 80 and fuel_cost_month = 80000 from workshop_vehicles() where id = 1), 'vehicle fuel: 80 L × 1000 = 80000');
+select t.check((select km_month from workshop_vehicles() where id = 1) = (select coalesce(sum(km),0) from vehicle_km where vehicle_id = 1 and day >= date_trunc('month', iraq_now())::date), 'km this month');
+select t.check((select fuel_cost from workshop_summary('2000-01-01', '2100-01-01') where vehicle_id = 1) = 80000, 'fuel cost in the report');
+
+select t.as_user('00000000-0000-0000-0000-000000000003');
+select t.check(save_push_token(repeat('w', 40)) = 'ok', 'workshop staff can receive notifications');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(save_push_token(repeat('k', 40)) = 'forbidden', 'other supervisors cannot');
+reset role;
+select t.check(workshop_alerts_data() ? 'open' and workshop_alerts_data() ? 'oil', 'workshop alert data');
+set role authenticated;
+
+select t.as_user('00000000-0000-0000-0000-000000000006');
+select log_app_error('Null check operator', 'at x.dart:1', 'android', '1.0.0');
+select log_app_error('Null check operator', 'at x.dart:1', 'android', '1.0.0');
+select log_app_error('', null);
+select t.check(t.rows($$select * from app_errors$$) <= 0 and (select count(*) from app_errors_list()) = 0, 'workers cannot read errors');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select count(*) from app_errors_list()) = 1 and (select count from app_errors_list() limit 1) = 2,
+               'same error counted, not repeated; empty ignored');
+select t.check(app_errors_clear() = 'ok', 'admin clears errors');
+select t.check((select count(*) from app_errors_list()) = 0, '…cleared');
+
 \echo 'ALL TESTS PASSED'

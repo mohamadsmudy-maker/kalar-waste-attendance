@@ -1,6 +1,6 @@
 // supabase/functions/push-alerts/index.ts
 //
-// 🔔 ئاگادارکردنەوەی Firebase بۆ مۆبایلی ئەدمینەکان (تەنانەت کاتێک ئەپەکە داخراوە).
+// 🔔 ئاگادارکردنەوەی Firebase بۆ مۆبایلی ئەدمین و بەرپرسانی وەرشە (تەنانەت کاتێک ئەپەکە داخراوە).
 // pg_cron هەر ٢ خولەک جارێک بانگی دەکات (بڕوانە migrations/20261208000000_push.sql).
 //
 // هەمان یاسای ئەپەکە (AdminAlerts.diff): تەنها کاتێک ژمارەیەک زیاد بووە ئاگادار دەکاتەوە.
@@ -10,11 +10,14 @@
 //   FCM_SERVICE_ACCOUNT  = هەموو ناوەڕۆکی فایلی JSON ـی service account ـی Firebase
 //   (SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY خۆیان هەن)
 //
+// 🔧 بەرپرسانی وەرشە: کێشەی نوێ و نزیکبوونەوەی گۆڕینی زەیت (workshop.ts).
+//
 // 📊 هەروەها هەموو هەینییەک دوای کاتژمێر ٦ی ئێوارە (کاتی عێراق) کورتەی هەفتە دەنێرێت (weekly_report_data).
 //
 // Deploy:  supabase functions deploy push-alerts --no-verify-jwt
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type Alert, type Weekly, weeklyAlert, weeklyDue } from "./weekly.ts";
+import { type WorkshopData, workshopAlerts } from "./workshop.ts";
 
 const LABELS: Record<string, string> = {
   requests: "داواکاریی نوێی چاودێر",
@@ -114,7 +117,7 @@ Deno.serve(async () => {
     for (const k of Object.keys(LABELS)) counts[k] = Number(data?.[k] ?? 0);
     const ns: string[] = (data?.not_submitted ?? []).map(String);
 
-    const { data: st } = await db.from("push_state").select("counts, not_submitted, weekly_sent").eq("id", 1)
+    const { data: st } = await db.from("push_state").select("counts, not_submitted, weekly_sent, workshop").eq("id", 1)
       .maybeSingle();
     const before = st?.counts ? { counts: st.counts, ns: (st.not_submitted ?? []) as string[] } : null;
     const alerts = diff(before, counts, ns);
@@ -132,62 +135,80 @@ Deno.serve(async () => {
       }
     }
 
+    // 🔧 وەرشە
+    const { data: wd, error: wErr } = await db.rpc("workshop_alerts_data");
+    if (wErr) console.error("workshop", wErr.message);
+    const ws: WorkshopData | null = wd
+      ? { open: Number(wd.open ?? 0), oil: ((wd.oil ?? []) as unknown[]).map(String) }
+      : null;
+    const wsAlerts = ws ? workshopAlerts((st?.workshop as WorkshopData | null) ?? null, ws) : { staff: [], admin: [] };
+    const wsSave = ws ? { workshop: ws } : {};
+
     const raw = Deno.env.get("FCM_SERVICE_ACCOUNT");
     if (!raw) {
-      await save({ counts, not_submitted: ns, fcm_ok: false, last_error: "FCM_SERVICE_ACCOUNT دانەنراوە" });
+      await save({ counts, not_submitted: ns, ...wsSave, fcm_ok: false, last_error: "FCM_SERVICE_ACCOUNT دانەنراوە" });
       return Response.json({ ok: false, error: "FCM_SERVICE_ACCOUNT missing" });
     }
     const sa = JSON.parse(raw);
     const token = await accessToken(sa); // کلیلەکە دروستە؟ (fcm_ok)
 
     let sent = 0, removed = 0;
-    if (alerts.length) {
-      // تەنها تۆکنی ئەدمینەکانی ئێستا (ئەگەر کەسێک لە ئەدمینی لابرا، ئیتر ئاگادار ناکرێتەوە)
+    const url = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
+    const dead = new Set<string>();
+    const push = async (r: { token: string }, a: Alert) => {
+      if (dead.has(r.token)) return;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: {
+            token: r.token,
+            notification: { title: a.title, body: a.body },
+            data: { key: a.key },
+            android: {
+              priority: "high",
+              notification: { channel_id: "admin_alerts", tag: a.key, sound: "default" },
+            },
+          },
+        }),
+      });
+      if (res.ok) {
+        sent++;
+        return;
+      }
+      const err = await res.text();
+      // مۆبایلەکە ئەپەکەی سڕیوەتەوە یان تۆکن کۆن بووە
+      if (res.status === 404 || err.includes("UNREGISTERED")) {
+        await db.from("push_tokens").delete().eq("token", r.token);
+        dead.add(r.token);
+        removed++;
+        return;
+      }
+      console.error("fcm", res.status, err);
+    };
+
+    if (alerts.length || wsAlerts.staff.length || wsAlerts.admin.length) {
+      // تەنها تۆکنی ئەدمین و بەرپرسانی وەرشەی ئێستا
       const { data: rows } = await db.from("push_tokens").select("token, user_id, off_groups");
-      const { data: admins } = await db.from("profiles").select("id").eq("role", "admin");
-      const adminIds = new Set((admins ?? []).map((a) => a.id));
-      const url = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
+      const { data: people } = await db.from("profiles").select("id, role, workshop")
+        .or("role.eq.admin,and(role.eq.supervisor,workshop.eq.true)");
+      const roleOf = new Map((people ?? []).map((p) => [p.id, p.role === "admin" ? "admin" : "workshop"]));
       for (const r of rows ?? []) {
-        if (!adminIds.has(r.user_id)) continue;
+        const who = roleOf.get(r.user_id);
+        if (!who) continue;
         const off = new Set<string>(r.off_groups ?? []);
-        for (const a of alerts) {
-          if (off.has(groupOf(a.key))) continue;
-          const res = await fetch(url, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-            body: JSON.stringify({
-              message: {
-                token: r.token,
-                notification: { title: a.title, body: a.body },
-                data: { key: a.key },
-                android: {
-                  priority: "high",
-                  notification: { channel_id: "admin_alerts", tag: a.key, sound: "default" },
-                },
-              },
-            }),
-          });
-          if (res.ok) {
-            sent++;
-            continue;
-          }
-          const err = await res.text();
-          // مۆبایلەکە ئەپەکەی سڕیوەتەوە یان تۆکن کۆن بووە
-          if (res.status === 404 || err.includes("UNREGISTERED")) {
-            await db.from("push_tokens").delete().eq("token", r.token);
-            removed++;
-            break;
-          }
-          console.error("fcm", res.status, err);
-        }
+        const list = who === "admin"
+          ? [...alerts.filter((a) => !off.has(groupOf(a.key))), ...wsAlerts.admin]
+          : wsAlerts.staff;
+        for (const a of list) await push(r, a);
       }
     }
 
     await save({
-      counts, not_submitted: ns, fcm_ok: true, last_error: null,
+      counts, not_submitted: ns, ...wsSave, fcm_ok: true, last_error: null,
       ...(weeklyDay ? { weekly_sent: weeklyDay } : {}),
     });
-    return Response.json({ ok: true, alerts: alerts.length, sent, removed });
+    return Response.json({ ok: true, alerts: alerts.length, workshop: wsAlerts.staff.length, sent, removed });
   } catch (e) {
     const msg = String(e instanceof Error ? e.message : e).slice(0, 500);
     console.error(msg);

@@ -58,6 +58,9 @@ class _Row {
   final TextEditingController name, qty, price;
   final FocusNode focus = FocusNode();
 
+  /// پارچەی مەخزەن
+  WsStoreItem? store;
+
   void dispose() {
     name.dispose();
     qty.dispose();
@@ -70,7 +73,14 @@ class _Row {
 }
 
 class RepairFormScreen extends StatefulWidget {
-  const RepairFormScreen({super.key, required this.vehicle, this.openRepair, this.partNames, this.onSave});
+  const RepairFormScreen({
+    super.key,
+    required this.vehicle,
+    this.openRepair,
+    this.partNames,
+    this.storeItems,
+    this.onSave,
+  });
 
   final WorkshopVehicle vehicle;
 
@@ -79,6 +89,7 @@ class RepairFormScreen extends StatefulWidget {
 
   /// بۆ تاقیکردنەوە
   final Map<String, num>? partNames;
+  final List<WsStoreItem>? storeItems;
   final Future<SaveResult> Function(RepairDraft)? onSave;
 
   @override
@@ -97,6 +108,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
   DateTime _date = DateTime.now();
   Uint8List? _photo;
   Map<String, num> _names = const {};
+  List<WsStoreItem> _store = const [];
   bool _busy = false;
   String? _err;
 
@@ -108,6 +120,13 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     } else {
       WorkshopService.partNames().then((m) {
         if (mounted) setState(() => _names = m);
+      });
+    }
+    if (widget.storeItems != null) {
+      _store = widget.storeItems!;
+    } else {
+      WorkshopService.storeItems().then((l) {
+        if (mounted) setState(() => _store = l);
       });
     }
     for (final c in [_labor, _odo, _rows.first.qty, _rows.first.price]) {
@@ -132,12 +151,71 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
 
   num get _total => _rows.fold<num>(0, (a, r) => a + r.total) + (_num(_labor.text) ?? 0);
 
-  void _addRow() => setState(() {
+  void _addRow() => setState(_addRowRaw);
+
+  /// پارچەیەک لە مەخزەن: لە لیستەکە هەڵدەبژێردرێت و لە مەخزەن کەم دەبێتەوە
+  Future<void> _fromStore() async {
+    final items = [
+      for (final it in _store)
+        if (!it.fuel) it,
+    ];
+    final it = await showModalBottomSheet<WsStoreItem>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * .7),
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                const ListTile(
+                  title: Text('پارچە لە مەخزەن', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                  subtitle: Text('دوای تۆمارکردن لە مەخزەن کەم دەبێتەوە'),
+                ),
+                if (items.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text('مەخزەن هیچ کەرەستەیەکی تێدا نییە', textAlign: TextAlign.center),
+                  ),
+                for (final x in items)
+                  ListTile(
+                    key: Key('store-item-${x.id}'),
+                    enabled: x.onHand > 0,
+                    leading: const Icon(Icons.inventory_2_rounded),
+                    title: Text(x.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text(
+                      'ماوە: ${storeQty(x.onHand)} ${x.unit}'
+                      '${x.avgPrice == null ? '' : '  •  نرخ: ${_money(x.avgPrice!)} د'}',
+                    ),
+                    onTap: () => Navigator.pop(ctx, x),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (it == null || !mounted) return;
+    setState(() {
+      // ڕیزی یەکەمی بەتاڵ بەکاردەهێنرێتەوە
+      final r = _rows.length == 1 && _rows.first.blank ? _rows.first : _addRowRaw();
+      r.store = it;
+      r.name.text = it.name;
+      r.qty.text = '1';
+      r.price.text = it.avgPrice == null ? '' : '${it.avgPrice!.round()}';
+    });
+  }
+
+  _Row _addRowRaw() {
     final r = _Row(qty: '1');
     r.qty.addListener(_redraw);
     r.price.addListener(_redraw);
     _rows.add(r);
-  });
+    return r;
+  }
 
   Future<void> _pick(ImageSource src) async {
     try {
@@ -179,7 +257,15 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
         _err = 'نرخی «${r.name.text.trim()}» دروست نییە';
         return null;
       }
-      parts.add(RepairPart(r.name.text.trim(), q, p));
+      final st = r.store;
+      if (st != null) {
+        final want = _rows.where((x) => x.store?.id == st.id).fold<num>(0, (a, x) => a + (_num(x.qty.text) ?? 0));
+        if (want > st.onHand) {
+          _err = 'لە مەخزەن تەنها ${storeQty(st.onHand)} ${st.unit} ${st.name} ماوە';
+          return null;
+        }
+      }
+      parts.add(RepairPart(r.name.text.trim(), q, p, itemId: st?.id, fromStore: st != null));
     }
     var work = _work.text.trim();
     if (work.isEmpty && _kind != 'repair' && _kind != 'other') work = repairKinds[_kind]!;
@@ -254,7 +340,9 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
       }
       setState(() {
         _busy = false;
-        _err = WorkshopService.message(r.status);
+        _err = r.status == 'short' && r.item != null
+            ? 'لە مەخزەن تەنها ${storeQty(r.onHand ?? 0)} ${r.item} ماوە'
+            : WorkshopService.message(r.status);
       });
     } catch (e) {
       if (mounted) {
@@ -364,6 +452,16 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                             label: const Text('پارچەیەکی تر', style: TextStyle(fontWeight: FontWeight.w800)),
                           ),
                         ),
+                        if (_store.any((x) => !x.fuel))
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                              key: const Key('part-store'),
+                              onPressed: _busy || _rows.length >= 40 ? null : _fromStore,
+                              icon: const Icon(Icons.inventory_2_rounded),
+                              label: const Text('لە مەخزەن', style: TextStyle(fontWeight: FontWeight.w800)),
+                            ),
+                          ),
                         TextField(
                           key: const Key('repair-labor'),
                           controller: _labor,
@@ -538,58 +636,80 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
         children: [
           Row(
             children: [
-              Expanded(
-                child: RawAutocomplete<String>(
-                  textEditingController: r.name,
-                  focusNode: r.focus,
-                  optionsBuilder: (t) {
-                    final q = t.text.trim().toLowerCase();
-                    if (q.isEmpty) return const Iterable<String>.empty();
-                    return _names.keys.where((n) => n.toLowerCase().contains(q)).take(8);
-                  },
-                  onSelected: (n) {
-                    final p = _names[n];
-                    if (p != null && p > 0 && r.price.text.trim().isEmpty) r.price.text = '${p.round()}';
-                    setState(() {});
-                  },
-                  fieldViewBuilder: (ctx, c, f, submit) => TextField(
-                    key: Key('part-name-$i'),
-                    controller: c,
-                    focusNode: f,
-                    maxLength: 80,
-                    decoration: storeInput('ناوی پارچە'),
+              if (r.store != null)
+                Expanded(
+                  child: InputDecorator(
+                    decoration: storeInput('لە مەخزەن'),
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: r.store!.name,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          TextSpan(
+                            text: '   ماوە ${storeQty(r.store!.onHand)} ${r.store!.unit}',
+                            style: const TextStyle(color: AppColors.brand, fontSize: 12.5),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  optionsViewBuilder: (ctx, onSel, opts) => Align(
-                    alignment: AlignmentDirectional.topStart,
-                    child: Material(
-                      elevation: 6,
-                      borderRadius: BorderRadius.circular(14),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 240, maxWidth: 320),
-                        child: ListView(
-                          padding: EdgeInsets.zero,
-                          shrinkWrap: true,
-                          children: [
-                            for (final o in opts)
-                              ListTile(
-                                dense: true,
-                                title: Text(o, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                trailing: (_names[o] ?? 0) > 0 ? Text('${_money(_names[o]!)} د') : null,
-                                onTap: () => onSel(o),
-                              ),
-                          ],
+                )
+              else
+                Expanded(
+                  child: RawAutocomplete<String>(
+                    textEditingController: r.name,
+                    focusNode: r.focus,
+                    optionsBuilder: (t) {
+                      final q = t.text.trim().toLowerCase();
+                      if (q.isEmpty) return const Iterable<String>.empty();
+                      return _names.keys.where((n) => n.toLowerCase().contains(q)).take(8);
+                    },
+                    onSelected: (n) {
+                      final p = _names[n];
+                      if (p != null && p > 0 && r.price.text.trim().isEmpty) r.price.text = '${p.round()}';
+                      setState(() {});
+                    },
+                    fieldViewBuilder: (ctx, c, f, submit) => TextField(
+                      key: Key('part-name-$i'),
+                      controller: c,
+                      focusNode: f,
+                      maxLength: 80,
+                      decoration: storeInput('ناوی پارچە'),
+                    ),
+                    optionsViewBuilder: (ctx, onSel, opts) => Align(
+                      alignment: AlignmentDirectional.topStart,
+                      child: Material(
+                        elevation: 6,
+                        borderRadius: BorderRadius.circular(14),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 240, maxWidth: 320),
+                          child: ListView(
+                            padding: EdgeInsets.zero,
+                            shrinkWrap: true,
+                            children: [
+                              for (final o in opts)
+                                ListTile(
+                                  dense: true,
+                                  title: Text(o, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                  trailing: (_names[o] ?? 0) > 0 ? Text('${_money(_names[o]!)} د') : null,
+                                  onTap: () => onSel(o),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
               IconButton(
                 tooltip: 'لابردن',
                 onPressed: _busy || (_rows.length == 1 && r.blank)
                     ? null
                     : () => setState(() {
                         if (_rows.length == 1) {
+                          r.store = null;
                           r.name.clear();
                           r.price.clear();
                           r.qty.text = '1';

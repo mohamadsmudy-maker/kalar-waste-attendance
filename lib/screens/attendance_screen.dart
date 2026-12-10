@@ -29,6 +29,7 @@ import 'remove_request_sheet.dart';
 import 'store/store_screen.dart';
 import 'workshop/workshop_screen.dart';
 import '../services/store_service.dart';
+import '../services/push_service.dart';
 import '../services/workshop_service.dart';
 import 'attendance_widgets.dart';
 import 'worker/worker_home.dart' show DutyPanel, FaceRefGate;
@@ -178,7 +179,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         if (mounted && v) setState(() => _storeKeeper = true);
       });
       WorkshopService.canUse().then((v) {
-        if (mounted && v) setState(() => _workshop = true);
+        if (!mounted || !v) return;
+        setState(() => _workshop = true);
+        // بەرپرسی وەرشە: ئاگادارکردنەوەی کێشەی نوێ و گۆڕینی زەیت
+        PushService.start();
       });
     }
     OfflineQueue.lastResult.addListener(_onQueuedSent);

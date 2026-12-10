@@ -45,7 +45,18 @@ class WorkshopVehicle {
     this.lastDate,
     this.lastTitle,
     this.oilNextKm,
+    this.fuelMonth = 0,
+    this.fuelCostMonth = 0,
+    this.kmMonth = 0,
   });
+
+  final num fuelMonth, fuelCostMonth, kmMonth;
+
+  /// چاکردنەوە + گاز لەم مانگەدا
+  num get totalMonth => costMonth + fuelCostMonth;
+
+  /// دینار بۆ هەر کیلۆمەترێک (null ئەگەر کیلۆمەتر کەم بێت)
+  num? get perKm => kmMonth >= 20 ? (totalMonth / kmMonth).round() : null;
 
   final int id;
   final String name, kind;
@@ -76,15 +87,33 @@ class WorkshopVehicle {
     lastDate: m['last_date'] == null ? null : DateTime.tryParse('${m['last_date']}'),
     lastTitle: m['last_title'] as String?,
     oilNextKm: _i(m['oil_next_km']),
+    fuelMonth: _n(m['fuel_month']),
+    fuelCostMonth: _n(m['fuel_cost_month']),
+    kmMonth: _n(m['km_month']),
   );
 }
 
 class RepairPart {
-  const RepairPart(this.name, this.qty, this.price);
+  const RepairPart(this.name, this.qty, this.price, {this.itemId, this.fromStore = false});
   final String name;
   final num qty, price;
+
+  /// کەرەستەی مەخزەن (لە مەخزەن کەم دەبێتەوە)
+  final int? itemId;
+  final bool fromStore;
+
   num get total => (qty * price).round();
-  Map<String, Object> toJson() => {'name': name.trim(), 'qty': qty, 'price': price};
+  Map<String, Object> toJson() => {'name': name.trim(), 'qty': qty, 'price': price, 'item': ?itemId};
+}
+
+/// کەرەستەیەکی مەخزەن بۆ پارچەی وەرشە
+class WsStoreItem {
+  const WsStoreItem(this.id, this.name, this.unit, this.onHand, {this.avgPrice, this.fuel = false});
+  final int id;
+  final String name, unit;
+  final num onHand;
+  final num? avgPrice;
+  final bool fuel;
 }
 
 class Repair {
@@ -148,23 +177,39 @@ class Repair {
     mine: m['mine'] == true,
     parts: [
       for (final p in (m['parts'] as List? ?? const []))
-        RepairPart(_s((p as Map)['name']), _n(p['qty']), _n(p['price'])),
+        RepairPart(_s((p as Map)['name']), _n(p['qty']), _n(p['price']), fromStore: p['store'] == true),
     ],
   );
 }
 
 class VehicleCost {
-  const VehicleCost(this.vehicleId, this.vehicle, this.repairs, this.parts, this.labor, this.total);
+  const VehicleCost(
+    this.vehicleId,
+    this.vehicle,
+    this.repairs,
+    this.parts,
+    this.labor,
+    this.total, {
+    this.fuelLiters = 0,
+    this.fuelCost = 0,
+    this.km = 0,
+  });
   final int vehicleId, repairs;
   final String vehicle;
-  final num parts, labor, total;
+  final num parts, labor, total, fuelLiters, fuelCost, km;
+
+  num get all => total + fuelCost;
+  num? get perKm => km >= 20 ? (all / km).round() : null;
 }
 
 class SaveResult {
-  const SaveResult(this.status, {this.cost, this.odometer});
+  const SaveResult(this.status, {this.cost, this.odometer, this.item, this.onHand});
   final String status;
-  final num? cost;
+  final num? cost, onHand;
   final int? odometer;
+
+  /// بۆ «short»: کام کەرەستە بەس نییە
+  final String? item;
   bool get ok => status == 'ok';
 }
 
@@ -201,8 +246,31 @@ class WorkshopService {
           _n(m['parts']),
           _n(m['labor']),
           _n(m['total']),
+          fuelLiters: _n(m['fuel_liters']),
+          fuelCost: _n(m['fuel_cost']),
+          km: _n(m['km']),
         ),
     ];
+  }
+
+  /// کەرەستەکانی مەخزەن (بڕی ماوە و نرخی ناوەندی)
+  static Future<List<WsStoreItem>> storeItems() async {
+    try {
+      final r = await _db.rpc('workshop_store_items') as List;
+      return [
+        for (final m in r)
+          WsStoreItem(
+            _n((m as Map)['id']).toInt(),
+            _s(m['name']),
+            _s(m['unit']),
+            _n(m['on_hand']),
+            avgPrice: m['avg_price'] == null ? null : _n(m['avg_price']),
+            fuel: m['kind'] == 'fuel',
+          ),
+      ];
+    } catch (_) {
+      return const [];
+    }
   }
 
   /// ناوی پارچە بەکارهاتووەکان ← دوایین نرخ
@@ -265,7 +333,13 @@ class WorkshopService {
         'p_repair': repair,
       },
     ) as Map;
-    return SaveResult('${r['status']}', cost: r['cost'] == null ? null : _n(r['cost']), odometer: _i(r['odometer']));
+    return SaveResult(
+      '${r['status']}',
+      cost: r['cost'] == null ? null : _n(r['cost']),
+      odometer: _i(r['odometer']),
+      item: r['item'] as String?,
+      onHand: r['on_hand'] == null ? null : _n(r['on_hand']),
+    );
   }
 
   static Future<String> delete(int id) async => '${await _db.rpc('workshop_delete', params: {'p_id': id})}';
@@ -283,6 +357,7 @@ class WorkshopService {
     'forbidden' => 'دەسەڵاتی وەرشەت نییە',
     'invalid' => 'زانیارییەکان دروست نین',
     'not_found' => 'نەدۆزرایەوە',
+    'short' => 'ئەوەندە لە مەخزەن نییە',
     _ => 'هەڵەیەک ڕوویدا',
   };
 }

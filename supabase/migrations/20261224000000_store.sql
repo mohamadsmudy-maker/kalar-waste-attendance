@@ -182,7 +182,8 @@ end;
 $$;
 
 -- ── بڕی ماوە ──
-create or replace function public.store_stock()
+drop function if exists public.store_stock();
+create function public.store_stock()
 returns table (item_id bigint, name text, unit text, kind text, min_qty numeric, active boolean,
                in_qty numeric, out_qty numeric, on_hand numeric, month_out numeric, last_at timestamptz)
 language sql stable security definer
