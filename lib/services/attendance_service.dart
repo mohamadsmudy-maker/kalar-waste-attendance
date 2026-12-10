@@ -783,6 +783,16 @@ class AttRequest {
 }
 
 /// لێبڕین یان ئیزافی کار
+/// ڕۆژێکی بێ پارە: [absent] = چاودێر وەک ئامادەنەبوو تۆماری کرد؛ نا = هیچ ئامادەبوونێک تۆمار نەکراوە
+class UnpaidDay {
+  const UnpaidDay(this.day, this.shift, {this.absent = true, this.note = ''});
+
+  final DateTime day;
+  final String shift;
+  final bool absent;
+  final String note;
+}
+
 class AttAdjustment {
   const AttAdjustment({
     required this.id,
@@ -2043,6 +2053,24 @@ class AttendanceService {
     ) as List;
     return [for (final r in rows) (DateTime.parse('${(r as Map)['work_date']}'), '${r['shift']}')];
   }
+
+  /// 🧾 ڕۆژانی بێ پارەی خۆم و هۆکارەکەیان (ئەم مانگە: تەنها ڕۆژە تێپەڕیوەکان)
+  static Future<List<UnpaidDay>> myUnpaidDays(DateTime month) async {
+    final m = ymd(DateTime(month.year, month.month));
+    final rows = await OfflineCache.fetch('my_unpaid_days/$m', () => _db.rpc('my_unpaid_days', params: {'p_month': m})) as List;
+    return [
+      for (final r in rows)
+        UnpaidDay(
+          DateTime.parse('${(r as Map)['day']}'),
+          '${r['shift']}',
+          absent: r['kind'] == 'absent',
+          note: '${r['note'] ?? ''}',
+        ),
+    ];
+  }
+
+  /// 📷 وێنەی بەڵگەی لێبڕین (ئەدمین، یان کارمەند بۆ هی خۆی)
+  static Future<Uint8List> finePhoto(String path) => _db.storage.from('complaints').download(path);
 
   // ── شوێنی کرێکاران ────────────────────────────────────────────────
 

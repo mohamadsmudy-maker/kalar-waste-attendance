@@ -28,6 +28,7 @@ import '../../services/ops_service.dart';
 import '../attendance_widgets.dart';
 import '../../theme.dart';
 import '../../widgets/identity_qr.dart';
+import '../../widgets/fine_evidence.dart';
 import '../face_capture_screen.dart';
 import '../worker_profile_screen.dart';
 
@@ -41,7 +42,7 @@ class WorkerHome extends StatefulWidget {
 
   /// بۆ تاقیکردنەوە: داتای «ئەکاونتەکەم» بێ Supabase
   @visibleForTesting
-  static Future<(List<AttReportRow>, List<AttAdjustment>, List<(DateTime, String)>, List<Leave>)> Function(DateTime month)?
+  static Future<(List<AttReportRow>, List<AttAdjustment>, List<UnpaidDay>, List<Leave>)> Function(DateTime month)?
       accountLoader;
 
   @override
@@ -1187,6 +1188,23 @@ class _BigButton extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════
 // ئەکاونتەکەم
 // ═══════════════════════════════════════════════════════════════════
+/// «مووچە و لێبڕینەکانم» بۆ چاودێر (هەمان بەشی ئەکاونتی کرێکار، لە پەڕەیەکی جیادا)
+class MyAccountScreen extends StatelessWidget {
+  const MyAccountScreen({super.key, required this.me});
+
+  final AppUser me;
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          backgroundColor: const Color(0xFFF2F5F3),
+          appBar: AppBar(title: const Text('مووچە و لێبڕینەکانم')),
+          body: _AccountTab(me: me),
+        ),
+      );
+}
+
 class _AccountTab extends StatefulWidget {
   const _AccountTab({required this.me});
 
@@ -1197,10 +1215,12 @@ class _AccountTab extends StatefulWidget {
 }
 
 class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientMixin {
+  static const _weekDays = ['دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە', 'یەکشەممە'];
+
   DateTime _month = DateTime(ServerClock.now().year, ServerClock.now().month);
   List<AttReportRow>? _rows;
   List<AttAdjustment> _adj = const [];
-  List<(DateTime, String)> _absences = const [];
+  List<UnpaidDay> _absences = const [];
   List<Leave> _leaves = const [];
   bool _error = false;
 
@@ -1233,14 +1253,17 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
       final r = await Future.wait<Object>([
         AttendanceService.myMonth(_month),
         AttendanceService.adjustments(_month),
-        AttendanceService.myAbsences(_month),
+        // ڕۆژانی بێ پارە و هۆکارەکەیان؛ ئەگەر سێرڤەر کۆن بێت: تەنها ئامادەنەبوونەکان
+        AttendanceService.myUnpaidDays(_month).catchError((Object _) async => [
+              for (final (d, sh) in await AttendanceService.myAbsences(_month)) UnpaidDay(d, sh),
+            ]),
         AttendanceService.leaves(workerId: widget.me.workerId).catchError((Object _) => <Leave>[]),
       ]);
       if (!mounted) return;
       setState(() {
         _rows = r[0] as List<AttReportRow>;
         _adj = r[1] as List<AttAdjustment>;
-        _absences = r[2] as List<(DateTime, String)>;
+        _absences = r[2] as List<UnpaidDay>;
         _leaves = r[3] as List<Leave>;
       });
     } catch (e) {
@@ -1424,43 +1447,102 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                         style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
                   ],
                 ),
-            // ⑤ ڕۆژانی ئامادەنەبوون
+            // ⑤ ڕۆژانی بێ پارە و هۆکارەکەیان
             if (_absences.isNotEmpty)
               _section(
                 icon: Icons.event_busy_rounded,
                 color: attRed,
-                title: 'ڕۆژانی ئامادەنەبوون',
+                title: 'ڕۆژانی بێ پارە (${_absences.length})',
                 children: [
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final (d, sh) in _absences)
+                  Text(
+                    isCurrent
+                        ? 'تەنها ڕۆژە تێپەڕیوەکان. هەینی، پشووی فەرمی و مۆڵەتی پەسەندکراو تێیدا نین.'
+                        : 'هەینی، پشووی فەرمی و مۆڵەتی پەسەندکراو تێیدا نین.',
+                    style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
+                  ),
+                  const SizedBox(height: 6),
+                  for (final (i, u) in _absences.indexed) ...[
+                    if (i > 0) const Divider(height: 12),
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(color: attRed.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
-                        child: Text('${AttendanceService.dmy(d)}${widget.me.workerShifts.length > 1 ? '  ${_shiftName(sh)}' : ''}',
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: attRed)),
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: (u.absent ? attRed : attOrange).withValues(alpha: .10),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(u.absent ? Icons.person_off_rounded : Icons.help_outline_rounded,
+                            size: 19, color: u.absent ? attRed : attOrange),
                       ),
-                  ]),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(
+                            '${_weekDays[u.day.weekday - 1]} ${AttendanceService.dmy(u.day)}'
+                            '${widget.me.workerShifts.length > 1 ? ' • ${_shiftName(u.shift)}' : ''}',
+                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                          ),
+                          Text(
+                            u.absent
+                                ? (u.note.isNotEmpty ? 'هۆکار: ${u.note}' : 'چاودێر وەک ئامادەنەبوو تۆماری کردوویت')
+                                : 'ئامادەبوون تۆمار نەکراوە: لیستی ئەو ڕۆژە نەنێردراوە یان ناوت تێدا نەبوو',
+                            style: TextStyle(fontSize: 12.5, color: u.absent ? attRed : Theme.of(context).hintColor),
+                          ),
+                        ]),
+                      ),
+                    ]),
+                  ],
+                  if (_absences.any((u) => !u.absent)) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(color: attOrange.withValues(alpha: .08), borderRadius: BorderRadius.circular(12)),
+                      child: const Text(
+                        'ئەگەر لەو ڕۆژانەدا هاتبوویت، بە چاودێرەکەت بڵێ لیستی ئامادەبوونی ئەو ڕۆژە بنێرێت.',
+                        style: TextStyle(fontSize: 12.5, height: 1.5),
+                      ),
+                    ),
+                  ],
                 ],
               ),
-            // ⑥ لێبڕین و ئیزافی
-            if (_adj.isNotEmpty && money)
+            // ⑥ لێبڕین و ئیزافی: بڕ، هۆکار، کێ تۆماری کرد، وێنە و شوێن
+            if (_adj.isNotEmpty)
               _section(
                 icon: Icons.swap_vert_rounded,
                 color: attOrange,
                 title: 'لێبڕین و ئیزافییەکان',
                 children: [
                   for (final (i, a) in _adj.indexed) ...[
-                    if (i > 0) const Divider(height: 14),
+                    if (i > 0) const Divider(height: 18),
                     Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Icon(a.isOvertime ? Icons.add_circle_rounded : Icons.remove_circle_rounded,
-                          size: 20, color: a.isOvertime ? attGreen : attRed),
+                          size: 22, color: a.isOvertime ? attGreen : attRed),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('${a.isOvertime ? 'ئیزافی' : 'لێبڕین'}: ${m(a.amount)} دینار',
-                              style: const TextStyle(fontWeight: FontWeight.w800)),
-                          Text('${AttendanceService.dmy(a.date)}${a.why.isEmpty ? '' : ' — ${a.why}'}',
+                          Text(
+                            money
+                                ? '${a.isOvertime ? 'ئیزافی' : 'لێبڕین'}: ${m(a.amount)} دینار'
+                                : (a.isOvertime ? 'ئیزافی' : 'لێبڕین'),
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5),
+                          ),
+                          Text('${_weekDays[a.date.weekday - 1]} ${AttendanceService.dmy(a.date)}'
+                              '${a.createdBy.isEmpty ? '' : ' • تۆمارکەر: ${a.createdBy}'}',
                               style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+                          if (a.reason.isNotEmpty || a.note.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF6F8F7),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text('هۆکار: ${a.why}', style: const TextStyle(fontSize: 13, height: 1.45)),
+                              ),
+                            ),
+                          FineEvidence(photo: a.photo, lat: a.lat, lng: a.lng),
                         ]),
                       ),
                       if (a.isPending || a.isRejected)

@@ -1290,6 +1290,22 @@ select t.as_user('00000000-0000-0000-0000-000000000005');
 select t.check(not exists (select 1 from my_notices() where title like 'زوو ڕۆیشتەوە — نەخۆش%' or title = 'هێلەک لەبەر نەکردن'),
                'other workers do not see them');
 
+-- 🧾 ڕۆژانی بێ پارەی خۆم: هۆکاری ئامادەنەبوون دەبینێت، هی کەسی تر نا
+reset role;
+insert into attendance (worker_id, shift, work_date, team, present, note)
+select 21, 'morning', date '2026-11-03', team, false, 'نەهات بێ هەواڵ' from workers where id = 21
+on conflict (worker_id, shift, work_date) do update set present = false, note = excluded.note;
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000006');                            -- worker 21
+select t.check(exists (select 1 from my_unpaid_days('2026-11-01')
+                        where day = '2026-11-03' and kind = 'absent' and note = 'نەهات بێ هەواڵ'),
+               'the worker sees the unpaid day and why');
+select t.check(not exists (select 1 from my_unpaid_days('2026-11-01') where extract(isodow from day) = 5),
+               'Fridays are never unpaid days');
+select t.as_user('00000000-0000-0000-0000-000000000005');
+select t.check(not exists (select 1 from my_unpaid_days('2026-11-01') where note = 'نەهات بێ هەواڵ'),
+               'another worker does not see it');
+
 -- 🔋 باتری: لە دەستپێکردن، لە هەر خاڵێک و کاتی کوژاندنەوەی لۆکەیشن
 select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1 (street)
 select t.check(post_events(jsonb_build_array(

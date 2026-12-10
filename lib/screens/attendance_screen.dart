@@ -32,7 +32,7 @@ import '../services/store_service.dart';
 import '../services/push_service.dart';
 import '../services/workshop_service.dart';
 import 'attendance_widgets.dart';
-import 'worker/worker_home.dart' show DutyPanel, FaceRefGate;
+import 'worker/worker_home.dart' show DutyPanel, FaceRefGate, MyAccountScreen;
 import 'worker_month_screen.dart';
 import 'worker_profile_screen.dart';
 import '../services/duty_service.dart';
@@ -1016,6 +1016,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           if (widget.staffId != null)
             const SheetAction('profile', Icons.account_circle_rounded, 'پرۆفایلەکەم',
                 subtitle: 'زانیاری و وێنە'),
+          if (widget.staffId != null && widget.me != null)
+            const SheetAction('myaccount', Icons.receipt_long_rounded, 'مووچە و لێبڕینەکانم',
+                subtitle: 'هۆکار، وێنە و شوێنی هەر لێبڕینێک', color: attRed),
           if (widget.staffId != null)
             const SheetAction('myqr', Icons.qr_code_2_rounded, 'QR ـی ناسنامەکەم',
                 subtitle: 'بۆ وەرگرتنی کەرەستە لە مەخزەن', color: Color(0xFFB7791F)),
@@ -1030,6 +1033,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   void _menu(String v) {
     final nav = Navigator.of(context);
     switch (v) {
+      case 'myaccount':
+        nav.push(MaterialPageRoute(builder: (_) => MyAccountScreen(me: widget.me!)));
       case 'myqr':
         showIdentityQr(context,
             workerId: widget.staffId!,

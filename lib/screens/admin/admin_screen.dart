@@ -44,6 +44,7 @@ import 'payroll_import_screen.dart';
 import 'stats_tab.dart';
 import 'summary_tab.dart';
 import '../../widgets/identity_qr.dart';
+import '../../widgets/fine_evidence.dart';
 import '../store/store_screen.dart';
 import '../workshop/workshop_screen.dart';
 import 'vehicles_tab.dart';
@@ -2708,6 +2709,8 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(a.why, style: const TextStyle(fontSize: 13)),
               ),
+            // 📷📍 وێنە و شوێنی بەڵگە
+            FineEvidence(photo: a.photo, lat: a.lat, lng: a.lng),
           ]),
         ),
         PopupMenuButton<int>(
