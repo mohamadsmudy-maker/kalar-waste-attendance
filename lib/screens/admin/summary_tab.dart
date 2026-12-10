@@ -11,6 +11,8 @@ import '../attendance_widgets.dart';
 import 'audit_screen.dart';
 import 'admin_profile_screen.dart';
 import 'dashboard_screen.dart';
+import '../store/store_screen.dart';
+import '../workshop/workshop_screen.dart';
 import '../worker_profile_screen.dart';
 
 class SummaryTab extends StatefulWidget {
@@ -206,6 +208,18 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                 'تۆماری گۆڕانکاری',
                 AppColors.brand,
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AuditScreen())),
+              ),
+              _shortcut(
+                Icons.warehouse_rounded,
+                'مەخزەن',
+                const Color(0xFFB8860B),
+                () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true))),
+              ),
+              _shortcut(
+                Icons.car_repair_rounded,
+                'وەرشە',
+                const Color(0xFF2F4A5C),
+                () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkshopScreen(admin: true))),
               ),
             ],
           ),
