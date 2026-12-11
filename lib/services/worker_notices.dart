@@ -11,6 +11,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'attendance_service.dart';
+import 'push_service.dart';
 
 class WorkerNotices {
   WorkerNotices._();
@@ -53,7 +54,11 @@ class WorkerNotices {
     final p = await SharedPreferences.getInstance();
     final had = p.getStringList(_kSeen);
     final seen = had?.toSet() ?? <String>{};
-    final fresh = [for (final n in list) if (!seen.contains(n.key)) n];
+    // کەرەستە: ئەگەر Firebase کار بکات سێرڤەر خۆی ئاگاداری دەکاتەوە (دووبارە نەبێتەوە)
+    final fresh = [
+      for (final n in list)
+        if (!seen.contains(n.key) && !(n.isItem && PushService.active)) n,
+    ];
     await p.setStringList(_kSeen, [for (final n in list) n.key]);
     if (had == null || fresh.isEmpty) return;
     if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
@@ -71,7 +76,11 @@ class WorkerNotices {
     }
     await _plugin.show(
       id: 7101,
-      title: fresh.any((n) => n.isFine) ? 'لێبڕین / ئامادەنەبوون تۆمار کرا' : 'ئامادەنەبوون تۆمار کرا',
+      title: fresh.every((n) => n.isItem)
+          ? 'کەرەستە لە مەخزەنەوە'
+          : fresh.any((n) => n.isFine)
+              ? 'لێبڕین / ئامادەنەبوون تۆمار کرا'
+              : 'ئامادەنەبوون تۆمار کرا',
       body: fresh.map((n) => n.line).join('\n'),
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(

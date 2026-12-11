@@ -185,11 +185,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         if (mounted && v) setState(() => _storeKeeper = true);
       });
       WorkshopService.canUse().then((v) {
-        if (!mounted || !v) return;
-        setState(() => _workshop = true);
-        // بەرپرسی وەرشە: ئاگادارکردنەوەی کێشەی نوێ و گۆڕینی زەیت
-        PushService.start();
+        if (mounted && v) setState(() => _workshop = true);
       });
+      // ئاگادارکردنەوەی Firebase: کەرەستەی مەخزەن بۆ خۆی؛ بەرپرسی وەرشە: کێشەی نوێ و گۆڕینی زەیت
+      unawaited(PushService.start());
     }
     OfflineQueue.lastResult.addListener(_onQueuedSent);
     unawaited(OfflineQueue.flush());

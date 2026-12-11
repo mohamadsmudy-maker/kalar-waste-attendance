@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/worker/worker_home.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/duty_service.dart';
+import 'package:kalar_waste_attendance/services/staff_tools.dart';
 
 void main() {
   testWidgets('worker sees why each day and each fine was deducted', (t) async {
@@ -33,6 +34,12 @@ void main() {
           const <Leave>[],
         );
     addTearDown(() => WorkerHome.accountLoader = null);
+    WorkerHome.itemsLoader = () async => [
+          Equipment(id: 1, item: 'حاوێ', givenOn: DateTime.now(), createdBy: 'کاروان'),
+          Equipment(id: 2, item: 'هێلەک', qty: 3, givenOn: DateTime(2026, 12, 1)),
+          Equipment(id: 3, item: 'گسک', givenOn: DateTime(2026, 11, 1), returnedOn: DateTime(2026, 11, 20)),
+        ];
+    addTearDown(() => WorkerHome.itemsLoader = null);
     const me = AppUser(
       id: 'u',
       role: 'supervisor',
@@ -56,5 +63,17 @@ void main() {
     expect(find.text('هۆکار: هێلەک لەبەر نەکردن — لە شەقامی سەرەکی'), findsOneWidget);
     expect(find.textContaining('تۆمارکەر: دلێر'), findsOneWidget);
     expect(find.byKey(const ValueKey('fine-map')), findsOneWidget, reason: 'the place of the fine is shown');
+    // 📦 کەرەستەکانی مەخزەن لە ئەکاونتەکەی خۆیدا
+    expect(find.text('کەرەستەکانم'), findsOneWidget);
+    expect(find.text('لای خۆتە: 4'), findsOneWidget);
+    expect(find.text('حاوێ'), findsOneWidget);
+    expect(find.text('نوێ'), findsOneWidget, reason: 'item given today is marked new');
+    expect(find.textContaining('دەری کرد: کاروان'), findsOneWidget);
+    expect(find.text('گسک'), findsNothing, reason: 'returned items are folded');
+    await t.tap(find.text('گەڕێنراونەتەوە بۆ مەخزەن (1)'));
+    await t.pump();
+    expect(find.text('گسک'), findsOneWidget);
+    // 🗓 ڕۆژژمێری مانگ
+    expect(find.text('ڕۆژەکانی مانگ'), findsOneWidget);
   });
 }

@@ -248,7 +248,7 @@ class WorkerNotice {
     this.amount,
   });
 
-  /// `absent` | `fine`
+  /// `absent` | `fine` | `item` (کەرەستەی پێدراو) | `item_return` (گەڕێنراوە بۆ مەخزەن)
   final String kind;
   final DateTime date;
   final String title;
@@ -257,12 +257,15 @@ class WorkerNotice {
   final DateTime at;
 
   bool get isFine => kind == 'fine';
+  bool get isItem => kind == 'item' || kind == 'item_return';
 
   /// ناسنامەی یەکتا بۆ «بینراوە/نەبینراوە»
   String get key => '$kind|${AttendanceService.ymd(date)}|$title|${at.toIso8601String()}';
 
   /// دێڕێک بۆ ئاگادارکردنەوەی مۆبایل
-  String get line => isFine
+  String get line => isItem
+      ? '${kind == 'item' ? 'پێت درا' : 'گەڕێنرایەوە'}: $title'
+      : isFine
       ? 'لێبڕین ${AttendanceService.ymd(date)}: $title${amount == null ? '' : ' (${AttendanceService.money(amount!)})'}'
       : 'ئامادەنەبوون ${AttendanceService.ymd(date)}${shiftName == null ? '' : ' — $shiftName'}${title == 'ئامادەنەبوون' ? '' : ': $title'}';
 

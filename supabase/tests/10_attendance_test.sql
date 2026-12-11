@@ -1407,7 +1407,7 @@ select t.check(save_push_token('', 'android') = 'invalid', 'empty token refused'
 select t.check(push_ready() = false, 'server not ready before first run');
 select t.check(t.rows($$select admin_alerts_data()$$) = -1, 'app cannot call alerts data');
 select t.as_user('00000000-0000-0000-0000-000000000002');
-select t.check(save_push_token('tok-sup-xxxxxxxxxxxxxxxxxxxxxxx', 'android') = 'forbidden', 'supervisor cannot save push token');
+select t.check(save_push_token('tok-sup-xxxxxxxxxxxxxxxxxxxxxxx', 'android') = 'ok', 'supervisor saves a push token (only his own notices reach him)');
 select t.check(push_ready() = false, 'supervisor never ready');
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select delete_push_token('tok-admin-1-xxxxxxxxxxxxxxxxxxxx');
@@ -1702,6 +1702,23 @@ select t.check((select count(*) from store_history()) = 0 and t.rows($$select * 
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(store_adjust((select id from store_items where name = 'گسک'), 8, 'ژماردن') = 'ok', 'admin corrects the count');
 select t.check((select on_hand from store_stock() where name = 'گسک') = 8, '…and stock follows the count');
+-- 📦 کارمەند کەرەستەکانی خۆی و ئاگاداریی دان/گەڕانەوە دەبینێت
+select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1
+select t.check((select count(*) from my_equipment() where item = 'گسک' and qty = 3 and returned_on is not null) = 1,
+               'worker sees the brooms (returned) on his own list');
+select t.check(exists (select 1 from my_notices() where kind = 'item' and title = 'گسک × 3 دانە')
+               and exists (select 1 from my_notices() where kind = 'item_return'), 'given and returned items are notices');
+select t.check(save_push_token(repeat('w', 40)) = 'ok', 'a worker can register for push');
+select t.as_user('00000000-0000-0000-0000-000000000003');
+select t.check((select count(*) from my_equipment()) = 0, 'others see nothing of it');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(not has_function_privilege('authenticated', 'public.worker_item_pushes(timestamptz)', 'execute'),
+               'item pushes are for the server only');
+reset role;
+select t.check((select count(*) from worker_item_pushes(now() - interval '1 hour')
+                 where user_id = '00000000-0000-0000-0000-000000000005' and title = 'کەرەستەت پێدرا') = 1,
+               'the server finds the new item for worker 1''s account');
+set role authenticated;
 
 -- ── 🔧 وەرشە ──────────────────────────────────────────────────────
 select t.as_user('00000000-0000-0000-0000-000000000003');                            -- چاودێرێکی ئاسایی
@@ -1780,7 +1797,7 @@ select t.check((select fuel_cost from workshop_summary('2000-01-01', '2100-01-01
 select t.as_user('00000000-0000-0000-0000-000000000003');
 select t.check(save_push_token(repeat('w', 40)) = 'ok', 'workshop staff can receive notifications');
 select t.as_user('00000000-0000-0000-0000-000000000002');
-select t.check(save_push_token(repeat('k', 40)) = 'forbidden', 'other supervisors cannot');
+select t.check(save_push_token(repeat('k', 40)) = 'ok', 'other supervisors register too (push-alerts sends them only their own item notices)');
 reset role;
 select t.check(workshop_alerts_data() ? 'open' and workshop_alerts_data() ? 'oil', 'workshop alert data');
 set role authenticated;

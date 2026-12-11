@@ -43,8 +43,14 @@ class Equipment {
     givenOn: _date(m['given_on']) ?? DateTime.now(),
     returnedOn: _date(m['returned_on']),
     note: '${m['note'] ?? ''}',
-    createdBy: '${m['created_by'] ?? ''}',
+    createdBy: '${m['created_by'] ?? m['given_by'] ?? ''}',
   );
+
+  /// کارمەند: ئەو شتانەی خۆی کە لە مەخزەنەوە یان لەلایەن ئەدمینەوە پێی دراوە
+  static Future<List<Equipment>> mine() async {
+    final rows = await _db.rpc('my_equipment') as List;
+    return [for (final r in rows) fromMap(r as Map)];
+  }
 
   /// ناوە باوەکان بۆ هەڵبژاردنی خێرا
   static const common = ['جلی کار', 'جلی بریقەدار', 'پێڵاو', 'دەستکێش', 'کڵاو', 'گسک', 'خاکەناز', 'ماسک', 'چاکەت'];

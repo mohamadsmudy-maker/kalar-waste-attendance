@@ -119,7 +119,7 @@ Deno.serve(async () => {
     for (const k of Object.keys(LABELS)) counts[k] = Number(data?.[k] ?? 0);
     const ns: string[] = (data?.not_submitted ?? []).map(String);
 
-    const { data: st } = await db.from("push_state").select("counts, not_submitted, weekly_sent, workshop").eq("id", 1)
+    const { data: st } = await db.from("push_state").select("counts, not_submitted, weekly_sent, workshop, items_at").eq("id", 1)
       .maybeSingle();
     const before = st?.counts ? { counts: st.counts, ns: (st.not_submitted ?? []) as string[] } : null;
     const alerts = diff(before, counts, ns);
@@ -145,6 +145,13 @@ Deno.serve(async () => {
       : null;
     const wsAlerts = ws ? workshopAlerts((st?.workshop as WorkshopData | null) ?? null, ws) : { staff: [], admin: [] };
     const wsSave = ws ? { workshop: ws } : {};
+
+    // 📦 کارمەند: کەرەستەی پێدراو یان گەڕێنراوە لە مەخزەنەوە
+    const itemsSince = (st?.items_at as string | null) ?? null;
+    const { data: ip, error: iErr } = await db.rpc("worker_item_pushes", { p_since: itemsSince });
+    if (iErr) console.error("items", iErr.message);
+    const items = (ip ?? []) as { user_id: string; title: string; body: string; at: string }[];
+    const itemsAt = items.length ? items[items.length - 1].at : (itemsSince ?? new Date().toISOString());
 
     const raw = Deno.env.get("FCM_SERVICE_ACCOUNT");
     if (!raw) {
@@ -206,8 +213,18 @@ Deno.serve(async () => {
       }
     }
 
+    if (items.length) {
+      const users = [...new Set(items.map((i) => i.user_id))];
+      const { data: toks } = await db.from("push_tokens").select("token, user_id").in("user_id", users);
+      for (const it of items) {
+        for (const r of (toks ?? []).filter((t) => t.user_id === it.user_id)) {
+          await push(r, { key: `item-${it.at}`, title: it.title, body: it.body });
+        }
+      }
+    }
+
     await save({
-      counts, not_submitted: ns, ...wsSave, fcm_ok: true, last_error: null,
+      counts, not_submitted: ns, ...wsSave, fcm_ok: true, last_error: null, items_at: itemsAt,
       ...(weeklyDay ? { weekly_sent: weeklyDay } : {}),
     });
     return Response.json({ ok: true, alerts: alerts.length, workshop: wsAlerts.staff.length, sent, removed });
