@@ -206,4 +206,26 @@ void main() {
     expect(ErrorReporter.isNoise(Exception('SocketException: Failed host lookup')), isTrue);
     expect(ErrorReporter.isNoise(StateError('Bad state: No element')), isFalse);
   });
+
+  testWidgets('a vehicle in the workshop shows how many days it has been down', (t) async {
+    t.view.physicalSize = const Size(900, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final v = WorkshopVehicle(
+      id: 2,
+      name: 'لۆدەر',
+      shopSince: DateTime.now().subtract(const Duration(days: 2)),
+      shopNote: 'بزوێنەر',
+      downMonth: 3,
+    );
+    expect(v.inShop, isTrue);
+    expect(v.shopDays, 3);
+    await t.pumpWidget(MaterialApp(home: WorkshopScreen(preview: ([v], const []))));
+    await t.pumpAndSettle();
+    expect(find.text('وەستاوە • 3 ڕۆژ'), findsOneWidget);
+    await t.tap(find.text('لۆدەر'));
+    await t.pumpAndSettle();
+    expect(find.text('لە وەرشەدایە • 3 ڕۆژ'), findsOneWidget);
+    expect(find.byKey(const Key('ws-shop-out')), findsOneWidget);
+  });
 }

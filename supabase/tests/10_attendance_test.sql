@@ -1675,7 +1675,10 @@ select t.check((store_lookup('KW-00001'))->>'name' = 'ئەحمەد' and (store_l
 select t.check((store_lookup('KV:1'))->>'type' = 'vehicle', 'sticker QR finds the vehicle');
 select t.check((select count(*) from store_people('ئەحم')) >= 1 and (select count(*) from store_people('1')) = 0, 'search by name (2+ letters)');
 select t.check((store_lookup('KWX-1'))->>'status' = 'unknown' and (store_lookup('KW:99999'))->>'status' = 'not_found', 'unknown codes');
-select t.check(store_adjust((select id from store_items where name = 'گسک'), 9) = 'forbidden', 'stock count correction is admin only');
+select t.check((select (r->>'status') = 'ok' and (r->>'expected')::numeric = 10 and (r->>'diff')::numeric = -1
+                  from (select store_adjust((select id from store_items where name = 'گسک'), 9) r) x), 'the keeper counts the stock: 1 missing');
+select t.check((select counted = 9 and expected = 10 and diff = -1 from store_counts() limit 1), 'the count is in the count history');
+select t.check((store_adjust((select id from store_items where name = 'گسک'), 9))->>'status' = 'same', 'counting again: no difference');
 
 -- کیلۆمەتر: یەک جار دەنووسرێت، پاشان لە ڕێڕەوی شۆفێرەکەوە زیاد دەکرێت
 select t.check(set_vehicle_odometer(1, 120000) = 'ok', 'keeper sets the odometer once');
@@ -1700,7 +1703,7 @@ select t.check((select fuel_month from store_vehicles() where id = 1) = 80 and (
 select t.as_user('00000000-0000-0000-0000-000000000003');
 select t.check((select count(*) from store_history()) = 0 and t.rows($$select * from store_moves$$) <= 0, 'other supervisors see nothing');
 select t.as_user('00000000-0000-0000-0000-000000000001');
-select t.check(store_adjust((select id from store_items where name = 'گسک'), 8, 'ژماردن') = 'ok', 'admin corrects the count');
+select t.check((store_adjust((select id from store_items where name = 'گسک'), 8, 'ژماردن'))->>'status' = 'ok', 'admin corrects the count');
 select t.check((select on_hand from store_stock() where name = 'گسک') = 8, '…and stock follows the count');
 -- 📦 کارمەند کەرەستەکانی خۆی و ئاگاداریی دان/گەڕانەوە دەبینێت
 select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1
@@ -1758,7 +1761,7 @@ select t.check((select array_agg(state order by at desc) from store_last_given((
 select t.check((select closed from store_history(p_worker => 1) where id = (select id from oldb)) = 'broken', 'history shows why');
 select t.check((select (r->'totals'->>'replaced')::int from (select store_report(iraq_now()::date - 30, iraq_now()::date) r) x) = 1,
                'the report counts the swap');
-select t.check(store_adjust((select id from store_items where name = 'گسک'), 8, 'ژماردن') = 'ok', '(reset the count)');
+select t.check((store_adjust((select id from store_items where name = 'گسک'), 8, 'ژماردن'))->>'status' = 'ok', '(reset the count)');
 
 -- ── 🔧 وەرشە ──────────────────────────────────────────────────────
 select t.as_user('00000000-0000-0000-0000-000000000003');                            -- چاودێرێکی ئاسایی
@@ -1961,5 +1964,38 @@ select t.as_user('00000000-0000-0000-0000-000000000002');
 select t.check(set_phone_auto(true) = 'forbidden', 'only admin turns it on');
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(set_phone_auto(true) = 'ok' and set_phone_auto(false) = 'ok', 'admin turns it on and off');
+
+-- ── 🔎 ئاگادارییەکانی مەخزەن، گاز و وەرشە ─────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(store_item_save((select id from store_items where name = 'جزمە'), 'جزمە', 'جووت', 'item', 5, true, 180) = 'ok', 'save life');
+select t.check((select life_days from store_stock() where name = 'جزمە') = 180, 'normal life of an item (boots 180 days)');
+select t.check(store_item_save(null, 'شتێک', 'دانە', 'item', 0, true, 0) = 'invalid', 'life must be 1+ days');
+select t.check((select avg_month from store_stock() where name = 'گسک') >= 0, 'monthly use for the buying suggestion');
+select t.check((store_issue((select id from store_items where kind = 'fuel'), 30, null, 1, ''))->>'status' = 'ok', 'fuel twice on the same day');
+select t.as_user('00000000-0000-0000-0000-000000000003');
+select t.check((select count(*) from fuel_anomalies(iraq_now()::date - 1, iraq_now()::date)) = 0, 'only admin sees fuel alerts');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select kind from fuel_anomalies(iraq_now()::date - 1, iraq_now()::date) limit 1) = 'twice', 'admin sees: fuel twice in one day');
+select t.as_user('00000000-0000-0000-0000-000000000003');                            -- وەرشە
+select t.check(vehicle_shop(1, true, 'بزوێنەر') = 'ok', 'vehicle goes into the workshop');
+select t.check(vehicle_shop(1, true) = 'same', '…once');
+select t.check((select shop_since is not null and shop_note = 'بزوێنەر' and down_month = 1 from workshop_vehicles() where id = 1),
+               'shown as in the workshop, 1 day down');
+select t.check(vehicle_shop(1, false) = 'ok', 'back to work');
+select t.check((select shop_since is null from workshop_vehicles() where id = 1) and vehicle_shop(1, false) = 'same', '…no longer in the workshop');
+select t.check((select down_days from workshop_summary(iraq_now()::date, iraq_now()::date) where vehicle_id = 1) = 1, 'down days in the report');
+select t.check((workshop_save(1, 'electric', 'گۆڕینی دینەمۆ', p_date => iraq_now()::date - 10))->>'status' = 'ok', 'an electric repair');
+select t.check((workshop_save(1, 'electric', 'دینەمۆ دووبارە'))->>'status' = 'ok', '…and the same 10 days later');
+select t.check((select gap = 10 and title = 'دینەمۆ دووبارە' from workshop_repeats() limit 1), 'flagged as a repeat repair');
+select t.check((select repeats from workshop_summary(iraq_now()::date - 30, iraq_now()::date) where vehicle_id = 1) = 1, 'repeat count in the report');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((select count(*) from workshop_repeats()) = 0 and vehicle_shop(1, true) = 'forbidden', 'not for other supervisors');
+reset role;
+select t.check((select jsonb_array_length(d->'fuel') >= 1 and jsonb_array_length(d->'repeat') = 1 from (select workshop_alerts_data() d) x),
+               'the push data has the fuel alert and the repeat repair');
+update store_items set min_qty = 100 where name = 'گسک';
+select t.check((select d->'low' ? 'گسک' from (select workshop_alerts_data() d) x), 'low stock goes to the push data');
+update store_items set min_qty = 0 where name = 'گسک';
+set role authenticated;
 
 \echo 'ALL TESTS PASSED'

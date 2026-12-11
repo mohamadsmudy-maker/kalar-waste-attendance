@@ -480,7 +480,12 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
   Widget _lastBox(StoreTarget to, StoreItem it) {
     final l = _last;
     final old = _openOld;
-    final soon = old != null && old.days < 30;
+    final life = it.lifeDays;
+    final newest = l == null || l.isEmpty ? null : l.first;
+    // پێش تەواوبوونی ماوەی ئاسایی (ئەگەر دیاری کرابێت)، ئەگەر نا لە ٣٠ ڕۆژدا
+    final early = newest != null && !it.fuel && newest.days < (life ?? 30);
+    final soon = early;
+    final recent = l == null ? 0 : l.where((x) => x.days <= 60).length;
     Widget shell(List<Widget> children, {Color border = _line, Color bg = Colors.white}) => Container(
       key: const Key('issue-last'),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -539,6 +544,9 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
           [first.stateLabel, if (first.by.isNotEmpty) 'دەری کرد: ${first.by}'].join('  •  '),
           style: const TextStyle(color: _muted, fontSize: 12.5),
         ),
+        if (early && life != null)
+          _warn('پێش تەواوبوونی ماوەی ئاسایی: ${it.name} بۆ $life ڕۆژە، بەڵام تەنها ${newest.days} ڕۆژ تێپەڕیوە'),
+        if (recent >= 2) _warn('ئەمە ${recent + 1}ـەمین جارە لە ٢ مانگدا'),
         if (l.length > 1) ...[
           const SizedBox(height: 8),
           for (final x in l.skip(1).take(3))
@@ -601,6 +609,20 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
       ],
     );
   }
+
+  Widget _warn(String t) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.warning_amber_rounded, size: 18, color: attOrange),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(t, style: const TextStyle(color: attOrange, fontWeight: FontWeight.w800, fontSize: 13)),
+        ),
+      ],
+    ),
+  );
 
   Widget _targetCard(StoreTarget t) => Row(
     children: [

@@ -57,6 +57,7 @@ class WorkshopScreen extends StatefulWidget {
 
 class _WorkshopScreenState extends State<WorkshopScreen> {
   List<WorkshopVehicle>? _vehicles;
+  List<RepeatRepair> _repeats = const [];
   bool _error = false;
 
   @override
@@ -81,7 +82,78 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
     } catch (_) {
       if (mounted) setState(() => _error = true);
     }
+    try {
+      final r = await WorkshopService.repeats(days: 30);
+      if (mounted) setState(() => _repeats = r);
+    } catch (e) {
+      debugPrint('⚠️ repeats: $e');
+    }
   }
+
+  Widget _repeatCard(List<WorkshopVehicle> list) => Container(
+    key: const Key('ws-repeats'),
+    padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF8EE),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: const Color(0xFFF0C48A)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.replay_circle_filled_rounded, color: _amber),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'چاکردنەوەی دووبارە • ${_repeats.length}',
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: _amber),
+              ),
+            ),
+            const Text('٣٠ ڕۆژی ڕابردوو', style: TextStyle(color: _muted, fontSize: 12)),
+          ],
+        ),
+        const Padding(
+          padding: EdgeInsets.only(top: 4, bottom: 6),
+          child: Text(
+            'هەمان جۆری کار بۆ هەمان ئۆتۆمبێل لە ماوەی ٣٠ ڕۆژدا. یان چاکردنەوەکە باش نەبووە، یان پارچەکە خراپ بووە.',
+            style: TextStyle(color: _muted, fontSize: 12.5, height: 1.5),
+          ),
+        ),
+        for (final r in _repeats.take(5))
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () {
+              final v = list.where((x) => x.id == r.vehicleId).firstOrNull;
+              if (v != null) _open(v);
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${r.vehicle}: ${r.title}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        Text(
+                          'جاری پێشوو ${wsDate(r.prevDate)}: ${r.prevTitle}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: _muted, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text('${r.gap} ڕۆژ', style: const TextStyle(color: _amber, fontWeight: FontWeight.w900)),
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 
   Future<void> _open(WorkshopVehicle v) async {
     await Navigator.of(context).push(
@@ -191,6 +263,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
                           children: [
                             _Hero(list: list),
                             const SizedBox(height: 16),
+                            if (_repeats.isNotEmpty) ...[_repeatCard(list), const SizedBox(height: 16)],
                             if (list.isEmpty)
                               const Padding(
                                 padding: EdgeInsets.all(30),
@@ -347,7 +420,14 @@ class _VehicleTile extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: v.openCount > 0 ? const Color(0xFFF0C48A) : _line),
+            border: Border.all(
+              color: v.inShop
+                  ? attRed.withValues(alpha: .45)
+                  : v.openCount > 0
+                  ? const Color(0xFFF0C48A)
+                  : _line,
+              width: v.inShop ? 1.4 : 1,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -380,6 +460,19 @@ class _VehicleTile extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (v.inShop)
+                    Container(
+                      margin: const EdgeInsetsDirectional.only(end: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: attRed.withValues(alpha: .1),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        'وەستاوە • ${v.shopDays} ڕۆژ',
+                        style: const TextStyle(color: attRed, fontWeight: FontWeight.w900, fontSize: 12.5),
+                      ),
+                    ),
                   if (v.openCount > 0)
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -479,6 +572,10 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
   List<Repair>? _list;
   late WorkshopVehicle _v = widget.vehicle;
   bool _error = false;
+  bool _busy = false;
+
+  /// چاکردنەوە دووبارەکان: id ← چەند ڕۆژ دوای جاری پێشوو
+  Map<int, int> _repeat = const {};
 
   @override
   void initState() {
@@ -492,18 +589,142 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
       return;
     }
     try {
-      final r = await Future.wait([WorkshopService.history(vehicle: _v.id), WorkshopService.vehicles()]);
+      final r = await Future.wait([
+        WorkshopService.history(vehicle: _v.id),
+        WorkshopService.vehicles(),
+        WorkshopService.repeats(days: 3650),
+      ]);
       final vs = r[1] as List<WorkshopVehicle>;
       if (mounted) {
         setState(() {
           _list = r[0] as List<Repair>;
           _v = vs.where((x) => x.id == _v.id).firstOrNull ?? _v;
+          _repeat = {
+            for (final x in r[2] as List<RepeatRepair>)
+              if (x.vehicleId == _v.id) x.repairId: x.gap,
+          };
           _error = false;
         });
       }
     } catch (_) {
       if (mounted) setState(() => _error = true);
     }
+  }
+
+  /// ئۆتۆمبێل دەچێتە وەرشە (وەستاو) یان دەگەڕێتەوە سەر کار
+  Future<void> _shop(bool inShop) async {
+    String note = '';
+    if (inShop) {
+      final c = TextEditingController();
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: Text('${_v.label} دەچێتە وەرشە؟'),
+            content: TextField(
+              controller: c,
+              maxLength: 200,
+              decoration: const InputDecoration(labelText: 'هۆکار (بۆ نموونە: بزوێنەر)', border: OutlineInputBorder()),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('بەڵێ، وەستاوە')),
+            ],
+          ),
+        ),
+      );
+      note = c.text.trim();
+      c.dispose();
+      if (ok != true || !mounted) return;
+    }
+    setState(() => _busy = true);
+    try {
+      final r = await WorkshopService.setInShop(_v.id, inShop, note: note);
+      if (!mounted) return;
+      attSnack(
+        context,
+        r == 'ok' || r == 'same' ? (inShop ? 'وەک وەستاو لە وەرشە تۆمار کرا' : 'گەڕایەوە سەر کار ✅') : WorkshopService.message(r),
+        ok: r == 'ok' || r == 'same',
+      );
+      await _load();
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _shopCard() {
+    final v = _v;
+    if (!v.inShop) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('ws-shop-in'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: attRed,
+                  side: BorderSide(color: attRed.withValues(alpha: .5)),
+                  minimumSize: const Size.fromHeight(46),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: _busy || widget.preview != null ? null : () => _shop(true),
+                icon: const Icon(Icons.car_repair_rounded),
+                label: const Text('وەستاوە، لە وەرشەیە', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ),
+            if (v.downMonth > 0) ...[
+              const SizedBox(width: 10),
+              Text('ئەم مانگە ${v.downMonth} ڕۆژ وەستاوە', style: const TextStyle(color: _muted, fontSize: 12.5)),
+            ],
+          ],
+        ),
+      );
+    }
+    final s = v.shopSince!;
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF4F2),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: attRed.withValues(alpha: .4), width: 1.3),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.car_repair_rounded, color: attRed, size: 28),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'لە وەرشەدایە • ${v.shopDays} ڕۆژ',
+                  style: const TextStyle(color: attRed, fontWeight: FontWeight.w900, fontSize: 15.5),
+                ),
+                Text(
+                  [
+                    'لە ${wsDate(s)}',
+                    if (v.shopNote.isNotEmpty) v.shopNote,
+                    if (v.downMonth > 0) 'ئەم مانگە ${v.downMonth} ڕۆژ',
+                  ].join('  •  '),
+                  style: const TextStyle(color: _muted, fontSize: 12.5),
+                ),
+              ],
+            ),
+          ),
+          FilledButton(
+            key: const Key('ws-shop-out'),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.present),
+            onPressed: _busy || widget.preview != null ? null : () => _shop(false),
+            child: const Text('گەڕایەوە سەر کار'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _new([Repair? open]) async {
@@ -594,6 +815,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             _VehicleHead(v: _v),
+                            _shopCard(),
                             if (open.isNotEmpty) ...[
                               const SizedBox(height: 18),
                               const _Title('کێشە ڕاپۆرتکراوەکان', Icons.report_problem_rounded, _amber),
@@ -613,6 +835,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
                             for (final r in done)
                               RepairCard(
                                 r: r,
+                                repeatGap: _repeat[r.id],
                                 onPhoto: r.photo == null ? null : () => _photo(r.photo!),
                                 onDelete: widget.admin || r.mine ? () => _delete(r) : null,
                               ),
@@ -805,8 +1028,18 @@ class _OpenCard extends StatelessWidget {
 
 /// کارتی چاکردنەوەیەک: کلیک ← پارچەکان
 class RepairCard extends StatefulWidget {
-  const RepairCard({super.key, required this.r, this.onPhoto, this.onDelete, this.showVehicle = false});
+  const RepairCard({
+    super.key,
+    required this.r,
+    this.onPhoto,
+    this.onDelete,
+    this.showVehicle = false,
+    this.repeatGap,
+  });
   final Repair r;
+
+  /// ئەگەر هەمان کار لە ٣٠ ڕۆژدا دووبارە بووبێتەوە: چەند ڕۆژ دوای جاری پێشوو
+  final int? repeatGap;
   final VoidCallback? onPhoto, onDelete;
   final bool showVehicle;
 
@@ -863,6 +1096,19 @@ class _RepairCardState extends State<RepairCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(r.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                        if (widget.repeatGap != null)
+                          Container(
+                            margin: const EdgeInsets.only(top: 3, bottom: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF1DE),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              'دووبارە • ${widget.repeatGap} ڕۆژ دوای جاری پێشوو',
+                              style: const TextStyle(color: _amber, fontWeight: FontWeight.w800, fontSize: 11.5),
+                            ),
+                          ),
                         const SizedBox(height: 2),
                         Text(
                           [
@@ -1150,6 +1396,8 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
                                 'وەستا ${money(r.labor)}',
                                 if (r.fuelLiters > 0) 'گاز ${storeQty(r.fuelLiters)} لیتر = ${money(r.fuelCost)}',
                                 if (r.perKm != null) '${money(r.perKm!)} د بۆ هەر کم',
+                                if (r.downDays > 0) '${r.downDays} ڕۆژ وەستاو',
+                                if (r.repeats > 0) '${r.repeats} چاکردنەوەی دووبارە',
                               ].join('  •  '),
                               style: const TextStyle(fontSize: 12, color: _muted),
                             ),

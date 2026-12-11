@@ -45,7 +45,22 @@ class StoreItem {
     this.monthOut = 0,
     this.lastAt,
     this.avgPrice,
+    this.avgMonth = 0,
+    this.lifeDays,
   });
+
+  /// بەکارهێنانی مانگانە (٣ مانگی ڕابردوو ÷ ٣)
+  final num avgMonth;
+
+  /// ماوەی بەکارهێنانی ئاسایی (ڕۆژ)، بۆ نموونە جزمە ١٨٠
+  final int? lifeDays;
+
+  /// پێشنیاری کڕین: بەشی مانگێک + کەمترین بڕ − ئەوەی ماوە (null ئەگەر پێویست نەبێت)
+  num? get buySuggestion {
+    if (!active || (!low && (avgMonth <= 0 || onHand >= avgMonth * .5))) return null;
+    final need = (avgMonth + minQty - onHand).ceil();
+    return need > 0 ? need : null;
+  }
 
   /// نرخی ناوەندی دانەیەک (لە هاتنە نرخدارەکان)
   final num? avgPrice;
@@ -72,7 +87,95 @@ class StoreItem {
     monthOut: _n(m['month_out']),
     lastAt: _t(m['last_at']),
     avgPrice: m['avg_price'] == null ? null : _n(m['avg_price']),
+    avgMonth: _n(m['avg_month']),
+    lifeDays: m['life_days'] == null ? null : _n(m['life_days']).toInt(),
   );
+}
+
+/// گازی نائاسایی (تەنها ئەدمین دەیبینێت)
+class FuelAlert {
+  const FuelAlert({
+    required this.moveId,
+    required this.vehicleId,
+    required this.vehicle,
+    required this.at,
+    required this.liters,
+    required this.kind,
+    this.kmSince,
+    this.rate,
+    this.normalRate,
+    this.by = '',
+  });
+  final int moveId, vehicleId;
+  final String vehicle, kind, by;
+  final DateTime at;
+  final num liters;
+  final int? kmSince;
+  final num? rate, normalRate;
+
+  String get title => switch (kind) {
+    'twice' => 'دوو جار گاز لە یەک ڕۆژدا',
+    'short' => 'دووبارە دوای تەنها ${kmSince ?? 0} کم',
+    _ => 'مەسرەفی زۆر: ${storeQty(rate ?? 0)} لیتر/١٠٠کم',
+  };
+
+  String get detail => switch (kind) {
+    'high' => 'ئاستی ئاسایی ئەم ئۆتۆمبێلە ${storeQty(normalRate ?? 0)} لیترە بۆ ١٠٠ کم',
+    'short' => 'لە دوایین گازەوە تەنها ${kmSince ?? 0} کم ڕۆیشتووە',
+    _ => 'هەمان ڕۆژ پێشتریش گازی پێدرابوو',
+  };
+
+  factory FuelAlert.fromMap(Map m) => FuelAlert(
+    moveId: _n(m['move_id']).toInt(),
+    vehicleId: _n(m['vehicle_id']).toInt(),
+    vehicle: '${m['vehicle'] ?? ''}',
+    at: _t(m['at']) ?? DateTime.now(),
+    liters: _n(m['liters']),
+    kind: '${m['kind'] ?? 'high'}',
+    kmSince: m['km_since'] == null ? null : _n(m['km_since']).toInt(),
+    rate: m['rate'] == null ? null : _n(m['rate']),
+    normalRate: m['normal_rate'] == null ? null : _n(m['normal_rate']),
+    by: '${m['by_name'] ?? ''}',
+  );
+}
+
+/// ژماردنێکی مەخزەن: ژمارەی ڕاستەقینە بەراورد بە ژمارەی سیستەم
+class StoreCount {
+  const StoreCount({
+    required this.id,
+    required this.at,
+    required this.item,
+    required this.unit,
+    required this.counted,
+    required this.expected,
+    required this.diff,
+    this.value,
+    this.by = '',
+  });
+  final int id;
+  final DateTime at;
+  final String item, unit, by;
+  final num counted, expected, diff;
+  final num? value;
+
+  factory StoreCount.fromMap(Map m) => StoreCount(
+    id: _n(m['id']).toInt(),
+    at: _t(m['at']) ?? DateTime.now(),
+    item: '${m['item'] ?? ''}',
+    unit: '${m['unit'] ?? ''}',
+    counted: _n(m['counted']),
+    expected: _n(m['expected']),
+    diff: _n(m['diff']),
+    value: m['value'] == null ? null : _n(m['value']),
+    by: '${m['by_name'] ?? ''}',
+  );
+}
+
+/// ئەنجامی ژماردن
+class CountResult {
+  const CountResult(this.status, {this.expected = 0, this.diff = 0});
+  final String status;
+  final num expected, diff;
 }
 
 class StoreVehicle {
@@ -305,8 +408,24 @@ class StoreService {
 
   static Future<String> giveBack(int moveId) async => '${await _db.rpc('store_return', params: {'p_move': moveId})}';
 
-  static Future<String> adjust(int item, num actual, {String note = ''}) async =>
-      '${await _db.rpc('store_adjust', params: {'p_item': item, 'p_actual': actual, 'p_note': note})}';
+  static Future<CountResult> adjust(int item, num actual, {String note = ''}) async {
+    final r = await _db.rpc('store_adjust', params: {'p_item': item, 'p_actual': actual, 'p_note': note});
+    if (r is! Map) return CountResult('$r');
+    return CountResult('${r['status']}', expected: _n(r['expected']), diff: _n(r['diff']));
+  }
+
+  /// مێژووی ژماردنەکان
+  static Future<List<StoreCount>> counts({int? item, int limit = 50}) async {
+    final r = await _db.rpc('store_counts', params: {'p_item': item, 'p_limit': limit}) as List;
+    return [for (final m in r) StoreCount.fromMap(m as Map)];
+  }
+
+  /// گازی نائاسایی (تەنها ئەدمین)
+  static Future<List<FuelAlert>> fuelAlerts(DateTime from, DateTime to) async {
+    String d(DateTime x) => '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}';
+    final r = await _db.rpc('fuel_anomalies', params: {'p_from': d(from), 'p_to': d(to)}) as List;
+    return [for (final m in r) FuelAlert.fromMap(m as Map)];
+  }
 
   static Future<String> saveItem({
     int? id,
@@ -315,8 +434,16 @@ class StoreService {
     required String kind,
     num min = 0,
     bool active = true,
-  }) async =>
-      '${await _db.rpc('store_item_save', params: {'p_id': id, 'p_name': name, 'p_unit': unit, 'p_kind': kind, 'p_min': min, 'p_active': active})}';
+    int? lifeDays,
+  }) async => '${await _db.rpc('store_item_save', params: {
+    'p_id': id,
+    'p_name': name,
+    'p_unit': unit,
+    'p_kind': kind,
+    'p_min': min,
+    'p_active': active,
+    'p_life': lifeDays,
+  })}';
 
   static Future<String> setOdometer(int vehicle, int km) async =>
       '${await _db.rpc('set_vehicle_odometer', params: {'p_vehicle': vehicle, 'p_km': km})}';

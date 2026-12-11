@@ -48,9 +48,23 @@ class WorkshopVehicle {
     this.fuelMonth = 0,
     this.fuelCostMonth = 0,
     this.kmMonth = 0,
+    this.shopSince,
+    this.shopNote = '',
+    this.downMonth = 0,
   });
 
   final num fuelMonth, fuelCostMonth, kmMonth;
+
+  /// لە وەرشەدایە لەم کاتەوە (null = لە کاردایە)
+  final DateTime? shopSince;
+  final String shopNote;
+
+  /// ڕۆژانی وەستان لەم مانگەدا
+  final int downMonth;
+  bool get inShop => shopSince != null;
+
+  /// چەند ڕۆژە لە وەرشەدایە (ڕۆژی یەکەم = ١)
+  int get shopDays => shopSince == null ? 0 : DateTime.now().difference(shopSince!).inDays + 1;
 
   /// چاکردنەوە + گاز لەم مانگەدا
   num get totalMonth => costMonth + fuelCostMonth;
@@ -90,6 +104,39 @@ class WorkshopVehicle {
     fuelMonth: _n(m['fuel_month']),
     fuelCostMonth: _n(m['fuel_cost_month']),
     kmMonth: _n(m['km_month']),
+    shopSince: m['shop_since'] == null ? null : DateTime.tryParse('${m['shop_since']}')?.toLocal(),
+    shopNote: '${m['shop_note'] ?? ''}',
+    downMonth: _n(m['down_month']).toInt(),
+  );
+}
+
+/// چاکردنەوەیەک کە هەمان کاری پێشووی لە ماوەی ٣٠ ڕۆژدا دووبارە کردووەتەوە
+class RepeatRepair {
+  const RepeatRepair({
+    required this.repairId,
+    required this.vehicleId,
+    required this.vehicle,
+    required this.kind,
+    required this.title,
+    required this.date,
+    required this.prevTitle,
+    required this.prevDate,
+    required this.gap,
+  });
+  final int repairId, vehicleId, gap;
+  final String vehicle, kind, title, prevTitle;
+  final DateTime date, prevDate;
+
+  factory RepeatRepair.fromMap(Map m) => RepeatRepair(
+    repairId: _n(m['repair_id']).toInt(),
+    vehicleId: _n(m['vehicle_id']).toInt(),
+    vehicle: _s(m['vehicle']),
+    kind: _s(m['kind']),
+    title: _s(m['title']),
+    date: DateTime.tryParse('${m['work_date']}') ?? DateTime.now(),
+    prevTitle: _s(m['prev_title']),
+    prevDate: DateTime.tryParse('${m['prev_date']}') ?? DateTime.now(),
+    gap: _n(m['gap']).toInt(),
   );
 }
 
@@ -193,8 +240,10 @@ class VehicleCost {
     this.fuelLiters = 0,
     this.fuelCost = 0,
     this.km = 0,
+    this.downDays = 0,
+    this.repeats = 0,
   });
-  final int vehicleId, repairs;
+  final int vehicleId, repairs, downDays, repeats;
   final String vehicle;
   final num parts, labor, total, fuelLiters, fuelCost, km;
 
@@ -249,9 +298,21 @@ class WorkshopService {
           fuelLiters: _n(m['fuel_liters']),
           fuelCost: _n(m['fuel_cost']),
           km: _n(m['km']),
+          downDays: _n(m['down_days']).toInt(),
+          repeats: _n(m['repeats']).toInt(),
         ),
     ];
   }
+
+  /// چاکردنەوە دووبارەکانی ٩٠ ڕۆژی ڕابردوو
+  static Future<List<RepeatRepair>> repeats({int days = 90}) async {
+    final r = await _db.rpc('workshop_repeats', params: {'p_days': days}) as List;
+    return [for (final m in r) RepeatRepair.fromMap(m as Map)];
+  }
+
+  /// ئۆتۆمبێل دەچێتە وەرشە (in = true) یان دەگەڕێتەوە سەر کار
+  static Future<String> setInShop(int vehicle, bool inShop, {String note = ''}) async =>
+      '${await _db.rpc('vehicle_shop', params: {'p_vehicle': vehicle, 'p_in': inShop, 'p_note': note})}';
 
   /// کەرەستەکانی مەخزەن (بڕی ماوە و نرخی ناوەندی)
   static Future<List<WsStoreItem>> storeItems() async {

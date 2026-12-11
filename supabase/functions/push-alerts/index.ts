@@ -140,10 +140,13 @@ Deno.serve(async () => {
     // 🔧 وەرشە
     const { data: wd, error: wErr } = await db.rpc("workshop_alerts_data");
     if (wErr) console.error("workshop", wErr.message);
+    const list = (v: unknown) => ((v ?? []) as unknown[]).map(String);
     const ws: WorkshopData | null = wd
-      ? { open: Number(wd.open ?? 0), oil: ((wd.oil ?? []) as unknown[]).map(String) }
+      ? { open: Number(wd.open ?? 0), oil: list(wd.oil), low: list(wd.low), fuel: list(wd.fuel), repeat: list(wd.repeat) }
       : null;
-    const wsAlerts = ws ? workshopAlerts((st?.workshop as WorkshopData | null) ?? null, ws) : { staff: [], admin: [] };
+    const wsAlerts = ws
+      ? workshopAlerts((st?.workshop as WorkshopData | null) ?? null, ws)
+      : { staff: [], admin: [], store: [] };
     const wsSave = ws ? { workshop: ws } : {};
 
     // 📦 کارمەند: کەرەستەی پێدراو یان گەڕێنراوە لە مەخزەنەوە
@@ -196,19 +199,19 @@ Deno.serve(async () => {
       console.error("fcm", res.status, err);
     };
 
-    if (alerts.length || wsAlerts.staff.length || wsAlerts.admin.length) {
-      // تەنها تۆکنی ئەدمین و بەرپرسانی وەرشەی ئێستا
+    if (alerts.length || wsAlerts.staff.length || wsAlerts.admin.length || wsAlerts.store.length) {
+      // تەنها تۆکنی ئەدمین، بەرپرسانی وەرشە و مەخزەندارانی ئێستا
       const { data: rows } = await db.from("push_tokens").select("token, user_id, off_groups");
-      const { data: people } = await db.from("profiles").select("id, role, workshop")
-        .or("role.eq.admin,and(role.eq.supervisor,workshop.eq.true)");
-      const roleOf = new Map((people ?? []).map((p) => [p.id, p.role === "admin" ? "admin" : "workshop"]));
+      const { data: people } = await db.from("profiles").select("id, role, workshop, store_keeper")
+        .or("role.eq.admin,and(role.eq.supervisor,workshop.eq.true),and(role.eq.supervisor,store_keeper.eq.true)");
+      const who = new Map((people ?? []).map((p) => [p.id, p]));
       for (const r of rows ?? []) {
-        const who = roleOf.get(r.user_id);
-        if (!who) continue;
+        const p = who.get(r.user_id);
+        if (!p) continue;
         const off = new Set<string>(r.off_groups ?? []);
-        const list = who === "admin"
+        const list = p.role === "admin"
           ? [...alerts.filter((a) => !off.has(groupOf(a.key))), ...wsAlerts.admin]
-          : wsAlerts.staff;
+          : [...(p.workshop ? wsAlerts.staff : []), ...(p.store_keeper ? wsAlerts.store : [])];
         for (const a of list) await push(r, a);
       }
     }

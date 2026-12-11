@@ -176,4 +176,64 @@ void main() {
     expect(find.text('گەڕایەوە'), findsOneWidget);
     await t.binding.setSurfaceSize(null);
   });
+
+  test('buying suggestion from monthly use', () {
+    const low = StoreItem(id: 9, name: 'گسک', unit: 'دانە', kind: 'item', onHand: 2, minQty: 5, inQty: 40, avgMonth: 12);
+    expect(low.buySuggestion, 15); // 12 + 5 - 2
+    const ok = StoreItem(id: 9, name: 'گسک', unit: 'دانە', kind: 'item', onHand: 30, minQty: 5, inQty: 40, avgMonth: 12);
+    expect(ok.buySuggestion, isNull);
+    const used = StoreItem(id: 9, name: 'گسک', unit: 'دانە', kind: 'item', onHand: 5, inQty: 40, avgMonth: 12);
+    expect(used.buySuggestion, 7); // less than half a month left
+  });
+
+  testWidgets('warns when an item is asked for again before its normal life', (t) async {
+    await t.binding.setSurfaceSize(const Size(420, 1600));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    const boots = StoreItem(id: 7, name: 'جزمە', unit: 'جووت', kind: 'item', onHand: 9, inQty: 10, lifeDays: 180);
+    await t.pumpWidget(
+      MaterialApp(
+        home: StoreIssueScreen(
+          items: const [boots],
+          item: boots,
+          target: const StoreTarget.worker(5, 'ئەحمەد'),
+          lastLoader: (i, to) async => [
+            LastGiven(id: 3, at: DateTime(2026, 11, 21), qty: 1, state: 'open', days: 20),
+            LastGiven(id: 2, at: DateTime(2026, 10, 30), qty: 1, state: 'lost', days: 42),
+          ],
+          send: (i, q, to, n, rep, why) async => const IssueResult('ok'),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.textContaining('پێش تەواوبوونی ماوەی ئاسایی'), findsOneWidget);
+    expect(find.textContaining('3ـەمین جارە لە ٢ مانگدا'), findsOneWidget);
+  });
+
+  testWidgets('count history shows what went missing', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: StoreCountsPage(
+          title: 'ژماردنەکان',
+          loader: () async => [
+            StoreCount(id: 1, at: DateTime(2026, 12, 10), item: 'گاز (گازۆیل)', unit: 'لیتر',
+                counted: 380, expected: 420, diff: -40, value: -40000, by: 'کاروان'),
+          ],
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('-40 لیتر'), findsOneWidget);
+    expect(find.textContaining('40,000 دینار'), findsWidgets);
+    await t.pumpWidget(
+      MaterialApp(
+        home: FuelAlertsPage(
+          alerts: [
+            FuelAlert(moveId: 1, vehicleId: 1, vehicle: '225', at: DateTime(2026, 12, 10, 9), liters: 30, kind: 'twice'),
+          ],
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('دوو جار گاز لە یەک ڕۆژدا'), findsOneWidget);
+  });
 }

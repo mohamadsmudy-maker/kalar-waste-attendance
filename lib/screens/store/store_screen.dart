@@ -48,6 +48,9 @@ class _StoreScreenState extends State<StoreScreen> {
   List<StoreMove>? _moves;
   bool _error = false;
 
+  /// گازی نائاسایی ٣٠ ڕۆژی ڕابردوو (تەنها ئەدمین)
+  List<FuelAlert> _fuelAlerts = const [];
+
   @override
   void initState() {
     super.initState();
@@ -77,7 +80,26 @@ class _StoreScreenState extends State<StoreScreen> {
       debugPrint('⚠️ store: $e');
       if (mounted) setState(() => _error = true);
     }
+    if (widget.admin) {
+      try {
+        final now = DateTime.now();
+        final f = await StoreService.fuelAlerts(now.subtract(const Duration(days: 30)), now);
+        if (mounted) setState(() => _fuelAlerts = f);
+      } catch (e) {
+        debugPrint('⚠️ fuel alerts: $e');
+      }
+    }
   }
+
+  void _openFuelAlerts() => Navigator.of(context).push(
+    MaterialPageRoute(builder: (_) => FuelAlertsPage(alerts: _fuelAlerts)),
+  );
+
+  void _openCounts([StoreItem? it]) => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => StoreCountsPage(title: it == null ? 'ژماردنەکان' : 'ژماردنی ${it.name}', item: it?.id),
+    ),
+  );
 
   Future<void> _issue({StoreTarget? to, StoreItem? item}) async {
     final items = _items;
@@ -220,7 +242,7 @@ class _StoreScreenState extends State<StoreScreen> {
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('پاشگەزبوونەوە')),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, num.tryParse(c.text.trim())),
-              child: const Text('ڕاستکردنەوە'),
+              child: const Text('تۆمارکردنی ژماردن'),
             ),
           ],
         ),
@@ -231,8 +253,41 @@ class _StoreScreenState extends State<StoreScreen> {
     try {
       final r = await StoreService.adjust(it.id, v);
       if (!mounted) return;
-      attSnack(context, r == 'ok' ? 'بڕەکە ڕاست کرایەوە ✅' : StoreService.message(r), ok: r == 'ok' || r == 'same');
-      if (r == 'ok') _load();
+      if (r.status != 'ok' && r.status != 'same') return attSnack(context, StoreService.message(r.status), ok: false);
+      if (r.status == 'ok') _load();
+      final value = it.avgPrice == null ? null : (r.diff.abs() * it.avgPrice!).round();
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            icon: Icon(
+              r.diff == 0 ? Icons.verified_rounded : (r.diff < 0 ? Icons.warning_amber_rounded : Icons.add_task_rounded),
+              color: r.diff < 0 ? attRed : AppColors.present,
+              size: 40,
+            ),
+            title: Text(
+              r.diff == 0
+                  ? 'ڕێکە، هیچ جیاوازییەک نییە'
+                  : r.diff < 0
+                  ? '${storeQty(-r.diff)} ${it.unit} کەمە'
+                  : '${storeQty(r.diff)} ${it.unit} زیادە',
+              textAlign: TextAlign.center,
+            ),
+            content: Text(
+              [
+                'بەپێی سیستەم: ${storeQty(r.expected)} ${it.unit}',
+                'ژمێردرا: ${storeQty(v)} ${it.unit}',
+                if (value != null && r.diff != 0) 'بەها: ≈ ${storeQty(value)} دینار',
+                if (r.diff != 0) 'بڕی مەخزەن بە ژمارە ڕاستەقینەکە ڕاست کرایەوە و ژماردنەکە تۆمار کرا.',
+              ].join('\n'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(height: 1.7),
+            ),
+            actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('باشە'))],
+          ),
+        ),
+      );
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e), ok: false);
     }
@@ -276,7 +331,14 @@ class _StoreScreenState extends State<StoreScreen> {
             children: [
               ListTile(
                 title: Text(it.name, style: const TextStyle(fontWeight: FontWeight.w900)),
-                subtitle: Text('ماوە: ${storeQty(it.onHand)} ${it.unit}'),
+                subtitle: Text(
+                  [
+                    'ماوە: ${storeQty(it.onHand)} ${it.unit}',
+                    if (it.avgMonth > 0) 'بەکارهێنانی مانگانە ≈ ${storeQty(it.avgMonth)}',
+                    if (it.buySuggestion != null) 'پێشنیاری کڕین: ${storeQty(it.buySuggestion!)} ${it.unit}',
+                    if (it.lifeDays != null) 'ماوەی بەکارهێنان: ${it.lifeDays} ڕۆژ',
+                  ].join('  •  '),
+                ),
               ),
               const Divider(height: 1),
               ListTile(
@@ -299,12 +361,17 @@ class _StoreScreenState extends State<StoreScreen> {
                 title: const Text('دەستکاری'),
                 onTap: () => Navigator.pop(ctx, 'edit'),
               ),
-              if (widget.admin)
-                ListTile(
-                  leading: const Icon(Icons.fact_check_rounded),
-                  title: const Text('ژماردن و ڕاستکردنەوە'),
-                  onTap: () => Navigator.pop(ctx, 'count'),
-                ),
+              ListTile(
+                leading: const Icon(Icons.fact_check_rounded),
+                title: Text(it.fuel ? 'پێوانەی تانک (ژماردن)' : 'ژماردن'),
+                subtitle: const Text('ژمارەی ڕاستەقینە بنووسە، جیاوازییەکە تۆمار دەکرێت'),
+                onTap: () => Navigator.pop(ctx, 'count'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.rule_rounded),
+                title: const Text('مێژووی ژماردنەکان'),
+                onTap: () => Navigator.pop(ctx, 'counts'),
+              ),
             ],
           ),
         ),
@@ -329,6 +396,8 @@ class _StoreScreenState extends State<StoreScreen> {
         _itemEdit(it);
       case 'count':
         _count(it);
+      case 'counts':
+        _openCounts(it);
     }
   }
 
@@ -371,12 +440,16 @@ class _StoreScreenState extends State<StoreScreen> {
                 onSelected: (v) => switch (v) {
                   'item' => _itemEdit(),
                   'stickers' => _stickers(),
+                  'counts' => _openCounts(),
+                  'fuel' => _openFuelAlerts(),
                   _ => _load(),
                 },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'item', child: Text('کەرەستەی نوێ')),
-                  PopupMenuItem(value: 'stickers', child: Text('ستیکەری QR بۆ ئۆتۆمبێلەکان (PDF)')),
-                  PopupMenuItem(value: 'reload', child: Text('نوێکردنەوە')),
+                itemBuilder: (_) => [
+                  const PopupMenuItem(value: 'item', child: Text('کەرەستەی نوێ')),
+                  const PopupMenuItem(value: 'counts', child: Text('مێژووی ژماردنەکان')),
+                  if (widget.admin) const PopupMenuItem(value: 'fuel', child: Text('گازی نائاسایی')),
+                  const PopupMenuItem(value: 'stickers', child: Text('ستیکەری QR بۆ ئۆتۆمبێلەکان (PDF)')),
+                  const PopupMenuItem(value: 'reload', child: Text('نوێکردنەوە')),
                 ],
               ),
             ],
@@ -496,6 +569,7 @@ class _StoreScreenState extends State<StoreScreen> {
           const SizedBox(height: 12),
           _reportBanner(),
           const SizedBox(height: 16),
+          if (_fuelAlerts.isNotEmpty) ...[_fuelAlertCard(), const SizedBox(height: 16)],
           for (final f in fuel) ...[
             _FuelHero(
               item: f,
@@ -533,6 +607,10 @@ class _StoreScreenState extends State<StoreScreen> {
               onTap: () => _itemMenu(rest[i]),
             ),
           ),
+          if (!wide && _items!.any((i) => _needs(i) || i.buySuggestion != null)) ...[
+            const SizedBox(height: 18),
+            _needsPanel(),
+          ],
           if (!wide) ...[const SizedBox(height: 22), _recent(5)],
         ];
         return RefreshIndicator(
@@ -620,6 +698,58 @@ class _StoreScreenState extends State<StoreScreen> {
   }
 
   /// چوونە ناو ڕاپۆرت: هەفتە / مانگ / ساڵ
+  /// گازی نائاسایی (ئەدمین)
+  Widget _fuelAlertCard() {
+    final a = _fuelAlerts;
+    return Material(
+      color: const Color(0xFFFFF4F2),
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        key: const Key('fuel-alerts'),
+        borderRadius: BorderRadius.circular(22),
+        onTap: _openFuelAlerts,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: attRed.withValues(alpha: .35), width: 1.3),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.local_gas_station_rounded, color: attRed),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'گازی نائاسایی • ${a.length}',
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: attRed),
+                    ),
+                  ),
+                  const Text('٣٠ ڕۆژی ڕابردوو', style: TextStyle(color: _muted, fontSize: 12)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              for (final x in a.take(3))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    '${x.at.day}/${x.at.month} • ${x.vehicle} • ${storeQty(x.liters)} لیتر • ${x.title}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                  ),
+                ),
+              if (a.length > 3)
+                Text('+ ${a.length - 3} ی تر • هەمووی ببینە', style: const TextStyle(color: attRed, fontSize: 12.5)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _reportBanner() {
     Widget btn(ReportSpan s, String t) => Expanded(
       child: Padding(
@@ -835,7 +965,7 @@ class _StoreScreenState extends State<StoreScreen> {
 
   /// کەرەستە کەم و نەماوەکان
   Widget _needsPanel() {
-    final list = _items!.where(_needs).toList();
+    final list = _items!.where((i) => _needs(i) || (i.inQty > 0 && i.buySuggestion != null)).toList();
     if (list.isEmpty) {
       return _panel(
         title: 'پێویستی بە هاتنە',
@@ -867,7 +997,18 @@ class _StoreScreenState extends State<StoreScreen> {
                   Icon(_itemIcon(i), size: 20, color: i.onHand <= 0 ? attRed : _fuelC),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(i.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(i.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        if (i.buySuggestion != null)
+                          Text(
+                            'پێشنیار: ${storeQty(i.buySuggestion!)} ${i.unit} بکڕە'
+                            '${i.avgMonth > 0 ? ' • مانگانە ≈ ${storeQty(i.avgMonth)}' : ''}',
+                            style: const TextStyle(color: _muted, fontSize: 12),
+                          ),
+                      ],
+                    ),
                   ),
                   Text(
                     '${storeQty(i.onHand)} ${i.unit}',
@@ -1741,6 +1882,197 @@ class StoreHistoryPage extends StatelessWidget {
   );
 }
 
+/// گازی نائاسایی: دوو جار لە ڕۆژێکدا، دووبارە دوای کیلۆمەترێکی کەم، یان مەسرەفی زۆر
+class FuelAlertsPage extends StatelessWidget {
+  const FuelAlertsPage({super.key, required this.alerts});
+  final List<FuelAlert> alerts;
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      backgroundColor: _bg,
+      appBar: AppBar(backgroundColor: _deep, foregroundColor: Colors.white, title: const Text('گازی نائاسایی')),
+      body: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _line),
+            ),
+            child: const Text(
+              'ئەمانە بە خۆکاری دۆزراونەتەوە: گاز دوو جار لە یەک ڕۆژدا، گازی نوێ دوای کەمتر لە ٢٠ کم، '
+              'یان مەسرەفێک کە زیاتر لە ٤٠٪ لە ئاستی ئاسایی هەمان ئۆتۆمبێل زیاترە. هەموویان مانای دزی نییە؛ '
+              'بەڵام شایەنی پرسیارن. ئەم لیستە تەنها ئەدمین دەیبینێت.',
+              style: TextStyle(color: _muted, height: 1.6, fontSize: 13),
+            ),
+          ),
+          if (alerts.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(30),
+              child: Text('هیچ گازێکی نائاسایی نییە ✅', textAlign: TextAlign.center, style: TextStyle(color: _muted)),
+            ),
+          for (final a in alerts)
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: attRed.withValues(alpha: .3)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: attRed.withValues(alpha: .1),
+                    child: Icon(
+                      switch (a.kind) {
+                        'twice' => Icons.content_copy_rounded,
+                        'short' => Icons.route_rounded,
+                        _ => Icons.trending_up_rounded,
+                      },
+                      color: attRed,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(a.vehicle, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                        Text(a.title, style: const TextStyle(color: attRed, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 2),
+                        Text(
+                          [
+                            '${a.at.day}/${a.at.month}/${a.at.year} '
+                                '${a.at.hour}:${a.at.minute.toString().padLeft(2, '0')}',
+                            '${storeQty(a.liters)} لیتر',
+                            if (a.by.isNotEmpty) 'دەری کرد: ${a.by}',
+                          ].join('  •  '),
+                          style: const TextStyle(color: _muted, fontSize: 12.5),
+                        ),
+                        Text(a.detail, style: const TextStyle(color: _muted, fontSize: 12.5)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// مێژووی ژماردنەکان: ژمارەی سیستەم، ژمارەی ڕاستەقینە و جیاوازی
+class StoreCountsPage extends StatelessWidget {
+  const StoreCountsPage({super.key, required this.title, this.item, this.loader});
+  final String title;
+  final int? item;
+  final Future<List<StoreCount>> Function()? loader;
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      backgroundColor: _bg,
+      appBar: AppBar(backgroundColor: _deep, foregroundColor: Colors.white, title: Text(title)),
+      body: FutureBuilder<List<StoreCount>>(
+        future: (loader ?? () => StoreService.counts(item: item))(),
+        builder: (_, s) {
+          if (s.hasError) return Center(child: Text(friendlyError(s.error!)));
+          final l = s.data;
+          if (l == null) return const Center(child: CircularProgressIndicator());
+          if (l.isEmpty) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(30),
+                child: Text(
+                  'هێشتا هیچ جیاوازییەک لە ژماردندا نەبووە.\nلە سەر کەرەستەیەک «ژماردن» دابگرە و ژمارەی ڕاستەقینە بنووسە.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: _muted, height: 1.6),
+                ),
+              ),
+            );
+          }
+          final lost = l.where((c) => c.diff < 0 && c.value != null).fold<num>(0, (a, c) => a - c.value!);
+          return ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              if (lost > 0)
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF4F2),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: attRed.withValues(alpha: .3)),
+                  ),
+                  child: Text(
+                    'کۆی کەمبوونی ئەم لیستە: ≈ ${storeQty(lost)} دینار',
+                    style: const TextStyle(color: attRed, fontWeight: FontWeight.w900),
+                  ),
+                ),
+              for (final c in l)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: _line),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(c.item, style: const TextStyle(fontWeight: FontWeight.w900)),
+                            Text(
+                              'سیستەم ${storeQty(c.expected)} • ژمێردرا ${storeQty(c.counted)} ${c.unit}',
+                              style: const TextStyle(color: _muted, fontSize: 12.5),
+                            ),
+                            Text(
+                              '${c.at.day}/${c.at.month}/${c.at.year}${c.by.isEmpty ? '' : ' • ${c.by}'}',
+                              style: const TextStyle(color: _muted, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            '${c.diff > 0 ? '+' : '-'}${storeQty(c.diff.abs())} ${c.unit}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16,
+                              color: c.diff < 0 ? attRed : AppColors.present,
+                            ),
+                          ),
+                          if (c.value != null && c.value != 0)
+                            Text('${storeQty(c.value!.abs())} دینار', style: const TextStyle(color: _muted, fontSize: 12)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}
+
 /// شێوەی هاوبەشی پەنجەرەی خوارەوە
 class StoreSheet extends StatelessWidget {
   const StoreSheet({super.key, required this.title, required this.children, this.busy = false});
@@ -1947,6 +2279,7 @@ class _ItemSheetState extends State<_ItemSheet> {
   late final _min = TextEditingController(
     text: widget.item == null ? '' : storeQty(widget.item!.minQty).replaceAll(',', ''),
   );
+  late final _life = TextEditingController(text: widget.item?.lifeDays?.toString() ?? '');
   late bool _fuel = widget.item?.fuel ?? false;
   late bool _active = widget.item?.active ?? true;
   bool _busy = false;
@@ -1957,10 +2290,15 @@ class _ItemSheetState extends State<_ItemSheet> {
     _name.dispose();
     _unit.dispose();
     _min.dispose();
+    _life.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
+    final life = int.tryParse(_life.text.trim());
+    if (_life.text.trim().isNotEmpty && (life == null || life < 1 || life > 3650)) {
+      return setState(() => _err = 'ماوەی بەکارهێنان دەبێت ژمارەیەک بێت لە ١ تا ٣٦٥٠ ڕۆژ');
+    }
     setState(() {
       _busy = true;
       _err = null;
@@ -1973,6 +2311,7 @@ class _ItemSheetState extends State<_ItemSheet> {
         kind: _fuel ? 'fuel' : 'item',
         min: num.tryParse(_min.text.trim()) ?? 0,
         active: _active,
+        lifeDays: _fuel ? null : life,
       );
       if (!mounted) return;
       if (r == 'ok') return Navigator.pop(context, true);
@@ -2015,6 +2354,22 @@ class _ItemSheetState extends State<_ItemSheet> {
         title: const Text('سووتەمەنییە (گاز)'),
         subtitle: const Text('بە ئۆتۆمبێل دەدرێت و لەگەڵ کیلۆمەتر تۆمار دەکرێت'),
       ),
+      if (!_fuel) ...[
+        TextField(
+          key: const Key('item-life'),
+          controller: _life,
+          enabled: !_busy,
+          keyboardType: TextInputType.number,
+          decoration: storeInput('ماوەی بەکارهێنانی ئاسایی (ڕۆژ)، بۆ نموونە جزمە 180'),
+        ),
+        const Padding(
+          padding: EdgeInsets.only(top: 4, bottom: 4),
+          child: Text(
+            'ئەگەر کەسێک پێش تەواوبوونی ئەم ماوەیە داوای تازە بکات، لە کاتی دان ئاگادار دەکرێیتەوە. بەتاڵی بهێڵە ئەگەر نایەوێت.',
+            style: TextStyle(color: _muted, fontSize: 12, height: 1.5),
+          ),
+        ),
+      ],
       if (widget.item != null && widget.admin)
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
