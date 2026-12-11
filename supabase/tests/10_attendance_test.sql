@@ -1720,6 +1720,23 @@ select t.check((select count(*) from worker_item_pushes(now() - interval '1 hour
                'the server finds the new item for worker 1''s account');
 set role authenticated;
 
+-- 📊 ڕاپۆرتی مەخزەن
+select t.as_user('00000000-0000-0000-0000-000000000001');
+create temp table rep as select store_report(iraq_now()::date - 30, iraq_now()::date) r;
+select t.check((select r->>'status' = 'ok' and r->>'bucket' = 'day' and (r->'totals'->>'fuel')::numeric = 80
+                       and (r->'totals'->>'returned')::numeric = 3 from rep), 'store report: totals for the month');
+select t.check((select (w->>'qty')::numeric = 3 and (w->>'value')::numeric = 15000
+                       and (w->'items'->0->>'returned')::numeric = 3
+                  from rep, jsonb_array_elements(r->'workers') w where (w->>'id')::bigint = 1), 'who took what, with price and returns');
+select t.check((select (v->>'fuel')::numeric = 80 from rep, jsonb_array_elements(r->'vehicles') v where (v->>'id')::bigint = 1),
+               'fuel per vehicle');
+select t.check((select (d->>'fuel')::numeric = 80 from rep, jsonb_array_elements(r->'drivers') d
+                 where (d->>'id')::bigint = (select driver_id from vehicles where id = 1)), 'fuel per driver');
+select t.check((select sum((x->>'qty')::numeric) from rep, jsonb_array_elements(r->'series') x) = 83, 'series adds up');
+select t.check((select store_report(iraq_now()::date - 365, iraq_now()::date)->>'bucket') = 'month', 'a year is shown by month');
+select t.as_user('00000000-0000-0000-0000-000000000005');
+select t.check((select store_report(iraq_now()::date - 30, iraq_now()::date)->>'status') = 'forbidden', 'workers cannot see the report');
+
 -- ── 🔧 وەرشە ──────────────────────────────────────────────────────
 select t.as_user('00000000-0000-0000-0000-000000000003');                            -- چاودێرێکی ئاسایی
 select t.check(not is_workshop() and (select count(*) from workshop_vehicles()) = 0, 'a plain supervisor has no workshop access');

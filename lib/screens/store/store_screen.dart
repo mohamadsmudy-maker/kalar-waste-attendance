@@ -8,7 +8,9 @@ import '../../services/file_export.dart';
 import '../../services/store_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
+import '../../services/store_report.dart' show ReportSpan;
 import 'store_issue_screen.dart';
+import 'store_report_screen.dart';
 
 const _deep = AppColors.brandDeep;
 const _bg = Color(0xFFF1F4F2);
@@ -86,6 +88,10 @@ class _StoreScreenState extends State<StoreScreen> {
       ),
     );
     if (changed == true) _load();
+  }
+
+  void _reports([ReportSpan span = ReportSpan.month]) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => StoreReportScreen(initial: span)));
   }
 
   Future<void> _receive([StoreItem? item]) async {
@@ -313,7 +319,7 @@ class _StoreScreenState extends State<StoreScreen> {
       case 'hist':
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => _HistoryPage(
+            builder: (_) => StoreHistoryPage(
               title: it.name,
               loader: () => StoreService.history(item: it.id),
             ),
@@ -349,6 +355,12 @@ class _StoreScreenState extends State<StoreScreen> {
               ],
             ),
             actions: [
+              IconButton(
+                key: const Key('store-reports'),
+                tooltip: 'ڕاپۆرت و چارت',
+                onPressed: _reports,
+                icon: const Icon(Icons.insights_rounded),
+              ),
               if (widget.admin)
                 IconButton(
                   tooltip: 'بەرپرسانی مەخزەن',
@@ -481,6 +493,8 @@ class _StoreScreenState extends State<StoreScreen> {
         final wide = c.maxWidth >= _wideAt;
         final main = <Widget>[
           _overview(wide),
+          const SizedBox(height: 12),
+          _reportBanner(),
           const SizedBox(height: 16),
           for (final f in fuel) ...[
             _FuelHero(
@@ -583,7 +597,7 @@ class _StoreScreenState extends State<StoreScreen> {
         needs > 0 ? attRed : AppColors.present,
         note: never > 0 ? '$never هێشتا نەهاتووە' : null,
       ),
-      _Kpi(Icons.outbox_rounded, 'دانی ئەم مانگە', '$outs', _fuelC),
+      _Kpi(Icons.outbox_rounded, 'دانی ئەم مانگە', '$outs', _fuelC, note: 'جار • بینینی ڕاپۆرت', onTap: _reports),
       _Kpi(
         Icons.payments_rounded,
         'بەهای ماوە',
@@ -602,6 +616,81 @@ class _StoreScreenState extends State<StoreScreen> {
           children: [for (final k in cards) SizedBox(width: w, child: k)],
         );
       },
+    );
+  }
+
+  /// چوونە ناو ڕاپۆرت: هەفتە / مانگ / ساڵ
+  Widget _reportBanner() {
+    Widget btn(ReportSpan s, String t) => Expanded(
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(end: 8),
+        child: OutlinedButton(
+          key: Key('banner-${s.name}'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.white,
+            side: BorderSide(color: Colors.white.withValues(alpha: .28)),
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          onPressed: () => _reports(s),
+          child: Text(t, style: const TextStyle(fontWeight: FontWeight.w800)),
+        ),
+      ),
+    );
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const Key('store-report-banner'),
+        borderRadius: BorderRadius.circular(22),
+        onTap: _reports,
+        child: Ink(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFF123F2F), Color(0xFF235E45)]),
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(color: _gold.withValues(alpha: .18), borderRadius: BorderRadius.circular(13)),
+                    child: const Icon(Icons.insights_rounded, color: _gold),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'ڕاپۆرت و چارت',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16),
+                        ),
+                        Text(
+                          'کێ چی بردووە، گازی ئۆتۆمبێل و شۆفێر، وەرشە',
+                          style: TextStyle(color: Colors.white70, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_left_rounded, color: Colors.white70),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  btn(ReportSpan.week, 'ئەم هەفتەیە'),
+                  btn(ReportSpan.month, 'ئەم مانگە'),
+                  btn(ReportSpan.year, 'ئەمساڵ'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -842,7 +931,7 @@ class _StoreScreenState extends State<StoreScreen> {
           onKm: () => _odometer(list[i]),
           onHistory: () => Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => _HistoryPage(
+              builder: (_) => StoreHistoryPage(
                 title: list[i].label,
                 loader: () => StoreService.history(vehicle: list[i].id),
               ),
@@ -864,8 +953,30 @@ class _StoreScreenState extends State<StoreScreen> {
     return _wrap(
       ListView.builder(
         padding: const EdgeInsets.only(top: 10, bottom: 24),
-        itemCount: list.length,
-        itemBuilder: (_, i) => MoveTile(m: list[i], onReturn: list[i].returnable ? () => _giveBack(list[i]) : null),
+        itemCount: list.length + 1,
+        itemBuilder: (_, i) => i == 0
+            ? Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _deep,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    side: const BorderSide(color: _line),
+                    backgroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: _reports,
+                  icon: const Icon(Icons.insights_rounded),
+                  label: const Text(
+                    'ڕاپۆرت بە هەفتە، مانگ و ساڵ: کێ چی بردووە',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              )
+            : MoveTile(
+                m: list[i - 1],
+                onReturn: list[i - 1].returnable ? () => _giveBack(list[i - 1]) : null,
+              ),
       ),
     );
   }
@@ -875,11 +986,12 @@ class _StoreScreenState extends State<StoreScreen> {
 
 enum _Stock { ok, low, out, never, off }
 
+IconData _itemIcon(StoreItem i) => storeItemIcon(i.name, fuel: i.fuel);
+
 /// ئایکۆنی کەرەستە بەپێی ناوەکەی
-IconData _itemIcon(StoreItem i) {
-  final n = i.name;
+IconData storeItemIcon(String n, {bool fuel = false}) {
   bool has(List<String> w) => w.any(n.contains);
-  if (i.fuel) return Icons.local_gas_station_rounded;
+  if (fuel) return Icons.local_gas_station_rounded;
   if (has(['گسک', 'گەسک', 'سکە'])) return Icons.cleaning_services_rounded;
   if (has(['جزمە', 'پێڵاو', 'چەکمە'])) return Icons.hiking_rounded;
   if (has(['بێڵ', 'خاکەناس', 'پاچ'])) return Icons.agriculture_rounded;
@@ -896,65 +1008,82 @@ IconData _itemIcon(StoreItem i) {
 }
 
 class _Kpi extends StatelessWidget {
-  const _Kpi(this.icon, this.label, this.value, this.color, {this.note});
+  const _Kpi(this.icon, this.label, this.value, this.color, {this.note, this.onTap});
   final IconData icon;
   final String label, value;
   final Color color;
   final String? note;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
-    height: 112,
-    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-    decoration: BoxDecoration(
-      color: Colors.white,
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(20),
+    child: InkWell(
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: _line),
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)),
-          child: Icon(icon, color: color, size: 22),
+      onTap: onTap,
+      child: Container(
+        height: 116,
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: _line),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: _muted, fontSize: 12.5),
-              ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  value,
-                  style: TextStyle(
-                    fontFamily: AppTheme.display,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: color,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(11)),
+                  child: Icon(icon, color: color, size: 19),
+                ),
+                const SizedBox(width: 8),
+                // ناونیشانەکە بە تەواوی (دوو دێڕ ئەگەر پێویست بوو)
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    style: const TextStyle(color: _muted, fontSize: 12.5, height: 1.25, fontWeight: FontWeight.w600),
                   ),
                 ),
-              ),
-              if (note != null)
-                Text(
-                  note!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: _muted, fontSize: 11),
+              ],
+            ),
+            const Spacer(),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      value,
+                      style: TextStyle(fontFamily: AppTheme.display, fontSize: 27, fontWeight: FontWeight.w800, color: color),
+                    ),
+                  ),
                 ),
-            ],
-          ),
+                if (note != null) ...[
+                  const SizedBox(width: 6),
+                  Expanded(
+                    flex: 2,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Text(
+                        note!,
+                        maxLines: 2,
+                        style: const TextStyle(color: _muted, fontSize: 11, height: 1.2),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
         ),
-      ],
+      ),
     ),
   );
 }
@@ -1553,8 +1682,8 @@ class MoveTile extends StatelessWidget {
   }
 }
 
-class _HistoryPage extends StatelessWidget {
-  const _HistoryPage({required this.title, required this.loader});
+class StoreHistoryPage extends StatelessWidget {
+  const StoreHistoryPage({super.key, required this.title, required this.loader});
   final String title;
   final Future<List<StoreMove>> Function() loader;
 

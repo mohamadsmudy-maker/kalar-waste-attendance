@@ -17,6 +17,13 @@ bool get isDesktop => !kIsWeb && (Platform.isWindows || Platform.isMacOS || Plat
 /// → ڕێڕەوی فایلەکە ئەگەر لە کۆمپیوتەر پاشەکەوت کرا، یان null ئەگەر Share کرا
 Future<String?> exportFile(Uint8List bytes, String name,
     {String mime = xlsxMime, String subject = '', bool open = true}) async {
+  if (kIsWeb) {
+    // وێب: وێبگەڕ فایلەکە دادەبەزێنێت (یان پەنجەرەی Share ی مۆبایل)
+    await SharePlus.instance.share(
+      ShareParams(files: [XFile.fromData(bytes, mimeType: mime, name: name)], fileNameOverrides: [name], subject: subject),
+    );
+    return null;
+  }
   if (isDesktop) {
     final dir = await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory();
     final file = File('${dir.path}${Platform.pathSeparator}$name');
