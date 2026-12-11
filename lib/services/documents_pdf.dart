@@ -69,6 +69,10 @@ class DocumentsPdf {
     return r != null && r >= 1.45 && r <= 1.8;
   }
 
+  /// بەڵگەنامەی بچووک: هەر شتێک کە پەڕەیەکی درێژ نییە (کارت، وێنەی پان یان چوارگۆشە)
+  /// لە تەنیشت کارتەکان دادەنرێت، تا زۆرترین شت لە یەک پەڕەدا جێی ببێتەوە.
+  static bool isSmall(PrintDoc d) => d.card || d.back != null || (_ratio(d.front) ?? 0) >= .9;
+
   static const _front = ' - پێشەوە', _back = ' - پشتەوە';
 
   /// بەڵگەنامەکان (لەگەڵ وێنەکانیان) ← خاوەنەکان بە ڕیز: خۆی، هاوسەر، منداڵ، باوک، دایک، تر
@@ -154,54 +158,54 @@ class DocumentsPdf {
     );
 
     pw.Widget caption(String t) => pw.Padding(
-      padding: const pw.EdgeInsets.only(top: 2, bottom: 8),
+      padding: const pw.EdgeInsets.only(top: 1.5, bottom: 5),
       child: pw.Text(t, style: const pw.TextStyle(fontSize: 8.5, color: _muted)),
     );
 
-    pw.Widget cardCell(String label, Uint8List? b) =>
-        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [image(b, cardW, cardH), caption(label)]);
+    pw.Widget cardCell(String label, Uint8List? b, {double h = cardH}) =>
+        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [image(b, cardW, h), caption(label)]);
 
-    // کارتەکان دوو دوو لە هەر ڕیزێکدا؛ کارتی دوو ڕوو: پێشەوە و لە بەرامبەریدا پشتەوە
+    // بەرزی بەڵگەنامەی بچووکی ناکارت بەپێی شێوەکەی، بە پانی کارتێک
+    double smallH(PrintDoc d) =>
+        d.card ? cardH : ((85.6 / (_ratio(d.front) ?? 1.586)).clamp(40, 95)) * PdfPageFormat.mm;
+
+    // کارتەکان و بەڵگەنامە بچووکەکان دوو دوو لە هەر ڕیزێکدا. کارتی دوو ڕوو: پێشەوە و لە
+    // بەرامبەریدا پشتەوە. تاکەکان پێکەوە جووت دەکرێن، تا لە ناوەڕاستدا نیوە ڕیزی بەتاڵ نەمێنێت.
     List<pw.Widget> ownerBody(PrintOwner o) {
-      final cells = <pw.Widget>[];
+      final gap = pw.SizedBox(width: 6 * PdfPageFormat.mm);
       final rows = <pw.Widget>[];
-      void flush() {
-        for (var i = 0; i < cells.length; i += 2) {
-          rows.add(
-            pw.Row(
-              children: [
-                cells[i],
-                if (i + 1 < cells.length) ...[pw.SizedBox(width: 6 * PdfPageFormat.mm), cells[i + 1]],
-              ],
-            ),
-          );
-        }
-        cells.clear();
-      }
-
-      for (final d in o.docs.where((d) => d.card || d.back != null)) {
+      final singles = <PrintDoc>[];
+      for (final d in o.docs.where(isSmall)) {
         if (d.back != null) {
-          flush();
           rows.add(
             pw.Row(
-              children: [
-                cardCell('${d.title} — پێشەوە', d.front),
-                pw.SizedBox(width: 6 * PdfPageFormat.mm),
-                cardCell('${d.title} — پشتەوە', d.back),
-              ],
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [cardCell('${d.title} — پێشەوە', d.front), gap, cardCell('${d.title} — پشتەوە', d.back)],
             ),
           );
         } else {
-          cells.add(cardCell(d.title, d.front));
+          singles.add(d);
         }
       }
-      flush();
+      for (var i = 0; i < singles.length; i += 2) {
+        final x = singles[i];
+        final y = i + 1 < singles.length ? singles[i + 1] : null;
+        rows.add(
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              cardCell(x.title, x.front, h: smallH(x)),
+              if (y != null) ...[gap, cardCell(y.title, y.front, h: smallH(y))],
+            ],
+          ),
+        );
+      }
       return rows;
     }
 
     // لاپەڕەکان (گرێبەست، بڕوانامە…) لە کۆتایی، تا کارتەکان پێکەوە بمێننەوە
     List<pw.Widget> pages(PrintOwner o) => [
-      for (final d in o.docs.where((d) => !d.card && d.back == null))
+      for (final d in o.docs.where((d) => !isSmall(d)))
         pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
@@ -217,7 +221,7 @@ class DocumentsPdf {
     ];
 
     pw.Widget ownerTitle(String t) => pw.Container(
-      margin: const pw.EdgeInsets.only(top: 4, bottom: 6),
+      margin: const pw.EdgeInsets.only(top: 2, bottom: 4),
       padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: pw.BoxDecoration(color: _mint, borderRadius: pw.BorderRadius.circular(5)),
       child: pw.Row(

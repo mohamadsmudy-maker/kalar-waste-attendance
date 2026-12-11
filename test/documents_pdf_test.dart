@@ -70,6 +70,26 @@ void main() {
     ]);
   });
 
+  test('small documents are packed together on one page', () async {
+    final card = _jpg(856, 540, 30, 110, 80), wide = _jpg(1000, 700, 200, 120, 40);
+    final a4 = _jpg(1240, 1754, 230, 230, 230);
+    expect(DocumentsPdf.isSmall(PrintDoc('x', front: wide, card: false)), isTrue);
+    expect(DocumentsPdf.isSmall(PrintDoc('x', front: a4, card: false)), isFalse);
+    final pdf = await DocumentsPdf.build(
+      name: 'تاقی',
+      owners: [
+        PrintOwner('خۆی', [
+          PrintDoc('کارتی نیشتمانی', front: card, back: card),
+          PrintDoc('ساڵانەی ئۆتۆمبێل', front: card),
+          PrintDoc('بڕوانامە', front: wide, card: false),
+        ]),
+        PrintOwner('هاوسەر: فاطمە', [PrintDoc('کارتی نیشتمانی', front: card, back: card)]),
+      ],
+    );
+    final pages = RegExp(r'/Type\s*/Page(?![s\w])').allMatches(String.fromCharCodes(pdf)).length;
+    expect(pages, 1);
+  });
+
   test('printable A4 with real-size cards', () async {
     final owners = [
       PrintOwner('خۆی', [
