@@ -35,7 +35,7 @@ void main() {
         home: StoreIssueScreen(
           items: _items,
           target: const StoreTarget.worker(5, 'ئەحمەد'),
-          send: (i, q, to, n) async {
+          send: (i, q, to, n, rep, why) async {
             sent = (i, q, to);
             return const IssueResult('ok', onHand: 5);
           },
@@ -59,6 +59,45 @@ void main() {
     expect(find.text('ماوە: 5 دانە'), findsOneWidget);
   });
 
+  testWidgets('shows when the item was last given and swaps a broken one', (t) async {
+    await t.binding.setSurfaceSize(const Size(420, 1600));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    (int?, String?)? sent;
+    await t.pumpWidget(
+      MaterialApp(
+        home: StoreIssueScreen(
+          items: _items,
+          target: const StoreTarget.worker(5, 'ئەحمەد'),
+          lastLoader: (i, to) async => i == 2
+              ? [
+                  LastGiven(id: 77, at: DateTime(2026, 12, 4), qty: 1, state: 'open', days: 7, by: 'کاروان'),
+                  LastGiven(id: 50, at: DateTime(2026, 11, 2), qty: 1, state: 'broken', days: 39),
+                ]
+              : const [],
+          send: (i, q, to, n, rep, why) async {
+            sent = (rep, why);
+            return const IssueResult('replaced', onHand: 4, replaced: true);
+          },
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('گاز (گازۆیل)'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('یەکەم جارە'), findsOneWidget);
+    await t.tap(find.text('گسک'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('7 ڕۆژ لەمەوبەر'), findsOneWidget);
+    expect(find.textContaining('هێشتا لای خۆیەتی'), findsOneWidget);
+    await t.tap(find.byKey(const Key('reason-broken')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('گۆڕینەوە:'), findsOneWidget);
+    await t.tap(find.byKey(const Key('issue-send')));
+    await t.pumpAndSettle();
+    expect(sent, (77, 'broken'));
+    expect(find.textContaining('گۆڕدرایەوە'), findsWidgets);
+  });
+
   testWidgets('cannot give more than on hand; empty items are disabled', (t) async {
     await t.binding.setSurfaceSize(const Size(420, 1200));
     addTearDown(() => t.binding.setSurfaceSize(null));
@@ -68,7 +107,7 @@ void main() {
         home: StoreIssueScreen(
           items: _items,
           target: const StoreTarget.worker(5, 'ئەحمەد'),
-          send: (i, q, to, n) async {
+          send: (i, q, to, n, rep, why) async {
             calls++;
             return const IssueResult('ok');
           },

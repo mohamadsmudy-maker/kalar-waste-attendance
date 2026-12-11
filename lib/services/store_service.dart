@@ -135,6 +135,8 @@ class StoreMove {
     this.note = '',
     this.by = '',
     this.returned = false,
+    this.closed,
+    this.replaced,
   });
 
   final int id;
@@ -146,8 +148,14 @@ class StoreMove {
   final num? cost;
   final bool returned;
 
+  /// کۆنەکە بۆچی داخرا (broken / lost / worn / other) — ئیتر ناگەڕێتەوە
+  final String? closed;
+
+  /// ئەمە لە جیاتی کۆنێک درا (هۆکارەکەی)
+  final String? replaced;
+
   /// کرێکار دەتوانێت بیگەڕێنێتەوە
-  bool get returnable => kind == 'out' && workerId != null && !returned;
+  bool get returnable => kind == 'out' && workerId != null && !returned && closed == null;
 
   factory StoreMove.fromMap(Map m) => StoreMove(
     id: _n(m['id']).toInt(),
@@ -165,6 +173,8 @@ class StoreMove {
     note: '${m['note'] ?? ''}',
     by: '${m['by_name'] ?? ''}',
     returned: m['returned'] == true,
+    closed: m['closed'] as String?,
+    replaced: m['replaced'] as String?,
   );
 }
 
@@ -178,11 +188,55 @@ class StoreTarget {
   final bool vehicle;
 }
 
+/// هۆکارەکانی گۆڕینەوەی کەرەستەی کۆن
+const storeReasons = {'broken': 'شکاوە', 'lost': 'ون بووە', 'worn': 'بەکەڵک نەماوە', 'other': 'هۆکاری تر'};
+
+/// جارێکی پێشووی دانی هەمان کەرەستە بە هەمان وەرگر
+class LastGiven {
+  const LastGiven({
+    required this.id,
+    required this.at,
+    required this.qty,
+    required this.state,
+    this.days = 0,
+    this.by = '',
+    this.note = '',
+  });
+  final int id;
+  final DateTime at;
+  final num qty;
+
+  /// open (لای خۆیەتی) / returned / broken / lost / worn / other
+  final String state;
+  final int days;
+  final String by, note;
+  bool get open => state == 'open';
+
+  String get stateLabel => switch (state) {
+    'open' => 'هێشتا لای خۆیەتی',
+    'returned' => 'گەڕاوەتەوە',
+    _ => '${storeReasons[state] ?? state} • گۆڕدرایەوە',
+  };
+
+  String get ago => days <= 0 ? 'ئەمڕۆ' : (days == 1 ? 'دوێنێ' : '$days ڕۆژ لەمەوبەر');
+
+  factory LastGiven.fromMap(Map m) => LastGiven(
+    id: _n(m['id']).toInt(),
+    at: _t(m['at']) ?? DateTime.now(),
+    qty: _n(m['qty']),
+    state: '${m['state'] ?? 'open'}',
+    days: _n(m['days']).toInt(),
+    by: '${m['by_name'] ?? ''}',
+    note: '${m['note'] ?? ''}',
+  );
+}
+
 class IssueResult {
-  const IssueResult(this.status, {this.onHand, this.odometer});
+  const IssueResult(this.status, {this.onHand, this.odometer, this.replaced = false});
   final String status;
   final num? onHand;
   final int? odometer;
+  final bool replaced;
   bool get ok => status == 'ok';
 }
 
@@ -218,7 +272,8 @@ class StoreService {
   static Future<String> receive(int item, num qty, {num? cost, String note = ''}) async =>
       '${await _db.rpc('store_receive', params: {'p_item': item, 'p_qty': qty, 'p_cost': cost, 'p_note': note})}';
 
-  static Future<IssueResult> issue(int item, num qty, StoreTarget to, {String note = ''}) async {
+  static Future<IssueResult> issue(int item, num qty, StoreTarget to,
+      {String note = '', int? replace, String? reason}) async {
     final r = await _db.rpc(
       'store_issue',
       params: {
@@ -227,13 +282,25 @@ class StoreService {
         'p_worker': to.vehicle ? null : to.id,
         'p_vehicle': to.vehicle ? to.id : null,
         'p_note': note,
+        'p_replace': replace,
+        'p_reason': replace == null ? null : reason,
       },
     ) as Map;
     return IssueResult(
       '${r['status']}',
       onHand: r['on_hand'] == null ? null : _n(r['on_hand']),
       odometer: r['odometer'] == null ? null : _n(r['odometer']).toInt(),
+      replaced: r['replaced'] == true,
     );
+  }
+
+  /// دوایین جارەکانی دانی ئەم کەرەستەیە بەم کەسە/ئۆتۆمبێلە
+  static Future<List<LastGiven>> lastGiven(int item, StoreTarget to) async {
+    final r = await _db.rpc(
+      'store_last_given',
+      params: {'p_item': item, 'p_worker': to.vehicle ? null : to.id, 'p_vehicle': to.vehicle ? to.id : null},
+    ) as List;
+    return [for (final m in r) LastGiven.fromMap(m as Map)];
   }
 
   static Future<String> giveBack(int moveId) async => '${await _db.rpc('store_return', params: {'p_move': moveId})}';
@@ -306,6 +373,7 @@ class StoreService {
     'whole' => 'بۆ کرێکار ژمارەی تەواو بنووسە (١ تا ١٠٠)',
     'duplicate' => 'پێشتر تۆمار کراوە',
     'same' => 'هیچ جیاوازییەک نییە',
+    'closed' => 'کۆنەکە پێشتر گۆڕدراوە یان گەڕاوەتەوە',
     _ => 'هەڵەیەک ڕوویدا',
   };
 }

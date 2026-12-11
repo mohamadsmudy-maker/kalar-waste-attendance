@@ -1655,6 +1655,20 @@ class MoveTile extends StatelessWidget {
                   ].join('  •  '),
                   style: const TextStyle(fontSize: 11.5, color: _muted),
                 ),
+                if (m.closed != null || m.replaced != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        if (m.closed != null)
+                          _Tag('${storeReasons[m.closed] ?? m.closed} • گۆڕدرایەوە', attRed),
+                        if (m.replaced != null)
+                          _Tag('لە جیاتی کۆنەکە (${storeReasons[m.replaced] ?? m.replaced})', attBlue),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1680,6 +1694,19 @@ class MoveTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag(this.text, this.color);
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+    decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(7)),
+    child: Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color)),
+  );
 }
 
 class StoreHistoryPage extends StatelessWidget {

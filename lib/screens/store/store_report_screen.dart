@@ -670,6 +670,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                                   [
                                     if (i.people > 0) '${i.people} کەس',
                                     if (i.vehicles > 0) '${i.vehicles} ئۆتۆمبێل',
+                                    if (i.replaced > 0) 'لە جیاتی شکاو/ون: ${storeQty(i.replaced)}',
                                     if (i.returned > 0) 'گەڕاوە: ${storeQty(i.returned)}',
                                     if (i.received > 0) 'هات: ${storeQty(i.received)}',
                                     if (i.value > 0) '${storeQty(i.value)} د.',
@@ -788,7 +789,9 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
               chips: [
                 for (final l in list[i].items)
                   _ChipData(
-                    '${l.item} ×${storeQty(l.qty)}${l.returned > 0 ? ' (گەڕاوە ${storeQty(l.returned)})' : ''}',
+                    '${l.item} ×${storeQty(l.qty)}'
+                    '${l.replaced > 0 ? ' (گۆڕدرا ${storeQty(l.replaced)})' : ''}'
+                    '${l.returned > 0 ? ' (گەڕاوە ${storeQty(l.returned)})' : ''}',
                     _colorOf(r.items.where((x) => x.name == l.item).firstOrNull?.id ?? 0),
                   ),
               ],

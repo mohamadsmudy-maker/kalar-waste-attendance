@@ -1736,6 +1736,29 @@ select t.check((select sum((x->>'qty')::numeric) from rep, jsonb_array_elements(
 select t.check((select store_report(iraq_now()::date - 365, iraq_now()::date)->>'bucket') = 'month', 'a year is shown by month');
 select t.as_user('00000000-0000-0000-0000-000000000005');
 select t.check((select store_report(iraq_now()::date - 30, iraq_now()::date)->>'status') = 'forbidden', 'workers cannot see the report');
+-- 🔁 گۆڕینەوە: دوایین جار + کۆنی شکاو داخراو، تازە درا
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((store_issue((select id from store_items where name = 'گسک'), 1, 1, null, ''))->>'status' = 'ok', 'give a broom');
+select t.check((select state = 'open' and days = 0 from store_last_given((select id from store_items where name = 'گسک'), 1) limit 1),
+               'the keeper sees the last broom is still with him');
+create temp table oldb as select id from store_last_given((select id from store_items where name = 'گسک'), 1) limit 1;
+select t.check((store_issue((select id from store_items where name = 'گسک'), 1, 1, null, '', (select id from oldb), 'nope'))->>'status' = 'invalid',
+               'a reason is needed');
+select t.check((store_issue((select id from store_items where name = 'گسک'), 1, 2, null, '', (select id from oldb), 'broken'))->>'status' = 'not_found',
+               'cannot replace someone else''s item');
+select t.check((store_issue((select id from store_items where name = 'گسک'), 1, 1, null, '', (select id from oldb), 'broken'))->>'replaced' = 'true',
+               'broken broom swapped for a new one');
+select t.check((select on_hand from store_stock() where name = 'گسک') = 6, 'the broken one does not go back to stock');
+select t.check((select closed_reason = 'broken' from store_moves where id = (select id from oldb)), 'the old one is closed as broken');
+select t.check(store_return((select id from oldb)) = 'closed', 'a broken one cannot be returned');
+select t.check((store_issue((select id from store_items where name = 'گسک'), 1, 1, null, '', (select id from oldb), 'lost'))->>'status' = 'closed',
+               'cannot replace twice');
+select t.check((select array_agg(state order by at desc) from store_last_given((select id from store_items where name = 'گسک'), 1))[1:2]
+               = array['open', 'broken'], 'history: new one open, old one broken');
+select t.check((select closed from store_history(p_worker => 1) where id = (select id from oldb)) = 'broken', 'history shows why');
+select t.check((select (r->'totals'->>'replaced')::int from (select store_report(iraq_now()::date - 30, iraq_now()::date) r) x) = 1,
+               'the report counts the swap');
+select t.check(store_adjust((select id from store_items where name = 'گسک'), 8, 'ژماردن') = 'ok', '(reset the count)');
 
 -- ── 🔧 وەرشە ──────────────────────────────────────────────────────
 select t.as_user('00000000-0000-0000-0000-000000000003');                            -- چاودێرێکی ئاسایی

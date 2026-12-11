@@ -22,15 +22,24 @@ const _fuelC = Color(0xFFB7791F);
 bool storeQrOk(String v) => RegExp(r'^\s*K[WV][:\-]0*\d{1,12}\s*$', caseSensitive: false).hasMatch(v);
 
 class StoreIssueScreen extends StatefulWidget {
-  const StoreIssueScreen({super.key, required this.items, this.target, this.item, this.send, this.lookup});
+  const StoreIssueScreen({
+    super.key,
+    required this.items,
+    this.target,
+    this.item,
+    this.send,
+    this.lookup,
+    this.lastLoader,
+  });
 
   final List<StoreItem> items;
   final StoreTarget? target;
   final StoreItem? item;
 
   /// بۆ تاقیکردنەوە
-  final Future<IssueResult> Function(int item, num qty, StoreTarget to, String note)? send;
+  final Future<IssueResult> Function(int item, num qty, StoreTarget to, String note, int? replace, String? reason)? send;
   final Future<Object> Function(String code)? lookup;
+  final Future<List<LastGiven>> Function(int item, StoreTarget to)? lastLoader;
 
   @override
   State<StoreIssueScreen> createState() => _StoreIssueScreenState();
@@ -49,10 +58,36 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
   String? _err;
   bool _changed = false;
 
+  /// دوایین جارەکانی دانی هەمان کەرەستە بە هەمان وەرگر
+  List<LastGiven>? _last;
+  bool _lastFailed = false;
+  int _lastSeq = 0;
+
+  /// گۆڕینەوەی کۆنەکە: null = نا (زیادە)، ئەگەر نا هۆکارەکە
+  String? _reason;
+
   @override
   void initState() {
     super.initState();
     if (_item?.fuel == true) _qty.text = '';
+    _loadLast();
+  }
+
+  LastGiven? get _openOld => _item == null || _item!.fuel ? null : _last?.where((l) => l.open).firstOrNull;
+
+  Future<void> _loadLast() async {
+    final to = _to, it = _item, seq = ++_lastSeq;
+    _reason = null;
+    _last = null;
+    _lastFailed = false;
+    if (to == null || it == null) return;
+    try {
+      final l = await (widget.lastLoader ?? StoreService.lastGiven)(it.id, to);
+      if (mounted && seq == _lastSeq) setState(() => _last = l);
+    } catch (e) {
+      debugPrint('⚠️ last given: $e');
+      if (mounted && seq == _lastSeq) setState(() => _lastFailed = true);
+    }
   }
 
   @override
@@ -92,6 +127,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
       if (!mounted) return;
       if (r is StoreTarget) {
         setState(() => _to = r);
+        _loadLast();
       } else {
         setState(() => _err = '$r');
       }
@@ -134,7 +170,16 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
       _err = null;
     });
     try {
-      final r = await (widget.send ?? (i, q, t, n) => StoreService.issue(i, q, t, note: n))(it.id, q, to, _note.text);
+      final old = _reason == null ? null : _openOld;
+      final r = await (widget.send ??
+          (i, q, t, n, rep, why) => StoreService.issue(i, q, t, note: n, replace: rep, reason: why))(
+        it.id,
+        q,
+        to,
+        _note.text,
+        old?.id,
+        old == null ? null : _reason,
+      );
       if (!mounted) return;
       if (!r.ok) {
         setState(() {
@@ -148,7 +193,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         _busy = false;
         if (r.onHand != null) _onHand[it.id] = r.onHand!;
       });
-      final next = await _done(it, q, to, r);
+      final next = await _done(it, q, to, r, r.replaced ? _reason : null);
       if (!mounted) return;
       switch (next) {
         case 'same':
@@ -156,6 +201,8 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
             _item = null;
             _qty.text = '1';
             _note.clear();
+            _last = null;
+            _reason = null;
           });
         case 'other':
           setState(() {
@@ -163,6 +210,8 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
             _search.clear();
             _found = null;
             _note.clear();
+            _last = null;
+            _reason = null;
           });
         default:
           Navigator.of(context).pop(true);
@@ -174,7 +223,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     }
   }
 
-  Future<String?> _done(StoreItem it, num q, StoreTarget to, IssueResult r) => showModalBottomSheet<String>(
+  Future<String?> _done(StoreItem it, num q, StoreTarget to, IssueResult r, String? swapped) => showModalBottomSheet<String>(
     context: context,
     isDismissible: false,
     enableDrag: false,
@@ -197,10 +246,23 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                '${storeQty(q)} ${it.unit} ${it.name} درا بە ${to.name}',
+                swapped == null
+                    ? '${storeQty(q)} ${it.unit} ${it.name} درا بە ${to.name}'
+                    : '${it.name} ـی ${to.name} گۆڕدرایەوە',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
               ),
+              if (swapped != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    swapped == 'lost'
+                        ? 'کۆنەکە وەک «ون بووە» تۆمار کرا و تازەکە درا'
+                        : 'کۆنەکە (${storeReasons[swapped]}) وەرگیرا و تازەکە درا • کۆنەکە ناگەڕێتەوە ناو مەخزەن',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: attBlue, fontWeight: FontWeight.w700, height: 1.5),
+                  ),
+                ),
               const SizedBox(height: 4),
               Text(
                 [
@@ -261,6 +323,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                 children: [
                   _step(1, 'وەرگر', _to == null ? _pickTarget() : _targetCard(_to!)),
                   if (_to != null) ...[const SizedBox(height: 14), _step(2, 'کەرەستە', _itemGrid())],
+                  if (_to != null && _item != null) ...[const SizedBox(height: 14), _lastBox(_to!, _item!)],
                   if (_to != null && _item != null) ...[const SizedBox(height: 14), _step(3, 'بڕ', _qtyBox(_item!))],
                   if (_err != null) storeError(_err!),
                 ],
@@ -289,7 +352,8 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                                 child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white),
                               )
                             : Text(
-                                'دان: ${_q == null ? '' : storeQty(_q!)} ${_item!.unit} ${_item!.name}',
+                                '${_reason != null && _openOld != null ? 'گۆڕینەوە' : 'دان'}: '
+                                '${_q == null ? '' : storeQty(_q!)} ${_item!.unit} ${_item!.name}',
                                 style: const TextStyle(
                                   fontSize: 16.5,
                                   fontWeight: FontWeight.w900,
@@ -399,7 +463,10 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
           ),
           title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: p.sub.isEmpty ? null : Text(p.sub),
-          onTap: () => setState(() => _to = p),
+          onTap: () {
+            setState(() => _to = p);
+            _loadLast();
+          },
         ),
       if (_found != null && _found!.isEmpty)
         const Padding(
@@ -408,6 +475,132 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         ),
     ],
   );
+
+  /// دوایین جار کەی ئەم کەرەستەیەی پێدراوە + گۆڕینەوەی کۆنەکە
+  Widget _lastBox(StoreTarget to, StoreItem it) {
+    final l = _last;
+    final old = _openOld;
+    final soon = old != null && old.days < 30;
+    Widget shell(List<Widget> children, {Color border = _line, Color bg = Colors.white}) => Container(
+      key: const Key('issue-last'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: border, width: 1.3),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    );
+    final head = Row(
+      children: [
+        Icon(Icons.history_rounded, size: 20, color: soon ? attOrange : AppColors.brand),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'دوایین جار ${it.name}',
+            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+          ),
+        ),
+      ],
+    );
+    if (_lastFailed) {
+      return shell([head, const SizedBox(height: 6), const Text('نەتوانرا مێژووەکە بار بکرێت', style: TextStyle(color: _muted))]);
+    }
+    if (l == null) {
+      return shell([
+        head,
+        const SizedBox(height: 10),
+        const LinearProgressIndicator(minHeight: 3),
+      ]);
+    }
+    if (l.isEmpty) {
+      return shell([
+        head,
+        const SizedBox(height: 6),
+        Text(
+          'یەکەم جارە ${it.name} بە ${to.name} دەدرێت',
+          style: const TextStyle(color: AppColors.present, fontWeight: FontWeight.w700),
+        ),
+      ]);
+    }
+    final first = l.first;
+    return shell(
+      border: soon ? attOrange.withValues(alpha: .6) : _line,
+      bg: soon ? const Color(0xFFFFF8F0) : Colors.white,
+      [
+        head,
+        const SizedBox(height: 8),
+        Text(
+          '${first.ago} (${first.at.day}/${first.at.month}) ${storeQty(first.qty)} ${it.unit} پێدراوە',
+          key: const Key('issue-last-when'),
+          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: soon ? attOrange : AppColors.ink),
+        ),
+        Text(
+          [first.stateLabel, if (first.by.isNotEmpty) 'دەری کرد: ${first.by}'].join('  •  '),
+          style: const TextStyle(color: _muted, fontSize: 12.5),
+        ),
+        if (l.length > 1) ...[
+          const SizedBox(height: 8),
+          for (final x in l.skip(1).take(3))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Row(
+                children: [
+                  const Icon(Icons.circle, size: 6, color: _muted),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${x.at.day}/${x.at.month}/${x.at.year} • ${storeQty(x.qty)} ${it.unit} • ${x.stateLabel}',
+                      style: const TextStyle(color: _muted, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Text('کۆی ئەم دواییە: ${l.length} جار', style: const TextStyle(color: _muted, fontSize: 11.5)),
+        ],
+        if (old != null) ...[
+          const Divider(height: 22),
+          const Text('کۆنەکەی چی لێهات؟', style: TextStyle(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (k, t, ic) in const [
+                (null, 'هیچ، ئەمە زیادەیە', Icons.add_rounded),
+                ('broken', 'شکاوە', Icons.heart_broken_rounded),
+                ('lost', 'ون بووە', Icons.search_off_rounded),
+                ('worn', 'بەکەڵک نەماوە', Icons.hourglass_bottom_rounded),
+                ('other', 'هۆکاری تر', Icons.more_horiz_rounded),
+              ])
+                ChoiceChip(
+                  key: Key('reason-${k ?? 'none'}'),
+                  selected: _reason == k,
+                  showCheckmark: false,
+                  avatar: Icon(ic, size: 17, color: _reason == k ? Colors.white : (k == null ? AppColors.brand : attRed)),
+                  label: Text(t),
+                  labelStyle: TextStyle(fontWeight: FontWeight.w800, color: _reason == k ? Colors.white : AppColors.ink),
+                  selectedColor: k == null ? AppColors.brand : attRed,
+                  backgroundColor: Colors.white,
+                  side: BorderSide(color: _reason == k ? Colors.transparent : _line),
+                  onSelected: _busy ? null : (_) => setState(() => _reason = k),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            switch (_reason) {
+              null => 'کۆنەکەی هێشتا لای خۆی دەمێنێت و ئەمەش دەدرێت.',
+              'lost' => 'کۆنەکە وەک «ون بووە» دادەخرێت و ئەمە لە جیاتی دەدرێت.',
+              _ => 'کۆنەکە وەربگرە. دادەخرێت و ناگەڕێتەوە ناو مەخزەن، تازەکە لە جیاتی دەدرێت.',
+            },
+            style: TextStyle(color: _reason == null ? _muted : attRed, fontSize: 12.5, height: 1.5),
+          ),
+        ],
+      ],
+    );
+  }
 
   Widget _targetCard(StoreTarget t) => Row(
     children: [
@@ -431,7 +624,16 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         ),
       ),
       if (widget.target == null)
-        TextButton(onPressed: _busy ? null : () => setState(() => _to = null), child: const Text('گۆڕین')),
+        TextButton(
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                  _to = null;
+                  _last = null;
+                  _reason = null;
+                }),
+          child: const Text('گۆڕین'),
+        ),
     ],
   );
 
@@ -453,6 +655,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                       _err = null;
                       if (it.fuel && _qty.text == '1') _qty.text = '';
                       if (!it.fuel && _qty.text.isEmpty) _qty.text = '1';
+                      _loadLast();
                     }),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),

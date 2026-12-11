@@ -79,10 +79,14 @@ class RItem {
     this.people = 0,
     this.vehicles = 0,
     this.onHand = 0,
+    this.replaced = 0,
   });
   final int id;
   final String name, unit, kind;
   final num given, returned, received, value, onHand;
+
+  /// چەندی لە جیاتی کۆنی شکاو/ون درا
+  final num replaced;
   final int people, vehicles;
   bool get fuel => kind == 'fuel';
 
@@ -98,6 +102,7 @@ class RItem {
     people: _n(m['people']).toInt(),
     vehicles: _n(m['vehicles']).toInt(),
     onHand: _n(m['on_hand']),
+    replaced: _n(m['replaced']),
   );
 }
 
@@ -110,9 +115,9 @@ class RPoint {
 }
 
 class RLine {
-  const RLine(this.item, this.unit, this.qty, this.returned);
+  const RLine(this.item, this.unit, this.qty, this.returned, [this.replaced = 0]);
   final String item, unit;
-  final num qty, returned;
+  final num qty, returned, replaced;
 }
 
 class RWorker {
@@ -145,7 +150,7 @@ class RWorker {
     lastAt: m['last_at'] == null ? null : DateTime.tryParse('${m['last_at']}')?.toLocal(),
     items: [
       for (final x in _l(m['items']))
-        RLine('${x['item'] ?? ''}', '${x['unit'] ?? ''}', _n(x['qty']), _n(x['returned'])),
+        RLine('${x['item'] ?? ''}', '${x['unit'] ?? ''}', _n(x['qty']), _n(x['returned']), _n(x['replaced'])),
     ],
   );
 
@@ -229,6 +234,7 @@ class StoreReport {
     this.workshopValue = 0,
     this.received = 0,
     this.returned = 0,
+    this.replaced = 0,
     this.prevValue = 0,
     this.prevFuel = 0,
     this.prevItems = 0,
@@ -243,7 +249,7 @@ class StoreReport {
   final DateTime from, to;
   final String bucket;
   final num value, fuel, itemsQty, workshopValue, received, returned, prevValue, prevFuel, prevItems;
-  final int moves, people, vehicleCount;
+  final int moves, people, vehicleCount, replaced;
   final List<RItem> items;
   final List<RPoint> series;
   final List<RWorker> workers;
@@ -269,6 +275,7 @@ class StoreReport {
       workshopValue: _n(t['workshop']),
       received: _n(t['received']),
       returned: _n(t['returned']),
+      replaced: _n(t['replaced']).toInt(),
       prevValue: _n(p['value']),
       prevFuel: _n(p['fuel']),
       prevItems: _n(p['items']),
@@ -343,14 +350,17 @@ class StoreReportService {
     }
 
     final sum = sheet('کەرەستەکان', 'بەهای دراوە: ${storeQty(r.value)} دینار • جوڵە: ${r.moves}',
-        ['کەرەستە', 'یەکە', 'دراوە', 'گەڕاوەتەوە', 'هاتووە', 'بەهای دراوە', 'کەسەکان', 'ئێستا ماوە'],
-        [22, 9, 11, 12, 11, 15, 10, 12]);
+        ['کەرەستە', 'یەکە', 'دراوە', 'لە جیاتی کۆن', 'گەڕاوەتەوە', 'هاتووە', 'بەهای دراوە', 'کەسەکان', 'ئێستا ماوە'],
+        [22, 9, 11, 13, 12, 11, 15, 10, 12]);
     for (final i in r.items) {
-      sum.add([XCell(i.name, XStyle.name), c(i.unit), c(i.given), c(i.returned), c(i.received), m(i.value), c(i.people), c(i.onHand)]);
+      sum.add([
+        XCell(i.name, XStyle.name), c(i.unit), c(i.given), c(i.replaced), c(i.returned), c(i.received), m(i.value),
+        c(i.people), c(i.onHand),
+      ]);
     }
 
-    final ws = sheet('کرێکاران', 'کێ چی بردووە', ['ناو', 'تیم', 'کەرەستە', 'بڕ', 'گەڕاوەتەوە', 'بەهای گشتی'],
-        [28, 16, 18, 9, 12, 15]);
+    final ws = sheet('کرێکاران', 'کێ چی بردووە', ['ناو', 'تیم', 'کەرەستە', 'بڕ', 'لە جیاتی کۆن', 'گەڕاوەتەوە', 'بەهای گشتی'],
+        [28, 16, 18, 9, 13, 12, 15]);
     for (final w in r.workers) {
       var first = true;
       for (final l in w.items) {
@@ -359,6 +369,7 @@ class StoreReportService {
           c(first ? w.team : ''),
           c('${l.item} (${l.unit})'),
           c(l.qty),
+          c(l.replaced),
           c(l.returned),
           first ? m(w.value) : c(null),
         ]);
