@@ -44,7 +44,10 @@ Color kindColor(String k) => switch (k) {
 };
 
 class WorkshopScreen extends StatefulWidget {
-  const WorkshopScreen({super.key, this.admin = false, this.preview});
+  const WorkshopScreen({super.key, this.admin = false, this.preview, this.previewRepeats = const []});
+
+  /// بۆ تاقیکردنەوە و وێنە: چاکردنەوە دووبارەکان
+  final List<RepeatRepair> previewRepeats;
 
   final bool admin;
 
@@ -68,7 +71,10 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
 
   Future<void> _load() async {
     if (widget.preview != null) {
-      setState(() => _vehicles = widget.preview!.$1);
+      setState(() {
+        _vehicles = widget.preview!.$1;
+        _repeats = widget.previewRepeats;
+      });
       return;
     }
     try {
@@ -162,6 +168,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
           vehicle: v,
           admin: widget.admin,
           preview: widget.preview?.$2.where((r) => r.vehicleId == v.id).toList(),
+          previewRepeats: widget.previewRepeats,
         ),
       ),
     );
@@ -558,7 +565,14 @@ class OilBar extends StatelessWidget {
 // 🚚 مێژووی ئۆتۆمبێلێک
 // ═══════════════════════════════════════════════════════════════════
 class VehicleRepairsScreen extends StatefulWidget {
-  const VehicleRepairsScreen({super.key, required this.vehicle, this.admin = false, this.preview});
+  const VehicleRepairsScreen({
+    super.key,
+    required this.vehicle,
+    this.admin = false,
+    this.preview,
+    this.previewRepeats = const [],
+  });
+  final List<RepeatRepair> previewRepeats;
 
   final WorkshopVehicle vehicle;
   final bool admin;
@@ -585,7 +599,13 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
 
   Future<void> _load() async {
     if (widget.preview != null) {
-      setState(() => _list = widget.preview);
+      setState(() {
+        _list = widget.preview;
+        _repeat = {
+          for (final x in widget.previewRepeats)
+            if (x.vehicleId == _v.id) x.repairId: x.gap,
+        };
+      });
       return;
     }
     try {

@@ -31,7 +31,10 @@ String _ago(DateTime? t) {
 String storeDate(DateTime t) => '${t.year}/${t.month}/${t.day} ${attTime(t)}';
 
 class StoreScreen extends StatefulWidget {
-  const StoreScreen({super.key, this.admin = false, this.preview});
+  const StoreScreen({super.key, this.admin = false, this.preview, this.previewFuel = const []});
+
+  /// بۆ تاقیکردنەوە و وێنە: گازی نائاسایی
+  final List<FuelAlert> previewFuel;
 
   final bool admin;
 
@@ -64,6 +67,7 @@ class _StoreScreenState extends State<StoreScreen> {
         _items = p.$1;
         _vehicles = p.$2;
         _moves = p.$3;
+        _fuelAlerts = widget.previewFuel;
       });
       return;
     }
