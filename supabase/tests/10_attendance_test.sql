@@ -1998,4 +1998,22 @@ select t.check((select d->'low' ? 'گسک' from (select workshop_alerts_data() d
 update store_items set min_qty = 0 where name = 'گسک';
 set role authenticated;
 
+-- ── 📊 ئاماری ئۆتۆمبێل ──────────────────────────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000003');
+select t.check((workshop_save(1, 'battery', 'گۆڕینی پاتری', '[{"name":"پاتری","qty":1,"price":90000}]'::jsonb))->>'status' = 'ok',
+               'a battery change (new kind)');
+select t.check((select count(*) from vehicle_stats(1, extract(year from iraq_now()::date)::int)) = 12, 'vehicle stats: 12 months');
+select t.check((select (kinds->>'battery')::numeric = 90000 and repairs >= 3
+                  from vehicle_stats(1, extract(year from iraq_now()::date)::int)
+                 where month = extract(month from iraq_now()::date)), '…cost by kind for this month');
+create temp table vs_t as select * from vehicle_stats(1, extract(year from iraq_now()::date)::int);
+reset role;
+select t.check((select sum(total) from vs_t)
+               = (select sum(cost) from vehicle_repairs where vehicle_id = 1 and status = 'done'
+                    and extract(year from work_date) = extract(year from iraq_now()::date)), '…totals match the repairs');
+set role authenticated;
+select t.check((select count(*) from vehicle_stats(999999, 2026)) = 0, '…unknown vehicle: nothing');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((select count(*) from vehicle_stats(1, 2026)) = 0, '…not for other supervisors');
+
 \echo 'ALL TESTS PASSED'

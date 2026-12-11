@@ -12,6 +12,7 @@ import '../attendance_widgets.dart';
 import '../qr_scan_screen.dart';
 import '../store/store_screen.dart' show StoreSheet, storeError;
 import 'repair_form_screen.dart';
+import 'vehicle_stats_screen.dart';
 
 const _deep = AppColors.brandDeep;
 const _bg = Color(0xFFF1F4F2);
@@ -28,6 +29,7 @@ IconData kindIcon(String k) => switch (k) {
   'oil' => Icons.oil_barrel_rounded,
   'service' => Icons.miscellaneous_services_rounded,
   'tires' => Icons.tire_repair_rounded,
+  'battery' => Icons.battery_charging_full_rounded,
   'electric' => Icons.electrical_services_rounded,
   'body' => Icons.format_paint_rounded,
   'other' => Icons.more_horiz_rounded,
@@ -38,6 +40,7 @@ Color kindColor(String k) => switch (k) {
   'oil' => _amber,
   'service' => AppColors.brand,
   'tires' => const Color(0xFF4A4A4A),
+  'battery' => const Color(0xFF2E8B57),
   'electric' => attBlue,
   'body' => const Color(0xFF8E4B9E),
   _ => _steel,
@@ -461,7 +464,7 @@ class _VehicleTile extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          v.odometer == null ? 'کیلۆمەتر دانەنراوە' : '${storeQty(v.odometer!)} کم',
+                          '${vehicleCode(v.id)}  •  ${v.odometer == null ? 'کیلۆمەتر دانەنراوە' : '${storeQty(v.odometer!)} کم'}',
                           style: const TextStyle(fontSize: 12.5, color: _muted),
                         ),
                       ],
@@ -747,6 +750,49 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
     );
   }
 
+  void _stats() => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => VehicleStatsScreen(vehicle: _v)),
+      );
+
+  Widget _statsButton() => Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          key: const Key('ws-stats'),
+          borderRadius: BorderRadius.circular(18),
+          onTap: widget.preview != null ? null : _stats,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _gold.withValues(alpha: .6), width: 1.3),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(color: _gold.withValues(alpha: .16), borderRadius: BorderRadius.circular(13)),
+                  child: const Icon(Icons.insights_rounded, color: _amber),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('ئامار و بەراورد', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                      Text('خەرجی چاکردنەوە و گاز، مانگ بە مانگ، بەراورد لەگەڵ ئۆتۆمبێلەکانی تر',
+                          style: TextStyle(color: _muted, fontSize: 12.5)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_left_rounded, color: _muted),
+              ],
+            ),
+          ),
+        ),
+      );
+
   Future<void> _new([Repair? open]) async {
     final ok = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -818,6 +864,9 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
           foregroundColor: Colors.white,
           surfaceTintColor: Colors.transparent,
           title: Text(_v.label, style: const TextStyle(fontWeight: FontWeight.w900)),
+          actions: [
+            IconButton(tooltip: 'ئامار و بەراورد', onPressed: _stats, icon: const Icon(Icons.insights_rounded)),
+          ],
         ),
         body: _error
             ? attErrorView('نەتوانرا بار بکرێت', _load)
@@ -836,6 +885,8 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
                           children: [
                             _VehicleHead(v: _v),
                             _shopCard(),
+                            const SizedBox(height: 12),
+                            _statsButton(),
                             if (open.isNotEmpty) ...[
                               const SizedBox(height: 18),
                               const _Title('کێشە ڕاپۆرتکراوەکان', Icons.report_problem_rounded, _amber),

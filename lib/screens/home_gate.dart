@@ -71,7 +71,8 @@ class _HomeGateState extends State<HomeGate> {
       _loading = true;
       _error = false;
     });
-    final minShow = _firstLoad ? Future<void>.delayed(const Duration(milliseconds: 1800)) : Future<void>.value();
+    // جوڵەی سپلاش ٢.٦ چرکەیە؛ ١.٥ چرکەی تر لە کۆتایی دەمێنێتەوە
+    final minShow = _firstLoad ? Future<void>.delayed(const Duration(milliseconds: 4100)) : Future<void>.value();
     _firstLoad = false;
     try {
       _setStatus('پەیوەندی بە سێرڤەر...');

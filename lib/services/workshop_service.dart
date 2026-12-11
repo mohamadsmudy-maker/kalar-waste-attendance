@@ -18,6 +18,7 @@ const repairKinds = <String, String>{
   'oil': 'گۆڕینی زەیت',
   'service': 'سێرڤیس',
   'tires': 'تایە',
+  'battery': 'پاتری',
   'electric': 'کارەبا',
   'body': 'بۆدی و بۆیە',
   'other': 'تر',
@@ -251,6 +252,73 @@ class VehicleCost {
   num? get perKm => km >= 20 ? (all / km).round() : null;
 }
 
+/// ئاماری مانگێکی ئۆتۆمبێلێک
+class VehicleMonth {
+  const VehicleMonth(
+    this.month, {
+    this.repairs = 0,
+    this.parts = 0,
+    this.labor = 0,
+    this.total = 0,
+    this.kinds = const {},
+    this.fuelLiters = 0,
+    this.fuelCost = 0,
+    this.km = 0,
+    this.downDays = 0,
+  });
+  final int month, repairs, downDays;
+  final num parts, labor, total, fuelLiters, fuelCost, km;
+
+  /// تێچووی چاکردنەوە بەپێی جۆر
+  final Map<String, num> kinds;
+
+  num get all => total + fuelCost;
+
+  /// لیتر بۆ ١٠٠ کم (تەنها کاتێک کیلۆمەتری بەس تۆمار کرابێت)
+  num? get per100 => km >= 20 && fuelLiters > 0 ? fuelLiters / km * 100 : null;
+
+  /// دینار بۆ هەر کیلۆمەترێک
+  num? get perKm => km >= 20 ? all / km : null;
+
+  bool get empty => repairs == 0 && fuelLiters == 0 && km == 0 && downDays == 0;
+
+  /// کۆکردنەوەی چەند مانگێک (بۆ ساڵ)
+  static VehicleMonth sum(Iterable<VehicleMonth> ms, {int month = 0}) {
+    final k = <String, num>{};
+    var r = 0, d = 0;
+    num p = 0, l = 0, t = 0, fl = 0, fc = 0, km = 0;
+    for (final m in ms) {
+      r += m.repairs;
+      d += m.downDays;
+      p += m.parts;
+      l += m.labor;
+      t += m.total;
+      fl += m.fuelLiters;
+      fc += m.fuelCost;
+      km += m.km;
+      m.kinds.forEach((a, b) => k[a] = (k[a] ?? 0) + b);
+    }
+    return VehicleMonth(month,
+        repairs: r, parts: p, labor: l, total: t, kinds: k, fuelLiters: fl, fuelCost: fc, km: km, downDays: d);
+  }
+
+  factory VehicleMonth.fromMap(Map m) => VehicleMonth(
+        _n(m['month']).toInt(),
+        repairs: _n(m['repairs']).toInt(),
+        parts: _n(m['parts']),
+        labor: _n(m['labor']),
+        total: _n(m['total']),
+        kinds: {
+          for (final e in ((m['kinds'] as Map?) ?? const {}).entries)
+            if (_n(e.value) > 0) '${e.key}': _n(e.value),
+        },
+        fuelLiters: _n(m['fuel_liters']),
+        fuelCost: _n(m['fuel_cost']),
+        km: _n(m['km']),
+        downDays: _n(m['down_days']).toInt(),
+      );
+}
+
 class SaveResult {
   const SaveResult(this.status, {this.cost, this.odometer, this.item, this.onHand});
   final String status;
@@ -281,6 +349,13 @@ class WorkshopService {
   static Future<List<Repair>> history({int? vehicle, int limit = 200}) async {
     final r = await _db.rpc('workshop_history', params: {'p_vehicle': vehicle, 'p_limit': limit}) as List;
     return [for (final m in r) Repair.fromMap(m as Map)];
+  }
+
+  /// ١٢ مانگی ساڵێک بۆ ئۆتۆمبێلێک
+  static Future<List<VehicleMonth>> stats(int vehicle, int year) async {
+    final r = await _db.rpc('vehicle_stats', params: {'p_vehicle': vehicle, 'p_year': year}) as List;
+    final byM = {for (final m in r) _n((m as Map)['month']).toInt(): VehicleMonth.fromMap(m)};
+    return [for (var i = 1; i <= 12; i++) byM[i] ?? VehicleMonth(i)];
   }
 
   static Future<List<VehicleCost>> summary(DateTime from, DateTime to) async {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/workshop/repair_form_screen.dart';
+import 'package:kalar_waste_attendance/screens/workshop/vehicle_stats_screen.dart';
 import 'package:kalar_waste_attendance/screens/workshop/workshop_screen.dart';
 import 'package:kalar_waste_attendance/services/error_reporter.dart';
 import 'package:kalar_waste_attendance/services/workshop_service.dart';
@@ -227,5 +228,64 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('لە وەرشەدایە • 3 ڕۆژ'), findsOneWidget);
     expect(find.byKey(const Key('ws-shop-out')), findsOneWidget);
+  });
+
+  test('vehicle month: totals, litres per 100 km and the year sum', () {
+    const a = VehicleMonth(1, total: 100000, kinds: {'tires': 60000, 'battery': 40000}, fuelLiters: 50, fuelCost: 50000, km: 250);
+    const b = VehicleMonth(2, total: 20000, kinds: {'oil': 20000}, fuelLiters: 10, fuelCost: 10000, km: 10, downDays: 2);
+    expect(a.all, 150000);
+    expect(a.per100, 20);
+    expect(a.perKm, 600);
+    expect(b.per100, isNull, reason: 'too few km to trust');
+    final y = VehicleMonth.sum([a, b]);
+    expect(y.total, 120000);
+    expect(y.kinds, {'tires': 60000, 'battery': 40000, 'oil': 20000});
+    expect(y.fuelLiters, 60);
+    expect(y.km, 260);
+    expect(y.downDays, 2);
+    expect(repairKinds['battery'], 'پاتری');
+  });
+
+  testWidgets('vehicle stats: month, year, compare with last year and other vehicles', (t) async {
+    t.view.physicalSize = const Size(900, 3200);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    List<VehicleMonth> year(num f) => [
+          for (var m = 1; m <= 12; m++)
+            VehicleMonth(m,
+                repairs: 1,
+                total: 50000 * f,
+                kinds: {'tires': 30000 * f, 'battery': 20000 * f},
+                fuelLiters: 100 * f,
+                fuelCost: 100000 * f,
+                km: 500),
+        ];
+    await t.pumpWidget(MaterialApp(
+      home: VehicleStatsScreen(
+        vehicle: const WorkshopVehicle(id: 5, name: 'کابیسە ١', plate: '23 ک 4512'),
+        today: DateTime(2026, 12, 11),
+        preview: {2026: year(2), 2025: year(1)},
+        previewFleet: const [
+          VehicleCost(5, 'کابیسە ١', 1, 0, 0, 100000, fuelLiters: 200, fuelCost: 200000, km: 500),
+          VehicleCost(6, 'کابیسە ٢', 1, 0, 0, 20000, fuelLiters: 50, fuelCost: 50000, km: 500),
+        ],
+      ),
+    ));
+    await t.pumpAndSettle();
+    expect(find.text('KV-0005'), findsOneWidget);
+    expect(find.text('کانوونی یەکەم 2026'), findsWidgets);
+    expect(find.descendant(of: find.byKey(const Key('vs-summary')), matching: find.text('300,000')), findsOneWidget,
+        reason: 'repairs + fuel this month');
+    expect(find.text('تایە'), findsOneWidget);
+    expect(find.text('پاتری'), findsOneWidget);
+    expect(find.textContaining('100٪ زیاتر'), findsNothing, reason: 'same as last month');
+    expect(find.textContaining('پلەی 1 لە 2'), findsOneWidget);
+    await t.tap(find.byKey(const Key('vs-year')));
+    await t.pumpAndSettle();
+    expect(find.text('ساڵی 2026'), findsWidgets);
+    expect(find.textContaining('100٪ زیاتر لە ساڵی 2025'), findsOneWidget);
+    await t.tap(find.byKey(const Key('vs-bar-3')));
+    await t.pumpAndSettle();
+    expect(find.text('ئازار 2026'), findsWidgets, reason: 'a bar opens that month');
   });
 }
