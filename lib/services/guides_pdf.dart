@@ -181,7 +181,7 @@ class GuidesPdf {
     pw.Widget footer() => pw.Padding(
       padding: const pw.EdgeInsets.only(top: 10),
       child: pw.Text(
-        'بەڕێوەبەرایەتی خۆڵ و خاشاکی کەلار — بۆ هەر پرسیارێک پەیوەندی بە چاودێرەکەت بکە',
+        'ژینگەپارێزی کەلار — بۆ هەر پرسیارێک پەیوەندی بە چاودێرەکەت بکە',
         style: const pw.TextStyle(fontSize: 9, color: _muted),
       ),
     );

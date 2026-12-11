@@ -227,7 +227,7 @@ class DashboardPdf {
               child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                 pw.Text('ڕاپۆرتی ئامار — $title',
                     style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold, color: _deep)),
-                pw.Text('ژینگەپارێزی کەلار • بەڕێوەبەرایەتی خۆڵ و خاشاکی کەلار',
+                pw.Text('ژینگەپارێزی کەلار',
                     style: const pw.TextStyle(fontSize: 8.5, color: _muted)),
               ]),
             ),

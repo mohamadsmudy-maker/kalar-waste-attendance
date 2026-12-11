@@ -67,7 +67,7 @@ class AttendancePdfService {
       theme: pw.ThemeData.withFont(base: font, bold: bold),
       margin: const pw.EdgeInsets.all(24),
       header: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        pw.Text('بەڕێوەبەرایەتی خۆڵ و خاشاکی کەلار',
+        pw.Text('ژینگەپارێزی کەلار',
             style: pw.TextStyle(font: bold, fontSize: 16, color: _green)),
         pw.Text('ڕاپۆرتی ئامادەنەبوون و مووچەی مانگی $ym — $title', style: pw.TextStyle(font: bold, fontSize: 13)),
         pw.Text('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠', style: const pw.TextStyle(fontSize: 9)),
@@ -183,7 +183,7 @@ class AttendancePdfService {
         theme: pw.ThemeData.withFont(base: font, bold: bold),
         margin: const pw.EdgeInsets.all(22),
         build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          pw.Text('بەڕێوەبەرایەتی خۆڵ و خاشاکی کەلار', style: pw.TextStyle(font: bold, fontSize: 13, color: _green)),
+          pw.Text('ژینگەپارێزی کەلار', style: pw.TextStyle(font: bold, fontSize: 13, color: _green)),
           pw.Text('ئامادەنەبوونی $name — مانگی ${month.month} / ${month.year}', style: pw.TextStyle(font: bold, fontSize: 14)),
           if (teamName.isNotEmpty) pw.Text(teamName, style: const pw.TextStyle(fontSize: 10)),
           pw.SizedBox(height: 4),
@@ -351,7 +351,7 @@ class AttendancePdfService {
           // ڕاست بۆ چەپ: ناونیشان لە ڕاست، ژمارەی لاپەڕە لە چەپ
           pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
             pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-              txt('بەڕێوەبەرایەتی خۆڵ و خاشاکی کەلار', b: true, size: 11, color: _green),
+              txt('ژینگەپارێزی کەلار', b: true, size: 11, color: _green),
               txt('ئامادەنەبوونی مانگی ${month.month} / ${month.year} — $title', b: true, size: 12.5),
             ]),
             txt('لاپەڕە ${p + 1} / ${pages.length}', size: 8),

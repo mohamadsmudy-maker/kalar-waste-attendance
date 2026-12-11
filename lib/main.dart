@@ -1,6 +1,6 @@
 // lib/main.dart
 //
-// 🧹 ئامادەبوونی کرێکارانی خۆڵ و خاشاکی کەلار
+// 🧹 ئامادەبوونی کرێکارانی ژینگەپارێزی کەلار
 //
 // کلیلەکانی Supabase لە کاتی build دا دەدرێن:
 //   flutter run --dart-define=SUPABASE_URL=https://xxxx.supabase.co --dart-define=SUPABASE_ANON_KEY=...

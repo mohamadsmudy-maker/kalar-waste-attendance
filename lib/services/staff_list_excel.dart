@@ -54,7 +54,7 @@ Uint8List buildStaffListXlsx({
   for (final (i, w) in [6.0, 34.0, 26.0, 24.0, 18.0, 16.0, 32.0].indexed) {
     s.widths[i] = w;
   }
-  s.merge(s.add([const XCell('لیستی کارمەندانی بەڕێوەبەرایەتی خۆڵ و خاشاکی کەلار', XStyle.title)], height: 30), 0, 6);
+  s.merge(s.add([const XCell('لیستی کارمەندانی ژینگەپارێزی کەلار', XStyle.title)], height: 30), 0, 6);
   final now = DateTime.now();
   s.merge(
       s.add([XCell('کۆی گشتی: ${list.length} کەس — ${now.day}/${now.month}/${now.year}', XStyle.subtitle)]), 0, 6);
