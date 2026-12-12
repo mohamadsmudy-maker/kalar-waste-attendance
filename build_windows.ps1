@@ -23,7 +23,22 @@ if ($LASTEXITCODE -ne 0) {
 
 $src = "build\windows\x64\runner\Release"
 $out = "ghiyabat-admin-windows"
-if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+if (Test-Path $out) {
+    # ئەگەر ئەپە کۆنەکە کراوەیە، فایلەکانی قفڵن: سەرەتا دایدەخەین
+    $running = Get-Process -Name "kalar_waste_attendance" -ErrorAction SilentlyContinue
+    if ($running) {
+        Write-Host "⏹ ئەپە کۆنەکە کراوەیە؛ دادەخرێت ..." -ForegroundColor Yellow
+        $running | Stop-Process -Force
+        Start-Sleep -Seconds 2
+    }
+    try {
+        Remove-Item $out -Recurse -Force -ErrorAction Stop
+    } catch {
+        Write-Host "❌ فۆڵدەری $out ناسڕێتەوە، چونکە فایلێکی کراوەیە." -ForegroundColor Red
+        Write-Host "   ئەپەکە و هەر پەنجەرەیەکی ئەو فۆڵدەرە دابخە، پاشان سکریپتەکە دووبارە ڕابکە." -ForegroundColor Red
+        exit 1
+    }
+}
 Copy-Item $src $out -Recurse
 Compress-Archive -Path "$out\*" -DestinationPath "$out.zip" -Force
 
