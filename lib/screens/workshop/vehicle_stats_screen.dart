@@ -393,7 +393,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
               ),
             ],
           ),
-          if (p != null) ...[
+          if (p != null && (c.all > 0 || p.all > 0)) ...[
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -830,6 +830,16 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
   Widget _monthTable(List<VehicleMonth> ys) {
     final last = _year == _now.year ? _now.month : 12;
     final rows = ys.take(last).toList().reversed.toList();
+    if (rows.every((m) => m.total <= 0 && m.fuelLiters <= 0 && m.km <= 0)) {
+      return _card(
+        key: const Key('vs-months'),
+        title: 'خشتەی مانگەکانی $_year',
+        child: const Padding(
+          padding: EdgeInsets.symmetric(vertical: 18),
+          child: Center(child: Text('ئەمساڵ هیچ مانگێک داتای نییە', style: TextStyle(color: _muted))),
+        ),
+      );
+    }
     Widget cell(String t, {bool head = false, TextAlign a = TextAlign.center, Color? c}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 3),
       child: Text(

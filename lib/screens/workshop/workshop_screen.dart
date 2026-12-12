@@ -303,8 +303,11 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
                     color: Colors.white,
                     border: Border(top: BorderSide(color: _line)),
                   ),
-                  child: SizedBox(
+                  child: Align(
+                   heightFactor: 1,
+                   child: SizedBox(
                     height: 54,
+                    width: 520,
                     child: FilledButton.icon(
                       key: const Key('ws-scan'),
                       style: FilledButton.styleFrom(
@@ -315,6 +318,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
                       icon: const Icon(Icons.qr_code_scanner_rounded, color: _gold),
                       label: const Text('سکانی ئۆتۆمبێل', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
                     ),
+                   ),
                   ),
                 ),
               ),

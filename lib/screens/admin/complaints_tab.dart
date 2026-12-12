@@ -418,16 +418,17 @@ class _ComplaintDialogState extends State<_ComplaintDialog> {
             TextField(
               controller: _area,
               maxLength: 120,
-              decoration: const InputDecoration(labelText: 'شوێن (گەڕەک، شەقام، نیشانە) *'),
+              decoration: const InputDecoration(labelText: 'شوێن (گەڕەک، شەقام، نیشانە) *', counterText: ''),
             ),
+            const SizedBox(height: 10),
             TextField(
               controller: _desc,
               maxLength: 600,
               maxLines: 3,
               minLines: 1,
-              decoration: const InputDecoration(labelText: 'چی ڕوویداوە؟'),
+              decoration: const InputDecoration(labelText: 'چی ڕوویداوە؟', counterText: ''),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 12),
             DropdownButtonFormField<String?>(
               initialValue: _team,
               decoration: const InputDecoration(labelText: 'تیم'),
