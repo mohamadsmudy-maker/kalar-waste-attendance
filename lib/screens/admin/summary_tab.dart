@@ -617,14 +617,53 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
       );
     }
     final rate = w.rate;
-    Widget fact(IconData icon, String text, Color color) => Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Row(children: [
-            Icon(icon, size: 18, color: color),
-            const SizedBox(width: 8),
-            Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600))),
+    Widget fact(IconData icon, String text, Color color) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(color: color.withValues(alpha: .09), borderRadius: BorderRadius.circular(12)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 6),
+            Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color)),
           ]),
         );
+    void openWorker(int id) => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) =>
+            WorkerProfileScreen(workerId: id, mode: ProfileMode.admin, teams: widget.teams, shifts: widget.shifts)));
+    Widget absentRow(int rank, (int, String, int) a, {VoidCallback? before}) => InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () {
+            before?.call();
+            openWorker(a.$1);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              Container(
+                width: 24,
+                height: 24,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: attRed.withValues(alpha: .1), shape: BoxShape.circle),
+                child: Text('$rank', style: const TextStyle(color: attRed, fontWeight: FontWeight.w900, fontSize: 12)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(a.$2,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+              ),
+              Text('${a.$3} ڕۆژ', style: const TextStyle(color: attRed, fontWeight: FontWeight.w900)),
+            ]),
+          ),
+        );
+    final facts = [
+      if (w.deductionCount > 0)
+        fact(Icons.remove_circle_outline_rounded,
+            '${w.deductionCount} لێبڕین • ${AttendanceService.money(w.deductions)}', attRed),
+      if (w.overtimeCount > 0) fact(Icons.add_circle_outline_rounded, '${w.overtimeCount} ئیزافی', attGreen),
+      if (w.leaves > 0) fact(Icons.event_busy_rounded, '${w.leaves} مۆڵەت', attBlue),
+      if (w.complaints > 0) fact(Icons.campaign_rounded, '${w.complaints} سکاڵا', attOrange),
+    ];
     return Container(
       decoration: _card,
       clipBehavior: Clip.antiAlias,
@@ -664,35 +703,38 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                 ),
               ),
             ],
-            if (w.deductionCount > 0)
-              fact(Icons.remove_circle_outline_rounded,
-                  'لێبڕین: ${w.deductionCount} دانە، ${AttendanceService.money(w.deductions)} دینار', attRed),
-            if (w.overtimeCount > 0) fact(Icons.add_circle_outline_rounded, 'ئیزافی: ${w.overtimeCount} دانە', attGreen),
-            if (w.leaves > 0) fact(Icons.event_busy_rounded, 'مۆڵەت: ${w.leaves}', attBlue),
-            if (w.complaints > 0) fact(Icons.campaign_rounded, 'سکاڵای نوێ: ${w.complaints}', attOrange),
+            if (facts.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(spacing: 6, runSpacing: 6, children: facts),
+            ],
             if (w.topAbsent.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              const Text('زۆرترین ئامادەنەبوون', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
-              for (final (id, name, days) in w.topAbsent)
-                InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => WorkerProfileScreen(
-                          workerId: id, mode: ProfileMode.admin, teams: widget.teams, shifts: widget.shifts))),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 7),
-                    child: Row(children: [
-                      Expanded(
-                        child: Text(name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-                      ),
-                      Text('$days ڕۆژ', style: const TextStyle(color: attRed, fontWeight: FontWeight.w900)),
-                      const Icon(Icons.chevron_left_rounded, color: AppColors.muted, size: 20),
-                    ]),
-                  ),
+              const SizedBox(height: 12),
+              Row(children: [
+                const Expanded(
+                  child: Text('زۆرترین ئامادەنەبوون', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
                 ),
+                if (w.topAbsent.length > 3)
+                  TextButton(
+                    key: const ValueKey('week-absent-all'),
+                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                    onPressed: () => showModalBottomSheet<void>(
+                      context: context,
+                      showDragHandle: true,
+                      isScrollControlled: true,
+                      builder: (ctx) => SafeArea(
+                        child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(18, 0, 18, 16), children: [
+                          const Text('زۆرترین ئامادەنەبوونی هەفتە',
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                          const SizedBox(height: 6),
+                          for (var i = 0; i < w.topAbsent.length; i++)
+                            absentRow(i + 1, w.topAbsent[i], before: () => Navigator.of(ctx).pop()),
+                        ]),
+                      ),
+                    ),
+                    child: Text('هەمووی (${w.topAbsent.length})'),
+                  ),
+              ]),
+              for (var i = 0; i < w.topAbsent.length && i < 3; i++) absentRow(i + 1, w.topAbsent[i]),
             ],
           ]),
         ),

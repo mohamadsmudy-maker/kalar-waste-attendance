@@ -91,7 +91,7 @@ void main() {
     expect(find.text('هەفتەی ڕابردوو'), findsOneWidget);
     expect(find.text('3/12 – 9/12'), findsOneWidget);
     expect(find.text('90٪'), findsOneWidget);
-    expect(find.text('لێبڕین: 2 دانە، 25,000 دینار'), findsOneWidget);
+    expect(find.text('2 لێبڕین • 25,000'), findsOneWidget);
     expect(find.text('ئارام'), findsOneWidget);
     expect(find.text('4 ڕۆژ'), findsOneWidget);
     await t.binding.setSurfaceSize(null);
