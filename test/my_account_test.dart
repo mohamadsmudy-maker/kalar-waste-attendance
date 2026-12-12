@@ -3,6 +3,7 @@
 // 🧾 کارمەند هۆکاری هەر ڕۆژێکی بێ پارە و هەر لێبڕینێک دەبینێت (هۆکار، تۆمارکەر، شوێن).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/worker/my_items_screen.dart';
 import 'package:kalar_waste_attendance/screens/worker/worker_home.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/duty_service.dart';
@@ -65,15 +66,51 @@ void main() {
     expect(find.byKey(const ValueKey('fine-map')), findsOneWidget, reason: 'the place of the fine is shown');
     // 📦 کەرەستەکانی مەخزەن لە ئەکاونتەکەی خۆیدا
     expect(find.text('کەرەستەکانم'), findsOneWidget);
-    expect(find.text('لای خۆتە: 4'), findsOneWidget);
-    expect(find.text('حاوێ'), findsOneWidget);
-    expect(find.text('نوێ'), findsOneWidget, reason: 'item given today is marked new');
-    expect(find.textContaining('دەری کرد: کاروان'), findsOneWidget);
-    expect(find.text('گسک'), findsNothing, reason: 'returned items are folded');
-    await t.tap(find.text('گەڕێنراونەتەوە بۆ مەخزەن (1)'));
-    await t.pump();
-    expect(find.text('گسک'), findsOneWidget);
+    expect(find.text('4 دانە لای خۆتە • 2 جۆر'), findsOneWidget, reason: 'a short summary, not the whole list');
+    expect(find.text('1 نوێ'), findsOneWidget, reason: 'item given today is marked new');
+    expect(find.text('حاوێ'), findsNothing);
     // 🗓 ڕۆژژمێری مانگ
     expect(find.text('ڕۆژەکانی مانگ'), findsOneWidget);
+  });
+
+  testWidgets('my items page: list by month, filters and the details window', (t) async {
+    t.view.physicalSize = const Size(800, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final items = [
+      Equipment(id: 1, item: 'حاوێ', givenOn: DateTime(2026, 12, 11), createdBy: 'کاروان'),
+      Equipment(id: 2, item: 'هێلەک', qty: 3, givenOn: DateTime(2026, 12, 1)),
+      Equipment(id: 3, item: 'گسک', givenOn: DateTime(2026, 11, 1), returnedOn: DateTime(2026, 11, 20)),
+      Equipment(id: 4, item: 'گسک', givenOn: DateTime(2026, 11, 20), returnedOn: DateTime(2026, 12, 5),
+          note: 'شکاوە، گۆڕدرایەوە'),
+      Equipment(id: 5, item: 'گسک', givenOn: DateTime(2026, 12, 5), createdBy: 'دلێر'),
+    ];
+    await t.pumpWidget(MaterialApp(home: MyItemsScreen(items: items, today: DateTime(2026, 12, 12))));
+    await t.pumpAndSettle();
+    expect(find.text('کانوونی یەکەم 2026'), findsOneWidget);
+    expect(find.text('تشرینی دووەم 2026'), findsOneWidget);
+    expect(find.text('5 تۆمار • 7 دانە'), findsOneWidget);
+    await t.tap(find.byKey(const Key('st-have')));
+    await t.pumpAndSettle();
+    expect(find.text('3 تۆمار • 5 دانە'), findsOneWidget, reason: 'only what is still with me');
+    expect(find.text('تشرینی دووەم 2026'), findsNothing);
+    await t.tap(find.byKey(const Key('st-back')));
+    await t.pumpAndSettle();
+    expect(find.text('2 تۆمار • 2 دانە'), findsOneWidget);
+    expect(find.text('گۆڕدرایەوە'), findsOneWidget, reason: 'a swapped item is told apart from a returned one');
+    await t.tap(find.byKey(const Key('items-clear')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('it-گسک')));
+    await t.pumpAndSettle();
+    expect(find.text('3 تۆمار • 3 دانە'), findsOneWidget, reason: 'filter by item');
+    await t.enterText(find.byKey(const Key('items-search')), 'دلێر');
+    await t.pumpAndSettle();
+    expect(find.text('1 تۆمار • 1 دانە'), findsOneWidget, reason: 'search by who gave it');
+    await t.tap(find.byKey(const Key('item-5')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('item-sheet')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('item-sheet')), matching: find.textContaining('7 ڕۆژ لەمەوبەر')),
+        findsOneWidget);
+    expect(find.text('3 جار وەرتگرتووە • کۆی 3 دانە\nپێش ئەمە: 20/11/2026 (15 ڕۆژ پێشتر)'), findsOneWidget);
   });
 }

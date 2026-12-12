@@ -33,6 +33,7 @@ import '../../widgets/identity_qr.dart';
 import '../../widgets/fine_evidence.dart';
 import '../face_capture_screen.dart';
 import '../worker_profile_screen.dart';
+import 'my_items_screen.dart';
 
 class WorkerHome extends StatefulWidget {
   const WorkerHome({super.key, required this.me, this.onRefresh});
@@ -1241,7 +1242,6 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
   List<UnpaidDay> _absences = const [];
   List<Leave> _leaves = const [];
   List<Equipment> _items = const [];
-  bool _showReturned = false;
   bool _error = false;
 
   @override
@@ -1440,7 +1440,8 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 32),
         children: [
           _hero(),
-          if (_items.isNotEmpty) _itemsCard(),
+          if (_items.isNotEmpty)
+            MyItemsTile(items: _items, onRefresh: WorkerHome.itemsLoader ?? Equipment.mine),
           const SizedBox(height: 12),
           _monthBar(isCurrent),
           const SizedBox(height: 12),
@@ -1629,129 +1630,6 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
           ]),
         ),
       );
-
-  // ── ② کەرەستەکانم ───────────────────────────────────────────────
-  static IconData _itemIcon(String n) {
-    if (n.contains('گاز')) return Icons.local_gas_station_rounded;
-    if (n.contains('گسک')) return Icons.cleaning_services_rounded;
-    if (n.contains('جزمە') || n.contains('پێڵاو')) return Icons.hiking_rounded;
-    if (n.contains('دەستکێش')) return Icons.back_hand_rounded;
-    if (n.contains('هێلەک') || n.contains('جل') || n.contains('چاکەت')) return Icons.checkroom_rounded;
-    if (n.contains('بێڵ') || n.contains('خاکەناز')) return Icons.agriculture_rounded;
-    if (n.contains('کڵاو')) return Icons.engineering_rounded;
-    if (n.contains('ماسک')) return Icons.masks_rounded;
-    if (n.contains('مەتەری')) return Icons.water_drop_rounded;
-    return Icons.inventory_2_rounded;
-  }
-
-  Widget _itemsCard() {
-    final have = _items.where((e) => !e.returned).toList();
-    final back = _items.where((e) => e.returned).toList();
-    final today = DateUtils.dateOnly(ServerClock.now());
-    Widget row(Equipment e) {
-      final fresh = !e.returned && today.difference(DateUtils.dateOnly(e.givenOn)).inDays <= 3;
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Row(children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: e.returned ? const Color(0xFFF0F3F2) : const Color(0xFFFFF6DD),
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Icon(_itemIcon(e.item), size: 22, color: e.returned ? AppColors.muted : const Color(0xFF9A6D00)),
-          ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Flexible(
-                  child: Text(e.item,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 15,
-                          color: e.returned ? AppColors.muted : _ink,
-                          decoration: e.returned ? TextDecoration.lineThrough : null)),
-                ),
-                if (fresh) ...[
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                    decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(20)),
-                    child: const Text('نوێ', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Colors.white)),
-                  ),
-                ],
-              ]),
-              Text(
-                [
-                  e.returned
-                      ? 'گەڕێنرایەوە ${AttendanceService.dmy(e.returnedOn!)}'
-                      : 'وەرتگرت ${AttendanceService.dmy(e.givenOn)}',
-                  if (!e.returned && e.createdBy.isNotEmpty) 'دەری کرد: ${e.createdBy}',
-                ].join(' • '),
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
-            ]),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: e.returned ? const Color(0xFFF0F3F2) : AppColors.mint,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text('× ${e.qty}',
-                style: TextStyle(
-                    fontWeight: FontWeight.w900, fontSize: 14, color: e.returned ? AppColors.muted : AppColors.brand)),
-          ),
-        ]),
-      );
-    }
-
-    return _section(
-      icon: Icons.inventory_2_rounded,
-      color: const Color(0xFFB8901F),
-      title: 'کەرەستەکانم',
-      trailing: have.isEmpty
-          ? null
-          : Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-              decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(20)),
-              child: Text('لای خۆتە: ${have.fold<int>(0, (a, e) => a + e.qty)}',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.brand)),
-            ),
-      children: [
-        if (have.isEmpty)
-          const Text('ئێستا هیچ کەرەستەیەکی مەخزەن لای تۆ نییە.', style: TextStyle(fontSize: 13, color: AppColors.muted)),
-        for (final (i, e) in have.indexed) ...[
-          if (i > 0) const Divider(height: 6),
-          row(e),
-        ],
-        if (back.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () => setState(() => _showReturned = !_showReturned),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(children: [
-                Icon(_showReturned ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: AppColors.muted),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text('گەڕێنراونەتەوە بۆ مەخزەن (${back.length})',
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.muted)),
-                ),
-              ]),
-            ),
-          ),
-          if (_showReturned)
-            for (final e in back) row(e),
-        ],
-      ],
-    );
-  }
 
   // ── ③ مانگ ──────────────────────────────────────────────────────
   Widget _monthBar(bool isCurrent) => Row(children: [
