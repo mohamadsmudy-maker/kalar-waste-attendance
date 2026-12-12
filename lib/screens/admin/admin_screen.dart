@@ -2138,14 +2138,17 @@ class _DailyHero extends StatelessWidget {
                 child: Column(children: [
                   Text(isToday ? 'ئەمڕۆ • $weekday' : weekday,
                       style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w700)),
-                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 18),
-                    const SizedBox(width: 6),
-                    Text(AttendanceService.dmy(date),
-                        textDirection: TextDirection.ltr,
-                        style: const TextStyle(
-                            fontFamily: AppTheme.display, color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-                  ]),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 18),
+                      const SizedBox(width: 6),
+                      Text(AttendanceService.dmy(date),
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                              fontFamily: AppTheme.display, color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
                 ]),
               ),
             ),

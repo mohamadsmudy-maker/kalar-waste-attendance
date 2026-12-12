@@ -469,16 +469,21 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                     )
                   : const Icon(Icons.qr_code_scanner_rounded, size: 38, color: _gold),
               const SizedBox(width: 14),
-              const Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'خوێندنەوەی QR',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white),
-                  ),
-                  Text('باجی کرێکار یان ستیکەری ئۆتۆمبێل', style: TextStyle(fontSize: 12.5, color: Colors.white70)),
-                ],
+              const Flexible(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'خوێندنەوەی QR',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white),
+                    ),
+                    Text('باجی کرێکار یان ستیکەری ئۆتۆمبێل',
+                        maxLines: 2, style: TextStyle(fontSize: 12.5, color: Colors.white70)),
+                  ],
+                ),
               ),
             ],
           ),

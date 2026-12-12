@@ -112,13 +112,16 @@ select t.check(review_request((select id from worker_requests where kind = 'add'
 select t.check(review_request((select id from worker_requests where kind = 'remove'), true) = 'ok', 'admin approves removal');
 select t.check((select not active from workers where id = 2), 'removed worker is inactive');
 -- ئەگەر ئەمڕۆ (کاتی عێراق) هەینی یان پشوو بێت، ئامادەنەبوونی ئەمڕۆ کەم ناکرێتەوە
+-- ئەگەر ئەمڕۆ شەممە بێت، هەینیی پێشووش دەبڕدرێت (saturday_penalty)
 select t.check((select case when rest_day(iraq_now()::date) is null
-                            then days_absent = 1 and absence_deduction = 10000 and net = 310000
+                            then days_absent = 1 + saturday_penalty
+                                 and absence_deduction = 10000 * (1 + saturday_penalty)
+                                 and net = 310000 - 10000 * saturday_penalty
                             else days_absent = 0 and absence_deduction = 0 and net = 320000 end
                        and overtime = 20000
                   from month_report(iraq_now()::date) where worker_id = 1 and shift = 'morning'),
                'report: 300000 - 1 day (10000) + 20000 overtime');
-select t.check((select days_absent = case when rest_day(iraq_now()::date) is null then 1 else 0 end
+select t.check((select days_absent = case when rest_day(iraq_now()::date) is null then 1 + saturday_penalty else 0 end
                   from month_report(iraq_now()::date) where worker_id = 1 and shift = 'evening'),
                'second shift reported separately');
 
@@ -207,7 +210,7 @@ select t.check((select count(*) from worker_track(3)) = 0, 'not someone else''s 
 select t.check(t.rows($$insert into locations(id, session_id, worker_id, recorded_at, lat, lng)
                values (gen_random_uuid(), 'bbbbbbbb-0000-0000-0000-000000000001', 3, now(), 1, 1)$$) = -1,
                'locations only through post_events');
-select t.check((select deductions = 5000 and days_absent = case when rest_day(iraq_now()::date) is null then 1 else 0 end
+select t.check((select deductions = 5000 and days_absent = case when rest_day(iraq_now()::date) is null then 1 + saturday_penalty else 0 end
                   from my_month(iraq_now()::date) where shift = 'morning'),
                'worker sees own fines and absences');
 select t.check((select count(*) from my_month(iraq_now()::date)) = 2, 'worker report has only their own shifts');
@@ -621,7 +624,7 @@ select t.check((select r.days_absent from month_report(iraq_now()::date) r where
                      and a.work_date <> iraq_now()::date
                      and date_trunc('month', a.work_date) = date_trunc('month', iraq_now()::date)),
                'a day on approved leave is never an absence (no deduction)');
-select t.check((select days_absent = case when rest_day(iraq_now()::date) is null then 1 else 0 end
+select t.check((select days_absent = case when rest_day(iraq_now()::date) is null then 1 + saturday_penalty else 0 end
                   from month_report(iraq_now()::date) where worker_id = 50), 'the elderly worker absent without leave is counted');
 select t.check(request_leave(50, iraq_now()::date + 10, iraq_now()::date + 11, 'other') = 'ok', 'admin adds a leave');
 select t.check((select status = 'approved' from leaves where worker_id = 50 and kind = 'other'), 'admin leaves are approved at once');

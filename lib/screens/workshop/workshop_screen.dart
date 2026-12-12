@@ -342,9 +342,13 @@ class _Hero extends StatelessWidget {
         children: [
           Icon(i, size: 16, color: c),
           const SizedBox(width: 6),
-          Text(
-            t,
-            style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 12.5),
+          Flexible(
+            child: Text(
+              t,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 12.5),
+            ),
           ),
         ],
       ),

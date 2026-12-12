@@ -698,7 +698,7 @@ class _StoreScreenState extends State<StoreScreen> {
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: 270,
-              mainAxisExtent: 162,
+              mainAxisExtent: 172,
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
             ),
@@ -1460,12 +1460,17 @@ class _FuelHero extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            if (never)
-              const _Badge('هێشتا نەهاتووە', Colors.white24)
-            else if (item.onHand <= 0)
-              const _Badge('نەماوە', attRed)
-            else if (item.low)
-              const _Badge('کەمە', attRed),
+            if (never || item.onHand <= 0 || item.low)
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: never
+                      ? const _Badge('هێشتا نەهاتووە', Colors.white24)
+                      : item.onHand <= 0
+                          ? const _Badge('نەماوە', attRed)
+                          : const _Badge('کەمە', attRed),
+                ),
+              ),
           ],
         ),
         const SizedBox(height: 2),
