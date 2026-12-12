@@ -143,33 +143,92 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     );
   }
 
-  Widget _alertsCard() => Container(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFF4EC),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFF7C9A6)),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(children: [
-            Icon(Icons.notifications_active_rounded, color: AppColors.hiVis),
-            SizedBox(width: 8),
-            Text('ئاگادارییەکان', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
-          ]),
-          const SizedBox(height: 6),
-          for (final l in widget.alerts)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 7),
-                  child: CircleAvatar(radius: 3, backgroundColor: AppColors.hiVis),
+  /// ئاگادارییەکان بە کورتی: دێڕە هاوشێوەکان (وەک «ئامادەنەبوون نەنێردراوە: …») دەبنە یەک دێڕ بە ژمارە
+  List<(String, List<String>)> get _alertGroups {
+    final out = <String, List<String>>{};
+    for (final l in widget.alerts) {
+      final i = l.indexOf(':');
+      final key = i > 0 ? l.substring(0, i).trim() : l;
+      final rest = i > 0 ? l.substring(i + 1).trim() : '';
+      (out[key] ??= []).add(rest);
+    }
+    return [for (final e in out.entries) (e.key, e.value)];
+  }
+
+  Widget _alertsCard() {
+    final groups = _alertGroups;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF4EC),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFF7C9A6)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.notifications_active_rounded, color: AppColors.hiVis, size: 20),
+          const SizedBox(width: 8),
+          const Expanded(child: Text('ئاگادارییەکان', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+            decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(20)),
+            child: Text('${widget.alerts.length}',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12.5)),
+          ),
+        ]),
+        const SizedBox(height: 4),
+        for (final (title, items) in groups)
+          InkWell(
+            key: ValueKey('alert-group-$title'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: items.length == 1 && items.first.isEmpty ? null : () => _alertSheet(title, items),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+              child: Row(children: [
+                const CircleAvatar(radius: 3, backgroundColor: AppColors.hiVis),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    items.length == 1 && items.first.isNotEmpty ? '$title: ${items.first}' : title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                  ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(child: Text(l, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600))),
+                if (items.length > 1)
+                  Text('${items.length}',
+                      style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.hiVis, fontSize: 15)),
+                if (!(items.length == 1 && items.first.isEmpty))
+                  const Icon(Icons.chevron_left_rounded, color: AppColors.muted, size: 20),
               ]),
             ),
-        ]),
+          ),
+      ]),
+    );
+  }
+
+  void _alertSheet(String title, List<String> items) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (ctx) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .7),
+            child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(18, 0, 18, 16), children: [
+              Text('$title (${items.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              const SizedBox(height: 8),
+              for (final t in items)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(children: [
+                    const Icon(Icons.groups_rounded, size: 20, color: AppColors.hiVis),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700))),
+                  ]),
+                ),
+            ]),
+          ),
+        ),
       );
 
   /// دوگمەی داشبۆردی ئامار (چارتی مانگانە)
@@ -329,37 +388,39 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     final r = s.rate, p = s.prevRate;
     final diff = r == null || p == null ? null : r - p;
     final better = diff != null && diff < 0;
+    final same = diff != null && diff.abs() < 0.0005;
+    final c = same ? AppColors.muted : (better ? AppColors.present : AppColors.absent);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+        child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('ڕێژەی ئامادەنەبوون لەم مانگەدا', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 2),
-              Text(pct(r),
-                  style: const TextStyle(
-                      fontFamily: AppTheme.display, fontSize: 40, fontWeight: FontWeight.w800, height: 1.25)),
-              Text('${s.absent} شەفت ئامادەنەبوون لە ${s.present + s.absent} شەفت',
-                  style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+              const Text('ئامادەنەبوونی ئەم مانگە',
+                  maxLines: 1, style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
+              Text('${s.absent} لە ${s.present + s.absent} شەفت',
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+              if (diff != null) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: c.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(same ? Icons.trending_flat_rounded : better ? Icons.trending_down_rounded : Icons.trending_up_rounded,
+                        size: 16, color: c),
+                    const SizedBox(width: 4),
+                    Text(same ? 'وەک مانگی پێشوو' : 'مانگی پێشوو ${pct(p)}',
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: c)),
+                  ]),
+                ),
+              ],
             ]),
           ),
-          if (diff != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: (better ? AppColors.present : AppColors.absent).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(better ? Icons.trending_down_rounded : Icons.trending_up_rounded,
-                    size: 18, color: better ? AppColors.present : AppColors.absent),
-                const SizedBox(width: 4),
-                Text('مانگی پێشوو ${pct(p)}',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 12.5, color: better ? AppColors.present : AppColors.absent)),
-              ]),
-            ),
+          const SizedBox(width: 12),
+          Text(pct(r),
+              textDirection: TextDirection.ltr,
+              style: const TextStyle(
+                  fontFamily: AppTheme.display, fontSize: 40, fontWeight: FontWeight.w800, height: 1.1)),
         ]),
       ),
     );
@@ -393,7 +454,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('تیمەکان و چاودێرەکانیان', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 2),
-          const Text('ڕێژەی ئامادەنەبوون بەراورد بە مانگی پێشوو. تیمێک کە هیچ ئامادەنەبوونی نییە جێی سەرنجە.',
+          const Text('ڕێژەی ئامادەنەبوون، بەراورد بە مانگی پێشوو',
               style: TextStyle(fontSize: 12, color: AppColors.muted)),
           const SizedBox(height: 8),
           if (teams.isEmpty) attEmptyView(Icons.bar_chart_rounded, 'هیچ ئامادەنەبوونێک بۆ ئەم مانگە نەنێردراوە'),
@@ -465,6 +526,13 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     if (s.days.isEmpty) return const SizedBox.shrink();
     final maxA = s.days.fold<int>(1, (a, d) => d.$2 > a ? d.$2 : a);
     final peak = s.days.reduce((a, b) => b.$2 > a.$2 ? b : a);
+    // هەموو ڕۆژەکانی مانگ، بۆ ئەوەی ستوونەکان تەنک بن و ڕۆژی بەتاڵیش دەربکەوێت
+    final byDay = {for (final d in s.days) d.$1.day: d};
+    final last = DateUtils.getDaysInMonth(_month.year, _month.month);
+    final allDays = [
+      for (var d = 1; d <= last; d++)
+        byDay[d] ?? (DateTime(_month.year, _month.month, d), 0, 0),
+    ];
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
@@ -474,9 +542,9 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
               style: const TextStyle(fontSize: 12, color: AppColors.muted)),
           const SizedBox(height: 12),
           SizedBox(
-            height: 110,
+            height: 96,
             child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              for (final (day, absent, total) in s.days)
+              for (final (day, absent, total) in allDays)
                 Expanded(
                   child: Tooltip(
                     message: '${day.day}/${day.month}: $absent ئامادەنەبوون لە $total',
@@ -484,7 +552,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                       padding: const EdgeInsets.symmetric(horizontal: 1),
                       child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                         Container(
-                          height: absent == 0 ? 2 : 4 + 86 * absent / maxA,
+                          height: absent == 0 ? 2 : 4 + 70 * absent / maxA,
                           decoration: BoxDecoration(
                             color: absent == 0 ? AppColors.line : AppColors.absent,
                             borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
@@ -504,33 +572,87 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     );
   }
 
+  void _openWorker(int id, String name, String team) => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => WorkerMonthScreen(
+          workerId: id,
+          name: name,
+          teamName: _teamName(team),
+          shifts: widget.shifts,
+          initialMonth: _month,
+        ),
+      ));
+
+  Widget _topRow(int rank, (int, String, String, int) w, {VoidCallback? after}) {
+    final (id, name, team, absent) = w;
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () {
+        after?.call();
+        _openWorker(id, name, team);
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+        child: Row(children: [
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.absent.withValues(alpha: rank == 1 ? .18 : .09),
+              shape: BoxShape.circle,
+            ),
+            child: Text('$rank',
+                style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.absent, fontSize: 13)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(_teamName(team),
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+            ]),
+          ),
+          Text('$absent', style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.absent, fontSize: 17)),
+          const SizedBox(width: 4),
+          const Text('شەفت', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+        ]),
+      ),
+    );
+  }
+
   Widget _topCard(MonthStats s) {
     if (s.topAbsent.isEmpty) return const SizedBox.shrink();
+    final all = s.topAbsent;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text('زۆرترین ئامادەنەبوون', style: Theme.of(context).textTheme.titleMedium),
-          ),
-          for (final (id, name, team, absent) in s.topAbsent)
-            ListTile(
-              dense: true,
-              title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(_teamName(team)),
-              trailing: Text('$absent شەفت',
-                  style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.absent)),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => WorkerMonthScreen(
-                  workerId: id,
-                  name: name,
-                  teamName: _teamName(team),
-                  shifts: widget.shifts,
-                  initialMonth: _month,
+          Row(children: [
+            Expanded(child: Text('زۆرترین ئامادەنەبوون', style: Theme.of(context).textTheme.titleMedium)),
+            if (all.length > 3)
+              TextButton(
+                key: const ValueKey('top-absent-all'),
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  showDragHandle: true,
+                  isScrollControlled: true,
+                  builder: (ctx) => SafeArea(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .75),
+                      child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(14, 0, 14, 16), children: [
+                        const Text('زۆرترین ئامادەنەبوون', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                        const SizedBox(height: 6),
+                        for (var i = 0; i < all.length; i++)
+                          _topRow(i + 1, all[i], after: () => Navigator.of(ctx).pop()),
+                      ]),
+                    ),
+                  ),
                 ),
-              )),
-            ),
+                child: Text('هەمووی (${all.length})'),
+              ),
+          ]),
+          for (var i = 0; i < all.length && i < 3; i++) _topRow(i + 1, all[i]),
         ]),
       ),
     );
