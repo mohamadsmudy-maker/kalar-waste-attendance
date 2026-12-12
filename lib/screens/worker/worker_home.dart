@@ -833,9 +833,16 @@ class DutyPanelState extends State<DutyPanel> {
     }
 
     // جێهێشتنی کار پێش کات: هۆکار + پاسۆرد
-    final leave = await showDialog<(String, String)>(
+    final leave = await showModalBottomSheet<(String, String)>(
       context: context,
-      builder: (_) => _EarlyLeaveDialog(endsAt: end, askPassword: FeatureService.current.value.leavePassword),
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => EarlyLeaveSheet(
+        endsAt: end,
+        startedAt: _duty.startedAt,
+        askPassword: FeatureService.current.value.leavePassword,
+      ),
     );
     if (leave == null || !mounted) return;
     setState(() => _busy = true);
@@ -1033,26 +1040,45 @@ class DutyPanelState extends State<DutyPanel> {
       );
 }
 
-/// «ئایا دڵنیایت کە کار بەجێدێڵیت؟» + هۆکار + پاسۆرد
-class _EarlyLeaveDialog extends StatefulWidget {
-  const _EarlyLeaveDialog({required this.endsAt, required this.askPassword});
+/// «ئایا دڵنیایت کە کار بەجێدێڵیت؟» + هۆکار + پاسۆرد (پەنجەرەی خوارەوە)
+class EarlyLeaveSheet extends StatefulWidget {
+  const EarlyLeaveSheet({super.key, required this.endsAt, this.startedAt, required this.askPassword});
 
   final DateTime endsAt;
+  final DateTime? startedAt;
   final bool askPassword;
 
   @override
-  State<_EarlyLeaveDialog> createState() => _EarlyLeaveDialogState();
+  State<EarlyLeaveSheet> createState() => EarlyLeaveSheetState();
 }
 
-class _EarlyLeaveDialogState extends State<_EarlyLeaveDialog> {
+class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
+  static const _ink = Color(0xFF14231E);
+  static const _reasonIcons = {
+    'sick': Icons.local_hospital_rounded,
+    'personal': Icons.home_work_rounded,
+    'other': Icons.more_horiz_rounded,
+  };
   String? _reason;
   final _note = TextEditingController();
   final _password = TextEditingController();
   bool _checking = false;
+  bool _showPass = false;
   String? _error;
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    // کاتی ماوە زیندوو دەمێنێت
+    _tick = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   void dispose() {
+    _tick?.cancel();
     _note.dispose();
     _password.dispose();
     super.dispose();
@@ -1092,64 +1118,376 @@ class _EarlyLeaveDialogState extends State<_EarlyLeaveDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final left = widget.endsAt.difference(ServerClock.now());
+    final now = ServerClock.now();
+    final left = widget.endsAt.difference(now);
+    final safeLeft = left.isNegative ? Duration.zero : left;
+    final start = widget.startedAt;
+    final total = start == null ? null : widget.endsAt.difference(start);
+    final done = (total == null || total.inSeconds <= 0)
+        ? null
+        : (now.difference(start!).inSeconds / total.inSeconds).clamp(0.0, 1.0);
+    final hh = safeLeft.inHours;
+    final mm = safeLeft.inMinutes % 60;
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: AlertDialog(
-        icon: const Icon(Icons.warning_amber_rounded, color: attOrange, size: 40),
-        title: const Text('ئایا دڵنیایت کە کار بەجێدێڵیت؟'),
-        content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('هێشتا ${attDuration(left.isNegative ? Duration.zero : left)} ماوە بۆ تەواوبوونی کار '
-                '(${attClock(widget.endsAt)}). جێهێشتنەکە بۆ بەڕێوەبەر تۆمار دەکرێت.'),
-            const SizedBox(height: 12),
-            const Text('بۆچی؟', style: TextStyle(fontWeight: FontWeight.w800)),
-            for (final e in endReasons.entries)
-              ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(_reason == e.key ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                    color: _reason == e.key ? attGreen : null),
-                title: Text(e.value),
-                onTap: () => setState(() => _reason = e.key),
-              ),
-            TextField(
-              controller: _note,
-              maxLength: 300,
-              decoration: const InputDecoration(labelText: 'تێبینی (ئارەزوومەندانە)', isDense: true, border: OutlineInputBorder()),
-            ),
-            if (widget.askPassword)
-              TextField(
-                controller: _password,
-                obscureText: true,
-                textDirection: TextDirection.ltr,
-                decoration: const InputDecoration(
-                  labelText: 'پاسۆردەکەت بۆ دڵنیابوونەوە',
-                  prefixIcon: Icon(Icons.lock_rounded),
-                  isDense: true,
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(_error!, style: const TextStyle(color: attRed, fontWeight: FontWeight.w700)),
-              ),
-          ]),
-        ),
-        actions: [
-          TextButton(onPressed: _checking ? null : () => Navigator.pop(context), child: const Text('نەخێر، دەمێنمەوە')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: attRed),
-            onPressed: _checking ? null : _confirm,
-            child: _checking
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Text('بەڵێ، دەڕۆم'),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottom),
+        child: Container(
+          key: const Key('early-leave-sheet'),
+          decoration: const BoxDecoration(
+            color: Color(0xFFF7F9F8),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
-        ],
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 5,
+                      decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(3)),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  // ── سەر ──
+                  Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(color: attOrange.withValues(alpha: .13), shape: BoxShape.circle),
+                        child: const Icon(Icons.logout_rounded, color: attOrange, size: 26),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'کار بەجێدێڵیت؟',
+                              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: _ink),
+                            ),
+                            Text(
+                              'کاتی کارەکەت هێشتا تەواو نەبووە',
+                              style: TextStyle(fontSize: 13, color: AppColors.muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  // ── کاتی ماوە ──
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      gradient: const LinearGradient(
+                        begin: AlignmentDirectional.topStart,
+                        end: AlignmentDirectional.bottomEnd,
+                        colors: [Color(0xFF06221A), Color(0xFF0B3326), Color(0xFF1A6046)],
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text('ماوە بۆ کۆتایی کار', style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 13)),
+                        const SizedBox(height: 2),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              if (hh > 0) ...[
+                                Text(
+                                  '$hh',
+                                  key: const Key('early-left-h'),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 34,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.1,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Text('کاتژمێر', style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 14)),
+                                const SizedBox(width: 10),
+                              ],
+                              Text(
+                                '$mm',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 34,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.1,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Text('خولەک', style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 14)),
+                            ],
+                          ),
+                        ),
+                        if (done != null) ...[
+                          const SizedBox(height: 12),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: LinearProgressIndicator(
+                              value: done,
+                              minHeight: 9,
+                              backgroundColor: const Color(0x26FFFFFF),
+                              valueColor: const AlwaysStoppedAnimation(Color(0xFFE8C766)),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              children: [
+                                Text(
+                                  'دەستپێک ${attClock(start!)}',
+                                  style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12),
+                                ),
+                                const SizedBox(width: 14),
+                                Text(
+                                  '${(done * 100).round()}٪ تەواو بووە',
+                                  style: const TextStyle(
+                                    color: Color(0xFFE8C766),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Text(
+                                  'کۆتایی ${attClock(widget.endsAt)}',
+                                  style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ] else
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              'کۆتایی کار: ${attClock(widget.endsAt)}',
+                              style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12.5),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    decoration: BoxDecoration(color: const Color(0xFFFEF6EA), borderRadius: BorderRadius.circular(14)),
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFF8A4B06)),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'جێهێشتنەکە و هۆکارەکەی بۆ بەڕێوەبەر تۆمار دەکرێت، و دوای ئەمە شوێنەکەت نانێردرێت.',
+                            style: TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFF8A4B06)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // ── هۆکار ──
+                  const Text(
+                    'بۆچی دەڕۆیت؟',
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: _ink),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      for (final (i, e) in endReasons.entries.indexed) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Expanded(child: _reasonCard(e.key, e.value)),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: _note,
+                    maxLength: 300,
+                    minLines: 1,
+                    maxLines: 3,
+                    decoration: _input('تێبینی (ئارەزوومەندانە)', Icons.edit_note_rounded),
+                  ),
+                  if (widget.askPassword) ...[
+                    const SizedBox(height: 4),
+                    TextField(
+                      key: const Key('early-pass'),
+                      controller: _password,
+                      obscureText: !_showPass,
+                      textDirection: TextDirection.ltr,
+                      onSubmitted: (_) => _confirm(),
+                      decoration: _input('پاسۆردەکەت بۆ دڵنیابوونەوە', Icons.lock_rounded).copyWith(
+                        suffixIcon: IconButton(
+                          tooltip: _showPass ? 'شاردنەوە' : 'پیشاندان',
+                          onPressed: () => setState(() => _showPass = !_showPass),
+                          icon: Icon(_showPass ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (_error != null)
+                    Container(
+                      margin: const EdgeInsets.only(top: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFDECEA),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.error_outline_rounded, color: attRed, size: 19),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _error!,
+                              style: const TextStyle(color: attRed, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 18),
+                  // ── دوگمەکان ──
+                  SizedBox(
+                    height: 54,
+                    child: FilledButton.icon(
+                      key: const Key('early-stay'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.brand,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
+                      onPressed: _checking ? null : () => Navigator.pop(context),
+                      icon: const Icon(Icons.work_history_rounded),
+                      label: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'نەخێر، بەردەوام دەبم',
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 50,
+                    child: OutlinedButton.icon(
+                      key: const Key('early-leave'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: attRed,
+                        side: BorderSide(color: attRed.withValues(alpha: _reason == null ? .35 : .9), width: 1.5),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
+                      onPressed: _checking ? null : _confirm,
+                      icon: _checking
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: attRed),
+                            )
+                          : const Icon(Icons.logout_rounded),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _reason == null ? 'بەڵێ، دەڕۆم' : 'بەڵێ، دەڕۆم • ${endReasons[_reason]}',
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
+
+  Widget _reasonCard(String key, String label) {
+    final on = _reason == key;
+    return Material(
+      color: on ? attOrange.withValues(alpha: .1) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: on ? attOrange : AppColors.line, width: on ? 2 : 1),
+      ),
+      child: InkWell(
+        key: Key('early-reason-$key'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => setState(() {
+          _reason = key;
+          if (_error == 'هۆکارەکە هەڵبژێرە') _error = null;
+        }),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          child: Column(
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(
+                    _reasonIcons[key] ?? Icons.help_outline_rounded,
+                    size: 28,
+                    color: on ? attOrange : AppColors.muted,
+                  ),
+                  if (on)
+                    const PositionedDirectional(
+                      top: -6,
+                      end: -10,
+                      child: Icon(Icons.check_circle_rounded, size: 16, color: attOrange),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: on ? _ink : AppColors.muted),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _input(String label, IconData icon) => InputDecoration(
+    labelText: label,
+    prefixIcon: Icon(icon),
+    filled: true,
+    fillColor: Colors.white,
+    counterText: '',
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: const BorderSide(color: AppColors.line),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: const BorderSide(color: AppColors.line),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: const BorderSide(color: AppColors.brand, width: 1.6),
+    ),
+  );
 }
 
 class _BigButton extends StatelessWidget {
