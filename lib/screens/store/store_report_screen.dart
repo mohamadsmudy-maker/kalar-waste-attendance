@@ -428,14 +428,15 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
       );
     }
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          chip(null, 'هەموو کەرەستەکان', _deep, Icons.all_inclusive_rounded),
-          for (final i in list) chip(i.id, i.name, _colorOf(i.id), storeItemIcon(i.name, fuel: i.fuel)),
-        ],
-      ),
+    final chips = [
+      chip(null, 'هەموو کەرەستەکان', _deep, Icons.all_inclusive_rounded),
+      for (final i in list) chip(i.id, i.name, _colorOf(i.id), storeItemIcon(i.name, fuel: i.fuel)),
+    ];
+    // شاشەی پان: هەمووی دیارە (چەند ڕیز)؛ مۆبایل: ڕاکێشان بە لادا
+    return LayoutBuilder(
+      builder: (context, c) => c.maxWidth >= 600
+          ? Wrap(runSpacing: 8, children: chips)
+          : SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: chips)),
     );
   }
 

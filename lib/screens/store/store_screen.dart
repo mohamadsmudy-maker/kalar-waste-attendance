@@ -110,7 +110,7 @@ class _StoreScreenState extends State<StoreScreen> {
     if (items == null) return;
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => StoreIssueScreen(items: items, target: to, item: item),
+        builder: (_) => StoreIssueScreen(items: items, target: to, item: item, vehicles: _vehicles ?? const []),
       ),
     );
     if (changed == true) _load();
@@ -327,59 +327,165 @@ class _StoreScreenState extends State<StoreScreen> {
     final v = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                title: Text(it.name, style: const TextStyle(fontWeight: FontWeight.w900)),
-                subtitle: Text(
-                  [
-                    'ماوە: ${storeQty(it.onHand)} ${it.unit}',
-                    if (it.avgMonth > 0) 'بەکارهێنانی مانگانە ≈ ${storeQty(it.avgMonth)}',
-                    if (it.buySuggestion != null) 'پێشنیاری کڕین: ${storeQty(it.buySuggestion!)} ${it.unit}',
-                    if (it.lifeDays != null) 'ماوەی بەکارهێنان: ${it.lifeDays} ڕۆژ',
-                  ].join('  •  '),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final low = it.low;
+        final c = it.onHand <= 0 ? AppColors.muted : (low ? attRed : attGreen);
+        Widget act(String key, IconData icon, Color color, String title, String sub) => Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                key: Key('item-act-$key'),
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => Navigator.pop(ctx, key),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 104),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: _line),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                          color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+                      child: Icon(icon, color: color, size: 20),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                    Text(sub,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11.5, color: _muted)),
+                  ]),
                 ),
               ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.outbox_rounded),
-                title: const Text('دان'),
-                onTap: () => Navigator.pop(ctx, 'out'),
+            );
+        final acts = [
+          act('out', Icons.outbox_rounded, _gold, 'دان', 'بە کرێکار یان ئۆتۆمبێل'),
+          act('in', Icons.move_to_inbox_rounded, attGreen, 'هاتن', 'داخلکردن بۆ مەخزەن'),
+          act('hist', Icons.history_rounded, attBlue, 'مێژوو', 'هەموو جوڵەکانی'),
+          act('count', Icons.fact_check_rounded, const Color(0xFF6A4FB3), it.fuel ? 'پێوانەی تانک' : 'ژماردن',
+              'ژمارەی ڕاستەقینە بنووسە'),
+          act('counts', Icons.rule_rounded, const Color(0xFF2F5597), 'مێژووی ژماردن', 'جیاوازییە تۆمارکراوەکان'),
+          act('edit', Icons.edit_rounded, _muted, 'دەستکاری', 'ناو، یەکە، کەمترین بڕ'),
+        ];
+        final facts = [
+          if (it.avgMonth > 0) ('بەکارهێنانی مانگانە', '≈ ${storeQty(it.avgMonth)} ${it.unit}'),
+          if (it.buySuggestion != null) ('پێشنیاری کڕین', '${storeQty(it.buySuggestion!)} ${it.unit}'),
+          if (it.lifeDays != null) ('ماوەی بەکارهێنان', '${it.lifeDays} ڕۆژ'),
+        ];
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Container(
+                key: const Key('item-menu'),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF4F7F5),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(color: _line, borderRadius: BorderRadius.circular(4)),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      // سەری کەرەستەکە: ئایکۆن، ناو، ماوە
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(colors: [Color(0xFF0F3B2A), Color(0xFF1B5E43)]),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+                            child: Icon(_itemIcon(it), color: _gold, size: 26),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(it.name,
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
+                              Text(
+                                  it.onHand <= 0
+                                      ? 'نەماوە'
+                                      : low
+                                          ? 'کەمە • کەمترین: ${storeQty(it.minQty)}'
+                                          : 'لە مەخزەندایە',
+                                  style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: 12)),
+                            ]),
+                          ),
+                          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                            Text(storeQty(it.onHand),
+                                style: TextStyle(
+                                    color: c == attRed ? const Color(0xFFFF9E94) : Colors.white,
+                                    fontFamily: AppTheme.display,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 28)),
+                            Text('${it.unit} ماوە',
+                                style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: 11.5)),
+                          ]),
+                        ]),
+                      ),
+                      if (facts.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Row(children: [
+                          for (final (i, f) in facts.indexed) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: _line)),
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(f.$1, style: const TextStyle(fontSize: 11, color: _muted)),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: Text(f.$2,
+                                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                                  ),
+                                ]),
+                              ),
+                            ),
+                          ],
+                        ]),
+                      ],
+                      const SizedBox(height: 12),
+                      LayoutBuilder(builder: (context, box) {
+                        final cols = box.maxWidth >= 560 ? 3 : 2;
+                        final w = (box.maxWidth - 10 * (cols - 1)) / cols;
+                        return Wrap(spacing: 10, runSpacing: 10, children: [
+                          for (final a in acts) SizedBox(width: w, child: a),
+                        ]);
+                      }),
+                    ]),
+                  ),
+                ),
               ),
-              ListTile(
-                leading: const Icon(Icons.move_to_inbox_rounded),
-                title: const Text('هاتن (داخلکردن)'),
-                onTap: () => Navigator.pop(ctx, 'in'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.history_rounded),
-                title: const Text('مێژوو'),
-                onTap: () => Navigator.pop(ctx, 'hist'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.edit_rounded),
-                title: const Text('دەستکاری'),
-                onTap: () => Navigator.pop(ctx, 'edit'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.fact_check_rounded),
-                title: Text(it.fuel ? 'پێوانەی تانک (ژماردن)' : 'ژماردن'),
-                subtitle: const Text('ژمارەی ڕاستەقینە بنووسە، جیاوازییەکە تۆمار دەکرێت'),
-                onTap: () => Navigator.pop(ctx, 'count'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.rule_rounded),
-                title: const Text('مێژووی ژماردنەکان'),
-                onTap: () => Navigator.pop(ctx, 'counts'),
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
     if (!mounted) return;
     switch (v) {
@@ -2206,30 +2312,79 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
     title: 'هاتنی کەرەستە بۆ مەخزەن',
     busy: _busy,
     children: [
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
+      // کارتی کەرەستەکان: ئایکۆن، ناو، ماوە
+      LayoutBuilder(builder: (context, box) {
+        final cols = box.maxWidth >= 600 ? 4 : box.maxWidth >= 380 ? 3 : 2;
+        final w = (box.maxWidth - 8 * (cols - 1)) / cols;
+        return Wrap(spacing: 8, runSpacing: 8, children: [
           for (final it in widget.items)
-            ChoiceChip(
-              label: Text(it.name),
-              selected: it.id == _item.id,
-              showCheckmark: false,
-              selectedColor: AppColors.mint,
-              side: BorderSide(color: it.id == _item.id ? AppColors.brand : _line),
-              labelStyle: TextStyle(fontWeight: it.id == _item.id ? FontWeight.w900 : FontWeight.w600),
-              onSelected: _busy ? null : (_) => setState(() => _item = it),
+            SizedBox(
+              width: w,
+              child: Material(
+                color: it.id == _item.id ? AppColors.mint : Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  key: Key('receive-item-${it.id}'),
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: _busy ? null : () => setState(() => _item = it),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                          color: it.id == _item.id ? AppColors.brand : _line, width: it.id == _item.id ? 1.6 : 1),
+                    ),
+                    child: Row(children: [
+                      Icon(_itemIcon(it), size: 20, color: it.id == _item.id ? AppColors.brand : _muted),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(it.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                          Text('${storeQty(it.onHand)} ${it.unit}',
+                              maxLines: 1, style: const TextStyle(fontSize: 11, color: _muted)),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
             ),
-        ],
-      ),
+        ]);
+      }),
       const SizedBox(height: 14),
       TextField(
         controller: _qty,
         autofocus: true,
         enabled: !_busy,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: storeInput('بڕ', suffix: _item.unit),
+        onChanged: (_) => setState(() {}),
+        decoration: storeInput('بڕی هاتوو', suffix: _item.unit),
       ),
+      // پێشبینی: ئێستا ← دوای هاتن
+      Builder(builder: (_) {
+        final q = num.tryParse(_qty.text.trim()) ?? 0;
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Container(
+            key: const Key('receive-preview'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(color: AppColors.mint.withValues(alpha: .5), borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              const Icon(Icons.inventory_2_rounded, size: 18, color: AppColors.brand),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                    'ئێستا ${storeQty(_item.onHand)} ${_item.unit}'
+                    '${q > 0 ? '  ←  دوای هاتن ${storeQty(_item.onHand + q)} ${_item.unit}' : ''}',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+              ),
+            ]),
+          ),
+        );
+      }),
       const SizedBox(height: 10),
       TextField(
         controller: _cost,

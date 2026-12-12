@@ -30,7 +30,11 @@ class StoreIssueScreen extends StatefulWidget {
     this.send,
     this.lookup,
     this.lastLoader,
+    this.vehicles = const [],
   });
+
+  /// ئۆتۆمبێلەکان: بۆ هەڵبژاردنی خێرا بێ QR
+  final List<StoreVehicle> vehicles;
 
   final List<StoreItem> items;
   final StoreTarget? target;
@@ -399,6 +403,49 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     ),
   );
 
+  Widget _targetGrid(List<Widget> tiles) => LayoutBuilder(builder: (context, c) {
+        final cols = c.maxWidth >= 520 ? 3 : 2;
+        final w = (c.maxWidth - 8 * (cols - 1)) / cols;
+        return Wrap(spacing: 8, runSpacing: 8, children: [for (final t in tiles) SizedBox(width: w, child: t)]);
+      });
+
+  Widget _targetTile(StoreTarget p, IconData icon, Color color) => Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          key: Key('target-${p.vehicle ? 'v' : 'w'}${p.id}'),
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            setState(() => _to = p);
+            _loadLast();
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: _line)),
+            child: Row(children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(10)),
+                child: Icon(icon, size: 19, color: color),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(p.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  if (p.sub.isNotEmpty)
+                    Text(p.sub,
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: _muted)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+
   Widget _pickTarget() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -454,25 +501,29 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         onChanged: _onSearch,
         decoration: storeInput('ناوی کرێکار یان ژمارەکەی').copyWith(prefixIcon: const Icon(Icons.search_rounded)),
       ),
-      for (final p in _found ?? const <StoreTarget>[])
-        ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-          leading: const CircleAvatar(
-            backgroundColor: AppColors.mint,
-            child: Icon(Icons.person_rounded, color: AppColors.brand),
-          ),
-          title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: p.sub.isEmpty ? null : Text(p.sub),
-          onTap: () {
-            setState(() => _to = p);
-            _loadLast();
-          },
-        ),
       if (_found != null && _found!.isEmpty)
         const Padding(
           padding: EdgeInsets.all(12),
-          child: Text('کەس نەدۆزرایەوە', style: TextStyle(color: _muted)),
+          child: Text('کەس نەدۆزرایەوە', textAlign: TextAlign.center, style: TextStyle(color: _muted)),
         ),
+      if (_found != null && _found!.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        _targetGrid([
+          for (final p in _found!) _targetTile(p, Icons.person_rounded, AppColors.brand),
+        ]),
+      ],
+      if (_found == null && widget.vehicles.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        const Text('ئۆتۆمبێلەکان', style: TextStyle(fontWeight: FontWeight.w900, color: _muted)),
+        const SizedBox(height: 8),
+        _targetGrid([
+          for (final v in widget.vehicles)
+            _targetTile(
+                StoreTarget.vehicle(v.id, v.name, sub: [if (v.plate != null) v.plate!, if (v.driver != null) v.driver!].join(' • ')),
+                Icons.local_shipping_rounded,
+                _deep),
+        ]),
+      ],
     ],
   );
 

@@ -163,26 +163,31 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                   widget.isAdmin ? 'هیچ سەیارەیەک زیاد نەکراوە — «سەیارەی نوێ» دابگرە' : 'هیچ سەیارەیەک نییە')
             else ...[
               // کورتەی مانگ: ٤ خانە
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 2.3,
-                children: [
+              LayoutBuilder(builder: (context, c) {
+                final cols = c.maxWidth >= 700 ? 4 : 2;
+                final w = (c.maxWidth - 8 * (cols - 1)) / cols;
+                final kpis = [
                   _kpi(Icons.route_rounded, AppColors.brand, 'گەشت', '${total((r) => r.trips)}'),
                   _kpi(Icons.local_gas_station_rounded, attBlue, 'سووتەمەنی', '${_num(total((r) => r.fuelLiters))} لیتر'),
                   _kpi(Icons.payments_rounded, attOrange, 'تێچووی سووتەمەنی', '${_money(total((r) => r.fuelCost))}\u00A0د.'),
                   _kpi(Icons.build_rounded, AppColors.absent, 'تێچووی چاککردنەوە', '${_money(total((r) => r.repairCost))}\u00A0د.'),
-                ],
-              ),
+                ];
+                return Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final k in kpis) SizedBox(width: w, height: 68, child: k),
+                ]);
+              }),
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(4, 14, 4, 4),
                 child: Text('${rows.length} سەیارە',
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.muted)),
               ),
-              for (final r in rows) Padding(padding: const EdgeInsets.only(bottom: 8), child: _card(r)),
+              LayoutBuilder(builder: (context, c) {
+                final cols = c.maxWidth >= 900 ? 2 : 1;
+                final w = (c.maxWidth - 10 * (cols - 1)) / cols;
+                return Wrap(spacing: 10, runSpacing: 8, children: [
+                  for (final r in rows) SizedBox(width: w, child: _card(r)),
+                ]);
+              }),
             ],
           ],
         ),

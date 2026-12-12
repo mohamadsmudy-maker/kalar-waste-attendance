@@ -2,6 +2,7 @@
 //
 // 📗 نووسەرێکی بچووکی فایلی Excel (.xlsx) — بێ پاکێجی دەرەکی (تەنها zip).
 // چەند پەڕە، ڕاست-بۆ-چەپ، پانی ستوون، یەکخستنی خانە و چەند شێوازێکی ئامادە.
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -214,7 +215,10 @@ ${[for (var i = 1; i <= sheets.length; i++) '<Relationship Id="rId$i" Type="http
           'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">')
       // چاپ: هەموو ستوونەکان لە پانی یەک پەڕەدا
       ..write('<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>')
-      ..write('<sheetViews><sheetView workbookViewId="0"${s.rtl ? ' rightToLeft="1"' : ''}${i == 0 ? ' tabSelected="1"' : ''}/></sheetViews>')
+      // dimension + topLeftCell: Excel ڕاستەوخۆ لە خانەی A1 دەیکاتەوە (بێ ئەوەی بچێتە ستوونە دوورەکان)
+      ..write('<dimension ref="A1:${col(math.max(0, s.rows.fold<int>(1, (m, r) => math.max(m, r.length)) - 1))}${math.max(1, s.rows.length)}"/>')
+      ..write('<sheetViews><sheetView workbookViewId="0"${s.rtl ? ' rightToLeft="1"' : ''}${i == 0 ? ' tabSelected="1"' : ''} topLeftCell="A1">'
+          '<selection activeCell="A1" sqref="A1"/></sheetView></sheetViews>')
       ..write('<sheetFormatPr defaultRowHeight="18"/>');
     if (s.widths.isNotEmpty) {
       b.write('<cols>');
