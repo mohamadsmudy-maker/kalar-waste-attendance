@@ -195,14 +195,11 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
             const SizedBox(height: 18),
           ],
           _heading('کورتەڕێ'),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 2.5,
-            children: [
+          LayoutBuilder(builder: (ctx, bc) {
+            final cols = bc.maxWidth >= 900 ? 3 : 2;
+            final w = (bc.maxWidth - (cols - 1) * 10) / cols;
+            return Wrap(spacing: 10, runSpacing: 10, children: [
+              for (final c in <Widget>[
               _shortcut(
                 Icons.insights_rounded,
                 'داشبۆردی ئامار',
@@ -229,8 +226,10 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                 const Color(0xFF2F4A5C),
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkshopScreen(admin: true))),
               ),
-            ],
-          ),
+              ])
+                SizedBox(width: w, height: 68, child: c),
+            ]);
+          }),
           const SizedBox(height: 18),
 
           // ── هەژمار ──
@@ -467,45 +466,141 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
         ),
       );
     }
-    return Container(
-      decoration: _card,
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          children: [
-            for (final (i, (icon, label, count, key)) in items.indexed) ...[
-              if (i > 0) const Divider(height: 1, indent: 64),
-              ListTile(
-                onTap: () => widget.onOpen(key),
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: attOrange.withValues(alpha: .12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, color: attOrange, size: 22),
-                ),
-                title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (count.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-                        decoration: BoxDecoration(color: attOrange, borderRadius: BorderRadius.circular(20)),
-                        child: Text(
+    // هەموو لیستە نەنێردراوەکان یەک کارتن؛ دەستلێدان لیستی تیمەکان دەکاتەوە
+    final tiles = <(IconData, String, String, VoidCallback, Key)>[
+      if (a.notSubmitted.isNotEmpty)
+        (
+          Icons.assignment_late_rounded,
+          'لیستی نەنێردراو',
+          '${a.notSubmitted.length}',
+          () => _notSubmittedSheet(a.notSubmitted),
+          const Key('todo-not_submitted'),
+        ),
+      for (final (icon, label, count, key) in items)
+        if (key != 'not_submitted') (icon, label, count, () => widget.onOpen(key), Key('todo-$key')),
+    ];
+    return LayoutBuilder(builder: (ctx, bc) {
+      final cols = bc.maxWidth >= 900 ? 4 : bc.maxWidth >= 560 ? 3 : 2;
+      final w = (bc.maxWidth - (cols - 1) * 10) / cols;
+      return Wrap(spacing: 10, runSpacing: 10, children: [
+        for (final (icon, label, count, tap, key) in tiles)
+          SizedBox(
+            width: w,
+            child: Material(
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(color: attOrange.withValues(alpha: .25)),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: key,
+                onTap: tap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 104),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: attOrange.withValues(alpha: .12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(icon, color: attOrange, size: 21),
+                        ),
+                        const Spacer(),
+                        Text(
                           count,
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
+                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: attOrange, height: 1),
+                        ),
+                      ]),
+                      const SizedBox(height: 10),
+                      Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, height: 1.35),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ]);
+    });
+  }
+
+  /// لیستی ئەو تیم و شەفتانەی ئامادەبوونیان نەناردووە
+  void _notSubmittedSheet(List<String> teams) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * .75),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                child: Row(children: [
+                  const Icon(Icons.assignment_late_rounded, color: attOrange),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'ئامادەبوونی ئەمڕۆ نەنێردراوە (${teams.length})',
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5),
+                    ),
+                  ),
+                ]),
+              ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
+                child: Text('دەستی لێبدە بۆ کردنەوەی لیستی ئەو تیمە',
+                    style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  children: [
+                    for (final t in teams)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Material(
+                          color: const Color(0xFFFDF5EF),
+                          borderRadius: BorderRadius.circular(14),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              widget.onOpen('not_submitted');
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              child: Row(children: [
+                                const Icon(Icons.groups_rounded, color: attOrange, size: 20),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                                ),
+                                const Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+                              ]),
+                            ),
+                          ),
                         ),
                       ),
-                    const Icon(Icons.chevron_left_rounded, color: AppColors.muted),
                   ],
                 ),
               ),
-            ],
-          ],
+            ]),
+          ),
         ),
       ),
     );

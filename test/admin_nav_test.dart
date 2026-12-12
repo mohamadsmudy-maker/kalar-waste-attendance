@@ -82,7 +82,12 @@ void main() {
     expect(find.textContaining('، هاوڕێ'), findsOneWidget);
     expect(find.text('37'), findsOneWidget, reason: 'present today');
     expect(find.text('داوای مۆڵەت'), findsOneWidget);
-    expect(find.text('ئامادەبوونی نەنێردراوە: ناوبازاڕ — بەیانیان'), findsOneWidget);
+    expect(find.text('لیستی نەنێردراو'), findsOneWidget, reason: 'not-submitted teams are one compact tile');
+    await t.tap(find.byKey(const Key('todo-not_submitted')));
+    await t.pumpAndSettle();
+    expect(find.text('ناوبازاڕ — بەیانیان'), findsOneWidget);
+    Navigator.of(t.element(find.text('ناوبازاڕ — بەیانیان'))).pop();
+    await t.pumpAndSettle();
     expect(find.text('هەفتەی ڕابردوو'), findsOneWidget);
     expect(find.text('3/12 – 9/12'), findsOneWidget);
     expect(find.text('90٪'), findsOneWidget);
