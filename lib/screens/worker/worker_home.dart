@@ -1243,6 +1243,20 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
   List<Leave> _leaves = const [];
   List<Equipment> _items = const [];
   bool _error = false;
+  // 🔔 پەڕە جیاکان (ڕۆژژمێر، مووچە، مۆڵەت…) کاتێک داتا گۆڕا نوێ دەبنەوە
+  final _tick = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _tick.dispose();
+    super.dispose();
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _tick.value++;
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -1415,23 +1429,23 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
       ));
   }
 
+  // ── ژمارەکانی مانگ (بۆ کارتی سەرەکی و پەڕە جیاکان) ───────────────
+  int get _span => _isCurrent ? (ServerClock.now().day - 1).clamp(0, 30) : 30;
+  int _paidDays(AttReportRow r) => (_span - r.daysAbsent).clamp(0, _span);
+  num _dayPay(AttReportRow r) => r.salary / 30;
+  num _basePay(AttReportRow r) => (_dayPay(r) * _paidDays(r)).round();
+  // خەرجیی خواردن یان هەر زیادەیەکی تر کە لە net ـدایە
+  num _extra(AttReportRow r) => r.net - (r.salary - r.absenceDeduction - r.deductions + r.overtime);
+  num _earned(AttReportRow r) => _basePay(r) + r.overtime - r.deductions + _extra(r);
+  num _sum(num Function(AttReportRow) f) => (_rows ?? const <AttReportRow>[]).fold<num>(0, (a, r) => a + f(r));
+  num get _total => _isCurrent ? _sum(_earned) : _sum((r) => r.net);
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final rows = _rows;
-    final m = AttendanceService.money;
-    num sum(num Function(AttReportRow) f) => rows == null ? 0 : rows.fold<num>(0, (a, r) => a + f(r));
     final isCurrent = _isCurrent;
-
     final money = FeatureService.current.value.workerSeesMoney;
-    // 🗓 مانگی ئێستا: تەنها ڕۆژە تێپەڕیوەکان (ئەمڕۆ ناژمێردرێت تا تەواو نەبێت)
-    final span = isCurrent ? (ServerClock.now().day - 1).clamp(0, 30) : 30;
-    int paidDays(AttReportRow r) => (span - r.daysAbsent).clamp(0, span);
-    num dayPay(AttReportRow r) => r.salary / 30;
-    num basePay(AttReportRow r) => (dayPay(r) * paidDays(r)).round();
-    // خەرجیی خواردن یان هەر زیادەیەکی تر کە لە net ـدایە
-    num extra(AttReportRow r) => r.net - (r.salary - r.absenceDeduction - r.deductions + r.overtime);
-    num earned(AttReportRow r) => basePay(r) + r.overtime - r.deductions + extra(r);
     final states = rows == null ? const <int, _Day>{} : _dayStates();
 
     return RefreshIndicator(
@@ -1440,8 +1454,6 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 32),
         children: [
           _hero(),
-          if (_items.isNotEmpty)
-            MyItemsTile(items: _items, onRefresh: WorkerHome.itemsLoader ?? Equipment.mine),
           const SizedBox(height: 12),
           _monthBar(isCurrent),
           const SizedBox(height: 12),
@@ -1453,11 +1465,11 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
             _payCard(
               money: money,
               isCurrent: isCurrent,
-              span: span,
-              total: isCurrent ? sum(earned) : sum((r) => r.net),
-              present: sum((r) => r.daysPresent),
-              absent: sum((r) => r.daysAbsent),
-              leave: sum((r) => r.daysLeave),
+              span: _span,
+              total: _total,
+              present: _sum((r) => r.daysPresent),
+              absent: _sum((r) => r.daysAbsent),
+              leave: _sum((r) => r.daysLeave),
               states: states,
             ),
             if (!money)
@@ -1466,43 +1478,8 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                 child: Text('پیشاندانی مووچە لەلایەن بەڕێوەبەرایەتییەوە ناچالاک کراوە.',
                     textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
               ),
-            _calendar(states),
-            if (_absences.isNotEmpty) _unpaidCard(isCurrent),
-            // وردەکاری مووچە بەپێی شەفت
-            if (money)
-              for (final r in rows)
-                _section(
-                  icon: Icons.receipt_long_rounded,
-                  color: AppColors.brand,
-                  title: rows.length > 1 ? 'وردەکاری — ${_shiftName(r.shift)}' : 'وردەکاری مووچە',
-                  children: isCurrent
-                      ? [
-                          _line('مووچەی مانگانە', '${m(r.salary)} د.'),
-                          _line('مووچەی ڕۆژێک', '${m(dayPay(r).round())} د.'),
-                          _line('ڕۆژانی ئامادەبوون', '${r.daysPresent}'),
-                          _line('ڕۆژانی بە پارە تا ئەمڕۆ', '${paidDays(r)} لە $span',
-                              hint: 'ئامادەبوون + هەینی و پشووی فەرمی + مۆڵەت'),
-                          _line('پارەی ئەو ڕۆژانە', '${m(basePay(r))} د.'),
-                          if (r.daysAbsent > 0) _line('ڕۆژانی بێ پارە', '${r.daysAbsent}', color: attRed),
-                          if (r.overtime > 0) _line('ئیزافی کار', '+${m(r.overtime)} د.', color: attGreen),
-                          if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)} د.', color: attRed),
-                          if (extra(r) != 0) _line('خەرجیی تر', '${extra(r) > 0 ? '+' : '−'}${m(extra(r).abs())} د.'),
-                          _total('کۆ تا ئەمڕۆ', '${m(earned(r))} د.'),
-                          _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠. ڕۆژەکانی داهاتوو دوای تێپەڕبوونیان زیاد دەبن.'),
-                        ]
-                      : [
-                          _line('مووچەی مانگانە', '${m(r.salary)} د.'),
-                          _line('ڕۆژانی ئامادەبوون', '${r.daysPresent}'),
-                          _line('ڕۆژانی ئامادەنەبوون', '${r.daysAbsent}', color: r.daysAbsent > 0 ? attRed : null),
-                          if (r.daysLeave > 0) _line('ڕۆژانی مۆڵەت (نابڕدرێت)', '${r.daysLeave}', color: attBlue),
-                          if (r.absenceDeduction > 0)
-                            _line('لێبڕینی ئامادەنەبوون', '−${m(r.absenceDeduction)} د.', color: attRed),
-                          if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)} د.', color: attRed),
-                          if (r.overtime > 0) _line('ئیزافی کار', '+${m(r.overtime)} د.', color: attGreen),
-                          _total('کۆتایی', '${m(r.net)} د.'),
-                          _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠'),
-                        ],
-                ),
+            const SizedBox(height: 12),
+            _hubGrid(states, money),
             MyFinesTile(
               month: _month,
               items: _adj,
@@ -1511,10 +1488,274 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                   ? null
                   : (m) async => (await WorkerHome.accountLoader!(m)).$2,
             ),
-            _leavesCard(),
           ],
+          if (_items.isNotEmpty)
+            MyItemsTile(items: _items, onRefresh: WorkerHome.itemsLoader ?? Equipment.mine),
         ],
       ),
+    );
+  }
+
+  // ── ② کارتە بچووکەکان: هەر یەکە پەڕەیەکی جیا دەکاتەوە ──────────────
+  Widget _hubGrid(Map<int, _Day> states, bool money) {
+    final m = AttendanceService.money;
+    int count(Set<_Day> s) => states.values.where(s.contains).length;
+    final paid = count({_Day.paid, _Day.friday, _Day.leave});
+    final unpaid = _absences.length;
+    final pendingLeaves = _leaves.where((l) => l.status == 'pending').length;
+    final tiles = <Widget>[
+      _hubTile(
+        key: const Key('hub-calendar'),
+        icon: Icons.calendar_month_rounded,
+        color: AppColors.brand,
+        title: 'ڕۆژەکانی مانگ',
+        value: '$paid',
+        unit: 'ڕۆژی بە پارە',
+        foot: _isCurrent ? 'لە $_span ڕۆژی تێپەڕیو' : 'لە ${states.length} ڕۆژ',
+        onTap: () => _openPage(
+          key: const Key('page-calendar'),
+          title: 'ڕۆژەکانی مانگ',
+          body: () => [_calendarPage(_dayStates())],
+        ),
+      ),
+      _hubTile(
+        key: const Key('hub-unpaid'),
+        icon: Icons.event_busy_rounded,
+        color: unpaid > 0 ? attRed : attGreen,
+        title: 'ڕۆژانی بێ پارە',
+        value: '$unpaid',
+        unit: 'ڕۆژ',
+        foot: unpaid == 0
+            ? 'هیچ ڕۆژێک نەبڕدراوە'
+            : [
+                if (_absences.any((u) => u.absent)) '${_absences.where((u) => u.absent).length} ئامادەنەبوو',
+                if (_absences.any((u) => !u.absent)) '${_absences.where((u) => !u.absent).length} تۆمار نەکراو',
+              ].join(' • '),
+        onTap: () => _openPage(
+          key: const Key('page-unpaid'),
+          title: 'ڕۆژانی بێ پارە',
+          body: () => [
+            if (_absences.isEmpty)
+              _emptyNote(Icons.verified_rounded, attGreen, 'هیچ ڕۆژێکی بێ پارەت نییە لەم مانگەدا')
+            else
+              _unpaidCard(_isCurrent),
+          ],
+        ),
+      ),
+      if (money)
+        _hubTile(
+          key: const Key('hub-salary'),
+          icon: Icons.receipt_long_rounded,
+          color: const Color(0xFF8A6A12),
+          title: 'وردەکاری مووچە',
+          value: m(_total),
+          unit: 'دینار',
+          foot: _isCurrent ? 'کۆ تا ئەمڕۆ' : 'کۆتایی مانگ',
+          onTap: () => _openPage(
+            key: const Key('page-salary'),
+            title: 'وردەکاری مووچە',
+            body: () => [for (final r in _rows ?? const <AttReportRow>[]) _salaryCard(r)],
+          ),
+        ),
+      _hubTile(
+        key: const Key('hub-leaves'),
+        icon: Icons.beach_access_rounded,
+        color: attBlue,
+        title: 'مۆڵەتەکانم',
+        value: '${_leaves.length}',
+        unit: 'داواکاری',
+        foot: pendingLeaves > 0
+            ? '$pendingLeaves چاوەڕوان'
+            : FeatureService.current.value.leaveRequests
+                ? 'داوای مۆڵەتی نوێ'
+                : 'مێژووی مۆڵەتەکان',
+        onTap: () => _openPage(key: const Key('page-leaves'), title: 'مۆڵەتەکانم', body: () => [_leavesCard()]),
+      ),
+    ];
+    return LayoutBuilder(builder: (context, c) {
+      final cols = c.maxWidth >= 720 ? 4 : 2;
+      final w = (c.maxWidth - (cols - 1) * 10) / cols;
+      return Wrap(spacing: 10, runSpacing: 10, children: [for (final t in tiles) SizedBox(width: w, child: t)]);
+    });
+  }
+
+  Widget _hubTile({
+    required Key key,
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String value,
+    required String unit,
+    required String foot,
+    required VoidCallback onTap,
+  }) =>
+      Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          key: key,
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Container(
+            height: 132,
+            padding: const EdgeInsets.fromLTRB(13, 12, 13, 11),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+                  child: Icon(icon, size: 20, color: color),
+                ),
+                const Spacer(),
+                const Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.muted),
+              ]),
+              const Spacer(),
+              Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: _ink)),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: color, height: 1.15)),
+                  const SizedBox(width: 5),
+                  Text(unit, style: const TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+              Text(foot,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _emptyNote(IconData icon, Color color, String text) => Container(
+        margin: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Column(children: [
+          Icon(icon, size: 44, color: color),
+          const SizedBox(height: 10),
+          Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: _ink, fontWeight: FontWeight.w700)),
+        ]),
+      );
+
+  /// پەڕەیەکی جیا: مانگ لە سەرەوە (دەگۆڕدرێت) و ناوەڕۆک لە خوارەوە؛ کاتێک داتا نوێ بوو خۆی نوێ دەبێتەوە
+  void _openPage({required Key key, required String title, required List<Widget> Function() body}) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          key: key,
+          backgroundColor: const Color(0xFFF2F5F3),
+          appBar: AppBar(
+            backgroundColor: AppColors.brandDeep,
+            foregroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
+          ),
+          body: ValueListenableBuilder<int>(
+            valueListenable: _tick,
+            builder: (context, _, _) => RefreshIndicator(
+              onRefresh: _refresh,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 30),
+                children: [
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        _monthBar(_isCurrent),
+                        if (_error)
+                          Padding(padding: const EdgeInsets.only(top: 12), child: attErrorView('نەتوانرا بار بکرێت', _load))
+                        else if (_rows == null)
+                          const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 60), child: Center(child: CircularProgressIndicator()))
+                        else
+                          ...body(),
+                      ]),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+  }
+
+  // ── پەڕەی ڕۆژژمێر: کورتەی دۆخەکان + ڕۆژژمێر ─────────────────────────
+  Widget _calendarPage(Map<int, _Day> states) {
+    final counts = <_Day, int>{};
+    for (final v in states.values) {
+      counts[v] = (counts[v] ?? 0) + 1;
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SizedBox(height: 12),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final d in [_Day.paid, _Day.friday, _Day.leave, _Day.missing, _Day.absent])
+          if ((counts[d] ?? 0) > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+              decoration: BoxDecoration(color: _look(d).$1, borderRadius: BorderRadius.circular(14)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('${counts[d]}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: _look(d).$2)),
+                const SizedBox(width: 6),
+                Text(_look(d).$3, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: _look(d).$2)),
+              ]),
+            ),
+      ]),
+      _calendar(states),
+    ]);
+  }
+
+  Widget _salaryCard(AttReportRow r) {
+    final m = AttendanceService.money;
+    final rows = _rows ?? const <AttReportRow>[];
+    return _section(
+      icon: Icons.receipt_long_rounded,
+      color: AppColors.brand,
+      title: rows.length > 1 ? 'وردەکاری — ${_shiftName(r.shift)}' : 'وردەکاری مووچە',
+      children: _isCurrent
+          ? [
+              _line('مووچەی مانگانە', '${m(r.salary)} د.'),
+              _line('مووچەی ڕۆژێک', '${m(_dayPay(r).round())} د.'),
+              _line('ڕۆژانی ئامادەبوون', '${r.daysPresent}'),
+              _line('ڕۆژانی بە پارە تا ئەمڕۆ', '${_paidDays(r)} لە $_span',
+                  hint: 'ئامادەبوون + هەینی و پشووی فەرمی + مۆڵەت'),
+              _line('پارەی ئەو ڕۆژانە', '${m(_basePay(r))} د.'),
+              if (r.daysAbsent > 0) _line('ڕۆژانی بێ پارە', '${r.daysAbsent}', color: attRed),
+              if (r.overtime > 0) _line('ئیزافی کار', '+${m(r.overtime)} د.', color: attGreen),
+              if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)} د.', color: attRed),
+              if (_extra(r) != 0) _line('خەرجیی تر', '${_extra(r) > 0 ? '+' : '−'}${m(_extra(r).abs())} د.'),
+              _total2('کۆ تا ئەمڕۆ', '${m(_earned(r))} د.'),
+              _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠. ڕۆژەکانی داهاتوو دوای تێپەڕبوونیان زیاد دەبن.'),
+            ]
+          : [
+              _line('مووچەی مانگانە', '${m(r.salary)} د.'),
+              _line('ڕۆژانی ئامادەبوون', '${r.daysPresent}'),
+              _line('ڕۆژانی ئامادەنەبوون', '${r.daysAbsent}', color: r.daysAbsent > 0 ? attRed : null),
+              if (r.daysLeave > 0) _line('ڕۆژانی مۆڵەت (نابڕدرێت)', '${r.daysLeave}', color: attBlue),
+              if (r.absenceDeduction > 0) _line('لێبڕینی ئامادەنەبوون', '−${m(r.absenceDeduction)} د.', color: attRed),
+              if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)} د.', color: attRed),
+              if (r.overtime > 0) _line('ئیزافی کار', '+${m(r.overtime)} د.', color: attGreen),
+              _total2('کۆتایی', '${m(r.net)} د.'),
+              _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠'),
+            ],
     );
   }
 
@@ -1946,7 +2187,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         children: [
           if (_leaves.isEmpty)
             const Text('هیچ مۆڵەتێک نییە', style: TextStyle(fontSize: 13, color: AppColors.muted)),
-          for (final (i, l) in _leaves.take(10).indexed) ...[
+          for (final (i, l) in _leaves.indexed) ...[
             if (i > 0) const Divider(height: 14),
             InkWell(
               onLongPress: l.status == 'pending' ? () => _cancelLeave(l) : null,
@@ -2027,7 +2268,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         ]),
       );
 
-  Widget _total(String a, String b) => Container(
+  Widget _total2(String a, String b) => Container(
         margin: const EdgeInsets.only(top: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(14)),

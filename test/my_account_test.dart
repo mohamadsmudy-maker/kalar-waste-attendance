@@ -59,9 +59,29 @@ void main() {
     final earned = (10000 * paid) - 5000;
     expect(find.text('مووچەکەت تا ئەمڕۆ'), findsOneWidget);
     expect(find.text('${AttendanceService.money(earned)} دینار'), findsOneWidget);
+    // 🧩 بەشەکان کارتی بچووکن؛ وردەکارییەکان لە ئەکاونتدا نین
+    expect(find.text('هۆکار: زوو ڕۆیشتەوە'), findsNothing, reason: 'details live on their own page');
+    expect(find.text('وردەکاری مووچە'), findsOneWidget);
+    expect(find.text('1 ئامادەنەبوو • 1 تۆمار نەکراو'), findsOneWidget);
+    await t.tap(find.byKey(const Key('hub-unpaid')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('page-unpaid')), findsOneWidget);
     expect(find.text('ڕۆژانی بێ پارە (2)'), findsOneWidget);
     expect(find.text('هۆکار: زوو ڕۆیشتەوە'), findsOneWidget);
     expect(find.textContaining('ئامادەبوون تۆمار نەکراوە'), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('hub-salary')));
+    await t.pumpAndSettle();
+    expect(find.text('مووچەی مانگانە'), findsOneWidget);
+    expect(find.text('300,000 د.'), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('hub-leaves')));
+    await t.pumpAndSettle();
+    expect(find.text('هیچ مۆڵەتێک نییە'), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
     // ➖ لێبڕینەکان: کارتێکی کورت، بە دەستلێدان پەڕەکەی دەکرێتەوە
     expect(find.text('1 لێبڕین • −5,000'), findsOneWidget);
     expect(find.text('هێلەک لەبەر نەکردن'), findsNothing, reason: 'not the whole list in the account');
@@ -70,8 +90,14 @@ void main() {
     expect(find.text('4 دانە لای خۆتە • 2 جۆر'), findsOneWidget, reason: 'a short summary, not the whole list');
     expect(find.text('1 نوێ'), findsOneWidget, reason: 'item given today is marked new');
     expect(find.text('حاوێ'), findsNothing);
-    // 🗓 ڕۆژژمێری مانگ
+    // 🗓 ڕۆژژمێری مانگ لە پەڕەی خۆیدا
     expect(find.text('ڕۆژەکانی مانگ'), findsOneWidget);
+    await t.tap(find.byKey(const Key('hub-calendar')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('page-calendar')), findsOneWidget);
+    expect(find.text('ش'), findsOneWidget, reason: 'the month grid is on the calendar page');
+    await t.pageBack();
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('my-fines-tile')));
     await t.pumpAndSettle();
     expect(find.descendant(of: find.byKey(const Key('fine-1')), matching: find.text('هێلەک لەبەر نەکردن')),
