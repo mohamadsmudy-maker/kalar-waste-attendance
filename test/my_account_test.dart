@@ -3,6 +3,7 @@
 // 🧾 کارمەند هۆکاری هەر ڕۆژێکی بێ پارە و هەر لێبڕینێک دەبینێت (هۆکار، تۆمارکەر، شوێن).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/worker/my_fines_screen.dart';
 import 'package:kalar_waste_attendance/screens/worker/my_items_screen.dart';
 import 'package:kalar_waste_attendance/screens/worker/worker_home.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
@@ -61,9 +62,9 @@ void main() {
     expect(find.text('ڕۆژانی بێ پارە (2)'), findsOneWidget);
     expect(find.text('هۆکار: زوو ڕۆیشتەوە'), findsOneWidget);
     expect(find.textContaining('ئامادەبوون تۆمار نەکراوە'), findsOneWidget);
-    expect(find.text('هۆکار: هێلەک لەبەر نەکردن — لە شەقامی سەرەکی'), findsOneWidget);
-    expect(find.textContaining('تۆمارکەر: دلێر'), findsOneWidget);
-    expect(find.byKey(const ValueKey('fine-map')), findsOneWidget, reason: 'the place of the fine is shown');
+    // ➖ لێبڕینەکان: کارتێکی کورت، بە دەستلێدان پەڕەکەی دەکرێتەوە
+    expect(find.text('1 لێبڕین • −5,000'), findsOneWidget);
+    expect(find.text('هێلەک لەبەر نەکردن'), findsNothing, reason: 'not the whole list in the account');
     // 📦 کەرەستەکانی مەخزەن لە ئەکاونتەکەی خۆیدا
     expect(find.text('کەرەستەکانم'), findsOneWidget);
     expect(find.text('4 دانە لای خۆتە • 2 جۆر'), findsOneWidget, reason: 'a short summary, not the whole list');
@@ -71,6 +72,16 @@ void main() {
     expect(find.text('حاوێ'), findsNothing);
     // 🗓 ڕۆژژمێری مانگ
     expect(find.text('ڕۆژەکانی مانگ'), findsOneWidget);
+    await t.tap(find.byKey(const Key('my-fines-tile')));
+    await t.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('fine-1')), matching: find.text('هێلەک لەبەر نەکردن')),
+        findsOneWidget);
+    await t.tap(find.byKey(const Key('fine-1')));
+    await t.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('fine-sheet')), matching: find.text('دلێر')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('fine-sheet')), matching: find.text('لە شەقامی سەرەکی')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('fine-map')), findsOneWidget, reason: 'the place of the fine is shown');
   });
 
   testWidgets('my items page: list by month, filters and the details window', (t) async {
@@ -112,5 +123,54 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('item-sheet')), matching: find.textContaining('7 ڕۆژ لەمەوبەر')),
         findsOneWidget);
     expect(find.text('3 جار وەرتگرتووە • کۆی 3 دانە\nپێش ئەمە: 20/11/2026 (15 ڕۆژ پێشتر)'), findsOneWidget);
+  });
+
+  testWidgets('my fines page: totals, filters, months and reasons', (t) async {
+    t.view.physicalSize = const Size(800, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    AttAdjustment adj(int id, String kind, num amount, int day, String reason, {String status = 'approved'}) =>
+        AttAdjustment(id: id, workerId: 1, kind: kind, amount: amount, date: DateTime(2026, 12, day),
+            reason: reason, status: status, createdBy: 'محەمەد');
+    final items = [
+      adj(1, 'deduction', 5000, 12, 'کەم و کوڕی کار'),
+      adj(2, 'deduction', 5000, 12, 'هێلەک لەبەر نەکردن'),
+      adj(3, 'deduction', 5000, 3, 'هێلەک لەبەر نەکردن'),
+      adj(4, 'overtime', 10000, 5, ''),
+      adj(5, 'deduction', 5000, 6, 'دواکەوتن', status: 'pending'),
+    ];
+    DateTime? asked;
+    await t.pumpWidget(MaterialApp(
+      home: MyFinesScreen(
+        month: DateTime(2026, 12),
+        items: items,
+        today: DateTime(2026, 12, 12),
+        loader: (m) async {
+          asked = m;
+          return const [];
+        },
+      ),
+    ));
+    await t.pumpAndSettle();
+    expect(find.text('−5,000 دینار'), findsOneWidget, reason: '10,000 overtime − 15,000 fines; pending not counted');
+    expect(find.text('5 تۆمار'), findsOneWidget);
+    await t.tap(find.byKey(const Key('k-ded')));
+    await t.pumpAndSettle();
+    expect(find.text('4 تۆمار'), findsOneWidget);
+    await t.tap(find.byKey(const Key('r-هێلەک لەبەر نەکردن')));
+    await t.pumpAndSettle();
+    expect(find.text('2 تۆمار'), findsOneWidget, reason: 'filter by reason');
+    await t.tap(find.byKey(const Key('fine-2')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('لەم مانگەدا 2 جار'), findsOneWidget);
+    Navigator.of(t.element(find.byKey(const Key('fine-sheet')))).pop();
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('k-ot')));
+    await t.pumpAndSettle();
+    expect(find.text('1 تۆمار'), findsOneWidget);
+    await t.tap(find.byTooltip('مانگی پێشوو'));
+    await t.pumpAndSettle();
+    expect(asked, DateTime(2026, 11));
+    expect(find.text('لەم مانگەدا هیچ لێبڕین و ئیزافییەک نییە'), findsOneWidget);
   });
 }

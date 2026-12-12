@@ -30,9 +30,9 @@ import '../../services/ops_service.dart';
 import '../attendance_widgets.dart';
 import '../../theme.dart';
 import '../../widgets/identity_qr.dart';
-import '../../widgets/fine_evidence.dart';
 import '../face_capture_screen.dart';
 import '../worker_profile_screen.dart';
+import 'my_fines_screen.dart';
 import 'my_items_screen.dart';
 
 class WorkerHome extends StatefulWidget {
@@ -1503,7 +1503,14 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                           _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠'),
                         ],
                 ),
-            if (_adj.isNotEmpty) _adjCard(money),
+            MyFinesTile(
+              month: _month,
+              items: _adj,
+              money: money,
+              loader: WorkerHome.accountLoader == null
+                  ? null
+                  : (m) async => (await WorkerHome.accountLoader!(m)).$2,
+            ),
             _leavesCard(),
           ],
         ],
@@ -1930,68 +1937,6 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     );
   }
 
-  // ── ⑦ لێبڕین و ئیزافی: بڕ، هۆکار، کێ تۆماری کرد، وێنە و شوێن ────────
-  Widget _adjCard(bool money) {
-    final m = AttendanceService.money;
-    return _section(
-      icon: Icons.swap_vert_rounded,
-      color: attOrange,
-      title: 'لێبڕین و ئیزافییەکان',
-      children: [
-        for (final (i, a) in _adj.indexed) ...[
-          if (i > 0) const Divider(height: 18),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: (a.isOvertime ? attGreen : attRed).withValues(alpha: .10),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(a.isOvertime ? Icons.add_rounded : Icons.remove_rounded,
-                  size: 22, color: a.isOvertime ? attGreen : attRed),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(
-                    child: Text(a.isOvertime ? 'ئیزافی' : 'لێبڕین',
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: _ink)),
-                  ),
-                  if (money)
-                    Text('${a.isOvertime ? '+' : '−'}${m(a.amount)} دینار',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w900, fontSize: 14.5, color: a.isOvertime ? attGreen : attRed)),
-                ]),
-                Text('${_weekDays[a.date.weekday - 1]} ${AttendanceService.dmy(a.date)}'
-                    '${a.createdBy.isEmpty ? '' : ' • تۆمارکەر: ${a.createdBy}'}',
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
-                if (a.reason.isNotEmpty || a.note.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 5),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                      decoration: BoxDecoration(color: const Color(0xFFF6F8F7), borderRadius: BorderRadius.circular(10)),
-                      child: Text('هۆکار: ${a.why}', style: const TextStyle(fontSize: 13, height: 1.45)),
-                    ),
-                  ),
-                FineEvidence(photo: a.photo, lat: a.lat, lng: a.lng),
-                if (a.isPending || a.isRejected)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(a.isPending ? 'چاوەڕوانی پەسەندکردن' : 'ڕەتکرایەوە',
-                        style: TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w800, color: a.isPending ? attOrange : AppColors.muted)),
-                  ),
-              ]),
-            ),
-          ]),
-        ],
-      ],
-    );
-  }
 
   // ── ⑧ مۆڵەت ─────────────────────────────────────────────────────
   Widget _leavesCard() => _section(
