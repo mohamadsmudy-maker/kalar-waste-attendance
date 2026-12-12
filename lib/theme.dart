@@ -61,9 +61,9 @@ class AppTheme {
   AppTheme._();
 
   // فۆنتی کوردی هەمان فۆنتی ئەپی ڕێبەری کەلار (NRT)؛ هێما و ئیمۆجی کە تێیدا نین لە Vazirmatn وەردەگیرێن
-  static const body = 'Rabar';
-  static const display = 'Rabar';
-  static const fallback = ['Vazirmatn', 'NotoKufiArabic'];
+  static const body = 'KGoran';
+  static const display = 'KGoran';
+  static const fallback = ['Rabar', 'Vazirmatn', 'NotoKufiArabic'];
 
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(seedColor: AppColors.brand).copyWith(

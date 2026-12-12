@@ -56,6 +56,9 @@ flutter:
   # فۆنتەکان (SIL Open Font License — assets/fonts/OFL.txt)
   fonts:
     # فۆنتی کوردی (هەمان فۆنتی ئەپی ڕێبەری کەلار — NRT)
+    - family: KGoran
+      fonts:
+        - asset: assets/fonts/KGoran.ttf
     - family: Rabar
       fonts:
         - asset: assets/fonts/Rabar.ttf
