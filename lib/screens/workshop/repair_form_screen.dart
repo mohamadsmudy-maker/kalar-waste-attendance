@@ -563,7 +563,11 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                 color: Colors.white,
                 border: Border(top: BorderSide(color: _line)),
               ),
-              child: Row(
+              child: Align(
+               heightFactor: 1,
+               child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: Row(
                 children: [
                   Expanded(
                     child: Column(
@@ -600,6 +604,8 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                     ),
                   ),
                 ],
+              ),
+               ),
               ),
             ),
           ),

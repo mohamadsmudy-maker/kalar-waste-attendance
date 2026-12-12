@@ -339,8 +339,13 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
               : SafeArea(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-                    child: SizedBox(
+                    child: Align(
+                     heightFactor: 1,
+                     child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 640),
+                      child: SizedBox(
                       height: 56,
+                      width: double.infinity,
                       child: FilledButton(
                         key: const Key('issue-send'),
                         style: FilledButton.styleFrom(
@@ -365,6 +370,8 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                                 ),
                               ),
                       ),
+                    ),
+                     ),
                     ),
                   ),
                 ),

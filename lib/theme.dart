@@ -187,6 +187,8 @@ class AppTheme {
         focusedBorder: const OutlineInputBorder(borderRadius: r10, borderSide: BorderSide(color: AppColors.brand, width: 2)),
         labelStyle: const TextStyle(color: AppColors.muted),
         prefixIconColor: AppColors.muted,
+        // ژمارەی پیتەکان (17/120) لە هەموو خانەکان دەرناکەوێت؛ تەنها بۆشاییەکی بچووک دەمێنێت
+        counterStyle: const TextStyle(fontSize: 1, height: 1, color: Colors.transparent),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: Colors.white,
