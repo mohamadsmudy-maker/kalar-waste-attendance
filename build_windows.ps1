@@ -34,9 +34,10 @@ if (Test-Path $out) {
     try {
         Remove-Item $out -Recurse -Force -ErrorAction Stop
     } catch {
-        Write-Host "❌ فۆڵدەری $out ناسڕێتەوە، چونکە فایلێکی کراوەیە." -ForegroundColor Red
-        Write-Host "   ئەپەکە و هەر پەنجەرەیەکی ئەو فۆڵدەرە دابخە، پاشان سکریپتەکە دووبارە ڕابکە." -ForegroundColor Red
-        exit 1
+        # هێشتا فایلێک قفڵە (ئەپە کۆنەکە یان پەنجەرەیەکی Explorer): وەشانی نوێ لە فۆڵدەرێکی تر دادەنرێت
+        $out = "$out-" + (Get-Date -Format "yyyyMMdd-HHmm")
+        Write-Host "⚠️ فۆڵدەرە کۆنەکە قفڵە؛ وەشانی نوێ لە $out دادەنرێت." -ForegroundColor Yellow
+        Write-Host "   دواتر کە ئەپە کۆنەکە داخرا، دەتوانیت فۆڵدەرە کۆنەکە بسڕیتەوە." -ForegroundColor Yellow
     }
 }
 Copy-Item $src $out -Recurse
