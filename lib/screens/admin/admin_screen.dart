@@ -2962,16 +2962,32 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
                 child: Text('لێبڕین و ئیزافییەکانی ئەم مانگە (${adj.length})',
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.muted)),
               ),
-              Card(
-                margin: EdgeInsets.zero,
-                clipBehavior: Clip.antiAlias,
-                child: Column(children: [
-                  for (final (i, a) in adj.indexed) ...[
-                    if (i > 0) const Divider(height: 1, indent: 72),
-                    _adjTile(a),
-                  ],
-                ]),
-              ),
+              // 🧱 لەسەر شاشەی پان: grid ـی ٢ یان ٣ ستوون؛ لەسەر مۆبایل: لیست
+              LayoutBuilder(builder: (context, c) {
+                final cols = c.maxWidth >= 1050 ? 3 : c.maxWidth >= 680 ? 2 : 1;
+                if (cols == 1) {
+                  return Card(
+                    margin: EdgeInsets.zero,
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(children: [
+                      for (final (i, a) in adj.indexed) ...[
+                        if (i > 0) const Divider(height: 1, indent: 72),
+                        _adjTile(a),
+                      ],
+                    ]),
+                  );
+                }
+                const gap = 12.0;
+                final w = (c.maxWidth - gap * (cols - 1)) / cols;
+                return Wrap(spacing: gap, runSpacing: gap, children: [
+                  for (final a in adj)
+                    SizedBox(
+                      key: ValueKey('adj-card-${a.id}'),
+                      width: w,
+                      child: Card(margin: EdgeInsets.zero, clipBehavior: Clip.antiAlias, child: _adjTile(a)),
+                    ),
+                ]);
+              }),
             ],
           ],
         ],
