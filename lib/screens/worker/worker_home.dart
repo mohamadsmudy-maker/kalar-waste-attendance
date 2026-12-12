@@ -1935,7 +1935,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
           borderRadius: BorderRadius.circular(22),
           onTap: onTap,
           child: Container(
-            height: 132,
+            constraints: const BoxConstraints(minHeight: 132),
             padding: const EdgeInsets.fromLTRB(13, 12, 13, 11),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
@@ -1952,7 +1952,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                 const Spacer(),
                 const Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.muted),
               ]),
-              const Spacer(),
+              const SizedBox(height: 14),
               Text(title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

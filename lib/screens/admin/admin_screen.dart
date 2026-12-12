@@ -3024,6 +3024,13 @@ class _SettingsTabState extends State<_SettingsTab> {
   late final Map<String, bool> _worksTogether = {for (final t in widget.teams) t.key: t.worksTogether};
   late final Map<String, bool> _detailed = {for (final t in widget.teams) t.key: t.detailedTracking};
   bool _saving = false;
+  final _tick = ValueNotifier<int>(0);
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _tick.value++;
+  }
 
   @override
   void initState() {
@@ -3041,6 +3048,7 @@ class _SettingsTabState extends State<_SettingsTab> {
     for (final c in [..._teamName.values, ..._shiftName.values]) {
       c.dispose();
     }
+    _tick.dispose();
     super.dispose();
   }
 
@@ -3134,18 +3142,9 @@ class _SettingsTabState extends State<_SettingsTab> {
         child: Padding(padding: const EdgeInsets.all(12), child: child),
       );
 
-  @override
-  Widget build(BuildContext context) {
+  List<Widget> _hoursChildren() {
     final hours = _hours;
-    return Column(children: [
-      Expanded(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 880),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 20),
-              children: [
+    return [
                 // ── ١. کاتی کار ──
                 _head(Icons.schedule_rounded, AppColors.brand, 'کاتی کار',
                     'دەست لە کاتەکە بدە بۆ گۆڕین، پەنجەی لەسەر ڕابگرە بۆ سڕینەوە. کاتی عێراقە.'),
@@ -3198,8 +3197,10 @@ class _SettingsTabState extends State<_SettingsTab> {
                         ],
                       ]),
                     ),
-                const SizedBox(height: 12),
+    ];
+  }
 
+  List<Widget> _teamChildren() => [
                 // ── ٢. تیم و شەفت ──
                 _head(Icons.groups_rounded, const Color(0xFF2F5597), 'تیم و شەفتەکان',
                     '«بەیەکەوە کار دەکەن» بۆ تیمێکی وەک کابیسەیە کە کرێکارەکانی لە یەک ئۆتۆمبێلدان. '
@@ -3250,44 +3251,165 @@ class _SettingsTabState extends State<_SettingsTab> {
                     ],
                   ]),
                 ),
-                const SizedBox(height: 14),
+      ];
 
-                // ── ٣. پارە و ڕۆژەکان: ئەمانە یەکسەر پاشەکەوت دەبن ──
-                _head(Icons.payments_rounded, const Color(0xFFB26A00), 'لێبڕین، پشوو و دۆلار',
-                    'ئەم بەشانە هەر گۆڕانێک یەکسەر پاشەکەوت دەکەن.'),
-                const FineReasonsCard(),
-                const SizedBox(height: 4),
-                const HolidaysCard(),
-                const SizedBox(height: 4),
-                const ExchangeRateCard(),
-              ],
-            ),
-          ),
-        ),
-      ),
-      // دوگمەی پاشەکەوت هەمیشە دیارە (بۆ کات، تیم و شەفتەکان)
-      Container(
+  Widget _saveBar() => Container(
         decoration: const BoxDecoration(
           color: Colors.white,
           border: Border(top: BorderSide(color: AppColors.line)),
         ),
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 880),
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: attGreen, minimumSize: const Size.fromHeight(48)),
-              onPressed: _saving || hours == null ? null : _save,
-              icon: _saving
-                  ? const SizedBox(
-                      width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.save_rounded),
-              label: const Text('پاشەکەوتکردنی کات، تیم و شەفتەکان'),
+        child: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 880),
+              child: FilledButton.icon(
+                key: const Key('settings-save'),
+                style: FilledButton.styleFrom(backgroundColor: attGreen, minimumSize: const Size.fromHeight(48)),
+                onPressed: _saving || _hours == null ? null : _save,
+                icon: _saving
+                    ? const SizedBox(
+                        width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.save_rounded),
+                label: const Text('پاشەکەوتکردنی کات، تیم و شەفتەکان'),
+              ),
             ),
           ),
         ),
+      );
+
+  /// پەڕەیەکی جیا بۆ هەر بەشێک؛ بە گۆڕانی داتا نوێ دەبێتەوە
+  void _openPage(String key, String title, List<Widget> Function() body, {bool save = false}) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: ValueListenableBuilder<int>(
+          valueListenable: _tick,
+          builder: (context, _, _) => Scaffold(
+            key: Key('settings-page-$key'),
+            appBar: AppBar(title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900))),
+            body: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 880),
+                child: ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 20), children: body()),
+              ),
+            ),
+            bottomNavigationBar: save ? _saveBar() : null,
+          ),
+        ),
       ),
-    ]);
+    ));
+  }
+
+  Widget _tile(String key, IconData icon, Color color, String title, String sub, VoidCallback onTap) => Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          key: Key('settings-tile-$key'),
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 128),
+            padding: const EdgeInsets.fromLTRB(13, 12, 13, 11),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration:
+                      BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+                  child: Icon(icon, size: 21, color: color),
+                ),
+                const Spacer(),
+                const Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.muted),
+              ]),
+              const SizedBox(height: 16),
+              Text(title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, height: 1.3)),
+              const SizedBox(height: 3),
+              Text(sub,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted)),
+            ]),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final hours = _hours;
+    final first = widget.teams.isEmpty || widget.shifts.isEmpty || hours == null
+        ? null
+        : hours['${widget.teams.first.key}/${widget.shifts.first.key}'];
+    final hoursSub = hours == null
+        ? 'بار دەبێت…'
+        : first == null || first.start.isEmpty
+            ? '${widget.teams.length} تیم'
+            : '${widget.teams.first.name}: ${attPretty(first.start)} – ${attPretty(first.end)}';
+    final together = _worksTogether.values.where((v) => v).length;
+    final tiles = [
+      _tile('hours', Icons.schedule_rounded, AppColors.brand, 'کاتی کار', hoursSub,
+          () => _openPage('hours', 'کاتی کار', _hoursChildren, save: true)),
+      _tile(
+          'teams',
+          Icons.groups_rounded,
+          const Color(0xFF2F5597),
+          'تیم و شەفتەکان',
+          '${widget.teams.length} تیم • ${widget.shifts.length} شەفت'
+              '${together > 0 ? ' • $together بەیەکەوە' : ''}',
+          () => _openPage('teams', 'تیم و شەفتەکان', _teamChildren, save: true)),
+      _tile('fines', Icons.gavel_rounded, attRed, 'هۆکارەکانی لێبڕین', 'هۆکار و بڕی ئامادە',
+          () => _openPage('fines', 'هۆکارەکانی لێبڕین', () => const [FineReasonsCard()])),
+      _tile('holidays', Icons.event_available_rounded, attGreen, 'پشووە فەرمییەکان', 'ڕۆژانی پشوو بە پارە',
+          () => _openPage('holidays', 'پشووە فەرمییەکان', () => const [HolidaysCard()])),
+      _tile('rate', Icons.currency_exchange_rounded, const Color(0xFFB26A00), 'نرخی دۆلار', 'بۆ مووچەی بە دۆلار',
+          () => _openPage('rate', 'نرخی دۆلار', () => const [ExchangeRateCard()])),
+    ];
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth.clamp(0, 880).toDouble() - 28;
+      final cols = w >= 700 ? 3 : 2;
+      final tw = (w - (cols - 1) * 10) / cols;
+      return Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 880),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.brand.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Row(children: [
+                  Icon(Icons.tune_rounded, color: AppColors.brand, size: 20),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text('دەست لە بەشێک بدە بۆ کردنەوەی. کات و تیمەکان بە دوگمەی پاشەکەوت پاشەکەوت دەبن؛ '
+                        'ئەوانی تر یەکسەر.',
+                        style: TextStyle(fontSize: 12.5)),
+                  ),
+                ]),
+              ),
+              Wrap(spacing: 10, runSpacing: 10, children: [
+                for (final t in tiles) SizedBox(width: tw, child: t),
+              ]),
+            ],
+          ),
+        ),
+      );
+    });
   }
 }
 

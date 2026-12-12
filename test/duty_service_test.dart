@@ -259,13 +259,29 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ControlTab())));
     await tester.pumpAndSettle();
-    // ٢٤ سویچی سێرڤەر + ١٠ جۆری ئاگادارکردنەوەی ئەم مۆبایلە
-    expect(find.byType(SwitchListTile), findsNWidgets(35));
-    expect(find.text('پشکنینی لەناکاو'), findsOneWidget);
-    expect(find.text('پاشەکەوتکردن'), findsNothing, reason: 'save appears only after a change');
-    await tester.tap(find.text('پشکنینی لەناکاو'));
-    await tester.pump();
-    expect(find.text('پاشەکەوتکردن'), findsOneWidget);
+    // 🧩 بەشەکان کارتن؛ سویچەکان لە پەڕەی هەر بەشێکدان
+    expect(find.text('پشکنینی لەناکاو'), findsNothing, reason: 'no long list on the main page');
+    final tiles = find.byWidgetPredicate((w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('control-group-'));
+    final n = tiles.evaluate().length;
+    expect(n, 11);
+    var switches = 0;
+    for (var i = 0; i < n; i++) {
+      await tester.tap(find.byKey(ValueKey('control-group-$i')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('control-group-page')), findsOneWidget);
+      switches += find.byType(SwitchListTile).evaluate().length;
+      if (find.text('پشکنینی لەناکاو').evaluate().isNotEmpty) {
+        expect(find.text('پاشەکەوتکردن'), findsNothing, reason: 'save appears only after a change');
+        await tester.tap(find.text('پشکنینی لەناکاو'));
+        await tester.pump();
+        expect(find.text('پاشەکەوتکردن'), findsWidgets, reason: 'save shows on the section page');
+      }
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+    // ٢٤ سویچی سێرڤەر + ١٠ جۆری ئاگادارکردنەوەی ئەم مۆبایلە (+ سویچی قۆناغ لە سەرەوە نییە لە پەڕەکاندا)
+    expect(switches + find.byType(SwitchListTile).evaluate().length, 35);
+    expect(find.text('پاشەکەوتکردن'), findsOneWidget, reason: 'unsaved change still shows save on the main page');
     expect(tester.takeException(), isNull);
   });
 
