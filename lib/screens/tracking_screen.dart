@@ -120,10 +120,28 @@ class _TrackingScreenState extends State<TrackingScreen> {
 
   bool get _isToday => AttendanceService.ymd(_date) == AttendanceService.ymd(DateTime.now());
 
+  /// 🗺️ نەخشەی تەواو: هەر گۆڕانێک لێرە نەخشە کراوەکەش نوێ دەکاتەوە
+  final _rev = ValueNotifier<int>(0);
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _rev.value++;
+  }
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _rev.dispose();
+    _search.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -499,14 +517,19 @@ class _TrackingScreenState extends State<TrackingScreen> {
       );
 
   // ── نەخشە ──
-  Widget _map(List<DutyOverview> withPos) => FlutterMap(
+  Widget _map(List<DutyOverview> withPos,
+          {MapController? ctrl, void Function(DutyOverview)? onTap, EdgeInsets fitPadding = const EdgeInsets.all(48)}) =>
+      FlutterMap(
         // کاتێک تیم/ڕۆژ دەگۆڕێت نەخشەکە سەرلەنوێ لەسەر خاڵەکان ڕێکدەخرێتەوە
-        key: ValueKey(Object.hashAll([for (final i in withPos) '${i.lastLat},${i.lastLng}'])),
+        key: ctrl != null
+            ? const ValueKey('full-map')
+            : ValueKey(Object.hashAll([for (final i in withPos) '${i.lastLat},${i.lastLng}'])),
+        mapController: ctrl,
         options: MapOptions(
           initialCameraFit: withPos.length > 1
               ? CameraFit.coordinates(
                   coordinates: [for (final i in withPos) LatLng(i.lastLat!, i.lastLng!)],
-                  padding: const EdgeInsets.all(48),
+                  padding: fitPadding,
                   maxZoom: 17,
                 )
               : null,
@@ -532,7 +555,11 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 point: LatLng(i.lastLat!, i.lastLng!),
                 width: 120,
                 height: 44,
-                child: _PinLabel(i.isSupervisor ? '👤 ${i.name}' : i.name, i.endedAt == null ? _teamColor(i.team) : Colors.grey),
+                child: GestureDetector(
+                  onTap: onTap == null ? null : () => onTap(i),
+                  child: _PinLabel(
+                      i.isSupervisor ? '👤 ${i.name}' : i.name, i.endedAt == null ? _teamColor(i.team) : Colors.grey),
+                ),
               ),
           ]),
         ],
@@ -562,33 +589,29 @@ class _TrackingScreenState extends State<TrackingScreen> {
             ]),
           ),
         ),
-        if (!expand)
-          PositionedDirectional(
-            top: 6,
-            end: 6,
-            child: Material(
-              color: Colors.white,
-              shape: const CircleBorder(),
-              elevation: 2,
-              child: IconButton(
-                tooltip: 'نەخشەی گەورە',
-                icon: const Icon(Icons.fullscreen_rounded, color: attGreen),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: Scaffold(
-                      appBar: AppBar(
-                        backgroundColor: attGreen,
-                        foregroundColor: Colors.white,
-                        title: Text('${_team?.name ?? 'هەموو تیمەکان'} • ${withPos.length} کەس'),
-                      ),
-                      body: mapWithNotice(_map(withPos)),
-                    ),
-                  ),
-                )),
+        PositionedDirectional(
+          top: 8,
+          end: 8,
+          child: Material(
+            color: attGreen,
+            borderRadius: BorderRadius.circular(20),
+            elevation: 2,
+            child: InkWell(
+              key: const ValueKey('open-full-map'),
+              borderRadius: BorderRadius.circular(20),
+              onTap: _openFullMap,
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.fullscreen_rounded, color: Colors.white, size: 19),
+                  SizedBox(width: 5),
+                  Text('نەخشەی تەواو',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                ]),
               ),
             ),
           ),
+        ),
         if (withPos.isEmpty)
           PositionedDirectional(
             bottom: 10,
@@ -643,6 +666,304 @@ class _TrackingScreenState extends State<TrackingScreen> {
               ),
             ),
       ]),
+    );
+  }
+
+  // ── 🗺️ نەخشەی تەواو: نەخشە هەموو شاشەکە دەگرێت، گەڕان و پاڵاوتن لەسەرییەتی، لیست لە خوارەوە ──
+  void _openFullMap() {
+    final ctrl = MapController();
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => ValueListenableBuilder<int>(
+        valueListenable: _rev,
+        builder: (ctx, _, _) => _fullMap(ctx, ctrl),
+      ),
+    ));
+  }
+
+  Widget _floatBtn(IconData icon, String tip, VoidCallback? onTap, {Key? key, Color color = attGreen}) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          key: key,
+          color: Colors.white,
+          elevation: 3,
+          shadowColor: const Color(0x33000000),
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: Tooltip(
+              message: tip,
+              child: SizedBox(width: 50, height: 50, child: Icon(icon, color: color, size: 24)),
+            ),
+          ),
+        ),
+      );
+
+  Widget _mapChip(String label, bool sel, Color c, VoidCallback onTap, {Color? dot, Key? key}) => Padding(
+        key: key,
+        padding: const EdgeInsetsDirectional.only(end: 7),
+        child: Material(
+          color: sel ? c : Colors.white,
+          elevation: sel ? 0 : 2,
+          shadowColor: const Color(0x33000000),
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (dot != null && !sel) ...[
+                  Container(width: 9, height: 9, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+                  const SizedBox(width: 6),
+                ],
+                Text(label,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w800, fontSize: 13, color: sel ? Colors.white : const Color(0xFF1C2B23))),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  void _fitAll(MapController ctrl, List<DutyOverview> pos, EdgeInsets pad) {
+    if (pos.isEmpty) return;
+    try {
+      if (pos.length == 1) {
+        ctrl.move(LatLng(pos.first.lastLat!, pos.first.lastLng!), 16);
+      } else {
+        ctrl.fitCamera(CameraFit.coordinates(
+          coordinates: [for (final i in pos) LatLng(i.lastLat!, i.lastLng!)],
+          padding: pad,
+          maxZoom: 17,
+        ));
+      }
+    } catch (_) {}
+  }
+
+  void _personSheet(BuildContext ctx, DutyOverview i) => showModalBottomSheet<void>(
+        context: ctx,
+        showDragHandle: true,
+        backgroundColor: const Color(0xFFF2F5F3),
+        builder: (_) => SafeArea(
+          child: Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: _personCard(i)),
+        ),
+      );
+
+  Widget _fullMap(BuildContext ctx, MapController ctrl) {
+    final items = _items ?? const <DutyOverview>[];
+    final q = _query.trim();
+    bool match(DutyOverview i) => q.isEmpty || i.name.contains(q);
+    final started = items.where((i) => i.startedAt != null);
+    final notStarted = items.where((i) => i.startedAt == null && !i.onLeave && i.hasPhone);
+    final others = items.where((i) => i.startedAt == null && (i.onLeave || !i.hasPhone));
+    final ordered = [...started, ...notStarted, ...others].where(match).toList();
+    final shown = _status == 'all' ? ordered : ordered.where((i) => _statusOf(i) == _status).toList();
+    final pos = shown.where((i) => i.lastLat != null).toList();
+    final h = MediaQuery.of(ctx).size.height;
+    final pad = EdgeInsets.fromLTRB(60, 190, 80, h * .3 + 20);
+    int n(String k) => k == 'all' ? ordered.length : ordered.where((i) => _statusOf(i) == k).length;
+    final opts = [
+      ('all', 'هەموو', const Color(0xFF1C2B23)),
+      ('working', 'لە کاردا', attGreen),
+      ('not', 'نەهاتوو', attRed),
+      ('done', 'تەواوی کرد', Colors.blueGrey),
+      ('other', 'مۆڵەت / بێ مۆبایل', attBlue),
+    ];
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        body: Stack(children: [
+          Positioned.fill(child: mapWithNotice(_map(pos, ctrl: ctrl, onTap: (i) => _personSheet(ctx, i), fitPadding: pad))),
+
+          // ── سەرەوە: گەڕانەوە، گەڕان، تیم و دۆخ ──
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                child: Column(children: [
+                  Row(children: [
+                    Material(
+                      color: Colors.white,
+                      elevation: 3,
+                      shadowColor: const Color(0x33000000),
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => Navigator.of(ctx).pop(),
+                        child: const SizedBox(
+                            width: 52, height: 52, child: Icon(Icons.arrow_back_rounded, color: Color(0xFF1C2B23))),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Material(
+                        color: Colors.white,
+                        elevation: 3,
+                        shadowColor: const Color(0x33000000),
+                        borderRadius: BorderRadius.circular(18),
+                        child: SizedBox(
+                          height: 52,
+                          child: TextField(
+                            key: const ValueKey('full-map-search'),
+                            controller: _search,
+                            onChanged: (v) => setState(() => _query = v),
+                            textInputAction: TextInputAction.search,
+                            decoration: InputDecoration(
+                              hintText: 'گەڕان بەدوای کرێکار…',
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                              prefixIcon: const Icon(Icons.search_rounded, color: attGreen),
+                              suffixIcon: _query.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      icon: const Icon(Icons.close_rounded),
+                                      onPressed: () {
+                                        _search.clear();
+                                        setState(() => _query = '');
+                                      },
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 10),
+                  if (widget.teams.length > 1)
+                    SizedBox(
+                      height: 40,
+                      child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
+                        _mapChip('هەموو تیمەکان', _team == null, attGreen, () => _pickTeam(null)),
+                        for (final t in widget.teams)
+                          _mapChip(t.name, _team?.key == t.key, _teamColor(t.key), () => _pickTeam(t),
+                              dot: _teamColor(t.key), key: ValueKey('full-team-${t.key}')),
+                      ]),
+                    ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 40,
+                    child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
+                      for (final (k, label, c) in opts)
+                        if (k == 'all' || n(k) > 0)
+                          _mapChip('$label ${n(k)}', _status == k, c, () => setState(() => _status = k),
+                              key: ValueKey('full-status-$k')),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+
+          // ── دوگمەکانی لای نەخشە ──
+          PositionedDirectional(
+            start: 12,
+            bottom: h * .3 + 14,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              _floatBtn(Icons.calendar_month_rounded, 'ڕۆژ', () async {
+                final d = await showDatePicker(
+                    context: ctx, initialDate: _date, firstDate: DateTime(2025), lastDate: DateTime.now());
+                if (d != null) {
+                  setState(() => _date = d);
+                  _load();
+                }
+              }),
+              if (widget.isAdmin)
+                _floatBtn(Icons.pentagon_outlined, 'ناوچەی کاری تیمەکان', () async {
+                  await Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => TeamAreaScreen(teams: widget.teams)));
+                  _load();
+                }),
+              _floatBtn(Icons.refresh_rounded, 'نوێکردنەوە', _load),
+              _floatBtn(Icons.center_focus_strong_rounded, 'هەمووی پیشان بدە', () => _fitAll(ctrl, pos, pad),
+                  key: const ValueKey('full-map-fit')),
+            ]),
+          ),
+
+          // ── لیست لە خوارەوە ──
+          DraggableScrollableSheet(
+            initialChildSize: .3,
+            minChildSize: .14,
+            maxChildSize: .92,
+            snap: true,
+            snapSizes: const [.3],
+            builder: (c, sc) => Container(
+              decoration: const BoxDecoration(
+                color: Color(0xFFF2F5F3),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+                boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, -2))],
+              ),
+              child: ListView(
+                controller: sc,
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+                children: [
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 5,
+                      decoration: BoxDecoration(color: const Color(0xFFC9D3CD), borderRadius: BorderRadius.circular(3)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(15)),
+                      child: const Icon(Icons.groups_rounded, color: Colors.white),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${_team?.name ?? 'هەموو تیمەکان'} • ${_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5, color: AppColors.muted, fontWeight: FontWeight.w700)),
+                        Text('${shown.length} کەس',
+                            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF1C2B23))),
+                      ]),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: attGreen.withValues(alpha: .1),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: attGreen.withValues(alpha: .25)),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.place_rounded, size: 15, color: attGreen),
+                        const SizedBox(width: 4),
+                        Text('${pos.length} لەسەر نەخشە',
+                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: attGreen)),
+                      ]),
+                    ),
+                  ]),
+                  const SizedBox(height: 12),
+                  if (_items == null)
+                    const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
+                  else if (shown.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Center(
+                        child: Text(q.isEmpty ? 'هیچ کەسێک لەم بەشەدا نییە' : 'کەس بە ناوی «$q» نەدۆزرایەوە',
+                            style: TextStyle(color: Colors.grey.shade600)),
+                      ),
+                    )
+                  else
+                    for (final i in shown) _personCard(i),
+                ],
+              ),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 

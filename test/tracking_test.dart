@@ -55,6 +55,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('full-screen map: search, status filter and list inside the map', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: TrackingScreen(
+        teams: _teams,
+        overviewLoader: (team, date) async => team == 'street'
+            ? [
+                DutyOverview(
+                    workerId: 1, name: 'ئەحمەد', team: team, startedAt: DateTime(2026, 11, 23, 5, 31), lastLat: 34.63, lastLng: 45.32),
+                DutyOverview(workerId: 2, name: 'کاروان', team: team),
+              ]
+            : [DutyOverview(workerId: 3, name: 'سەلام', team: team)],
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('open-full-map')), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byKey(const ValueKey('open-full-map')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('full-map-search')), findsOneWidget);
+    expect(find.text('3 کەس'), findsOneWidget);
+    expect(find.text('1 لەسەر نەخشە'), findsWidgets);
+
+    await tester.enterText(find.byKey(const ValueKey('full-map-search')), 'کار');
+    await tester.pumpAndSettle();
+    expect(find.text('1 کەس'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('full-map-search')), '');
+    await tester.pumpAndSettle();
+    expect(find.text('3 کەس'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('full-status-working')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 کەس'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('battery note on location alerts', () {
     expect(batteryNote(null), '');
     expect(batteryNote(63), contains('63%'));
