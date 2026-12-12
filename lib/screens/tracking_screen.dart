@@ -49,7 +49,8 @@ TileLayer osmTiles() => TileLayer(
 final mapTilesFailing = ValueNotifier<bool>(false);
 
 /// نەخشەکە لەگەڵ ئاگاداری «نەخشە بار نابێت»
-Widget mapWithNotice(Widget map) => Stack(children: [
+/// ⚠️ SizedBox.expand: بەبێ ئەوە لە ناو Column/Expanded پانییەکەی دەبێت 0 و نەخشەکە بەتاڵ دەردەکەوێت
+Widget mapWithNotice(Widget map) => SizedBox.expand(child: Stack(children: [
       Positioned.fill(child: map),
       ValueListenableBuilder<bool>(
         valueListenable: mapTilesFailing,
@@ -70,7 +71,7 @@ Widget mapWithNotice(Widget map) => Stack(children: [
                 ),
               ),
       ),
-    ]);
+    ]));
 
 class TrackingScreen extends StatefulWidget {
   const TrackingScreen({super.key, required this.teams, this.overviewLoader, this.isAdmin = false, this.areaLoader});
@@ -1431,6 +1432,10 @@ class WorkerTrackScreen extends StatefulWidget {
   final DateTime date;
   final String? photo;
 
+  /// تەنها بۆ تاقیکردنەوە: خاڵەکان لە جیاتی داتابەیس
+  @visibleForTesting
+  static Future<List<TrackPoint>> Function(int workerId, DateTime date)? debugLoader;
+
   @override
   State<WorkerTrackScreen> createState() => _WorkerTrackScreenState();
 }
@@ -1463,7 +1468,7 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
 
   Future<void> _load() async {
     try {
-      final p = await AttendanceService.workerTrack(widget.workerId, widget.date);
+      final p = await (WorkerTrackScreen.debugLoader ?? AttendanceService.workerTrack)(widget.workerId, widget.date);
       if (mounted) {
         setState(() {
           _points = p;
@@ -1607,6 +1612,8 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                             children: [
                               osmTiles(),
                               PolylineLayer(polylines: [
+                                // ⚠️ هێڵی بێ خاڵ چینەکە دەتەقێنێت (لە Release نەخشەکە خۆڵەمێشی دەبێت)، بۆیە تەنها ≥٢ خاڵ
+                                for (final l in <Polyline>[
                                 // جووڵەکان (شین)؛ بۆشاییەکان بە خاڵ‌خاڵی خۆڵەمێشی (نازانرێت چی ڕوویداوە)
                                 for (final sg in tl.segments)
                                   if (sg.kind == SegKind.move)
@@ -1633,6 +1640,8 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                                   strokeWidth: 5,
                                   color: attGreen,
                                 ),
+                                ])
+                                  if (l.points.length >= 2) l,
                               ]),
                               MarkerLayer(markers: [
                                 for (final i in key)
