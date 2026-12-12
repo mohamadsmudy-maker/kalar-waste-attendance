@@ -21,6 +21,7 @@ import '../services/badge_pdf.dart';
 import '../services/staff_tools.dart';
 import 'admin/audit_screen.dart';
 import 'attendance_widgets.dart';
+import 'doc_print.dart';
 import 'pay_history_card.dart';
 import '../services/pay_history.dart';
 import 'worker_month_screen.dart';
@@ -377,11 +378,18 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   Future<void> _printDocuments() async {
     final w = _w;
     if (w == null || _docs.isEmpty) return;
+    final owners = [for (final (o, _) in _docOwners()) (o.ownerKey, o.ownerLabel)];
+    final choice = await showDocPrintPicker(context, kinds: docKinds(_docs, count: (k) => _docs.where((d) => docBaseTitle(d.title) == k).map((d) => d.ownerKey).toSet().length), owners: owners);
+    if (choice == null || !mounted) return;
+    final picked = _docs
+        .where((d) => choice.kinds.contains(docBaseTitle(d.title)) && (owners.length <= 1 || choice.owners.contains(d.ownerKey)))
+        .toList();
+    if (picked.isEmpty) return;
     setState(() => _saving = true);
     try {
       final bytes = <String, Uint8List>{};
       await Future.wait([
-        for (final d in _docs)
+        for (final d in picked)
           AttendanceService.docBytes(d.path).then((b) => bytes[d.path] = b).catchError((Object e) {
             debugPrint('⚠️ doc bytes: $e');
             return Uint8List(0);
@@ -398,11 +406,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         name: w.name,
         subtitle: [w.jobName, _teamName(w.team)].where((x) => x.isNotEmpty).join(' • '),
         photo: photo,
-        owners: DocumentsPdf.group(_docs, bytes),
+        owners: DocumentsPdf.group(picked, bytes),
       );
       await exportFile(pdf, 'بەڵگەنامەکانی_${w.name}.pdf', mime: 'application/pdf', subject: 'بەڵگەنامەکانی ${w.name}');
-      if (mounted && bytes.length < _docs.length) {
-        attSnack(context, '${_docs.length - bytes.length} وێنە بار نەکرا و لە PDF ـەکەدا نییە', ok: false);
+      if (mounted && bytes.length < picked.length) {
+        attSnack(context, '${picked.length - bytes.length} وێنە بار نەکرا و لە PDF ـەکەدا نییە', ok: false);
       }
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e, 'PDF دروست نەکرا'), ok: false);
@@ -975,50 +983,60 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                           // ── بەڵگەنامەکان (تەنها ئەدمین) ──
                           if (!_self)
                             _section('بەڵگەنامەکان', Icons.folder_shared_rounded, [
+                              if (_admin) _docActions(),
                               if (_docs.isEmpty)
-                                Text(_admin ? 'وێنەی کارتی نیشتمانی و بەڵگەنامەکانی تر زیاد بکە، هی خۆی و خێزانەکەشی' : '—'),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                  child: Text(
+                                      _admin ? 'وێنەی کارتی نیشتمانی و بەڵگەنامەکانی تر زیاد بکە، هی خۆی و خێزانەکەشی' : '—',
+                                      style: const TextStyle(color: Colors.black54)),
+                                ),
                               for (final (owner, docs) in _docOwners()) ...[
                                 if (owner.relation.isNotEmpty || _docOwners().length > 1)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 4, bottom: 8),
+                                  Container(
+                                    margin: const EdgeInsets.only(top: 6, bottom: 8),
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: attGreen.withValues(alpha: .08),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
                                     child: Row(children: [
                                       Icon(owner.relation.isEmpty ? Icons.person_rounded : Icons.family_restroom_rounded,
                                           size: 18, color: attGreen),
                                       const SizedBox(width: 6),
-                                      Text(owner.ownerLabel,
-                                          style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen, fontSize: 14.5)),
+                                      Expanded(
+                                        child: Text(owner.ownerLabel,
+                                            style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen, fontSize: 14)),
+                                      ),
+                                      Text('${docs.length}',
+                                          style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen, fontSize: 13)),
                                     ]),
                                   ),
-                                ..._docGroups(docs).$1.map((g) => Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: _DocPairTile(
-                                          name: g.$1, front: g.$2, back: g.$3,
-                                          onDelete: _admin ? () => _deleteDocument([?g.$2, ?g.$3]) : null,
-                                          onExpiry: _admin ? () => _setExpiry([?g.$2, ?g.$3]) : null),
-                                    )),
-                                GridView.count(
-                                  crossAxisCount: 2,
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  mainAxisSpacing: 8,
-                                  crossAxisSpacing: 8,
-                                  childAspectRatio: 1.2,
-                                  children: [
-                                    for (final d in _docGroups(docs).$2)
-                                      _DocTile(
-                                          doc: d,
-                                          onDelete: _admin ? () => _deleteDocument([d]) : null,
-                                          onExpiry: _admin ? () => _setExpiry([d]) : null),
-                                  ],
-                                ),
+                                LayoutBuilder(builder: (context, c) {
+                                  final cols = c.maxWidth >= 900 ? 3 : c.maxWidth >= 600 ? 2 : 1;
+                                  final w = (c.maxWidth - 10 * (cols - 1)) / cols;
+                                  final groups = _docGroups(docs);
+                                  return Wrap(spacing: 10, runSpacing: 10, children: [
+                                    for (final g in groups.$1)
+                                      SizedBox(
+                                        width: w,
+                                        child: _DocPairTile(
+                                            name: g.$1, front: g.$2, back: g.$3,
+                                            onDelete: _admin ? () => _deleteDocument([?g.$2, ?g.$3]) : null,
+                                            onExpiry: _admin ? () => _setExpiry([?g.$2, ?g.$3]) : null),
+                                      ),
+                                    for (final d in groups.$2)
+                                      SizedBox(
+                                        width: w,
+                                        child: _DocPairTile(
+                                            name: d.title, front: d, single: true,
+                                            onDelete: _admin ? () => _deleteDocument([d]) : null,
+                                            onExpiry: _admin ? () => _setExpiry([d]) : null),
+                                      ),
+                                  ]);
+                                }),
+                                const SizedBox(height: 4),
                               ],
-                              if (_admin)
-                                Wrap(spacing: 8, runSpacing: 8, children: [
-                                  _action(Icons.add_photo_alternate_rounded, 'بەڵگەنامەی نوێ', _saving ? null : _addDocument),
-                                  if (_docs.isNotEmpty)
-                                    _action(Icons.print_rounded, 'PDF بۆ چاپ (A4)', _saving ? null : _printDocuments),
-                                  _action(Icons.badge_rounded, 'باجی کرێکار (PDF)', _saving ? null : _printBadge),
-                                ]),
                             ]),
                       ] else ...[
                         // ── ئەکاونتی ئەپ (تەنها ئەدمین) ──
@@ -1397,6 +1415,53 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       ),
     ),
   );
+
+  /// 📎 سێ کرداری بەڵگەنامە: نوێ، PDF، باج
+  Widget _docActions() {
+    Widget tile(String key, IconData icon, String label, String sub, Color c, VoidCallback? onTap) => Expanded(
+          child: Material(
+            key: ValueKey('doc-action-$key'),
+            color: c.withValues(alpha: .09),
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                child: Column(children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(12)),
+                    child: Icon(icon, color: Colors.white, size: 21),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: c)),
+                  Text(sub,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                ]),
+              ),
+            ),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(children: [
+        tile('new', Icons.add_photo_alternate_rounded, 'بەڵگەنامەی نوێ', 'وێنە بگرە', attGreen,
+            _saving ? null : _addDocument),
+        const SizedBox(width: 8),
+        tile('pdf', Icons.print_rounded, 'PDF بۆ چاپ', 'هەڵبژاردن • A4', attBlue,
+            _saving || _docs.isEmpty ? null : _printDocuments),
+        const SizedBox(width: 8),
+        tile('badge', Icons.badge_rounded, 'باجی کرێکار', 'PDF', attOrange, _saving ? null : _printBadge),
+      ]),
+    );
+  }
 
   /// کرداری لاوەکی لە ناو بەشێک (دوگمەی نەرم)
   Widget _action(IconData icon, String label, VoidCallback? onTap, {Color color = attGreen}) => Padding(
@@ -2031,79 +2096,32 @@ void showImageViewer(BuildContext context, String url, String title) {
   );
 }
 
-class _DocTile extends StatelessWidget {
-  const _DocTile({required this.doc, this.onDelete, this.onExpiry});
-
-  final WorkerDocument doc;
-  final VoidCallback? onDelete, onExpiry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      margin: EdgeInsets.zero,
-      child: FutureBuilder<String?>(
-        future: AttendanceService.docUrl(doc.path),
-        builder: (context, snap) {
-          final url = snap.data;
-          return InkWell(
-            onTap: url == null ? null : () => showImageViewer(context, url, doc.title),
-            onLongPress: onDelete,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: url == null
-                      ? const Center(child: Icon(Icons.image_rounded, color: Colors.grey))
-                      : Image.network(url, fit: BoxFit.cover),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          doc.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      if (onDelete != null)
-                        InkWell(
-                          onTap: onDelete,
-                          child: const Icon(Icons.delete_outline_rounded, size: 18, color: attRed),
-                        ),
-                    ],
-                  ),
-                ),
-                if (doc.expiresOn != null || onExpiry != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
-                    child: _ExpiryChip(on: doc.expiresOn, onTap: onExpiry),
-                  ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
 /// ⏰ کاتی بەسەرچوون: سوور ئەگەر بەسەرچووە، پرتەقاڵی ئەگەر لە ٣٠ ڕۆژدا
 class _ExpiryChip extends StatelessWidget {
-  const _ExpiryChip({this.on, this.onTap});
+  const _ExpiryChip({this.on, this.onTap, this.compact = false});
 
   final DateTime? on;
   final VoidCallback? onTap;
+
+  /// تەنها ئایکۆن (ئەگەر دانەنراوە) یان ڕێکەوتی کورت
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
     final left = on == null ? null : DateTime(on!.year, on!.month, on!.day).difference(DateTime(today.year, today.month, today.day)).inDays;
     final c = left == null ? Colors.black45 : (left < 0 ? attRed : (left <= 30 ? attOrange : attGreen));
-    final text = on == null
+    if (compact && on == null) {
+      return IconButton(
+        tooltip: 'کاتی بەسەرچوون دابنێ',
+        visualDensity: VisualDensity.compact,
+        onPressed: onTap,
+        icon: const Icon(Icons.add_alarm_rounded, size: 20, color: Colors.black45),
+      );
+    }
+    final text = compact
+        ? (left! < 0 ? 'بەسەرچووە' : left <= 30 ? '$left ڕۆژ' : AttendanceService.dmy(on!))
+        : on == null
         ? 'کاتی بەسەرچوون دابنێ'
         : left! < 0
             ? 'بەسەرچووە: ${AttendanceService.dmy(on!)}'
@@ -2131,16 +2149,19 @@ class _ExpiryChip extends StatelessWidget {
 
 /// بەڵگەنامەی دوو ڕوو: پێشەوە و پشتەوە لە یەک کارتدا
 class _DocPairTile extends StatelessWidget {
-  const _DocPairTile({required this.name, this.front, this.back, this.onDelete, this.onExpiry});
+  const _DocPairTile({required this.name, this.front, this.back, this.onDelete, this.onExpiry, this.single = false});
 
   final String name;
   final WorkerDocument? front, back;
   final VoidCallback? onDelete, onExpiry;
 
+  /// یەک وێنە (بێ پێشەوە/پشتەوە)
+  final bool single;
+
   Widget _side(BuildContext context, WorkerDocument? d, String label) => Expanded(
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       AspectRatio(
-        aspectRatio: 1.55,
+        aspectRatio: single ? 2.1 : 1.55,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: d == null
@@ -2160,53 +2181,74 @@ class _DocPairTile extends StatelessWidget {
                       );
                     }
                     return InkWell(
-                      onTap: () => showImageViewer(context, url, '$name — $label'),
-                      child: Image.network(url, fit: BoxFit.cover),
+                      onTap: () => showImageViewer(context, url, label.isEmpty ? name : '$name — $label'),
+                      child: single
+                          ? Container(
+                              color: const Color(0xFFF2F7F4),
+                              child: Image.network(url, fit: BoxFit.contain),
+                            )
+                          : Image.network(url, fit: BoxFit.cover),
                     );
                   },
                 ),
         ),
       ),
-      const SizedBox(height: 5),
+      if (label.isNotEmpty) ...[
+      const SizedBox(height: 4),
       Text(label,
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF5E7368))),
+      ],
     ]),
   );
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          const Icon(Icons.badge_rounded, size: 20, color: attGreen),
-          const SizedBox(width: 6),
-          Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
-          if (onDelete != null)
-            IconButton(
-              tooltip: 'سڕینەوە',
-              visualDensity: VisualDensity.compact,
-              onPressed: onDelete,
-              icon: const Icon(Icons.delete_outline_rounded, size: 20, color: attRed),
-            ),
-        ]),
-        const SizedBox(height: 4),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _side(context, front, 'پێشەوە'),
-          const SizedBox(width: 8),
-          _side(context, back, 'پشتەوە'),
-        ]),
-        if ((front ?? back)?.expiresOn != null || onExpiry != null) ...[
-          const SizedBox(height: 8),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: _ExpiryChip(on: front?.expiresOn ?? back?.expiresOn, onTap: onExpiry),
-          ),
-        ],
-      ]),
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFE3ECE6)),
     ),
+    padding: const EdgeInsets.fromLTRB(10, 8, 6, 10),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(color: attGreen.withValues(alpha: .1), borderRadius: BorderRadius.circular(9)),
+          child: Icon(docKindIcons[name] ?? Icons.description_rounded, size: 18, color: attGreen),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+        ),
+        if ((front ?? back)?.expiresOn != null || onExpiry != null)
+          _ExpiryChip(on: front?.expiresOn ?? back?.expiresOn, onTap: onExpiry, compact: true),
+        if (onDelete != null)
+          IconButton(
+            tooltip: 'سڕینەوە',
+            visualDensity: VisualDensity.compact,
+            onPressed: onDelete,
+            icon: const Icon(Icons.delete_outline_rounded, size: 20, color: attRed),
+          ),
+      ]),
+      const SizedBox(height: 6),
+      Padding(
+        padding: const EdgeInsetsDirectional.only(end: 4),
+        child: single
+            ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _side(context, front, ''),
+              ])
+            : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _side(context, front, 'پێشەوە'),
+                const SizedBox(width: 8),
+                _side(context, back, 'پشتەوە'),
+              ]),
+      ),
+    ]),
   );
 }
 

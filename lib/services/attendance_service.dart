@@ -2394,6 +2394,15 @@ class AttendanceService {
     return [for (final r in rows) WorkerDocument.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
+  /// هەموو بەڵگەنامەکانی هەموو کارمەندان (ئەدمین): (workerId, بەڵگەنامە)
+  static Future<List<(int, WorkerDocument)>> allDocuments() async {
+    final rows = await _db.from('worker_documents').select().order('created_at') as List;
+    return [
+      for (final r in rows)
+        (((r as Map)['worker_id'] as num).toInt(), WorkerDocument.fromMap(Map<String, dynamic>.from(r))),
+    ];
+  }
+
   static String _newName() => DateTime.now().microsecondsSinceEpoch.toRadixString(36);
 
   /// وێنەی پرۆفایل دادەنێت (وێنەی کۆن دەسڕێتەوە)

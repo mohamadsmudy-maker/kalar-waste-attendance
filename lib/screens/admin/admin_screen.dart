@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/attendance_pdf_service.dart';
+import '../doc_print.dart';
 import '../../services/attendance_sheet_excel.dart';
 import '../../services/payroll_excel.dart';
 import '../../services/staff_list_excel.dart';
@@ -1311,6 +1312,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
               exporting: _exporting,
               noAccount: _acc == null ? null : items?.where((w) => w.active && !_acc!.containsKey(w.id)).length,
               onAccounts: () => DefaultTabController.maybeOf(context)?.index = 8,
+              onDocs: () => runBulkDocsPdf(context, widget.teams),
             ),
             const SizedBox(height: 14),
             // ── تیمەکان ──
@@ -1457,6 +1459,7 @@ class _WorkersHero extends StatelessWidget {
     required this.exporting,
     this.noAccount,
     this.onAccounts,
+    this.onDocs,
   });
 
   final String title;
@@ -1469,6 +1472,9 @@ class _WorkersHero extends StatelessWidget {
   /// ژمارەی کارمەندە چالاکەکانی بێ ئەکاونتی ئەپ (null = نەزانراو)
   final int? noAccount;
   final VoidCallback? onAccounts;
+
+  /// PDF ـی بەڵگەنامەکان بە کۆمەڵ (کارتی نیشتمانی…)
+  final VoidCallback? onDocs;
 
   @override
   Widget build(BuildContext context) {
@@ -1564,6 +1570,32 @@ class _WorkersHero extends StatelessWidget {
             ),
           ],
         ]),
+        if (onDocs != null) ...[
+          const SizedBox(height: 10),
+          Material(
+            color: const Color(0x1FFFFFFF),
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              key: const ValueKey('workers-docs'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: onDocs,
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                child: Row(children: [
+                  Icon(Icons.folder_copy_rounded, color: Colors.white, size: 20),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text('PDF ـی بەڵگەنامەکان (کارتی نیشتمانی، دەنگدان…) بە کۆمەڵ',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                  ),
+                  Icon(Icons.chevron_left_rounded, color: Colors.white70),
+                ]),
+              ),
+            ),
+          ),
+        ],
       ]),
     );
   }
@@ -3137,6 +3169,8 @@ LayoutBuilder(builder: (context, c) {
                     Navigator.of(context)
                         .push(MaterialPageRoute(builder: (_) => SupervisorReportScreen(initialMonth: _month)));
                   }, trailing: Icons.chevron_left_rounded),
+                  _fileTile('docs', Icons.folder_copy_rounded, attBlue, 'بەڵگەنامەی کارمەندان',
+                      'کارتی نیشتمانی، دەنگدان… بە کۆمەڵ', () => runBulkDocsPdf(context, widget.teams), badge: 'PDF'),
                   _fileTile('expiry', Icons.event_busy_rounded, attOrange, 'بەسەرچوونی بەڵگەنامە',
                       'ئەوانەی بەسەرچوون یان نزیکن', () {
                     Navigator.of(context).push(MaterialPageRoute(

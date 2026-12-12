@@ -190,7 +190,13 @@ void main() {
     await _tab(tester, 'بەڵگەنامە');
     expect(find.text('خۆی'), findsOneWidget);
     expect(find.text('منداڵ: سارا'), findsOneWidget);
-    expect(find.text('PDF بۆ چاپ (A4)'), findsOneWidget);
+    expect(find.text('PDF بۆ چاپ'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('doc-action-pdf')));
+    await tester.pumpAndSettle();
+    expect(find.text('کام بەڵگەنامە؟'), findsOneWidget, reason: 'choose which documents go into the PDF');
+    expect(find.text('هی کێ؟'), findsOneWidget);
+    await tester.tap(find.byTooltip('داخستن').last);
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('بەڵگەنامەی نوێ'));
     await tester.pumpAndSettle();
@@ -235,9 +241,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
     await _tab(tester, 'بەڵگەنامە');
-    expect(find.text('باجی کرێکار (PDF)'), findsOneWidget);
-    expect(find.textContaining('بەسەردەچێت:'), findsOneWidget);
-    expect(find.textContaining('(10 ڕۆژ)'), findsOneWidget);
+    expect(find.text('باجی کرێکار'), findsOneWidget);
+    expect(find.text('10 ڕۆژ'), findsOneWidget, reason: 'expiry shown compactly on the card');
     await _tab(tester, 'زانیاری');
     expect(find.text('جل و ئامێر'), findsOneWidget);
     expect(find.text('جلی کار × 2'), findsOneWidget);
@@ -271,6 +276,6 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('جل و ئامێر'), findsNothing);
-    expect(find.text('باجی کرێکار (PDF)'), findsNothing);
+    expect(find.text('باجی کرێکار'), findsNothing);
   });
 }

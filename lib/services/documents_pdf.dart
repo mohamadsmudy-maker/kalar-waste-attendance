@@ -29,6 +29,15 @@ class PrintDoc {
 }
 
 /// هەموو بەڵگەنامەکانی کەسێک (خۆی یان ئەندامێکی خێزان)
+class PrintPerson {
+  const PrintPerson({required this.name, this.subtitle = '', this.photo, required this.owners});
+
+  final String name;
+  final String subtitle;
+  final Uint8List? photo;
+  final List<PrintOwner> owners;
+}
+
 class PrintOwner {
   const PrintOwner(this.label, this.docs);
 
@@ -130,11 +139,14 @@ class DocumentsPdf {
     String subtitle = '',
     Uint8List? photo,
     required List<PrintOwner> owners,
-  }) async {
+  }) =>
+      buildMany([PrintPerson(name: name, subtitle: subtitle, photo: photo, owners: owners)], title: 'بەڵگەنامەکانی $name');
+
+  /// چەند کەسێک لە یەک PDF: هەر کەسێک لە پەڕەیەکی نوێوە دەست پێدەکات
+  static Future<Uint8List> buildMany(List<PrintPerson> people, {String title = 'بەڵگەنامەکان'}) async {
     final theme = await kurdishPdfTheme();
     final logo = await pdfLogo();
-    final face = photo == null ? null : pw.MemoryImage(photo);
-    final doc = pw.Document(theme: theme, title: 'بەڵگەنامەکانی $name');
+    final doc = pw.Document(theme: theme, title: title);
     final now = DateTime.now();
     final date = '${now.day}/${now.month}/${now.year}';
 
@@ -247,6 +259,9 @@ class DocumentsPdf {
             ...body.skip(1),
           ];
 
+    for (final person in people) {
+    final name = person.name, subtitle = person.subtitle, owners = person.owners;
+    final face = person.photo == null ? null : pw.MemoryImage(person.photo!);
     final header = pw.Container(
       padding: const pw.EdgeInsets.only(bottom: 8),
       margin: const pw.EdgeInsets.only(bottom: 8),
@@ -305,6 +320,7 @@ class DocumentsPdf {
         ],
       ),
     );
+    }
     return doc.save();
   }
 }
