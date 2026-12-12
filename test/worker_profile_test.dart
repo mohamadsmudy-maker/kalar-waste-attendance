@@ -195,8 +195,12 @@ void main() {
     await tester.tap(find.text('بەڵگەنامەی نوێ'));
     await tester.pumpAndSettle();
     expect(find.text('هی کێیە؟'), findsOneWidget);
-    expect(find.widgetWithText(ChoiceChip, 'منداڵ: سارا'), findsOneWidget, reason: 'known family members offered');
-    await tester.tap(find.widgetWithText(ChoiceChip, 'هاوسەر (نوێ)'));
+    expect(find.byKey(const ValueKey('known-child|سارا')), findsOneWidget, reason: 'known family members offered');
+    expect(find.text('کارتی دەنگدان'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('owner-child')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('منداڵەکانی پێشوو: سارا'), findsOneWidget, reason: 'a second child is clearly a new one');
+    await tester.tap(find.byKey(const ValueKey('owner-spouse')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('کارتی نیشتمانی').last);
     await tester.pumpAndSettle();

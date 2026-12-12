@@ -32,13 +32,15 @@ enum ProfileMode { admin, supervisor, self }
 const _docTitles = [
   'کارتی نیشتمانی',
   'کارتی زانیاری',
+  'کارتی دەنگدان',
   'مۆڵەتی شۆفێری',
+  'فۆرمی خۆراک',
   'گرێبەستی کار',
   'بڕوانامە',
 ];
 
 /// بەڵگەنامەی دوو ڕوو: پێشەوە و پشتەوە یەک لە دوای یەک وێنەیان دەگیرێت و پێکەوە پیشان دەدرێن
-const _twoSided = {'کارتی نیشتمانی', 'کارتی زانیاری', 'مۆڵەتی شۆفێری'};
+const _twoSided = {'کارتی نیشتمانی', 'کارتی زانیاری', 'کارتی دەنگدان', 'مۆڵەتی شۆفێری'};
 const _front = ' - پێشەوە', _back = ' - پشتەوە';
 
 /// «کارتی نیشتمانی - پێشەوە» ← (کارتی نیشتمانی، 0)؛ «... - پشتەوە» ← 1؛ بێ ڕوو ← null
@@ -2233,9 +2235,20 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
   static const _icons = <String, IconData>{
     'کارتی نیشتمانی': Icons.badge_rounded,
     'کارتی زانیاری': Icons.contact_page_rounded,
+    'کارتی دەنگدان': Icons.how_to_vote_rounded,
     'مۆڵەتی شۆفێری': Icons.directions_car_filled_rounded,
+    'فۆرمی خۆراک': Icons.rice_bowl_rounded,
     'گرێبەستی کار': Icons.handshake_rounded,
     'بڕوانامە': Icons.school_rounded,
+  };
+
+  static const _relIcons = <String, IconData>{
+    '': Icons.person_rounded,
+    'spouse': Icons.favorite_rounded,
+    'child': Icons.child_care_rounded,
+    'father': Icons.elderly_rounded,
+    'mother': Icons.elderly_woman_rounded,
+    'other': Icons.groups_rounded,
   };
 
   String get _title => _c.text.trim().isNotEmpty ? _c.text.trim() : (_picked ?? '');
@@ -2249,62 +2262,147 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
     super.dispose();
   }
 
+  Widget _step(String n, String t) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(children: [
+          Container(
+            width: 24,
+            height: 24,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(color: attGreen, shape: BoxShape.circle),
+            child: Text(n, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12.5)),
+          ),
+          const SizedBox(width: 8),
+          Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+        ]),
+      );
+
+  /// چوارگۆشەی خاوەن: ئایکۆن + ناو
+  Widget _ownerTile(String r, String label, double w) {
+    final sel = !_knownPicked && _relation == r;
+    return SizedBox(
+      width: w,
+      child: Material(
+        key: ValueKey('owner-${r.isEmpty ? 'self' : r}'),
+        color: sel ? attGreen : const Color(0xFFF4F7F5),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => setState(() {
+            _relation = r;
+            if (_knownPicked || r.isEmpty) _person.clear();
+            _knownPicked = false;
+          }),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Column(children: [
+              Icon(_relIcons[r] ?? Icons.person_rounded, size: 22, color: sel ? Colors.white : attGreen),
+              const SizedBox(height: 3),
+              Text(label,
+                  maxLines: 1,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w800, fontSize: 13, color: sel ? Colors.white : const Color(0xFF13221A))),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// 👪 بەڵگەنامەکە هی کێیە؟
   Widget _owner() {
     const rels = WorkerDocument.relations;
+    final kids = [for (final (r, p) in widget.known) if (r == 'child') p];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('هی کێیە؟', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
-      const SizedBox(height: 8),
-      Wrap(spacing: 6, runSpacing: 6, children: [
-        ChoiceChip(
-          avatar: const Icon(Icons.person_rounded, size: 18),
-          label: const Text('خۆی'),
-          selected: _relation.isEmpty,
-          onSelected: (_) => setState(() {
-            _relation = '';
-            _knownPicked = false;
-            _person.clear();
-          }),
-        ),
-        for (final (r, p) in widget.known)
-          ChoiceChip(
-            avatar: const Icon(Icons.family_restroom_rounded, size: 18),
-            label: Text('${rels[r] ?? r}: $p'),
-            selected: _knownPicked && _relation == r && _person.text.trim() == p,
-            onSelected: (_) => setState(() {
-              _relation = r;
-              _person.text = p;
-              _knownPicked = true;
+      _step('1', 'هی کێیە؟'),
+      if (widget.known.isNotEmpty) ...[
+        const Text('ئەندامانی تۆمارکراو',
+            style: TextStyle(fontSize: 12, color: Color(0xFF5E7368), fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final (r, p) in widget.known)
+            Builder(builder: (_) {
+              final sel = _knownPicked && _relation == r && _person.text.trim() == p;
+              return Material(
+                key: ValueKey('known-$r|$p'),
+                color: sel ? attGreen : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => setState(() {
+                    _relation = r;
+                    _person.text = p;
+                    _knownPicked = true;
+                  }),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: sel ? attGreen : const Color(0xFFDCE7E0)),
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(_relIcons[r] ?? Icons.person_rounded, size: 16, color: sel ? Colors.white : attGreen),
+                      const SizedBox(width: 5),
+                      Text('${rels[r] ?? r}: $p',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12.5,
+                              color: sel ? Colors.white : const Color(0xFF13221A))),
+                    ]),
+                  ),
+                ),
+              );
             }),
-          ),
-        for (final e in rels.entries.skip(1))
-          ChoiceChip(
-            label: Text(widget.known.isEmpty ? e.value : '${e.value} (نوێ)'),
-            selected: !_knownPicked && _relation == e.key,
-            onSelected: (_) => setState(() {
-              _relation = e.key;
-              if (_knownPicked) _person.clear();
-              _knownPicked = false;
-            }),
-          ),
-      ]),
+        ]),
+        const SizedBox(height: 10),
+        const Text('یان کەسێکی نوێ',
+            style: TextStyle(fontSize: 12, color: Color(0xFF5E7368), fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+      ],
+      LayoutBuilder(builder: (context, c) {
+        final w = (c.maxWidth - 16) / 3;
+        return Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final e in rels.entries) _ownerTile(e.key, e.value, w),
+        ]);
+      }),
       if (_relation.isNotEmpty && !_knownPicked) ...[
         const SizedBox(height: 10),
         TextField(
           controller: _person,
           maxLength: 80,
+          autofocus: true,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             hintText: 'ناوی ${rels[_relation]}',
-            prefixIcon: const Icon(Icons.badge_outlined, size: 20),
+            prefixIcon: Icon(_relIcons[_relation] ?? Icons.badge_outlined, size: 20, color: attGreen),
             counterText: '',
             filled: true,
             fillColor: const Color(0xFFF2F7F4),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: attGreen, width: 1.6),
+            ),
           ),
         ),
+        if (_relation == 'child')
+          Padding(
+            padding: const EdgeInsets.only(top: 6, right: 4),
+            child: Row(children: [
+              const Icon(Icons.info_outline_rounded, size: 15, color: Color(0xFF5E7368)),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  kids.isEmpty
+                      ? 'هەر منداڵێک بە ناوی خۆی جیا تۆمار دەکرێت؛ بۆ منداڵی دووەم دووبارە «منداڵ» هەڵبژێرە'
+                      : 'منداڵەکانی پێشوو: ${kids.join('، ')} — ئەمە منداڵێکی نوێیە',
+                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF5E7368)),
+                ),
+              ),
+            ]),
+          ),
       ],
-      const SizedBox(height: 16),
+      const SizedBox(height: 18),
     ]);
   }
 
@@ -2315,117 +2413,121 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
       textDirection: TextDirection.rtl,
       child: Dialog(
         backgroundColor: Colors.white,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // سەرپەڕە
-                Row(children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topRight,
-                        end: Alignment.bottomLeft,
-                        colors: [Color(0xFF1A6046), Color(0xFF0B3326)],
+          constraints: const BoxConstraints(maxWidth: 580),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // سەرپەڕە
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 18, 10, 18),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [Color(0xFF1A6046), Color(0xFF0B3326)],
+                ),
+              ),
+              child: Row(children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(15)),
+                  child: const Icon(Icons.note_add_rounded, color: Colors.white, size: 26),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('بەڵگەنامەی نوێ',
+                        style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white)),
+                    SizedBox(height: 2),
+                    Text('خاوەن و جۆر هەڵبژێرە، پاشان وێنەکەی بگرە',
+                        style: TextStyle(fontSize: 12.5, color: Color(0xCCFFFFFF))),
+                  ]),
+                ),
+                IconButton(
+                  tooltip: 'داخستن',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close_rounded, color: Colors.white),
+                ),
+              ]),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _owner(),
+                  _step('2', 'جۆری بەڵگەنامە'),
+                  LayoutBuilder(builder: (context, c) {
+                    final cols = wide ? 3 : 2;
+                    final w = (c.maxWidth - 8 * (cols - 1)) / cols;
+                    return Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final t in _docTitles)
+                        SizedBox(
+                          width: w,
+                          child: _DocTypeCard(
+                            label: t,
+                            icon: _icons[t] ?? Icons.description_rounded,
+                            note: _twoSided.contains(t) ? '٢ ڕوو' : null,
+                            selected: _picked == t && _c.text.trim().isEmpty,
+                            onTap: () => setState(() {
+                              _picked = t;
+                              _c.clear();
+                            }),
+                          ),
+                        ),
+                    ]);
+                  }),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _c,
+                    maxLength: 120,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: 'یان ناوێکی تر بنووسە…',
+                      prefixIcon: const Icon(Icons.edit_rounded, size: 20),
+                      counterText: '',
+                      filled: true,
+                      fillColor: const Color(0xFFF2F7F4),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(color: attGreen, width: 1.6),
                       ),
-                      borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Icon(Icons.note_add_rounded, color: Colors.white, size: 27),
-                  ),
-                  const SizedBox(width: 14),
-                  const Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('بەڵگەنامەی نوێ', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-                      SizedBox(height: 2),
-                      Text('جۆرەکەی هەڵبژێرە، پاشان وێنەکەی بگرە یان هەڵیبژێرە',
-                          style: TextStyle(fontSize: 12.5, color: Color(0xFF5E7368))),
-                    ]),
-                  ),
-                  IconButton(
-                    tooltip: 'داخستن',
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded, color: Color(0xFF5E7368)),
                   ),
                 ]),
-                const SizedBox(height: 18),
-                _owner(),
-                // جۆرەکان
-                GridView.count(
-                  crossAxisCount: wide ? 3 : 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: wide ? 1.55 : 1.3,
-                  children: [
-                    for (final t in _docTitles)
-                      _DocTypeCard(
-                        label: t,
-                        icon: _icons[t] ?? Icons.description_rounded,
-                        note: _twoSided.contains(t) ? 'پێشەوە + پشتەوە' : null,
-                        selected: _picked == t && _c.text.trim().isEmpty,
-                        onTap: () => setState(() {
-                          _picked = t;
-                          _c.clear();
-                        }),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _c,
-                  maxLength: 120,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: 'یان ناوێکی تر بنووسە…',
-                    prefixIcon: const Icon(Icons.edit_rounded, size: 20),
-                    counterText: '',
-                    filled: true,
-                    fillColor: const Color(0xFFF2F7F4),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: attGreen, width: 1.6),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                // پاشگەزبوونەوە: ✕ لە سەرەوە
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  ),
-                  onPressed: !_ready ? null : () => Navigator.pop(context, (_title, _relation, _person.text.trim())),
-                  icon: const Icon(Icons.add_a_photo_rounded),
-                  label: Text(
-                      _title.isEmpty
-                          ? 'جۆرێک هەڵبژێرە'
-                          : !_ready
-                              ? 'ناوەکە بنووسە'
-                              : 'دواتر: وێنەی «$_title»',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
-                ),
-              ],
+              ),
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(54),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                onPressed: !_ready ? null : () => Navigator.pop(context, (_title, _relation, _person.text.trim())),
+                icon: const Icon(Icons.add_a_photo_rounded),
+                label: Text(
+                    _title.isEmpty
+                        ? 'جۆرێک هەڵبژێرە'
+                        : !_ready
+                            ? 'ناوەکە بنووسە'
+                            : 'دواتر: وێنەی «$_title»',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+              ),
+            ),
+          ]),
         ),
       ),
     );
   }
 }
 
-/// کارتی جۆری بەڵگەنامە
+/// کارتی جۆری بەڵگەنامە: ئایکۆن + ناو، بە ڕیزێکی کورت
 class _DocTypeCard extends StatelessWidget {
   const _DocTypeCard({required this.label, required this.icon, required this.selected, required this.onTap, this.note});
 
@@ -2440,44 +2542,45 @@ class _DocTypeCard extends StatelessWidget {
     button: true,
     selected: selected,
     child: InkWell(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(16),
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.all(11),
+        height: 58,
+        padding: const EdgeInsets.symmetric(horizontal: 9),
         decoration: BoxDecoration(
           color: selected ? const Color(0xFFE3F3E9) : const Color(0xFFF7FAF8),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: selected ? attGreen : const Color(0xFFE1EBE5), width: selected ? 2 : 1),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: selected ? attGreen : Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: selected ? null : Border.all(color: const Color(0xFFE1EBE5)),
-              ),
-              child: Icon(icon, size: 21, color: selected ? Colors.white : attGreen),
+        child: Row(children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: selected ? attGreen : Colors.white,
+              borderRadius: BorderRadius.circular(11),
+              border: selected ? null : Border.all(color: const Color(0xFFE1EBE5)),
             ),
-            const Spacer(),
-            AnimatedOpacity(
-              duration: const Duration(milliseconds: 160),
-              opacity: selected ? 1 : 0,
-              child: const Icon(Icons.check_circle_rounded, color: attGreen, size: 22),
-            ),
-          ]),
-          const Spacer(),
-          if (note != null)
-            Text(note!, maxLines: 1, style: const TextStyle(fontSize: 11.5, color: Color(0xFF5E7368), fontWeight: FontWeight.w600)),
-          Text(label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w800,
-                  color: selected ? const Color(0xFF0B3326) : const Color(0xFF13221A))),
+            child: Icon(selected ? Icons.check_rounded : icon, size: 20, color: selected ? Colors.white : attGreen),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 13,
+                      height: 1.25,
+                      fontWeight: FontWeight.w800,
+                      color: selected ? const Color(0xFF0B3326) : const Color(0xFF13221A))),
+              if (note != null)
+                Text(note!,
+                    maxLines: 1,
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF5E7368), fontWeight: FontWeight.w700)),
+            ]),
+          ),
         ]),
       ),
     ),
