@@ -992,104 +992,298 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
         ));
   }
 
+  static const _deep = Color(0xFF0F3B2A);
+  static const _gold = Color(0xFFD4A537);
+  static const _line = Color(0xFFDCE5DF);
+  static const _soft = Color(0xFFF3F7F4);
+
+  IconData _shiftIcon(AttShift s) {
+    final k = '${s.key} ${s.name}';
+    if (k.contains('morning') || k.contains('بەیان')) return Icons.wb_sunny_rounded;
+    if (k.contains('evening') || k.contains('ئێوار')) return Icons.nights_stay_rounded;
+    return Icons.schedule_rounded;
+  }
+
+  IconData _jobIcon(String k) => switch (k) {
+        'driver' => Icons.local_shipping_rounded,
+        'supervisor' => Icons.badge_rounded,
+        'staff' => Icons.business_center_rounded,
+        _ => Icons.cleaning_services_rounded,
+      };
+
+  Widget _label(IconData icon, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 8, top: 4),
+        child: Row(children: [
+          Icon(icon, size: 17, color: attGreen),
+          const SizedBox(width: 6),
+          Text(text, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: _deep)),
+        ]),
+      );
+
+  InputDecoration _dec(String label, IconData icon) => InputDecoration(
+        labelText: label,
+        counterText: '',
+        filled: true,
+        fillColor: _soft,
+        prefixIcon: Icon(icon, color: attGreen),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: _line)),
+        enabledBorder:
+            OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: _line)),
+        focusedBorder:
+            OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: attGreen, width: 2)),
+      );
+
+  Widget _shiftCard(AttShift s) {
+    final on = _on[s.key] == true;
+    return Material(
+      color: on ? attGreen.withValues(alpha: .08) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: on ? attGreen : _line, width: on ? 2 : 1.2),
+      ),
+      child: InkWell(
+        key: Key('wf-shift-${s.key}'),
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => setState(() => _on[s.key] = !on),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          child: Row(children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: on ? attGreen : _soft,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(_shiftIcon(s), color: on ? _gold : attGreen, size: 22),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                s.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: on ? _deep : Colors.black87),
+              ),
+            ),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: on ? attGreen : Colors.transparent,
+                border: Border.all(color: on ? attGreen : const Color(0xFFB5C2BA), width: 2),
+              ),
+              child: on ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _salaryRow(AttShift s) => Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: LayoutBuilder(builder: (ctx, bc) {
+          final field = TextField(
+              controller: _salary[s.key],
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: _dec('مووچەی مانگانەی ${s.name}', Icons.payments_rounded),
+            );
+          // دینار یان دۆلار (دۆلار بە نرخی هەر مانگێک دەکرێتە دینار)
+          final cur = SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: 'IQD', label: Text('دینار')),
+              ButtonSegment(value: 'USD', label: Text('\$')),
+            ],
+            selected: {_currency[s.key]!},
+            onSelectionChanged: (v) => setState(() => _currency[s.key] = v.first),
+          );
+          // شاشەی تەسک: خانەی مووچە بە پانی تەواو، دراو لە ژێریدا
+          if (bc.maxWidth < 460) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              field,
+              const SizedBox(height: 8),
+              cur,
+            ]);
+          }
+          return Row(children: [Expanded(child: field), const SizedBox(width: 8), cur]);
+        }),
+      );
+
   @override
   Widget build(BuildContext context) {
+    final request = !widget.withSalary;
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: AlertDialog(
-        title: Text(widget.title),
-        content: SingleChildScrollView(
+      child: Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        backgroundColor: Colors.white,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 540),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
-                controller: _name,
-                enabled: widget.editableName,
-                maxLength: 120,
-                decoration: const InputDecoration(labelText: 'ناوی سیانی', border: OutlineInputBorder(), counterText: ''),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: _phone,
-                enabled: widget.editableName,
-                keyboardType: TextInputType.phone,
-                maxLength: 30,
-                textDirection: TextDirection.ltr,
-                textAlign: TextAlign.right,
-                decoration: const InputDecoration(labelText: 'ژمارەی مۆبایل (ئارەزوومەندانە)', border: OutlineInputBorder(), counterText: ''),
-              ),
-              const SizedBox(height: 14),
-              if (widget.withSalary) ...[
-                const Text('پیشە', style: TextStyle(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  segments: [
-                    for (final e in jobNames.entries) ButtonSegment(value: e.key, label: Text(e.value)),
-                  ],
-                  selected: {_job},
-                  onSelectionChanged: (s) => setState(() => _job = s.first),
-                ),
-                if (_job == 'supervisor')
-                  const Padding(
-                    padding: EdgeInsets.only(top: 4),
-                    child: Text('چاودێر لە لیستی ئامادەنەبوون و نەخشەدا نییە؛ تەنها پرۆفایل و مووچەی هەیە.',
-                        style: TextStyle(fontSize: 11.5)),
+              // سەرپەڕە
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: [Color(0xFF14563C), _deep],
                   ),
-                const SizedBox(height: 10),
-              ],
-              const Text('شەفتەکان', style: TextStyle(fontWeight: FontWeight.w800)),
-              for (final s in widget.shifts) ...[
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _on[s.key],
-                  title: Text(s.name),
-                  onChanged: (v) => setState(() => _on[s.key] = v ?? false),
                 ),
-                if (widget.withSalary && _on[s.key] == true)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _salary[s.key],
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                          decoration: InputDecoration(
-                            labelText: 'مووچەی مانگانەی ${s.name}',
-                            border: const OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                        ),
+                child: Row(children: [
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: _gold.withValues(alpha: .16),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: _gold.withValues(alpha: .5)),
+                    ),
+                    child: Icon(
+                      widget.initial == null ? Icons.person_add_alt_1_rounded : Icons.edit_rounded,
+                      color: _gold,
+                      size: 26,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(
+                        widget.title,
+                        style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900),
                       ),
-                      const SizedBox(width: 6),
-                      // دینار یان دۆلار (دۆلار بە نرخی هەر مانگێک دەکرێتە دینار)
-                      SegmentedButton<String>(
-                        showSelectedIcon: false,
-                        segments: const [
-                          ButtonSegment(value: 'IQD', label: Text('دینار')),
-                          ButtonSegment(value: 'USD', label: Text('\$')),
-                        ],
-                        selected: {_currency[s.key]!},
-                        onSelectionChanged: (v) => setState(() => _currency[s.key] = v.first),
+                      const SizedBox(height: 3),
+                      Text(
+                        request ? 'دوای ناردن، ئەدمین پەسەندی دەکات' : 'ناو، پیشە، شەفت و مووچە',
+                        style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: 12.5),
                       ),
                     ]),
                   ),
-              ],
-              const SizedBox(height: 6),
-              TextField(
-                controller: _note,
-                maxLength: 300,
-                decoration: InputDecoration(labelText: widget.noteLabel, border: const OutlineInputBorder(), counterText: ''),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                    tooltip: 'داخستن',
+                  ),
+                ]),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _label(Icons.person_rounded, 'زانیاری کەسی'),
+                      TextField(
+                        controller: _name,
+                        enabled: widget.editableName,
+                        maxLength: 120,
+                        textInputAction: TextInputAction.next,
+                        decoration: _dec('ناوی سیانی', Icons.badge_outlined),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _phone,
+                        enabled: widget.editableName,
+                        keyboardType: TextInputType.phone,
+                        maxLength: 30,
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.right,
+                        decoration: _dec('ژمارەی مۆبایل (ئارەزوومەندانە)', Icons.phone_rounded),
+                      ),
+                      if (widget.withSalary) ...[
+                        const SizedBox(height: 16),
+                        _label(Icons.work_rounded, 'پیشە'),
+                        Wrap(spacing: 8, runSpacing: 8, children: [
+                          for (final e in jobNames.entries)
+                            ChoiceChip(
+                              avatar: Icon(_jobIcon(e.key), size: 18, color: _job == e.key ? Colors.white : attGreen),
+                              label: Text(e.value),
+                              selected: _job == e.key,
+                              showCheckmark: false,
+                              onSelected: (_) => setState(() => _job = e.key),
+                            ),
+                        ]),
+                        if (_job == 'supervisor')
+                          const Padding(
+                            padding: EdgeInsets.only(top: 6),
+                            child: Text('چاودێر لە لیستی ئامادەنەبوون و نەخشەدا نییە؛ تەنها پرۆفایل و مووچەی هەیە.',
+                                style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+                          ),
+                      ],
+                      const SizedBox(height: 16),
+                      _label(Icons.schedule_rounded, 'شەفتەکان'),
+                      LayoutBuilder(builder: (ctx, bc) {
+                        final cols = bc.maxWidth >= 380 && widget.shifts.length > 1 ? 2 : 1;
+                        final w = (bc.maxWidth - (cols - 1) * 10) / cols;
+                        return Wrap(spacing: 10, runSpacing: 10, children: [
+                          for (final s in widget.shifts) SizedBox(width: w, child: _shiftCard(s)),
+                        ]);
+                      }),
+                      if (widget.withSalary)
+                        for (final s in widget.shifts)
+                          if (_on[s.key] == true) _salaryRow(s),
+                      const SizedBox(height: 16),
+                      _label(Icons.sticky_note_2_rounded, widget.noteLabel),
+                      TextField(
+                        controller: _note,
+                        maxLength: 300,
+                        minLines: 2,
+                        maxLines: 4,
+                        decoration: _dec('بنووسە… (ئارەزوومەندانە)', Icons.edit_note_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+                child: Row(children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 54,
+                      child: FilledButton.icon(
+                        key: const Key('wf-submit'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: attGreen,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                        onPressed: _ok,
+                        icon: Icon(request ? Icons.send_rounded : Icons.check_rounded, color: _gold),
+                        label: Text(widget.action, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    height: 54,
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _deep,
+                        side: const BorderSide(color: _line, width: 1.4),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('پاشگەزبوونەوە', style: TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                ]),
               ),
             ],
           ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('پاشگەزبوونەوە')),
-          FilledButton(onPressed: _ok, child: Text(widget.action)),
-        ],
       ),
     );
   }
