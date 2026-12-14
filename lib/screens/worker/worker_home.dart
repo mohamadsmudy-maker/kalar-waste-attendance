@@ -1668,7 +1668,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
       final r = await AttendanceService.requestLeave(from: f.from, to: f.to, kind: f.kind, note: f.note, shift: f.shift);
       if (!mounted) return;
       attSnack(context, r == 'ok' ? 'داواکاری نێردرا؛ چاوەڕێی پەسەندکردنی بەڕێوەبەر بە' : AttendanceService.message(r),
-          ok: r == 'ok');
+          ok: r == 'ok' || r == 'queued');
       _load();
     } catch (e) {
       if (mounted) attSnack(context, 'نەنێردرا — ئینتەرنێت پێویستە', ok: false);

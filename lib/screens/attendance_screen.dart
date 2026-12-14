@@ -565,7 +565,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             r == 'ok'
                 ? (widget.adminMode ? 'مۆڵەت زیاد کرا ✅' : 'داواکاری نێردرا بۆ ئەدمین')
                 : AttendanceService.message(r),
-            ok: r == 'ok',
+            ok: r == 'ok' || r == 'queued',
           );
           if (r == 'ok') _load();
         } catch (e) {

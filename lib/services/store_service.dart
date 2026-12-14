@@ -9,6 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'admin_tools.dart';
+import 'outbox.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
 
@@ -341,6 +342,9 @@ class IssueResult {
   final int? odometer;
   final bool replaced;
   bool get ok => status == 'ok';
+
+  /// 📴 بێ ئینتەرنێت هەڵگیرا؛ دواتر دەنێردرێت
+  bool get queued => status == 'queued';
 }
 
 class StoreService {
@@ -372,28 +376,40 @@ class StoreService {
     return [for (final m in r) StoreMove.fromMap(m as Map)];
   }
 
-  static Future<String> receive(int item, num qty, {num? cost, String note = ''}) async =>
-      '${await _db.rpc('store_receive', params: {'p_item': item, 'p_qty': qty, 'p_cost': cost, 'p_note': note})}';
+  static Future<String> receive(int item, num qty, {num? cost, String note = '', String label = ''}) {
+    final params = {'p_item': item, 'p_qty': qty, 'p_cost': cost, 'p_note': note};
+    return Outbox.run(
+      label: 'هاتنی کەرەستە${label.isEmpty ? '' : ': $label'} • $qty',
+      call: {'rpc': 'store_receive', 'params': params},
+      queued: 'queued',
+      online: () async => '${await _db.rpc('store_receive', params: params)}',
+    );
+  }
 
   static Future<IssueResult> issue(int item, num qty, StoreTarget to,
-      {String note = '', int? replace, String? reason}) async {
-    final r = await _db.rpc(
-      'store_issue',
-      params: {
-        'p_item': item,
-        'p_qty': qty,
-        'p_worker': to.vehicle ? null : to.id,
-        'p_vehicle': to.vehicle ? to.id : null,
-        'p_note': note,
-        'p_replace': replace,
-        'p_reason': replace == null ? null : reason,
+      {String note = '', int? replace, String? reason, String label = ''}) {
+    final params = {
+      'p_item': item,
+      'p_qty': qty,
+      'p_worker': to.vehicle ? null : to.id,
+      'p_vehicle': to.vehicle ? to.id : null,
+      'p_note': note,
+      'p_replace': replace,
+      'p_reason': replace == null ? null : reason,
+    };
+    return Outbox.run(
+      label: 'دانی کەرەستە${label.isEmpty ? '' : ': $label'} • $qty ← ${to.name}',
+      call: {'rpc': 'store_issue', 'params': params},
+      queued: const IssueResult('queued'),
+      online: () async {
+        final r = await _db.rpc('store_issue', params: params) as Map;
+        return IssueResult(
+          '${r['status']}',
+          onHand: r['on_hand'] == null ? null : _n(r['on_hand']),
+          odometer: r['odometer'] == null ? null : _n(r['odometer']).toInt(),
+          replaced: r['replaced'] == true,
+        );
       },
-    ) as Map;
-    return IssueResult(
-      '${r['status']}',
-      onHand: r['on_hand'] == null ? null : _n(r['on_hand']),
-      odometer: r['odometer'] == null ? null : _n(r['odometer']).toInt(),
-      replaced: r['replaced'] == true,
     );
   }
 

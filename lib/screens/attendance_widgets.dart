@@ -374,6 +374,12 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
         lng: _deduction ? _pos?.longitude : null,
       );
       if (!mounted) return;
+      // 📴 بێ ئینتەرنێت: هەڵگیرا و دواتر دەنێردرێت
+      if (saved.id < 0) {
+        attSnack(context, AttendanceService.message('queued'));
+        Navigator.pop(context, true);
+        return;
+      }
       // لێبڕین: پێشنیاری چاپکردنی بەڵگەنامە (تەنها ئەدمین؛ چاودێر دوای ناردن وێنەکە نابینێتەوە)
       if (_deduction && widget.admin) await _offerPrint(saved);
       if (mounted) Navigator.pop(context, true);

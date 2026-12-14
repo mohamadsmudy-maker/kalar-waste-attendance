@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'duty_service.dart' show WorkerShift;
 import 'offline_cache.dart';
+import 'outbox.dart';
 import 'payroll_excel.dart' show PayrollRow;
 
 /// تیمێک (سەر جادە، ناوبازاڕ، سەیارەی کابیسە)
@@ -1905,13 +1906,8 @@ class AttendanceService {
     double? lng,
   }) async {
     // 📷 بەڵگە: وێنە لە bucketی complaints (تەنها ئەدمین و چاودێر دەیبینن)
-    String? path;
-    if (photo != null) {
-      path = 'fines/$workerId/${DateTime.now().millisecondsSinceEpoch}.jpg';
-      await _db.storage.from('complaints').uploadBinary(path, photo,
-          fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: false));
-    }
-    final row = await _db.from('adjustments').insert({
+    final path = photo == null ? null : 'fines/$workerId/${DateTime.now().millisecondsSinceEpoch}.jpg';
+    final insert = {
       'photo': ?path,
       'lat': ?lat,
       'lng': ?lng,
@@ -1923,8 +1919,24 @@ class AttendanceService {
       'work_date': ymd(date),
       'shift': shift,
       'note': note.trim().isEmpty ? null : note.trim(),
-    }).select('*, workers(name, team), fine_reasons(title)').single();
-    return AttAdjustment.fromMap(Map<String, dynamic>.from(row));
+    };
+    // 📴 بێ ئینتەرنێت: هەڵدەگیرێت و دواتر دەنێردرێت (id = -1)
+    return Outbox.run(
+      label: '${kind == 'overtime' ? 'ئیزافی' : 'لێبڕین'} • ${ymd(date)} • $amount',
+      call: {'insert': 'adjustments', 'row': insert},
+      photo: photo,
+      photoBucket: 'complaints',
+      photoPath: path,
+      queued: AttAdjustment(id: -1, workerId: workerId, kind: kind, amount: amount, date: date, shift: shift, note: note, days: days, status: 'queued'),
+      online: () async {
+        if (photo != null) {
+          await _db.storage.from('complaints').uploadBinary(path!, photo,
+              fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: false));
+        }
+        final row = await _db.from('adjustments').insert(insert).select('*, workers(name, team), fine_reasons(title)').single();
+        return AttAdjustment.fromMap(Map<String, dynamic>.from(row));
+      },
+    );
   }
 
   /// هۆکارەکانی لێبڕین ([activeOnly]: تەنها چالاکەکان، بۆ چاودێر)
@@ -2160,8 +2172,15 @@ class AttendanceService {
     required String kind,
     String note = '',
     String? shift,
-  }) async =>
-      '${await _db.rpc('request_leave', params: {'p_worker': workerId, 'p_from': ymd(from), 'p_to': ymd(to), 'p_kind': kind, 'p_note': note.trim(), 'p_shift': shift})}';
+  }) {
+    final params = {'p_worker': workerId, 'p_from': ymd(from), 'p_to': ymd(to), 'p_kind': kind, 'p_note': note.trim(), 'p_shift': shift};
+    return Outbox.run(
+      label: 'داوای مۆڵەت • ${ymd(from)}${from == to ? '' : ' تا ${ymd(to)}'}',
+      call: {'rpc': 'request_leave', 'params': params},
+      queued: 'queued',
+      online: () async => '${await _db.rpc('request_leave', params: params)}',
+    );
+  }
 
   static Future<String> reviewLeave(int id, bool approve, {String note = ''}) async =>
       '${await _db.rpc('review_leave', params: {'p_id': id, 'p_approve': approve, 'p_note': note.trim()})}';

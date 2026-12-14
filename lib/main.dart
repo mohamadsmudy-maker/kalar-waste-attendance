@@ -13,6 +13,9 @@ import 'screens/home_gate.dart';
 import 'services/attendance_service.dart';
 import 'services/error_reporter.dart';
 import 'services/offline_cache.dart';
+import 'services/offline_http.dart';
+import 'services/outbox.dart';
+import 'services/store_service.dart' show StoreService;
 import 'theme.dart';
 
 const _url = String.fromEnvironment('SUPABASE_URL');
@@ -21,14 +24,24 @@ const _key = String.fromEnvironment('SUPABASE_ANON_KEY');
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (_url.isNotEmpty && _key.isNotEmpty) {
-    await Supabase.initialize(url: _url, publishableKey: _key);
+    // 📴 هەموو خوێندنەوەکان هەڵدەگیرێن تا بێ ئینتەرنێت پیشان بدرێنەوە
+    await Supabase.initialize(url: _url, publishableKey: _key, httpClient: OfflineHttpClient());
     // ناردنە دواخراوەکانی چاودێر (بێ ئینتەرنێت) کاتێک ئینتەرنێت گەڕایەوە
     OfflineQueue.sender = AttendanceService.sendPending;
     await OfflineQueue.init();
+    // 📤 کارە مەیدانییە دواخراوەکان (لێبڕین، مۆڵەت، مەخزەن، وەرشە…)
+    Outbox.describe = (code) {
+      final s = StoreService.message(code);
+      return s != code ? s : AttendanceService.message(code);
+    };
+    await Outbox.init();
     ErrorReporter.install();
   }
   runApp(const WasteAttendanceApp(configured: _url != '' && _key != ''));
 }
+
+/// بۆ پیشاندانی پەنجەرە لە دەرەوەی پەڕەکان (بۆ نموونە لە نووسراوی خوارەوە)
+final appNavigatorKey = GlobalKey<NavigatorState>();
 
 class WasteAttendanceApp extends StatelessWidget {
   const WasteAttendanceApp({super.key, this.configured = true});
@@ -38,6 +51,7 @@ class WasteAttendanceApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: appNavigatorKey,
       title: 'ژینگەپارێزان',
       debugShowCheckedModeBanner: false,
       // کوردی لە Flutter دا نییە؛ عەرەبی بۆ ئاراستەی ڕاست-بۆ-چەپ و ڕۆژژمێر
@@ -73,23 +87,29 @@ class OfflineBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([OfflineCache.offline, OfflineQueue.pending]),
+        listenable: Listenable.merge([OfflineCache.offline, OfflineQueue.pending, Outbox.pending, Outbox.failed]),
         builder: (context, _) {
           final off = OfflineCache.offline.value;
           final queued = OfflineQueue.pending.value;
-          if (!off && queued == 0) return child;
+          final waiting = Outbox.pending.value;
+          final failed = Outbox.failed.value;
+          if (!off && queued == 0 && waiting == 0 && failed.isEmpty) return child;
           final at = OfflineCache.savedAt;
           final text = [
             if (off)
               '📴 ئینتەرنێت نییە — دوایین زانیاریی هەڵگیراو'
                   '${at == null ? '' : ' (${attTime(at)} ${at.day}/${at.month})'}',
             if (queued > 0) '⏳ $queued ناردنی ئامادەنەبوون چاوەڕوانی ئینتەرنێتە',
+            if (waiting > 0) '📤 $waiting کار هەڵگیراوە و کاتێک ئینتەرنێت هات دەنێردرێت',
+            if (failed.isNotEmpty) '⚠️ ${failed.length} کار ڕەتکرایەوە — دەستی لێبدە',
           ].join('  •  ');
           return Column(children: [
             Expanded(child: child),
             Material(
-              color: const Color(0xFF8A4B12),
-              child: SafeArea(
+              color: failed.isNotEmpty ? const Color(0xFFB3261E) : const Color(0xFF8A4B12),
+              child: InkWell(
+                onTap: waiting > 0 || failed.isNotEmpty ? _showOutbox : null,
+                child: SafeArea(
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -99,8 +119,72 @@ class OfflineBanner extends StatelessWidget {
                       style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
                 ),
               ),
+              ),
             ),
           ]);
         },
       );
+}
+
+/// 📤 لیستی کارە هەڵگیراوەکان و ئەوانەی ڕەتکرانەوە
+Future<void> _showOutbox() async {
+  final ctx = appNavigatorKey.currentContext;
+  if (ctx == null) return;
+  final ops = await Outbox.list();
+  if (!ctx.mounted) return;
+  await showDialog<void>(
+    context: ctx,
+    builder: (c) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        title: const Text('کارە هەڵگیراوەکان'),
+        content: SizedBox(
+          width: 420,
+          child: ListView(shrinkWrap: true, children: [
+            if (ops.isNotEmpty) ...[
+              const Text('📤 چاوەڕوانی ئینتەرنێتن (خۆکار دەنێردرێن):', style: TextStyle(fontWeight: FontWeight.w800)),
+              for (final o in ops)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.schedule_send_rounded),
+                  title: Text(o.label),
+                  subtitle: Text('${attTime(o.at)} ${o.at.day}/${o.at.month}'),
+                ),
+            ],
+            if (Outbox.failed.value.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              const Text('⚠️ سێرڤەر ڕەتی کردنەوە (دووبارە تۆماری بکەرەوە):',
+                  style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFB3261E))),
+              for (final f in Outbox.failed.value)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.error_outline_rounded, color: Color(0xFFB3261E)),
+                  title: Text(f.$1),
+                  subtitle: Text(f.$2),
+                ),
+            ],
+          ]),
+        ),
+        actions: [
+          if (Outbox.failed.value.isNotEmpty)
+            TextButton(
+              onPressed: () {
+                Outbox.clearFailed();
+                Navigator.pop(c);
+              },
+              child: const Text('سڕینەوەی ڕەتکراوەکان'),
+            ),
+          if (ops.isNotEmpty)
+            TextButton(
+              onPressed: () {
+                Outbox.flush();
+                Navigator.pop(c);
+              },
+              child: const Text('ئێستا بینێرە'),
+            ),
+          FilledButton(onPressed: () => Navigator.pop(c), child: const Text('داخستن')),
+        ],
+      ),
+    ),
+  );
 }

@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'attendance_service.dart';
+import 'outbox.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
 String _ymd(DateTime d) => AttendanceService.ymd(d);
@@ -474,17 +475,27 @@ class VehicleService {
     required num fuelCost,
     int? odometer,
     String note = '',
-  }) =>
-      _db.from('vehicle_logs').insert({
-        'vehicle_id': vehicleId,
-        'work_date': _ymd(date),
-        'shift': shift,
-        'trips': trips,
-        'fuel_liters': fuelLiters,
-        'fuel_cost': fuelCost,
-        'odometer': odometer,
-        'note': note.trim().isEmpty ? null : note.trim(),
-      });
+  }) {
+    final row = {
+      'vehicle_id': vehicleId,
+      'work_date': _ymd(date),
+      'shift': shift,
+      'trips': trips,
+      'fuel_liters': fuelLiters,
+      'fuel_cost': fuelCost,
+      'odometer': odometer,
+      'note': note.trim().isEmpty ? null : note.trim(),
+    };
+    // 📴 بێ ئینتەرنێت هەڵدەگیرێت و دواتر دەنێردرێت
+    return Outbox.run(
+      label: 'تۆماری ئۆتۆمبێل • ${_ymd(date)} • $trips گەشت',
+      call: {'insert': 'vehicle_logs', 'row': row},
+      queued: null,
+      online: () async {
+        await _db.from('vehicle_logs').insert(row);
+      },
+    );
+  }
 
   static Future<void> deleteLog(int id) => _db.from('vehicle_logs').delete().eq('id', id);
 
@@ -593,14 +604,9 @@ class ComplaintService {
     String citizenName = '',
     String citizenPhone = '',
   }) async {
-    String? path;
-    if (photo != null) {
-      path = '${DateTime.now().millisecondsSinceEpoch}_${photo.length}.jpg';
-      await _db.storage.from('complaints').uploadBinary(path, photo,
-          fileOptions: const FileOptions(contentType: 'image/jpeg'));
-    }
+    final path = photo == null ? null : '${DateTime.now().millisecondsSinceEpoch}_${photo.length}.jpg';
     String? t(String s) => s.trim().isEmpty ? null : s.trim();
-    await _db.from('complaints').insert({
+    final row = {
       'area': area.trim(),
       'description': t(description),
       'team': team,
@@ -610,7 +616,23 @@ class ComplaintService {
       'source': source,
       'citizen_name': t(citizenName),
       'citizen_phone': t(citizenPhone),
-    });
+    };
+    // 📴 بێ ئینتەرنێت هەڵدەگیرێت (لەگەڵ وێنەکە) و دواتر دەنێردرێت
+    await Outbox.run(
+      label: 'سکاڵا • ${area.trim()}',
+      call: {'insert': 'complaints', 'row': row},
+      photo: photo,
+      photoBucket: 'complaints',
+      photoPath: path,
+      queued: null,
+      online: () async {
+        if (photo != null) {
+          await _db.storage.from('complaints').uploadBinary(path!, photo,
+              fileOptions: const FileOptions(contentType: 'image/jpeg'));
+        }
+        await _db.from('complaints').insert(row);
+      },
+    );
   }
 
   static Future<void> setStatus(int id, String status, {String note = ''}) => _db

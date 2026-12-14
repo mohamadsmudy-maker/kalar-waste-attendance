@@ -304,8 +304,10 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
   }
 
   Future<SaveResult> _send(RepairDraft d) async {
-    final photo = d.photo == null ? null : await WorkshopService.uploadPhoto(widget.vehicle.id, d.photo!);
+    // وێنەکە لە ناو save بار دەکرێت تا بێ ئینتەرنێتیش هەڵبگیرێت
     return WorkshopService.save(
+      photoBytes: d.photo,
+      label: widget.vehicle.name,
       vehicle: widget.vehicle.id,
       kind: d.kind,
       work: d.work,
@@ -313,7 +315,6 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
       labor: d.labor,
       shop: d.shop,
       receipt: d.receipt,
-      photo: photo,
       odometer: d.odometer,
       nextKm: d.nextKm,
       date: d.date,
@@ -333,6 +334,11 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     try {
       final r = await (widget.onSave ?? _send)(d);
       if (!mounted) return;
+      if (r.queued) {
+        attSnack(context, AttendanceService.message('queued'));
+        Navigator.of(context).pop(true);
+        return;
+      }
       if (r.ok) {
         attSnack(context, 'تۆمار کرا: ${_money(r.cost ?? d.total)} دینار ✅');
         Navigator.of(context).pop(true);

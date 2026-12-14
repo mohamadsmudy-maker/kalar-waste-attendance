@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/file_export.dart';
+import '../../services/attendance_service.dart' show AttendanceService;
 import '../../services/store_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
@@ -2304,6 +2305,10 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
       );
       if (!mounted) return;
       if (r == 'ok') return Navigator.pop(context, true);
+      if (r == 'queued') {
+        attSnack(context, AttendanceService.message('queued'));
+        return Navigator.pop(context, true);
+      }
       setState(() => _err = StoreService.message(r));
     } catch (e) {
       if (mounted) setState(() => _err = friendlyError(e));

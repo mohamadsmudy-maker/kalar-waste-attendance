@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../services/attendance_service.dart' show AttendanceService;
 import '../../services/store_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
@@ -185,6 +186,20 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         old == null ? null : _reason,
       );
       if (!mounted) return;
+      if (r.queued) {
+        // 📴 بێ ئینتەرنێت: هەڵگیرا؛ فۆرمەکە بۆ دانی داهاتوو ئامادە دەکرێتەوە
+        attSnack(context, AttendanceService.message('queued'));
+        setState(() {
+          _busy = false;
+          _changed = true;
+          _item = null;
+          _qty.text = '1';
+          _note.clear();
+          _last = null;
+          _reason = null;
+        });
+        return;
+      }
       if (!r.ok) {
         setState(() {
           _err = StoreService.message(r.status);

@@ -6,6 +6,8 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'outbox.dart';
+
 SupabaseClient get _db => Supabase.instance.client;
 
 num _n(Object? v) => v is num ? v : num.tryParse('${v ?? ''}') ?? 0;
@@ -328,6 +330,9 @@ class SaveResult {
   /// بۆ «short»: کام کەرەستە بەس نییە
   final String? item;
   bool get ok => status == 'ok';
+
+  /// 📴 بێ ئینتەرنێت هەڵگیرا؛ دواتر دەنێردرێت
+  bool get queued => status == 'queued';
 }
 
 class WorkshopService {
@@ -445,14 +450,16 @@ class WorkshopService {
     String shop = '',
     String receipt = '',
     String? photo,
+    Uint8List? photoBytes,
     int? odometer,
     int? nextKm,
     DateTime? date,
     int? repair,
+    String label = '',
   }) async {
-    final r = await _db.rpc(
-      'workshop_save',
-      params: {
+    // 📷 وێنەی وەسڵ: ڕێڕەوەکە پێشتر دیاری دەکرێت تا بێ ئینتەرنێتیش هەڵبگیرێت
+    final photoPath = photoBytes == null ? photo : '$vehicle/${DateTime.now().millisecondsSinceEpoch}_${photoBytes.length}.jpg';
+    final params = {
         'p_vehicle': vehicle,
         'p_kind': kind,
         'p_work': work.trim(),
@@ -460,21 +467,36 @@ class WorkshopService {
         'p_labor': labor,
         'p_shop': shop.trim(),
         'p_receipt': receipt.trim(),
-        'p_photo': photo,
+        'p_photo': photoPath,
         'p_odometer': odometer,
         'p_next_km': nextKm,
         'p_date': date == null
             ? null
             : '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
         'p_repair': repair,
+      };
+    return Outbox.run(
+      label: 'چاکردنەوە${label.isEmpty ? '' : ': $label'} • ${work.trim()}',
+      call: {'rpc': 'workshop_save', 'params': params},
+      photo: photoBytes,
+      photoBucket: 'workshop',
+      photoPath: photoPath,
+      queued: const SaveResult('queued'),
+      online: () async {
+        if (photoBytes != null) {
+          await _db.storage
+              .from('workshop')
+              .uploadBinary(photoPath!, photoBytes, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+        }
+        final r = await _db.rpc('workshop_save', params: params) as Map;
+        return SaveResult(
+          '${r['status']}',
+          cost: r['cost'] == null ? null : _n(r['cost']),
+          odometer: _i(r['odometer']),
+          item: r['item'] as String?,
+          onHand: r['on_hand'] == null ? null : _n(r['on_hand']),
+        );
       },
-    ) as Map;
-    return SaveResult(
-      '${r['status']}',
-      cost: r['cost'] == null ? null : _n(r['cost']),
-      odometer: _i(r['odometer']),
-      item: r['item'] as String?,
-      onHand: r['on_hand'] == null ? null : _n(r['on_hand']),
     );
   }
 

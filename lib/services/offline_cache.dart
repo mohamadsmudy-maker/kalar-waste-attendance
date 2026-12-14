@@ -14,6 +14,8 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'offline_http.dart';
+
 /// ئایا ئەم هەڵەیە لە نەبوونی ئینتەرنێتەوەیە؟
 bool isNetworkError(Object e) {
   if (e is TimeoutException) return true;
@@ -51,8 +53,10 @@ class OfflineCache {
       {Duration timeout = const Duration(seconds: 15)}) async {
     final k = _key(key);
     try {
+      final hits = OfflineHttpClient.cacheHits;
       final data = await network().timeout(timeout);
-      offline.value = false;
+      // ئەگەر وەڵامەکە لە هەڵگیراوی http ـەوە بوو، هێشتا بێ ئینتەرنێتین
+      if (OfflineHttpClient.cacheHits == hits) offline.value = false;
       unawaited(SharedPreferences.getInstance().then((p) =>
           p.setString(k, jsonEncode({'at': DateTime.now().toIso8601String(), 'data': data})).catchError((_) => false)));
       return data;
@@ -71,6 +75,7 @@ class OfflineCache {
 
   /// لە کاتی چوونەدەرەوە
   static Future<void> clearUser() async {
+    await OfflineHttpClient.clearAll();
     final p = await SharedPreferences.getInstance();
     final prefix = _key('');
     for (final k in p.getKeys().where((k) => k.startsWith(prefix)).toList()) {
