@@ -11,6 +11,7 @@ import '../../services/neighborhood_service.dart';
 import '../../services/ops_service.dart';
 import '../../services/street_coverage.dart';
 import '../../services/vehicle_zones.dart';
+import '../attendance_widgets.dart';
 import '../tracking_screen.dart' show kalarCenter, mapWithNotice, osmTiles, pickMapStyle, mapStyle, mapStyleIcon, MapStyle;
 
 const _ink = Color(0xFF1B2030);
@@ -19,6 +20,8 @@ const _card = Color(0xFF2A3042);
 const _soft = Color(0xFFB9C0D4);
 const _green = Color(0xFF34D399);
 const _red = Color(0xFFFF5A5F);
+const _mint = Color(0xFFA7F3D0);
+const _grey = Color(0xFF8A91A8);
 
 class VehicleCoverageScreen extends StatefulWidget {
   const VehicleCoverageScreen({
@@ -31,6 +34,9 @@ class VehicleCoverageScreen extends StatefulWidget {
     this.hoods,
     this.streets,
     this.track,
+    this.rules,
+    this.marks,
+    this.isAdmin = true,
   });
 
   final Vehicle vehicle;
@@ -43,6 +49,11 @@ class VehicleCoverageScreen extends StatefulWidget {
   final List<Neighborhood>? hoods;
   final List<Street>? streets;
   final List<LatLng>? track;
+  final Map<int, String>? rules;
+  final Set<int>? marks;
+
+  /// تەنها ئەدمین دەستکاری دەکات
+  final bool isAdmin;
 
   @override
   State<VehicleCoverageScreen> createState() => _VehicleCoverageScreenState();
@@ -57,6 +68,13 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
   List<Street>? _streets;
   List<LatLng> _track = const [];
   CoverageResult? _res;
+  Map<int, String> _rules = {};
+  Set<int> _marks = {};
+
+  /// فڵچەی دەستکاری: null = تەنها پیشاندان؛ 'done' | narrow | foot | closed | other | 'clear'
+  String? _brush;
+  bool _editing = false;
+  final _hit = LayerHitNotifier<int>(null);
   String? _status;
   String? _error;
   bool _busy = true;
@@ -82,6 +100,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
         _zones = widget.zones ?? const [];
         _hoods = widget.hoods ?? await NeighborhoodService.load();
         _streets = widget.streets;
+        _rules = {...?widget.rules};
       } else {
         setState(() => _status = 'گەڕەکەکان بار دەکرێن…');
         final r = await Future.wait([AttendanceService.shifts(), VehicleZoneService.all(), NeighborhoodService.load()]);
@@ -90,6 +109,9 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
         _hoods = r[2] as List<Neighborhood>;
         if (!StreetService.loaded && mounted) setState(() => _status = 'نەخشەی کۆڵانەکان دادەبەزێت (تەنها جاری یەکەم)…');
         _streets = await StreetService.load();
+        try {
+          _rules = await StreetRuleService.rules();
+        } catch (_) {}
       }
       _shift ??= _shifts.where((s) => _zones.any((z) => z.shift == s.key)).map((s) => s.key).firstOrNull ??
           (_shifts.isEmpty ? null : _shifts.first.key);
@@ -104,6 +126,15 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
   }
 
   Future<void> _loadTrack() async {
+    if (_preview) {
+      _marks = {...?widget.marks};
+    } else {
+      try {
+        _marks = await StreetRuleService.marks(widget.vehicle.id, _date);
+      } catch (_) {
+        _marks = {};
+      }
+    }
     if (_preview) {
       _track = widget.track ?? const [];
     } else if (widget.vehicle.driverId == null) {
@@ -121,11 +152,229 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
     return [for (final h in _hoods) if (names.contains(h.name)) h];
   }
 
-  void _compute() {
+  void _compute({bool fit = true}) {
     final hoods = _myHoods;
-    _res = _streets == null ? null : computeCoverage(streets: _streets!, track: _track, hoods: hoods);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _fit());
+    _res = _streets == null
+        ? null
+        : computeCoverage(streets: _streets!, track: _track, hoods: hoods, rules: _rules, manual: _marks);
+    if (fit) WidgetsBinding.instance.addPostFrameCallback((_) => _fit());
   }
+
+  // ── دەستکاری ──
+  Street? _street(int si) => _streets == null || si < 0 || si >= _streets!.length ? null : _streets![si];
+
+  String _streetName(int si) => _street(si)?.name ?? 'کۆڵانی بێ ناو';
+
+  double _streetLen(int si) {
+    final st = _street(si);
+    if (st == null) return 0;
+    var m = 0.0;
+    for (var i = 1; i < st.points.length; i++) {
+      m += meters(st.points[i - 1], st.points[i]);
+    }
+    return m;
+  }
+
+  void _onMapTap() {
+    final hits = _hit.value?.hitValues;
+    if (hits == null || hits.isEmpty) return;
+    final si = hits.first;
+    if (!widget.isAdmin) {
+      _streetSheet(si);
+    } else if (_brush != null) {
+      _apply(si, _brush!);
+    } else {
+      _streetSheet(si);
+    }
+  }
+
+  /// [action]: done | undone | narrow | foot | closed | other | clear
+  Future<void> _apply(int si, String action) async {
+    final st = _street(si);
+    if (st == null) return;
+    final id = st.id;
+    if (id == 0) {
+      attSnack(context, 'ئەم کۆڵانە ژمارەی نییە، دەستکاری ناکرێت', ok: false);
+      return;
+    }
+    final beforeRule = _rules[id];
+    final beforeMark = _marks.contains(id);
+    final markOn = switch (action) { 'done' => true, 'undone' || 'clear' => false, _ => beforeMark };
+    final rule = streetRuleKinds.containsKey(action) ? action : (action == 'clear' ? null : beforeRule);
+    if (rule == beforeRule && markOn == beforeMark) return;
+    final ok = await _set(id, rule, markOn);
+    if (!mounted || !ok) return;
+    final msg = switch (action) {
+      'done' => '«${_streetName(si)}» وەک ڕۆیشتووە دیاری کرا',
+      'undone' => 'دیاریکردنی دەستی لابرا',
+      'clear' => '«${_streetName(si)}» گەڕایەوە بۆ ئاسایی',
+      _ => '«${_streetName(si)}»: ${streetRuleKinds[action]}',
+    };
+    final m = ScaffoldMessenger.of(context);
+    m.hideCurrentSnackBar();
+    m.showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: const Color(0xFF16231D),
+      duration: const Duration(seconds: 4),
+      content: Text(msg, style: const TextStyle(fontWeight: FontWeight.w700)),
+      action: SnackBarAction(
+        label: 'گەڕانەوە',
+        textColor: _green,
+        onPressed: () => _set(id, beforeRule, beforeMark),
+      ),
+    ));
+  }
+
+  /// دانانی دۆخی کۆڵانێک (هەمیشەیی + ئەمڕۆ)؛ ئەگەر پاشەکەوت نەبوو دەگەڕێتەوە
+  Future<bool> _set(int id, String? rule, bool mark) async {
+    final beforeRule = _rules[id];
+    final beforeMark = _marks.contains(id);
+    void put(String? r, bool k) => setState(() {
+          r == null ? _rules.remove(id) : _rules[id] = r;
+          k ? _marks.add(id) : _marks.remove(id);
+          _compute(fit: false);
+        });
+    put(rule, mark);
+    if (_preview) return true;
+    try {
+      if (rule != beforeRule) await StreetRuleService.setRule(id, rule);
+      if (mark != beforeMark) await StreetRuleService.setMark(widget.vehicle.id, _date, id, mark);
+      return true;
+    } catch (_) {
+      if (mounted) {
+        put(beforeRule, beforeMark);
+        attSnack(context, 'پاشەکەوت نەکرا — ئینتەرنێت بپشکنە', ok: false);
+      }
+      return false;
+    }
+  }
+
+  Future<void> _streetSheet(int si) async {
+    final st = _street(si);
+    if (st == null) return;
+    final id = st.id;
+    final rule = _rules[id];
+    final mark = _marks.contains(id);
+    final pieces = _res?.pieces.where((p) => p.street == si).toList() ?? const <StreetPiece>[];
+    final gps = pieces.any((p) => p.covered && !p.manual);
+    final hood = (pieces.isNotEmpty ? pieces.first.hood : null) ??
+        (_res?.skipped.where((p) => p.street == si).map((p) => p.hood).firstOrNull);
+    if (pieces.isNotEmpty) _ctrl.move(pieces.first.a, 18);
+    final (statusText, statusColor) = rule != null
+        ? ('سەیارە ناچێت • ${streetRuleKinds[rule]}', _grey)
+        : gps
+            ? ('بە GPS ڕۆیشتووە', _green)
+            : mark
+                ? ('بە دەست دیاری کراوە کە ڕۆیشتووە', _mint)
+                : ('نەڕۆیشتووە', _red);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: _panel,
+      showDragHandle: true,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(color: statusColor.withValues(alpha: .18), borderRadius: BorderRadius.circular(14)),
+                child: Icon(Icons.signpost_rounded, color: statusColor),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_streetName(si), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+                  Text([if (hood != null) hood, _km(_streetLen(si))].join(' • '),
+                      style: const TextStyle(color: _soft, fontSize: 12.5)),
+                ]),
+              ),
+            ]),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: statusColor.withValues(alpha: .45)),
+              ),
+              child: Row(children: [
+                Icon(Icons.circle, size: 10, color: statusColor),
+                const SizedBox(width: 8),
+                Expanded(child: Text(statusText, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+              ]),
+            ),
+            if (widget.isAdmin) ...[
+              const SizedBox(height: 16),
+              Text('ئەمڕۆ (${AttendanceService.dmy(_date)})',
+                  style: const TextStyle(color: _soft, fontWeight: FontWeight.w800, fontSize: 12.5)),
+              const SizedBox(height: 8),
+              _sheetAction(ctx, mark ? 'undone' : 'done', mark ? Icons.remove_done_rounded : Icons.task_alt_rounded,
+                  mark ? 'لابردنی «ڕۆیشتووە»ی دەستی' : 'ئەمڕۆ ڕۆیشتووە (بە دەست)', _mint,
+                  enabled: rule == null && !gps, key: 'street-done'),
+              const SizedBox(height: 14),
+              const Text('هەمیشە (بۆ هەموو ڕۆژەکان)',
+                  style: TextStyle(color: _soft, fontWeight: FontWeight.w800, fontSize: 12.5)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final e in streetRuleKinds.entries)
+                  ChoiceChip(
+                    key: Key('street-rule-${e.key}'),
+                    avatar: Icon(_ruleIcon(e.key), size: 18, color: rule == e.key ? Colors.white : _soft),
+                    label: Text(e.value),
+                    selected: rule == e.key,
+                    showCheckmark: false,
+                    labelStyle: TextStyle(color: rule == e.key ? Colors.white : _soft, fontWeight: FontWeight.w800),
+                    backgroundColor: _card,
+                    selectedColor: const Color(0xFF5B6478),
+                    side: BorderSide(color: rule == e.key ? Colors.white54 : Colors.transparent),
+                    onSelected: (_) => Navigator.pop(ctx, e.key),
+                  ),
+              ]),
+              if (rule != null || mark) ...[
+                const SizedBox(height: 14),
+                _sheetAction(ctx, 'clear', Icons.restart_alt_rounded, 'گەڕانەوە بۆ ئاسایی', _red, key: 'street-clear'),
+              ],
+            ],
+          ]),
+        ),
+      ),
+    );
+    if (action != null && mounted) await _apply(si, action);
+  }
+
+  Widget _sheetAction(BuildContext ctx, String action, IconData icon, String label, Color c,
+          {bool enabled = true, String? key}) =>
+      Opacity(
+        opacity: enabled ? 1 : .4,
+        child: Material(
+          color: c.withValues(alpha: .14),
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            key: key == null ? null : Key(key),
+            borderRadius: BorderRadius.circular(16),
+            onTap: enabled ? () => Navigator.pop(ctx, action) : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              child: Row(children: [
+                Icon(icon, color: c),
+                const SizedBox(width: 10),
+                Expanded(child: Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  IconData _ruleIcon(String k) => switch (k) {
+        'narrow' => Icons.compress_rounded,
+        'foot' => Icons.directions_walk_rounded,
+        'closed' => Icons.block_rounded,
+        _ => Icons.more_horiz_rounded,
+      };
 
   void _fit() {
     final pts = <LatLng>[for (final h in _myHoods) ...h.points];
@@ -174,9 +423,33 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
           PolylineLayer(polylines: [
             for (final p in r.outside)
               Polyline(points: [p.a, p.b], color: const Color(0x8860A5FA), strokeWidth: 3),
-            for (final p in r.pieces)
-              Polyline(points: [p.a, p.b], color: p.covered ? _green : _red, strokeWidth: 5, strokeCap: StrokeCap.round),
           ]),
+        if (r != null)
+          GestureDetector(
+            onTap: _onMapTap,
+            child: PolylineLayer<int>(
+              hitNotifier: _hit,
+              minimumHitbox: 16,
+              polylines: [
+                for (final p in r.skipped)
+                  Polyline<int>(
+                    points: [p.a, p.b],
+                    color: _grey,
+                    strokeWidth: 4,
+                    pattern: StrokePattern.dashed(segments: const [8, 6]),
+                    hitValue: p.street,
+                  ),
+                for (final p in r.pieces)
+                  Polyline<int>(
+                    points: [p.a, p.b],
+                    color: p.manual ? _mint : (p.covered ? _green : _red),
+                    strokeWidth: 5,
+                    strokeCap: StrokeCap.round,
+                    hitValue: p.street,
+                  ),
+              ],
+            ),
+          ),
         if (_track.length > 1)
           PolylineLayer(polylines: [
             Polyline(points: _track, color: const Color(0x55FFFFFF), strokeWidth: 1.6),
@@ -309,6 +582,10 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
                       ),
                   ]),
                 ),
+                if (widget.isAdmin && !_busy && _error == null) ...[
+                  const SizedBox(height: 8),
+                  _brushBar(),
+                ],
               ]),
             ),
           ),
@@ -338,6 +615,100 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
               ),
               ..._summary(),
             ]),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _brushBar() {
+    if (!_editing) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Material(
+          color: _panel,
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            key: const Key('cov-edit'),
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => setState(() => _editing = true),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.brush_rounded, size: 18, color: _mint),
+                SizedBox(width: 6),
+                Text('دەستکاریی کۆڵانەکان', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+    final tools = <(String?, IconData, String, Color)>[
+      (null, Icons.touch_app_rounded, 'پیشاندان', _soft),
+      ('done', Icons.task_alt_rounded, 'ڕۆیشتووە', _mint),
+      ('narrow', Icons.compress_rounded, 'تەسکە', _grey),
+      ('foot', Icons.directions_walk_rounded, 'بە پێ', _grey),
+      ('closed', Icons.block_rounded, 'داخراوە', _grey),
+      ('clear', Icons.restart_alt_rounded, 'ئاسایی', _red),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: _panel,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          for (final (k, icon, label, c) in tools)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Material(
+                  color: _brush == k ? c.withValues(alpha: .25) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    key: Key('brush-${k ?? 'none'}'),
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => setState(() => _brush = k),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(children: [
+                        Icon(icon, size: 20, color: _brush == k ? Colors.white : c),
+                        const SizedBox(height: 2),
+                        Text(label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: _brush == k ? Colors.white : _soft, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          IconButton(
+            key: const Key('cov-edit-close'),
+            visualDensity: VisualDensity.compact,
+            tooltip: 'داخستن',
+            onPressed: () => setState(() {
+              _editing = false;
+              _brush = null;
+            }),
+            icon: const Icon(Icons.close_rounded, color: _soft),
+          ),
+        ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 4, 6, 2),
+          child: Text(
+            switch (_brush) {
+              null => 'دەست لە کۆڵانێک بدە بۆ بینین و دەستکاری',
+              'done' => 'دەست لە هەر کۆڵانێک بدە: ئەمڕۆ وەک «ڕۆیشتووە» دادەنرێت',
+              'clear' => 'دەست لە هەر کۆڵانێک بدە: دەگەڕێتەوە بۆ ئاسایی',
+              final k => 'دەست لە هەر کۆڵانێک بدە: هەمیشە: ${streetRuleKinds[k]} (ناژمێردرێت)',
+            },
+            style: const TextStyle(color: _mint, fontSize: 11.5, fontWeight: FontWeight.w700),
           ),
         ),
       ]),
@@ -409,6 +780,14 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
             const SizedBox(height: 4),
             _legend(_red, 'نەڕۆیشتووە', _km(r.totalM - r.coveredM)),
             const SizedBox(height: 4),
+            if (r.manualM > 0) ...[
+              _legend(_mint, 'بە دەست', _km(r.manualM)),
+              const SizedBox(height: 4),
+            ],
+            if (r.skippedM > 0) ...[
+              _legend(_grey, 'سەیارە ناچێت (ناژمێردرێت)', _km(r.skippedM)),
+              const SizedBox(height: 4),
+            ],
             _legend(const Color(0xFF60A5FA), 'دەرەوەی گەڕەکەکانی', _km(r.outside.fold(0.0, (a, p) => a + p.meters))),
           ]),
         ),
@@ -437,18 +816,18 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
             ),
           ]),
         ),
-      if (r.missing.isNotEmpty) ...[
+      if (r.missingStreets.isNotEmpty) ...[
         const SizedBox(height: 8),
         Row(children: [
           const Icon(Icons.wrong_location_rounded, color: _red, size: 20),
           const SizedBox(width: 6),
           Expanded(
-            child: Text('کۆڵانە نەڕۆیشتووەکان (${r.missing.length})',
+            child: Text('کۆڵانە نەڕۆیشتووەکان (${r.missingStreets.length})',
                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
           ),
         ]),
         const SizedBox(height: 8),
-        for (final (name, hood, m, at) in r.missing.take(40))
+        for (final (:street, wayId: _, :name, :hood, :meters, :at) in r.missingStreets.take(60))
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: Material(
@@ -456,7 +835,10 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
               borderRadius: BorderRadius.circular(14),
               child: InkWell(
                 borderRadius: BorderRadius.circular(14),
-                onTap: () => _ctrl.move(at, 18),
+                onTap: () {
+                  _ctrl.move(at, 18);
+                  _streetSheet(street);
+                },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   child: Row(children: [
@@ -468,7 +850,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
                         if (hood != null) Text(hood, style: const TextStyle(color: _soft, fontSize: 12)),
                       ]),
                     ),
-                    Text(_km(m), style: const TextStyle(color: _red, fontWeight: FontWeight.w900)),
+                    Text(_km(meters), style: const TextStyle(color: _red, fontWeight: FontWeight.w900)),
                     const SizedBox(width: 4),
                     const Icon(Icons.my_location_rounded, color: _soft, size: 18),
                   ]),

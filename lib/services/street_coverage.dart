@@ -12,20 +12,32 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'neighborhood_service.dart';
 
 /// کۆڵانێک: ناو (ئەگەر هەبێت) و خاڵەکانی
 class Street {
-  const Street(this.name, this.points);
+  const Street(this.name, this.points, [this.id = 0]);
 
   final String? name;
   final List<LatLng> points;
+
+  /// ژمارەی ڕێگا لە OpenStreetMap (way id) — بۆ پاشەکەوتکردنی دەستکارییەکان
+  final int id;
 }
+
+/// دەستکاریی هەمیشەیی: بۆچی سەیارە پێیدا ناچێت
+const streetRuleKinds = {
+  'narrow': 'تەسکە، سەیارە ناچێت',
+  'foot': 'کرێکار بە پێ دەیکات',
+  'closed': 'داخراوە / بێ ماڵ',
+  'other': 'هۆکاری تر',
+};
 
 /// پارچەیەکی کۆڵان
 class StreetPiece {
-  StreetPiece(this.a, this.b, this.name, this.hood, this.meters, [this.street = 0]);
+  StreetPiece(this.a, this.b, this.name, this.hood, this.meters, [this.street = 0, this.wayId = 0]);
 
   final LatLng a;
   final LatLng b;
@@ -35,12 +47,22 @@ class StreetPiece {
 
   /// ژمارەی کۆڵانەکە (بۆ جیاکردنەوەی کۆڵانە بێ ناوەکان)
   final int street;
+  final int wayId;
   bool covered = false;
+
+  /// بە دەست وەک «ڕۆیشتووە» دیاری کراوە
+  bool manual = false;
+
+  /// دەستکاریی هەمیشەیی (narrow/foot/…) ← ناژمێردرێت
+  String? skip;
 }
 
 /// ئەنجامی داپۆشین
 class CoverageResult {
-  const CoverageResult(this.pieces, this.outside);
+  const CoverageResult(this.pieces, this.outside, [this.skipped = const []]);
+
+  /// پارچەکانی ناو گەڕەکەکان کە بە «سەیارە ناچێت» دیاری کراون
+  final List<StreetPiece> skipped;
 
   /// پارچەکانی ناو گەڕەکەکانی سەیارەکە
   final List<StreetPiece> pieces;
@@ -63,6 +85,28 @@ class CoverageResult {
     }
     return m.values.toList()..sort((a, b) => b.$3.compareTo(a.$3));
   }
+
+  /// کۆڵانە نەڕۆیشتووەکان بە ژمارەی کۆڵانەکەوە (بۆ دەستکاری)
+  List<({int street, int wayId, String name, String? hood, double meters, LatLng at})> get missingStreets {
+    final m = <String, ({int street, int wayId, String name, String? hood, double meters, LatLng at})>{};
+    for (final p in pieces) {
+      if (p.covered) continue;
+      final k = '${p.hood ?? ''}|${p.street}';
+      final o = m[k];
+      m[k] = (
+        street: p.street,
+        wayId: p.wayId,
+        name: p.name ?? 'کۆڵانی بێ ناو',
+        hood: p.hood,
+        meters: (o?.meters ?? 0) + p.meters,
+        at: o?.at ?? p.a,
+      );
+    }
+    return m.values.toList()..sort((a, b) => b.meters.compareTo(a.meters));
+  }
+
+  double get manualM => pieces.where((p) => p.manual).fold(0.0, (a, p) => a + p.meters);
+  double get skippedM => skipped.fold(0.0, (a, p) => a + p.meters);
 
   /// ڕێژەی هەر گەڕەکێک
   Map<String, (double, double)> get byHood {
@@ -104,6 +148,8 @@ CoverageResult computeCoverage({
   double tolerance = 25,
   double pieceLen = 40,
   double maxGap = 350,
+  Map<int, String> rules = const {},
+  Set<int> manual = const {},
 }) {
   // ١) ڕێڕەو ← هێڵەکان لە تۆڕێکی ٦٠ مەتری (بۆ خێرایی)
   const cell = 60.0;
@@ -150,7 +196,7 @@ CoverageResult computeCoverage({
   }
 
   // ٣) پارچەکان
-  final inside = <StreetPiece>[], outside = <StreetPiece>[];
+  final inside = <StreetPiece>[], outside = <StreetPiece>[], skipped = <StreetPiece>[];
   for (var si = 0; si < streets.length; si++) {
     final s = streets[si];
     for (var i = 1; i < s.points.length; i++) {
@@ -163,14 +209,25 @@ CoverageResult computeCoverage({
             a.latitude + (b.latitude - a.latitude) * (k + 1) / n, a.longitude + (b.longitude - a.longitude) * (k + 1) / n);
         final mid = LatLng((pa.latitude + pb.latitude) / 2, (pa.longitude + pb.longitude) / 2);
         final h = hoodOf(mid);
-        final covered = near(mid);
-        if (h == null && !covered) continue;
-        final piece = StreetPiece(pa, pb, s.name, h, len / n, si)..covered = covered;
-        (h == null ? outside : inside).add(piece);
+        final gps = near(mid);
+        if (h == null && !gps) continue;
+        final rule = s.id == 0 ? null : rules[s.id];
+        final hand = s.id != 0 && manual.contains(s.id);
+        final piece = StreetPiece(pa, pb, s.name, h, len / n, si, s.id)
+          ..covered = gps || hand
+          ..manual = hand && !gps
+          ..skip = rule;
+        if (h == null) {
+          outside.add(piece);
+        } else if (rule != null) {
+          skipped.add(piece);
+        } else {
+          inside.add(piece);
+        }
       }
     }
   }
-  return CoverageResult(inside, outside);
+  return CoverageResult(inside, outside, skipped);
 }
 
 /// کۆڵانەکانی کەلار لە OpenStreetMap
@@ -178,7 +235,7 @@ class StreetService {
   StreetService._();
 
   static List<Street>? _cache;
-  static const _file = 'kalar_streets_v1.json';
+  static const _file = 'kalar_streets_v2.json';
 
   /// سنووری کەلار
   static const bbox = (34.575, 45.255, 34.690, 45.390);
@@ -218,6 +275,7 @@ class StreetService {
       final tags = (m['tags'] as Map?) ?? const {};
       final name = (tags['name:ckb'] ?? tags['name:ku'] ?? tags['name']) as String?;
       out.add([
+        (m['id'] as num?)?.toInt() ?? 0,
         name,
         [
           for (final g in geom) ...[
@@ -230,18 +288,21 @@ class StreetService {
     return jsonEncode(out);
   }
 
+  /// [id, ناو, [lat,lng…]] (کۆنەکەش: [ناو, [lat,lng…]])
   static List<Street> parseCompact(String s) {
     final list = jsonDecode(s) as List;
-    return [
-      for (final e in list)
-        Street(
-          (e as List)[0] as String?,
-          [
-            for (var i = 0; i + 1 < (e[1] as List).length; i += 2)
-              LatLng(((e[1] as List)[i] as num).toDouble(), ((e[1] as List)[i + 1] as num).toDouble()),
-          ],
-        ),
-    ];
+    final out = <Street>[];
+    for (final raw in list) {
+      final e = raw as List;
+      final v2 = e.length == 3;
+      final coords = (v2 ? e[2] : e[1]) as List;
+      out.add(Street(
+        (v2 ? e[1] : e[0]) as String?,
+        [for (var i = 0; i + 1 < coords.length; i += 2) LatLng((coords[i] as num).toDouble(), (coords[i + 1] as num).toDouble())],
+        v2 ? (e[0] as num).toInt() : 0,
+      ));
+    }
+    return out;
   }
 
   static Future<String?> _readSaved() async {
@@ -263,5 +324,43 @@ class StreetService {
       final f = File('${(await getApplicationSupportDirectory()).path}/$_file');
       await f.writeAsString(s);
     } catch (_) {}
+  }
+}
+
+/// دەستکارییەکانی کۆڵان (هەمیشەیی و ڕۆژانە) لە Supabase
+class StreetRuleService {
+  StreetRuleService._();
+
+  static SupabaseClient get _db => Supabase.instance.client;
+
+  static String _ymd(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// way id → جۆر
+  static Future<Map<int, String>> rules() async {
+    final rows = await _db.from('street_rules').select('way_id, kind') as List;
+    return {for (final r in rows) ((r as Map)['way_id'] as num).toInt(): '${r['kind']}'};
+  }
+
+  /// [kind] = null ← لابردن (گەڕانەوە بۆ ئاسایی)
+  static Future<void> setRule(int wayId, String? kind) async {
+    if (kind == null) {
+      await _db.from('street_rules').delete().eq('way_id', wayId);
+    } else {
+      await _db.from('street_rules').upsert({'way_id': wayId, 'kind': kind, 'updated_at': DateTime.now().toUtc().toIso8601String()});
+    }
+  }
+
+  static Future<Set<int>> marks(int vehicleId, DateTime date) async {
+    final rows = await _db.from('street_marks').select('way_id').eq('vehicle_id', vehicleId).eq('work_date', _ymd(date)) as List;
+    return {for (final r in rows) ((r as Map)['way_id'] as num).toInt()};
+  }
+
+  static Future<void> setMark(int vehicleId, DateTime date, int wayId, bool on) async {
+    if (on) {
+      await _db.from('street_marks').upsert({'vehicle_id': vehicleId, 'work_date': _ymd(date), 'way_id': wayId});
+    } else {
+      await _db.from('street_marks').delete().eq('vehicle_id', vehicleId).eq('work_date', _ymd(date)).eq('way_id', wayId);
+    }
   }
 }

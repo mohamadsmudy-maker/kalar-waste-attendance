@@ -11,8 +11,8 @@ import 'package:kalar_waste_attendance/theme.dart';
 
 // گەڕەکێکی چوارگۆشەی ~٥٠٠م و دوو کۆڵان تێیدا
 const hood = Neighborhood('تاقی', [LatLng(34.630, 45.320), LatLng(34.6345, 45.320), LatLng(34.6345, 45.3255), LatLng(34.630, 45.3255)]);
-const streetA = Street('شەقامی یەک', [LatLng(34.631, 45.3205), LatLng(34.631, 45.325)]);
-const streetB = Street('شەقامی دوو', [LatLng(34.6335, 45.3205), LatLng(34.6335, 45.325)]);
+const streetA = Street('شەقامی یەک', [LatLng(34.631, 45.3205), LatLng(34.631, 45.325)], 101);
+const streetB = Street('شەقامی دوو', [LatLng(34.6335, 45.3205), LatLng(34.6335, 45.325)], 102);
 
 void main() {
   test('a street the track followed is covered, the other is not', () {
@@ -23,6 +23,16 @@ void main() {
     expect(r.pieces.where((p) => p.name == 'شەقامی دوو').any((p) => p.covered), isFalse);
     expect(r.percent, closeTo(50, 3));
     expect(r.missing.single.$1, 'شەقامی دوو');
+  });
+
+  test('a narrow street is skipped and a manual mark counts as covered', () {
+    final track = [const LatLng(34.63105, 45.3204), const LatLng(34.63102, 45.3227), const LatLng(34.63098, 45.3251)];
+    final skip = computeCoverage(streets: const [streetA, streetB], track: track, hoods: const [hood], rules: const {102: 'narrow'});
+    expect(skip.percent, closeTo(100, 0.1));
+    expect(skip.skipped, isNotEmpty);
+    final hand = computeCoverage(streets: const [streetA, streetB], track: const [], hoods: const [hood], manual: const {102});
+    expect(hand.percent, closeTo(50, 3));
+    expect(hand.pieces.where((p) => p.name == 'شەقامی دوو').every((p) => p.manual && p.covered), isTrue);
   });
 
   test('a GPS jump longer than the gap limit does not paint streets', () {
@@ -60,5 +70,22 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(find.byKey(const Key('cov-percent')), findsOneWidget);
     expect(find.text('شەقامی دوو'), findsOneWidget);
+    expect((t.widget(find.byKey(const Key('cov-percent'))) as Text).data, '50%');
+
+    // دەستلێدان لە کۆڵانی نەڕۆیشتوو ← «تەسکە» ← دەبێتە ١٠٠٪
+    await t.tap(find.text('شەقامی دوو'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byKey(const Key('street-rule-narrow')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect((t.widget(find.byKey(const Key('cov-percent'))) as Text).data, '100%');
+    expect(find.text('گەڕانەوە'), findsOneWidget);
+
+    // گەڕانەوە (undo)
+    await t.tap(find.text('گەڕانەوە'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect((t.widget(find.byKey(const Key('cov-percent'))) as Text).data, '50%');
   });
 }
