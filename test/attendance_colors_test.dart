@@ -203,4 +203,26 @@ void main() {
     expect(find.text('✅ ئامادە تۆمار کراوە'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
   });
+
+  testWidgets('a list nobody sent after the deadline is not shown as all present', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: AttendanceScreen(
+        testStatus: AttStatus(date: DateTime(2026, 12, 14), now: '12:00', deadline: '11:00', open: false),
+        testData: (
+          const [AttTeam(key: 'street', name: 'سەر جادە')],
+          const [AttShift(key: 'morning', name: 'شەفتی بەیانیان')],
+          const [AttRosterEntry(workerId: 1, name: 'ئەحمەد'), AttRosterEntry(workerId: 2, name: 'کەریم')],
+        ),
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('نەنێردراوە • ئامادەبوون تۆمار نەکراوە'), findsOneWidget);
+    expect(find.textContaining('٪ ئامادە'), findsNothing);
+    expect(find.byIcon(Icons.help_outline_rounded), findsNWidgets(2));
+    expect(find.text('نەنێردرا • کاتی ناردن تەواو بووە'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

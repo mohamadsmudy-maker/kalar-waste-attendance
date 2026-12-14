@@ -52,10 +52,14 @@ class AttendanceScreen extends StatefulWidget {
     this.testData,
     this.availableLoader,
     this.testRestDay,
+    this.testStatus,
   });
 
   /// بۆ تاقیکردنەوە: ئەمڕۆ پشووە؟
   final String? testRestDay;
+
+  /// تەنها بۆ تاقیکردنەوە: دۆخی ناردنی ئەمڕۆ
+  final AttStatus? testStatus;
 
   /// بۆ تاقیکردنەوە: کرێکارە بەردەستەکان بۆ جێگرەوە
   final Future<List<AvailableWorker>> Function(String team, String shift)? availableLoader;
@@ -217,6 +221,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         _shift = test.$2.first.key;
         _roster = test.$3;
         _restDay = widget.testRestDay;
+        _status = widget.testStatus;
         _absent
           ..clear()
           ..addAll(_initialAbsent(test.$3));
@@ -273,6 +278,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   bool get _closed => !widget.adminMode && !_pastDay && _status != null && !_status!.open;
+
+  /// ⚠️ لیستەکە نەنێردراوە و کاتی ناردن تەواو بووە (یان ڕۆژێکی ڕابردوو بێ هیچ تۆمارێک):
+  /// نابێت وەک «هەمووان ئامادەن» نیشان بدرێت، چونکە هیچ شتێک تۆمار نەکراوە
+  bool get _missed {
+    final roster = _roster;
+    if (roster == null || roster.isEmpty) return false;
+    if (_pastDay) return roster.every((r) => r.present == null);
+    final s = _status;
+    return s != null && !s.submitted && !s.open;
+  }
 
   /// چاودێر دوای کۆتا کات (یان ڕۆژێکی ڕابردوو): گۆڕین تەنها وەک داوای چاککردن بۆ ئەدمین
   bool get _fixOnly => !widget.adminMode && (_closed || _pastDay);
@@ -1295,6 +1310,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           items.add((p, label, counts[p] ?? 0, presenceColor(p), null));
         }
       }
+    } else if (_missed && !_dirty) {
+      final leave = roster.where((r) => r.onLeave).length;
+      items
+        ..add((null, 'هەمووان', roster.length, AppColors.ink, null))
+        ..add(('present', 'تۆمار نەکراو', roster.length - leave, AppColors.muted, null));
+      if (leave > 0) items.add(('leave', 'مۆڵەت', leave, AppColors.leave, null));
     } else {
       final leave = roster.where((r) => r.onLeave).length;
       final absent = roster.where((r) => !r.onLeave && _absent.contains(r.workerId)).length;
@@ -1430,6 +1451,19 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final leave = roster.where((r) => r.onLeave).length;
     final absent = roster.where((r) => !r.onLeave && _absent.contains(r.workerId)).length;
     final present = roster.length - leave - absent;
+    if (_missed && !_dirty) {
+      return _ProgressCard(
+        segments: [(roster.length - leave, AppColors.muted), (leave, AppColors.leave)],
+        headline: 'نەنێردراوە • ئامادەبوون تۆمار نەکراوە',
+        children: [
+          _hint(
+              Icons.warning_amber_rounded,
+              widget.adminMode
+                  ? 'هیچ لیستێک بۆ ئەم شەفتە نەنێردراوە. ئەگەر دەزانیت کێ هات و کێ نەهات، نەهاتووەکان نیشانە بکە و «ناردن» دابگرە.'
+                  : 'لیستی ئەم شەفتە نەنێردراوە و کاتی ناردن تەواو بووە. ئەم ڕۆژە بۆ کرێکاران وەک «تۆمار نەکراو» دەمێنێتەوە تا ئەدمین تۆماری بکات؛ پەیوەندی بە ئەدمینەوە بکە.'),
+        ],
+      );
+    }
     return _ProgressCard(
       segments: [(present, AppColors.present), (absent, AppColors.absent), (leave, AppColors.leave)],
       headline: roster.isEmpty ? '' : '${(present * 100 / roster.length).round()}٪ ئامادە',
@@ -1673,7 +1707,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final absent = _absent.contains(w.workerId);
     final p = _presence(w);
     // قۆناغی ١: ڕەنگ تەنها بەپێی نیشانەی چاودێرە (ئەپی کرێکار بەکارنایەت)
-    final color = _phase2 ? presenceColor(p) : (w.onLeave ? attBlue : (absent ? attRed : attGreen));
+    final color = _phase2
+        ? presenceColor(p)
+        : (w.onLeave ? attBlue : (absent ? attRed : (!_dirty && _missed ? AppColors.muted : attGreen)));
     final mismatch = _mismatch(w);
     final appText = !_phase2 && p != AppPresence.leave ? null : switch (p) {
       AppPresence.came => 'هات — لە ${attClock(w.startedAt!)} دوگمەی کاری داگرت',
@@ -1692,7 +1728,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             : waiting
                 ? 'چاوەڕێی دوگمەی کار'
                 : 'هات — ${attClock(w.startedAt!)}';
-    final mark = w.onLeave ? attBlue : (absent ? attRed : (waiting ? AppColors.muted : attGreen));
+    // نەنێردراوە: نە ✓ نە ✗، بەڵکو «تۆمار نەکراو»
+    final unknown = !_phase2 && _missed && !_dirty && !absent && !w.onLeave;
+    final mark = w.onLeave ? attBlue : (absent ? attRed : (waiting || unknown ? AppColors.muted : attGreen));
     // قۆناغی ١ و ئامادە و هیچ تێبینییەک: تەنها یەک دێڕ (لیستێکی کورتتر بۆ ١٠٠+ کەس)
     final plain = !_phase2 && _restDay == null && !absent && !w.onLeave && !w.isBorrowed && w.endedEarlyAt == null && !mismatch;
     return Card(
@@ -1717,7 +1755,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           child: Icon(
             w.onLeave
                 ? Icons.event_busy_rounded
-                : (absent ? Icons.close_rounded : (waiting ? Icons.hourglass_empty_rounded : Icons.check_rounded)),
+                : (absent
+                    ? Icons.close_rounded
+                    : (waiting ? Icons.hourglass_empty_rounded : (unknown ? Icons.help_outline_rounded : Icons.check_rounded))),
             color: absent ? Colors.white : mark,
             size: plain ? 20 : 24,
           ),
@@ -1879,7 +1919,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final closed = _fixOnly;
     final submitted = _pastDay ? roster.any((r) => r.present != null) : (_status?.submitted ?? false);
     final label = closed
-        ? 'بۆ چاککردن دەست لە ناوێک بدە'
+        ? (_missed ? 'نەنێردرا • کاتی ناردن تەواو بووە' : 'بۆ چاککردن دەست لە ناوێک بدە')
         : _invert
         ? '${submitted ? 'ناردنەوە' : 'ناردن'}  •  ${_active(roster).where((r) => !r.onLeave && !_absent.contains(r.workerId)).length} هاتوون (پشوو)'
         : _autoMode
