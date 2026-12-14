@@ -687,22 +687,12 @@ class _TrackingScreenState extends State<TrackingScreen> {
     ));
   }
 
-  Widget _floatBtn(IconData icon, String tip, VoidCallback? onTap, {Key? key, Color color = attGreen}) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Material(
-          key: key,
-          color: Colors.white,
-          elevation: 3,
-          shadowColor: const Color(0x33000000),
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: onTap,
-            child: Tooltip(
-              message: tip,
-              child: SizedBox(width: 50, height: 50, child: Icon(icon, color: color, size: 24)),
-            ),
-          ),
+  Widget _pillBtn(IconData icon, String tip, VoidCallback? onTap, {Key? key, bool last = false}) => Container(
+        key: key,
+        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: Color(0xFFE8EDEA)))),
+        child: InkWell(
+          onTap: onTap,
+          child: Tooltip(message: tip, child: SizedBox(width: 44, height: 44, child: Icon(icon, color: attGreen, size: 22))),
         ),
       );
 
@@ -718,7 +708,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
             borderRadius: BorderRadius.circular(20),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (dot != null && !sel) ...[
                   Container(width: 9, height: 9, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
@@ -726,7 +716,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 ],
                 Text(label,
                     style: TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 13, color: sel ? Colors.white : const Color(0xFF1C2B23))),
+                        fontWeight: FontWeight.w800, fontSize: 12.5, color: sel ? Colors.white : const Color(0xFF1C2B23))),
               ]),
             ),
           ),
@@ -768,7 +758,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
     final shown = _status == 'all' ? ordered : ordered.where((i) => _statusOf(i) == _status).toList();
     final pos = shown.where((i) => i.lastLat != null).toList();
     final h = MediaQuery.of(ctx).size.height;
-    final pad = EdgeInsets.fromLTRB(60, 190, 80, h * .3 + 20);
+    final pad = EdgeInsets.fromLTRB(70, 140, 70, h * .2 + 20);
     int n(String k) => k == 'all' ? ordered.length : ordered.where((i) => _statusOf(i) == k).length;
     final opts = [
       ('all', 'هەموو', const Color(0xFF1C2B23)),
@@ -804,7 +794,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                         borderRadius: BorderRadius.circular(16),
                         onTap: () => Navigator.of(ctx).pop(),
                         child: const SizedBox(
-                            width: 52, height: 52, child: Icon(Icons.arrow_back_rounded, color: Color(0xFF1C2B23))),
+                            width: 46, height: 46, child: Icon(Icons.arrow_back_rounded, color: Color(0xFF1C2B23))),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -815,7 +805,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                         shadowColor: const Color(0x33000000),
                         borderRadius: BorderRadius.circular(18),
                         child: SizedBox(
-                          height: 52,
+                          height: 46,
                           child: TextField(
                             key: const ValueKey('full-map-search'),
                             controller: _search,
@@ -827,7 +817,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                              contentPadding: const EdgeInsets.symmetric(vertical: 12),
                               prefixIcon: const Icon(Icons.search_rounded, color: attGreen),
                               suffixIcon: _query.isEmpty
                                   ? null
@@ -844,21 +834,20 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       ),
                     ),
                   ]),
-                  const SizedBox(height: 10),
-                  if (widget.teams.length > 1)
-                    SizedBox(
-                      height: 40,
-                      child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
-                        _mapChip('هەموو تیمەکان', _team == null, attGreen, () => _pickTeam(null)),
-                        for (final t in widget.teams)
-                          _mapChip(t.name, _team?.key == t.key, _teamColor(t.key), () => _pickTeam(t),
-                              dot: _teamColor(t.key), key: ValueKey('full-team-${t.key}')),
-                      ]),
-                    ),
                   const SizedBox(height: 8),
                   SizedBox(
-                    height: 40,
+                    height: 34,
                     child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
+                      if (widget.teams.length > 1)
+                        _mapChip('${_team?.name ?? 'هەموو تیمەکان'} ▾', _team != null, _team == null ? attGreen : _teamColor(_team!.key),
+                            () async {
+                          final k = await attPickSheet<String>(ctx,
+                              title: 'کام تیم؟',
+                              icon: Icons.groups_rounded,
+                              options: [('', 'هەموو تیمەکان', null), for (final t in widget.teams) (t.key, t.name, null)]);
+                          if (k == null) return;
+                          _pickTeam(k.isEmpty ? null : widget.teams.firstWhere((t) => t.key == k));
+                        }, dot: _team == null ? null : _teamColor(_team!.key), key: const ValueKey('full-team-pick')),
                       for (final (k, label, c) in opts)
                         if (k == 'all' || n(k) > 0)
                           _mapChip('$label ${n(k)}', _status == k, c, () => setState(() => _status = k),
@@ -873,34 +862,41 @@ class _TrackingScreenState extends State<TrackingScreen> {
           // ── دوگمەکانی لای نەخشە ──
           PositionedDirectional(
             start: 12,
-            bottom: h * .3 + 14,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              _floatBtn(Icons.calendar_month_rounded, 'ڕۆژ', () async {
-                final d = await showDatePicker(
-                    context: ctx, initialDate: _date, firstDate: DateTime(2025), lastDate: DateTime.now());
-                if (d != null) {
-                  setState(() => _date = d);
-                  _load();
-                }
-              }),
-              if (widget.isAdmin)
-                _floatBtn(Icons.pentagon_outlined, 'ناوچەی کاری تیمەکان', () async {
-                  await Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => TeamAreaScreen(teams: widget.teams)));
-                  _load();
+            bottom: h * .2 + 14,
+            child: Material(
+              color: Colors.white,
+              elevation: 3,
+              shadowColor: const Color(0x33000000),
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                _pillBtn(Icons.calendar_month_rounded, 'ڕۆژ', () async {
+                  final d = await showDatePicker(
+                      context: ctx, initialDate: _date, firstDate: DateTime(2025), lastDate: DateTime.now());
+                  if (d != null) {
+                    setState(() => _date = d);
+                    _load();
+                  }
                 }),
-              _floatBtn(Icons.refresh_rounded, 'نوێکردنەوە', _load),
-              _floatBtn(Icons.center_focus_strong_rounded, 'هەمووی پیشان بدە', () => _fitAll(ctrl, pos, pad),
-                  key: const ValueKey('full-map-fit')),
-            ]),
+                if (widget.isAdmin)
+                  _pillBtn(Icons.pentagon_outlined, 'ناوچەی کاری تیمەکان', () async {
+                    await Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => TeamAreaScreen(teams: widget.teams)));
+                    _load();
+                  }),
+                _pillBtn(Icons.refresh_rounded, 'نوێکردنەوە', _load),
+                _pillBtn(Icons.center_focus_strong_rounded, 'هەمووی پیشان بدە', () => _fitAll(ctrl, pos, pad),
+                    key: const ValueKey('full-map-fit'), last: true),
+              ]),
+            ),
           ),
 
           // ── لیست لە خوارەوە ──
           DraggableScrollableSheet(
-            initialChildSize: .3,
-            minChildSize: .14,
+            initialChildSize: .2,
+            minChildSize: .1,
             maxChildSize: .92,
             snap: true,
-            snapSizes: const [.3],
+            snapSizes: const [.2, .55],
             builder: (c, sc) => Container(
               decoration: const BoxDecoration(
                 color: Color(0xFFF2F5F3),
@@ -918,39 +914,23 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       decoration: BoxDecoration(color: const Color(0xFFC9D3CD), borderRadius: BorderRadius.circular(3)),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Row(children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(15)),
-                      child: const Icon(Icons.groups_rounded, color: Colors.white),
-                    ),
-                    const SizedBox(width: 12),
+                    Text('${shown.length} کەس',
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF1C2B23))),
+                    const SizedBox(width: 8),
                     Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${_team?.name ?? 'هەموو تیمەکان'} • ${_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12.5, color: AppColors.muted, fontWeight: FontWeight.w700)),
-                        Text('${shown.length} کەس',
-                            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF1C2B23))),
-                      ]),
+                      child: Text('${_team?.name ?? 'هەموو تیمەکان'} • ${_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: attGreen.withValues(alpha: .1),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: attGreen.withValues(alpha: .25)),
-                      ),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.place_rounded, size: 15, color: attGreen),
-                        const SizedBox(width: 4),
-                        Text('${pos.length} لەسەر نەخشە',
-                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: attGreen)),
-                      ]),
-                    ),
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.place_rounded, size: 15, color: attGreen),
+                      const SizedBox(width: 3),
+                      Text('${pos.length} لەسەر نەخشە',
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: attGreen)),
+                    ]),
                   ]),
                   const SizedBox(height: 12),
                   if (_items == null)

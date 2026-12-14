@@ -99,6 +99,8 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('full-map-search')), '');
     await tester.pumpAndSettle();
     expect(find.text('3 کەس'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('full-status-working')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('full-status-working')));
     await tester.pumpAndSettle();
     expect(find.text('1 کەس'), findsOneWidget);
