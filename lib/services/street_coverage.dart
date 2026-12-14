@@ -356,6 +356,16 @@ class StreetRuleService {
     return {for (final r in rows) ((r as Map)['way_id'] as num).toInt()};
   }
 
+  /// هەموو «ڕۆیشتووە»ی دەستییەکانی ڕۆژێک: vehicle id ← way ids
+  static Future<Map<int, Set<int>>> marksForDate(DateTime date) async {
+    final rows = await _db.from('street_marks').select('vehicle_id, way_id').eq('work_date', _ymd(date)) as List;
+    final m = <int, Set<int>>{};
+    for (final r in rows) {
+      (m[((r as Map)['vehicle_id'] as num).toInt()] ??= {}).add((r['way_id'] as num).toInt());
+    }
+    return m;
+  }
+
   static Future<void> setMark(int vehicleId, DateTime date, int wayId, bool on) async {
     if (on) {
       await _db.from('street_marks').upsert({'vehicle_id': vehicleId, 'work_date': _ymd(date), 'way_id': wayId});

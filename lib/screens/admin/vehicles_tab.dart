@@ -14,6 +14,7 @@ import '../workshop/vehicle_stats_screen.dart' show vehicleCode;
 import '../workshop/workshop_screen.dart';
 import 'vehicle_profile_screen.dart';
 import 'vehicle_zones_screen.dart';
+import 'missing_streets_screen.dart';
 import 'vehicle_coverage_screen.dart';
 import '../../services/neighborhood_service.dart';
 import '../../services/vehicle_zones.dart';
@@ -297,9 +298,11 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
       (Icons.playlist_add_rounded, const Color(0xFF6B4E16), 'زیادکردن بە لیست', 'کۆپی لە Excel', _bulk),
       (Icons.map_rounded, const Color(0xFF232838), 'گەڕەکی سەیارەکان', 'کام سەیارە لە کوێ کار دەکات',
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VehicleZonesScreen()))),
+      (Icons.wrong_location_rounded, const Color(0xFF5A2430), 'کۆڵانە هەڵنەگیراوەکان', 'گەڕەک بە گەڕەک، بۆ ئەمڕۆ',
+          () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MissingStreetsScreen()))),
     ];
     return LayoutBuilder(builder: (context, c) {
-      final cols = c.maxWidth >= 900 ? 4 : (c.maxWidth >= 420 ? 2 : 1);
+      final cols = c.maxWidth >= 1150 ? 5 : (c.maxWidth >= 900 ? 3 : (c.maxWidth >= 420 ? 2 : 1));
       final w = (c.maxWidth - 10 * (cols - 1)) / cols;
       return Wrap(spacing: 10, runSpacing: 10, children: [
         for (final (icon, color, title, sub, onTap) in items)

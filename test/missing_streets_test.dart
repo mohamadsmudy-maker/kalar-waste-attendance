@@ -1,0 +1,145 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:kalar_waste_attendance/screens/admin/missing_streets_screen.dart';
+import 'package:kalar_waste_attendance/services/attendance_service.dart';
+import 'package:kalar_waste_attendance/services/missing_streets.dart';
+import 'package:kalar_waste_attendance/services/neighborhood_service.dart';
+import 'package:kalar_waste_attendance/services/ops_service.dart';
+import 'package:kalar_waste_attendance/services/street_coverage.dart';
+import 'package:kalar_waste_attendance/services/vehicle_zones.dart';
+import 'package:kalar_waste_attendance/theme.dart';
+
+const hood = Neighborhood('تاقی', [LatLng(34.630, 45.320), LatLng(34.6345, 45.320), LatLng(34.6345, 45.3255), LatLng(34.630, 45.3255)]);
+const hood2 = Neighborhood('دووەم', [LatLng(34.640, 45.320), LatLng(34.6445, 45.320), LatLng(34.6445, 45.3255), LatLng(34.640, 45.3255)]);
+const streetA = Street('شەقامی یەک', [LatLng(34.631, 45.3205), LatLng(34.631, 45.325)], 101);
+const streetB = Street('شەقامی دوو', [LatLng(34.6335, 45.3205), LatLng(34.6335, 45.325)], 102);
+const streetC = Street('شەقامی سێ', [LatLng(34.641, 45.3205), LatLng(34.641, 45.325)], 103);
+const trackA = [LatLng(34.63105, 45.3204), LatLng(34.63102, 45.3227), LatLng(34.63098, 45.3251)];
+const trackB = [LatLng(34.63355, 45.3204), LatLng(34.63352, 45.3227), LatLng(34.63348, 45.3251)];
+
+void main() {
+  test('one vehicle: the untouched street is missing, grouped by hood', () {
+    final r = computeMissing(
+      streets: const [streetA, streetB, streetC],
+      hoods: const [hood, hood2],
+      zones: const [VehicleZone(1, 'm', 'تاقی'), VehicleZone(2, 'm', 'دووەم')],
+      tracks: const {1: trackA},
+    );
+    expect(r.hoods.map((h) => h.hood), containsAll(['تاقی', 'دووەم']));
+    final t = r.hoods.firstWhere((h) => h.hood == 'تاقی');
+    expect(t.streets.single.label, 'شەقامی دوو');
+    expect(t.percent, closeTo(50, 3));
+    expect(t.vehicleIds, [1]);
+    // سەیارە ٢ ڕێڕەوی نییە ← هەموو گەڕەکەکەی هەڵنەگیراوە
+    expect(r.hoods.firstWhere((h) => h.hood == 'دووەم').streets.single.label, 'شەقامی سێ');
+    expect(r.streetCount, 2);
+  });
+
+  test('two vehicles sharing a hood: either one covering a street counts', () {
+    final r = computeMissing(
+      streets: const [streetA, streetB],
+      hoods: const [hood],
+      zones: const [VehicleZone(1, 'm', 'تاقی'), VehicleZone(2, 'm', 'تاقی')],
+      tracks: const {1: trackA, 2: trackB},
+    );
+    expect(r.hoods.single.streets, isEmpty);
+    expect(r.percent, closeTo(100, 0.5));
+    expect(r.hoods.single.vehicleIds, [1, 2]);
+  });
+
+  test('rules and manual marks remove streets from the list', () {
+    final r = computeMissing(
+      streets: const [streetA, streetB],
+      hoods: const [hood],
+      zones: const [VehicleZone(1, 'm', 'تاقی')],
+      tracks: const {},
+      rules: const {101: 'narrow'},
+      marks: const {1: {102}},
+    );
+    expect(r.hoods.single.streets, isEmpty);
+    expect(r.hoods.single.skippedM, greaterThan(0));
+  });
+
+  test('copy text lists streets with lengths', () {
+    final r = computeMissing(
+      streets: const [streetA, streetB],
+      hoods: const [hood],
+      zones: const [VehicleZone(1, 'm', 'تاقی')],
+      tracks: const {1: trackA},
+    );
+    final txt = missingReportText(r.hoods.single, '14/12/2026', '255');
+    expect(txt, contains('گەڕەکی تاقی'));
+    expect(txt, contains('1. شەقامی دوو'));
+  });
+
+  testWidgets('screen: hood card → window → street on map → mark done', (t) async {
+    t.view.physicalSize = const Size(412 * 2, 900 * 2);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      home: const MissingStreetsScreen(
+        vehicles: [Vehicle(id: 1, name: '255', driverId: 5, driverName: 'کاروان')],
+        shifts: [AttShift(key: 'm', name: 'شەفتی بەیانیان')],
+        zones: [VehicleZone(1, 'm', 'تاقی')],
+        hoods: [hood],
+        streets: [streetA, streetB],
+        tracks: {1: trackA},
+      ),
+    ));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect((t.widget(find.byKey(const Key('ms-count'))) as Text).data, '1 کۆڵان هەڵنەگیراوە');
+    expect(find.textContaining('شۆفێر: کاروان'), findsWidgets);
+
+    await t.tap(find.byKey(const Key('mhood-تاقی')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('hood-window')), findsOneWidget);
+    expect(find.text('گەڕەکی تاقی'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('mstreet-1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('msm-card')), findsOneWidget);
+    expect((t.widget(find.byKey(const Key('msm-pos'))) as Text).data, '1 لە 1');
+
+    await t.tap(find.byKey(const Key('msm-done')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('🎉 هیچ کۆڵانێکی هەڵنەگیراو نەماوە'), findsOneWidget);
+
+    await t.tap(find.byIcon(Icons.arrow_forward_rounded).last);
+    await t.pumpAndSettle();
+    expect((t.widget(find.byKey(const Key('ms-count'))) as Text).data, '0 کۆڵان هەڵنەگیراوە');
+  });
+
+  testWidgets('search filters hoods', (t) async {
+    t.view.physicalSize = const Size(412 * 2, 900 * 2);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      home: const MissingStreetsScreen(
+        vehicles: [Vehicle(id: 1, name: '255'), Vehicle(id: 2, name: '300')],
+        shifts: [AttShift(key: 'm', name: 'شەفتی بەیانیان')],
+        zones: [VehicleZone(1, 'm', 'تاقی'), VehicleZone(2, 'm', 'دووەم')],
+        hoods: [hood, hood2],
+        streets: [streetA, streetB, streetC],
+        tracks: {1: trackA},
+      ),
+    ));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('mhood-تاقی')), findsOneWidget);
+    expect(find.byKey(const Key('mhood-دووەم')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('ms-search')), 'سێ');
+    await t.pump();
+    expect(find.byKey(const Key('mhood-تاقی')), findsNothing);
+    expect(find.byKey(const Key('mhood-دووەم')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('ms-search')), '');
+    await t.pump();
+    await t.tap(find.byKey(const Key('ms-veh-1')));
+    await t.pump();
+    expect(find.byKey(const Key('mhood-دووەم')), findsNothing);
+  });
+}
