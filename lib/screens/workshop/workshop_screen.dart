@@ -1345,8 +1345,9 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() => _rows = null);
+  /// [keep]: دوای گەڕانەوە لە پەڕەیەک لیستەکە نامێنێتە بەتاڵ (شوێنی سکڕۆڵ دەمێنێت)
+  Future<void> _load({bool keep = false}) async {
+    if (!keep) setState(() => _rows = null);
     try {
       final (a, b) = _span;
       final r = await Future.wait([WorkshopService.summary(a, b), WorkshopService.history(limit: 1000)]);

@@ -989,9 +989,23 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   /// ⋮ هەموو بەشەکان (پەڕەی خوارەوە)
+  /// دوای گەڕانەوە لە پەڕەیەک، مەنیوەکە لە هەمان شوێن دووبارە دەکرێتەوە
   Future<void> _openMainSheet() async {
-    final v = await showActionSheet(
+    resetActionSheetScroll('sup-main');
+    while (mounted) {
+      final v = await _mainSheetOnce();
+      if (v == null || !mounted) return;
+      await _menu(v);
+      if (!_reopenAfter.contains(v)) return;
+    }
+  }
+
+  static const _reopenAfter = {'profile', 'myaccount', 'myqr', 'requests', 'store', 'workshop', 'month0', 'month-1'};
+
+  Future<String?> _mainSheetOnce() {
+    return showActionSheet(
       context,
+      memoryKey: 'sup-main',
       header: SheetPersonHeader(
         name: widget.me?.name ?? 'چاودێر',
         icon: Icons.shield_rounded,
@@ -1038,21 +1052,20 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ]),
       ],
     );
-    if (v != null && mounted) _menu(v);
   }
 
-  void _menu(String v) {
+  Future<void> _menu(String v) async {
     final nav = Navigator.of(context);
     switch (v) {
       case 'myaccount':
-        nav.push(MaterialPageRoute(builder: (_) => MyAccountScreen(me: widget.me!)));
+        await nav.push(MaterialPageRoute(builder: (_) => MyAccountScreen(me: widget.me!)));
       case 'myqr':
-        showIdentityQr(context,
+        await showIdentityQr(context,
             workerId: widget.staffId!,
             name: widget.me?.workerName.isNotEmpty ?? false ? widget.me!.workerName : (widget.me?.label ?? ''),
             sub: widget.me?.workerTeamName ?? '');
       case 'profile':
-        nav.push(MaterialPageRoute(
+        await nav.push(MaterialPageRoute(
           builder: (_) => WorkerProfileScreen(
             workerId: widget.staffId!,
             mode: ProfileMode.self,
@@ -1065,15 +1078,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ),
         ));
       case 'month0':
-        _exportMonthSheet(0);
+        await _exportMonthSheet(0);
       case 'month-1':
-        _exportMonthSheet(-1);
+        await _exportMonthSheet(-1);
       case 'requests':
-        nav.push(MaterialPageRoute(builder: (_) => AttendanceRequestsScreen(team: _team!, shifts: _shifts)));
+        await nav.push(MaterialPageRoute(builder: (_) => AttendanceRequestsScreen(team: _team!, shifts: _shifts)));
       case 'store':
-        nav.push(MaterialPageRoute(builder: (_) => const StoreScreen()));
+        await nav.push(MaterialPageRoute(builder: (_) => const StoreScreen()));
       case 'workshop':
-        nav.push(MaterialPageRoute(builder: (_) => const WorkshopScreen()));
+        await nav.push(MaterialPageRoute(builder: (_) => const WorkshopScreen()));
       case 'logout':
         confirmSignOut(context);
     }
@@ -1798,6 +1811,18 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   /// 🧾 کردارەکانی کرێکارێک (پەڕەی خوارەوە)
   Future<void> _openWorkerSheet(AttRosterEntry w, bool absent) async {
+    final key = 'worker-${w.workerId}';
+    resetActionSheetScroll(key);
+    while (mounted) {
+      final a = await _workerSheetOnce(w, absent, key);
+      if (a == null || !mounted) return;
+      await _workerMenu(w, a);
+      // دوای پرۆفایل و ڕۆژژمێر مەنیوەکە دووبارە دەکرێتەوە
+      if (a != 'profile' && a != 'calendar') return;
+    }
+  }
+
+  Future<String?> _workerSheetOnce(AttRosterEntry w, bool absent, String key) async {
     // جێگرەوەیەک لە تیمێکی ترەوە: چاودێری ئەم تیمە تەنها دەتوانێت هەڵیبوەشێنێتەوە
     final own = widget.adminMode || !w.isBorrowed;
     final money = widget.adminMode || _features.supervisorAdjustments;
@@ -1806,8 +1831,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         : absent
             ? ('ئامادەنەبوون', AppColors.absent)
             : ('ئامادە', AppColors.present);
-    final a = await showActionSheet(
+    return showActionSheet(
       context,
+      memoryKey: key,
       header: SheetPersonHeader(name: w.name, pills: [
         status,
         if (_team != null) (_team!.name, AppColors.muted),
@@ -1845,7 +1871,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ]),
       ],
     );
-    if (a != null && mounted) await _workerMenu(w, a);
   }
 
   Widget? _bottomBar() {

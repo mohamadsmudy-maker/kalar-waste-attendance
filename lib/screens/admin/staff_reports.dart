@@ -33,9 +33,10 @@ class _ExpiringDocsScreenState extends State<ExpiringDocsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  /// [keep]: دوای گەڕانەوە لە پەڕەیەک لیستەکە نامێنێتە بەتاڵ (شوێنی سکڕۆڵ دەمێنێت)
+  Future<void> _load({bool keep = false}) async {
     setState(() {
-      _rows = null;
+      if (!keep) _rows = null;
       _error = false;
     });
     try {
@@ -59,7 +60,7 @@ class _ExpiringDocsScreenState extends State<ExpiringDocsScreen> {
         ),
       ),
     );
-    _load();
+    _load(keep: true);
   }
 
   @override
@@ -170,9 +171,10 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  /// [keep]: دوای گەڕانەوە لە پەڕەیەک لیستەکە نامێنێتە بەتاڵ (شوێنی سکڕۆڵ دەمێنێت)
+  Future<void> _load({bool keep = false}) async {
     setState(() {
-      _rows = null;
+      if (!keep) _rows = null;
       _error = false;
     });
     try {

@@ -25,8 +25,18 @@ class SheetSection {
   final bool grid;
 }
 
+/// شوێنی سکڕۆڵی هەر مەنیوێک، بۆ ئەوەی دوای گەڕانەوە لە هەمان شوێن بکرێتەوە
+final Map<String, double> _sheetOffsets = {};
+
+/// مەنیوەکە لە سەرەتاوە دەکرێتەوە (نەک لە شوێنی پێشوو)
+void resetActionSheetScroll(String key) => _sheetOffsets.remove(key);
+
 /// کردارێک هەڵدەبژێرێت ← value، یان null
-Future<String?> showActionSheet(BuildContext context, {required Widget header, required List<SheetSection> sections}) {
+/// [memoryKey]: شوێنی سکڕۆڵ لەبیر دەکات تا جاری داهاتوو لە هەمان شوێن بکرێتەوە
+Future<String?> showActionSheet(BuildContext context,
+    {required Widget header, required List<SheetSection> sections, String? memoryKey}) {
+  final controller = ScrollController(initialScrollOffset: memoryKey == null ? 0 : _sheetOffsets[memoryKey] ?? 0);
+  if (memoryKey != null) controller.addListener(() => _sheetOffsets[memoryKey] = controller.offset);
   final visible = [
     for (final s in sections)
       if (s.actions.isNotEmpty) s,
@@ -60,6 +70,7 @@ Future<String?> showActionSheet(BuildContext context, {required Widget header, r
               Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 6), child: header),
               Flexible(
                 child: ListView(
+                  controller: controller,
                   shrinkWrap: true,
                   padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
                   children: [

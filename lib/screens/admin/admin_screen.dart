@@ -1191,7 +1191,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
     }
   }
 
-  void _calendar(AttWorker w) => Navigator.of(context).push(MaterialPageRoute(
+  Future<void> _calendar(AttWorker w) => Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => WorkerMonthScreen(
           workerId: w.id,
           name: w.name,
@@ -1203,10 +1203,23 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
   Future<void> _profile(AttWorker w) => _openProfile(w.id);
 
   /// مەنیوی کردارەکانی کەسێک (لە خوارەوە)
+  /// دوای گەڕانەوە لە پرۆفایل/ڕۆژژمێر/ئەکاونت، مەنیوەکە لە هەمان شوێن دووبارە دەکرێتەوە
   Future<void> _actions(AttWorker w) async {
+    final key = 'staff-${w.id}';
+    resetActionSheetScroll(key);
+    while (mounted) {
+      final a = await _actionsOnce(w, key);
+      if (a == null || !mounted) return;
+      await _runAction(w, a);
+      if (!const {'profile', 'calendar', 'account', 'qr'}.contains(a)) return;
+    }
+  }
+
+  Future<String?> _actionsOnce(AttWorker w, String key) {
     final color = _WorkerCard.jobColor(w.job);
-    final a = await showActionSheet(
+    return showActionSheet(
       context,
+      memoryKey: key,
       header: SheetPersonHeader(
         name: w.name,
         pills: [
@@ -1248,14 +1261,16 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
         ]),
       ],
     );
-    if (!mounted) return;
+  }
+
+  Future<void> _runAction(AttWorker w, String a) async {
     switch (a) {
       case 'edit':
         _edit(w);
       case 'profile':
-        _profile(w);
+        await _profile(w);
       case 'calendar':
-        _calendar(w);
+        await _calendar(w);
       case 'deactivate':
         _setActive(w, false);
       case 'activate':
@@ -1263,9 +1278,9 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
       case 'call':
         launchUrl(Uri.parse('tel:${w.phone}'));
       case 'account':
-        _openProfile(w.id, tab: 3);
+        await _openProfile(w.id, tab: 3);
       case 'qr':
-        showIdentityQr(context, workerId: w.id, name: w.name, sub: w.jobName);
+        await showIdentityQr(context, workerId: w.id, name: w.name, sub: w.jobName);
     }
   }
 
