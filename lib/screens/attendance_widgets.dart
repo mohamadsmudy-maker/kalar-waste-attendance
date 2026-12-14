@@ -449,6 +449,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
             color: on ? c : Colors.white,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: on ? c : _line, width: 1.4),
+            boxShadow: on ? [BoxShadow(color: c.withValues(alpha: .25), blurRadius: 12, offset: const Offset(0, 4))] : null,
           ),
           child: Material(
             type: MaterialType.transparency,
@@ -456,28 +457,24 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
               borderRadius: BorderRadius.circular(18),
               onTap: _saving ? null : () => setState(() => _kind = value),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                child: Row(children: [
+                padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
+                child: Column(children: [
                   Container(
-                    width: 36,
-                    height: 36,
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(
-                      color: on ? Colors.white.withValues(alpha: .18) : c.withValues(alpha: .1),
-                      borderRadius: BorderRadius.circular(11),
+                      color: on ? Colors.white.withValues(alpha: .2) : c.withValues(alpha: .1),
+                      shape: BoxShape.circle,
                     ),
-                    child: Icon(icon, size: 20, color: on ? Colors.white : c),
+                    child: Icon(icon, size: 22, color: on ? Colors.white : c),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(title,
-                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: on ? Colors.white : Colors.black87)),
-                      Text(sub,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11.5, color: on ? Colors.white70 : Colors.black45)),
-                    ]),
-                  ),
+                  const SizedBox(height: 6),
+                  Text(title,
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: on ? Colors.white : Colors.black87)),
+                  Text(sub,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      style: TextStyle(fontSize: 11.5, color: on ? Colors.white70 : Colors.black45)),
                 ]),
               ),
             ),
@@ -487,10 +484,43 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
     }
 
     return Row(children: [
-      tile('deduction', Icons.remove_circle_rounded, 'لێبڕین', 'کەمکردنەوە لە مووچە', attRed),
+      tile('deduction', Icons.remove_circle_rounded, 'لێبڕین', 'لە مووچە کەم دەکات', attRed),
       const SizedBox(width: 10),
-      tile('overtime', Icons.more_time_rounded, 'ئیزافی کار', 'زیادکردن بۆ مووچە', attGreen),
+      tile('overtime', Icons.more_time_rounded, 'ئیزافی کار', 'بۆ مووچە زیاد دەکات', attGreen),
     ]);
+  }
+
+  /// بڕی خێرا: ڕۆژ یان پارە
+  Widget _quickAmounts() {
+    final values = _days ? const ['1', '2', '3', '6'] : const ['5000', '10000', '15000', '25000'];
+    final cur = _amount.text.replaceAll(',', '').trim();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(children: [
+        for (var i = 0; i < values.length; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: Material(
+              color: cur == values[i] ? _accent : _soft,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: _saving ? null : () => setState(() => _amount.text = values[i]),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  child: Text(
+                    _days ? '${values[i]} ڕۆژ' : AttendanceService.money(num.parse(values[i])),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w900, fontSize: 13, color: cur == values[i] ? Colors.white : Colors.black87),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ]),
+    );
   }
 
   /// هۆکارێک: ڕیزێکی گەورە بە بڕەکەی
@@ -764,7 +794,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(widget.workerName,
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                        maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
                     Text(_deduction ? 'لێبڕین لە مووچە' : 'ئیزافی کار',
                         style: TextStyle(color: _accent, fontWeight: FontWeight.w800, fontSize: 12.5)),
                   ]),
@@ -838,6 +868,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                   ],
                   _label(_days ? 'ژمارەی ڕۆژ' : 'بڕ'),
                   _amountField(),
+                  if (_days || (_amountEditable && (!_deduction || widget.admin || _other))) _quickAmounts(),
                   _label('کەی؟'),
                   _whenRow(),
                   if (_deduction) ...[

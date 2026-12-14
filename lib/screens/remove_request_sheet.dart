@@ -93,10 +93,25 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
     });
   }
 
+  static const _line = Color(0xFFE4EAE6);
+  static const _soft = Color(0xFFF4F7F5);
+  static const _icons = {
+    'وازی هێناوە': Icons.logout_rounded,
+    'گواستراوەتەوە': Icons.swap_horiz_rounded,
+    'بەردەوام نایەت': Icons.event_busy_rounded,
+    'نەخۆشی درێژخایەن': Icons.healing_rounded,
+    'هی تر': Icons.edit_note_rounded,
+  };
+
+  Widget _label(String t) => Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 8),
+        child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+      );
+
   @override
   Widget build(BuildContext context) {
     final insets = MediaQuery.viewInsetsOf(context).bottom;
-    final scheme = Theme.of(context).colorScheme;
+    final initials = widget.workerName.trim().isEmpty ? '?' : widget.workerName.trim().characters.first;
     return PopScope(
       canPop: !_sending,
       child: Directionality(
@@ -105,40 +120,78 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
           padding: EdgeInsets.only(bottom: insets),
           child: Align(
             alignment: Alignment.bottomCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Material(
-                color: scheme.surface,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                clipBehavior: Clip.antiAlias,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Center(
+            child: Container(
+              constraints: BoxConstraints(maxWidth: 600, maxHeight: MediaQuery.sizeOf(context).height * .94),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Center(
+                  child: Container(
+                    margin: const EdgeInsets.only(top: 10),
+                    width: 42,
+                    height: 5,
+                    decoration: BoxDecoration(color: const Color(0xFFD5DDD8), borderRadius: BorderRadius.circular(3)),
+                  ),
+                ),
+                // ── سەرپەڕە ──
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 12, 10, 4),
+                  child: Row(children: [
+                    Stack(clipBehavior: Clip.none, children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: attRed.withValues(alpha: .12), shape: BoxShape.circle),
+                        child: Text(initials,
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: attRed)),
+                      ),
+                      Positioned(
+                        bottom: -2,
+                        right: -2,
                         child: Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: scheme.outlineVariant,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
+                          padding: const EdgeInsets.all(3),
+                          decoration: const BoxDecoration(color: attRed, shape: BoxShape.circle),
+                          child: const Icon(Icons.remove_rounded, size: 12, color: Colors.white),
                         ),
                       ),
-                      const SizedBox(height: 18),
-                      _header(scheme),
-                      const SizedBox(height: 16),
+                    ]),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(widget.workerName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                        Text(widget.subtitle.isEmpty ? 'داوای لابردن' : 'داوای لابردن • ${widget.subtitle}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: attRed, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                      ]),
+                    ),
+                    IconButton(
+                      tooltip: 'داخستن',
+                      onPressed: _sending ? null : () => Navigator.of(context).pop(false),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ]),
+                ),
+                // ── ناوەڕۆک ──
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       _infoBox(),
-                      const SizedBox(height: 20),
-                      Text(
-                        'هۆکار',
-                        style: TextStyle(fontWeight: FontWeight.w700, color: scheme.onSurface),
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(spacing: 8, runSpacing: 8, children: [for (final r in removeReasons) _chip(r, scheme)]),
-                      const SizedBox(height: 16),
+                      _label('هۆکار'),
+                      LayoutBuilder(builder: (context, c) {
+                        final w = (c.maxWidth - 8) / 2;
+                        return Wrap(spacing: 8, runSpacing: 8, children: [
+                          for (final r in removeReasons) SizedBox(width: r == 'هی تر' ? c.maxWidth : w, child: _tile(r)),
+                        ]);
+                      }),
+                      _label(_other ? 'هۆکارەکە' : 'تێبینی'),
                       TextField(
                         controller: _note,
                         enabled: !_sending,
@@ -148,52 +201,63 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                         textInputAction: TextInputAction.done,
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
-                          labelText: _other ? 'هۆکارەکە بنووسە' : 'تێبینی (ئارەزوومەندانە)',
+                          labelText: _other ? 'هۆکارەکە بنووسە (پێویستە)' : 'تێبینی (ئارەزوومەندانە)',
                           counterText: '',
                           hintText: _other
                               ? 'بۆ نموونە: کاری لە شوێنێکی تر دۆزیوەتەوە'
                               : 'هەر زانیارییەکی زیاتر بۆ ئەدمین',
+                          alignLabelWithHint: true,
                           filled: true,
-                          fillColor: scheme.surfaceContainerHighest.withValues(alpha: .45),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: BorderSide.none,
-                          ),
+                          fillColor: _soft,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                         ),
                       ),
-                      if (_error != null) ...[const SizedBox(height: 4), _errorBox(_error!)],
-                      const SizedBox(height: 12),
+                      if (_error != null) ...[const SizedBox(height: 10), _errorBox(_error!)],
+                    ]),
+                  ),
+                ),
+                // ── دوگمە ──
+                Container(
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+                  decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEEF2EF)))),
+                  child: SafeArea(
+                    top: false,
+                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      if (!_ready && !_sending)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            _reason == null ? 'هۆکارێک هەڵبژێرە' : 'هۆکارەکە بنووسە',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 12, color: Colors.black45, fontWeight: FontWeight.w700),
+                          ),
+                        ),
                       SizedBox(
                         height: 54,
-                        child: FilledButton(
+                        child: FilledButton.icon(
                           key: const Key('remove-send'),
                           style: FilledButton.styleFrom(
                             backgroundColor: attRed,
-                            disabledBackgroundColor: attRed.withValues(alpha: .35),
+                            disabledBackgroundColor: const Color(0xFFE9ECEA),
+                            disabledForegroundColor: Colors.black38,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                           ),
                           onPressed: _ready && !_sending ? _submit : null,
-                          child: _sending
+                          icon: _sending
                               ? const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white),
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
                                 )
-                              : const Text(
-                                  'ناردنی داواکاری بۆ ئەدمین',
-                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
-                                ),
+                              : const Icon(Icons.send_rounded),
+                          label: const Text('ناردنی داواکاری بۆ ئەدمین',
+                              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900)),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      TextButton(
-                        onPressed: _sending ? null : () => Navigator.of(context).pop(false),
-                        child: const Text('پاشگەزبوونەوە'),
-                      ),
-                    ],
+                    ]),
                   ),
                 ),
-              ),
+              ]),
             ),
           ),
         ),
@@ -201,65 +265,64 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
     );
   }
 
-  Widget _header(ColorScheme scheme) => Row(
-    children: [
-      Container(
-        width: 52,
-        height: 52,
-        decoration: BoxDecoration(color: attRed.withValues(alpha: .10), shape: BoxShape.circle),
-        child: const Icon(Icons.person_remove_alt_1_rounded, color: attRed, size: 26),
-      ),
-      const SizedBox(width: 14),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('داوای لابردن', style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13)),
-            const SizedBox(height: 2),
-            Text(
-              widget.workerName,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: scheme.onSurface),
-            ),
-            if (widget.subtitle.isNotEmpty)
-              Text(widget.subtitle, style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5)),
-          ],
-        ),
-      ),
-    ],
-  );
-
   Widget _infoBox() => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: attBlue.withValues(alpha: .07), borderRadius: BorderRadius.circular(14)),
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(color: attBlue.withValues(alpha: .08), borderRadius: BorderRadius.circular(12)),
     child: const Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.info_outline_rounded, size: 19, color: attBlue),
+        Icon(Icons.info_outline_rounded, size: 18, color: attBlue),
         SizedBox(width: 8),
         Expanded(
           child: Text(
             'کرێکارەکە ڕاستەوخۆ لانابرێت. داواکارییەکە دەچێت بۆ ئەدمین، و تا پەسەندی نەکات لە لیستەکەتدا دەمێنێتەوە.',
-            style: TextStyle(fontSize: 13, height: 1.5),
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.5),
           ),
         ),
       ],
     ),
   );
 
-  Widget _chip(String r, ColorScheme scheme) {
+  /// هۆکار: کارتێک بە ئایکۆن
+  Widget _tile(String r) {
     final on = _reason == r;
-    return ChoiceChip(
-      label: Text(r),
-      selected: on,
-      showCheckmark: false,
-      onSelected: _sending ? null : (_) => setState(() => _reason = r),
-      selectedColor: attRed.withValues(alpha: .12),
-      side: BorderSide(color: on ? attRed : scheme.outlineVariant),
-      labelStyle: TextStyle(color: on ? attRed : scheme.onSurface, fontWeight: on ? FontWeight.w700 : FontWeight.w500),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      decoration: BoxDecoration(
+        color: on ? attRed.withValues(alpha: .07) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: on ? attRed : _line, width: on ? 1.6 : 1),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: _sending ? null : () => setState(() => _reason = r),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            child: Row(children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: on ? attRed : _soft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(_icons[r] ?? Icons.label_rounded, size: 18, color: on ? Colors.white : Colors.black54),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(r,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontWeight: on ? FontWeight.w900 : FontWeight.w700, fontSize: 13.5,
+                        color: on ? attRed : Colors.black87)),
+              ),
+              if (on) const Icon(Icons.check_circle_rounded, size: 18, color: attRed),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 

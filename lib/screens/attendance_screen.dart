@@ -1020,7 +1020,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         SheetSection('لیستی ئامادەبوون بۆ چاپ (PDF)', grid: true, [
           if (_team != null) ...const [
             SheetAction('month0', Icons.fact_check_rounded, 'ئەم مانگە', subtitle: 'بۆ چاپ و ئیمزا'),
-            SheetAction('month-1', Icons.history_rounded, 'مانگی پێشوو', color: AppColors.muted),
+            SheetAction('month-1', Icons.history_rounded, 'مانگی پێشوو', subtitle: 'بۆ ئەرشیف', color: AppColors.muted),
           ],
         ]),
         SheetSection('هەژمارەکەم', [
