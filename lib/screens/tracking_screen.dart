@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/neighborhood_service.dart';
@@ -38,13 +39,92 @@ const kalarCenter = LatLng(34.6297, 45.3222);
 /// نەخشەی OpenStreetMap؛ ئەگەر سێرڤەرەکەی وێنەیەکی نەدا (ڕاگرتن یان هێڵی خراپ)
 /// ئەو پارچەیە لە CARTO وەردەگیرێت تا نەخشەکە بەتاڵ نەمێنێت.
 /// تایلەکانی نەخشە: CARTO سەرەکییە (لەسەر ویندۆز و وێب جێگیرترە)، OSM یەدەگە
-TileLayer osmTiles() => TileLayer(
-      // OSM سەرەکییە؛ CARTO کلیلی دەوێت (وێنەی «API KEY REQUIRED» دەدات)، بۆیە بەکارنایەت
-      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      fallbackUrl: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-      userAgentPackageName: 'iq.kalar.waste.kalar_waste_attendance',
-      maxNativeZoom: 19,
-      errorTileCallback: (tile, error, stack) => mapTilesFailing.value = true,
+/// 🛰️ جۆری نەخشە: ئاسایی (OpenStreetMap) یان وێنەی ئاسمانی (Esri)؛ هەڵدەبژێردرێت و پاشەکەوت دەکرێت
+final mapSatellite = ValueNotifier<bool>(false);
+bool _mapStyleLoaded = false;
+
+Future<void> _loadMapStyle() async {
+  if (_mapStyleLoaded) return;
+  _mapStyleLoaded = true;
+  try {
+    final p = await SharedPreferences.getInstance();
+    mapSatellite.value = p.getBool('map_satellite') ?? false;
+  } catch (_) {}
+}
+
+Future<void> toggleMapSatellite() async {
+  mapSatellite.value = !mapSatellite.value;
+  try {
+    final p = await SharedPreferences.getInstance();
+    await p.setBool('map_satellite', mapSatellite.value);
+  } catch (_) {}
+}
+
+Widget osmTiles() {
+  _loadMapStyle();
+  return ValueListenableBuilder<bool>(
+    valueListenable: mapSatellite,
+    builder: (_, sat, _) => sat
+        ? TileLayer(
+            key: const ValueKey('tiles-sat'),
+            urlTemplate: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            userAgentPackageName: 'iq.kalar.waste.kalar_waste_attendance',
+            maxNativeZoom: 18,
+            errorTileCallback: (tile, error, stack) => mapTilesFailing.value = true,
+          )
+        : TileLayer(
+            key: const ValueKey('tiles-osm'),
+            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            fallbackUrl: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
+            userAgentPackageName: 'iq.kalar.waste.kalar_waste_attendance',
+            maxNativeZoom: 19,
+            errorTileCallback: (tile, error, stack) => mapTilesFailing.value = true,
+          ),
+  );
+}
+
+/// دوگمەی گۆڕینی نەخشە (ئاسایی ⇄ ئاسمانی)
+class MapStyleButton extends StatelessWidget {
+  const MapStyleButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: mapSatellite,
+        builder: (_, sat, _) => Material(
+          color: Colors.white,
+          elevation: 3,
+          shadowColor: const Color(0x33000000),
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            key: const ValueKey('map-style'),
+            borderRadius: BorderRadius.circular(14),
+            onTap: toggleMapSatellite,
+            child: Tooltip(
+              message: sat ? 'نەخشەی ئاسایی' : 'وێنەی ئاسمانی',
+              child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Icon(sat ? Icons.map_rounded : Icons.satellite_alt_rounded, color: attGreen, size: 22)),
+            ),
+          ),
+        ),
+      );
+}
+
+/// سەرچاوەی وێنەی ئاسمانی (پێویستە دیار بێت)
+Widget _satCredit() => ValueListenableBuilder<bool>(
+      valueListenable: mapSatellite,
+      builder: (_, sat, _) => !sat
+          ? const SizedBox.shrink()
+          : Positioned(
+              right: 6,
+              bottom: 4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                color: Colors.white.withValues(alpha: .75),
+                child: const Text('Imagery © Esri', textDirection: TextDirection.ltr, style: TextStyle(fontSize: 9.5, color: Colors.black87)),
+              ),
+            ),
     );
 
 /// ئەگەر تایلەکان بار نەبن، ئاگادارییەک لەسەر نەخشەکە دەردەکەوێت
@@ -52,8 +132,14 @@ final mapTilesFailing = ValueNotifier<bool>(false);
 
 /// نەخشەکە لەگەڵ ئاگاداری «نەخشە بار نابێت»
 /// ⚠️ SizedBox.expand: بەبێ ئەوە لە ناو Column/Expanded پانییەکەی دەبێت 0 و نەخشەکە بەتاڵ دەردەکەوێت
-Widget mapWithNotice(Widget map) => SizedBox.expand(child: Stack(children: [
+Widget mapWithNotice(Widget map, {bool styleButton = true}) => SizedBox.expand(child: Stack(children: [
       Positioned.fill(child: map),
+      _satCredit(),
+      if (styleButton)
+        ValueListenableBuilder<bool>(
+          valueListenable: mapTilesFailing,
+          builder: (_, failing, _) => Positioned(top: failing ? 52 : 8, left: 8, child: const MapStyleButton()),
+        ),
       ValueListenableBuilder<bool>(
         valueListenable: mapTilesFailing,
         builder: (_, failing, _) => !failing
@@ -800,7 +886,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         body: Stack(children: [
-          Positioned.fill(child: mapWithNotice(_map(pos, ctrl: ctrl, onTap: (i) => _personSheet(ctx, i), fitPadding: pad))),
+          Positioned.fill(child: mapWithNotice(styleButton: false, _map(pos, ctrl: ctrl, onTap: (i) => _personSheet(ctx, i), fitPadding: pad))),
 
           // ── سەرەوە: گەڕانەوە، گەڕان، تیم و دۆخ ──
           Positioned(
@@ -914,6 +1000,12 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 _pillBtn(_showHoods ? Icons.layers_rounded : Icons.layers_clear_rounded,
                     _showHoods ? 'شاردنەوەی گەڕەکەکان' : 'پیشاندانی گەڕەکەکان', () => setState(() => _showHoods = !_showHoods),
                     key: const ValueKey('full-map-hoods')),
+                ValueListenableBuilder<bool>(
+                  valueListenable: mapSatellite,
+                  builder: (_, sat, _) => _pillBtn(sat ? Icons.map_rounded : Icons.satellite_alt_rounded,
+                      sat ? 'نەخشەی ئاسایی' : 'وێنەی ئاسمانی', toggleMapSatellite,
+                      key: const ValueKey('full-map-style')),
+                ),
                 _pillBtn(Icons.refresh_rounded, 'نوێکردنەوە', _load),
                 _pillBtn(Icons.center_focus_strong_rounded, 'هەمووی پیشان بدە', () => _fitAll(ctrl, pos, pad),
                     key: const ValueKey('full-map-fit'), last: true),
