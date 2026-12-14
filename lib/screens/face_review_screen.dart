@@ -441,7 +441,26 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
                             selected: flt,
                             onSelect: (x) => setState(() => _filter = x),
                           ),
-                          const SizedBox(height: 12),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              // 📌 گەڕان و گرووپەکان لە کاتی سکڕۆڵدا لە سەرەوە دەمێننەوە
+              PinnedHeaderSliver(
+                child: Container(
+                  key: const Key('sticky-bar'),
+                  color: const Color(0xFFF3F6F4),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1200),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                           TextField(
                             key: const Key('face-search'),
                             onChanged: (v) => setState(() => _q = v.trim()),
@@ -479,6 +498,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
                       ),
                     ),
                   ),
+                ),
                 ),
               ),
               if (_error)

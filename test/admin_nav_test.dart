@@ -124,6 +124,27 @@ void main() {
     expect(find.text('ئەکاونت بۆ یەک کارمەند'), findsOneWidget);
     await t.binding.setSurfaceSize(null);
   });
+
+  testWidgets('staff search stays at the top while the list scrolls', (t) async {
+    debugWorkersLoader = () async => [
+          for (var i = 1; i <= 40; i++)
+            AttWorker(id: i, team: 'bazar', name: 'کرێکار $i', shifts: const [AttShiftSalary('morning', 300000)]),
+        ];
+    addTearDown(() => debugWorkersLoader = null);
+    await pump(t, tab: 3);
+    await t.pump(const Duration(milliseconds: 300));
+    final search = find.widgetWithText(TextField, 'گەڕان بە ناو یان ژمارە…');
+    expect(search, findsOneWidget);
+    await t.drag(find.byType(CustomScrollView).first, const Offset(0, -2500));
+    await t.pump(const Duration(milliseconds: 300));
+    // گەڕان هێشتا دیارە و لە ناو شاشەکەدایە
+    expect(search.hitTestable(), findsOneWidget);
+    final y = t.getTopLeft(search).dy;
+    expect(y >= 0 && y < 400, isTrue, reason: 'search at $y');
+    // کرێکاری کۆتایی گەیشتە بەرچاو
+    expect(find.text('کرێکار 40'), findsWidgets);
+    await t.binding.setSurfaceSize(null);
+  });
 }
 
 final _d = DateTime(2026, 12, 9);

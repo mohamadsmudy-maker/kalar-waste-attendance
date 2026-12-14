@@ -510,6 +510,10 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
     ),
   );
 
+  Widget _w(Widget c) => Center(
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: c),
+      );
+
   Widget _filters(List<AttAdjustment> all) {
     final reasons = <String, int>{};
     for (final a in all) {
@@ -722,25 +726,21 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
         ),
         body: RefreshIndicator(
           onRefresh: _refresh,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 30),
-            children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 720),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _monthBar(),
-                      const SizedBox(height: 12),
-                      if (_error)
-                        attErrorView('نەتوانرا بار بکرێت', _refresh)
-                      else if (all == null || _loading)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 60),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      else if (all.isEmpty)
+          child: attStickyList(
+            side: 14,
+            bottomPad: 30,
+            background: _bg,
+            top: [
+              _w(_monthBar()),
+              const SizedBox(height: 12),
+              if (_error)
+                attErrorView('نەتوانرا بار بکرێت', _refresh)
+              else if (all == null || _loading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 60),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (all.isEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 50),
                           child: Column(
@@ -754,11 +754,17 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                             ],
                           ),
                         )
-                      else ...[
-                        _hero(all),
-                        const SizedBox(height: 14),
-                        _filters(all),
-                        const SizedBox(height: 8),
+              else
+                _w(_hero(all)),
+            ],
+            sticky: [
+              if (!_error && all != null && !_loading && all.isNotEmpty) _w(_filters(all)),
+            ],
+            body: [
+              if (!_error && all != null && !_loading && all.isNotEmpty)
+                _w(Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                         Row(
                           children: [
                             Expanded(
@@ -780,7 +786,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                               ),
                           ],
                         ),
-                        const SizedBox(height: 4),
+                    const SizedBox(height: 4),
                         if (list.isEmpty)
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 30),
@@ -790,12 +796,9 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                               style: TextStyle(color: AppColors.muted),
                             ),
                           ),
-                        for (final a in list) _card(a),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
+                    for (final a in list) _card(a),
+                  ],
+                )),
             ],
           ),
         ),

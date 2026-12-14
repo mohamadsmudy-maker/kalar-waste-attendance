@@ -157,9 +157,9 @@ class _AuditScreenState extends State<AuditScreen> {
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 880),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-                children: [
+              child: attStickyList(
+                bottomPad: 24,
+                sticky: [
                   TextField(
                     decoration: InputDecoration(
                       isDense: true,
@@ -171,19 +171,26 @@ class _AuditScreenState extends State<AuditScreen> {
                     ),
                     onChanged: (v) => setState(() => _query = v),
                   ),
-                  const SizedBox(height: 10),
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final g in auditGroups.keys)
-                      ChoiceChip(
-                        label: Text(g),
-                        selected: _group == g,
-                        onSelected: (_) {
-                          setState(() => _group = g);
-                          _load(reset: true);
-                        },
-                      ),
-                  ]),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 40,
+                    child: ListView(scrollDirection: Axis.horizontal, children: [
+                      for (final g in auditGroups.keys)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 6),
+                          child: ChoiceChip(
+                            label: Text(g),
+                            selected: _group == g,
+                            onSelected: (_) {
+                              setState(() => _group = g);
+                              _load(reset: true);
+                            },
+                          ),
+                        ),
+                    ]),
+                  ),
+                ],
+                body: [
                   if (_error) attErrorView('نەتوانرا بار بکرێت', () => _load(reset: true)),
                   if (!_error && !_loading && shown.isEmpty) attEmptyView(Icons.history_rounded, 'هیچ گۆڕانکارییەک نییە'),
                   for (final MapEntry(key: day, value: list) in days.entries) ...[

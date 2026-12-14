@@ -1579,3 +1579,39 @@ Future<void> attShowInfo(BuildContext context, String title, String text) => sho
         ),
       ),
     );
+
+/// 📌 لیستێک کە گەڕان و فلتەرەکانی لە کاتی سکڕۆڵدا هەمیشە لە سەرەوە دەمێننەوە.
+/// [top] لەگەڵ لیستەکە سکڕۆڵ دەبێت، [sticky] جێگیرە، [body] ناوەڕۆکەکەیە.
+Widget attStickyList({
+  List<Widget> top = const [],
+  required List<Widget> sticky,
+  required List<Widget> body,
+  double side = 12,
+  double topPad = 12,
+  double bottomPad = 28,
+  Color background = const Color(0xFFF2F7F4),
+  ScrollController? controller,
+}) =>
+    CustomScrollView(
+      controller: controller,
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        if (top.isNotEmpty)
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(side, topPad, side, 0),
+            sliver: SliverList.list(children: top),
+          ),
+        PinnedHeaderSliver(
+          child: Container(
+            key: const Key('sticky-bar'),
+            color: background,
+            padding: EdgeInsets.fromLTRB(side, top.isEmpty ? topPad : 8, side, 8),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: sticky),
+          ),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(side, 4, side, bottomPad),
+          sliver: SliverList.list(children: body),
+        ),
+      ],
+    );

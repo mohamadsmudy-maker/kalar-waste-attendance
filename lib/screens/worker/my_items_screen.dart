@@ -8,6 +8,7 @@ import '../../services/attendance_service.dart';
 import '../../services/server_clock.dart';
 import '../../services/staff_tools.dart';
 import '../../theme.dart';
+import '../attendance_widgets.dart' show attStickyList;
 
 const _ink = Color(0xFF14231E);
 const _gold = Color(0xFFB8901F);
@@ -484,6 +485,10 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
         ),
       );
 
+  Widget _w(Widget c) => Center(
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: c),
+      );
+
   Widget _filters() {
     final names = <String, int>{};
     for (final e in _all) {
@@ -672,19 +677,20 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
         ),
         body: RefreshIndicator(
           onRefresh: _refresh,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
-            children: [
+          child: attStickyList(
+            side: 14,
+            topPad: 14,
+            bottomPad: 30,
+            background: _bg,
+            top: [_w(_hero())],
+            sticky: [_w(_filters())],
+            body: [
               Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 720),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _hero(),
-                      const SizedBox(height: 14),
-                      _filters(),
-                      const SizedBox(height: 10),
                       Row(
                         children: [
                           Expanded(

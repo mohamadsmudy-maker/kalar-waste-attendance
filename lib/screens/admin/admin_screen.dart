@@ -1320,9 +1320,9 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
       child: LayoutBuilder(builder: (context, c) {
         final wide = c.maxWidth >= 760;
         final cols = c.maxWidth >= 1250 ? 3 : (wide ? 2 : 1);
-        return ListView(
-          padding: EdgeInsets.fromLTRB(wide ? 22 : 12, 12, wide ? 22 : 12, 28),
-          children: [
+        return attStickyList(
+          side: wide ? 22 : 12,
+          top: [
             // ── سەرپەڕە ──
             _WorkersHero(
               title: teamName,
@@ -1339,7 +1339,8 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
               onAccounts: () => DefaultTabController.maybeOf(context)?.index = 8,
               onDocs: () => runBulkDocsPdf(context, widget.teams),
             ),
-            const SizedBox(height: 14),
+          ],
+          sticky: [
             // ── تیمەکان ──
             SizedBox(
               height: 44,
@@ -1393,7 +1394,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
               ),
               onChanged: (v) => setState(() => _q = v.trim()),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             // ── پیشە + لابراوەکان (یەک ڕیزی خشۆک) ──
             SizedBox(
               height: 40,
@@ -1430,7 +1431,8 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
                 ),
               ]),
             ),
-            const SizedBox(height: 12),
+          ],
+          body: [
             if (_error)
               attErrorView('نەتوانرا بار بکرێت', _load)
             else if (items == null)
@@ -4127,7 +4129,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
           ]),
         );
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => _edit(u),
@@ -4272,9 +4274,11 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 880),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
-            children: [
+          child: attStickyList(
+            side: 14,
+            topPad: 10,
+            bottomPad: 24,
+            top: [
               // ── ١. داواکارییە چاوەڕوانەکان (لە سەرەوە، بۆ ئەوەی ون نەبن) ──
               if (pending > 0) ...[
                 Material(
@@ -4345,7 +4349,8 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                 child: Text('دەست لە هەر کەسێک بدە بۆ گۆڕینی ڕۆڵ، تیم، پاسۆرد یان مۆبایل.',
                     style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
               ),
-              const SizedBox(height: 12),
+            ],
+            sticky: [
               TextField(
                 decoration: InputDecoration(
                   hintText: 'گەڕان بە ناو یان ژمارە',
@@ -4373,7 +4378,8 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                       onSelected: (_) => setState(() => _roleFilter = r),
                     ),
               ]),
-              const SizedBox(height: 10),
+            ],
+            body: [
               if (_error)
                 attErrorView('نەتوانرا بار بکرێت', _load)
               else if (shown == null)
@@ -4381,7 +4387,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
               else if (shown.isEmpty)
                 attEmptyView(Icons.person_search_rounded, 'هیچ کەسێک نەدۆزرایەوە')
               else
-                for (final u in shown) _userCard(u),
+                attCardGrid([for (final u in shown) _userCard(u)], gap: 8, minWidth: 380),
             ],
           ),
         ),
