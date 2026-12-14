@@ -122,72 +122,231 @@ Future<String?> promptText(BuildContext context,
   );
 }
 
+/// 🧾 چوارچێوەی پەنجەرەی خوارەوە (هەمان شێوەی لێبڕین/مۆڵەت): سەرپەڕە، ناوەڕۆک، دوگمەی جێگیر
+class AttSheetFrame extends StatelessWidget {
+  const AttSheetFrame({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+    required this.children,
+    required this.button,
+    this.icon,
+  });
+
+  final String title;
+  final String subtitle;
+  final Color accent;
+  final IconData? icon;
+  final List<Widget> children;
+  final Widget button;
+
+  static const line = Color(0xFFE4EAE6);
+  static const soft = Color(0xFFF4F7F5);
+
+  static Widget label(String t, {Widget? trailing}) => Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 8),
+        child: Row(children: [
+          Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+          const Spacer(),
+          ?trailing,
+        ]),
+      );
+
+  static Widget info(String text, {Color color = attBlue, IconData icon = Icons.info_outline_rounded}) => Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(12)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.45))),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final initials = title.trim().isEmpty ? '?' : title.trim().characters.first;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: Container(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .94),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 10),
+                width: 42,
+                height: 5,
+                decoration: BoxDecoration(color: const Color(0xFFD5DDD8), borderRadius: BorderRadius.circular(3)),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 10, 4),
+              child: Row(children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: accent.withValues(alpha: .12), shape: BoxShape.circle),
+                  child: icon != null
+                      ? Icon(icon, color: accent)
+                      : Text(initials, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: accent)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                    Text(subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: accent, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                  ]),
+                ),
+                IconButton(
+                  tooltip: 'داخستن',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ]),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEEF2EF)))),
+              child: SafeArea(top: false, child: SizedBox(height: 54, child: button)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// دوگمەی گەورەی خوارەوەی پەنجەرە
+Widget attSheetButton({required String label, required IconData icon, required Color color, VoidCallback? onPressed, Key? key}) =>
+    FilledButton.icon(
+      key: key,
+      style: FilledButton.styleFrom(
+        backgroundColor: color,
+        disabledBackgroundColor: const Color(0xFFE9ECEA),
+        disabledForegroundColor: Colors.black38,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      onPressed: onPressed,
+      icon: Icon(icon),
+      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+    );
+
+/// پەنجەرەی خوارەوە بە پانی سنووردار (بۆ کۆمپیوتەر)
+Future<T?> showAttSheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 600),
+      builder: builder,
+    );
+
 /// ✏️ چاودێر: داوای چاککردنی هاتوو/نەهاتوو بۆ ئەدمین. → هۆکار، یان null
 /// [nowPresent]: نیشانەی ئێستا؛ داواکە پێچەوانەکەیەتی.
 Future<String?> showCorrectionDialog(BuildContext context, {required String name, required bool nowPresent}) {
   final c = TextEditingController();
   const quick = ['بە هەڵە نیشانم کرد', 'دواتر هات', 'لە شوێنێکی تر کاری دەکرد'];
-  Widget state(String label, bool present, {bool faded = false}) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        decoration: BoxDecoration(
-          color: (present ? attGreen : attRed).withValues(alpha: faded ? .08 : .14),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: (present ? attGreen : attRed).withValues(alpha: faded ? .2 : .6)),
-        ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(label, style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
-          Text(present ? '✓ هاتوو' : '✕ نەهاتوو',
-              style: TextStyle(fontWeight: FontWeight.w900, color: present ? attGreen : attRed,
-                  decoration: faded ? TextDecoration.lineThrough : null)),
-        ]),
-      );
-  return showDialog<String>(
-    context: context,
-    builder: (ctx) => Directionality(
-      textDirection: TextDirection.rtl,
-      child: StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
-          title: Text('داوای چاککردن — $name'),
-          content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('کاتی ناردن تەواو بووە؛ گۆڕانکاری وەک پێشنیار دەچێت بۆ ئەدمین و دوای پەسەندکردن جێبەجێ دەبێت.',
-                  style: TextStyle(fontSize: 12.5, color: Colors.black54)),
-              const SizedBox(height: 12),
-              Row(children: [
-                Expanded(child: state('ئێستا', nowPresent, faded: true)),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6),
-                  child: Icon(Icons.arrow_back_rounded, color: Colors.black45),
-                ),
-                Expanded(child: state('دەبێت ببێت', !nowPresent)),
-              ]),
-              const SizedBox(height: 12),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                for (final q in quick)
-                  ActionChip(
-                    label: Text(q, style: const TextStyle(fontSize: 12.5)),
-                    onPressed: () => set(() => c.text = q),
-                  ),
-              ]),
-              const SizedBox(height: 6),
-              TextField(
-                controller: c,
-                maxLength: 300,
-                onChanged: (_) => set(() {}),
-                decoration: const InputDecoration(labelText: 'هۆکار (پێویستە)'),
-              ),
-            ]),
+  Widget state(String label, bool present, {bool faded = false}) {
+    final col = present ? attGreen : attRed;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      decoration: BoxDecoration(
+        color: faded ? AttSheetFrame.soft : col.withValues(alpha: .1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: faded ? AttSheetFrame.line : col, width: faded ? 1 : 1.6),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(label, style: const TextStyle(fontSize: 11.5, color: Colors.black45, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        Icon(present ? Icons.check_circle_rounded : Icons.cancel_rounded, color: faded ? Colors.black26 : col, size: 28),
+        Text(present ? 'هاتوو' : 'نەهاتوو',
+            style: TextStyle(
+                fontWeight: FontWeight.w900,
+                color: faded ? Colors.black38 : col,
+                decoration: faded ? TextDecoration.lineThrough : null)),
+      ]),
+    );
+  }
+
+  return showAttSheet<String>(
+    context,
+    (ctx) => StatefulBuilder(
+      builder: (ctx, set) {
+        final ok = c.text.trim().length >= 2;
+        return AttSheetFrame(
+          title: name,
+          subtitle: 'داوای چاککردن',
+          accent: attBlue,
+          button: attSheetButton(
+            label: 'ناردن بۆ ئەدمین',
+            icon: Icons.send_rounded,
+            color: attBlue,
+            onPressed: ok ? () => Navigator.pop(ctx, c.text.trim()) : null,
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('پاشگەزبوونەوە')),
-            FilledButton.icon(
-              onPressed: c.text.trim().length < 2 ? null : () => Navigator.pop(ctx, c.text.trim()),
-              icon: const Icon(Icons.send_rounded, size: 18),
-              label: const Text('ناردن بۆ ئەدمین'),
+          children: [
+            AttSheetFrame.info(
+                'کاتی ناردن تەواو بووە؛ گۆڕانکاری وەک پێشنیار دەچێت بۆ ئەدمین و دوای پەسەندکردن جێبەجێ دەبێت.'),
+            AttSheetFrame.label('گۆڕانکاری'),
+            Row(children: [
+              Expanded(child: state('ئێستا', nowPresent, faded: true)),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8),
+                child: Icon(Icons.arrow_forward_rounded, color: Colors.black45),
+              ),
+              Expanded(child: state('دەبێت ببێت', !nowPresent)),
+            ]),
+            AttSheetFrame.label('هۆکار'),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final q in quick)
+                ChoiceChip(
+                  label: Text(q),
+                  selected: c.text == q,
+                  showCheckmark: false,
+                  labelStyle: TextStyle(fontWeight: FontWeight.w800, color: c.text == q ? Colors.white : Colors.black87),
+                  selectedColor: attBlue,
+                  backgroundColor: AttSheetFrame.soft,
+                  side: BorderSide(color: c.text == q ? attBlue : AttSheetFrame.line),
+                  shape: const StadiumBorder(),
+                  onSelected: (_) => set(() => c.text = q),
+                ),
+            ]),
+            const SizedBox(height: 10),
+            TextField(
+              controller: c,
+              maxLength: 300,
+              minLines: 2,
+              maxLines: 4,
+              onChanged: (_) => set(() {}),
+              decoration: InputDecoration(
+                labelText: 'هۆکار (پێویستە)',
+                alignLabelWithHint: true,
+                filled: true,
+                fillColor: AttSheetFrame.soft,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              ),
             ),
           ],
-        ),
-      ),
+        );
+      },
     ),
   );
 }

@@ -29,7 +29,7 @@ void main() {
     final result = showCorrectionDialog(ctx, name: 'ئەحمەد', nowPresent: true);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('✕ نەهاتوو'), findsOneWidget);
+    expect(find.text('نەهاتوو'), findsOneWidget);
     final send = find.widgetWithText(FilledButton, 'ناردن بۆ ئەدمین');
     expect(tester.widget<FilledButton>(send).onPressed, isNull);
     await tester.tap(find.text('بە هەڵە نیشانم کرد'));

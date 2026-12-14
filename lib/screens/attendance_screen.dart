@@ -832,44 +832,70 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     }
     String to = names.keys.first;
     final note = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: StatefulBuilder(
-          builder: (ctx, set) => AlertDialog(
-            title: Text('گواستنەوەی ${w.name}'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'تەنها بۆ ${AttendanceService.dmy(_day)} — ${_shiftName(shift)}. سبەی دەگەڕێتەوە بۆ تیمی خۆی.',
-                  style: const TextStyle(fontSize: 13),
-                ),
-                const SizedBox(height: 10),
-                for (final e in names.entries)
-                  RadioListTile<String>(
-                    // ignore: deprecated_member_use
-                    groupValue: to,
-                    value: e.key,
-                    // ignore: deprecated_member_use
-                    onChanged: (v) => set(() => to = v!),
-                    title: Text(e.value),
-                    dense: true,
-                  ),
-                TextField(
-                  controller: note,
-                  maxLength: 300,
-                  decoration: const InputDecoration(labelText: 'تێبینی (ئارەزوومەندانە)'),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('پاشگەزبوونەوە')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('گواستنەوە')),
-            ],
+    final ok = await showAttSheet<bool>(
+      context,
+      (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AttSheetFrame(
+          title: w.name,
+          subtitle: 'ناردن بۆ تیمێکی تر',
+          accent: attBlue,
+          button: attSheetButton(
+            key: const Key('transfer-save'),
+            label: 'ناردن بۆ ${names[to] ?? ''}',
+            icon: Icons.swap_horiz_rounded,
+            color: attBlue,
+            onPressed: () => Navigator.pop(ctx, true),
           ),
+          children: [
+            AttSheetFrame.info(
+                'تەنها بۆ ${AttendanceService.dmy(_day)} — ${_shiftName(shift)}. سبەی خۆکار دەگەڕێتەوە بۆ تیمی خۆی.',
+                icon: Icons.event_available_rounded),
+            AttSheetFrame.label('بۆ کام تیم؟'),
+            for (final e in names.entries)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Material(
+                  color: to == e.key ? attBlue.withValues(alpha: .07) : Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(color: to == e.key ? attBlue : AttSheetFrame.line, width: to == e.key ? 1.6 : 1),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => set(() => to = e.key),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+                      child: Row(children: [
+                        Icon(to == e.key ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                            color: to == e.key ? attBlue : Colors.black38),
+                        const SizedBox(width: 10),
+                        const Icon(Icons.groups_rounded, size: 18, color: Colors.black45),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(e.value,
+                              style: TextStyle(
+                                  fontWeight: to == e.key ? FontWeight.w900 : FontWeight.w700, fontSize: 14.5)),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            AttSheetFrame.label('تێبینی'),
+            TextField(
+              controller: note,
+              maxLength: 300,
+              minLines: 2,
+              maxLines: 3,
+              decoration: InputDecoration(
+                labelText: 'تێبینی (ئارەزوومەندانە)',
+                alignLabelWithHint: true,
+                filled: true,
+                fillColor: AttSheetFrame.soft,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              ),
+            ),
+          ],
         ),
       ),
     );
