@@ -12,6 +12,7 @@ import '../services/face_match.dart';
 import '../services/features.dart';
 import 'attendance_widgets.dart';
 import 'worker_profile_screen.dart' show showImageViewer;
+import '../widgets/att_alert.dart';
 
 /// وێنەیەکی چوارگۆشە لە Storage
 class _StoredImage extends StatelessWidget {
@@ -82,7 +83,7 @@ Future<void> showFaceCompare(
     context: context,
     builder: (ctx) => Directionality(
       textDirection: TextDirection.rtl,
-      child: AlertDialog(
+      child: AttAlert(
         title: Text(name),
         content: SizedBox(
           width: 340,
@@ -174,7 +175,7 @@ Future<void> showPairCompare(BuildContext context, List<PairCheck> pair) {
     context: context,
     builder: (ctx) => Directionality(
       textDirection: TextDirection.rtl,
-      child: AlertDialog(
+      child: AttAlert(
         title: Text('👥 ${pair.first.minutes} خولەک پێکەوە بوون'),
         content: SizedBox(
           width: 420,
@@ -372,7 +373,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: const Text('داوای وێنەی نوێ'),
           content: Text('${f.name} دەبێت جارێکی تر سێلفی بگرێت. دڵنیایت؟'),
           actions: [

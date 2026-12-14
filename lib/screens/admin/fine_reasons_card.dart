@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../../theme.dart';
 import '../../services/attendance_service.dart';
 import '../attendance_widgets.dart';
+import '../../widgets/att_alert.dart';
 
 class FineReasonsCard extends StatefulWidget {
   const FineReasonsCard({super.key});
@@ -46,7 +47,7 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: StatefulBuilder(
-          builder: (ctx, set) => AlertDialog(
+          builder: (ctx, set) => AttAlert(
             title: Text(r == null ? 'هۆکاری نوێی لێبڕین' : 'گۆڕینی بڕ و هۆکار'),
             content: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(

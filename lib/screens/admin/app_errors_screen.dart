@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../services/error_reporter.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
+import '../../widgets/att_alert.dart';
 
 class AppErrorsScreen extends StatefulWidget {
   const AppErrorsScreen({super.key, this.preview});
@@ -50,7 +51,7 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: const Text('پاککردنەوە؟'),
           content: const Text('هەموو هەڵە تۆمارکراوەکان دەسڕدرێنەوە.'),
           actions: [

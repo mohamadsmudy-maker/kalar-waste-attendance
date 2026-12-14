@@ -13,6 +13,7 @@ import '../qr_scan_screen.dart';
 import '../store/store_screen.dart' show StoreSheet, storeError;
 import 'repair_form_screen.dart';
 import 'vehicle_stats_screen.dart';
+import '../../widgets/att_alert.dart';
 
 const _deep = AppColors.brandDeep;
 const _bg = Color(0xFFF1F4F2);
@@ -651,7 +652,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
         context: context,
         builder: (ctx) => Directionality(
           textDirection: TextDirection.rtl,
-          child: AlertDialog(
+          child: AttAlert(
             title: Text('${_v.label} دەچێتە وەرشە؟'),
             content: TextField(
               controller: c,
@@ -815,7 +816,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: const Text('سڕینەوە؟'),
           content: Text('«${r.title}» و پارچەکانی دەسڕدرێنەوە.'),
           actions: [

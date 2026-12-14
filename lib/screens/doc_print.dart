@@ -13,6 +13,7 @@ import '../services/attendance_service.dart';
 import '../services/documents_pdf.dart';
 import '../services/file_export.dart';
 import 'attendance_widgets.dart';
+import '../widgets/att_alert.dart';
 
 const _front = ' - پێشەوە', _back = ' - پشتەوە';
 
@@ -405,7 +406,7 @@ Future<void> runBulkDocsPdf(BuildContext context, List<AttTeam> teams) async {
     barrierDismissible: false,
     builder: (_) => Directionality(
       textDirection: TextDirection.rtl,
-      child: AlertDialog(
+      child: AttAlert(
         content: Row(children: [
           const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 3)),
           const SizedBox(width: 16),

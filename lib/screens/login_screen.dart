@@ -9,6 +9,7 @@ import '../services/features.dart';
 import '../theme.dart';
 import 'attendance_widgets.dart';
 import 'qr_scan_screen.dart';
+import '../widgets/att_alert.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -75,7 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
           context: context,
           builder: (c) => Directionality(
             textDirection: TextDirection.rtl,
-            child: AlertDialog(
+            child: AttAlert(
               icon: const Icon(Icons.badge_rounded, color: AppColors.brand, size: 40),
               title: const Text('ئەکاونتت ئامادەیە'),
               content: Text('ژمارەی $phone پێشتر ئەکاونتی بۆ دروست کراوە (زۆرجار لەلایەن ئیدارەوە، لەگەڵ کارتێک).\n\n'

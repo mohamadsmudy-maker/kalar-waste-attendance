@@ -16,6 +16,7 @@ import '../attendance_widgets.dart';
 import '../worker_profile_screen.dart' show WorkerProfileScreen, ProfileMode, showImageViewer;
 import '../workshop/vehicle_stats_screen.dart';
 import 'vehicles_tab.dart' show VehicleScreen, showVehicleEditor;
+import '../../widgets/att_alert.dart';
 
 const _deep = Color(0xFF0B3326);
 const _gold = Color(0xFFD9B45A);
@@ -166,7 +167,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
         case 'delete':
           final yes = await showDialog<bool>(
             context: context,
-            builder: (ctx) => AlertDialog(
+            builder: (ctx) => AttAlert(
               title: Text('«${d.title}» بسڕدرێتەوە؟'),
               actions: [
                 TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
@@ -642,7 +643,7 @@ class _DocDialogState extends State<_DocDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AttAlert(
         title: const Text('بەڵگەنامەی سەیارە'),
         content: SizedBox(
           width: 420,
@@ -789,7 +790,7 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
     } else {
       await showDialog<void>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => AttAlert(
           title: Text('$added زیاد کرا • ${errors.length} نەکرا'),
           content: SingleChildScrollView(child: Text(errors.join('\n'))),
           actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('باشە'))],

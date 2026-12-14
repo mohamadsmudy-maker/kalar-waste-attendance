@@ -13,6 +13,7 @@ import '../../services/attendance_service.dart';
 import '../../services/ops_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
+import '../../widgets/att_alert.dart';
 
 class ComplaintsTab extends StatefulWidget {
   const ComplaintsTab({super.key, required this.teams, this.isAdmin = true, this.onChanged, this.preview});
@@ -72,7 +73,7 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
     final note = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AttAlert(
         title: Text(status == 'done' ? 'چارەسەر کرا' : 'ڕەتکردنەوە'),
         content: TextField(
           controller: note,
@@ -421,7 +422,7 @@ class _ComplaintDialogState extends State<_ComplaintDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AttAlert(
       title: const Text('سکاڵای نوێ'),
       content: SizedBox(
         width: 440,

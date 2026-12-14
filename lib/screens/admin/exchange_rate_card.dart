@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../../theme.dart';
 import '../../services/attendance_service.dart';
 import '../attendance_widgets.dart';
+import '../../widgets/att_alert.dart';
 
 class ExchangeRateCard extends StatefulWidget {
   const ExchangeRateCard({super.key, this.loader});
@@ -55,7 +56,7 @@ class _ExchangeRateCardState extends State<ExchangeRateCard> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: Text('نرخی دۆلار — مانگی ${_ym(month)}'),
           content: TextField(
             controller: c,

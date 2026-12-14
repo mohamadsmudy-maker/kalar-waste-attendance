@@ -21,6 +21,7 @@ import '../attendance_points_screen.dart';
 import 'app_errors_screen.dart';
 import 'audit_screen.dart';
 import '../../theme.dart';
+import '../../widgets/att_alert.dart';
 
 class ControlTab extends StatefulWidget {
   const ControlTab({super.key});
@@ -160,7 +161,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     final notesCtl = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AttAlert(
         title: const Text('وەشانی نوێی ئەپ'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(file.name, style: const TextStyle(fontSize: 12.5)),
@@ -275,7 +276,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
   Future<void> _setPhase(bool phase2) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AttAlert(
         title: Text(phase2 ? 'چوونە قۆناغی دووەم؟' : 'گەڕانەوە بۆ قۆناغی یەکەم؟'),
         content: Text(phase2
             ? 'کرێکار و شۆفێرەکان لە ئەپەکەی خۆیانەوە دوگمەی «دەستپێکردنی کار» دادەگرن '
@@ -312,7 +313,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
   Future<void> _setPhoneAuto(bool on) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AttAlert(
         title: Text(on ? 'ئامادەبوونی خۆکاری خاوەن مۆبایل؟' : 'گەڕانەوە بۆ ناردنی چاودێر؟'),
         content: Text(on
             ? 'کرێکار و شۆفێری خاوەن مۆبایل کاتێک گەیشتنە لای چاودێر و دوگمەی «دەستپێکردنی کار»یان داگرت، ئامادە تۆمار دەکرێن. '

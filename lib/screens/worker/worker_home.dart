@@ -36,6 +36,7 @@ import '../face_capture_screen.dart';
 import '../worker_profile_screen.dart';
 import 'my_fines_screen.dart';
 import 'my_items_screen.dart';
+import '../../widgets/att_alert.dart';
 
 class WorkerHome extends StatefulWidget {
   const WorkerHome({super.key, required this.me, this.onRefresh});
@@ -370,7 +371,7 @@ class Phase1Panel extends StatelessWidget {
         context: context,
         builder: (ctx) => Directionality(
           textDirection: TextDirection.rtl,
-          child: AlertDialog(
+          child: AttAlert(
             icon: const Icon(Icons.hourglass_top_rounded, color: AppColors.hiVis, size: 40),
             title: const Text('بەم زووانە بەکار دەکەوێت'),
             content: const Text(
@@ -657,26 +658,10 @@ class DutyPanelState extends State<DutyPanel> {
     var shift = _guessShift();
     final shifts = widget.me.workerShifts;
     if (shift == null && shifts.length > 1) {
-      shift = await showDialog<WorkerShift>(
-        context: context,
-        builder: (ctx) => Directionality(
-          textDirection: TextDirection.rtl,
-          child: SimpleDialog(
-            title: const Text('کام شەفت؟'),
-            children: [
-              for (final s in shifts)
-                SimpleDialogOption(
-                  onPressed: () => Navigator.pop(ctx, s),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text('${s.name}${attShiftHours(s).isEmpty ? '' : '  (${attShiftHours(s)})'}',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
+      shift = await attPickSheet<WorkerShift>(context,
+          title: 'کام شەفت؟',
+          icon: Icons.schedule_rounded,
+          options: [for (final s in shifts) (s, s.name, attShiftHours(s))]);
     }
     shift ??= shifts.isEmpty ? const WorkerShift(key: '', name: 'کار') : null;
     if (shift == null || !mounted) return;
@@ -731,7 +716,7 @@ class DutyPanelState extends State<DutyPanel> {
       case DutyStartResult.mockLocation:
         await showDialog<void>(
           context: context,
-          builder: (c) => AlertDialog(
+          builder: (c) => AttAlert(
             icon: const Icon(Icons.gps_off_rounded, color: attRed, size: 40),
             title: const Text('GPSی ساختە دۆزرایەوە'),
             content: const Text('بەرنامەیەکی گۆڕینی شوێن (Fake GPS) لە مۆبایلەکەتدا کار دەکات. '
@@ -822,7 +807,7 @@ class DutyPanelState extends State<DutyPanel> {
         context: context,
         builder: (ctx) => Directionality(
           textDirection: TextDirection.rtl,
-          child: AlertDialog(
+          child: AttAlert(
             title: const Text('کۆتایی کار؟'),
             content: const Text('دوای ئەمە شوێنەکەت نانێردرێت.'),
             actions: [

@@ -17,6 +17,7 @@ import 'services/offline_http.dart';
 import 'services/outbox.dart';
 import 'services/store_service.dart' show StoreService;
 import 'theme.dart';
+import 'widgets/att_alert.dart';
 
 const _url = String.fromEnvironment('SUPABASE_URL');
 const _key = String.fromEnvironment('SUPABASE_ANON_KEY');
@@ -136,7 +137,7 @@ Future<void> _showOutbox() async {
     context: ctx,
     builder: (c) => Directionality(
       textDirection: TextDirection.rtl,
-      child: AlertDialog(
+      child: AttAlert(
         title: const Text('کارە هەڵگیراوەکان'),
         content: SizedBox(
           width: 420,

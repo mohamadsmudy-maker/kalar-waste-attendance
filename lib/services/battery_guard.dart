@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../widgets/att_alert.dart';
 
 class BatteryGuard {
   BatteryGuard._();
@@ -36,7 +37,7 @@ class BatteryGuard {
       context: context,
       builder: (c) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           icon: const Icon(Icons.battery_alert_rounded, size: 40),
           title: const Text('یەک ڕێکخستنی گرنگ'),
           content: const Text(

@@ -13,6 +13,7 @@ import '../store/store_screen.dart';
 import '../workshop/vehicle_stats_screen.dart' show vehicleCode;
 import '../workshop/workshop_screen.dart';
 import 'vehicle_profile_screen.dart';
+import '../../widgets/att_alert.dart';
 
 String _money(num v) => AttendanceService.money(v);
 String _num(num v) => v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(1);
@@ -646,7 +647,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
           onPressed: () async {
             final yes = await showDialog<bool>(
               context: context,
-              builder: (c) => AlertDialog(
+              builder: (c) => AttAlert(
                 title: const Text('سڕینەوەی تۆمار'),
                 content: Text('تۆماری ${l.date.day}/${l.date.month} بسڕدرێتەوە؟'),
                 actions: [

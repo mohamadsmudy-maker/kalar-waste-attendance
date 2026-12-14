@@ -8,6 +8,7 @@ import '../../services/payroll_import.dart';
 import '../../services/xlsx_reader.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
+import '../../widgets/att_alert.dart';
 
 /// 📥 هاوردەکردنی لیستی مووچەی مانگێک لە Excel ـی کۆمپانیا.
 /// فایلەکە دەخوێندرێتەوە، هەر ناوێک بە کرێکارێکی سیستەم دەبەسترێتەوە، و دوای پەسەندکردن
@@ -120,7 +121,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
     final ym = '${m.month}/${m.year}';
     final ok = await showDialog<bool>(
       context: context,
-      builder: (d) => AlertDialog(
+      builder: (d) => AttAlert(
         icon: const Icon(Icons.lock_rounded, size: 36),
         title: Text('زیادکردنی لیستی مانگی $ym'),
         content: Text([

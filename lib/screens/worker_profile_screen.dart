@@ -26,6 +26,7 @@ import 'pay_history_card.dart';
 import '../services/pay_history.dart';
 import 'worker_month_screen.dart';
 import '../widgets/identity_qr.dart';
+import '../widgets/att_alert.dart';
 
 enum ProfileMode { admin, supervisor, self }
 
@@ -456,7 +457,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: Text(ds.length > 1 ? 'سڕینەوەی «$name» (هەردوو ڕوو)؟' : 'سڕینەوەی «${d.title}»؟'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
@@ -534,7 +535,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
             context: context,
             builder: (ctx) => Directionality(
               textDirection: TextDirection.rtl,
-              child: AlertDialog(
+              child: AttAlert(
                 title: const Text('پاشەکەوت نەکراوە'),
                 content: const Text('گۆڕانکارییەکان پاشەکەوت نەکراون. بڕۆیت؟'),
                 actions: [
@@ -1550,7 +1551,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: const Text('هەڵوەشاندنەوەی QR'),
           content: Text('QR ی سەر کارتی ${w.name} ئیتر کار ناکات (بۆ نموونە کارتەکە ون بووە). '
               'پاسۆردەکەی وەک خۆی دەمێنێت. بەردەوام بیت؟'),
@@ -1579,7 +1580,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: Text(worker ? 'کارتی نوێ' : 'پاسۆردی نوێ'),
           content: Text(worker
               ? 'پاسۆرد و QR ی نوێ بۆ ${w.name} دروست دەکرێت. کارتە کۆنەکەی (پاسۆرد و QR) یەکسەر کار ناکات. بەردەوام بیت؟'
@@ -1613,7 +1614,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         barrierDismissible: false,
         builder: (ctx) => Directionality(
           textDirection: TextDirection.rtl,
-          child: AlertDialog(
+          child: AttAlert(
             title: Text('ئەکاونتی ${a.name}'),
             content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(
@@ -1730,7 +1731,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           context: context,
           builder: (c) => Directionality(
             textDirection: TextDirection.rtl,
-            child: AlertDialog(
+            child: AttAlert(
               title: Text('سڕینەوەی «${e.item}»؟'),
               content: const Text('تەنها ئەگەر بە هەڵە تۆمار کرابێت. ئەگەر گەڕاوەتەوە، «گەڕایەوە» هەڵبژێرە.'),
               actions: [
@@ -1762,7 +1763,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       builder: (c) => StatefulBuilder(
         builder: (c, set) => Directionality(
           textDirection: TextDirection.rtl,
-          child: AlertDialog(
+          child: AttAlert(
             title: const Text('جل یان ئامێر'),
             content: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1874,7 +1875,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         context: context,
         builder: (c) => Directionality(
           textDirection: TextDirection.rtl,
-          child: AlertDialog(
+          child: AttAlert(
             title: const Text('کاتی بەسەرچوون لاببرێت؟'),
             actions: [
               TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('نەخێر')),

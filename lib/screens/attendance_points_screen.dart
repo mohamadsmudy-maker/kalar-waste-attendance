@@ -17,6 +17,7 @@ import '../services/features.dart';
 import '../theme.dart';
 import 'attendance_widgets.dart';
 import 'tracking_screen.dart' show kalarCenter, mapWithNotice, osmTiles;
+import '../widgets/att_alert.dart';
 
 const _pointBlue = Color(0xFF1565C0);
 
@@ -150,7 +151,7 @@ class _AttendancePointPickerState extends State<AttendancePointPicker> {
   Future<void> _clear() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AttAlert(
         title: const Text('لابردنی شوێن'),
         content: Text('${widget.name} لە هەر شوێنێکەوە دەتوانێت ئامادەبوون بنێرێت. دڵنیایت؟'),
         actions: [

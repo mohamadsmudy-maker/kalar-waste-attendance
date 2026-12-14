@@ -10,6 +10,7 @@ import '../../services/attendance_service.dart';
 import '../../services/team_areas.dart';
 import '../attendance_widgets.dart';
 import '../tracking_screen.dart';
+import '../../widgets/att_alert.dart';
 
 class TeamAreaScreen extends StatefulWidget {
   const TeamAreaScreen({super.key, required this.teams, this.loader, this.saver, this.showMap = true});
@@ -86,7 +87,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
       context: context,
       builder: (c) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: const Text('گۆڕانکارییەکان پاشەکەوت نەکراون'),
           content: const Text('ئەگەر بڕۆیت، ئەو خاڵانەی دانراون ون دەبن.'),
           actions: [
@@ -138,7 +139,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
       context: context,
       builder: (c) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: Text('سڕینەوەی ناوچەی $name؟'),
           content: const Text('دوای سڕینەوە ئیتر ئەم تیمە بۆ دەرچوون لە ناوچە ناپشکنرێت.'),
           actions: [

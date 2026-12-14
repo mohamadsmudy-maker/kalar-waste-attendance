@@ -7,6 +7,7 @@ import '../../services/account_requests.dart';
 import '../../services/attendance_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
+import '../../widgets/att_alert.dart';
 
 class AccountRequestsScreen extends StatefulWidget {
   const AccountRequestsScreen({super.key, required this.teams});
@@ -86,7 +87,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           icon: const Icon(Icons.person_remove_rounded, color: attRed, size: 32),
           title: const Text('ڕەتکردنەوەی داواکاری'),
           content: Text(
@@ -123,7 +124,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: StatefulBuilder(
-          builder: (ctx, set) => AlertDialog(
+          builder: (ctx, set) => AttAlert(
             title: Text(r.name.isEmpty ? r.phone : r.name),
             content: SizedBox(
               width: 360,
@@ -381,7 +382,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: const Text('ڕەتکردنەوەی مۆبایلی نوێ'),
           content: Text('«${d.workerName ?? d.name}» هەر لەسەر مۆبایلە کۆنەکەی دەتوانێت ئەپەکە بەکاربهێنێت.'),
           actions: [

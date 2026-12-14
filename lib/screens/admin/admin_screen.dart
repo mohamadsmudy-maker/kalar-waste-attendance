@@ -55,6 +55,7 @@ import '../../widgets/pro_bottom_nav.dart';
 import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
 import '../worker_profile_screen.dart';
+import '../../widgets/att_alert.dart';
 
 class AdminAttendanceScreen extends StatefulWidget {
   const AdminAttendanceScreen({super.key, this.preview, this.initialTab = 0});
@@ -2533,7 +2534,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     final closing = _closed == null;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AttAlert(
         icon: Icon(closing ? Icons.lock_rounded : Icons.lock_open_rounded, size: 36),
         title: Text(closing ? 'داخستنی مانگی $ym' : 'کردنەوەی مانگی $ym'),
         content: Text(closing
@@ -2678,25 +2679,8 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     // کام شەفت؟
     String? shift = widget.shifts.length == 1 ? widget.shifts.first.key : null;
     if (shift == null) {
-      shift = await showDialog<String>(
-        context: context,
-        builder: (ctx) => Directionality(
-          textDirection: TextDirection.rtl,
-          child: SimpleDialog(
-            title: const Text('کام شەفت؟'),
-            children: [
-              for (final s in widget.shifts)
-                SimpleDialogOption(
-                  onPressed: () => Navigator.pop(ctx, s.key),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text(s.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
+      shift = await attPickSheet<String>(context,
+          title: 'کام شەفت؟', icon: Icons.schedule_rounded, options: [for (final s in widget.shifts) (s.key, s.name, null)]);
       if (shift == null) return;
     }
     setState(() => _pdf = true);
@@ -3871,7 +3855,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
       if (!mounted) return;
       await showDialog<void>(
         context: context,
-        builder: (c) => AlertDialog(
+        builder: (c) => AttAlert(
           title: const Text('ئەنجام'),
           content: Text([
             '✅ ئەکاونتی نوێ: ${created.length}${created.isEmpty ? '' : ' (کارتەکان لە PDF دان)'}',
@@ -3937,7 +3921,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: Text('مۆبایلی نوێ بۆ ${u.label}'),
           content: const Text('مۆبایلی کۆن لادەبرێت. یەکەم مۆبایلێک کە ئەم ئەکاونتەی تێدا بکرێتەوە دەبێتە مۆبایلی نوێ.\n'
               'تەنها کاتێک ئەمە بکە کە دڵنیایت کرێکارەکە خۆی مۆبایلەکەی گۆڕیوە.'),
@@ -3965,7 +3949,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: Text('پاسۆردی نوێ بۆ ${u.label}'),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             TextField(
@@ -4023,7 +4007,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: StatefulBuilder(
-          builder: (ctx, set) => AlertDialog(
+          builder: (ctx, set) => AttAlert(
             title: Text(u.label),
             content: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -4415,7 +4399,7 @@ Future<void> confirmSignOut(BuildContext context) async {
     context: context,
     builder: (ctx) => Directionality(
       textDirection: TextDirection.rtl,
-      child: AlertDialog(
+      child: AttAlert(
         title: const Text('چوونەدەرەوە؟'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),

@@ -19,6 +19,7 @@ import '../services/track_timeline.dart';
 import 'admin/team_area_screen.dart';
 import 'attendance_widgets.dart';
 import 'face_review_screen.dart';
+import '../widgets/att_alert.dart';
 
 /// 🤖 نمرەی ڕووخسار لە خوار سنوورەکەیە؟
 bool _lowFace(double? score) => FaceMatch.suspicious(score, FeatureService.current.value.faceMatchMin);
@@ -1879,7 +1880,7 @@ class _LocateDialogState extends State<_LocateDialog> {
   @override
   Widget build(BuildContext context) {
     final r = _result;
-    return AlertDialog(
+    return AttAlert(
       title: Text('📍 ${widget.name}'),
       content: SizedBox(
         width: 420,

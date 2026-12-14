@@ -234,8 +234,27 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(26))),
         titleTextStyle: kufi(18, FontWeight.w800),
+        constraints: const BoxConstraints(maxWidth: 520),
+        barrierColor: const Color(0x8A0B1F17),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        headerBackgroundColor: AppColors.brand,
+        headerForegroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(26))),
+        dayShape: const WidgetStatePropertyAll(CircleBorder()),
+        todayBorder: const BorderSide(color: AppColors.brand, width: 1.4),
+        dayBackgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.brand : null),
+        yearBackgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.brand : null),
+      ),
+      timePickerTheme: const TimePickerThemeData(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(26))),
+        dialBackgroundColor: Color(0xFFF0F5F2),
+        hourMinuteShape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14))),
       ),
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

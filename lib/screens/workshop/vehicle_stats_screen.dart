@@ -13,6 +13,7 @@ import '../../theme.dart';
 import '../../widgets/identity_qr.dart' show QrImage;
 import '../attendance_widgets.dart';
 import 'workshop_screen.dart' show money, kindIcon, kindColor;
+import '../../widgets/att_alert.dart';
 
 const _deep = AppColors.brandDeep;
 const _bg = Color(0xFFF1F4F2);
@@ -185,7 +186,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: Text(_v.label, textAlign: TextAlign.center),
           content: Column(
             mainAxisSize: MainAxisSize.min,

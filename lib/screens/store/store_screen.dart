@@ -12,6 +12,7 @@ import '../attendance_widgets.dart';
 import '../../services/store_report.dart' show ReportSpan;
 import 'store_issue_screen.dart';
 import 'store_report_screen.dart';
+import '../../widgets/att_alert.dart';
 
 const _deep = AppColors.brandDeep;
 const _bg = Color(0xFFF1F4F2);
@@ -143,7 +144,7 @@ class _StoreScreenState extends State<StoreScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: Text('کیلۆمەتری ${v.label}'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -224,7 +225,7 @@ class _StoreScreenState extends State<StoreScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: Text('ژماردنی ${it.name}'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -265,7 +266,7 @@ class _StoreScreenState extends State<StoreScreen> {
         context: context,
         builder: (ctx) => Directionality(
           textDirection: TextDirection.rtl,
-          child: AlertDialog(
+          child: AttAlert(
             icon: Icon(
               r.diff == 0 ? Icons.verified_rounded : (r.diff < 0 ? Icons.warning_amber_rounded : Icons.add_task_rounded),
               color: r.diff < 0 ? attRed : AppColors.present,
@@ -303,7 +304,7 @@ class _StoreScreenState extends State<StoreScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: const Text('گەڕانەوە بۆ مەخزەن'),
           content: Text('${storeQty(m.qty)} ${m.unit} ${m.item} لە ${m.worker ?? ''} وەرگیرایەوە؟'),
           actions: [

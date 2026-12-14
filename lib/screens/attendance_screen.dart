@@ -41,6 +41,7 @@ import '../services/duty_service.dart';
 import '../services/offline_cache.dart';
 import '../theme.dart';
 import '../widgets/identity_qr.dart';
+import '../widgets/att_alert.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({
@@ -430,7 +431,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: const Text('ناردنی ئامادەنەبوون'),
           content: SingleChildScrollView(
             child: Column(
@@ -908,7 +909,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: const Text('هەڵوەشاندنەوەی جێگرەوە'),
           content: Text('${w.name} دەگەڕێتەوە بۆ لیستی تیمی خۆی.'),
           actions: [
@@ -933,7 +934,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: const Text('نەنێردراوە'),
           content: const Text('گۆڕانکارییەکانت نەنێردراون. دەتەوێت بەبێ ناردن بڕۆیت؟'),
           actions: [
@@ -1530,7 +1531,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: const Text('چۆن کار دەکات؟'),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             _hint(Icons.fact_check_rounded, 'بێ مۆبایل: تۆ نیشانەیان دەکەیت و دەینێریت. ئامادەبوونی خۆشت لەگەڵیدا دەچێت.'),

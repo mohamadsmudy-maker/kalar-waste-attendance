@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../theme.dart';
 import '../../services/attendance_service.dart';
 import '../attendance_widgets.dart';
+import '../../widgets/att_alert.dart';
 
 class HolidaysCard extends StatefulWidget {
   const HolidaysCard({super.key, this.loader});
@@ -49,7 +50,7 @@ class _HolidaysCardState extends State<HolidaysCard> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: StatefulBuilder(
-          builder: (ctx, set) => AlertDialog(
+          builder: (ctx, set) => AttAlert(
             title: const Text('پشووی فەرمی'),
             content: Column(mainAxisSize: MainAxisSize.min, children: [
               OutlinedButton.icon(

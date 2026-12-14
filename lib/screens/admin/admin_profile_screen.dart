@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../services/attendance_service.dart';
 import '../../services/auth_service.dart';
 import '../../theme.dart';
+import '../../widgets/att_alert.dart';
 
 class AdminProfileScreen extends StatefulWidget {
   const AdminProfileScreen({super.key, this.name = '', this.phone = '', this.appBuild = 0, this.onSignOut});
@@ -30,7 +31,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
     final c = TextEditingController(text: _name);
     final name = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AttAlert(
         title: const Text('گۆڕینی ناو'),
         content: TextField(
           key: const Key('profile-name'),

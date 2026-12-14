@@ -21,6 +21,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'attendance_service.dart';
 import 'file_export.dart';
 import 'payroll_excel.dart';
+import '../widgets/att_alert.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
 
@@ -295,7 +296,7 @@ class UpdateService {
         context: context,
         builder: (c) => Directionality(
           textDirection: TextDirection.rtl,
-          child: AlertDialog(
+          child: AttAlert(
             icon: const Icon(Icons.system_update_rounded, size: 40),
             title: const Text('وەشانی نوێی ئەپ هەیە'),
             content: Text(
