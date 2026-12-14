@@ -107,6 +107,7 @@ const readOnlyRpcs = <String>{
   'vehicle_fuel',
   'vehicle_month',
   'vehicle_odometer',
+  'vehicle_overview',
   'vehicle_stats',
   'weekly_report',
   'weekly_report_data',

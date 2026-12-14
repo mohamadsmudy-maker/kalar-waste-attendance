@@ -10,17 +10,20 @@ import '../../services/ops_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../store/store_screen.dart';
+import '../workshop/vehicle_stats_screen.dart' show vehicleCode;
 import '../workshop/workshop_screen.dart';
+import 'vehicle_profile_screen.dart';
 
 String _money(num v) => AttendanceService.money(v);
 String _num(num v) => v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(1);
 
 class VehiclesTab extends StatefulWidget {
-  const VehiclesTab({super.key, this.isAdmin = true, this.shifts = const [], this.preview});
+  const VehiclesTab({super.key, this.isAdmin = true, this.shifts = const [], this.preview, this.previewInfo});
 
   final bool isAdmin;
   final List<AttShift> shifts;
   final List<VehicleMonth>? preview;
+  final List<VehicleInfo>? previewInfo;
 
   @override
   State<VehiclesTab> createState() => _VehiclesTabState();
@@ -29,7 +32,13 @@ class VehiclesTab extends StatefulWidget {
 class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClientMixin {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   List<VehicleMonth>? _rows;
+  Map<int, VehicleInfo> _info = const {};
   bool _error = false;
+  String _q = '';
+  String? _kind;
+
+  /// all | docs | license | stopped | inactive
+  String _status = 'all';
 
   @override
   bool get wantKeepAlive => true;
@@ -38,6 +47,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
   void initState() {
     super.initState();
     _rows = widget.preview;
+    if (widget.previewInfo != null) _info = {for (final x in widget.previewInfo!) x.id: x};
     if (_rows == null) _load();
   }
 
@@ -48,8 +58,16 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
       _rows = null;
     });
     try {
-      final r = await VehicleService.month(_month);
-      if (mounted) setState(() => _rows = r);
+      final r = await Future.wait<Object>([
+        VehicleService.month(_month),
+        widget.isAdmin ? VehicleService.overview().catchError((Object _) => <VehicleInfo>[]) : Future.value(<VehicleInfo>[]),
+      ]);
+      if (mounted) {
+        setState(() {
+          _rows = r[0] as List<VehicleMonth>;
+          _info = {for (final x in r[1] as List<VehicleInfo>) x.id: x};
+        });
+      }
     } catch (e) {
       debugPrint('⚠️ vehicles: $e');
       if (mounted) setState(() => _error = true);
@@ -62,11 +80,23 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
   }
 
   Future<void> _edit([Vehicle? v]) async {
-    final saved = await showDialog<bool>(context: context, builder: (_) => _VehicleDialog(vehicle: v));
-    if (saved == true) await _load();
+    if (await showVehicleEditor(context, v)) await _load();
+  }
+
+  Future<void> _bulk() async {
+    final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const VehicleBulkAddScreen()));
+    if (ok == true) await _load();
   }
 
   Future<void> _open(VehicleMonth m) async {
+    final info = _info[m.vehicleId];
+    if (widget.isAdmin && info != null) {
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => VehicleProfileScreen(info: info, shifts: widget.shifts),
+      ));
+      await _load();
+      return;
+    }
     final all = await VehicleService.vehicles().catchError((Object _) => <Vehicle>[]);
     final v = all.where((x) => x.id == m.vehicleId).firstOrNull;
     if (v == null || !mounted) return;
@@ -76,12 +106,31 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
     await _load();
   }
 
+  bool _match(VehicleMonth r) {
+    final i = _info[r.vehicleId];
+    if (_kind != null && r.kind != _kind) return false;
+    if (_q.isNotEmpty) {
+      final hay = '${r.name} ${r.plate ?? ''} ${r.driver ?? ''} ${vehicleCode(r.vehicleId)} ${i?.model ?? ''}'.toLowerCase();
+      if (!hay.contains(_q.toLowerCase())) return false;
+    }
+    return switch (_status) {
+      'docs' => i?.docsWarning ?? false,
+      'license' => i?.licenseWarning ?? false,
+      'stopped' => i?.stopped ?? false,
+      'inactive' => i != null && !i.active,
+      _ => true,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final rows = _rows;
     final ym = '${_month.month}/${_month.year}';
     num total(num Function(VehicleMonth) f) => rows == null ? 0 : rows.fold<num>(0, (a, r) => a + f(r));
+    final infos = _info.values;
+    final shown = rows?.where(_match).toList();
+    final kinds = {for (final r in rows ?? const <VehicleMonth>[]) r.kind};
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: widget.isAdmin
@@ -94,42 +143,14 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
           : null,
       body: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 96),
-          children: [
+        child: attStickyList(
+          side: 14,
+          topPad: 10,
+          bottomPad: 96,
+          top: [
             if (widget.isAdmin && widget.preview == null) ...[
-              Material(
-                color: AppColors.brandDeep,
-                borderRadius: BorderRadius.circular(18),
-                child: ListTile(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                  leading: const Icon(Icons.warehouse_rounded, color: AppColors.gold),
-                  title: const Text('مەخزەن: گاز و کەرەستە',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-                  subtitle: const Text('دان بە QR، هاتن، کیلۆمەتری ئۆتۆمبێل',
-                      style: TextStyle(color: Colors.white70, fontSize: 12.5)),
-                  trailing: const Icon(Icons.chevron_left_rounded, color: Colors.white),
-                  onTap: () => Navigator.of(context)
-                      .push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true))),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Material(
-                color: const Color(0xFF2F4A5C),
-                borderRadius: BorderRadius.circular(18),
-                child: ListTile(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                  leading: const Icon(Icons.car_repair_rounded, color: AppColors.gold),
-                  title: const Text('وەرشە: چاکردنەوەی ئۆتۆمبێل',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-                  subtitle: const Text('پارچە، وەسڵ، نرخ و مێژووی هەر ئۆتۆمبێلێک',
-                      style: TextStyle(color: Colors.white70, fontSize: 12.5)),
-                  trailing: const Icon(Icons.chevron_left_rounded, color: Colors.white),
-                  onTap: () => Navigator.of(context)
-                      .push(MaterialPageRoute(builder: (_) => const WorkshopScreen(admin: true))),
-                ),
-              ),
-              const SizedBox(height: 10),
+              _sections(),
+              const SizedBox(height: 12),
             ],
             // مانگ
             Container(
@@ -154,14 +175,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
               ]),
             ),
             const SizedBox(height: 10),
-            if (_error)
-              attErrorView('سەیارەکان بار نەکران. ئایا فایلی SQL ـی نوێ جێبەجێ کراوە؟', _load)
-            else if (rows == null)
-              const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
-            else if (rows.isEmpty)
-              attEmptyView(Icons.local_shipping_outlined,
-                  widget.isAdmin ? 'هیچ سەیارەیەک زیاد نەکراوە — «سەیارەی نوێ» دابگرە' : 'هیچ سەیارەیەک نییە')
-            else ...[
+            if (rows != null && rows.isNotEmpty) ...[
               // کورتەی مانگ: ٤ خانە
               LayoutBuilder(builder: (context, c) {
                 final cols = c.maxWidth >= 700 ? 4 : 2;
@@ -169,30 +183,147 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                 final kpis = [
                   _kpi(Icons.route_rounded, AppColors.brand, 'گەشت', '${total((r) => r.trips)}'),
                   _kpi(Icons.local_gas_station_rounded, attBlue, 'سووتەمەنی', '${_num(total((r) => r.fuelLiters))} لیتر'),
-                  _kpi(Icons.payments_rounded, attOrange, 'تێچووی سووتەمەنی', '${_money(total((r) => r.fuelCost))}\u00A0د.'),
-                  _kpi(Icons.build_rounded, AppColors.absent, 'تێچووی چاککردنەوە', '${_money(total((r) => r.repairCost))}\u00A0د.'),
+                  _kpi(Icons.payments_rounded, attOrange, 'تێچووی سووتەمەنی', '${_money(total((r) => r.fuelCost))} د.'),
+                  _kpi(Icons.build_rounded, AppColors.absent, 'تێچووی چاککردنەوە', '${_money(total((r) => r.repairCost))} د.'),
                 ];
                 return Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final k in kpis) SizedBox(width: w, height: 68, child: k),
                 ]);
               }),
+              if (widget.isAdmin && infos.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                // 🚦 دۆخ: هەر کارتێک فلتەرە
+                LayoutBuilder(builder: (context, c) {
+                  final cols = c.maxWidth >= 700 ? 4 : 2;
+                  final w = (c.maxWidth - 8 * (cols - 1)) / cols;
+                  Widget tile(String key, IconData icon, String label, int n, Color color) => SizedBox(
+                        width: w,
+                        child: AttKpiTile(
+                          key: Key('vstat-$key'),
+                          icon: icon,
+                          label: label,
+                          count: n,
+                          color: color,
+                          selected: _status == key,
+                          onTap: () => setState(() => _status = _status == key ? 'all' : key),
+                        ),
+                      );
+                  return Wrap(spacing: 8, runSpacing: 8, children: [
+                    tile('all', Icons.local_shipping_rounded, 'هەموو سەیارەکان', infos.where((x) => x.active).length, AppColors.brand),
+                    tile('docs', Icons.event_busy_rounded, 'ساڵانە / بەڵگەنامە', infos.where((x) => x.docsWarning).length, AppColors.hiVis),
+                    tile('license', Icons.badge_rounded, 'شۆفێر / مۆڵەت', infos.where((x) => x.licenseWarning).length, attBlue),
+                    tile('stopped', Icons.car_repair_rounded, 'وەستاو', infos.where((x) => x.stopped).length, AppColors.absent),
+                  ]);
+                }),
+              ],
+            ],
+          ],
+          sticky: [
+            Row(children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('vehicle-search'),
+                  onChanged: (v) => setState(() => _q = v.trim()),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    filled: true,
+                    fillColor: Colors.white,
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    hintText: 'گەڕان: ناو، تابلۆ، کۆد، شۆفێر…',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: AppColors.line),
+                    ),
+                  ),
+                ),
+              ),
+            ]),
+            if (kinds.length > 1) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 38,
+                child: ListView(scrollDirection: Axis.horizontal, children: [
+                  for (final k in [null, ...kinds])
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 6),
+                      child: ChoiceChip(
+                        label: Text(k == null ? 'هەموو جۆرەکان' : (vehicleKinds[k] ?? k)),
+                        selected: _kind == k,
+                        onSelected: (_) => setState(() => _kind = k),
+                      ),
+                    ),
+                ]),
+              ),
+            ],
+          ],
+          body: [
+            if (_error)
+              attErrorView('سەیارەکان بار نەکران', _load)
+            else if (rows == null)
+              const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+            else if (rows.isEmpty)
+              attEmptyView(Icons.local_shipping_outlined,
+                  widget.isAdmin ? 'هیچ سەیارەیەک زیاد نەکراوە — «سەیارەی نوێ» یان «زیادکردن بە لیست»' : 'هیچ سەیارەیەک نییە')
+            else ...[
               Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(4, 14, 4, 4),
-                child: Text('${rows.length} سەیارە',
+                padding: const EdgeInsetsDirectional.fromSTEB(4, 2, 4, 6),
+                child: Text('${shown!.length} سەیارە',
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.muted)),
               ),
-              LayoutBuilder(builder: (context, c) {
-                final cols = c.maxWidth >= 900 ? 2 : 1;
-                final w = (c.maxWidth - 10 * (cols - 1)) / cols;
-                return Wrap(spacing: 10, runSpacing: 8, children: [
-                  for (final r in rows) SizedBox(width: w, child: _card(r)),
-                ]);
-              }),
+              if (shown.isEmpty)
+                attEmptyView(Icons.search_off_rounded, 'بەم فلتەرە هیچ سەیارەیەک نییە')
+              else
+                attCardGrid([for (final r in shown) _card(r)], minWidth: 440),
             ],
           ],
         ),
       ),
     );
+  }
+
+  /// مەخزەن، وەرشە و زیادکردن بە لیست — کارتی بچووک لە جیاتی ڕیزی گەورە
+  Widget _sections() {
+    final items = [
+      (Icons.warehouse_rounded, AppColors.brandDeep, 'مەخزەن', 'گاز و کەرەستە',
+          () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true)))),
+      (Icons.car_repair_rounded, const Color(0xFF2F4A5C), 'وەرشە', 'چاکردنەوەی ئۆتۆمبێل',
+          () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkshopScreen(admin: true)))),
+      (Icons.playlist_add_rounded, const Color(0xFF6B4E16), 'زیادکردن بە لیست', 'کۆپی لە Excel', _bulk),
+    ];
+    return LayoutBuilder(builder: (context, c) {
+      final cols = c.maxWidth >= 600 ? 3 : 1;
+      final w = (c.maxWidth - 10 * (cols - 1)) / cols;
+      return Wrap(spacing: 10, runSpacing: 10, children: [
+        for (final (icon, color, title, sub, onTap) in items)
+          SizedBox(
+            width: w,
+            child: Material(
+              color: color,
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                key: Key('vsec-$title'),
+                borderRadius: BorderRadius.circular(16),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Row(children: [
+                    Icon(icon, color: AppColors.gold),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                        Text(sub, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                      ]),
+                    ),
+                    const Icon(Icons.chevron_left_rounded, color: Colors.white70),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+      ]);
+    });
   }
 
   Widget _kpi(IconData icon, Color color, String label, String value) => Container(
@@ -224,13 +355,20 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
       );
 
   Widget _card(VehicleMonth r) {
+    final i = _info[r.vehicleId];
     Widget stat(String text) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(8)),
           child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
         );
+    final sub = [
+      vehicleKinds[r.kind] ?? r.kind,
+      if (i?.model != null) i!.model!,
+      if (i?.year != null) '${i!.year}',
+    ].join(' • ');
     return Material(
-      color: Colors.white,
+      key: ValueKey('vehicle-${r.vehicleId}'),
+      color: i != null && !i.active ? const Color(0xFFF4F6F5) : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: AppColors.line)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -238,13 +376,22 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(color: AppColors.asphalt, borderRadius: BorderRadius.circular(14)),
-              child: Icon(r.kind == 'loader' ? Icons.agriculture_rounded : Icons.local_shipping_rounded,
-                  color: Colors.white, size: 22),
-            ),
+            Column(children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: i?.stopped == true ? AppColors.absent : AppColors.asphalt,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(r.kind == 'loader' ? Icons.agriculture_rounded : Icons.local_shipping_rounded,
+                    color: Colors.white, size: 22),
+              ),
+              const SizedBox(height: 4),
+              Text(vehicleCode(r.vehicleId),
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.muted)),
+            ]),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -265,22 +412,47 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                     ),
                   ],
                 ]),
-                Text('${vehicleKinds[r.kind] ?? r.kind}${r.driver == null ? '' : ' • ${r.driver}'}',
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                Text(sub, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                Row(children: [
+                  Icon(Icons.person_rounded, size: 15, color: r.driver == null ? AppColors.hiVis : AppColors.muted),
+                  const SizedBox(width: 3),
+                  Flexible(
+                    child: Text(r.driver ?? 'بێ شۆفێر',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, color: r.driver == null ? AppColors.hiVis : AppColors.ink)),
+                  ),
+                ]),
+                if (i != null) ...[
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    const Text('ساڵانە:', style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                    expiryBadge(i.annualUntil, empty: 'تۆمار نەکراوە', dense: true),
+                    if (i.driverId != null) ...[
+                      const Text('مۆڵەت:', style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                      expiryBadge(i.licenseDocs == 0 ? null : i.licenseUntil,
+                          empty: i.licenseDocs == 0 ? 'تۆمار نەکراوە' : 'بێ کات', dense: true),
+                    ],
+                  ]),
+                ],
                 const SizedBox(height: 8),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   stat('${r.days} ڕۆژ'),
                   stat('${r.trips} گەشت'),
-                  stat('${_num(r.fuelLiters)} لیتر • ${_money(r.fuelCost)}\u00A0د.'),
-                  if (r.repairCost > 0) stat('چاککردنەوە ${_money(r.repairCost)}\u00A0د.'),
+                  stat('${_num(r.fuelLiters)} لیتر • ${_money(r.fuelCost)} د.'),
+                  if (r.repairCost > 0) stat('چاککردنەوە ${_money(r.repairCost)} د.'),
                 ]),
-                if (r.openRepairs > 0)
+                if (r.openRepairs > 0 || i?.stopped == true)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Row(children: [
                       const Icon(Icons.build_circle_rounded, size: 17, color: AppColors.hiVis),
                       const SizedBox(width: 4),
-                      Text('${r.openRepairs} چاککردنەوەی کراوە',
+                      Text(
+                          [
+                            if (i?.stopped == true) 'وەستاوە لە وەرشە',
+                            if (r.openRepairs > 0) '${r.openRepairs} چاککردنەوەی کراوە',
+                          ].join(' • '),
                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.hiVis)),
                     ]),
                   ),
@@ -641,6 +813,10 @@ class _LogDialogState extends State<_LogDialog> {
   }
 }
 
+/// ✏️ زیادکردن/گۆڕینی سەیارە؛ true ئەگەر پاشەکەوت کرا
+Future<bool> showVehicleEditor(BuildContext context, [Vehicle? v]) async =>
+    await showDialog<bool>(context: context, builder: (_) => _VehicleDialog(vehicle: v)) == true;
+
 class _VehicleDialog extends StatefulWidget {
   const _VehicleDialog({this.vehicle});
 
@@ -656,6 +832,11 @@ class _VehicleDialogState extends State<_VehicleDialog> {
   late String _kind = widget.vehicle?.kind ?? 'compactor';
   late int? _driver = widget.vehicle?.driverId;
   late bool _active = widget.vehicle?.active ?? true;
+  late final _model = TextEditingController(text: widget.vehicle?.model ?? '');
+  late final _year = TextEditingController(text: widget.vehicle?.year?.toString() ?? '');
+  late final _color = TextEditingController(text: widget.vehicle?.color ?? '');
+  late final _chassis = TextEditingController(text: widget.vehicle?.chassis ?? '');
+  late final _note = TextEditingController(text: widget.vehicle?.note ?? '');
   List<AttWorker> _drivers = const [];
   bool _saving = false;
 
@@ -672,6 +853,11 @@ class _VehicleDialogState extends State<_VehicleDialog> {
       attSnack(context, 'ناوی سەیارە بنووسە', ok: false);
       return;
     }
+    final y = int.tryParse(_year.text.trim());
+    if (_year.text.trim().isNotEmpty && (y == null || y < 1950 || y > 2100)) {
+      attSnack(context, 'ساڵی دروستکردن هەڵەیە', ok: false);
+      return;
+    }
     setState(() => _saving = true);
     try {
       await VehicleService.saveVehicle(
@@ -681,6 +867,11 @@ class _VehicleDialogState extends State<_VehicleDialog> {
         kind: _kind,
         driverId: _driver,
         active: _active,
+        model: _model.text,
+        year: int.tryParse(_year.text.trim()),
+        color: _color.text,
+        chassis: _chassis.text,
+        note: _note.text,
       );
       if (mounted) {
         attSnack(context, 'پاشەکەوت کرا ✅');
@@ -699,11 +890,30 @@ class _VehicleDialogState extends State<_VehicleDialog> {
     return AlertDialog(
       title: Text(widget.vehicle == null ? 'سەیارەی نوێ' : 'گۆڕینی سەیارە'),
       content: SizedBox(
-        width: 400,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        width: 460,
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: _name, decoration: const InputDecoration(labelText: 'ناو (بۆ نموونە کابیسە ٣) *')),
           const SizedBox(height: 8),
           TextField(controller: _plate, decoration: const InputDecoration(labelText: 'ژمارەی تابلۆ')),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(flex: 3, child: TextField(controller: _model, decoration: const InputDecoration(labelText: 'مۆدێل / کۆمپانیا'))),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 2,
+              child: TextField(
+                controller: _year,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'ساڵی دروستکردن'),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(child: TextField(controller: _color, decoration: const InputDecoration(labelText: 'ڕەنگ'))),
+            const SizedBox(width: 8),
+            Expanded(child: TextField(controller: _chassis, decoration: const InputDecoration(labelText: 'ژمارەی شاسی'))),
+          ]),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             initialValue: _kind,
@@ -728,7 +938,8 @@ class _VehicleDialogState extends State<_VehicleDialog> {
             value: _active,
             onChanged: (v) => setState(() => _active = v),
           ),
-        ]),
+          TextField(controller: _note, maxLength: 300, decoration: const InputDecoration(labelText: 'تێبینی')),
+        ])),
       ),
       actions: [
         TextButton(onPressed: _saving ? null : () => Navigator.pop(context, false), child: const Text('پاشگەزبوونەوە')),

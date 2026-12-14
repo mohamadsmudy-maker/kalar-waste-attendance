@@ -2019,4 +2019,25 @@ select t.check((select count(*) from vehicle_stats(999999, 2026)) = 0, '…unkno
 select t.as_user('00000000-0000-0000-0000-000000000002');
 select t.check((select count(*) from vehicle_stats(1, 2026)) = 0, '…not for other supervisors');
 
+
+-- ── 🚛 بەڵگەنامەی سەیارە و vehicle_overview ─────────────────────
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(t.rows($$update vehicles set model = 'Mercedes', year = 2015, chassis = 'WDB123' where id = 1$$) = 1, 'admin sets vehicle details');
+select t.check(t.rows($$insert into vehicle_documents (vehicle_id, kind, title, expires_on) values
+                 (1, 'annual', 'ساڵانە', iraq_now()::date + 10), (1, 'annual', 'ساڵانە', iraq_now()::date - 300),
+                 (1, 'insurance', 'بیمە', iraq_now()::date + 90)$$) = 3, 'admin adds vehicle documents (no photo needed)');
+select t.check((select annual_until = iraq_now()::date + 10 and next_title = 'ساڵانە' and next_until = iraq_now()::date + 10
+                       and docs = 3 and model = 'Mercedes'
+                  from vehicle_overview() where id = 1), 'overview: newest annual, nearest expiry (old annual ignored)');
+reset role;
+insert into worker_documents (worker_id, title, path, expires_on)
+  select driver_id, 'مۆڵەتی شۆفێری - پێشەوە', 'x/lic.jpg', iraq_now()::date + 5 from vehicles where id = 1;
+select t.check((select (d->>'expiring')::int >= 2 from (select admin_alerts_data() d) x), 'expiring alert counts vehicle + licence docs');
+set role authenticated;
+select t.check((select license_until = iraq_now()::date + 5 and license_docs = 1 from vehicle_overview() where id = 1),
+               'overview: driver licence from the driver''s documents');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((select count(*) from vehicle_overview()) = 0, 'overview: admin only');
+select t.check(t.rows($$insert into vehicle_documents (vehicle_id, title) values (1, 'x')$$) in (-1, 0), 'others cannot add vehicle docs');
+
 \echo 'ALL TESTS PASSED'

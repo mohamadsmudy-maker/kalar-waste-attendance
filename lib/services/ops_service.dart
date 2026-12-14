@@ -267,6 +267,274 @@ const vehicleKinds = {
   'other': 'تر',
 };
 
+/// 🪪 جۆرەکانی بەڵگەنامەی سەیارە
+const vehicleDocKinds = {
+  'annual': 'ساڵانە (سەنەوییە)',
+  'insurance': 'بیمە',
+  'ownership': 'سەنەدی موڵکیەت',
+  'inspection': 'پشکنینی تەکنیکی (فەحس)',
+  'permit': 'مۆڵەت / ڕێگەپێدان',
+  'other': 'تر',
+};
+
+/// ڕۆژی ماوە تا بەسەرچوون (نەرێنی = بەسەرچووە)
+int? daysUntil(DateTime? d, [DateTime? today]) {
+  if (d == null) return null;
+  final t = today ?? DateTime.now();
+  return DateTime(d.year, d.month, d.day).difference(DateTime(t.year, t.month, t.day)).inDays;
+}
+
+/// دۆخی بەسەرچوون: 0 باش، 1 نزیک (≤٣٠ ڕۆژ)، 2 بەسەرچووە، -1 دانەنراوە
+int expiryLevel(DateTime? d, [DateTime? today]) {
+  final n = daysUntil(d, today);
+  if (n == null) return -1;
+  if (n < 0) return 2;
+  return n <= 30 ? 1 : 0;
+}
+
+/// سەیارەیەک لە لیستی ئەدمین (vehicle_overview)
+class VehicleInfo {
+  const VehicleInfo({
+    required this.id,
+    required this.name,
+    this.plate,
+    this.kind = 'compactor',
+    this.active = true,
+    this.model,
+    this.year,
+    this.color,
+    this.chassis,
+    this.note,
+    this.driverId,
+    this.driverName,
+    this.driverPhone,
+    this.docs = 0,
+    this.annualUntil,
+    this.nextTitle,
+    this.nextUntil,
+    this.licenseUntil,
+    this.licenseDocs = 0,
+    this.stopped = false,
+  });
+
+  final int id;
+  final String name;
+  final String? plate;
+  final String kind;
+  final bool active;
+  final String? model;
+  final int? year;
+  final String? color;
+  final String? chassis;
+  final String? note;
+  final int? driverId;
+  final String? driverName;
+  final String? driverPhone;
+  final int docs;
+  final DateTime? annualUntil;
+  final String? nextTitle;
+  final DateTime? nextUntil;
+  final DateTime? licenseUntil;
+  final int licenseDocs;
+  final bool stopped;
+
+  /// کێشەی بەڵگەنامە: ساڵانە نییە/نزیکە/بەسەرچووە یان بەڵگەنامەیەکی تر نزیکە
+  bool get docsWarning =>
+      active && (annualUntil == null || expiryLevel(annualUntil) > 0 || expiryLevel(nextUntil) > 0);
+
+  /// کێشەی شۆفێر: شۆفێر نییە، مۆڵەتی تۆمار نەکراوە، یان نزیک/بەسەرچووە
+  bool get licenseWarning => active && (driverId == null || licenseDocs == 0 || expiryLevel(licenseUntil) > 0);
+
+  Vehicle get asVehicle => Vehicle(
+        id: id,
+        name: name,
+        plate: plate,
+        kind: kind,
+        driverId: driverId,
+        driverName: driverName,
+        active: active,
+        model: model,
+        year: year,
+        color: color,
+        chassis: chassis,
+        note: note,
+      );
+
+  static DateTime? _d(Object? v) => v == null ? null : DateTime.tryParse('$v');
+
+  factory VehicleInfo.fromMap(Map<String, dynamic> m) => VehicleInfo(
+        id: _n(m['id']).toInt(),
+        name: '${m['name']}',
+        plate: m['plate'] as String?,
+        kind: '${m['kind'] ?? 'compactor'}',
+        active: m['active'] != false,
+        model: m['model'] as String?,
+        year: m['year'] == null ? null : _n(m['year']).toInt(),
+        color: m['color'] as String?,
+        chassis: m['chassis'] as String?,
+        note: m['note'] as String?,
+        driverId: m['driver_id'] == null ? null : _n(m['driver_id']).toInt(),
+        driverName: m['driver_name'] as String?,
+        driverPhone: m['driver_phone'] as String?,
+        docs: _n(m['docs']).toInt(),
+        annualUntil: _d(m['annual_until']),
+        nextTitle: m['next_title'] as String?,
+        nextUntil: _d(m['next_until']),
+        licenseUntil: _d(m['license_until']),
+        licenseDocs: _n(m['license_docs']).toInt(),
+        stopped: m['stopped'] == true,
+      );
+}
+
+/// بەڵگەنامەیەکی سەیارە
+class VehicleDoc {
+  const VehicleDoc({required this.id, required this.kind, required this.title, this.path, this.expiresOn, this.createdAt});
+
+  final String id;
+  final String kind;
+  final String title;
+  final String? path;
+  final DateTime? expiresOn;
+  final DateTime? createdAt;
+
+  factory VehicleDoc.fromMap(Map<String, dynamic> m) => VehicleDoc(
+        id: '${m['id']}',
+        kind: '${m['kind'] ?? 'other'}',
+        title: '${m['title']}',
+        path: m['path'] as String?,
+        expiresOn: m['expires_on'] == null ? null : DateTime.tryParse('${m['expires_on']}'),
+        createdAt: m['created_at'] == null ? null : DateTime.tryParse('${m['created_at']}')?.toLocal(),
+      );
+}
+
+/// ڕیزێک لە لیستی «زیادکردن بە لیست»
+class VehicleDraft {
+  VehicleDraft({
+    required this.line,
+    required this.name,
+    this.plate,
+    this.kind = 'compactor',
+    this.driverId,
+    this.driverText = '',
+    this.driverName,
+    this.model,
+    this.year,
+    this.annual,
+    this.error,
+    this.warning,
+  });
+
+  final int line;
+  final String name;
+  final String? plate;
+  final String kind;
+  final int? driverId;
+  final String driverText;
+  final String? driverName;
+  final String? model;
+  final int? year;
+  final DateTime? annual;
+  final String? error;
+  final String? warning;
+
+  bool get ok => error == null;
+}
+
+DateTime? _parseDay(String s) {
+  final t = s.trim().replaceAll('\\', '/').replaceAll('.', '/').replaceAll('-', '/');
+  if (t.isEmpty) return null;
+  final p = t.split('/').map((x) => int.tryParse(x.trim())).toList();
+  if (p.length != 3 || p.any((x) => x == null)) return null;
+  final (a, b, c) = (p[0]!, p[1]!, p[2]!);
+  // yyyy/mm/dd یان dd/mm/yyyy
+  final (y, m, d) = a > 31 ? (a, b, c) : (c < 100 ? 2000 + c : c, b, a);
+  if (m < 1 || m > 12 || d < 1 || d > 31 || y < 1990 || y > 2100) return null;
+  return DateTime(y, m, d);
+}
+
+String _normName(String s) => s.trim().replaceAll(RegExp(r'\s+'), ' ').replaceAll('ي', 'ی').replaceAll('ك', 'ک').replaceAll('ە', 'ه');
+
+/// 📋 خوێندنەوەی لیست (هەر ڕیزێک سەیارەیەک؛ خانەکان بە Tab، کۆما یان | جیا دەکرێنەوە):
+///   ناو | تابلۆ | جۆر | شۆفێر | مۆدێل | ساڵ | کۆتایی ساڵانە
+/// لە Excel ـەوە کۆپی بکە و لێرە دایبنێ.
+List<VehicleDraft> parseVehicleLines(String text, {List<AttWorker> workers = const [], List<String> existingPlates = const []}) {
+  final out = <VehicleDraft>[];
+  final seen = <String>{for (final p in existingPlates) p.replaceAll(' ', '')};
+  final lines = text.split(RegExp(r'\r?\n'));
+  for (var i = 0; i < lines.length; i++) {
+    final raw = lines[i];
+    if (raw.trim().isEmpty) continue;
+    final sep = raw.contains('\t') ? '\t' : (raw.contains('|') ? '|' : (raw.contains('،') ? '،' : ','));
+    final c = raw.split(sep).map((x) => x.trim()).toList();
+    String at(int k) => k < c.length ? c[k] : '';
+    // ڕیزی سەرەوەی Excel
+    if (i == 0 && at(0).contains('ناو') && c.length > 1) continue;
+    final name = at(0);
+    if (name.isEmpty) {
+      out.add(VehicleDraft(line: i + 1, name: '—', error: 'ناو نییە'));
+      continue;
+    }
+    if (name.length > 60) {
+      out.add(VehicleDraft(line: i + 1, name: name.substring(0, 60), error: 'ناو زۆر درێژە'));
+      continue;
+    }
+    final plate = at(1).isEmpty ? null : at(1);
+    // جۆر
+    final kt = at(2);
+    var kind = 'compactor';
+    if (kt.isNotEmpty) {
+      kind = vehicleKinds.entries
+              .where((e) => e.key == kt.toLowerCase() || _normName(e.value) == _normName(kt) || _normName(kt).contains(_normName(e.value)))
+              .map((e) => e.key)
+              .firstOrNull ??
+          'other';
+    } else {
+      final n = _normName(name);
+      kind = vehicleKinds.entries.where((e) => e.key != 'other' && n.contains(_normName(e.value))).map((e) => e.key).firstOrNull ?? 'compactor';
+    }
+    // شۆفێر: بە ناو یان ژمارەی مۆبایل
+    final dt = at(3);
+    AttWorker? driver;
+    String? warning;
+    if (dt.isNotEmpty) {
+      final digits = dt.replaceAll(RegExp(r'\D'), '');
+      final byPhone = digits.length >= 7 ? workers.where((w) => w.phone.replaceAll(RegExp(r'\D'), '').endsWith(digits.substring(digits.length - 7))).toList() : <AttWorker>[];
+      final byName = workers.where((w) => _normName(w.name) == _normName(dt)).toList();
+      final loose = byName.isEmpty && byPhone.isEmpty ? workers.where((w) => _normName(w.name).contains(_normName(dt))).toList() : <AttWorker>[];
+      final cands = byPhone.isNotEmpty ? byPhone : (byName.isNotEmpty ? byName : loose);
+      if (cands.length == 1) {
+        driver = cands.first;
+      } else {
+        warning = cands.isEmpty ? 'شۆفێری «$dt» نەدۆزرایەوە — بێ شۆفێر زیاد دەکرێت' : 'چەند کەس بە ناوی «$dt» هەن — بێ شۆفێر زیاد دەکرێت';
+      }
+    }
+    final yt = at(5);
+    final year = yt.isEmpty ? null : int.tryParse(yt.replaceAll(RegExp(r'\D'), ''));
+    final annual = _parseDay(at(6));
+    String? error;
+    if (plate != null && plate.length > 30) error = 'ژمارەی تابلۆ زۆر درێژە';
+    if (plate != null && seen.contains(plate.replaceAll(' ', ''))) error = 'ئەم تابلۆیە پێشتر هەیە';
+    if (year != null && (year < 1950 || year > 2100)) error = 'ساڵ هەڵەیە';
+    if (at(6).isNotEmpty && annual == null) warning = 'ڕێکەوتی ساڵانە نەخوێندرایەوە (نموونە: 2027-03-15)';
+    if (plate != null) seen.add(plate.replaceAll(' ', ''));
+    out.add(VehicleDraft(
+      line: i + 1,
+      name: name,
+      plate: plate,
+      kind: kind,
+      driverId: driver?.id,
+      driverText: dt,
+      driverName: driver?.name,
+      model: at(4).isEmpty ? null : at(4),
+      year: year,
+      annual: annual,
+      error: error,
+      warning: warning,
+    ));
+  }
+  return out;
+}
+
 class Vehicle {
   const Vehicle({
     required this.id,
@@ -276,6 +544,11 @@ class Vehicle {
     this.driverId,
     this.driverName,
     this.active = true,
+    this.model,
+    this.year,
+    this.color,
+    this.chassis,
+    this.note,
   });
 
   final int id;
@@ -285,6 +558,11 @@ class Vehicle {
   final int? driverId;
   final String? driverName;
   final bool active;
+  final String? model;
+  final int? year;
+  final String? color;
+  final String? chassis;
+  final String? note;
 
   String get label => plate == null || plate!.isEmpty ? name : '$name ($plate)';
 
@@ -296,6 +574,11 @@ class Vehicle {
         driverId: m['driver_id'] == null ? null : _n(m['driver_id']).toInt(),
         driverName: (m['workers'] is Map) ? '${(m['workers'] as Map)['name']}' : null,
         active: m['active'] != false,
+        model: m['model'] as String?,
+        year: m['year'] == null ? null : _n(m['year']).toInt(),
+        color: m['color'] as String?,
+        chassis: m['chassis'] as String?,
+        note: m['note'] as String?,
       );
 }
 
@@ -420,26 +703,120 @@ class VehicleService {
     return [for (final r in rows) Vehicle.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
-  static Future<void> saveVehicle({
+  /// پاشەکەوتکردن؛ ژمارەی سەیارەکە دەگەڕێنێتەوە
+  static Future<int> saveVehicle({
     int? id,
     required String name,
     String? plate,
     required String kind,
     int? driverId,
     bool active = true,
+    String? model,
+    int? year,
+    String? color,
+    String? chassis,
+    String? note,
   }) async {
+    String? t(String? v) => (v ?? '').trim().isEmpty ? null : v!.trim();
     final row = {
       'name': name.trim(),
-      'plate': (plate ?? '').trim().isEmpty ? null : plate!.trim(),
+      'plate': t(plate),
       'kind': kind,
       'driver_id': driverId,
       'active': active,
+      'model': t(model),
+      'year': year,
+      'color': t(color),
+      'chassis': t(chassis),
+      'note': t(note),
     };
     if (id == null) {
-      await _db.from('vehicles').insert(row);
-    } else {
-      await _db.from('vehicles').update(row).eq('id', id);
+      final r = await _db.from('vehicles').insert(row).select('id').single();
+      return _n(r['id']).toInt();
     }
+    await _db.from('vehicles').update(row).eq('id', id);
+    return id;
+  }
+
+  /// 🚛 هەموو سەیارەکان بە زانیاری، بەڵگەنامە و مۆڵەتی شۆفێرەوە (ئەدمین)
+  static Future<List<VehicleInfo>> overview() async {
+    final rows = await _db.rpc('vehicle_overview') as List;
+    return [for (final r in rows) VehicleInfo.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  static Future<List<VehicleDoc>> documents(int vehicleId) async {
+    final rows = await _db
+        .from('vehicle_documents')
+        .select()
+        .eq('vehicle_id', vehicleId)
+        .order('expires_on', ascending: false, nullsFirst: false)
+        .order('created_at', ascending: false) as List;
+    return [for (final r in rows) VehicleDoc.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  static Future<void> addDocument({
+    required int vehicleId,
+    required String kind,
+    required String title,
+    DateTime? expiresOn,
+    Uint8List? photo,
+  }) async {
+    String? path;
+    if (photo != null) {
+      path = 'vehicles/$vehicleId/doc_${DateTime.now().microsecondsSinceEpoch}.jpg';
+      await _db.storage
+          .from('worker_docs')
+          .uploadBinary(path, photo, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+    }
+    await _db.from('vehicle_documents').insert({
+      'vehicle_id': vehicleId,
+      'kind': kind,
+      'title': title.trim(),
+      'path': path,
+      'expires_on': expiresOn == null ? null : _ymd(expiresOn),
+    });
+  }
+
+  static Future<void> setDocExpiry(String id, DateTime? d) =>
+      _db.from('vehicle_documents').update({'expires_on': d == null ? null : _ymd(d)}).eq('id', id);
+
+  static Future<void> deleteDocument(VehicleDoc d) async {
+    await _db.from('vehicle_documents').delete().eq('id', d.id);
+    if (d.path != null) {
+      try {
+        await _db.storage.from('worker_docs').remove([d.path!]);
+      } catch (e) {
+        debugPrint('⚠️ vehicle doc file: $e');
+      }
+    }
+  }
+
+  static Future<Uint8List> docImage(String path) => _db.storage.from('worker_docs').download(path);
+
+  /// 📋 زیادکردنی چەند سەیارەیەک بە یەکجار؛ ژمارەی زیادکراوەکان و هەڵەکان
+  static Future<(int, List<String>)> bulkAdd(List<VehicleDraft> drafts) async {
+    var added = 0;
+    final errors = <String>[];
+    for (final d in drafts) {
+      if (!d.ok) continue;
+      try {
+        final id = await saveVehicle(
+          name: d.name,
+          plate: d.plate,
+          kind: d.kind,
+          driverId: d.driverId,
+          model: d.model,
+          year: d.year,
+        );
+        if (d.annual != null) {
+          await addDocument(vehicleId: id, kind: 'annual', title: vehicleDocKinds['annual']!, expiresOn: d.annual);
+        }
+        added++;
+      } catch (e) {
+        errors.add('${d.name}: ${e is PostgrestException ? e.message : 'زیاد نەکرا'}');
+      }
+    }
+    return (added, errors);
   }
 
   static Future<List<VehicleMonth>> month(DateTime month) async {
