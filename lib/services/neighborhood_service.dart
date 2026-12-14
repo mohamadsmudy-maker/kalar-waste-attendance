@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +21,21 @@ class Neighborhood {
     }
     return LatLng(lat / points.length, lng / points.length);
   }
+
+  /// ڕووبەر بە کیلۆمەتری چوارگۆشە (نزیکەیی، shoelace)
+  double get areaKm2 {
+    if (points.length < 3) return 0;
+    const mLat = 111.32;
+    final mLng = 111.32 * _cos(center.latitude);
+    var sum = 0.0;
+    for (var i = 0, j = points.length - 1; i < points.length; j = i++) {
+      sum += (points[j].longitude * mLng) * (points[i].latitude * mLat) -
+          (points[i].longitude * mLng) * (points[j].latitude * mLat);
+    }
+    return sum.abs() / 2;
+  }
+
+  static double _cos(double deg) => math.cos(deg * math.pi / 180);
 
   /// ئایا خاڵەکە لە ناو سنوورەکەدایە؟ (ray casting)
   bool contains(double lat, double lng) {

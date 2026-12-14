@@ -39,8 +39,10 @@ const kalarCenter = LatLng(34.6297, 45.3222);
 /// نەخشەی OpenStreetMap؛ ئەگەر سێرڤەرەکەی وێنەیەکی نەدا (ڕاگرتن یان هێڵی خراپ)
 /// ئەو پارچەیە لە CARTO وەردەگیرێت تا نەخشەکە بەتاڵ نەمێنێت.
 /// تایلەکانی نەخشە: CARTO سەرەکییە (لەسەر ویندۆز و وێب جێگیرترە)، OSM یەدەگە
-/// 🛰️ جۆری نەخشە: ئاسایی (OpenStreetMap) یان وێنەی ئاسمانی (Esri)؛ هەڵدەبژێردرێت و پاشەکەوت دەکرێت
-final mapSatellite = ValueNotifier<bool>(false);
+/// 🗺️ جۆری نەخشە: تاریک (وەک ڕێبەری کەلار)، ئاسایی یان وێنەی ئاسمانی؛ پاشەکەوت دەکرێت
+enum MapStyle { dark, normal, satellite }
+
+final mapStyle = ValueNotifier<MapStyle>(MapStyle.dark);
 bool _mapStyleLoaded = false;
 
 Future<void> _loadMapStyle() async {
@@ -48,38 +50,74 @@ Future<void> _loadMapStyle() async {
   _mapStyleLoaded = true;
   try {
     final p = await SharedPreferences.getInstance();
-    mapSatellite.value = p.getBool('map_satellite') ?? false;
+    final v = p.getString('map_style');
+    mapStyle.value = MapStyle.values.firstWhere((e) => e.name == v, orElse: () => MapStyle.dark);
   } catch (_) {}
 }
 
-Future<void> toggleMapSatellite() async {
-  mapSatellite.value = !mapSatellite.value;
+Future<void> setMapStyle(MapStyle s) async {
+  mapStyle.value = s;
   try {
     final p = await SharedPreferences.getInstance();
-    await p.setBool('map_satellite', mapSatellite.value);
+    await p.setString('map_style', s.name);
   } catch (_) {}
 }
+
+/// هەڵبژاردنی جۆری نەخشە
+Future<void> pickMapStyle(BuildContext context) async {
+  final s = await attPickSheet<MapStyle>(context,
+      title: 'جۆری نەخشە',
+      icon: Icons.layers_rounded,
+      options: const [
+        (MapStyle.dark, 'تاریک', 'وەک نەخشەی ڕێبەری کەلار'),
+        (MapStyle.normal, 'ئاسایی', 'نەخشەی ڕووناک'),
+        (MapStyle.satellite, 'وێنەی ئاسمانی', 'Satellite'),
+      ]);
+  if (s != null) await setMapStyle(s);
+}
+
+IconData mapStyleIcon(MapStyle s) => switch (s) {
+      MapStyle.dark => Icons.dark_mode_rounded,
+      MapStyle.normal => Icons.light_mode_rounded,
+      MapStyle.satellite => Icons.satellite_alt_rounded,
+    };
+
+/// پێچەوانەکردنەوەی ڕەنگ + شینی تۆخ ← هەمان هەستی نەخشە تاریکەکەی ڕێبەری کەلار
+const _navyMatrix = <double>[
+  -0.1645, -0.3229, -0.0627, 0, 168.25, //
+  -0.1794, -0.3522, -0.0684, 0, 185.0, //
+  -0.2093, -0.4109, -0.0798, 0, 226.5, //
+  0, 0, 0, 1, 0,
+];
+
+Widget _navyTiles(BuildContext context, Widget tile, TileImage image) =>
+    ColorFiltered(colorFilter: const ColorFilter.matrix(_navyMatrix), child: tile);
+
+TileLayer _osmLayer({Key? key, TileBuilder? container}) => TileLayer(
+      key: key,
+      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      fallbackUrl: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
+      userAgentPackageName: 'iq.kalar.waste.kalar_waste_attendance',
+      maxNativeZoom: 19,
+      tileBuilder: container,
+      errorTileCallback: (tile, error, stack) => mapTilesFailing.value = true,
+    );
 
 Widget osmTiles() {
   _loadMapStyle();
-  return ValueListenableBuilder<bool>(
-    valueListenable: mapSatellite,
-    builder: (_, sat, _) => sat
-        ? TileLayer(
-            key: const ValueKey('tiles-sat'),
-            urlTemplate: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-            userAgentPackageName: 'iq.kalar.waste.kalar_waste_attendance',
-            maxNativeZoom: 18,
-            errorTileCallback: (tile, error, stack) => mapTilesFailing.value = true,
-          )
-        : TileLayer(
-            key: const ValueKey('tiles-osm'),
-            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-            fallbackUrl: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-            userAgentPackageName: 'iq.kalar.waste.kalar_waste_attendance',
-            maxNativeZoom: 19,
-            errorTileCallback: (tile, error, stack) => mapTilesFailing.value = true,
-          ),
+  return ValueListenableBuilder<MapStyle>(
+    valueListenable: mapStyle,
+    builder: (_, st, _) => switch (st) {
+      MapStyle.satellite => TileLayer(
+          key: const ValueKey('tiles-sat'),
+          urlTemplate: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          userAgentPackageName: 'iq.kalar.waste.kalar_waste_attendance',
+          maxNativeZoom: 18,
+          errorTileCallback: (tile, error, stack) => mapTilesFailing.value = true,
+        ),
+      MapStyle.dark => _osmLayer(key: const ValueKey('tiles-dark'), container: _navyTiles),
+      MapStyle.normal => _osmLayer(key: const ValueKey('tiles-osm')),
+    },
   );
 }
 
@@ -88,33 +126,36 @@ class MapStyleButton extends StatelessWidget {
   const MapStyleButton({super.key});
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-        valueListenable: mapSatellite,
-        builder: (_, sat, _) => Material(
-          color: Colors.white,
-          elevation: 3,
-          shadowColor: const Color(0x33000000),
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            key: const ValueKey('map-style'),
+  Widget build(BuildContext context) => ValueListenableBuilder<MapStyle>(
+        valueListenable: mapStyle,
+        builder: (_, st, _) {
+          final dark = st != MapStyle.normal;
+          return Material(
+            color: dark ? const Color(0xFF232838) : Colors.white,
+            elevation: 3,
+            shadowColor: const Color(0x33000000),
             borderRadius: BorderRadius.circular(14),
-            onTap: toggleMapSatellite,
-            child: Tooltip(
-              message: sat ? 'نەخشەی ئاسایی' : 'وێنەی ئاسمانی',
-              child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Icon(sat ? Icons.map_rounded : Icons.satellite_alt_rounded, color: attGreen, size: 22)),
+            child: InkWell(
+              key: const ValueKey('map-style'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => pickMapStyle(context),
+              child: Tooltip(
+                message: 'جۆری نەخشە',
+                child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(mapStyleIcon(st), color: dark ? const Color(0xFF7FD8B0) : attGreen, size: 22)),
+              ),
             ),
-          ),
-        ),
+          );
+        },
       );
 }
 
 /// سەرچاوەی وێنەی ئاسمانی (پێویستە دیار بێت)
-Widget _satCredit() => ValueListenableBuilder<bool>(
-      valueListenable: mapSatellite,
-      builder: (_, sat, _) => !sat
+Widget _satCredit() => ValueListenableBuilder<MapStyle>(
+      valueListenable: mapStyle,
+      builder: (_, st, _) => st != MapStyle.satellite
           ? const SizedBox.shrink()
           : Positioned(
               right: 6,
@@ -211,6 +252,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
 
   /// 🏘️ سنووری گەڕەکەکانی کەلار
   List<Neighborhood> _hoods = const [];
+  String? _selHood;
   bool _showHoods = true;
   bool _error = false;
 
@@ -617,6 +659,14 @@ class _TrackingScreenState extends State<TrackingScreen> {
         child: _alerts(),
       );
 
+  /// دەستلێدان لە ناوی گەڕەک: دیاری دەکرێت و کێ لەوێیە
+  Future<void> _hoodTapped(Neighborhood h, List<DutyOverview> withPos) async {
+    setState(() => _selHood = h.name);
+    final inside = [for (final i in withPos) if (h.contains(i.lastLat!, i.lastLng!)) i];
+    await showHoodSheet(context, h, people: [for (final i in inside) i.name]);
+    if (mounted) setState(() => _selHood = null);
+  }
+
   // ── نەخشە ──
   Widget _map(List<DutyOverview> withPos,
           {MapController? ctrl, void Function(DutyOverview)? onTap, EdgeInsets fitPadding = const EdgeInsets.all(48)}) =>
@@ -639,26 +689,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
         ),
         children: [
           osmTiles(),
-          if (_showHoods && _hoods.isNotEmpty) ...[
-            PolygonLayer(polygons: [
-              for (final h in _hoods)
-                Polygon(
-                  points: h.points,
-                  color: Color(neighborhoodColor(h.name)).withValues(alpha: .07),
-                  borderColor: Color(neighborhoodColor(h.name)).withValues(alpha: .55),
-                  borderStrokeWidth: 1.4,
-                ),
-            ]),
-            MarkerLayer(markers: [
-              for (final h in _hoods)
-                Marker(
-                  point: h.center,
-                  width: 120,
-                  height: 26,
-                  child: IgnorePointer(child: _HoodLabel(h.name, Color(neighborhoodColor(h.name)))),
-                ),
-            ]),
-          ],
+          if (_showHoods && _hoods.isNotEmpty)
+            ...hoodLayers(_hoods, selected: _selHood, onTap: (h) => _hoodTapped(h, withPos)),
           if (_areas.isNotEmpty)
             PolygonLayer(polygons: [
               for (final a in _areas)
@@ -1000,10 +1032,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 _pillBtn(_showHoods ? Icons.layers_rounded : Icons.layers_clear_rounded,
                     _showHoods ? 'شاردنەوەی گەڕەکەکان' : 'پیشاندانی گەڕەکەکان', () => setState(() => _showHoods = !_showHoods),
                     key: const ValueKey('full-map-hoods')),
-                ValueListenableBuilder<bool>(
-                  valueListenable: mapSatellite,
-                  builder: (_, sat, _) => _pillBtn(sat ? Icons.map_rounded : Icons.satellite_alt_rounded,
-                      sat ? 'نەخشەی ئاسایی' : 'وێنەی ئاسمانی', toggleMapSatellite,
+                ValueListenableBuilder<MapStyle>(
+                  valueListenable: mapStyle,
+                  builder: (_, st, _) => _pillBtn(mapStyleIcon(st), 'جۆری نەخشە', () => pickMapStyle(ctx),
                       key: const ValueKey('full-map-style')),
                 ),
                 _pillBtn(Icons.refresh_rounded, 'نوێکردنەوە', _load),
@@ -1517,8 +1548,86 @@ class SelfieAvatar extends StatelessWidget {
 }
 
 /// 🏘️ چینی گەڕەکەکانی کەلار بۆ هەر نەخشەیەک (خۆی بار دەبێت)
+/// چینەکانی گەڕەک: سنووری ڕەنگاوڕەنگ + ناوی وەک دوگمە؛ گەڕەکی هەڵبژێردراو دیارترە
+List<Widget> hoodLayers(List<Neighborhood> hoods, {String? selected, void Function(Neighborhood)? onTap}) => [
+      PolygonLayer(polygons: [
+        for (final h in hoods)
+          Polygon(
+            points: h.points,
+            color: Color(neighborhoodColor(h.name)).withValues(alpha: h.name == selected ? .38 : .10),
+            borderColor: Color(neighborhoodColor(h.name)).withValues(alpha: h.name == selected ? 1 : .85),
+            borderStrokeWidth: h.name == selected ? 4 : 2,
+          ),
+      ]),
+      MarkerLayer(markers: [
+        for (final h in hoods)
+          Marker(
+            point: h.center,
+            width: 140,
+            height: 34,
+            child: _HoodLabel(h.name, Color(neighborhoodColor(h.name)),
+                selected: h.name == selected, onTap: onTap == null ? null : () => onTap(h)),
+          ),
+      ]),
+    ];
+
+/// پەنجەرەی زانیاری گەڕەک
+Future<void> showHoodSheet(BuildContext context, Neighborhood h, {List<String>? people}) {
+  final c = Color(neighborhoodColor(h.name));
+  return showAttSheet(
+    context,
+    (ctx) => AttSheetFrame(
+      title: h.name,
+      subtitle: 'گەڕەکی کەلار',
+      icon: Icons.location_city_rounded,
+      accent: c,
+      button: attSheetButton(label: 'داخستن', icon: Icons.close_rounded, color: c, onPressed: () => Navigator.pop(ctx)),
+      children: [
+        Row(children: [
+          Expanded(child: _hoodStat(Icons.square_foot_rounded, '${h.areaKm2.toStringAsFixed(2)} کم²', 'ڕووبەر', attOrange)),
+          if (people != null) ...[
+            const SizedBox(width: 10),
+            Expanded(child: _hoodStat(Icons.groups_rounded, '${people.length}', 'کەس لێرەیە', c)),
+          ],
+        ]),
+        if (people != null && people.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          AttSheetFrame.label('ئەوانەی ئێستا لەم گەڕەکەدان'),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final n in people)
+              Chip(
+                avatar: Icon(Icons.person_rounded, size: 16, color: c),
+                label: Text(n, style: const TextStyle(fontWeight: FontWeight.w700)),
+                side: BorderSide(color: c.withValues(alpha: .4)),
+                backgroundColor: c.withValues(alpha: .08),
+              ),
+          ]),
+        ],
+      ],
+    ),
+  );
+}
+
+Widget _hoodStat(IconData icon, String value, String label, Color c) => Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.withValues(alpha: .35)),
+      ),
+      child: Column(children: [
+        Icon(icon, color: c),
+        const SizedBox(height: 6),
+        Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+      ]),
+    );
+
 class NeighborhoodLayer extends StatefulWidget {
-  const NeighborhoodLayer({super.key});
+  const NeighborhoodLayer({super.key, this.tappable = true});
+
+  /// دەستلێدان لە ناوی گەڕەک ← پەنجەرەی زانیاری
+  final bool tappable;
 
   @override
   State<NeighborhoodLayer> createState() => _NeighborhoodLayerState();
@@ -1526,6 +1635,7 @@ class NeighborhoodLayer extends StatefulWidget {
 
 class _NeighborhoodLayerState extends State<NeighborhoodLayer> {
   List<Neighborhood> _h = NeighborhoodService.loaded;
+  String? _sel;
 
   @override
   void initState() {
@@ -1540,50 +1650,49 @@ class _NeighborhoodLayerState extends State<NeighborhoodLayer> {
   @override
   Widget build(BuildContext context) => _h.isEmpty
       ? const SizedBox.shrink()
-      : Stack(children: [
-          PolygonLayer(polygons: [
-            for (final h in _h)
-              Polygon(
-                points: h.points,
-                color: Color(neighborhoodColor(h.name)).withValues(alpha: .06),
-                borderColor: Color(neighborhoodColor(h.name)).withValues(alpha: .5),
-                borderStrokeWidth: 1.3,
-              ),
-          ]),
-          MarkerLayer(markers: [
-            for (final h in _h)
-              Marker(
-                point: h.center,
-                width: 120,
-                height: 26,
-                child: IgnorePointer(child: _HoodLabel(h.name, Color(neighborhoodColor(h.name)))),
-              ),
-          ]),
-        ]);
+      : Stack(
+          children: hoodLayers(_h,
+              selected: _sel,
+              onTap: !widget.tappable
+                  ? null
+                  : (h) async {
+                      setState(() => _sel = h.name);
+                      await showHoodSheet(context, h);
+                      if (mounted) setState(() => _sel = null);
+                    }));
 }
 
-/// ناوی گەڕەک لەسەر نەخشە: بچووک و کاڵ بۆ ئەوەی کرێکارەکان بشارێتەوە
+/// ناوی گەڕەک لەسەر نەخشە: دوگمەیەکی ڕەنگاوڕەنگ بە چوارچێوەی سپی (وەک ڕێبەری کەلار)
 class _HoodLabel extends StatelessWidget {
-  const _HoodLabel(this.text, this.color);
+  const _HoodLabel(this.text, this.color, {this.selected = false, this.onTap});
 
   final String text;
   final Color color;
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .82),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: color.withValues(alpha: .5)),
+  Widget build(BuildContext context) => IgnorePointer(
+        ignoring: onTap == null,
+        child: Center(
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 11, vertical: selected ? 5 : 3),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: selected ? 1 : .9),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white, width: selected ? 2.4 : 1.8),
+              boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 6, offset: Offset(0, 2))],
+            ),
+            child: Text(text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textDirection: TextDirection.rtl,
+                style: TextStyle(fontSize: selected ? 13 : 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
           ),
-          child: Text(text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textDirection: TextDirection.rtl,
-              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: color)),
         ),
+      ),
       );
 }
 

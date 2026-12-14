@@ -194,7 +194,7 @@ class _AttendancePointPickerState extends State<AttendancePointPicker> {
             ),
             children: [
               osmTiles(),
-              const NeighborhoodLayer(),
+              const NeighborhoodLayer(tappable: false),
               CircleLayer(circles: [
                 for (final o in widget.others)
                   CircleMarker(
@@ -869,7 +869,7 @@ Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Posi
                     ),
                     children: [
                       osmTiles(),
-              const NeighborhoodLayer(),
+              const NeighborhoodLayer(tappable: false),
                       CircleLayer(circles: [
                         CircleMarker(
                           point: p.center,

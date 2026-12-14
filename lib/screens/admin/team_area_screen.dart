@@ -317,7 +317,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
         ),
         children: [
           osmTiles(),
-          const NeighborhoodLayer(),
+          const NeighborhoodLayer(tappable: false),
           PolygonLayer(
             polygons: [
               // ناوچەی تیمەکانی تر بە کاڵی
