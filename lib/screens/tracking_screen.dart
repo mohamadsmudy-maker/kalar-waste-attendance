@@ -10,6 +10,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../services/neighborhood_service.dart';
 import '../services/attendance_service.dart';
 import '../theme.dart';
 import '../services/face_match.dart';
@@ -121,6 +122,10 @@ class _TrackingScreenState extends State<TrackingScreen> {
   List<FaceFlag> _flags = const [];
   List<TeamArea> _areas = const [];
   List<OutsideItem> _outside = const [];
+
+  /// 🏘️ سنووری گەڕەکەکانی کەلار
+  List<Neighborhood> _hoods = const [];
+  bool _showHoods = true;
   bool _error = false;
 
   bool get _isToday => AttendanceService.ymd(_date) == AttendanceService.ymd(DateTime.now());
@@ -140,6 +145,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
   void initState() {
     super.initState();
     _load();
+    NeighborhoodService.load().then((h) {
+      if (mounted) setState(() => _hoods = h);
+    });
   }
 
   @override
@@ -545,6 +553,26 @@ class _TrackingScreenState extends State<TrackingScreen> {
         ),
         children: [
           osmTiles(),
+          if (_showHoods && _hoods.isNotEmpty) ...[
+            PolygonLayer(polygons: [
+              for (final h in _hoods)
+                Polygon(
+                  points: h.points,
+                  color: Color(neighborhoodColor(h.name)).withValues(alpha: .07),
+                  borderColor: Color(neighborhoodColor(h.name)).withValues(alpha: .55),
+                  borderStrokeWidth: 1.4,
+                ),
+            ]),
+            MarkerLayer(markers: [
+              for (final h in _hoods)
+                Marker(
+                  point: h.center,
+                  width: 120,
+                  height: 26,
+                  child: IgnorePointer(child: _HoodLabel(h.name, Color(neighborhoodColor(h.name)))),
+                ),
+            ]),
+          ],
           if (_areas.isNotEmpty)
             PolygonLayer(polygons: [
               for (final a in _areas)
@@ -883,6 +911,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     await Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => TeamAreaScreen(teams: widget.teams)));
                     _load();
                   }),
+                _pillBtn(_showHoods ? Icons.layers_rounded : Icons.layers_clear_rounded,
+                    _showHoods ? 'شاردنەوەی گەڕەکەکان' : 'پیشاندانی گەڕەکەکان', () => setState(() => _showHoods = !_showHoods),
+                    key: const ValueKey('full-map-hoods')),
                 _pillBtn(Icons.refresh_rounded, 'نوێکردنەوە', _load),
                 _pillBtn(Icons.center_focus_strong_rounded, 'هەمووی پیشان بدە', () => _fitAll(ctrl, pos, pad),
                     key: const ValueKey('full-map-fit'), last: true),
@@ -1046,6 +1077,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     Wrap(spacing: 12, runSpacing: 4, children: [
                       info(Icons.place_outlined,
                           '${i.points} شوێن${i.lastAt == null ? '' : ' • دوایین ${attTime(i.lastAt!)}'}'),
+                      if (NeighborhoodService.nameAt(i.lastLat, i.lastLng) case final hood?)
+                        info(Icons.holiday_village_outlined, hood, c: attBlue),
                       if (battery != null)
                         info(battery <= 15 ? Icons.battery_alert_rounded : Icons.battery_std_rounded, '$battery%',
                             c: battery <= 15 ? attRed : null),
@@ -1389,6 +1422,77 @@ class SelfieAvatar extends StatelessWidget {
       },
     );
   }
+}
+
+/// 🏘️ چینی گەڕەکەکانی کەلار بۆ هەر نەخشەیەک (خۆی بار دەبێت)
+class NeighborhoodLayer extends StatefulWidget {
+  const NeighborhoodLayer({super.key});
+
+  @override
+  State<NeighborhoodLayer> createState() => _NeighborhoodLayerState();
+}
+
+class _NeighborhoodLayerState extends State<NeighborhoodLayer> {
+  List<Neighborhood> _h = NeighborhoodService.loaded;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_h.isEmpty) {
+      NeighborhoodService.load().then((h) {
+        if (mounted) setState(() => _h = h);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _h.isEmpty
+      ? const SizedBox.shrink()
+      : Stack(children: [
+          PolygonLayer(polygons: [
+            for (final h in _h)
+              Polygon(
+                points: h.points,
+                color: Color(neighborhoodColor(h.name)).withValues(alpha: .06),
+                borderColor: Color(neighborhoodColor(h.name)).withValues(alpha: .5),
+                borderStrokeWidth: 1.3,
+              ),
+          ]),
+          MarkerLayer(markers: [
+            for (final h in _h)
+              Marker(
+                point: h.center,
+                width: 120,
+                height: 26,
+                child: IgnorePointer(child: _HoodLabel(h.name, Color(neighborhoodColor(h.name)))),
+              ),
+          ]),
+        ]);
+}
+
+/// ناوی گەڕەک لەسەر نەخشە: بچووک و کاڵ بۆ ئەوەی کرێکارەکان بشارێتەوە
+class _HoodLabel extends StatelessWidget {
+  const _HoodLabel(this.text, this.color);
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .82),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: color.withValues(alpha: .5)),
+          ),
+          child: Text(text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textDirection: TextDirection.rtl,
+              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: color)),
+        ),
+      );
 }
 
 class _PinLabel extends StatelessWidget {

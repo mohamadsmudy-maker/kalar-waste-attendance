@@ -54,6 +54,8 @@ flutter:
     - assets/images/splash_emblem.webp
     # 🤖 MobileFaceNet بۆ بەراوردی ڕووخسار (BSD-3 — assets/models/LICENSE-mobilefacenet.txt)
     - assets/models/mobilefacenet.tflite
+    # 🏘️ سنووری گەڕەکەکانی کەلار (هەمان داتای ئەپی ڕێبەری کەلار)
+    - assets/data/kalar_neighborhoods.geojson
   # فۆنتەکان (SIL Open Font License — assets/fonts/OFL.txt)
   fonts:
     # فۆنتی کوردی (هەمان فۆنتی ئەپی ڕێبەری کەلار — NRT)

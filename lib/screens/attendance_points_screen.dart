@@ -16,7 +16,7 @@ import '../services/attendance_service.dart';
 import '../services/features.dart';
 import '../theme.dart';
 import 'attendance_widgets.dart';
-import 'tracking_screen.dart' show kalarCenter, mapWithNotice, osmTiles;
+import 'tracking_screen.dart' show NeighborhoodLayer, kalarCenter, mapWithNotice, osmTiles;
 import '../widgets/att_alert.dart';
 
 const _pointBlue = Color(0xFF1565C0);
@@ -194,6 +194,7 @@ class _AttendancePointPickerState extends State<AttendancePointPicker> {
             ),
             children: [
               osmTiles(),
+              const NeighborhoodLayer(),
               CircleLayer(circles: [
                 for (final o in widget.others)
                   CircleMarker(
@@ -868,6 +869,7 @@ Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Posi
                     ),
                     children: [
                       osmTiles(),
+              const NeighborhoodLayer(),
                       CircleLayer(circles: [
                         CircleMarker(
                           point: p.center,

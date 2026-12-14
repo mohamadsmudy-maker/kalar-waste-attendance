@@ -38,13 +38,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
   List<LatLng> _points = [];
   bool _dirty = false;
 
-  static const _colors = [
-    Color(0xFF16A34A),
-    Color(0xFF2563EB),
-    Color(0xFFD97706),
-    Color(0xFF9333EA),
-    Color(0xFFDB2777),
-  ];
+  static const _colors = [Color(0xFF16A34A), Color(0xFF2563EB), Color(0xFFD97706), Color(0xFF9333EA), Color(0xFFDB2777)];
 
   Color _color(String key) {
     final i = widget.teams.indexWhere((t) => t.key == key);
@@ -278,10 +272,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: FilledButton.icon(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: attGreen,
-                                  minimumSize: const Size.fromHeight(46),
-                                ),
+                                style: FilledButton.styleFrom(backgroundColor: attGreen, minimumSize: const Size.fromHeight(46)),
                                 onPressed: !_dirty || _saving || _points.length < 3 ? null : _save,
                                 icon: _saving
                                     ? const SizedBox(
@@ -326,6 +317,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
         ),
         children: [
           osmTiles(),
+          const NeighborhoodLayer(),
           PolygonLayer(
             polygons: [
               // ناوچەی تیمەکانی تر بە کاڵی
