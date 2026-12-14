@@ -108,6 +108,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
   bool _inTeam(String key) => _team == null || _team!.key == key;
   DateTime _date = DateTime.now();
   List<DutyOverview>? _items;
+
+  /// تیمەکانی تری هەمان کەس (چاودێرێک کە لە چەند تیمێکدایە تەنها یەک جار دەردەکەوێت)
+  Map<int, List<String>> _extraTeams = const {};
   List<MismatchItem> _mismatch = const [];
   List<TogetherItem> _together = const [];
   List<LocationGap> _gaps = const [];
@@ -174,7 +177,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
       ]);
       if (mounted) {
         setState(() {
-          _items = r[0] as List<DutyOverview>;
+          final (list, extra) = dedupeOverview(r[0] as List<DutyOverview>);
+          _items = list;
+          _extraTeams = extra;
           _mismatch = (r[1] as List<MismatchItem>).where((m) => _inTeam(m.team)).toList();
           _together = (r[2] as List<TogetherItem>).where((t) => _inTeam(t.teamA) || _inTeam(t.teamB)).toList();
           _checks = (r[3] as List<CheckItem>).where((c) => _inTeam(c.team)).toList();
@@ -1041,6 +1046,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       if (i.isSupervisor) chip('چاودێر', attBlue),
                       if (i.isSubstitute) chip('جێگرەوە — لە ${_teamName(i.homeTeam)}', attBlue, solid: true),
                       if (_team == null) chip(_teamName(i.team), _teamColor(i.team)),
+                      if (_team == null)
+                        for (final t in _extraTeams[i.workerId] ?? const <String>[]) chip(_teamName(t), _teamColor(t)),
                       if (_lowFace(i.faceScore)) FaceScoreBadge(score: i.faceScore!),
                     ]),
                   ],
@@ -1924,4 +1931,29 @@ class _LocateDialogState extends State<_LocateDialog> {
       ],
     );
   }
+}
+
+/// 👥 هەر کەسێک تەنها یەک جار: ئەگەر کەسێک (بۆ نموونە چاودێرێک) لە چەند تیمێکدا هەبێت،
+/// ئەو ڕیزە دەمێنێتەوە کە تیمی سەرەکی خۆیەتی، و تیمەکانی تر جیا دەگەڕێنرێنەوە.
+(List<DutyOverview>, Map<int, List<String>>) dedupeOverview(List<DutyOverview> all) {
+  final byId = <int, DutyOverview>{};
+  final teams = <int, List<String>>{};
+  final order = <int>[];
+  for (final x in all) {
+    final cur = byId[x.workerId];
+    teams.putIfAbsent(x.workerId, () => []);
+    if (x.team.isNotEmpty && !teams[x.workerId]!.contains(x.team)) teams[x.workerId]!.add(x.team);
+    if (cur == null) {
+      byId[x.workerId] = x;
+      order.add(x.workerId);
+    } else if (cur.team != cur.homeTeam && x.team == x.homeTeam) {
+      byId[x.workerId] = x;
+    }
+  }
+  final list = [for (final id in order) byId[id]!];
+  final extra = <int, List<String>>{
+    for (final x in list)
+      if (teams[x.workerId]!.length > 1) x.workerId: [for (final t in teams[x.workerId]!) if (t != x.team) t],
+  };
+  return (list, extra);
 }

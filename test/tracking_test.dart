@@ -13,6 +13,16 @@ const _teams = [
 ];
 
 void main() {
+  test('a supervisor in two teams appears only once', () {
+    const a = DutyOverview(workerId: 7, name: 'دلێر', job: 'supervisor', team: 'supervisors', homeTeam: 'supervisors');
+    const b = DutyOverview(workerId: 7, name: 'دلێر', job: 'supervisor', team: 'road', homeTeam: 'supervisors');
+    const c = DutyOverview(workerId: 8, name: 'ئاراز', team: 'road', homeTeam: 'road');
+    final (list, extra) = dedupeOverview([b, c, a]);
+    expect(list.map((x) => x.workerId), [7, 8]);
+    expect(list.first.team, 'supervisors');
+    expect(extra, {7: ['road']});
+  });
+
   test('stop time in Kurdish', () {
     expect(attMinutes(45), '45 خولەک');
     expect(attMinutes(60), '1 کاتژمێر');
