@@ -6,6 +6,7 @@
 import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'neighborhood_service.dart';
 import 'street_coverage.dart';
@@ -195,4 +196,126 @@ String missingReportText(HoodMissing h, String date, String vehicles) {
     '',
     for (var i = 0; i < h.streets.length; i++) '${i + 1}. ${h.streets[i].label} (${km(h.streets[i].meters)})',
   ].join('\n');
+}
+
+/// ڕۆژێکی گەڕەکێک لە مێژوودا
+class CoverageDay {
+  const CoverageDay(this.date, this.shift, this.hood, this.vehicleIds, this.totalM, this.coveredM, this.missing);
+
+  final DateTime date;
+  final String shift;
+  final String hood;
+  final List<int> vehicleIds;
+  final double totalM;
+  final double coveredM;
+  final List<int> missing;
+
+  double get percent => totalM == 0 ? 100 : coveredM / totalM * 100;
+
+  factory CoverageDay.fromMap(Map<String, dynamic> m) => CoverageDay(
+        DateTime.parse('${m['work_date']}'),
+        '${m['shift']}',
+        '${m['hood']}',
+        [for (final v in (m['vehicle_ids'] as List? ?? const [])) (v as num).toInt()],
+        (m['total_m'] as num? ?? 0).toDouble(),
+        (m['covered_m'] as num? ?? 0).toDouble(),
+        [for (final v in (m['missing'] as List? ?? const [])) (v as num).toInt()],
+      );
+}
+
+/// کورتەی مێژوو (چەند ڕۆژ)
+class CoverageHistory {
+  CoverageHistory(this.days);
+
+  final List<CoverageDay> days;
+
+  /// ڕێژەی هەر ڕۆژێک (هەموو گەڕەکەکان پێکەوە)
+  List<(DateTime, double)> get daily {
+    final m = <DateTime, (double, double)>{};
+    for (final d in days) {
+      final o = m[d.date] ?? (0.0, 0.0);
+      m[d.date] = (o.$1 + d.coveredM, o.$2 + d.totalM);
+    }
+    final keys = m.keys.toList()..sort();
+    return [for (final k in keys) (k, m[k]!.$2 == 0 ? 100.0 : m[k]!.$1 / m[k]!.$2 * 100)];
+  }
+
+  double get percent {
+    final t = days.fold(0.0, (a, d) => a + d.totalM);
+    return t == 0 ? 100 : days.fold(0.0, (a, d) => a + d.coveredM) / t * 100;
+  }
+
+  /// گەڕەکەکان: (ناو، ڕێژە، ژمارەی ڕۆژ، سەیارەکانی دوایین ڕۆژ) — خراپترین یەکەم
+  List<(String, double, int, List<int>)> get hoods {
+    final m = <String, List<CoverageDay>>{};
+    for (final d in days) {
+      (m[d.hood] ??= []).add(d);
+    }
+    final out = [
+      for (final e in m.entries)
+        (
+          e.key,
+          () {
+            final t = e.value.fold(0.0, (a, d) => a + d.totalM);
+            return t == 0 ? 100.0 : e.value.fold(0.0, (a, d) => a + d.coveredM) / t * 100;
+          }(),
+          e.value.length,
+          (e.value..sort((a, b) => a.date.compareTo(b.date))).last.vehicleIds,
+        ),
+    ];
+    out.sort((a, b) => a.$2.compareTo(b.$2));
+    return out;
+  }
+
+  /// ئەو کۆڵانانەی زۆرترین جار هەڵنەگیراون: (way id، گەڕەک، ژمارەی ڕۆژ)
+  List<(int, String, int)> get repeat {
+    final m = <(int, String), int>{};
+    for (final d in days) {
+      for (final w in d.missing.toSet()) {
+        m[(w, d.hood)] = (m[(w, d.hood)] ?? 0) + 1;
+      }
+    }
+    final out = [for (final e in m.entries) if (e.value >= 2) (e.key.$1, e.key.$2, e.value)];
+    out.sort((a, b) => b.$3.compareTo(a.$3));
+    return out;
+  }
+}
+
+class CoverageHistoryService {
+  CoverageHistoryService._();
+
+  static SupabaseClient get _db => Supabase.instance.client;
+
+  static String _ymd(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// ئەنجامی ڕۆژێک پاشەکەوت دەکات (هەر جارێک دووبارە بکرێتەوە، نوێ دەبێتەوە)
+  static Future<void> save(DateTime date, String shift, MissingReport r) async {
+    if (r.hoods.isEmpty) return;
+    final now = DateTime.now().toUtc().toIso8601String();
+    await _db.from('coverage_daily').upsert([
+      for (final h in r.hoods)
+        {
+          'work_date': _ymd(date),
+          'shift': shift,
+          'hood': h.hood,
+          'vehicle_ids': h.vehicleIds,
+          'total_m': h.totalM,
+          'covered_m': h.coveredM,
+          'missing': {for (final s in h.streets) if (s.wayId != 0) s.wayId}.toList(),
+          'updated_at': now,
+        },
+    ]);
+  }
+
+  static Future<CoverageHistory> range(DateTime from, DateTime to, String shift) async {
+    final rows = await _db
+        .from('coverage_daily')
+        .select()
+        .eq('shift', shift)
+        .gte('work_date', _ymd(from))
+        .lte('work_date', _ymd(to))
+        .order('work_date') as List;
+    return CoverageHistory([for (final r in rows) CoverageDay.fromMap(Map<String, dynamic>.from(r as Map))]);
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:kalar_waste_attendance/screens/admin/coverage_history_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/missing_streets_screen.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/missing_streets.dart';
@@ -19,6 +20,8 @@ const trackA = [LatLng(34.63105, 45.3204), LatLng(34.63102, 45.3227), LatLng(34.
 const trackB = [LatLng(34.63355, 45.3204), LatLng(34.63352, 45.3227), LatLng(34.63348, 45.3251)];
 
 void main() {
+  historyTests();
+
   test('one vehicle: the untouched street is missing, grouped by hood', () {
     final r = computeMissing(
       streets: const [streetA, streetB, streetC],
@@ -141,5 +144,43 @@ void main() {
     await t.tap(find.byKey(const Key('ms-veh-1')));
     await t.pump();
     expect(find.byKey(const Key('mhood-دووەم')), findsNothing);
+  });
+}
+
+void historyTests() {
+  final d1 = DateTime(2026, 12, 1), d2 = DateTime(2026, 12, 2), d3 = DateTime(2026, 12, 3);
+  final h = CoverageHistory([
+    CoverageDay(d1, 'm', 'تاقی', const [1], 1000, 500, const [102, 103]),
+    CoverageDay(d2, 'm', 'تاقی', const [1], 1000, 1000, const []),
+    CoverageDay(d3, 'm', 'تاقی', const [1], 1000, 800, const [102]),
+    CoverageDay(d1, 'm', 'دووەم', const [2], 1000, 1000, const []),
+  ]);
+
+  test('history: daily percent, weakest hood first, repeated streets', () {
+    expect(h.daily.map((e) => e.$2.round()), [75, 100, 80]);
+    expect(h.hoods.first.$1, 'تاقی');
+    expect(h.hoods.first.$2.round(), 77);
+    expect(h.repeat.single, (102, 'تاقی', 2));
+    expect(h.percent.round(), 83);
+  });
+
+  testWidgets('history screen shows percent and the repeated street', (t) async {
+    t.view.physicalSize = const Size(412 * 2, 900 * 2);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      home: CoverageHistoryScreen(
+        shift: 'm',
+        shiftName: 'شەفتی بەیانیان',
+        vehicle: (id) => Vehicle(id: id, name: '$id'),
+        streetName: (w) => w == 102 ? 'شەقامی دوو' : '?',
+        preview: h,
+      ),
+    ));
+    await t.pump();
+    expect((t.widget(find.byKey(const Key('hist-percent'))) as Text).data, '83٪');
+    await t.scrollUntilVisible(find.text('شەقامی دوو'), 200);
+    expect(find.text('2 جار لە 3 ڕۆژ'), findsOneWidget);
   });
 }

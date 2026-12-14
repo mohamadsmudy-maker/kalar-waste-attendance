@@ -2,6 +2,8 @@
 //
 // 🛣️ ڕێڕەوی سەیارە کۆڵان بە کۆڵان: لە گەڕەکەکانی خۆیدا بە کام کۆڵاندا ڕۆیشتووە (سەوز)
 // و بە کامدا نەڕۆیشتووە (سوور). ڕێڕەوەکە لە GPS ـی مۆبایلی شۆفێرەکەوە دێت.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -82,11 +84,34 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
 
   bool get _preview => widget.streets != null;
 
+  Timer? _auto;
+
   @override
   void initState() {
     super.initState();
     _shift = widget.shift;
     _loadAll();
+    // ئەمڕۆ: هەر ٢ خولەک ڕێڕەوەکە نوێ دەبێتەوە (شۆفێر لە کاتی کاردا دەیبینێت)
+    if (!_preview) _auto = Timer.periodic(const Duration(minutes: 2), (_) => _silentRefresh());
+  }
+
+  @override
+  void dispose() {
+    _auto?.cancel();
+    super.dispose();
+  }
+
+  bool get _isToday {
+    final n = DateTime.now();
+    return _date.year == n.year && _date.month == n.month && _date.day == n.day;
+  }
+
+  Future<void> _silentRefresh() async {
+    if (_busy || !_isToday || !mounted || _streets == null) return;
+    try {
+      await _loadTrack(fit: false);
+      if (mounted) setState(() {});
+    } catch (_) {}
   }
 
   Future<void> _loadAll() async {
@@ -125,7 +150,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
-  Future<void> _loadTrack() async {
+  Future<void> _loadTrack({bool fit = true}) async {
     if (_preview) {
       _marks = {...?widget.marks};
     } else {
@@ -144,7 +169,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
       final pts = await AttendanceService.workerTrack(widget.vehicle.driverId!, _date);
       _track = [for (final p in pts) if ((p.accuracy ?? 0) <= 60) LatLng(p.lat, p.lng)];
     }
-    _compute();
+    _compute(fit: fit);
   }
 
   List<Neighborhood> get _myHoods {

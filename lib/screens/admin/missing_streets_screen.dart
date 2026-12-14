@@ -15,6 +15,7 @@ import '../../services/street_coverage.dart';
 import '../../services/vehicle_zones.dart';
 import '../attendance_widgets.dart';
 import '../tracking_screen.dart' show kalarCenter, mapWithNotice, osmTiles;
+import 'coverage_history_screen.dart';
 import 'vehicle_coverage_screen.dart';
 
 const _ink = Color(0xFF1B2030);
@@ -169,6 +170,17 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
     if (mounted) setState(() => _status = 'کۆڵانەکان دەژمێردرێن');
     await Future<void>.delayed(Duration.zero);
     _compute();
+    _saveHistory();
+  }
+
+  /// 📈 بۆ مێژوو: ڕۆژانی ڕابردوو هەمیشە؛ ئەمڕۆ تەنها کاتێک ڕێڕەو هەبێت
+  void _saveHistory() {
+    final r = _report, sh = _shift;
+    if (_preview || !widget.isAdmin || r == null || sh == null) return;
+    final n = DateTime.now();
+    final today = _date.year == n.year && _date.month == n.month && _date.day == n.day;
+    if (today && !_tracks.values.any((t) => t.length > 1)) return;
+    CoverageHistoryService.save(_date, sh, r).catchError((Object e) => debugPrint('⚠️ coverage history: $e'));
   }
 
   void _compute() {
@@ -199,6 +211,13 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
     final v = _v(id);
     if (v == null) return '';
     return [v.name, if (v.driverName != null) 'شۆفێر: ${v.driverName}'].join(' • ');
+  }
+
+  String _streetName(int wayId) {
+    for (final s in _streets ?? const <Street>[]) {
+      if (s.id == wayId) return s.name ?? 'کۆڵانی بێ ناو';
+    }
+    return 'کۆڵانی بێ ناو';
   }
 
   bool _noGps(int id) => (_tracks[id]?.length ?? 0) < 2;
@@ -239,6 +258,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
         _rules[s.wayId] = action;
       }
       setState(_compute);
+      _saveHistory();
       return true;
     } catch (_) {
       if (mounted) attSnack(context, 'پاشەکەوت نەکرا — ئینتەرنێت بپشکنە', ok: false);
@@ -506,6 +526,21 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
             side: BorderSide.none,
             visualDensity: VisualDensity.compact,
             onPressed: _busy ? null : _pickDate,
+          ),
+          IconButton(
+            key: const Key('ms-history'),
+            tooltip: 'مێژووی ٣٠ ڕۆژ',
+            icon: const Icon(Icons.insights_rounded, color: Color(0xFF9DB4FF)),
+            onPressed: _shift == null
+                ? null
+                : () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => CoverageHistoryScreen(
+                        shift: _shift!,
+                        shiftName: _shifts.where((s) => s.key == _shift).map((s) => s.name).firstOrNull ?? '',
+                        vehicle: _v,
+                        streetName: _streetName,
+                      ),
+                    )),
           ),
           IconButton(
             key: const Key('ms-map-all'),

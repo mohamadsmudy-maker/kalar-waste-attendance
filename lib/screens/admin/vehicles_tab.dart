@@ -832,6 +832,21 @@ class _VehicleScreenState extends State<VehicleScreen> {
                 ]),
                 const SizedBox(height: 12),
                 _zonesCard(),
+                if (!widget.isAdmin && _zones.isNotEmpty) ...[
+                  FilledButton.icon(
+                    key: const Key('vzones-mine'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFD64550),
+                      minimumSize: const Size.fromHeight(56),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                    ),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => VehicleCoverageScreen(vehicle: widget.vehicle, isAdmin: false))),
+                    icon: const Icon(Icons.wrong_location_rounded),
+                    label: const Text('کۆڵانە ماوەکانی ئەمڕۆ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 if (_error) attErrorView('بار نەکرا', _load),
                 if (_repairs.isNotEmpty) ...[
                   _VTitle(Icons.build_circle_rounded, 'چاککردنەوەکان', '${_repairs.length}'),

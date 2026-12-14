@@ -211,7 +211,7 @@ class Backup {
     'teams', 'shifts', 'team_shift_hours', 'profiles', 'supervisor_teams', 'workers', 'worker_shifts',
     'worker_private', 'worker_documents', 'worker_requests', 'submissions', 'attendance', 'adjustments',
     'fine_reasons', 'leaves', 'assignments', 'holidays', 'exchange_rates', 'closed_months', 'duty_sessions',
-    'presence_checks', 'face_flags', 'vehicles', 'vehicle_logs', 'vehicle_repairs', 'vehicle_zones', 'street_rules', 'street_marks', 'complaints', 'audit_log',
+    'presence_checks', 'face_flags', 'vehicles', 'vehicle_logs', 'vehicle_repairs', 'vehicle_zones', 'street_rules', 'street_marks', 'coverage_daily', 'complaints', 'audit_log',
   ];
 
   static Future<List<Map<String, dynamic>>> _all(String table) async {
