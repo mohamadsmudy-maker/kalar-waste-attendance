@@ -4,6 +4,7 @@
 // دوایین شوێنی، و ڕێڕەوی هەر کرێکارێک لەسەر نەخشە (OpenStreetMap، بێ کلیل).
 // ⚠️ ئاگادارییەکان: چاودێر و ئەپ یەک ناڵێن، یان دوو مۆبایل پێکەوە ڕۆیشتوون.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -19,6 +20,7 @@ import '../services/track_timeline.dart';
 import 'admin/team_area_screen.dart';
 import 'attendance_widgets.dart';
 import 'face_review_screen.dart';
+import '../widgets/pro_map.dart';
 
 /// 🤖 نمرەی ڕووخسار لە خوار سنوورەکەیە؟
 bool _lowFace(double? score) => FaceMatch.suspicious(score, FeatureService.current.value.faceMatchMin);
@@ -36,14 +38,19 @@ const kalarCenter = LatLng(34.6297, 45.3222);
 /// نەخشەی OpenStreetMap؛ ئەگەر سێرڤەرەکەی وێنەیەکی نەدا (ڕاگرتن یان هێڵی خراپ)
 /// ئەو پارچەیە لە CARTO وەردەگیرێت تا نەخشەکە بەتاڵ نەمێنێت.
 /// تایلەکانی نەخشە: CARTO سەرەکییە (لەسەر ویندۆز و وێب جێگیرترە)، OSM یەدەگە
-TileLayer osmTiles() => TileLayer(
+/// [dark]: هەمان وێنەکان بە فلتەری شینی شەو (وەک نەخشەی گەڕەکەکانی ڕێبەری کەلار)
+TileLayer osmTiles({bool dark = false}) => TileLayer(
       // OSM سەرەکییە؛ CARTO کلیلی دەوێت (وێنەی «API KEY REQUIRED» دەدات)، بۆیە بەکارنایەت
       urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       fallbackUrl: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
       userAgentPackageName: 'iq.kalar.waste.kalar_waste_attendance',
       maxNativeZoom: 19,
+      tileBuilder: dark ? nightTileBuilder : null,
       errorTileCallback: (tile, error, stack) => mapTilesFailing.value = true,
     );
+
+/// ڕەنگی پاشبنەمای نەخشە تا تایلەکان بار دەبن
+Color mapBackground(bool dark) => dark ? const Color(0xFF1D2433) : const Color(0xFFE0E0E0);
 
 /// ئەگەر تایلەکان بار نەبن، ئاگادارییەک لەسەر نەخشەکە دەردەکەوێت
 final mapTilesFailing = ValueNotifier<bool>(false);
@@ -129,6 +136,10 @@ class _TrackingScreenState extends State<TrackingScreen> {
   final _search = TextEditingController();
   String _query = '';
 
+  /// 🗺️ نەخشەی تەواو: ناوچەی هەڵبژێردراو (کلیلی تیم) و پیشاندانی ناوی ناوچەکان
+  String? _selArea;
+  bool _areaLabels = true;
+
   @override
   void setState(VoidCallback fn) {
     super.setState(fn);
@@ -189,6 +200,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
           _pairs = (r[7] as List<PairCheck>).where((p) => _inTeam(p.team)).toList();
           final (areas, outside) = r[8] as (List<TeamArea>, List<OutsideItem>);
           _areas = areas.where((a) => _inTeam(a.team)).toList();
+          if (!_areas.any((a) => a.team == _selArea)) _selArea = null;
           _outside = outside.where((o) => _inTeam(o.team)).toList();
         });
       }
@@ -206,7 +218,10 @@ class _TrackingScreenState extends State<TrackingScreen> {
       : (i.onLeave || !i.hasPhone ? 'other' : 'not');
 
   void _pickTeam(AttTeam? t) {
-    setState(() => _team = t);
+    setState(() {
+      _team = t;
+      _selArea = null;
+    });
     _load();
   }
 
@@ -523,52 +538,79 @@ class _TrackingScreenState extends State<TrackingScreen> {
       );
 
   // ── نەخشە ──
+  /// [full]: نەخشەی تەواو ← کلیک لەسەر ناوچە هەڵیدەبژێرێت
   Widget _map(List<DutyOverview> withPos,
-          {MapController? ctrl, void Function(DutyOverview)? onTap, EdgeInsets fitPadding = const EdgeInsets.all(48)}) =>
-      FlutterMap(
-        // کاتێک تیم/ڕۆژ دەگۆڕێت نەخشەکە سەرلەنوێ لەسەر خاڵەکان ڕێکدەخرێتەوە
-        key: ctrl != null
-            ? const ValueKey('full-map')
-            : ValueKey(Object.hashAll([for (final i in withPos) '${i.lastLat},${i.lastLng}'])),
-        mapController: ctrl,
-        options: MapOptions(
-          initialCameraFit: withPos.length > 1
-              ? CameraFit.coordinates(
-                  coordinates: [for (final i in withPos) LatLng(i.lastLat!, i.lastLng!)],
-                  padding: fitPadding,
-                  maxZoom: 17,
-                )
-              : null,
-          initialCenter: withPos.length == 1 ? LatLng(withPos.first.lastLat!, withPos.first.lastLng!) : kalarCenter,
-          initialZoom: 15,
-        ),
-        children: [
-          osmTiles(),
-          if (_areas.isNotEmpty)
-            PolygonLayer(polygons: [
-              for (final a in _areas)
-                if (a.points.length >= 3)
-                  Polygon(
-                    points: a.points,
-                    color: _teamColor(a.team).withValues(alpha: .08),
-                    borderColor: _teamColor(a.team).withValues(alpha: .7),
-                    borderStrokeWidth: 2,
+          {MapController? ctrl, void Function(DutyOverview)? onTap, EdgeInsets fitPadding = const EdgeInsets.all(48), bool full = false}) =>
+      ValueListenableBuilder<bool>(
+        valueListenable: mapDarkMode,
+        builder: (context, dark, _) {
+          final areas = [for (final a in _areas) if (a.points.length >= 3) a];
+          final sel = full ? _selArea : null;
+          final fit = [
+            for (final i in withPos) LatLng(i.lastLat!, i.lastLng!),
+            if (withPos.isEmpty) for (final a in areas) ...a.points,
+          ];
+          return FlutterMap(
+            // کاتێک تیم/ڕۆژ دەگۆڕێت نەخشەکە سەرلەنوێ لەسەر خاڵەکان ڕێکدەخرێتەوە
+            key: ctrl != null
+                ? const ValueKey('full-map')
+                : ValueKey(Object.hashAll([for (final p in fit) '${p.latitude},${p.longitude}'])),
+            mapController: ctrl,
+            options: MapOptions(
+              backgroundColor: mapBackground(dark),
+              initialCameraFit: fit.length > 1
+                  ? CameraFit.coordinates(coordinates: fit, padding: fitPadding, maxZoom: 17)
+                  : null,
+              initialCenter: fit.length == 1 ? fit.first : kalarCenter,
+              initialZoom: 15,
+              onTap: !full
+                  ? null
+                  : (_, p) {
+                      final hit = areas.where((a) => pointInArea(p, a.points)).firstOrNull;
+                      setState(() => _selArea = hit?.team == _selArea ? null : hit?.team);
+                    },
+            ),
+            children: [
+              osmTiles(dark: dark),
+              if (areas.isNotEmpty)
+                PolygonLayer(polygons: [
+                  // هەڵبژێردراو لە کۆتاییدا تا لە سەرەوە بێت
+                  for (final a in [...areas.where((a) => a.team != sel), ...areas.where((a) => a.team == sel)])
+                    areaPolygon(a.points, _teamColor(a.team), selected: a.team == sel, dimmed: sel != null && a.team != sel),
+                ]),
+              if (areas.isNotEmpty && _areaLabels)
+                MarkerLayer(markers: [
+                  for (final a in areas)
+                    Marker(
+                      point: areaLabelPoint(a.points),
+                      width: 170,
+                      height: 44,
+                      child: AreaLabel(
+                        _teamName(a.team),
+                        _teamColor(a.team),
+                        key: ValueKey('area-label-${a.team}'),
+                        selected: a.team == sel,
+                        dimmed: sel != null && a.team != sel,
+                        onTap: !full ? null : () => setState(() => _selArea = a.team == _selArea ? null : a.team),
+                      ),
+                    ),
+                ]),
+              MarkerLayer(markers: [
+                for (final i in withPos)
+                  Marker(
+                    point: LatLng(i.lastLat!, i.lastLng!),
+                    width: 120,
+                    height: 44,
+                    child: GestureDetector(
+                      onTap: onTap == null ? null : () => onTap(i),
+                      child: _PinLabel(
+                          i.isSupervisor ? '👤 ${i.name}' : i.name, i.endedAt == null ? _teamColor(i.team) : Colors.grey),
+                    ),
                   ),
-            ]),
-          MarkerLayer(markers: [
-            for (final i in withPos)
-              Marker(
-                point: LatLng(i.lastLat!, i.lastLng!),
-                width: 120,
-                height: 44,
-                child: GestureDetector(
-                  onTap: onTap == null ? null : () => onTap(i),
-                  child: _PinLabel(
-                      i.isSupervisor ? '👤 ${i.name}' : i.name, i.endedAt == null ? _teamColor(i.team) : Colors.grey),
-                ),
-              ),
-          ]),
-        ],
+              ]),
+            ],
+          );
+        },
       );
 
   Widget _mapCard(List<DutyOverview> withPos, {bool expand = false}) {
@@ -686,38 +728,23 @@ class _TrackingScreenState extends State<TrackingScreen> {
     ));
   }
 
-  Widget _floatBtn(IconData icon, String tip, VoidCallback? onTap, {Key? key, Color color = attGreen}) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Material(
-          key: key,
-          color: Colors.white,
-          elevation: 3,
-          shadowColor: const Color(0x33000000),
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: onTap,
-            child: Tooltip(
-              message: tip,
-              child: SizedBox(width: 50, height: 50, child: Icon(icon, color: color, size: 24)),
-            ),
-          ),
-        ),
-      );
-
-  Widget _mapChip(String label, bool sel, Color c, VoidCallback onTap, {Color? dot, Key? key}) => Padding(
+  Widget _mapChip(String label, bool sel, Color c, VoidCallback onTap, {Color? dot, Key? key, bool dark = false}) => Padding(
         key: key,
         padding: const EdgeInsetsDirectional.only(end: 7),
         child: Material(
-          color: sel ? c : Colors.white,
-          elevation: sel ? 0 : 2,
-          shadowColor: const Color(0x33000000),
+          color: sel ? c : MapPalette.chipOf(dark),
+          elevation: sel ? 0 : 3,
+          shadowColor: const Color(0x55000000),
           borderRadius: BorderRadius.circular(20),
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
             onTap: onTap,
-            child: Padding(
+            child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: sel ? Colors.white.withValues(alpha: dark ? .5 : 0) : Colors.transparent, width: 1.5),
+              ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (dot != null && !sel) ...[
                   Container(width: 9, height: 9, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
@@ -725,7 +752,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 ],
                 Text(label,
                     style: TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 13, color: sel ? Colors.white : const Color(0xFF1C2B23))),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                        color: sel ? Colors.white : MapPalette.textOf(dark))),
               ]),
             ),
           ),
@@ -733,16 +762,20 @@ class _TrackingScreenState extends State<TrackingScreen> {
       );
 
   void _fitAll(MapController ctrl, List<DutyOverview> pos, EdgeInsets pad) {
-    if (pos.isEmpty) return;
+    final pts = [
+      for (final i in pos) LatLng(i.lastLat!, i.lastLng!),
+      for (final a in _areas) ...a.points,
+    ];
+    _fitPoints(ctrl, pts, pad);
+  }
+
+  void _fitPoints(MapController ctrl, List<LatLng> pts, EdgeInsets pad) {
+    if (pts.isEmpty) return;
     try {
-      if (pos.length == 1) {
-        ctrl.move(LatLng(pos.first.lastLat!, pos.first.lastLng!), 16);
+      if (pts.length == 1) {
+        ctrl.move(pts.first, 16);
       } else {
-        ctrl.fitCamera(CameraFit.coordinates(
-          coordinates: [for (final i in pos) LatLng(i.lastLat!, i.lastLng!)],
-          padding: pad,
-          maxZoom: 17,
-        ));
+        ctrl.fitCamera(CameraFit.coordinates(coordinates: pts, padding: pad, maxZoom: 17));
       }
     } catch (_) {}
   }
@@ -756,7 +789,12 @@ class _TrackingScreenState extends State<TrackingScreen> {
         ),
       );
 
-  Widget _fullMap(BuildContext ctx, MapController ctrl) {
+  Widget _fullMap(BuildContext ctx, MapController ctrl) => ValueListenableBuilder<bool>(
+        valueListenable: mapDarkMode,
+        builder: (ctx, dark, _) => _fullMapBody(ctx, ctrl, dark),
+      );
+
+  Widget _fullMapBody(BuildContext ctx, MapController ctrl, bool dark) {
     final items = _items ?? const <DutyOverview>[];
     final q = _query.trim();
     bool match(DutyOverview i) => q.isEmpty || i.name.contains(q);
@@ -767,21 +805,94 @@ class _TrackingScreenState extends State<TrackingScreen> {
     final shown = _status == 'all' ? ordered : ordered.where((i) => _statusOf(i) == _status).toList();
     final pos = shown.where((i) => i.lastLat != null).toList();
     final h = MediaQuery.of(ctx).size.height;
-    final pad = EdgeInsets.fromLTRB(60, 190, 80, h * .3 + 20);
+    final sel = _areas.where((a) => a.team == _selArea && a.points.length >= 3).firstOrNull;
+    // بەرزی بەشی خوارەوە: کارتی ناوچە یان لیستی کەسەکان
+    final bottom = sel != null ? 330.0 : h * .3 + 14;
+    final pad = EdgeInsets.fromLTRB(60, 190, 80, bottom + 10);
     int n(String k) => k == 'all' ? ordered.length : ordered.where((i) => _statusOf(i) == k).length;
     final opts = [
-      ('all', 'هەموو', const Color(0xFF1C2B23)),
-      ('working', 'لە کاردا', attGreen),
+      ('all', 'هەموو', dark ? MapPalette.blue : const Color(0xFF1C2B23)),
+      ('working', 'لە کاردا', dark ? MapPalette.areaColors.first : attGreen),
       ('not', 'نەهاتوو', attRed),
       ('done', 'تەواوی کرد', Colors.blueGrey),
       ('other', 'مۆڵەت / بێ مۆبایل', attBlue),
+    ];
+    final fg = MapPalette.textOf(dark);
+    final surface = MapPalette.surfaceOf(dark);
+
+    Future<void> pickDate() async {
+      final d = await showDatePicker(context: ctx, initialDate: _date, firstDate: DateTime(2025), lastDate: DateTime.now());
+      if (d != null) {
+        setState(() {
+          _date = d;
+          _selArea = null;
+        });
+        _load();
+      }
+    }
+
+    final actions = <MapMenuAction>[
+      MapMenuAction(
+        key: const ValueKey('map-act-date'),
+        icon: Icons.calendar_month_rounded,
+        label: 'ڕۆژ: ${_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date)}',
+        color: MapPalette.blue,
+        onTap: pickDate,
+      ),
+      if (widget.isAdmin)
+        MapMenuAction(
+          icon: Icons.pentagon_outlined,
+          label: 'ناوچەی کاری تیمەکان',
+          color: MapPalette.purple,
+          onTap: () async {
+            await Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => TeamAreaScreen(teams: widget.teams)));
+            _load();
+          },
+        ),
+      MapMenuAction(
+        key: const ValueKey('map-act-dark'),
+        icon: dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+        label: dark ? 'نەخشەی ڕووناک' : 'نەخشەی تاریک',
+        color: MapPalette.amber,
+        active: dark,
+        onTap: () => mapDarkMode.value = !dark,
+      ),
+      if (_areas.isNotEmpty)
+        MapMenuAction(
+          icon: Icons.label_rounded,
+          label: _areaLabels ? 'شاردنەوەی ناوی ناوچەکان' : 'پیشاندانی ناوی ناوچەکان',
+          color: MapPalette.blue,
+          active: _areaLabels,
+          onTap: () => setState(() => _areaLabels = !_areaLabels),
+        ),
+      MapMenuAction(icon: Icons.refresh_rounded, label: 'نوێکردنەوە', color: MapPalette.areaColors.first, onTap: _load),
+      MapMenuAction(
+        key: const ValueKey('full-map-fit'),
+        icon: Icons.zoom_out_map_rounded,
+        label: _areas.isEmpty ? 'هەمووی پیشان بدە' : 'هەموو ناوچەکان',
+        color: MapPalette.pink,
+        onTap: () {
+          setState(() => _selArea = null);
+          _fitAll(ctrl, pos, EdgeInsets.fromLTRB(60, 190, 80, h * .3 + 24));
+        },
+      ),
+      if (sel != null)
+        MapMenuAction(
+          key: const ValueKey('map-act-clear'),
+          icon: Icons.close_rounded,
+          label: 'لابردنی هەڵبژاردن',
+          color: MapPalette.red,
+          onTap: () => setState(() => _selArea = null),
+        ),
     ];
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
+        backgroundColor: dark ? MapPalette.bg : const Color(0xFFF2F5F3),
         body: Stack(children: [
-          Positioned.fill(child: mapWithNotice(_map(pos, ctrl: ctrl, onTap: (i) => _personSheet(ctx, i), fitPadding: pad))),
+          Positioned.fill(
+              child: mapWithNotice(_map(pos, ctrl: ctrl, onTap: (i) => _personSheet(ctx, i), fitPadding: pad, full: true))),
 
           // ── سەرەوە: گەڕانەوە، گەڕان، تیم و دۆخ ──
           Positioned(
@@ -795,43 +906,45 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 child: Column(children: [
                   Row(children: [
                     Material(
-                      color: Colors.white,
-                      elevation: 3,
-                      shadowColor: const Color(0x33000000),
-                      borderRadius: BorderRadius.circular(16),
+                      color: surface,
+                      elevation: 5,
+                      shadowColor: const Color(0x66000000),
+                      borderRadius: BorderRadius.circular(18),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(18),
                         onTap: () => Navigator.of(ctx).pop(),
-                        child: const SizedBox(
-                            width: 52, height: 52, child: Icon(Icons.arrow_back_rounded, color: Color(0xFF1C2B23))),
+                        child: SizedBox(width: 56, height: 56, child: Icon(Icons.arrow_back_rounded, color: fg)),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Material(
-                        color: Colors.white,
-                        elevation: 3,
-                        shadowColor: const Color(0x33000000),
-                        borderRadius: BorderRadius.circular(18),
+                        color: surface,
+                        elevation: 5,
+                        shadowColor: const Color(0x66000000),
+                        borderRadius: BorderRadius.circular(20),
                         child: SizedBox(
-                          height: 52,
+                          height: 56,
                           child: TextField(
                             key: const ValueKey('full-map-search'),
                             controller: _search,
                             onChanged: (v) => setState(() => _query = v),
                             textInputAction: TextInputAction.search,
+                            style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w600),
+                            cursorColor: MapPalette.blue,
                             decoration: InputDecoration(
                               hintText: 'گەڕان بەدوای کرێکار…',
+                              hintStyle: TextStyle(color: MapPalette.mutedOf(dark), fontSize: 16),
                               filled: false,
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 15),
-                              prefixIcon: const Icon(Icons.search_rounded, color: attGreen),
+                              contentPadding: const EdgeInsets.symmetric(vertical: 17),
+                              prefixIcon: const Icon(Icons.search_rounded, color: MapPalette.blue, size: 26),
                               suffixIcon: _query.isEmpty
                                   ? null
                                   : IconButton(
-                                      icon: const Icon(Icons.close_rounded),
+                                      icon: Icon(Icons.close_rounded, color: MapPalette.mutedOf(dark)),
                                       onPressed: () {
                                         _search.clear();
                                         setState(() => _query = '');
@@ -848,10 +961,11 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     SizedBox(
                       height: 40,
                       child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
-                        _mapChip('هەموو تیمەکان', _team == null, attGreen, () => _pickTeam(null)),
+                        _mapChip('هەموو تیمەکان', _team == null, dark ? MapPalette.blue : attGreen, () => _pickTeam(null),
+                            dark: dark),
                         for (final t in widget.teams)
                           _mapChip(t.name, _team?.key == t.key, _teamColor(t.key), () => _pickTeam(t),
-                              dot: _teamColor(t.key), key: ValueKey('full-team-${t.key}')),
+                              dot: _teamColor(t.key), key: ValueKey('full-team-${t.key}'), dark: dark),
                       ]),
                     ),
                   const SizedBox(height: 8),
@@ -861,7 +975,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       for (final (k, label, c) in opts)
                         if (k == 'all' || n(k) > 0)
                           _mapChip('$label ${n(k)}', _status == k, c, () => setState(() => _status = k),
-                              key: ValueKey('full-status-$k')),
+                              key: ValueKey('full-status-$k'), dark: dark),
                     ]),
                   ),
                 ]),
@@ -869,106 +983,246 @@ class _TrackingScreenState extends State<TrackingScreen> {
             ),
           ),
 
-          // ── دوگمەکانی لای نەخشە ──
-          PositionedDirectional(
-            start: 12,
-            bottom: h * .3 + 14,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              _floatBtn(Icons.calendar_month_rounded, 'ڕۆژ', () async {
-                final d = await showDatePicker(
-                    context: ctx, initialDate: _date, firstDate: DateTime(2025), lastDate: DateTime.now());
-                if (d != null) {
-                  setState(() => _date = d);
-                  _load();
-                }
-              }),
-              if (widget.isAdmin)
-                _floatBtn(Icons.pentagon_outlined, 'ناوچەی کاری تیمەکان', () async {
-                  await Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => TeamAreaScreen(teams: widget.teams)));
-                  _load();
-                }),
-              _floatBtn(Icons.refresh_rounded, 'نوێکردنەوە', _load),
-              _floatBtn(Icons.center_focus_strong_rounded, 'هەمووی پیشان بدە', () => _fitAll(ctrl, pos, pad),
-                  key: const ValueKey('full-map-fit')),
-            ]),
+          // ── چەپ: + و − ──
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+            left: 16,
+            bottom: bottom + 6,
+            child: MapZoomButtons(controller: ctrl, dark: dark),
           ),
 
-          // ── لیست لە خوارەوە ──
-          DraggableScrollableSheet(
-            initialChildSize: .3,
-            minChildSize: .14,
-            maxChildSize: .92,
-            snap: true,
-            snapSizes: const [.3],
-            builder: (c, sc) => Container(
-              decoration: const BoxDecoration(
-                color: Color(0xFFF2F5F3),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-                boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, -2))],
-              ),
-              child: ListView(
-                controller: sc,
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
-                children: [
-                  Center(
-                    child: Container(
-                      width: 42,
-                      height: 5,
-                      decoration: BoxDecoration(color: const Color(0xFFC9D3CD), borderRadius: BorderRadius.circular(3)),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(15)),
-                      child: const Icon(Icons.groups_rounded, color: Colors.white),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${_team?.name ?? 'هەموو تیمەکان'} • ${_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12.5, color: AppColors.muted, fontWeight: FontWeight.w700)),
-                        Text('${shown.length} کەس',
-                            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF1C2B23))),
-                      ]),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: attGreen.withValues(alpha: .1),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: attGreen.withValues(alpha: .25)),
+          // ── ڕاست: مێنیوی کردارەکان ──
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+            right: 16,
+            bottom: bottom + 6,
+            child: MapActionMenu(actions: actions, dark: dark, maxHeight: math.max(0, h - bottom - 300)),
+          ),
+
+          // ── خوارەوە: کارتی ناوچەی هەڵبژێردراو، یان لیستی کەسەکان ──
+          if (sel != null)
+            Positioned(left: 0, right: 0, bottom: 0, child: _areaSheet(ctx, ctrl, sel, dark, pad))
+          else
+            DraggableScrollableSheet(
+              initialChildSize: .3,
+              minChildSize: .14,
+              maxChildSize: .92,
+              snap: true,
+              snapSizes: const [.3],
+              builder: (c, sc) => Container(
+                decoration: BoxDecoration(
+                  color: dark ? MapPalette.surface : const Color(0xFFF2F5F3),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                  boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 18, offset: Offset(0, -2))],
+                ),
+                child: ListView(
+                  controller: sc,
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 46,
+                        height: 5,
+                        decoration: BoxDecoration(
+                            color: dark ? Colors.white24 : const Color(0xFFC9D3CD), borderRadius: BorderRadius.circular(3)),
                       ),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.place_rounded, size: 15, color: attGreen),
-                        const SizedBox(width: 4),
-                        Text('${pos.length} لەسەر نەخشە',
-                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: attGreen)),
-                      ]),
                     ),
-                  ]),
-                  const SizedBox(height: 12),
-                  if (_items == null)
-                    const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
-                  else if (shown.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24),
-                      child: Center(
-                        child: Text(q.isEmpty ? 'هیچ کەسێک لەم بەشەدا نییە' : 'کەس بە ناوی «$q» نەدۆزرایەوە',
-                            style: TextStyle(color: Colors.grey.shade600)),
+                    const SizedBox(height: 14),
+                    Row(children: [
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: dark ? MapPalette.purple.withValues(alpha: .18) : null,
+                          gradient: dark ? null : AppColors.gradient,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Icon(Icons.groups_rounded, color: dark ? MapPalette.purple : Colors.white),
                       ),
-                    )
-                  else
-                    for (final i in shown) _personCard(i),
-                ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${_team?.name ?? 'هەموو تیمەکان'} • ${_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12.5, color: MapPalette.mutedOf(dark), fontWeight: FontWeight.w700)),
+                          Text('${shown.length} کەس', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: fg)),
+                        ]),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: (dark ? MapPalette.blue : attGreen).withValues(alpha: .12),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: (dark ? MapPalette.blue : attGreen).withValues(alpha: .3)),
+                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.place_rounded, size: 15, color: dark ? MapPalette.blue : attGreen),
+                          const SizedBox(width: 4),
+                          Text('${pos.length} لەسەر نەخشە',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w800, fontSize: 12, color: dark ? MapPalette.blue : attGreen)),
+                        ]),
+                      ),
+                    ]),
+                    const SizedBox(height: 12),
+                    if (_items == null)
+                      const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
+                    else if (shown.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Center(
+                          child: Text(q.isEmpty ? 'هیچ کەسێک لەم بەشەدا نییە' : 'کەس بە ناوی «$q» نەدۆزرایەوە',
+                              style: TextStyle(color: MapPalette.mutedOf(dark))),
+                        ),
+                      )
+                    else
+                      for (final i in shown) _personCard(i),
+                  ],
+                ),
               ),
             ),
-          ),
         ]),
+      ),
+    );
+  }
+
+  /// 🏘️ کارتی ناوچەی تیمێک (وەک کارتی گەڕەک لە ڕێبەری کەلار): ڕووبەر، کرێکاران، لە کاردا، لە دەرەوە
+  Widget _areaSheet(BuildContext ctx, MapController ctrl, TeamArea a, bool dark, EdgeInsets pad) {
+    final c = _teamColor(a.team);
+    final members = (_items ?? const <DutyOverview>[]).where((i) => i.team == a.team).toList();
+    final working = members.where((i) => i.startedAt != null && i.endedAt == null).length;
+    final outsideNow = _outside.where((o) => o.team == a.team && o.nowOutside).length;
+    final fg = MapPalette.textOf(dark);
+    final team = widget.teams.where((t) => t.key == a.team).firstOrNull;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('area-sheet-${a.team}'),
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      builder: (_, v, child) => Transform.translate(offset: Offset(0, 40 * (1 - v)), child: Opacity(opacity: v, child: child)),
+      child: GestureDetector(
+        onVerticalDragEnd: (d) {
+          if ((d.primaryVelocity ?? 0) > 300) setState(() => _selArea = null);
+        },
+        child: Container(
+          padding: EdgeInsets.fromLTRB(18, 10, 18, 14 + MediaQuery.paddingOf(ctx).bottom),
+          decoration: BoxDecoration(
+            color: MapPalette.surfaceOf(dark),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 18, offset: Offset(0, -2))],
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 46,
+              height: 5,
+              decoration: BoxDecoration(
+                  color: dark ? Colors.white24 : const Color(0xFFC9D3CD), borderRadius: BorderRadius.circular(3)),
+            ),
+            const SizedBox(height: 14),
+            Row(children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(color: c.withValues(alpha: .18), borderRadius: BorderRadius.circular(18)),
+                child: Icon(Icons.location_city_rounded, color: c, size: 30),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_teamName(a.team),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: fg)),
+                  Text('ناوچەی کار • ${_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date)}',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: MapPalette.mutedOf(dark))),
+                ]),
+              ),
+              IconButton(
+                key: const ValueKey('area-sheet-close'),
+                tooltip: 'داخستن',
+                onPressed: () => setState(() => _selArea = null),
+                icon: const Icon(Icons.close_rounded, color: MapPalette.blue, size: 30),
+              ),
+            ]),
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(
+                child: MapStatTile(
+                    icon: Icons.groups_rounded,
+                    value: kuDigits(members.length),
+                    label: 'کرێکار',
+                    color: MapPalette.purple,
+                    dark: dark),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: MapStatTile(
+                    icon: Icons.directions_walk_rounded,
+                    value: kuDigits(working),
+                    label: 'لە کاردا',
+                    color: MapPalette.areaColors.first,
+                    dark: dark),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: MapStatTile(
+                    icon: outsideNow > 0 ? Icons.wrong_location_rounded : Icons.where_to_vote_rounded,
+                    value: kuDigits(outsideNow),
+                    label: 'لە دەرەوە',
+                    color: outsideNow > 0 ? MapPalette.red : Colors.blueGrey,
+                    dark: dark),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: MapStatTile(
+                    icon: Icons.square_foot_rounded,
+                    value: formatKm2(areaKm2(a.points)),
+                    label: 'ڕووبەر',
+                    color: MapPalette.amber,
+                    dark: dark),
+              ),
+            ]),
+            const SizedBox(height: 14),
+            Row(children: [
+              Material(
+                color: MapPalette.chipOf(dark),
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => _fitPoints(ctrl, a.points, pad),
+                  child: Tooltip(
+                    message: 'نیشاندانی ناوچەکە',
+                    child: SizedBox(
+                        width: 60, height: 56, child: Icon(Icons.center_focus_strong_rounded, color: fg, size: 26)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.icon(
+                  key: const ValueKey('area-sheet-team'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: MapPalette.purple,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(56),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  ),
+                  onPressed: team == null
+                      ? null
+                      : () {
+                          setState(() => _selArea = null);
+                          _pickTeam(team);
+                        },
+                  icon: const Icon(Icons.people_alt_rounded),
+                  label: const Text('کرێکارانی ئەم تیمە', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ]),
+          ]),
+        ),
       ),
     );
   }
