@@ -121,7 +121,7 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    expect(find.text('ئەکاونت بۆ یەک کارمەند'), findsOneWidget);
+    expect(find.byKey(const Key('acc-bulk-create')), findsOneWidget);
     await t.binding.setSurfaceSize(null);
   });
 
