@@ -131,18 +131,30 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
         child: ListView(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 96),
           children: [
-            SegmentedButton<String?>(
-              segments: const [
-                ButtonSegment(value: 'open', label: Text('کراوە'), icon: Icon(Icons.pending_actions_rounded)),
-                ButtonSegment(value: 'done', label: Text('چارەسەرکراو'), icon: Icon(Icons.task_alt_rounded)),
-                ButtonSegment(value: null, label: Text('هەموو')),
+            Row(children: [
+              for (final (k, v, icon, label, color) in [
+                ('cmp-open', 'open', Icons.pending_actions_rounded, 'کراوە', AppColors.hiVis),
+                ('cmp-done', 'done', Icons.task_alt_rounded, 'چارەسەرکراو', AppColors.present),
+                ('cmp-all', null, Icons.all_inbox_rounded, 'هەموو', AppColors.brand),
+              ]) ...[
+                if (v != 'open') const SizedBox(width: 8),
+                Expanded(
+                  child: AttKpiTile(
+                    key: Key(k),
+                    icon: icon,
+                    label: label,
+                    count: _status == v ? _items?.length : null,
+                    color: color,
+                    selected: _status == v,
+                    onTap: () {
+                      if (_status == v) return;
+                      setState(() => _status = v);
+                      _load();
+                    },
+                  ),
+                ),
               ],
-              selected: {_status},
-              onSelectionChanged: (v) {
-                setState(() => _status = v.first);
-                _load();
-              },
-            ),
+            ]),
             const SizedBox(height: 10),
             if (_error)
               attErrorView('سکاڵاکان بار نەکران', _load)
@@ -157,7 +169,7 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
                 child: Text('${items.length} سکاڵا',
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.muted)),
               ),
-              for (final c in items) _card(c),
+              attCardGrid([for (final c in items) _card(c)]),
             ],
           ],
         ),
@@ -189,7 +201,7 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
           ),
         );
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 5),
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colors.white,

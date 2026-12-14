@@ -1507,3 +1507,75 @@ String attMinutes(int minutes) {
   final h = minutes ~/ 60, m = minutes % 60;
   return m == 0 ? '$h کاتژمێر' : '$h کاتژمێر و $m خولەک';
 }
+
+/// 🧱 کارتەکان بە grid: مۆبایل ١ ستوون، تابلێت ٢، کۆمپیوتەر ٣ (لە جیاتی لیستی درێژ)
+Widget attCardGrid(List<Widget> cards, {double gap = 10, double minWidth = 330}) => LayoutBuilder(
+      builder: (context, c) {
+        final cols = (c.maxWidth / minWidth).floor().clamp(1, 3);
+        if (cols == 1) return Column(children: [for (final w in cards) Padding(padding: EdgeInsets.only(bottom: gap), child: w)]);
+        final w = (c.maxWidth - gap * (cols - 1)) / cols;
+        return Padding(
+          padding: EdgeInsets.only(bottom: gap),
+          child: Wrap(spacing: gap, runSpacing: gap, children: [for (final x in cards) SizedBox(width: w, child: x)]),
+        );
+      },
+    );
+
+/// 🔢 کارتی ژمارە کە فلتەریشە (چاوەڕوان / پەسەندکراو / …)
+class AttKpiTile extends StatelessWidget {
+  const AttKpiTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.count,
+    required this.color,
+    this.selected = false,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final int? count;
+  final Color color;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: selected ? color.withValues(alpha: .12) : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: selected ? color : const Color(0x14000000), width: selected ? 1.6 : 1),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, color: color, size: 22),
+              const SizedBox(height: 4),
+              Text(count == null ? '—' : '$count',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: color, height: 1.1)),
+              Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// ℹ️ ڕوونکردنەوە لە پەنجەرەیەکدا (لە جیاتی دەقی درێژ لە سەرەوەی پەڕە)
+Future<void> attShowInfo(BuildContext context, String title, String text) => showDialog<void>(
+      context: context,
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: Text(title),
+          content: Text(text, style: const TextStyle(height: 1.5)),
+          actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('تێگەیشتم'))],
+        ),
+      ),
+    );

@@ -27,6 +27,18 @@ class LeavesTab extends StatefulWidget {
 class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixin {
   List<Leave>? _items;
   bool _history = false;
+
+  /// لە مێژوودا: null = هەموو، approved = تەنها پەسەندکراو
+  String? _status;
+
+  void _showHistory(String? status) {
+    final reload = !_history;
+    setState(() {
+      _history = true;
+      _status = status;
+    });
+    if (reload) _load();
+  }
   bool _error = false;
 
   @override
@@ -212,6 +224,7 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
     final items = _items;
     final pending = items?.where((l) => l.status == 'pending').toList() ?? const <Leave>[];
     final done = items?.where((l) => l.status != 'pending').toList() ?? const <Leave>[];
+    final shown = _status == null ? done : done.where((l) => l.status == _status).toList();
     return RefreshIndicator(
       onRefresh: _load,
       child: Align(
@@ -221,36 +234,62 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
           child: ListView(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
             children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.brand.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(Icons.info_outline_rounded, size: 20, color: AppColors.brand),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'مۆڵەتی پەسەندکراو بە ئامادەنەبوون هەژمار ناکرێت و لە مووچە نابڕدرێت. '
-                      'بۆ دانی مۆڵەت بە کەسێک: لە لیستی ئامادەنەبوون دەست لە ناوەکەی بدە، پاشان «زیادکردنی مۆڵەت».',
-                      style: TextStyle(fontSize: 12.5),
-                    ),
+              // 🔢 کورتە و فلتەر: چاوەڕوان / پەسەندکراو / ڕەتکراو
+              Row(children: [
+                Expanded(
+                  child: AttKpiTile(
+                    key: const ValueKey('leaves-pending'),
+                    icon: Icons.hourglass_top_rounded,
+                    label: 'چاوەڕوان',
+                    count: items == null ? null : pending.length,
+                    color: attOrange,
+                    selected: !_history,
+                    onTap: () {
+                      setState(() {
+                        _history = false;
+                        _status = null;
+                      });
+                      _load();
+                    },
                   ),
-                ]),
-              ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: AttKpiTile(
+                    key: const ValueKey('leaves-approved'),
+                    icon: Icons.check_circle_rounded,
+                    label: 'پەسەندکراو',
+                    count: _history && items != null ? done.where((l) => l.status == 'approved').length : null,
+                    color: AppColors.present,
+                    selected: _history && _status == 'approved',
+                    onTap: () => _showHistory('approved'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: AttKpiTile(
+                    key: const ValueKey('leaves-history'),
+                    icon: Icons.history_rounded,
+                    label: 'هەموو',
+                    count: _history && items != null ? items.length : null,
+                    color: AppColors.brand,
+                    selected: _history && _status == null,
+                    onTap: () => _showHistory(null),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: 'ڕوونکردنەوە',
+                  icon: const Icon(Icons.info_outline_rounded, color: AppColors.brand),
+                  onPressed: () => attShowInfo(
+                    context,
+                    'مۆڵەت',
+                    'مۆڵەتی پەسەندکراو بە ئامادەنەبوون هەژمار ناکرێت و لە مووچە نابڕدرێت.\n\n'
+                        'بۆ دانی مۆڵەت بە کەسێک: لە لیستی ئامادەنەبوون دەست لە ناوەکەی بدە، پاشان «زیادکردنی مۆڵەت».',
+                  ),
+                ),
+              ]),
               const SizedBox(height: 12),
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Text('چاوەڕوان'), icon: Icon(Icons.hourglass_top_rounded)),
-                  ButtonSegment(value: true, label: Text('هەموو (کۆنیش)'), icon: Icon(Icons.history_rounded)),
-                ],
-                selected: {_history},
-                onSelectionChanged: (v) {
-                  setState(() => _history = v.first);
-                  _load();
-                },
-              ),
               const SizedBox(height: 8),
               if (_error)
                 attErrorView('نەتوانرا بار بکرێت', _load)
@@ -260,13 +299,13 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
                 attEmptyView(Icons.event_available_rounded,
                     _history ? 'هیچ مۆڵەتێک تۆمار نەکراوە' : 'هیچ داوای مۆڵەتێکی چاوەڕوان نییە')
               else ...[
-                if (pending.isNotEmpty) ...[
+                if (pending.isNotEmpty && _status == null) ...[
                   _groupTitle('چاوەڕوانی بڕیار (${pending.length})', attOrange),
-                  for (final l in pending) _card(l),
+                  attCardGrid([for (final l in pending) _card(l)]),
                 ],
-                if (done.isNotEmpty) ...[
-                  _groupTitle('بڕیار دراوە (${done.length})', AppColors.muted),
-                  for (final l in done) _card(l),
+                if (shown.isNotEmpty) ...[
+                  _groupTitle('بڕیار دراوە (${shown.length})', AppColors.muted),
+                  attCardGrid([for (final l in shown) _card(l)]),
                 ],
               ],
             ],

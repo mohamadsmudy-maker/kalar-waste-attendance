@@ -947,98 +947,123 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
         ]),
       );
 
+  /// جۆری پیشاندراو: یەکەم جۆر کە شتی چاوەڕوانی تێدایە
+  String? _cat;
+  String get cat {
+    if (_cat != null) return _cat!;
+    if (_fixes.any((c) => c.status == 'pending')) return 'fix';
+    if (_overtime.isNotEmpty) return 'ot';
+    return 'req';
+  }
+
+  Widget _reqCard(AttRequest r) => Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Icon(r.isAdd ? Icons.person_add_rounded : Icons.person_remove_rounded,
+                    color: r.isAdd ? attGreen : attRed),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text('${r.isAdd ? 'زیادکردن' : 'لابردن'}: ${r.displayName}',
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                ),
+                attRequestStatusChip(r.status),
+              ]),
+              const SizedBox(height: 6),
+              Text('تیم: ${_teamName(widget.teams, r.team)}'),
+              if (r.isAdd && r.phone.isNotEmpty) Text('مۆبایل: ${r.phone}'),
+              if (r.isAdd && r.shifts.isNotEmpty)
+                Text('شەفت: ${r.shifts.map((s) => _shiftName(widget.shifts, s.shift)).join(' + ')}'),
+              if (r.reason.isNotEmpty) Text('هۆکار: ${r.reason}'),
+              Text('لەلایەن: ${r.requestedByName}'
+                  '${r.createdAt == null ? '' : '  •  ${AttendanceService.dmy(r.createdAt!)} ${attTime(r.createdAt!)}'}',
+                  style: const TextStyle(fontSize: 12)),
+              if (r.reviewNote.isNotEmpty) Text('تێبینی: ${r.reviewNote}', style: const TextStyle(fontSize: 12)),
+              if (r.status == 'pending')
+                Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  TextButton(
+                    onPressed: () => _decide(r, false),
+                    style: TextButton.styleFrom(foregroundColor: attRed),
+                    child: const Text('ڕەتکردنەوە'),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: () => _decide(r, true),
+                    style: FilledButton.styleFrom(backgroundColor: attGreen),
+                    child: const Text('پەسەندکردن'),
+                  ),
+                ]),
+            ],
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final items = _items;
+    final cat = this.cat;
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         padding: const EdgeInsets.all(14),
         children: [
-          // چاوەڕوان / هەموو
-          SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: false, label: Text('چاوەڕوان'), icon: Icon(Icons.hourglass_top_rounded)),
-              ButtonSegment(value: true, label: Text('هەموو (کۆنیش)'), icon: Icon(Icons.history_rounded)),
+          // 🔢 جۆرەکانی داواکاری: هەر کارتێک ژمارەی چاوەڕوانەکانی هەیە و فلتەرە
+          Row(children: [
+            for (final (k, icon, color, label, n) in [
+              ('fix', Icons.edit_note_rounded, attBlue, 'چاککردن', _fixes.where((c) => c.status == 'pending').length),
+              ('ot', Icons.more_time_rounded, attGreen, 'ئیزافی', _overtime.length),
+              ('req', Icons.manage_accounts_rounded, attOrange, 'کرێکار', items?.where((r) => r.status == 'pending').length ?? 0),
+            ]) ...[
+              Expanded(
+                child: AttKpiTile(
+                  key: ValueKey('req-cat-$k'),
+                  icon: icon,
+                  label: label,
+                  count: items == null ? null : n,
+                  color: color,
+                  selected: cat == k,
+                  onTap: () => setState(() => _cat = k),
+                ),
+              ),
+              const SizedBox(width: 8),
             ],
-            selected: {_history},
-            onSelectionChanged: (v) {
-              setState(() => _history = v.first);
-              _load();
-            },
-          ),
-          const SizedBox(height: 6),
-          if (_fixes.isNotEmpty) ...[
-            _groupHeader(Icons.edit_note_rounded, attBlue, 'چاککردنی ئامادەبوون',
-                _fixes.where((c) => c.status == 'pending').length,
-                'چاودێر بە هەڵە هاتوو/نەهاتووی کردووە؛ بە پەسەندکردن لیستەکە خۆکار چاک دەبێت.'),
-            for (final c in _fixes) _fixCard(c),
-          ],
-          if (_overtime.isNotEmpty) ...[
-            _groupHeader(Icons.more_time_rounded, attGreen, 'ئیزافیی پێشنیارکراو', _overtime.length,
-                'تا پەسەندی نەکەیت لە مووچەدا هەژمار ناکرێت.'),
-            for (final a in _overtime) _overtimeCard(a),
-          ],
-          if ((items?.isNotEmpty ?? false) && !_error)
-            _groupHeader(Icons.manage_accounts_rounded, attOrange, 'زیادکردن و لابردنی کرێکار',
-                items!.where((r) => r.status == 'pending').length, 'داواکاری چاودێران بۆ گۆڕینی لیستی تیمەکانیان.'),
+            IconButton.filledTonal(
+              tooltip: _history ? 'تەنها چاوەڕوانەکان' : 'هەموو (کۆنیش)',
+              isSelected: _history,
+              icon: const Icon(Icons.history_rounded),
+              onPressed: () {
+                setState(() => _history = !_history);
+                _load();
+              },
+            ),
+          ]),
+          const SizedBox(height: 10),
           if (_error)
             attErrorView('نەتوانرا بار بکرێت', _load)
           else if (items == null)
             const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
-          else if (items.isEmpty && _overtime.isEmpty && _fixes.isEmpty)
-            attEmptyView(Icons.task_alt_rounded, 'هیچ داواکارییەکی چاوەڕوان نییە')
-          else if (items.isEmpty)
-            const SizedBox.shrink()
-          else
-            for (final r in items)
-              Card(
-                margin: const EdgeInsets.symmetric(vertical: 5),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        Icon(r.isAdd ? Icons.person_add_rounded : Icons.person_remove_rounded,
-                            color: r.isAdd ? attGreen : attRed),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text('${r.isAdd ? 'زیادکردن' : 'لابردن'}: ${r.displayName}',
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
-                        ),
-                        attRequestStatusChip(r.status),
-                      ]),
-                      const SizedBox(height: 6),
-                      Text('تیم: ${_teamName(widget.teams, r.team)}'),
-                      if (r.isAdd && r.phone.isNotEmpty) Text('مۆبایل: ${r.phone}'),
-                      if (r.isAdd && r.shifts.isNotEmpty)
-                        Text('شەفت: ${r.shifts.map((s) => _shiftName(widget.shifts, s.shift)).join(' + ')}'),
-                      if (r.reason.isNotEmpty) Text('هۆکار: ${r.reason}'),
-                      Text('لەلایەن: ${r.requestedByName}'
-                          '${r.createdAt == null ? '' : '  •  ${AttendanceService.dmy(r.createdAt!)} ${attTime(r.createdAt!)}'}',
-                          style: const TextStyle(fontSize: 12)),
-                      if (r.reviewNote.isNotEmpty) Text('تێبینی: ${r.reviewNote}', style: const TextStyle(fontSize: 12)),
-                      if (r.status == 'pending')
-                        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                          TextButton(
-                            onPressed: () => _decide(r, false),
-                            style: TextButton.styleFrom(foregroundColor: attRed),
-                            child: const Text('ڕەتکردنەوە'),
-                          ),
-                          const SizedBox(width: 8),
-                          FilledButton(
-                            onPressed: () => _decide(r, true),
-                            style: FilledButton.styleFrom(backgroundColor: attGreen),
-                            child: const Text('پەسەندکردن'),
-                          ),
-                        ]),
-                    ],
-                  ),
-                ),
-              ),
+          else if (cat == 'fix') ...[
+            _groupHeader(Icons.edit_note_rounded, attBlue, 'چاککردنی ئامادەبوون',
+                _fixes.where((c) => c.status == 'pending').length,
+                'چاودێر بە هەڵە هاتوو/نەهاتووی کردووە؛ بە پەسەندکردن لیستەکە خۆکار چاک دەبێت.'),
+            if (_fixes.isEmpty) attEmptyView(Icons.task_alt_rounded, 'هیچ داوای چاککردنێک نییە'),
+            attCardGrid([for (final c in _fixes) _fixCard(c)]),
+          ] else if (cat == 'ot') ...[
+            _groupHeader(Icons.more_time_rounded, attGreen, 'ئیزافیی پێشنیارکراو', _overtime.length,
+                'تا پەسەندی نەکەیت لە مووچەدا هەژمار ناکرێت.'),
+            if (_overtime.isEmpty) attEmptyView(Icons.task_alt_rounded, 'هیچ ئیزافییەکی چاوەڕوان نییە'),
+            attCardGrid([for (final a in _overtime) _overtimeCard(a)]),
+          ] else ...[
+            _groupHeader(Icons.manage_accounts_rounded, attOrange, 'زیادکردن و لابردنی کرێکار',
+                items.where((r) => r.status == 'pending').length, 'داواکاری چاودێران بۆ گۆڕینی لیستی تیمەکانیان.'),
+            if (items.isEmpty) attEmptyView(Icons.task_alt_rounded, 'هیچ داواکارییەکی چاوەڕوان نییە'),
+            attCardGrid([for (final r in items) _reqCard(r)]),
+          ],
         ],
       ),
     );

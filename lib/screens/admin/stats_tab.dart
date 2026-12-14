@@ -97,8 +97,6 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
               alerts: widget.alerts.length,
             ),
             const SizedBox(height: 12),
-            _dashboardButton(),
-            const SizedBox(height: 14),
           ],
           if (widget.alerts.isNotEmpty) ...[
             _alertsCard(),
@@ -130,13 +128,9 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
           else ...[
             _headline(s),
             const SizedBox(height: 10),
-            if (widget.menu.isEmpty) _pending(s),
-            const SizedBox(height: 10),
-            if (s.present + s.absent > 0) _teamsCard(s),
-            const SizedBox(height: 10),
-            _daysCard(s),
-            const SizedBox(height: 10),
-            _topCard(s),
+            if (widget.menu.isEmpty) ...[_pending(s), const SizedBox(height: 10)],
+            // 🧭 ئاماری وردتر: هەر بەشێک پەڕەیەکی جیا (لیستی درێژ لێرە نییە)
+            _statTiles(s),
           ],
         ],
       ),
@@ -232,34 +226,80 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       );
 
   /// دوگمەی داشبۆردی ئامار (چارتی مانگانە)
-  Widget _dashboardButton() => Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StatsDashboardScreen())),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(color: AppColors.brand.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
-                child: const Icon(Icons.insights_rounded, color: AppColors.brand, size: 26),
-              ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('داشبۆردی ئامار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5)),
-                  Text('کرێکار و شۆفێر، ژمارە بەپێی ڕۆژی هاتن، ئامادەبوون و مووچە بەپێی مانگ',
-                      style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
-                ]),
-              ),
-              const Icon(Icons.chevron_left_rounded, color: AppColors.muted),
-            ]),
+  /// کارتە ئاڕاستەکراوەکانی ئامار: هەر یەکێک پەڕەیەکی تەواو دەکاتەوە
+  Widget _statTiles(MonthStats s) {
+    final teams = s.teams.where((t) => t.present + t.absent > 0).toList()
+      ..sort((a, b) => (b.rate ?? 0).compareTo(a.rate ?? 0));
+    final flags = s.teams.fold<int>(0, (a, t) => a + t.missedChecks + t.mockDays);
+    final peak = s.days.isEmpty ? null : s.days.reduce((a, b) => b.$2 > a.$2 ? b : a);
+    final top = s.topAbsent.isEmpty ? null : s.topAbsent.first;
+    final ym = '${_month.month}/${_month.year}';
+    final tiles = [
+      _StatTile(
+        key: const ValueKey('stat-teams'),
+        icon: Icons.groups_rounded,
+        color: AppColors.brand,
+        title: 'تیمەکان',
+        value: teams.isEmpty ? '—' : '${teams.length} تیم',
+        sub: teams.isEmpty ? 'هێشتا هیچ نەنێردراوە' : 'زۆرترین: ${teams.first.name} ${pct(teams.first.rate)}',
+        badge: flags,
+        onTap: () => _openPage('تیمەکان و چاودێرەکانیان • $ym', (s) => [_teamsCard(s)]),
+      ),
+      _StatTile(
+        key: const ValueKey('stat-days'),
+        icon: Icons.bar_chart_rounded,
+        color: AppColors.absent,
+        title: 'ڕۆژەکانی مانگ',
+        value: peak == null ? '—' : '${peak.$2}',
+        sub: peak == null ? 'هیچ ڕۆژێک نییە' : 'زۆرترین ڕۆژ: ${peak.$1.day}/${peak.$1.month}',
+        onTap: () => _openPage('ئامادەنەبوونی ڕۆژانە • $ym', (s) => [_daysCard(s)]),
+      ),
+      _StatTile(
+        key: const ValueKey('stat-top'),
+        icon: Icons.person_off_rounded,
+        color: AppColors.hiVis,
+        title: 'زۆرترین ئامادەنەبوون',
+        value: top == null ? '—' : '${s.topAbsent.length} کەس',
+        sub: top == null ? 'هیچ کەس' : 'یەکەم: ${top.$2} (${top.$4})',
+        onTap: () => _openPage('زۆرترین ئامادەنەبوون • $ym', (s) => [_topCard(s, all: true)]),
+      ),
+      _StatTile(
+        key: const ValueKey('stat-dashboard'),
+        icon: Icons.insights_rounded,
+        color: const Color(0xFF2F6FB0),
+        title: 'داشبۆردی ئامار',
+        value: 'چارت',
+        sub: 'کرێکار، شۆفێر، ئامادەبوون و مووچە',
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StatsDashboardScreen())),
+      ),
+    ];
+    return LayoutBuilder(builder: (context, c) {
+      final cols = c.maxWidth >= 900 ? 4 : 2;
+      const gap = 10.0;
+      final w = (c.maxWidth - gap * (cols - 1)) / cols;
+      return Wrap(spacing: gap, runSpacing: gap, children: [for (final t in tiles) SizedBox(width: w, child: t)]);
+    });
+  }
+
+  /// پەڕەیەکی تەواو بۆ بەشێکی ئامار (بە هەمان زانیاریی مانگ)
+  void _openPage(String title, List<Widget> Function(MonthStats s) body) {
+    final s = _s;
+    if (s == null) return;
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          appBar: AppBar(title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 40), children: body(s)),
+            ),
           ),
         ),
-      );
+      ),
+    ));
+  }
 
   /// ڕوونکردنەوەی کورتی هەر بەشێک (بۆ کارتەکانی مینیو)
   static const _about = {
@@ -621,16 +661,26 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     );
   }
 
-  Widget _topCard(MonthStats s) {
-    if (s.topAbsent.isEmpty) return const SizedBox.shrink();
-    final all = s.topAbsent;
+  Widget _topCard(MonthStats s, {bool all = false}) {
+    if (s.topAbsent.isEmpty) return attEmptyView(Icons.verified_rounded, 'هیچ ئامادەنەبوونێک نییە');
+    if (all) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+          child: Column(children: [
+            for (var i = 0; i < s.topAbsent.length; i++) _topRow(i + 1, s.topAbsent[i]),
+          ]),
+        ),
+      );
+    }
+    final list = s.topAbsent;
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text('زۆرترین ئامادەنەبوون', style: Theme.of(context).textTheme.titleMedium)),
-            if (all.length > 3)
+            if (list.length > 3)
               TextButton(
                 key: const ValueKey('top-absent-all'),
                 onPressed: () => showModalBottomSheet<void>(
@@ -643,16 +693,16 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                       child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(14, 0, 14, 16), children: [
                         const Text('زۆرترین ئامادەنەبوون', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                         const SizedBox(height: 6),
-                        for (var i = 0; i < all.length; i++)
-                          _topRow(i + 1, all[i], after: () => Navigator.of(ctx).pop()),
+                        for (var i = 0; i < list.length; i++)
+                          _topRow(i + 1, list[i], after: () => Navigator.of(ctx).pop()),
                       ]),
                     ),
                   ),
                 ),
-                child: Text('هەمووی (${all.length})'),
+                child: Text('هەمووی (${list.length})'),
               ),
           ]),
-          for (var i = 0; i < all.length && i < 3; i++) _topRow(i + 1, all[i]),
+          for (var i = 0; i < list.length && i < 3; i++) _topRow(i + 1, list[i]),
         ]),
       ),
     );
@@ -942,5 +992,70 @@ class _Kpi extends StatelessWidget {
             ]),
           ),
         ]),
+      );
+}
+
+/// کارتی ئاڕاستەکراوی ئامار: ئایکۆن، ناو، ژمارە، ڕوونکردنەوەی کورت
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.value,
+    required this.sub,
+    required this.onTap,
+    this.badge = 0,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title, value, sub;
+  final VoidCallback onTap;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+                  child: Icon(icon, color: color, size: 22),
+                ),
+                const Spacer(),
+                if (badge > 0)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(10)),
+                    child: Text('$badge',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)),
+                  )
+                else
+                  const Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+              ]),
+              const SizedBox(height: 10),
+              Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+              Text(value,
+                  maxLines: 1,
+                  style: TextStyle(fontFamily: AppTheme.display, fontWeight: FontWeight.w800, fontSize: 22, color: color)),
+              Text(sub,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.3)),
+            ]),
+          ),
+        ),
       );
 }

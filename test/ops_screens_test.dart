@@ -37,10 +37,28 @@ void main() {
     await tester.pumpWidget(_wrap(StatsTab(teams: teams, shifts: const [], preview: stats)));
     await tester.pump();
     expect(find.text('3.3٪'), findsOneWidget, reason: '120 / 3640');
+    // لیستی درێژ لە پەڕەکەدا نییە: کارتەکان پەڕەی جیا دەکەنەوە
+    expect(find.text('کرێکاری یەکەم'), findsNothing);
+    expect(find.byKey(const ValueKey('stat-teams')), findsOneWidget);
+    expect(find.byKey(const ValueKey('stat-dashboard')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('stat-teams')));
+    await tester.pumpAndSettle();
     expect(find.textContaining('هیچ ئامادەنەبوونێک نییە'), findsOneWidget, reason: 'market has no absences');
     expect(find.textContaining('4 پشکنینی لەناکاو'), findsOneWidget);
     expect(find.textContaining('GPSی ساختە'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('stat-top')));
+    await tester.pumpAndSettle();
     expect(find.text('کرێکاری یەکەم'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('stat-days')));
+    await tester.pumpAndSettle();
+    expect(find.text('ئامادەنەبوونی ڕۆژانە'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
