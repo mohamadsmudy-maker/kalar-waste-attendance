@@ -1633,6 +1633,8 @@ class AttendanceService {
     'ok' => 'نێردرا ✅',
     'forbidden' => 'دەسەڵاتت نییە',
     'closed' => 'کاتی ناردن تەواو بووە',
+    'out_of_point' => 'لە شوێنی دیاریکراوی ناردنی ئامادەبوون نیت — بڕۆ ناو بازنەکە و دووبارە بنێرە',
+    'no_location' => 'شوێنەکەت نەدۆزرایەوە — GPS هەڵبکە و دووبارە هەوڵ بدەرەوە',
     'queued' => '📴 ئینتەرنێت نییە — هەڵگیرا و کاتێک ئینتەرنێت گەڕایەوە خۆکار دەنێردرێت',
     'invalid' => 'زانیارییەکان تەواو نین',
     'empty' => 'هیچ کرێکارێک لەم شەفتەدا نییە',
@@ -1658,8 +1660,13 @@ class AttendanceService {
   }
 
   /// 🙋 چاودێر: ئامادەبوونی خۆی بۆ ئەمڕۆ
-  static Future<String> submitMyAttendance(String shift, bool present) async =>
-      '${await _db.rpc('submit_my_attendance', params: {'p_shift': shift, 'p_present': present})}';
+  static Future<String> submitMyAttendance(String shift, bool present,
+          {double? lat, double? lng, double? accuracy}) async =>
+      '${await _db.rpc('submit_my_attendance', params: {
+            'p_shift': shift,
+            'p_present': present,
+            if (lat != null && lng != null) ...{'p_lat': lat, 'p_lng': lng, 'p_acc': accuracy},
+          })}';
 
   /// 📋 دۆخی ئەمڕۆی خۆم بۆ هەر شەفتێک
   static Future<List<TodayStatus>> myToday() async {

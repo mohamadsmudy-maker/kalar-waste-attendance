@@ -17,6 +17,7 @@ import '../../services/guides_pdf.dart';
 import '../../services/file_export.dart';
 import '../../services/ops_service.dart';
 import '../attendance_widgets.dart';
+import '../attendance_points_screen.dart';
 import 'app_errors_screen.dart';
 import 'audit_screen.dart';
 import '../../theme.dart';
@@ -541,7 +542,22 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       enabled: v['detailed_tracking'] == true)),
                   _Sub(_hint('GPSی مۆبایل کاتێک کەسەکە وەستاوە ±٥–٢٠ مەتر دەلەرزێت. ژمارەی بچووک (وەک ٤) واتە زۆربەی '
                       'وەستانەکان وەک جووڵە دەژمێردرێن. بۆ ئەنجامی ڕاست ١٥–٢٥ م باشترە.')),
-                ], keys: const ['location_tracking', 'detailed_tracking']),
+                  _switch('attendance_point', 'شوێنی ناردنی ئامادەبوون',
+                      'بۆ هەر کەسێک بەجیا لەسەر نەخشە شوێن و تیرەیەک دیاری دەکەیت. ئەو کەسە تەنها لە ناو ئەو بازنەیەوە '
+                          'دەتوانێت ئامادەبوون بنێرێت: چاودێر (لیست و ئامادەبوونی خۆی) و کرێکار (دەستپێکردنی کار). '
+                          'ئەوانەی شوێنیان بۆ دانەنراوە سنووردار نین.',
+                      Icons.share_location_rounded),
+                  _Sub(ListTile(
+                    key: const Key('open-attendance-points'),
+                    contentPadding: const EdgeInsetsDirectional.only(start: 72, end: 8),
+                    leading: const Icon(Icons.map_rounded, color: Color(0xFF1565C0)),
+                    title: const Text('شوێنەکان لەسەر نەخشە', style: TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: const Text('دانان و گۆڕینی شوێنی هەر کەسێک', style: TextStyle(fontSize: 12.5)),
+                    trailing: const Icon(Icons.chevron_left_rounded),
+                    onTap: () => Navigator.of(context)
+                        .push(MaterialPageRoute(builder: (_) => const AttendancePointsScreen())),
+                  )),
+                ], keys: const ['location_tracking', 'detailed_tracking', 'attendance_point']),
         _G(Icons.notifications_active_rounded, 'پشکنینەکان', hint: 'دڵنیابوون لەوەی کرێکار لە سەر کارە', [
                   _switch('random_checks', 'پشکنینی لەناکاو', 'لە کاتێکی هەڕەمەکیدا داوای سێلفی لە کرێکار دەکرێت',
                       Icons.notifications_active_rounded),

@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../services/attendance_point_service.dart';
 import '../../services/attendance_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/duty_service.dart';
@@ -27,6 +28,7 @@ import '../admin/admin_screen.dart' show confirmSignOut;
 import '../admin/vehicles_tab.dart';
 import '../../services/battery_guard.dart';
 import '../../services/ops_service.dart';
+import '../attendance_points_screen.dart' show ensureInsideAttendancePoint;
 import '../attendance_widgets.dart';
 import '../../theme.dart';
 import '../../widgets/identity_qr.dart';
@@ -684,6 +686,15 @@ class DutyPanelState extends State<DutyPanel> {
     if (hours != null) {
       _hoursMessage(hours, shift);
       return;
+    }
+
+    // 📍 شوێنی ناردنی ئامادەبوون: تەنها لە ناو بازنەی دیاریکراوەوە
+    if (FeatureService.current.value.attendancePoint) {
+      setState(() => _busy = true);
+      final pos = await AttendancePointService.here();
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (!await ensureInsideAttendancePoint(context, pos) || !mounted) return;
     }
 
     // سێلفی (ئەگەر ئەدمین چالاکی کردبێت): تەنها کامێرای ڕاستەوخۆ، نەک گەلەری

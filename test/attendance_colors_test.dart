@@ -183,7 +183,8 @@ void main() {
     var status = 'pending';
     final sent = <(String, bool)>[];
     MyAttendanceCard.loader = () async => [TodayStatus(shift: 'morning', shiftName: 'شەفتی بەیانیان', status: status)];
-    MyAttendanceCard.sender = (s, p) async {
+    MyAttendanceCard.skipLocation = true;
+    MyAttendanceCard.sender = (s, p, {lat, lng, accuracy}) async {
       sent.add((s, p));
       status = p ? 'present' : 'absent';
       return 'ok';
@@ -191,6 +192,7 @@ void main() {
     addTearDown(() {
       MyAttendanceCard.loader = oldL;
       MyAttendanceCard.sender = oldS;
+      MyAttendanceCard.skipLocation = false;
     });
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: MyAttendanceCard())));
     await tester.pump();

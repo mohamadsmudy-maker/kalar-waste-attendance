@@ -2040,4 +2040,44 @@ select t.as_user('00000000-0000-0000-0000-000000000002');
 select t.check((select count(*) from vehicle_overview()) = 0, 'overview: admin only');
 select t.check(t.rows($$insert into vehicle_documents (vehicle_id, title) values (1, 'x')$$) in (-1, 0), 'others cannot add vehicle docs');
 
+-- ── 📍 شوێنی ناردنی ئامادەبوون ──
+reset role;
+update app_settings set value = value || '{"absence_deadline": false}' where key = 'features';
+insert into workers (id, team, name, job) values (600, 'supervisors', 'چاودێری خاڵ', 'supervisor');
+insert into worker_shifts (worker_id, shift, monthly_salary) values (600, 'morning', 400000);
+update profiles set worker_id = 600 where id = '00000000-0000-0000-0000-000000000002';
+set role authenticated;
+select t.check((features() ->> 'attendance_point')::boolean = false, 'location point switch is off by default');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(set_attendance_point(600, 34.63, 45.32, 100, 'x') = 'forbidden', 'supervisor cannot set a point');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(set_attendance_point(600, 34.63, 45.32, 5, '') = 'invalid', 'radius too small is rejected');
+select t.check(set_attendance_point(600, 34.63, 45.32, 100, 'بنکەی جادە') = 'ok', 'admin sets a point');
+select t.check(set_attendance_point(600, 34.63, 45.32, 120, 'بنکەی جادە') = 'ok', 'admin changes the point');
+select t.check((select radius from attendance_points_list() where worker_id = 600) = 120, '…list shows it');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((my_attendance_point() ->> 'radius')::int = 120 and not (my_attendance_point() ->> 'on')::boolean,
+               'supervisor sees own point (switch off)');
+select t.check(submit_attendance('street', 'morning', '{}', null, 34.70, 45.40) = 'ok', 'switch off: any place is fine');
+reset role;
+update app_settings set value = value || '{"attendance_point": true}' where key = 'features';
+set role authenticated;
+select t.check(submit_attendance('street', 'morning', '{}') = 'no_location', 'switch on: no location is refused');
+select t.check(submit_attendance('street', 'morning', '{}', null, 34.70, 45.40) = 'out_of_point', '…far away is refused');
+select t.check(submit_attendance('street', 'morning', '{}', null, 34.6305, 45.3205, 10) = 'ok', '…inside the circle is accepted');
+select t.check(submit_my_attendance('morning', true, 34.70, 45.40) = 'out_of_point', 'own attendance: far away refused');
+select t.check(submit_my_attendance('morning', false) = 'ok', 'own «not coming» works from anywhere');
+select t.check(submit_my_attendance('morning', true, 34.6301, 45.3201, 5) = 'ok', 'own attendance inside the circle');
+select t.as_user('00000000-0000-0000-0000-000000000003');
+select t.check(submit_attendance('market', 'morning', '{}') = 'ok', 'a supervisor without a point is not limited');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'admin is never limited');
+select t.check(clear_attendance_point(600) = 'ok', 'admin removes the point');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(submit_attendance('street', 'morning', '{}', null, 34.70, 45.40) = 'ok', '…then any place is fine again');
+select t.check(my_attendance_point() is null, '…and no point is shown');
+reset role;
+update app_settings set value = value || '{"attendance_point": false, "absence_deadline": true}' where key = 'features';
+set role authenticated;
+
 \echo 'ALL TESTS PASSED'

@@ -18,6 +18,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../services/attendance_point_service.dart';
 import '../services/attendance_service.dart';
 import '../services/attendance_pdf_service.dart';
 import '../services/features.dart';
@@ -31,6 +32,7 @@ import 'workshop/workshop_screen.dart';
 import '../services/store_service.dart';
 import '../services/push_service.dart';
 import '../services/workshop_service.dart';
+import 'attendance_points_screen.dart' show ensureInsideAttendancePoint;
 import 'attendance_widgets.dart';
 import 'worker/worker_home.dart' show DutyPanel, FaceRefGate, MyAccountScreen;
 import 'worker_month_screen.dart';
@@ -488,6 +490,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     try {
       // 📍 شوێنی چاودێر لەگەڵ ناردن تۆمار دەکرێت (ئەگەر GPS نەبوو، ناردن ناوەستێت)
       final pos = widget.adminMode || widget.testData != null ? null : await _here();
+      // 📍 ئەگەر شوێنی ناردنی بۆ دانراوە و لە دەرەوەیە، ناردن ناکرێت
+      if (!mounted) return;
+      if (!widget.adminMode && widget.testData == null && !await ensureInsideAttendancePoint(context, pos)) return;
+      if (!mounted) return;
       final r = await AttendanceService.submit(team.key, shift, _absent,
           date: widget.date, lat: pos?.latitude, lng: pos?.longitude, accuracy: pos?.accuracy);
       if (!mounted) return;
@@ -527,23 +533,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   /// شوێنی ئێستا (١٠ چرکە)؛ یان دوایین شوێنی ناسراو ئەگەر تازە بێت؛ ئەگەرنا null
-  Future<Position?> _here() async {
-    try {
-      var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return null;
-      return await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 10)));
-    } catch (e) {
-      debugPrint('⚠️ submit location: $e');
-      if (kIsWeb) return null;
-      try {
-        final last = await Geolocator.getLastKnownPosition();
-        if (last != null && DateTime.now().difference(last.timestamp).inMinutes <= 3) return last;
-      } catch (_) {}
-      return null;
-    }
-  }
+  Future<Position?> _here() => AttendancePointService.here();
 
   String _shiftName(String key) => _shifts
       .firstWhere(
@@ -2202,7 +2192,12 @@ class MyAttendanceCard extends StatefulWidget {
 
   /// بۆ تاقیکردنەوە
   static Future<List<TodayStatus>> Function() loader = AttendanceService.myToday;
-  static Future<String> Function(String shift, bool present) sender = AttendanceService.submitMyAttendance;
+  static Future<String> Function(String shift, bool present, {double? lat, double? lng, double? accuracy}) sender =
+      AttendanceService.submitMyAttendance;
+
+  /// بۆ تاقیکردنەوە: شوێن وەرناگیرێت
+  @visibleForTesting
+  static bool skipLocation = false;
 
   @override
   State<MyAttendanceCard> createState() => _MyAttendanceCardState();
@@ -2231,7 +2226,13 @@ class _MyAttendanceCardState extends State<MyAttendanceCard> {
   Future<void> _send(TodayStatus t, bool present) async {
     setState(() => _busy = t.shift);
     try {
-      final r = await MyAttendanceCard.sender(t.shift, present);
+      // 📍 «ئامادەم» شوێن دەوێت (ئەگەر شوێنی ناردنی بۆ دانرابێت)
+      final pos = present && !MyAttendanceCard.skipLocation && !kIsWeb ? await AttendancePointService.here() : null;
+      if (present && !MyAttendanceCard.skipLocation) {
+        if (!mounted || !await ensureInsideAttendancePoint(context, pos)) return;
+      }
+      final r = await MyAttendanceCard.sender(t.shift, present,
+          lat: pos?.latitude, lng: pos?.longitude, accuracy: pos?.accuracy);
       if (!mounted) return;
       attSnack(context, r == 'ok' ? (present ? 'ئامادەبوونت تۆمار کرا ✅' : 'ئامادەنەبوونت تۆمار کرا') : AttendanceService.message(r),
           ok: r == 'ok');

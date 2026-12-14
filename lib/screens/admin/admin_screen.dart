@@ -15,6 +15,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../attendance_points_screen.dart';
 import '../../services/attendance_pdf_service.dart';
 import '../doc_print.dart';
 import '../../services/attendance_sheet_excel.dart';
@@ -1211,7 +1212,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
       final a = await _actionsOnce(w, key);
       if (a == null || !mounted) return;
       await _runAction(w, a);
-      if (!const {'profile', 'calendar', 'account', 'qr'}.contains(a)) return;
+      if (!const {'profile', 'calendar', 'account', 'qr', 'point'}.contains(a)) return;
     }
   }
 
@@ -1248,6 +1249,8 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
               color: attBlue),
           const SheetAction('qr', Icons.qr_code_2_rounded, 'QR ـی ناسنامە',
               subtitle: 'بۆ مەخزەن: پیشاندان یان چاپکردنی باج', color: Color(0xFFB7791F)),
+          const SheetAction('point', Icons.share_location_rounded, 'شوێنی ناردنی ئامادەبوون',
+              subtitle: 'لەسەر نەخشە: تەنها لەو شوێنەوە دەتوانێت بنێرێت', color: Color(0xFF1565C0)),
         ]),
         SheetSection('دەستکاری', [
           const SheetAction('edit', Icons.edit_note_rounded, 'دەستکاری / مووچە',
@@ -1281,6 +1284,8 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
         await _openProfile(w.id, tab: 3);
       case 'qr':
         await showIdentityQr(context, workerId: w.id, name: w.name, sub: w.jobName);
+      case 'point':
+        await AttendancePointPicker.open(context, workerId: w.id, name: w.name, job: w.job);
     }
   }
 

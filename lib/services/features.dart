@@ -55,6 +55,8 @@ class Features {
     'stop_radius': 15,
     // 📱 قۆناغی ٢: خاوەن مۆبایل بە دوگمەی کار ئامادە دەبێت؛ چاودێر تەنها بێ مۆبایلەکان و خۆی دەنێرێت
     'phone_auto_attendance': false,
+    // 📍 شوێنی ناردنی ئامادەبوون بۆ هەر ستافێک (بازنەی سەر نەخشە)
+    'attendance_point': false,
   };
 
   bool on(String key) => (values[key] ?? defaults[key]) == true;
@@ -66,6 +68,9 @@ class Features {
 
   /// 📱 قۆناغی ٢: ئامادەبوونی خاوەن مۆبایل لە دوگمەی «دەستپێکردنی کار»ەوە دێت، نەک لە لیستی چاودێر
   bool get phoneAutoAttendance => on('phone_auto_attendance');
+
+  /// 📍 هەر ستافێک کە خاڵی بۆ دانراوە، تەنها لە ناو بازنەکەیەوە ئامادەبوون دەنێرێت
+  bool get attendancePoint => on('attendance_point');
 
   bool get locationTracking => on('location_tracking');
   Duration get locationInterval => Duration(minutes: number('location_interval').clamp(5, 120));
