@@ -545,6 +545,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         final f = await showLeaveForm(
           context,
           title: 'مۆڵەت بۆ ${w.name}',
+          workerName: w.name,
           today: widget.date ?? DateTime.now(),
           shifts: _shifts,
           pastAllowed: widget.adminMode,

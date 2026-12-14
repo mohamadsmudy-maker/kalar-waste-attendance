@@ -1323,31 +1323,58 @@ class LeaveForm {
 }
 
 Future<LeaveForm?> showLeaveForm(BuildContext context,
-    {required String title, required DateTime today, List<AttShift> shifts = const [], bool pastAllowed = false}) {
-  return showDialog<LeaveForm>(
+    {required String title,
+    required DateTime today,
+    List<AttShift> shifts = const [],
+    bool pastAllowed = false,
+    String? workerName}) {
+  return showModalBottomSheet<LeaveForm>(
     context: context,
-    builder: (_) => _LeaveDialog(title: title, today: today, shifts: shifts, pastAllowed: pastAllowed),
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    constraints: const BoxConstraints(maxWidth: 600),
+    builder: (_) => _LeaveDialog(
+        title: title, today: today, shifts: shifts, pastAllowed: pastAllowed, workerName: workerName),
   );
 }
 
+/// ناوی ڕۆژی هەفتە بە کوردی
+String attWeekday(DateTime d) =>
+    const ['دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە', 'یەکشەممە'][d.weekday - 1];
+
 class _LeaveDialog extends StatefulWidget {
-  const _LeaveDialog({required this.title, required this.today, required this.shifts, required this.pastAllowed});
+  const _LeaveDialog(
+      {required this.title, required this.today, required this.shifts, required this.pastAllowed, this.workerName});
 
   final String title;
   final DateTime today;
   final List<AttShift> shifts;
   final bool pastAllowed;
+  final String? workerName;
 
   @override
   State<_LeaveDialog> createState() => _LeaveDialogState();
 }
 
 class _LeaveDialogState extends State<_LeaveDialog> {
-  late DateTime _from = DateTime(widget.today.year, widget.today.month, widget.today.day);
+  late final DateTime _today = DateTime(widget.today.year, widget.today.month, widget.today.day);
+  late DateTime _from = _today;
   late DateTime _to = _from;
   String _kind = 'sick';
   String? _shift;
   final _note = TextEditingController();
+
+  static const _line = Color(0xFFE4EAE6);
+  static const _soft = Color(0xFFF4F7F5);
+  static const _kindStyle = {
+    'sick': (Icons.healing_rounded, 'نەخۆشی', attRed),
+    'personal': (Icons.person_pin_circle_rounded, 'کاری تایبەت', attBlue),
+    'other': (Icons.more_horiz_rounded, 'هی تر', attOrange),
+  };
+
+  Color get _accent => _kindStyle[_kind]?.$3 ?? attGreen;
+  int get _days => _to.difference(_from).inDays + 1;
 
   @override
   void dispose() {
@@ -1356,12 +1383,12 @@ class _LeaveDialogState extends State<_LeaveDialog> {
   }
 
   Future<void> _pick(bool from) async {
-    final first = widget.pastAllowed ? DateTime(widget.today.year - 1) : _from.subtract(const Duration(days: 7));
+    final first = widget.pastAllowed ? DateTime(_today.year - 1) : _today.subtract(const Duration(days: 7));
     final d = await showDatePicker(
       context: context,
       initialDate: from ? _from : _to,
       firstDate: from ? first : _from,
-      lastDate: widget.today.add(const Duration(days: 180)),
+      lastDate: _today.add(const Duration(days: 180)),
     );
     if (d == null) return;
     setState(() {
@@ -1374,65 +1401,315 @@ class _LeaveDialogState extends State<_LeaveDialog> {
     });
   }
 
+  /// ماوەی خێرا: لە [start]ـەوە بۆ [days] ڕۆژ
+  void _quick(int startOffset, int days) => setState(() {
+        _from = _today.add(Duration(days: startOffset));
+        _to = _from.add(Duration(days: days - 1));
+      });
+
+  bool _isQuick(int startOffset, int days) =>
+      _from == _today.add(Duration(days: startOffset)) && _days == days;
+
+  Widget _label(String t, {Widget? trailing}) => Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 8),
+        child: Row(children: [
+          Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+          const Spacer(),
+          ?trailing,
+        ]),
+      );
+
+  /// سێ کارتی گەورە: نەخۆشی / کاری تایبەت / هی تر
+  Widget _kindPicker() {
+    Widget tile(String key) {
+      final (icon, name, c) = _kindStyle[key] ?? (Icons.event_busy_rounded, leaveKinds[key] ?? key, attGreen);
+      final on = _kind == key;
+      return Expanded(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          decoration: BoxDecoration(
+            color: on ? c : Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: on ? c : _line, width: 1.4),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              key: Key('leave-kind-$key'),
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => setState(() => _kind = key),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+                child: Column(children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: on ? Colors.white.withValues(alpha: .2) : c.withValues(alpha: .1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, size: 22, color: on ? Colors.white : c),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: on ? Colors.white : Colors.black87)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final keys = leaveKinds.keys.toList();
+    return Row(children: [
+      for (var i = 0; i < keys.length; i++) ...[if (i > 0) const SizedBox(width: 8), tile(keys[i])],
+    ]);
+  }
+
+  /// ماوە خێراکان: ئەمڕۆ، سبەی، ٢ ڕۆژ، ٣ ڕۆژ، هەفتەیەک
+  Widget _quickRow() {
+    Widget chip(String label, int start, int days) {
+      final on = _isQuick(start, days);
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(end: 6),
+        child: ChoiceChip(
+          label: Text(label),
+          selected: on,
+          showCheckmark: false,
+          labelStyle: TextStyle(fontWeight: FontWeight.w800, color: on ? Colors.white : Colors.black87),
+          selectedColor: _accent,
+          backgroundColor: _soft,
+          side: BorderSide(color: on ? _accent : _line),
+          shape: const StadiumBorder(),
+          onSelected: (_) => _quick(start, days),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        chip('ئەمڕۆ', 0, 1),
+        chip('سبەی', 1, 1),
+        chip('٢ ڕۆژ', 0, 2),
+        chip('٣ ڕۆژ', 0, 3),
+        chip('هەفتەیەک', 0, 7),
+      ]),
+    );
+  }
+
+  /// کارتی ماوە: لە ← تا، بە ژمارەی ڕۆژ لە ناوەڕاست
+  Widget _rangeCard() {
+    Widget end(bool from) {
+      final d = from ? _from : _to;
+      return Expanded(
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            key: Key(from ? 'leave-from' : 'leave-to'),
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => _pick(from),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+              child: Column(children: [
+                Text(from ? 'لە' : 'تا',
+                    style: const TextStyle(fontSize: 11.5, color: Colors.black45, fontWeight: FontWeight.w800)),
+                Text('${d.day}',
+                    style: TextStyle(fontSize: 30, height: 1.1, fontWeight: FontWeight.w900, color: _accent)),
+                Text('${attWeekday(d)} • ${d.month}/${d.year}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.black54)),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(color: _accent.withValues(alpha: .07), borderRadius: BorderRadius.circular(18)),
+      child: Row(children: [
+        end(true),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(color: _accent, borderRadius: BorderRadius.circular(20)),
+              child: Text('$_days ڕۆژ',
+                  key: const Key('leave-days'),
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
+            ),
+            const SizedBox(height: 4),
+            Icon(Icons.arrow_forward_rounded, size: 18, color: _accent),
+          ]),
+        ),
+        end(false),
+      ]),
+    );
+  }
+
+  Widget _shiftRow() => Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final s in [null, ...widget.shifts])
+          ChoiceChip(
+            label: Text(s?.name ?? 'هەموو شەفتەکان'),
+            selected: _shift == s?.key,
+            showCheckmark: false,
+            labelStyle: TextStyle(fontWeight: FontWeight.w800, color: _shift == s?.key ? Colors.white : Colors.black87),
+            selectedColor: attGreen,
+            backgroundColor: _soft,
+            side: BorderSide(color: _shift == s?.key ? attGreen : _line),
+            shape: const StadiumBorder(),
+            onSelected: (_) => setState(() => _shift = s?.key),
+          ),
+      ]);
+
   @override
   Widget build(BuildContext context) {
-    final days = _to.difference(_from).inDays + 1;
+    final name = widget.workerName?.trim() ?? '';
+    final initials = name.isEmpty ? null : name.characters.first;
+    final past = _from.isBefore(_today);
+    final saveLabel = widget.pastAllowed ? 'تۆمارکردنی مۆڵەت • $_days ڕۆژ' : 'ناردنی داواکاری • $_days ڕۆژ';
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: AlertDialog(
-        title: Text(widget.title),
-        content: SingleChildScrollView(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: Container(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .94),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('جۆری مۆڵەت', style: TextStyle(fontWeight: FontWeight.w800)),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final e in leaveKinds.entries)
-                ChoiceChip(label: Text(e.value), selected: _kind == e.key, onSelected: (_) => setState(() => _kind = e.key)),
-            ]),
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _pick(true),
-                  child: Text('لە ${AttendanceService.dmy(_from)}'),
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 10),
+                width: 42,
+                height: 5,
+                decoration: BoxDecoration(color: const Color(0xFFD5DDD8), borderRadius: BorderRadius.circular(3)),
+              ),
+            ),
+            // ── سەرپەڕە ──
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 10, 4),
+              child: Row(children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: _accent.withValues(alpha: .12), shape: BoxShape.circle),
+                  child: initials == null
+                      ? Icon(Icons.event_busy_rounded, color: _accent)
+                      : Text(initials, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: _accent)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(name.isEmpty ? widget.title : name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                    Text(name.isEmpty ? 'مۆڵەت' : (widget.pastAllowed ? 'زیادکردنی مۆڵەت' : 'داوای مۆڵەت'),
+                        style: TextStyle(color: _accent, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                  ]),
+                ),
+                IconButton(
+                  tooltip: 'داخستن',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ]),
+            ),
+            // ── ناوەڕۆک ──
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _label('جۆری مۆڵەت'),
+                  _kindPicker(),
+                  _label('ماوە'),
+                  _quickRow(),
+                  const SizedBox(height: 10),
+                  _rangeCard(),
+                  if (past)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('⚠ ڕۆژی ڕابردووی تێدایە',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 12, color: attOrange, fontWeight: FontWeight.w800)),
+                    ),
+                  if (widget.shifts.length > 1) ...[
+                    _label('شەفت'),
+                    _shiftRow(),
+                  ],
+                  _label('هۆکار',
+                      trailing: const Text('ئارەزوومەندانە', style: TextStyle(fontSize: 11.5, color: Colors.black45))),
+                  TextField(
+                    controller: _note,
+                    maxLength: 500,
+                    minLines: 2,
+                    maxLines: 4,
+                    decoration: InputDecoration(
+                      labelText: 'هۆکار / تێبینی',
+                      alignLabelWithHint: true,
+                      filled: true,
+                      fillColor: _soft,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    ),
+                  ),
+                  if (!widget.pastAllowed)
+                    Container(
+                      margin: const EdgeInsets.only(top: 12),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: attBlue.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Icon(Icons.info_outline_rounded, size: 18, color: attBlue),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'داواکارییەکە دەچێت بۆ ئەدمین. دوای پەسەندکردن ئەو ڕۆژانە وەک مۆڵەت دەژمێردرێن.',
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ]),
+                    ),
+                ]),
+              ),
+            ),
+            // ── دوگمە ──
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEEF2EF)))),
+              child: SafeArea(
+                top: false,
+                child: SizedBox(
+                  height: 54,
+                  child: FilledButton.icon(
+                    key: const Key('leave-save'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _accent,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                    onPressed: () => Navigator.pop(
+                        context, LeaveForm(from: _from, to: _to, kind: _kind, note: _note.text.trim(), shift: _shift)),
+                    icon: Icon(widget.pastAllowed ? Icons.check_rounded : Icons.send_rounded),
+                    label: Text(saveLabel, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                  ),
                 ),
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _pick(false),
-                  child: Text('تا ${AttendanceService.dmy(_to)}'),
-                ),
-              ),
-            ]),
-            Text('$days ڕۆژ', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
-            if (widget.shifts.length > 1) ...[
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String?>(
-                initialValue: _shift,
-                decoration: const InputDecoration(labelText: 'شەفت', border: OutlineInputBorder(), isDense: true),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('هەموو شەفتەکان')),
-                  for (final s in widget.shifts) DropdownMenuItem(value: s.key, child: Text(s.name)),
-                ],
-                onChanged: (v) => setState(() => _shift = v),
-              ),
-            ],
-            const SizedBox(height: 10),
-            TextField(
-              controller: _note,
-              maxLength: 500,
-              decoration: const InputDecoration(labelText: 'هۆکار / تێبینی', border: OutlineInputBorder()),
             ),
           ]),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('پاشگەزبوونەوە')),
-          FilledButton(
-            onPressed: () => Navigator.pop(
-                context, LeaveForm(from: _from, to: _to, kind: _kind, note: _note.text, shift: _shift)),
-            child: const Text('ناردن'),
-          ),
-        ],
       ),
     );
   }

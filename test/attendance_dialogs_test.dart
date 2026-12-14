@@ -96,10 +96,16 @@ void main() {
     await tester.tap(find.text('کاری تایبەت'));
     await tester.pump();
     await tester.enterText(find.widgetWithText(TextField, 'هۆکار / تێبینی'), 'سەفەر');
-    await tester.tap(find.text('ناردن'));
+    expect(find.byKey(const Key('leave-days')), findsOneWidget);
+    await tester.tap(find.text('٣ ڕۆژ'));
+    await tester.pump();
+    expect(find.text('3 ڕۆژ'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('leave-save')));
+    await tester.tap(find.byKey(const Key('leave-save')));
     await tester.pumpAndSettle();
     final f = await result;
     expect(f!.kind, 'personal');
+    expect(f.to, DateTime(2026, 11, 25));
     expect(find.text('مۆڵەتی ساڵانە'), findsNothing);
     expect(f.note, 'سەفەر');
     expect(f.from, DateTime(2026, 11, 23));
