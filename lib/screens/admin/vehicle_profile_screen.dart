@@ -21,7 +21,7 @@ const _deep = Color(0xFF0B3326);
 const _gold = Color(0xFFD9B45A);
 
 IconData vehicleDocIcon(String kind) => switch (kind) {
-      'annual' => Icons.event_repeat_rounded,
+      'annual' => Icons.event_available_rounded,
       'insurance' => Icons.shield_rounded,
       'ownership' => Icons.assignment_ind_rounded,
       'inspection' => Icons.fact_check_rounded,
@@ -307,7 +307,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6)),
-              child: Text(v.plate?.isNotEmpty == true ? v.plate! : '—',
+              child: Text(v.plate?.isNotEmpty == true ? v.plate! : 'تۆمار نەکراوە',
                   textDirection: TextDirection.ltr,
                   style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2, color: _deep)),
             ),
@@ -357,7 +357,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
           ),
         ));
       }),
-      (Icons.event_repeat_rounded, attOrange, 'ساڵانەی نوێ', 'تۆمارکردنی ساڵانە', () => _addDoc('annual')),
+      (Icons.event_available_rounded, attOrange, 'ساڵانەی نوێ', 'تۆمارکردنی ساڵانە', () => _addDoc('annual')),
       (Icons.edit_note_rounded, AppColors.muted, 'گۆڕینی زانیاری', 'ناو، تابلۆ، شۆفێر، مۆدێل', _edit),
     ];
     return LayoutBuilder(builder: (context, c) {
