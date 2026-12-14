@@ -1584,7 +1584,7 @@ Future<void> showHoodSheet(BuildContext context, Neighborhood h, {List<String>? 
       button: attSheetButton(label: 'داخستن', icon: Icons.close_rounded, color: c, onPressed: () => Navigator.pop(ctx)),
       children: [
         Row(children: [
-          Expanded(child: _hoodStat(Icons.square_foot_rounded, '${h.areaKm2.toStringAsFixed(2)} کم²', 'ڕووبەر', attOrange)),
+          Expanded(child: _hoodStat(Icons.square_foot_rounded, '${h.areaKm2.toStringAsFixed(2)} کم چوارگۆشە', 'ڕووبەر', attOrange)),
           if (people != null) ...[
             const SizedBox(width: 10),
             Expanded(child: _hoodStat(Icons.groups_rounded, '${people.length}', 'کەس لێرەیە', c)),

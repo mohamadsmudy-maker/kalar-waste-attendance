@@ -13,6 +13,9 @@ import '../store/store_screen.dart';
 import '../workshop/vehicle_stats_screen.dart' show vehicleCode;
 import '../workshop/workshop_screen.dart';
 import 'vehicle_profile_screen.dart';
+import 'vehicle_zones_screen.dart';
+import '../../services/neighborhood_service.dart';
+import '../../services/vehicle_zones.dart';
 import '../../widgets/att_alert.dart';
 
 String _money(num v) => AttendanceService.money(v);
@@ -291,9 +294,11 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
       (Icons.car_repair_rounded, const Color(0xFF2F4A5C), 'وەرشە', 'چاکردنەوەی ئۆتۆمبێل',
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkshopScreen(admin: true)))),
       (Icons.playlist_add_rounded, const Color(0xFF6B4E16), 'زیادکردن بە لیست', 'کۆپی لە Excel', _bulk),
+      (Icons.map_rounded, const Color(0xFF232838), 'گەڕەکی سەیارەکان', 'کام سەیارە لە کوێ کار دەکات',
+          () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VehicleZonesScreen()))),
     ];
     return LayoutBuilder(builder: (context, c) {
-      final cols = c.maxWidth >= 600 ? 3 : 1;
+      final cols = c.maxWidth >= 900 ? 4 : (c.maxWidth >= 420 ? 2 : 1);
       final w = (c.maxWidth - 10 * (cols - 1)) / cols;
       return Wrap(spacing: 10, runSpacing: 10, children: [
         for (final (icon, color, title, sub, onTap) in items)
@@ -487,11 +492,107 @@ class _VehicleScreenState extends State<VehicleScreen> {
   List<VehicleLog>? _logs;
   List<VehicleRepair> _repairs = const [];
   bool _error = false;
+  List<VehicleZone> _zones = const [];
+  List<AttShift> _zShifts = const [];
+
+  Future<void> _loadZones() async {
+    try {
+      final shifts = widget.shifts.isNotEmpty ? widget.shifts : await AttendanceService.shifts();
+      final all = await VehicleZoneService.all();
+      if (mounted) {
+        setState(() {
+          _zShifts = shifts;
+          _zones = [for (final z in all) if (z.vehicleId == widget.vehicle.id) z];
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _editZones() async {
+    final hoods = await NeighborhoodService.load();
+    if (!mounted) return;
+    final res = await showVehicleZoneEditor(context, vehicle: widget.vehicle, shifts: _zShifts, hoods: hoods, zones: _zones);
+    if (res == null) return;
+    try {
+      for (final e in res.entries) {
+        await VehicleZoneService.setVehicleShift(widget.vehicle.id, e.key, e.value);
+      }
+      if (mounted) attSnack(context, 'گەڕەکەکان پاشەکەوت کران');
+    } catch (_) {
+      if (mounted) attSnack(context, 'پاشەکەوت نەکرا — ئینتەرنێت بپشکنە', ok: false);
+    }
+    await _loadZones();
+  }
+
+  Widget _zonesCard() {
+    final c = Color(vehicleZoneColor(widget.vehicle.id));
+    String sn(AttShift s) => s.name.replaceFirst('شەفتی ', '');
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF232838),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 10, offset: Offset(0, 4))],
+      ),
+      child: InkWell(
+        key: const Key('vzones-open'),
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => VehicleZonesScreen(isAdmin: widget.isAdmin, focusVehicleId: widget.vehicle.id))),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(14)),
+              child: const Icon(Icons.map_rounded, color: Colors.white),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('گەڕەکی کار', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15.5)),
+                const SizedBox(height: 4),
+                if (_zones.isEmpty)
+                  Text(widget.isAdmin ? 'دیاری نەکراوە — ✎ دابگرە بۆ دیاریکردن' : 'دیاری نەکراوە',
+                      style: const TextStyle(color: Color(0xFFFFB74D), fontSize: 12.5))
+                else
+                  for (final s in _zShifts)
+                    if (_zones.any((z) => z.shift == s.key))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text.rich(
+                          TextSpan(children: [
+                            TextSpan(text: '${sn(s)}: ', style: TextStyle(color: c, fontWeight: FontWeight.w900)),
+                            TextSpan(text: [for (final z in _zones) if (z.shift == s.key) z.hood].join('، ')),
+                          ]),
+                          style: const TextStyle(color: Color(0xFFB9C0D4), fontSize: 13, height: 1.4),
+                        ),
+                      ),
+              ]),
+            ),
+            if (widget.isAdmin)
+              IconButton(
+                key: const Key('vzones-edit'),
+                tooltip: 'دیاریکردنی گەڕەک',
+                onPressed: _editZones,
+                icon: const Icon(Icons.edit_location_alt_rounded, color: Color(0xFF7FD8B0)),
+              ),
+            const Padding(
+              padding: EdgeInsets.only(top: 10),
+              child: Icon(Icons.chevron_left_rounded, color: Color(0xFFB9C0D4)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadZones();
   }
 
   Future<void> _load() async {
@@ -718,7 +819,8 @@ class _VehicleScreenState extends State<VehicleScreen> {
                     ),
                   ),
                 ]),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                _zonesCard(),
                 if (_error) attErrorView('بار نەکرا', _load),
                 if (_repairs.isNotEmpty) ...[
                   _VTitle(Icons.build_circle_rounded, 'چاککردنەوەکان', '${_repairs.length}'),

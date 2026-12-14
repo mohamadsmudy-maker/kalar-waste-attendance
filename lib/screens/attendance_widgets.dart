@@ -194,8 +194,10 @@ class AttSheetFrame extends StatelessWidget {
   static Widget label(String t, {Widget? trailing}) => Padding(
         padding: const EdgeInsets.only(top: 18, bottom: 8),
         child: Row(children: [
-          Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
-          const Spacer(),
+          Expanded(
+            child: Text(t,
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+          ),
           ?trailing,
         ]),
       );
