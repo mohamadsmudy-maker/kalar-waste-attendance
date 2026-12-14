@@ -13,6 +13,7 @@ import '../../services/ops_service.dart';
 import '../../services/vehicle_zones.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
+import 'vehicle_coverage_screen.dart';
 import '../tracking_screen.dart' show kalarCenter, mapWithNotice, osmTiles, pickMapStyle, mapStyle, mapStyleIcon, MapStyle;
 
 const _ink = Color(0xFF1B2030);
@@ -511,6 +512,13 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
                           ),
                         ),
                 ]),
+              ),
+              IconButton(
+                key: Key('zroute-${v.id}'),
+                tooltip: 'ڕێڕەوی کۆڵانەکان',
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => VehicleCoverageScreen(vehicle: v, shift: _shift))),
+                icon: const Icon(Icons.alt_route_rounded, color: Color(0xFF9DB4FF)),
               ),
               if (widget.isAdmin)
                 IconButton(

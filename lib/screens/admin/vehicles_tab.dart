@@ -14,6 +14,7 @@ import '../workshop/vehicle_stats_screen.dart' show vehicleCode;
 import '../workshop/workshop_screen.dart';
 import 'vehicle_profile_screen.dart';
 import 'vehicle_zones_screen.dart';
+import 'vehicle_coverage_screen.dart';
 import '../../services/neighborhood_service.dart';
 import '../../services/vehicle_zones.dart';
 import '../../widgets/att_alert.dart';
@@ -570,6 +571,13 @@ class _VehicleScreenState extends State<VehicleScreen> {
                         ),
                       ),
               ]),
+            ),
+            IconButton(
+              key: const Key('vzones-route'),
+              tooltip: 'ڕێڕەوی کۆڵانەکان',
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => VehicleCoverageScreen(vehicle: widget.vehicle))),
+              icon: const Icon(Icons.alt_route_rounded, color: Color(0xFF9DB4FF)),
             ),
             if (widget.isAdmin)
               IconButton(
