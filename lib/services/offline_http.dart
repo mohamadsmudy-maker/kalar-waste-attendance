@@ -62,17 +62,19 @@ class OfflineHttpClient extends http.BaseClient {
   }
 
   static String _hash(String s) {
-    // FNV-1a 64 bit (دوو جار بە دوو seed بۆ کەمکردنەوەی بەریەککەوتن)
+    // FNV-1a 32 bit (بە چوار seed → ١٢٨ bit) — لە وێبیش (JavaScript) دروست کار دەکات
+    final bytes = utf8.encode(s);
     String h(int seed) {
       var x = seed;
-      for (final c in utf8.encode(s)) {
+      for (final c in bytes) {
         x ^= c;
-        x = (x * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF;
+        // x * 16777619 بە ڕێگەی shift بۆ ئەوەی لە ٥٣ bit تێنەپەڕێت
+        x = (x + (x << 1) + (x << 4) + (x << 7) + (x << 8) + (x << 24)) & 0xFFFFFFFF;
       }
-      return x.toUnsigned(64).toRadixString(16).padLeft(16, '0');
+      return x.toRadixString(16).padLeft(8, '0');
     }
 
-    return h(0xcbf29ce484222325) + h(0x84222325cbf29ce4);
+    return h(0x811c9dc5) + h(0x050c5d1f) + h(0x2b6d9a7e) + h(0x7f3a91c3);
   }
 
   static String keyOf(http.BaseRequest r) {
