@@ -1651,7 +1651,18 @@ select t.check(not is_store_keeper() and (select count(*) from store_stock()) = 
 select t.check(store_receive((select id from store_items where name = 'گسک'), 10) = 'forbidden', '…and cannot receive');
 select t.check(set_store_keeper('00000000-0000-0000-0000-000000000002', true) = 'forbidden', 'only admin assigns keepers');
 select t.as_user('00000000-0000-0000-0000-000000000001');
-select t.check(set_store_keeper('00000000-0000-0000-0000-000000000006', true) = 'not_found', 'only supervisors can be keepers');
+select t.check(set_store_keeper('00000000-0000-0000-0000-000000000001', true) = 'not_found', 'admins are not keepers');
+-- ستاف/کرێکار (ڕۆڵی worker) دەتوانێت بەرپرسی مەخزەن بێت
+select t.check(set_store_keeper('00000000-0000-0000-0000-000000000006', true) = 'ok', 'a worker-role account (staff) can be keeper');
+select t.check(exists (select 1 from store_keepers() k where k.id = '00000000-0000-0000-0000-000000000006' and k.store_keeper),
+               'keeper list shows the staff keeper');
+select t.as_user('00000000-0000-0000-0000-000000000006');
+select t.check(is_store_keeper() and (select count(*) from store_stock()) > 0, 'staff keeper reaches the store');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(set_store_keeper('00000000-0000-0000-0000-000000000006', false) = 'ok', 'keeper turned off');
+select t.as_user('00000000-0000-0000-0000-000000000006');
+select t.check(not is_store_keeper(), 'no longer keeper');
+select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(set_store_keeper('00000000-0000-0000-0000-000000000002', true) = 'ok', 'admin makes a supervisor the store keeper');
 select t.as_user('00000000-0000-0000-0000-000000000002');
 select t.check((select count(*) from store_stock()) = 7, 'seeded items: fuel + 6 items');

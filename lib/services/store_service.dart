@@ -347,6 +347,32 @@ class IssueResult {
   bool get queued => status == 'queued';
 }
 
+/// 📦 بەرپرسی مەخزەن (ستافی ئیدارە، یان هەر کەسێک کە ئێستا بەرپرسە)
+class StoreKeeper {
+  const StoreKeeper({this.profileId, this.workerId, required this.name, this.title, this.on = false, this.staff = true});
+
+  factory StoreKeeper.fromJson(Map<String, dynamic> m) => StoreKeeper(
+    profileId: m['id'] as String?,
+    workerId: (m['worker_id'] as num?)?.toInt(),
+    name: '${m['name'] ?? ''}',
+    title: m['title'] as String?,
+    on: m['store_keeper'] == true,
+    staff: m['staff'] != false,
+  );
+
+  /// null ← ئەکاونتی نییە (سەرەتا دەبێت دروست بکرێت)
+  final String? profileId;
+  final int? workerId;
+  final String name;
+  final String? title;
+  final bool on;
+
+  /// false ← کەسێکی دەرەوەی ئیدارە کە پێشتر بەرپرس کراوە (بۆ لابردن پیشان دەدرێت)
+  final bool staff;
+
+  bool get hasAccount => profileId != null;
+}
+
 class StoreService {
   StoreService._();
 
@@ -499,9 +525,9 @@ class StoreService {
     ];
   }
 
-  static Future<List<(String, String, bool)>> keepers() async {
+  static Future<List<StoreKeeper>> keepers() async {
     final r = await _db.rpc('store_keepers') as List;
-    return [for (final m in r) ('${(m as Map)['id']}', '${m['name']}', m['store_keeper'] == true)];
+    return [for (final m in r) StoreKeeper.fromJson(Map<String, dynamic>.from(m as Map))];
   }
 
   static Future<String> setKeeper(String profile, bool on) async =>

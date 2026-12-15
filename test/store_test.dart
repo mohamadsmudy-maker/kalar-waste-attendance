@@ -12,6 +12,13 @@ const _items = [
 ];
 
 void main() {
+  test('store keeper list: staff without an account cannot be switched on', () {
+    final a = StoreKeeper.fromJson({'id': null, 'worker_id': 20, 'name': 'شکار', 'title': 'چاودێر', 'store_keeper': false, 'staff': true});
+    final b = StoreKeeper.fromJson({'id': 'u1', 'worker_id': 24, 'name': 'یوسف', 'store_keeper': true, 'staff': true});
+    expect(a.hasAccount, isFalse);
+    expect(b.hasAccount && b.on && b.staff, isTrue);
+  });
+
   test('only badge / sticker QR codes are accepted (never the login card)', () {
     expect(storeQrOk('KW:12'), isTrue);
     expect(storeQrOk('kw-00012'), isTrue);

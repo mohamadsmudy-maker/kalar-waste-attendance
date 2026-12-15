@@ -33,6 +33,8 @@ import '../attendance_widgets.dart';
 import '../../theme.dart';
 import '../../widgets/identity_qr.dart';
 import '../face_capture_screen.dart';
+import '../store/store_screen.dart';
+import '../../services/store_service.dart';
 import '../worker_profile_screen.dart';
 import 'my_fines_screen.dart';
 import 'my_items_screen.dart';
@@ -55,6 +57,10 @@ class WorkerHome extends StatefulWidget {
   @visibleForTesting
   static Future<List<Equipment>> Function()? itemsLoader;
 
+  /// بۆ تاقیکردنەوە: ئایا بەرپرسی مەخزەنە؟
+  @visibleForTesting
+  static Future<bool> Function()? storeKeeperCheck;
+
   @override
   State<WorkerHome> createState() => _WorkerHomeState();
 }
@@ -63,6 +69,9 @@ class _WorkerHomeState extends State<WorkerHome> {
   /// شۆفێر: ئەو سەیارەیەی ئەدمین پێی داوە (تابی «سەیارەکەم»)
   Vehicle? _vehicle;
 
+  /// ستافی ئیدارە کە ئەدمین کردوویەتی بە بەرپرسی مەخزەن
+  bool _storeKeeper = false;
+
   @override
   void initState() {
     super.initState();
@@ -70,6 +79,7 @@ class _WorkerHomeState extends State<WorkerHome> {
     DutyService.instance.detailed = widget.me.detailed;
     DutyService.instance.restore();
     _loadVehicle();
+    _loadStoreKeeper();
     // 🔔 ئامادەنەبوون و لێبڕینی نوێ ← ئاگادارکردنەوە
     WorkerNotices.start();
     // 📦 ئاگادارکردنەوەی Firebase (کەرەستەی مەخزەن) تەنانەت کاتێک ئەپەکە داخراوە
@@ -80,6 +90,11 @@ class _WorkerHomeState extends State<WorkerHome> {
   void dispose() {
     WorkerNotices.stop();
     super.dispose();
+  }
+
+  Future<void> _loadStoreKeeper() async {
+    final v = await (WorkerHome.storeKeeperCheck ?? StoreService.canUse)();
+    if (mounted && v) setState(() => _storeKeeper = true);
   }
 
   Future<void> _loadVehicle() async {
@@ -105,6 +120,13 @@ class _WorkerHomeState extends State<WorkerHome> {
             title: Text(widget.me.workerName.isNotEmpty ? widget.me.workerName : widget.me.label,
                 style: const TextStyle(fontWeight: FontWeight.w900)),
             actions: [
+              if (_storeKeeper)
+                IconButton(
+                  key: const Key('worker-store'),
+                  tooltip: 'مەخزەن',
+                  icon: const Icon(Icons.inventory_2_rounded),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreScreen())),
+                ),
               IconButton(
                 tooltip: 'پەیوەندی بە چاودێرەکەم',
                 icon: const Icon(Icons.support_agent_rounded),

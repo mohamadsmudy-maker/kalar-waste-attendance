@@ -9,6 +9,7 @@ import '../../services/attendance_service.dart' show AttendanceService;
 import '../../services/store_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
+import '../worker_profile_screen.dart' show WorkerProfileScreen, ProfileMode;
 import '../../services/store_report.dart' show ReportSpan;
 import 'store_issue_screen.dart';
 import 'store_report_screen.dart';
@@ -2564,7 +2565,7 @@ class _ItemSheetState extends State<_ItemSheet> {
   );
 }
 
-// ── ئەدمین: بەرپرسانی مەخزەن ──
+// ── ئەدمین: بەرپرسانی مەخزەن (لە لیستی ئیدارە) ──
 class _KeepersSheet extends StatefulWidget {
   const _KeepersSheet();
 
@@ -2573,8 +2574,10 @@ class _KeepersSheet extends StatefulWidget {
 }
 
 class _KeepersSheetState extends State<_KeepersSheet> {
-  List<(String, String, bool)>? _list;
+  List<StoreKeeper>? _list;
   String? _err;
+  String _q = '';
+  final _busy = <String>{};
 
   @override
   void initState() {
@@ -2591,36 +2594,112 @@ class _KeepersSheetState extends State<_KeepersSheet> {
     }
   }
 
+  Future<void> _toggle(StoreKeeper k, bool v) async {
+    setState(() => _busy.add(k.profileId!));
+    final r = await StoreService.setKeeper(k.profileId!, v);
+    if (!mounted) return;
+    setState(() => _busy.remove(k.profileId));
+    if (r == 'ok') {
+      attSnack(context, v ? '${k.name} بوو بە بەرپرسی مەخزەن' : '${k.name} لابرا');
+      _load();
+    } else {
+      setState(() => _err = StoreService.message(r));
+    }
+  }
+
+  /// ئەکاونتی نییە ← پرۆفایلەکەی (بەشی ئەکاونت) دەکرێتەوە بۆ دروستکردن
+  Future<void> _openAccount(StoreKeeper k) async {
+    if (k.workerId == null) return;
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => WorkerProfileScreen(workerId: k.workerId!, initialTab: 3, mode: ProfileMode.admin),
+    ));
+    _load();
+  }
+
   @override
-  Widget build(BuildContext context) => StoreSheet(
-    title: 'بەرپرسانی مەخزەن',
-    children: [
-      const Text(
-        'ئەو چاودێرانەی لێرە هەڵیاندەبژێریت دەتوانن کەرەستە داخل بکەن و بیدەن.',
-        style: TextStyle(color: _muted, height: 1.5),
+  Widget build(BuildContext context) {
+    final all = _list ?? const <StoreKeeper>[];
+    final q = _q.trim();
+    final shown = [for (final k in all) if (q.isEmpty || k.name.contains(q) || (k.title ?? '').contains(q)) k];
+    final on = all.where((k) => k.on).length;
+    return StoreSheet(
+      title: 'بەرپرسانی مەخزەن',
+      children: [
+        Text(
+          'لە ستافی ئیدارە هەڵیبژێرە. بەرپرس دەتوانێت کەرەستە و گاز داخل بکات و بیدات.'
+          '${on > 0 ? '\nئێستا $on بەرپرس هەیە.' : ''}',
+          style: const TextStyle(color: _muted, height: 1.5),
+        ),
+        const SizedBox(height: 10),
+        if (all.length > 6)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: TextField(
+              key: const Key('keeper-search'),
+              onChanged: (v) => setState(() => _q = v),
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'گەڕان بە ناو یان پیشە', isDense: true),
+            ),
+          ),
+        if (_err != null) storeError(_err!),
+        if (_list == null && _err == null)
+          const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
+        for (final k in shown) _row(k),
+        if (_list != null && all.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Text('هیچ ستافێکی ئیدارە نییە. لە «کارمەندان» پیشەی کەسەکە بکە بە «ستاف».',
+                textAlign: TextAlign.center, style: TextStyle(color: _muted)),
+          ),
+      ],
+    );
+  }
+
+  Widget _row(StoreKeeper k) {
+    final busy = k.profileId != null && _busy.contains(k.profileId);
+    return Container(
+      key: Key('keeper-${k.workerId ?? k.profileId}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: k.on ? AppColors.mint : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: k.on ? AppColors.present.withValues(alpha: .45) : _line),
       ),
-      const SizedBox(height: 8),
-      if (_err != null) storeError(_err!),
-      if (_list == null && _err == null)
-        const Padding(
-          padding: EdgeInsets.all(20),
-          child: Center(child: CircularProgressIndicator()),
+      child: Row(children: [
+        CircleAvatar(
+          radius: 19,
+          backgroundColor: k.on ? AppColors.present : AppColors.paper,
+          child: Icon(k.on ? Icons.inventory_2_rounded : Icons.business_center_rounded,
+              size: 19, color: k.on ? Colors.white : _muted),
         ),
-      for (final (id, name, on) in _list ?? const <(String, String, bool)>[])
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-          value: on,
-          onChanged: (v) async {
-            final r = await StoreService.setKeeper(id, v);
-            if (r == 'ok') {
-              _load();
-            } else if (mounted) {
-              setState(() => _err = StoreService.message(r));
-            }
-          },
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(k.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+            Text(
+              [
+                if ((k.title ?? '').isNotEmpty) k.title!,
+                if (!k.staff) 'دەرەوەی ئیدارە',
+                if (!k.hasAccount) 'ئەکاونتی نییە',
+              ].join(' • '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: k.hasAccount ? _muted : AppColors.hiVis),
+            ),
+          ]),
         ),
-      if (_list != null && _list!.isEmpty) const Text('هیچ چاودێرێک نییە', style: TextStyle(color: _muted)),
-    ],
-  );
+        if (!k.hasAccount)
+          OutlinedButton.icon(
+            key: Key('keeper-account-${k.workerId}'),
+            onPressed: () => _openAccount(k),
+            icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+            label: const Text('ئەکاونت'),
+          )
+        else if (busy)
+          const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)))
+        else
+          Switch(key: Key('keeper-switch-${k.workerId ?? k.profileId}'), value: k.on, onChanged: (v) => _toggle(k, v)),
+      ]),
+    );
+  }
 }
