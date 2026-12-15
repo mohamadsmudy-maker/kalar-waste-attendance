@@ -44,6 +44,9 @@ Future<void> main() async {
 /// بۆ پیشاندانی پەنجەرە لە دەرەوەی پەڕەکان (بۆ نموونە لە نووسراوی خوارەوە)
 final appNavigatorKey = GlobalKey<NavigatorState>();
 
+/// قەبارەی نووسین لەسەر کۆمپیوتەر (پانی ≥ 900)
+const desktopTextScale = 1.2;
+
 class WasteAttendanceApp extends StatelessWidget {
   const WasteAttendanceApp({super.key, this.configured = true});
 
@@ -61,7 +64,16 @@ class WasteAttendanceApp extends StatelessWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: AppTheme.light(),
       themeMode: ThemeMode.light,
-      builder: (context, child) => OfflineBanner(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) {
+        // 🖥️ کۆمپیوتەر: شاشە گەورە و دوورترە لە چاو، نووسین ٢٠٪ گەورەتر (ڕێکخستنی مۆبایل وەک خۆیەتی)
+        final mq = MediaQuery.of(context);
+        final desktop = mq.size.width >= 900;
+        final base = mq.textScaler.scale(1);
+        return MediaQuery(
+          data: desktop && base < desktopTextScale ? mq.copyWith(textScaler: const TextScaler.linear(desktopTextScale)) : mq,
+          child: OfflineBanner(child: child ?? const SizedBox.shrink()),
+        );
+      },
       home: configured
           ? const HomeGate()
           : const Scaffold(
