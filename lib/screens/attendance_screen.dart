@@ -12,6 +12,7 @@
 // خۆیدا خۆڵەمێشی دەبێت و ئامادەنەبوون هەژمار ناکرێت.
 //
 
+import 'help_screen.dart';
 import 'vehicle_swap_screen.dart';
 import 'store/store_lots_screen.dart';
 import 'dart:async';
@@ -1087,6 +1088,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           if (widget.staffId != null)
             const SheetAction('myqr', Icons.qr_code_2_rounded, 'QR ـی ناسنامەکەم',
                 subtitle: 'بۆ وەرگرتنی کەرەستە لە مەخزەن', color: Color(0xFFB7791F)),
+          const SheetAction('help', Icons.help_outline_rounded, 'یارمەتی',
+              subtitle: 'چۆن ئەپەکە بەکاربهێنم', color: Color(0xFF2B6CB0)),
           if (widget.team == null)
             const SheetAction('logout', Icons.logout_rounded, 'چوونەدەرەوە', color: AppColors.absent),
         ]),
@@ -1097,6 +1100,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Future<void> _menu(String v) async {
     final nav = Navigator.of(context);
     switch (v) {
+      case 'help':
+        await nav.push(MaterialPageRoute(
+            builder: (_) => const HelpScreen(role: HelpRole.supervisor, roles: [
+                  HelpRole.supervisor,
+                  HelpRole.worker,
+                  HelpRole.driver,
+                  HelpRole.store,
+                  HelpRole.workshop,
+                ])));
       case 'myaccount':
         await nav.push(MaterialPageRoute(builder: (_) => MyAccountScreen(me: widget.me!)));
       case 'myqr':

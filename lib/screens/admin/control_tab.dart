@@ -3,6 +3,7 @@
 // 🎛️ کۆنترۆڵی تەواو: هەموو تایبەتمەندییەک لێرە هەڵدەکرێت یان دەکوژێنرێتەوە.
 // سێرڤەر خۆی ئەمانە جێبەجێ دەکات، بۆیە ئەپێکی کۆن یان دەستکاریکراو ناتوانێت
 // تێیان بپەڕێنێت.
+import '../help_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -490,6 +491,11 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       if (mounted) attSnack(context, friendlyError(e, 'PDF دروست نەکرا'), ok: false);
                     }
                   }),
+                  _tool(Icons.help_outline_rounded, 'یارمەتی ناو ئەپ',
+                      'ئەوەی کرێکار، شۆفێر، چاودێر، مەخزەن و وەرشە لە بەشی یارمەتیدا دەیبینن',
+                      const Icon(Icons.chevron_left_rounded),
+                      () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => const HelpScreen(role: HelpRole.admin)))),
                 ], keys: const []),
         if (_notifOff != null) _G(Icons.notifications_rounded, 'ئاگادارکردنەوەکانی ئەم مۆبایلە',
                       hint: 'کاتێک شتێکی نوێ دێت لەسەر مۆبایلەکەت دەردەکەوێت؛ دەستی لێ بدە، بەشەکەی دەکرێتەوە. '

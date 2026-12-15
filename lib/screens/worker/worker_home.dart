@@ -6,6 +6,7 @@
 //   • پشکنینی لەناکاو: ئاگادارییەک دێت و دەبێت لە ماوەیەکی دیاریکراودا سێلفی بگرێت.
 //   • ئەکاونتەکەم: مووچە، ڕۆژانی ئامادەنەبوون، لێبڕین و ئیزافی هەر مانگێک.
 // هەموو بەشێک بەپێی سویچەکانی ئەدمین (FeatureService) پیشان دەدرێت.
+import '../help_screen.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -127,6 +128,17 @@ class _WorkerHomeState extends State<WorkerHome> {
                   icon: const Icon(Icons.inventory_2_rounded),
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreScreen())),
                 ),
+              IconButton(
+                key: const Key('worker-help'),
+                tooltip: 'یارمەتی',
+                icon: const Icon(Icons.help_outline_rounded),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => HelpScreen(roles: [
+                          HelpRole.worker,
+                          HelpRole.driver,
+                          if (_storeKeeper) HelpRole.store,
+                        ]))),
+              ),
               IconButton(
                 tooltip: 'پەیوەندی بە چاودێرەکەم',
                 icon: const Icon(Icons.support_agent_rounded),
