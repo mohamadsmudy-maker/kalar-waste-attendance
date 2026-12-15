@@ -2112,4 +2112,26 @@ reset role;
 update app_settings set value = value || '{"attendance_point": false, "absence_deadline": true}' where key = 'features';
 set role authenticated;
 
+-- 🔒 hardening
+reset role;
+select t.check(not has_function_privilege('anon', 'public.submit_my_attendance(text,boolean,double precision,double precision,real)', 'execute'),
+               'anon cannot submit attendance');
+select t.check(not has_function_privilege('anon', 'public.set_attendance_point(bigint,double precision,double precision,integer,text)', 'execute'),
+               'anon cannot set an attendance point');
+select t.check(has_function_privilege('anon', 'public.features()', 'execute'), 'login screen can still read features');
+select t.check(length((select cron_key from push_state where id = 1)) = 48, 'push cron key exists');
+select t.check((select file_size_limit from storage.buckets where id = 'releases') is null
+               or (select file_size_limit from storage.buckets where id = 'releases') = 104857600, 'releases limit');
+insert into login_qr (user_id, token_hash, created_at, created_by)
+  select id, 'h' || id, now(), 't' from profiles where role = 'worker' limit 2 on conflict do nothing;
+select t.check((retention_cleanup() ? 'track_points'), 'retention cleanup runs');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(admin_revoke_all_login_qr() = -1, 'a supervisor cannot revoke all QR cards');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(admin_revoke_all_login_qr() >= 1, 'admin revokes all QR cards');
+reset role;
+select t.check((select count(*) from login_qr) = 0, '…and none are left');
+set role authenticated;
+
 \echo 'ALL TESTS PASSED'

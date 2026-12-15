@@ -3862,6 +3862,23 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
   }
 
   /// ئەکاونت بۆ هەموو کرێکاران (یان تیمێک) + کارتی چاپکراو
+  Future<void> _revokeAllQr() async {
+    final ok = await attConfirm(context,
+        title: 'هەموو کارتەکانی QR هەڵبوەشێنرێتەوە؟',
+        message: 'هیچ کەسێک ناتوانێت بە کارتی QR ـی ئێستا بچێتە ژوورەوە. پاسۆردەکان وەک خۆیان دەمێننەوە، '
+            'و کەسانی ناو ئەپ دەرناکرێن. دواتر لە «کارتی QR ـی نوێ» کارتی نوێ دروست بکە.',
+        action: 'هەڵوەشاندنەوە');
+    if (!ok || !mounted) return;
+    try {
+      final n = await AccountService.revokeAllQr();
+      if (!mounted) return;
+      attSnack(context, n < 0 ? 'ڕێگەپێنەدراو' : n == 0 ? 'هیچ کارتێکی QR نەبوو' : '$n کارتی QR هەڵوەشێنرانەوە',
+          ok: n >= 0);
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+    }
+  }
+
   Future<void> _createAccounts({bool staff = false}) async {
     String? team;
     if (staff) {
@@ -4377,6 +4394,8 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                     'پاسۆردی نوێ بۆ تیمێک', _newTeamCards),
                 _actionCard(Icons.badge_rounded, AppColors.gold, 'باجی کرێکاران',
                     'باجی ناسنامە بۆ تیمێک (PDF)', _teamBadges),
+                _actionCard(Icons.qr_code_scanner_rounded, attRed, 'هەڵوەشاندنەوەی هەموو QR',
+                    'ئەگەر کارتەکان ون یان دزران', _revokeAllQr, key: const Key('acc-revoke-all-qr')),
               ], gap: 8, minWidth: 300),
               const SizedBox(height: 4),
               // ── ٤. ڕۆڵەکان ──

@@ -122,6 +122,13 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(find.byKey(const Key('acc-bulk-create')), findsOneWidget);
+    // هەڵوەشاندنەوەی هەموو QR: پێش هەر شتێک پرسیار دەکات
+    final revoke = find.byKey(const Key('acc-revoke-all-qr'));
+    expect(revoke, findsOneWidget);
+    await t.ensureVisible(revoke);
+    await t.tap(revoke);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('هەموو کارتەکانی QR هەڵبوەشێنرێتەوە؟'), findsOneWidget);
     await t.binding.setSurfaceSize(null);
   });
 

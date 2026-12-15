@@ -149,6 +149,10 @@ class AccountService {
   static Future<String> revokeQr(int workerId) async =>
       '${await _db.rpc('admin_revoke_login_qr', params: {'p_worker': workerId})}';
 
+  /// هەموو QR ـەکان هەڵدەوەشێنێتەوە (بۆ نموونە ئەگەر کارتەکان دزران) → ژمارەیان، -1 = ڕێگەپێنەدراو
+  static Future<int> revokeAllQr() async =>
+      ((await _db.rpc('admin_revoke_all_login_qr')) as num?)?.toInt() ?? 0;
+
   /// کارتی یەک کەس بە PDF (بۆ چاپ یان ناردن)
   static Future<String?> shareCard(CreatedAccount a, String teamName) async {
     final bytes = await slipsPdf([a], (_) => teamName);

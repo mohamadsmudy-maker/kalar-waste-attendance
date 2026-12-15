@@ -39,7 +39,10 @@ $bn = [int]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() / 60)
 
 Write-Host "🔨 دروستکردنی APK ـی وەشانی $bn (چەند خولەکێک دەخایەنێت) ..." -ForegroundColor Cyan
 # split-per-abi: هەر جۆرە مۆبایلێک APK ـی بچووکتری خۆی (بۆ بارکردن لە Supabase کە تا ٥٠ MB وەردەگرێت)
-flutter build apk --release --split-per-abi --build-number=$bn --dart-define-from-file=supabase_config.json --dart-define=APP_BUILD=$bn
+# obfuscate: ناوی کلاس و فەنکشنەکانی Dart دەشارێتەوە (خوێندنەوەی کۆدی APK قورستر دەبێت).
+# R8 ـی Android کوژاوەیە چونکە ML Kit تێکدەدات؛ ئەمە جێگرەوە سەلامەتەکەیەتی.
+# symbols لە build\symbols دەمێنێتەوە بۆ خوێندنەوەی هەڵەکان — مەیسڕەوە.
+flutter build apk --release --split-per-abi --build-number=$bn --dart-define-from-file=supabase_config.json --dart-define=APP_BUILD=$bn --obfuscate --split-debug-info=build\symbols\$bn
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $dir = "build\app\outputs\flutter-apk"

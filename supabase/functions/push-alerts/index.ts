@@ -15,6 +15,7 @@
 // 📊 هەروەها هەموو هەینییەک دوای کاتژمێر ٦ی ئێوارە (کاتی عێراق) کورتەی هەفتە دەنێرێت (weekly_report_data).
 //
 // Deploy:  supabase functions deploy push-alerts --no-verify-jwt
+// 🔒 تەنها کاتێک سەرپەڕەی x-cron-key = push_state.cron_key بێت کار دەکات (migrations/20270123000000_hardening.sql).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type Alert, type Weekly, weeklyAlert, weeklyDue } from "./weekly.ts";
 import { type WorkshopData, workshopAlerts } from "./workshop.ts";
@@ -105,10 +106,19 @@ async function accessToken(sa: { client_email: string; private_key: string; toke
   return j.access_token as string;
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req: Request) => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
+  // 🔒 تەنها pg_cron: کلیلەکە لە push_state ـە (کلاینت ناتوانێت بیخوێنێتەوە)
+  const { data: keyRow } = await db.from("push_state").select("cron_key").eq("id", 1).maybeSingle();
+  const want = keyRow?.cron_key as string | undefined;
+  if (!want || req.headers.get("x-cron-key") !== want) {
+    return new Response(JSON.stringify({ error: "forbidden" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
   const save = (patch: Record<string, unknown>) =>
     db.from("push_state").update({ ...patch, last_run: new Date().toISOString() }).eq("id", 1);
 
