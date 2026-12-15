@@ -17,3 +17,4 @@ for f in supabase/migrations/*.sql; do run -1 -f "$f"; run -1 -f "$f"; done   # 
 run -f supabase/tests/10_attendance_test.sql
 run -f supabase/tests/20_coverage_test.sql
 run -f supabase/tests/21_vehicle_swaps_test.sql
+run -f supabase/tests/22_store_lots_test.sql

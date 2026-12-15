@@ -48,7 +48,11 @@ class StoreItem {
     this.avgPrice,
     this.avgMonth = 0,
     this.lifeDays,
+    this.held = 0,
   });
+
+  /// لای چاودێرەکانە (بە کۆمەڵ دراوە، هێشتا دابەش نەکراوە) — لە [onHand] نییە
+  final num held;
 
   /// بەکارهێنانی مانگانە (٣ مانگی ڕابردوو ÷ ٣)
   final num avgMonth;
@@ -90,6 +94,7 @@ class StoreItem {
     avgPrice: m['avg_price'] == null ? null : _n(m['avg_price']),
     avgMonth: _n(m['avg_month']),
     lifeDays: m['life_days'] == null ? null : _n(m['life_days']).toInt(),
+    held: _n(m['held']),
   );
 }
 

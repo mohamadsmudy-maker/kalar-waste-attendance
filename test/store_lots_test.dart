@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/attendance_widgets.dart';
+import 'package:kalar_waste_attendance/screens/store/store_lots_screen.dart';
+import 'package:kalar_waste_attendance/services/store_lot_service.dart';
+import 'package:kalar_waste_attendance/services/store_service.dart';
+import 'package:kalar_waste_attendance/theme.dart';
+
+StoreLot lot({int id = 1, int qty = 40, int given = 12, bool open = true, bool mine = true}) => StoreLot(
+      id: id,
+      itemId: 7,
+      item: 'هێلەک',
+      holder: 1,
+      holderName: 'احمد ابراهيم',
+      qty: qty,
+      given: given,
+      remaining: open ? qty - given : 0,
+      byName: 'رشید',
+      at: DateTime.now(),
+      closedAt: open ? null : DateTime.now(),
+      returned: open ? null : qty - given,
+      mine: mine,
+    );
+
+Future<void> pumpApp(WidgetTester t, Widget home) async {
+  t.view.physicalSize = const Size(412 * 2, 900 * 2);
+  t.view.devicePixelRatio = 2;
+  addTearDown(t.view.reset);
+  await t.pumpWidget(MaterialApp(theme: AppTheme.light(), home: Directionality(textDirection: TextDirection.rtl, child: home)));
+  await t.pump();
+  await t.pump(const Duration(milliseconds: 300));
+}
+
+Widget opener(Widget Function(BuildContext) sheet, void Function(Object?) onResult) => Scaffold(
+      body: Builder(
+        builder: (c) => Center(
+          child: TextButton(
+            key: const Key('open'),
+            onPressed: () async => onResult(await showAttSheet<Object?>(c, sheet)),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+
+void main() {
+  testWidgets('supervisor sees what he holds and a scan button', (t) async {
+    LotApi.list = ({int days = 60}) async => [lot(), lot(id: 2, given: 40), lot(id: 3, open: false)];
+    await pumpApp(t, const StoreLotsScreen());
+    expect(find.text('28 دانە لای تۆیە بۆ دابەشکردن'), findsOneWidget);
+    expect(find.byKey(const Key('lot-scan-1')), findsOneWidget);
+    expect(find.byKey(const Key('lot-scan-2')), findsNothing); // هەمووی دراوە
+    expect(find.byKey(const Key('lot-scan-3')), findsNothing); // داخراوە
+    expect(find.byKey(const Key('lot-new')), findsNothing);
+  });
+
+  testWidgets('give: a worker who already has one needs a reason', (t) async {
+    (int, int, String?)? sent;
+    Object? result;
+    LotApi.give = (lot, worker, reason) async {
+      sent = (lot, worker, reason);
+      return {'status': 'ok', 'remaining': 27};
+    };
+    const c = LotCheck(status: 'ok', id: 55, name: 'کاروان', hasOpen: true, lastDays: 20);
+    await pumpApp(t, opener((_) => LotGiveSheet(lot: lot(), check: c, remaining: 28), (r) => result = r));
+    await t.tap(find.byKey(const Key('open')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('20 ڕۆژ لەمەوبەر'), findsOneWidget);
+    await t.tap(find.byKey(const Key('lot-give')));
+    await t.pump();
+    expect(sent, isNull); // بێ هۆکار ناکرێت
+    await t.tap(find.byKey(const Key('lot-reason-broken')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('lot-give')));
+    await t.pumpAndSettle();
+    expect(sent, (1, 55, 'broken'));
+    expect(result, 27);
+  });
+
+  testWidgets('give: a new worker gets it straight away', (t) async {
+    (int, int, String?)? sent;
+    LotApi.give = (lot, worker, reason) async {
+      sent = (lot, worker, reason);
+      return {'status': 'ok', 'remaining': 27};
+    };
+    const c = LotCheck(status: 'ok', id: 56, name: 'سەلام');
+    await pumpApp(t, opener((_) => LotGiveSheet(lot: lot(), check: c, remaining: 28), (_) {}));
+    await t.tap(find.byKey(const Key('open')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('lot-give')));
+    await t.pumpAndSettle();
+    expect(sent, (1, 56, null));
+  });
+
+  testWidgets('keeper gives 40 to a supervisor', (t) async {
+    (int, int, int, String)? sent;
+    LotApi.holders = () async => const [
+          LotHolder(id: 1, name: 'احمد ابراهيم', title: 'چاودێر/کابیسە'),
+          LotHolder(id: 4, name: 'هێمن', hasAccount: false),
+        ];
+    LotApi.create = (item, holder, qty, note) async {
+      sent = (item, holder, qty, note);
+      return {'status': 'ok', 'id': 9};
+    };
+    const items = [StoreItem(id: 7, name: 'هێلەک', unit: 'دانە', kind: 'item', onHand: 50)];
+    await pumpApp(t, opener((_) => const NewLotSheet(items: items), (_) {}));
+    await t.tap(find.byKey(const Key('open')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('lot-item-7')));
+    await t.enterText(find.byKey(const Key('lot-qty')), '60');
+    await t.pump();
+    expect(find.text('ئەوەندە لە مەخزەن نییە'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('lot-qty')), '40');
+    await t.tap(find.byKey(const Key('lot-holder-4'))); // ئەکاونتی نییە ← هەڵنابژێردرێت
+    await t.pump();
+    await t.tap(find.byKey(const Key('lot-holder-1')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('lot-send')));
+    await t.pumpAndSettle();
+    expect(sent, (7, 1, 40, ''));
+  });
+
+  testWidgets('detail: undo today and keeper closes the lot', (t) async {
+    final undone = <int>[];
+    var closed = false;
+    LotApi.given = (lot) async => [LotGiven(moveId: 5, workerId: 55, worker: 'کاروان', at: DateTime.now())];
+    LotApi.undo = (move) async {
+      undone.add(move);
+      return 'ok';
+    };
+    LotApi.close = (lot) async {
+      closed = true;
+      return {'status': 'ok', 'returned': 28};
+    };
+    await pumpApp(t, opener((_) => LotDetailSheet(lot: lot(), keeper: true), (_) {}));
+    await t.tap(find.byKey(const Key('open')));
+    await t.pumpAndSettle();
+    expect(find.text('کاروان'), findsOneWidget);
+    await t.tap(find.byKey(const Key('lot-undo-5')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('هەڵوەشاندنەوە').last);
+    await t.pumpAndSettle();
+    expect(undone, [5]);
+    await t.tap(find.byKey(const Key('lot-close')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('داخستن').last);
+    await t.pumpAndSettle();
+    expect(closed, isTrue);
+  });
+
+  testWidgets('supervisor banner counts what he holds', (t) async {
+    LotApi.list = ({int days = 60}) async => [lot(), lot(id: 2, qty: 10, given: 0), lot(id: 3, mine: false)];
+    await pumpApp(t, const Scaffold(body: MyLotsBanner()));
+    expect(find.text('38 دانە کەرەستە لای تۆیە بۆ دابەشکردن'), findsOneWidget);
+  });
+}

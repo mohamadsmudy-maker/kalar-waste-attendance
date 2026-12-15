@@ -12,6 +12,7 @@ import '../attendance_widgets.dart';
 import '../worker_profile_screen.dart' show WorkerProfileScreen, ProfileMode;
 import '../../services/store_report.dart' show ReportSpan;
 import 'store_issue_screen.dart';
+import 'store_lots_screen.dart';
 import 'store_report_screen.dart';
 import '../../widgets/att_alert.dart';
 
@@ -1057,9 +1058,18 @@ class _StoreScreenState extends State<StoreScreen> {
             Expanded(child: _ghost(Icons.add_box_outlined, 'کەرەستە', () => _itemEdit())),
           ],
         ),
+        const SizedBox(height: 10),
+        _ghost(Icons.groups_rounded, 'بە کۆمەڵ بۆ چاودێر', _lots, key: const Key('store-lots')),
       ],
     ),
   );
+
+  Future<void> _lots() async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => StoreLotsScreen(keeper: true, items: _items ?? const []),
+    ));
+    if (mounted) _load();
+  }
 
   Widget _ghost(IconData icon, String label, VoidCallback onTap, {Key? key}) => SizedBox(
     height: 48,
@@ -1708,6 +1718,7 @@ class _ItemTile extends StatelessWidget {
                 Text(
                   [
                     'ئەم مانگە دراوە: ${storeQty(item.monthOut)}',
+                    if (item.held > 0) 'لای چاودێر: ${storeQty(item.held)}',
                     if (item.minQty > 0) 'کەمترین: ${storeQty(item.minQty)}',
                   ].join('  •  '),
                   maxLines: 1,

@@ -13,6 +13,7 @@
 //
 
 import 'vehicle_swap_screen.dart';
+import 'store/store_lots_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -1057,6 +1058,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 subtitle: 'زیادکردن و لابردنی کرێکار', color: attBlue),
           const SheetAction('swaps', Icons.car_crash_rounded, 'گۆڕینی سەیارە',
               subtitle: 'شۆفێر سەیارەیەکی تر بەکاردێنێت', color: Color(0xFF4B3F8F)),
+          const SheetAction('lots', Icons.inventory_2_rounded, 'کەرەستەی لای من',
+              subtitle: 'دابەشکردنی هێلەک، بێڵ… بە سکانی QR', color: Color(0xFF0B3326)),
         ]),
         if (_storeKeeper)
           SheetSection('مەخزەن', [
@@ -1121,6 +1124,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       case 'swaps':
         await nav.push(MaterialPageRoute(builder: (_) => const VehicleSwapsScreen()));
         if (mounted) setState(() => _swapTick++);
+      case 'lots':
+        await nav.push(MaterialPageRoute(builder: (_) => const StoreLotsScreen()));
+        if (mounted) setState(() => _swapTick++);
       case 'requests':
         await nav.push(MaterialPageRoute(builder: (_) => AttendanceRequestsScreen(team: _team!, shifts: _shifts)));
       case 'store':
@@ -1151,6 +1157,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
             sliver: SliverList.list(children: [
           if (!widget.adminMode) SwapPendingBanner(key: ValueKey('swapb-$_swapTick')),
+          if (!widget.adminMode) MyLotsBanner(key: ValueKey('lotsb-$_swapTick')),
           if (teams.length > 1)
             SizedBox(
               height: 42,

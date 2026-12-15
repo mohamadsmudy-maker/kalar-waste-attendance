@@ -1,0 +1,822 @@
+// lib/screens/store/store_lots_screen.dart
+//
+// 📦 دانی کەرەستە بە کۆمەڵ لە ڕێگەی چاودێرەوە
+//   • مەخزەندار (keeper): «دانی نوێ بە چاودێر» ← کەرەستە + ژمارە + چاودێر؛ لیستی هەموو بەشەکان؛ داخستن
+//   • چاودێر: «کەرەستەی لای من» ← سکانی QR ـی کرێکار یەکە یەکە (سکانەر خۆکار دووبارە دەکرێتەوە)
+import 'package:flutter/material.dart';
+
+import '../../services/store_lot_service.dart';
+import '../../services/store_service.dart';
+import '../../theme.dart';
+import '../attendance_widgets.dart';
+import '../qr_scan_screen.dart';
+
+const _deep = Color(0xFF0B3326);
+const _gold = Color(0xFFD9B45A);
+const _muted = AppColors.muted;
+const _line = Color(0xFFE2E9E5);
+
+bool lotQrOk(String v) => RegExp(r'^\s*KW[:\-]0*\d{1,12}\s*$', caseSensitive: false).hasMatch(v);
+
+String _ago(DateTime? t) {
+  if (t == null) return '';
+  final now = DateTime.now();
+  final d = DateTime(now.year, now.month, now.day).difference(DateTime(t.year, t.month, t.day)).inDays;
+  final hm = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  return switch (d) { 0 => 'ئەمڕۆ $hm', 1 => 'دوێنێ $hm', _ => '${t.year}/${t.month}/${t.day}' };
+}
+
+class StoreLotsScreen extends StatefulWidget {
+  const StoreLotsScreen({super.key, this.keeper = false, this.items = const []});
+
+  /// true ← مەخزەندار/ئەدمین؛ false ← چاودێر (تەنها هی خۆی)
+  final bool keeper;
+
+  /// کەرەستەکانی مەخزەن (بۆ «دانی نوێ»)
+  final List<StoreItem> items;
+
+  @override
+  State<StoreLotsScreen> createState() => _StoreLotsScreenState();
+}
+
+class _StoreLotsScreenState extends State<StoreLotsScreen> {
+  List<StoreLot>? _lots;
+  bool _error = false;
+  bool _changed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _error = false);
+    try {
+      final l = await LotApi.list();
+      if (mounted) setState(() => _lots = l);
+    } catch (_) {
+      if (mounted) setState(() => _error = true);
+    }
+  }
+
+  Future<void> _newLot() async {
+    final ok = await showAttSheet<bool>(context, (_) => NewLotSheet(items: widget.items));
+    if (ok == true) {
+      _changed = true;
+      await _load();
+    }
+  }
+
+  // ── چاودێر: سکانی یەک لە دوای یەک ──
+  Future<void> _scanLoop(StoreLot lot) async {
+    var remaining = lot.remaining;
+    var count = 0;
+    while (mounted && remaining > 0) {
+      final code = await Navigator.of(context).push<String>(MaterialPageRoute(
+        builder: (_) => QrScanScreen(
+          accept: lotQrOk,
+          title: '${lot.item}: QR ـی کرێکار',
+          hint: count == 0
+              ? 'QR ـی باجی کرێکار بخەرە ناو چوارچێوەکە. ماوە لای تۆ: $remaining'
+              : '$count دانە درا • ماوە لای تۆ: $remaining. کرێکاری داهاتوو سکان بکە، یان بگەڕێوە.',
+          wrongHint: 'ئەمە QR ـی باجی کرێکار نییە.',
+        ),
+      ));
+      if (code == null || !mounted) break;
+      LotCheck c;
+      try {
+        c = await LotApi.check(lot.id, code);
+      } catch (e) {
+        if (mounted) attSnack(context, friendlyError(e), ok: false);
+        continue;
+      }
+      if (!mounted) return;
+      if (!c.ok) {
+        attSnack(context, c.name == null ? lotMessage(c.status) : '${c.name}: ${lotMessage(c.status)}', ok: false);
+        continue;
+      }
+      final left = await showAttSheet<int>(context, (_) => LotGiveSheet(lot: lot, check: c, remaining: remaining));
+      if (left == null || !mounted) continue;
+      remaining = left;
+      count++;
+      _changed = true;
+      attSnack(context, '✅ ${lot.item} درا بە ${c.name} • ماوە لای تۆ: $remaining');
+    }
+    if (mounted) {
+      if (remaining == 0 && count > 0) attSnack(context, 'هەموو ${lot.item}ـەکان دابەش کران ✅');
+      await _load();
+    }
+  }
+
+  Future<void> _open(StoreLot lot) async {
+    final r = await showAttSheet<bool>(context, (_) => LotDetailSheet(lot: lot, keeper: widget.keeper));
+    if (r == true) {
+      _changed = true;
+      await _load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lots = _lots;
+    final open = lots?.where((l) => l.open).toList() ?? const <StoreLot>[];
+    final closed = lots?.where((l) => !l.open).toList() ?? const <StoreLot>[];
+    final held = open.fold<int>(0, (a, l) => a + l.remaining);
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) Navigator.of(context).pop(_changed);
+        },
+        child: Scaffold(
+          backgroundColor: AppColors.paper,
+          appBar: AppBar(
+            title: Text(widget.keeper ? 'دان بە چاودێر (بە کۆمەڵ)' : 'کەرەستەی لای من'),
+            actions: [IconButton(tooltip: 'نوێکردنەوە', onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
+          ),
+          floatingActionButton: widget.keeper
+              ? FloatingActionButton.extended(
+                  key: const Key('lot-new'),
+                  backgroundColor: _deep,
+                  foregroundColor: Colors.white,
+                  onPressed: _newLot,
+                  icon: const Icon(Icons.group_add_rounded),
+                  label: const Text('دانی نوێ بە چاودێر', style: TextStyle(fontWeight: FontWeight.w900)),
+                )
+              : null,
+          body: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 96), children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1100),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    _intro(held, open.length),
+                    const SizedBox(height: 12),
+                    if (_error)
+                      attErrorView('بار نەکرا', _load)
+                    else if (lots == null)
+                      const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+                    else if (lots.isEmpty)
+                      attEmptyView(Icons.inventory_2_outlined,
+                          widget.keeper ? 'هێشتا هیچ کەرەستەیەک بە کۆمەڵ نەدراوە' : 'هیچ کەرەستەیەک لای تۆ نییە')
+                    else ...[
+                      if (open.isNotEmpty) attCardGrid([for (final l in open) _card(l)], minWidth: 360),
+                      if (closed.isNotEmpty) ...[
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8, bottom: 8),
+                          child: Text('داخراوەکان', style: TextStyle(fontWeight: FontWeight.w900, color: _muted)),
+                        ),
+                        attCardGrid([for (final l in closed) _card(l)], minWidth: 360),
+                      ],
+                    ],
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _intro(int held, int openCount) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: const LinearGradient(colors: [Color(0xFF06221A), _deep, Color(0xFF14503A)]),
+        ),
+        child: Row(children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(color: _gold, borderRadius: BorderRadius.circular(16)),
+            child: Icon(widget.keeper ? Icons.groups_rounded : Icons.qr_code_scanner_rounded, color: _deep, size: 28),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                widget.keeper
+                    ? (held > 0 ? '$held دانە لای چاودێرەکانە' : 'بە کۆمەڵ بیدە بە چاودێر')
+                    : (held > 0 ? '$held دانە لای تۆیە بۆ دابەشکردن' : 'هیچ شتێک لای تۆ نەماوە'),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                widget.keeper
+                    ? 'چاودێر QR ـی کرێکارەکان سکان دەکات و هەر دانەیەک دەچێتە سەر ئەکاونتی کرێکارەکە. ئەوەی دابەش نەکراوە لە مەخزەن ناژمێردرێت تا داخستنی بەشەکە.'
+                    : 'دوگمەی سکان دابگرە و QR ـی باجی کرێکارەکان یەک لە دوای یەک بخوێنەوە. هەر دانەیەک دەچێتە سەر ئەکاونتی کرێکارەکە و لە سەر تۆ لادەچێت.',
+                style: const TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.5),
+              ),
+            ]),
+          ),
+        ]),
+      );
+
+  Widget _card(StoreLot l) {
+    final done = !l.open;
+    final scan = !widget.keeper && l.open && l.remaining > 0;
+    return Material(
+      key: Key('lot-${l.id}'),
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: l.open && l.remaining > 0 ? _gold.withValues(alpha: .7) : _line, width: 1.3),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => _open(l),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: done ? AppColors.paper : const Color(0xFFFFF3DA),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(Icons.inventory_2_rounded, color: done ? _muted : const Color(0xFFB7862B)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${l.qty} ${l.unit} ${l.item}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  Text(
+                    widget.keeper ? 'لای ${l.holderName} • ${_ago(l.at)}' : 'لە مەخزەن (${l.byName ?? ''}) • ${_ago(l.at)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: _muted, fontSize: 12),
+                  ),
+                ]),
+              ),
+              if (done)
+                _pill('داخراوە', _muted)
+              else if (l.remaining == 0)
+                _pill('تەواو', AppColors.present),
+            ]),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: l.progress,
+                minHeight: 8,
+                backgroundColor: const Color(0xFFEDF1EF),
+                color: AppColors.present,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: _stat('دابەشکراو', '${l.given}', AppColors.present)),
+              Expanded(
+                child: done
+                    ? _stat('گەڕایەوە مەخزەن', '${l.returned ?? 0}', _muted)
+                    : _stat(widget.keeper ? 'لای چاودێر' : 'لای تۆ', '${l.remaining}', const Color(0xFFB7862B)),
+              ),
+            ]),
+            if (l.note.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text('«${l.note}»', style: const TextStyle(fontSize: 12.5, color: _muted)),
+            ],
+            if (scan) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 52,
+                child: FilledButton.icon(
+                  key: Key('lot-scan-${l.id}'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _deep,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: () => _scanLoop(l),
+                  icon: const Icon(Icons.qr_code_scanner_rounded),
+                  label: const Text('سکانی QR ـی کرێکار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                ),
+              ),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _stat(String label, String v, Color c) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(color: _muted, fontSize: 11.5)),
+        Text(v, style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: 20)),
+      ]);
+}
+
+Widget _pill(String t, Color c) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
+      child: Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: 12)),
+    );
+
+// ═══════════════════════════════════════════════════════════════════
+// 🆕 مەخزەندار: دانی نوێ بە چاودێر
+// ═══════════════════════════════════════════════════════════════════
+class NewLotSheet extends StatefulWidget {
+  const NewLotSheet({super.key, required this.items});
+  final List<StoreItem> items;
+
+  @override
+  State<NewLotSheet> createState() => _NewLotSheetState();
+}
+
+class _NewLotSheetState extends State<NewLotSheet> {
+  List<LotHolder>? _holders;
+  StoreItem? _item;
+  LotHolder? _holder;
+  final _qty = TextEditingController();
+  final _note = TextEditingController();
+  bool _busy = false;
+  String? _err;
+
+  List<StoreItem> get _items => [for (final i in widget.items) if (!i.fuel && i.active) i];
+
+  @override
+  void initState() {
+    super.initState();
+    _qty.addListener(() => setState(() {}));
+    LotApi.holders().then((h) {
+      if (mounted) setState(() => _holders = h);
+    }).catchError((Object e) {
+      if (mounted) setState(() => _err = friendlyError(e));
+    });
+  }
+
+  @override
+  void dispose() {
+    _qty.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  int get _n => int.tryParse(_qty.text.trim()) ?? 0;
+
+  bool get _valid => _item != null && _holder != null && _n > 0 && _n <= (_item?.onHand ?? 0);
+
+  Future<void> _send() async {
+    setState(() {
+      _busy = true;
+      _err = null;
+    });
+    try {
+      final r = await LotApi.create(_item!.id, _holder!.id, _n, _note.text.trim());
+      if (!mounted) return;
+      if (r['status'] == 'ok') {
+        attSnack(context, '$_n ${_item!.unit} ${_item!.name} لەسەر ${_holder!.name} تۆمار کرا');
+        Navigator.pop(context, true);
+      } else {
+        setState(() => _err = lotMessage('${r['status']}'));
+      }
+    } catch (e) {
+      if (mounted) setState(() => _err = friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final it = _item;
+    return AttSheetFrame(
+      title: 'دانی کەرەستە بە چاودێر',
+      subtitle: 'چاودێر بە سکانی QR دابەشی دەکات بەسەر کرێکاراندا',
+      accent: _deep,
+      icon: Icons.group_add_rounded,
+      button: attSheetButton(
+        key: const Key('lot-send'),
+        label: _valid ? 'تۆمارکردن لەسەر ${_holder!.name}' : 'تۆمارکردن',
+        icon: Icons.check_rounded,
+        color: _deep,
+        onPressed: _valid && !_busy ? _send : null,
+      ),
+      children: [
+        AttSheetFrame.label('کام کەرەستە؟'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final i in _items)
+            ChoiceChip(
+              key: Key('lot-item-${i.id}'),
+              selected: _item?.id == i.id,
+              onSelected: (_) => setState(() => _item = i),
+              label: Text('${i.name} (${storeQty(i.onHand)})'),
+              labelStyle: TextStyle(fontWeight: FontWeight.w800, color: _item?.id == i.id ? Colors.white : AppColors.ink),
+              selectedColor: _deep,
+              showCheckmark: false,
+            ),
+        ]),
+        AttSheetFrame.label('چەند؟'),
+        TextField(
+          key: const Key('lot-qty'),
+          controller: _qty,
+          keyboardType: TextInputType.number,
+          textDirection: TextDirection.ltr,
+          decoration: InputDecoration(
+            hintText: 'بۆ نموونە 40',
+            suffixText: it?.unit,
+            helperText: it == null ? null : 'لە مەخزەن: ${storeQty(it.onHand)} ${it.unit}',
+            errorText: it != null && _n > it.onHand ? 'ئەوەندە لە مەخزەن نییە' : null,
+          ),
+        ),
+        AttSheetFrame.label('بە کام چاودێر؟'),
+        if (_holders == null && _err == null)
+          const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator()))
+        else
+          for (final h in _holders ?? const <LotHolder>[])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
+                color: _holder?.id == h.id ? _deep : Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: _holder?.id == h.id ? _deep : AttSheetFrame.line),
+                ),
+                child: InkWell(
+                  key: Key('lot-holder-${h.id}'),
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: h.hasAccount ? () => setState(() => _holder = h) : null,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(children: [
+                      Icon(Icons.verified_user_rounded, color: _holder?.id == h.id ? _gold : _deep),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(h.name,
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w900, color: _holder?.id == h.id ? Colors.white : AppColors.ink)),
+                          Text(
+                            [
+                              if ((h.title ?? '').isNotEmpty) h.title!,
+                              if (h.openLots > 0) '${h.openLots} بەشی کراوە',
+                              if (!h.hasAccount) 'ئەکاونتی نییە',
+                            ].join(' • '),
+                            style: TextStyle(fontSize: 12, color: _holder?.id == h.id ? Colors.white70 : _muted),
+                          ),
+                        ]),
+                      ),
+                      if (_holder?.id == h.id) const Icon(Icons.check_circle_rounded, color: _gold),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+        AttSheetFrame.label('تێبینی (ئارەزوومەندانە)'),
+        TextField(
+          key: const Key('lot-note'),
+          controller: _note,
+          maxLength: 200,
+          decoration: const InputDecoration(hintText: 'بۆ نموونە: بۆ تیمی سەر جادە'),
+        ),
+        if (_err != null) ...[const SizedBox(height: 8), AttSheetFrame.info(_err!, color: attRed, icon: Icons.error_outline_rounded)],
+      ],
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ✋ چاودێر: پێدان بە کرێکارێک (دوای سکان)
+// ═══════════════════════════════════════════════════════════════════
+/// ئەنجام: ژمارەی ماوە لای چاودێر (دوای دان)، یان null ئەگەر پاشگەز بووەوە
+class LotGiveSheet extends StatefulWidget {
+  const LotGiveSheet({super.key, required this.lot, required this.check, required this.remaining});
+  final StoreLot lot;
+  final LotCheck check;
+  final int remaining;
+
+  @override
+  State<LotGiveSheet> createState() => _LotGiveSheetState();
+}
+
+class _LotGiveSheetState extends State<LotGiveSheet> {
+  String? _reason;
+  bool _busy = false;
+  String? _err;
+
+  Future<void> _give() async {
+    setState(() {
+      _busy = true;
+      _err = null;
+    });
+    try {
+      final r = await LotApi.give(widget.lot.id, widget.check.id!, widget.check.hasOpen ? _reason : null);
+      if (!mounted) return;
+      if (r['status'] == 'ok') {
+        Navigator.pop(context, (r['remaining'] as num?)?.toInt() ?? widget.remaining - 1);
+      } else {
+        setState(() => _err = lotMessage('${r['status']}'));
+      }
+    } catch (e) {
+      if (mounted) setState(() => _err = friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.check;
+    final l = widget.lot;
+    final needReason = c.hasOpen;
+    return AttSheetFrame(
+      title: c.name ?? '',
+      subtitle: [if ((c.title ?? '').isNotEmpty) c.title!, 'ژمارە ${c.id}'].join(' • '),
+      accent: _deep,
+      button: attSheetButton(
+        key: const Key('lot-give'),
+        label: needReason ? 'گۆڕینەوە: ${l.item} بدە' : 'دانی ${l.item}',
+        icon: needReason ? Icons.autorenew_rounded : Icons.check_rounded,
+        color: needReason ? const Color(0xFFB7862B) : AppColors.present,
+        onPressed: _busy || (needReason && _reason == null) ? null : _give,
+      ),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(16)),
+          child: Row(children: [
+            const Icon(Icons.inventory_2_rounded, color: _deep, size: 30),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text('1 ${l.unit} ${l.item}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+            ),
+            Text('لای تۆ: ${widget.remaining}', style: const TextStyle(fontWeight: FontWeight.w800, color: _muted)),
+          ]),
+        ),
+        if (needReason) ...[
+          const SizedBox(height: 12),
+          AttSheetFrame.info(
+            c.thisLot
+                ? 'ئەم کرێکارە ${c.lastDays == 0 ? 'ئەمڕۆ' : '${c.lastDays} ڕۆژ لەمەوبەر'} لەم بەشەوە ${l.item}ی وەرگرتووە. ئەگەر بە هەڵە دووبارە سکانت کردووە، پاشگەز ببەرەوە.'
+                : 'ئەم کرێکارە ${c.lastDays == 0 ? 'ئەمڕۆ' : '${c.lastDays} ڕۆژ لەمەوبەر'} ${l.item}ی وەرگرتووە. بۆ دانی تازە، بڵێ کۆنەکە چی لێهاتووە.',
+            color: const Color(0xFFB7862B),
+            icon: Icons.warning_amber_rounded,
+          ),
+          AttSheetFrame.label('کۆنەکە چی لێهاتووە؟'),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final (k, v) in lotReasons)
+              ChoiceChip(
+                key: Key('lot-reason-$k'),
+                selected: _reason == k,
+                onSelected: (_) => setState(() => _reason = k),
+                label: Text(v),
+                labelStyle: TextStyle(fontWeight: FontWeight.w800, color: _reason == k ? Colors.white : AppColors.ink),
+                selectedColor: const Color(0xFFB7862B),
+                showCheckmark: false,
+              ),
+          ]),
+        ] else ...[
+          const SizedBox(height: 12),
+          AttSheetFrame.info('دەچێتە سەر ئەکاونتی ${c.name} و لە ژمارەی لای تۆ کەم دەبێتەوە.',
+              color: AppColors.present, icon: Icons.check_circle_outline_rounded),
+        ],
+        if (_err != null) ...[const SizedBox(height: 8), AttSheetFrame.info(_err!, color: attRed, icon: Icons.error_outline_rounded)],
+      ],
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 📋 وردەکاری بەشێک: کێ وەریگرتووە + داخستن (مەخزەندار) / هەڵوەشاندنەوە (هەمان ڕۆژ)
+// ═══════════════════════════════════════════════════════════════════
+class LotDetailSheet extends StatefulWidget {
+  const LotDetailSheet({super.key, required this.lot, required this.keeper});
+  final StoreLot lot;
+  final bool keeper;
+
+  @override
+  State<LotDetailSheet> createState() => _LotDetailSheetState();
+}
+
+class _LotDetailSheetState extends State<LotDetailSheet> {
+  List<LotGiven>? _given;
+  bool _busy = false;
+  bool _changed = false;
+  String? _err;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final g = await LotApi.given(widget.lot.id);
+      if (mounted) setState(() => _given = g);
+    } catch (e) {
+      if (mounted) setState(() => _err = friendlyError(e));
+    }
+  }
+
+  Future<void> _undo(LotGiven g) async {
+    final ok = await attConfirm(context,
+        title: 'هەڵوەشاندنەوەی دان بە ${g.worker}؟',
+        message: 'لە ئەکاونتی کرێکارەکە لادەچێت و دەگەڕێتەوە سەر ژمارەی لای چاودێر.',
+        action: 'هەڵوەشاندنەوە');
+    if (!ok || !mounted) return;
+    final r = await LotApi.undo(g.moveId);
+    if (!mounted) return;
+    if (r == 'ok') {
+      _changed = true;
+      attSnack(context, 'هەڵوەشایەوە');
+      _load();
+    } else {
+      attSnack(context, lotMessage(r), ok: false);
+    }
+  }
+
+  Future<void> _close() async {
+    final l = widget.lot;
+    final left = l.qty - (_given?.length ?? l.given);
+    final ok = await attConfirm(context,
+        title: 'داخستنی ئەم بەشە؟',
+        message: left > 0
+            ? '$left ${l.unit} ${l.item} لە ${l.holderName} وەردەگریتەوە و دەگەڕێتەوە ناو مەخزەن.'
+            : 'هەمووی دابەش کراوە؛ تەنها دادەخرێت.',
+        action: 'داخستن',
+        danger: false);
+    if (!ok || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final r = await LotApi.close(l.id);
+      if (!mounted) return;
+      if (r['status'] == 'ok') {
+        attSnack(context, '${r['returned']} ${l.unit} گەڕایەوە ناو مەخزەن');
+        Navigator.pop(context, true);
+      } else {
+        attSnack(context, lotMessage('${r['status']}'), ok: false);
+      }
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = widget.lot;
+    final now = DateTime.now();
+    final g = _given;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.of(context).pop(_changed);
+      },
+      child: AttSheetFrame(
+        title: '${l.qty} ${l.unit} ${l.item}',
+        subtitle: 'لای ${l.holderName} • ${_ago(l.at)}',
+        accent: _deep,
+        icon: Icons.inventory_2_rounded,
+        button: widget.keeper && l.open
+            ? attSheetButton(
+                key: const Key('lot-close'),
+                label: 'داخستن و وەرگرتنەوەی ماوە',
+                icon: Icons.assignment_return_rounded,
+                color: _deep,
+                onPressed: _busy ? null : _close,
+              )
+            : attSheetButton(
+                label: 'داخستن', icon: Icons.close_rounded, color: _deep, onPressed: () => Navigator.pop(context, _changed)),
+        children: [
+          Row(children: [
+            Expanded(child: _box('دابەشکراو', '${g?.length ?? l.given}', AppColors.present)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: l.open
+                  ? _box('ماوە', '${l.qty - (g?.length ?? l.given)}', const Color(0xFFB7862B))
+                  : _box('گەڕایەوە', '${l.returned ?? 0}', _muted),
+            ),
+          ]),
+          if (l.note.isNotEmpty) ...[const SizedBox(height: 8), Text('«${l.note}»', style: const TextStyle(color: _muted))],
+          AttSheetFrame.label('کێ وەریگرتووە؟'),
+          if (_err != null)
+            AttSheetFrame.info(_err!, color: attRed, icon: Icons.error_outline_rounded)
+          else if (g == null)
+            const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
+          else if (g.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text('هێشتا بە کەس نەدراوە', textAlign: TextAlign.center, style: TextStyle(color: _muted)),
+            )
+          else
+            for (final (i, x) in g.indexed)
+              Container(
+                key: Key('lot-given-${x.moveId}'),
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
+                decoration: BoxDecoration(
+                  color: AttSheetFrame.soft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(children: [
+                  SizedBox(
+                    width: 28,
+                    child: Text('${g.length - i}',
+                        textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, color: _muted)),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(x.worker, style: const TextStyle(fontWeight: FontWeight.w800)),
+                      Text(
+                        [_ago(x.at), if (x.replaced != null) 'گۆڕینەوە: ${lotReasonLabel(x.replaced)}'].join(' • '),
+                        style: const TextStyle(fontSize: 11.5, color: _muted),
+                      ),
+                    ]),
+                  ),
+                  if (l.open && x.undoable(now))
+                    IconButton(
+                      key: Key('lot-undo-${x.moveId}'),
+                      tooltip: 'هەڵوەشاندنەوە',
+                      onPressed: () => _undo(x),
+                      icon: const Icon(Icons.undo_rounded, color: attRed),
+                    ),
+                ]),
+              ),
+        ],
+      ),
+    );
+  }
+
+  Widget _box(String label, String v, Color c) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: c.withValues(alpha: .08), borderRadius: BorderRadius.circular(14)),
+        child: Column(children: [
+          Text(v, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 24, color: c)),
+          Text(label, style: const TextStyle(color: _muted, fontSize: 12)),
+        ]),
+      );
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 🟡 چاودێر: شریتی «X دانە لای تۆیە» لە سەرەوەی لیستی ئامادەبوون
+// ═══════════════════════════════════════════════════════════════════
+class MyLotsBanner extends StatefulWidget {
+  const MyLotsBanner({super.key});
+
+  @override
+  State<MyLotsBanner> createState() => _MyLotsBannerState();
+}
+
+class _MyLotsBannerState extends State<MyLotsBanner> {
+  List<StoreLot> _open = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final l = await LotApi.list(days: 1);
+      if (mounted) setState(() => _open = [for (final x in l) if (x.mine && x.open && x.remaining > 0) x]);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_open.isEmpty) return const SizedBox.shrink();
+    final total = _open.fold<int>(0, (a, l) => a + l.remaining);
+    final what = _open.map((l) => '${l.remaining} ${l.item}').join('، ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: const Color(0xFFE9F4EE),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: AppColors.present.withValues(alpha: .4)),
+        ),
+        child: InkWell(
+          key: const Key('lots-banner'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: () async {
+            await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreLotsScreen()));
+            await _load();
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(children: [
+              const Icon(Icons.inventory_2_rounded, color: _deep),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('$total دانە کەرەستە لای تۆیە بۆ دابەشکردن',
+                      style: const TextStyle(fontWeight: FontWeight.w900)),
+                  Text(what, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _muted, fontSize: 12.5)),
+                ]),
+              ),
+              const Icon(Icons.qr_code_scanner_rounded, color: _deep),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
