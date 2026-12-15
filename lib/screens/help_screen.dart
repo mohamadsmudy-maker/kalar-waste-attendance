@@ -45,7 +45,7 @@ class HelpFaq {
 const Map<HelpRole, List<HelpTopic>> helpTopics = {
   HelpRole.worker: [
     HelpTopic(Icons.play_circle_fill_rounded, 'دەستپێکردنی ڕۆژی کار', [
-      'لۆکەیشن (GPS) ی مۆبایلەکەت هەڵبکە.',
+      'لۆکەیشنی مۆبایلەکەت (GPS) هەڵبکە.',
       'لە شوێنی کار دوگمەی «دەستپێکردنی کار» دابگرە.',
       'ئەگەر داوای وێنەی کرد، وێنەیەکی ڕووخساری خۆت بگرە.',
       'لە کاتی کاردا ئەپەکە دامەخە و لۆکەیشن مەکوژێنەرەوە.',
@@ -239,6 +239,7 @@ class HelpScreen extends StatefulWidget {
 class _HelpScreenState extends State<HelpScreen> {
   late HelpRole _role = widget.role;
   String _q = '';
+  int? _open;
 
   List<HelpRole> get _roles => widget.roles ?? HelpRole.values;
 
@@ -251,119 +252,281 @@ class _HelpScreenState extends State<HelpScreen> {
         .toList();
     final faqs = (helpFaqs[_role] ?? const <HelpFaq>[]).where((f) => _match(f.q) || _match(f.a)).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('یارمەتی'), centerTitle: true),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 820),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),
-            children: [
-              if (_roles.length > 1)
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(children: [
-                    for (final r in _roles)
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 8),
-                        child: ChoiceChip(
-                          key: Key('help-role-${r.name}'),
-                          avatar: Icon(r.icon, size: 18),
-                          label: Text(r.label),
-                          selected: r == _role,
-                          onSelected: (_) => setState(() => _role = r),
-                        ),
-                      ),
-                  ]),
-                ),
-              const SizedBox(height: 10),
-              TextField(
-                key: const Key('help-search'),
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search_rounded),
-                  hintText: 'گەڕان لە یارمەتی',
-                  isDense: true,
-                ),
-                onChanged: (v) => setState(() => _q = v.trim()),
+      backgroundColor: AppColors.paper,
+      body: CustomScrollView(slivers: [
+        SliverAppBar(
+          pinned: true,
+          expandedHeight: _roles.length > 1 ? 196 : 150,
+          backgroundColor: AppColors.emblemDeep,
+          foregroundColor: Colors.white,
+          title: const Text('یارمەتی'),
+          centerTitle: true,
+          flexibleSpace: FlexibleSpaceBar(
+            collapseMode: CollapseMode.pin,
+            background: Container(
+              decoration: const BoxDecoration(gradient: AppColors.emblemGradient),
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+              alignment: Alignment.bottomCenter,
+              child: SafeArea(
+                bottom: false,
+                child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  Text('چۆن ئەپەکە بەکاربهێنم؟',
+                      style: const TextStyle(
+                          color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, height: 1.3)),
+                  const SizedBox(height: 2),
+                  Text('هەنگاو بە هەنگاو، بۆ ${_role.label}',
+                      style: const TextStyle(color: AppColors.goldSoft, fontSize: 14)),
+                  if (_roles.length > 1) ...[
+                    const SizedBox(height: 12),
+                    _roleBar(),
+                  ],
+                ]),
               ),
-              const SizedBox(height: 14),
-              for (final t in topics) _topicCard(t),
-              if (faqs.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                  child: Text('پرسیارە باوەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                ),
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Column(children: [
-                    for (final f in faqs)
-                      ExpansionTile(
-                        leading: const Icon(Icons.help_outline_rounded, color: AppColors.brand),
-                        title: Text(f.q, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                        expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                        children: [Text(f.a, style: const TextStyle(height: 1.6))],
-                      ),
-                  ]),
-                ),
-              ],
-              if (topics.isEmpty && faqs.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(30),
-                  child: Center(child: Text('هیچ شتێک نەدۆزرایەوە', style: TextStyle(color: AppColors.muted))),
-                ),
-            ],
+            ),
           ),
         ),
-      ),
+        SliverToBoxAdapter(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  TextField(
+                    key: const Key('help-search'),
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search_rounded),
+                      hintText: 'گەڕان لە یارمەتی',
+                      isDense: true,
+                    ),
+                    onChanged: (v) => setState(() {
+                      _q = v.trim();
+                      _open = null;
+                    }),
+                  ),
+                  const SizedBox(height: 14),
+                  if (topics.isNotEmpty)
+                    _surface([
+                      for (var i = 0; i < topics.length; i++) _topic(topics[i], i, last: i == topics.length - 1),
+                    ]),
+                  if (faqs.isNotEmpty) ...[
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(6, 22, 6, 8),
+                      child: Text('ئەگەر ... چی بکەم؟',
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: AppColors.emblemDeep)),
+                    ),
+                    _surface([
+                      for (var i = 0; i < faqs.length; i++) _faq(faqs[i], last: i == faqs.length - 1),
+                    ]),
+                  ],
+                  if (topics.isEmpty && faqs.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(30),
+                      child: Column(children: [
+                        const Icon(Icons.search_off_rounded, size: 40, color: AppColors.muted),
+                        const SizedBox(height: 8),
+                        const Text('هیچ شتێک نەدۆزرایەوە', style: TextStyle(color: AppColors.muted)),
+                        Text('وشەیەکی تر تاقی بکەرەوە، یان ڕۆڵێکی تر هەڵبژێرە.',
+                            style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                      ]),
+                    ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 
-  Widget _topicCard(HelpTopic t) => Card(
-        margin: const EdgeInsets.only(bottom: 10),
-        clipBehavior: Clip.antiAlias,
-        child: ExpansionTile(
-          initiallyExpanded: _q.isNotEmpty,
-          leading: CircleAvatar(
-            backgroundColor: AppColors.brand.withValues(alpha: .12),
-            child: Icon(t.icon, color: AppColors.brand),
-          ),
-          title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var i = 0; i < t.steps.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(
-                    width: 24,
-                    height: 24,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(color: AppColors.brand, shape: BoxShape.circle),
-                    child: Text('${i + 1}',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)),
+  /// هەڵبژاردنی ڕۆڵ: یەک شریت، ئاڵتوونی بۆ هەڵبژێردراو
+  Widget _roleBar() => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (final r in _roles)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: Material(
+                color: r == _role ? AppColors.gold : Colors.white.withValues(alpha: .08),
+                shape: StadiumBorder(
+                    side: BorderSide(color: r == _role ? AppColors.gold : Colors.white.withValues(alpha: .25))),
+                child: InkWell(
+                  key: Key('help-role-${r.name}'),
+                  customBorder: const StadiumBorder(),
+                  onTap: () => setState(() {
+                    _role = r;
+                    _open = null;
+                  }),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(r.icon, size: 18, color: r == _role ? AppColors.emblemDeep : Colors.white),
+                      const SizedBox(width: 6),
+                      Text(r.label,
+                          style: TextStyle(
+                              color: r == _role ? AppColors.emblemDeep : Colors.white,
+                              fontWeight: FontWeight.w800)),
+                    ]),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(t.steps[i], style: const TextStyle(height: 1.6))),
-                ]),
-              ),
-            if (t.tip != null)
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(top: 4),
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF7E0),
-                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Icon(Icons.lightbulb_rounded, color: Color(0xFFB7791F), size: 20),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(t.tip!, style: const TextStyle(height: 1.6))),
+              ),
+            ),
+        ]),
+      );
+
+  Widget _surface(List<Widget> children) => Material(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: AppColors.line),
+        ),
+        child: Column(children: children),
+      );
+
+  Widget _topic(HelpTopic t, int i, {required bool last}) {
+    final open = _q.isNotEmpty || _open == i;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      InkWell(
+        onTap: () => setState(() => _open = _open == i ? null : i),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+          child: Row(children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: open ? AppColors.emblemMid : AppColors.mint,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(t.icon, color: open ? Colors.white : AppColors.brand),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(t.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                Text('${t.steps.length} هەنگاو', style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+              ]),
+            ),
+            AnimatedRotation(
+              turns: open ? .5 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: const Icon(Icons.expand_more_rounded, color: AppColors.muted),
+            ),
+          ]),
+        ),
+      ),
+      AnimatedSize(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: open
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  HelpRoute(steps: t.steps),
+                  if (t.tip != null) _tip(t.tip!),
+                ]),
+              )
+            : const SizedBox(width: double.infinity),
+      ),
+      if (!last) const Divider(height: 1, indent: 14, endIndent: 14, color: AppColors.line),
+    ]);
+  }
+
+  Widget _tip(String tip) => Container(
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: const BoxDecoration(
+          color: Color(0xFFFBF5E4),
+          border: BorderDirectional(start: BorderSide(color: AppColors.gold, width: 4)),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.lightbulb_rounded, color: Color(0xFFB08A2E), size: 20),
+          const SizedBox(width: 8),
+          Expanded(child: Text(tip, style: const TextStyle(height: 1.6))),
+        ]),
+      );
+
+  Widget _faq(HelpFaq f, {required bool last}) => Column(children: [
+        Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            initiallyExpanded: _q.isNotEmpty,
+            tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+            leading: const Icon(Icons.help_rounded, color: AppColors.gold),
+            title: Text(f.q, style: const TextStyle(fontWeight: FontWeight.w700, height: 1.5)),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            children: [Text(f.a, style: const TextStyle(height: 1.7, color: AppColors.ink))],
+          ),
+        ),
+        if (!last) const Divider(height: 1, indent: 14, endIndent: 14, color: AppColors.line),
+      ]);
+}
+
+/// 🛣️ هەنگاوەکان وەک وێستگەی سەر شەقام: هێڵی ناوەڕاستی شەقام (پچڕ پچڕ) لە نێوان ژمارەکاندا
+class HelpRoute extends StatelessWidget {
+  const HelpRoute({super.key, required this.steps});
+  final List<String> steps;
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        for (var i = 0; i < steps.length; i++)
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SizedBox(
+                width: 30,
+                child: Column(children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: i == steps.length - 1 ? AppColors.gold : AppColors.emblemDeep,
+                      shape: BoxShape.circle,
+                    ),
+                    child: i == steps.length - 1 && steps.length > 1
+                        ? const Icon(Icons.flag_rounded, size: 17, color: AppColors.emblemDeep)
+                        : Text('${i + 1}',
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
+                  ),
+                  if (i < steps.length - 1) const Expanded(child: _Lane()),
                 ]),
               ),
-          ],
-        ),
-      );
+              const SizedBox(width: 12),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(top: 4, bottom: i < steps.length - 1 ? 20 : 2),
+                  child: Text(steps[i], style: const TextStyle(height: 1.65, fontSize: 15)),
+                ),
+              ),
+            ]),
+          ),
+      ]);
+}
+
+/// هێڵی پچڕ پچڕی ناوەڕاستی شەقام
+class _Lane extends StatelessWidget {
+  const _Lane();
+  @override
+  Widget build(BuildContext context) => const CustomPaint(painter: _LanePainter(), child: SizedBox(width: 30));
+}
+
+class _LanePainter extends CustomPainter {
+  const _LanePainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = AppColors.gold
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    final x = size.width / 2;
+    for (var y = 5.0; y + 5 <= size.height - 3; y += 10) {
+      canvas.drawLine(Offset(x, y), Offset(x, y + 5), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }

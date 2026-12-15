@@ -1012,52 +1012,61 @@ class DutyPanelState extends State<DutyPanel> {
       return null;
     }
 
+    /// چەندی شەفتەکە تێپەڕیوە (0..1)، یان null ئەگەر ئێستا لە ناو شەفتەکەدا نییە
+    double? progress(WorkerShift s) {
+      final a = _mins(s.start), b = _mins(s.end);
+      if (a == null || b == null) return null;
+      final len = b > a ? b - a : b + 1440 - a;
+      var pos = nowMin - a;
+      if (pos < 0) pos += 1440;
+      if (len <= 0 || pos > len) return null;
+      return pos / len;
+    }
+
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Row(children: [
-            Icon(Icons.schedule_rounded, color: attBlue),
+            Icon(Icons.schedule_rounded, color: AppColors.brand, size: 20),
             SizedBox(width: 8),
             Text('کاتی کارکردنت', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
           ]),
-          for (final s in shifts) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: s.key == current?.key ? attGreen.withValues(alpha: 0.10) : null,
-                border: Border.all(color: s.key == current?.key ? attGreen : Colors.grey.withValues(alpha: 0.3)),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 6),
-                if (s.start.isEmpty && s.end.isEmpty)
-                  const Text('کات دیاری نەکراوە')
-                else
-                  Row(children: [
-                    Expanded(child: _timeBox('دەستپێکردن', s.start, attGreen)),
-                    const SizedBox(width: 8),
-                    Expanded(child: _timeBox('تەواوبوون', s.end, attRed)),
-                  ]),
-                if (note(s) case final n?)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(n, style: const TextStyle(fontWeight: FontWeight.w700, color: attOrange)),
-                  ),
+          for (var i = 0; i < shifts.length; i++) ...[
+            if (i > 0) const Divider(height: 22, color: AppColors.line) else const SizedBox(height: 12),
+            Row(children: [
+              if (shifts[i].key == current?.key)
+                Container(
+                  width: 8,
+                  height: 8,
+                  margin: const EdgeInsetsDirectional.only(end: 6),
+                  decoration: const BoxDecoration(color: AppColors.present, shape: BoxShape.circle),
+                ),
+              Expanded(child: Text(shifts[i].name, style: const TextStyle(fontWeight: FontWeight.w800))),
+              if (note(shifts[i]) case final n?)
+                Text(n, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.brand, fontSize: 13)),
+            ]),
+            const SizedBox(height: 8),
+            if (shifts[i].start.isEmpty && shifts[i].end.isEmpty)
+              const Text('کات دیاری نەکراوە', style: TextStyle(color: AppColors.muted))
+            else
+              Row(children: [
+                _timeBox('دەستپێکردن', shifts[i].start),
+                const SizedBox(width: 12),
+                Expanded(child: _ShiftTrack(progress: progress(shifts[i]), active: shifts[i].key == current?.key)),
+                const SizedBox(width: 12),
+                _timeBox('تەواوبوون', shifts[i].end),
               ]),
-            ),
           ],
         ]),
       ),
     );
   }
 
-  Widget _timeBox(String label, String hhmm, Color color) => Column(children: [
-        Text(label, style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w700)),
-        Text(attPretty(hhmm), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+  Widget _timeBox(String label, String hhmm) => Column(children: [
+        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
+        Text(attPretty(hhmm), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.ink)),
       ]);
 
   Widget _info(IconData icon, Color color, String text) => Padding(
@@ -2650,4 +2659,54 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         padding: const EdgeInsets.only(top: 8),
         child: Text(t, style: const TextStyle(fontSize: 11.5, color: AppColors.muted, height: 1.45)),
       );
+}
+
+/// 🛣️ شەفت وەک شەقامێک: لە دەستپێکەوە بۆ کۆتایی، و ئێستا لە کوێیت
+class _ShiftTrack extends StatelessWidget {
+  const _ShiftTrack({required this.progress, required this.active});
+  final double? progress;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 22,
+        child: CustomPaint(painter: _TrackPainter(progress, active, Directionality.of(context))),
+      );
+}
+
+class _TrackPainter extends CustomPainter {
+  _TrackPainter(this.progress, this.active, this.dir);
+  final double? progress;
+  final bool active;
+  final TextDirection dir;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height / 2;
+    final road = Paint()
+      ..color = AppColors.line
+      ..strokeWidth = 8
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(4, y), Offset(size.width - 4, y), road);
+    final lane = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 2;
+    for (var x = 10.0; x + 6 < size.width - 8; x += 12) {
+      canvas.drawLine(Offset(x, y), Offset(x + 6, y), lane);
+    }
+    final p = progress;
+    if (p == null) return;
+    // ڕاست بۆ چەپ: دەستپێک لە لای ڕاستە
+    double at(double f) => dir == TextDirection.rtl ? size.width - 4 - f * (size.width - 8) : 4 + f * (size.width - 8);
+    final done = Paint()
+      ..color = active ? AppColors.present : AppColors.muted
+      ..strokeWidth = 8
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(at(0), y), Offset(at(p), y), done);
+    canvas.drawCircle(Offset(at(p), y), 9, Paint()..color = Colors.white);
+    canvas.drawCircle(Offset(at(p), y), 6.5, Paint()..color = AppColors.hiVis);
+  }
+
+  @override
+  bool shouldRepaint(_TrackPainter old) => old.progress != progress || old.active != active;
 }
