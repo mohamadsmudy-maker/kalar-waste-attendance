@@ -8,6 +8,7 @@
 //   • کرێکار خۆی: زانیارییەکانی کار دەبینێت بەڵام ناتوانێت بیگۆڕێت.
 //   • ژمارەی کارتی نیشتمانی، ڕۆژی دامەزراندن، ناونیشان، بەڵگەنامەکان و وێنەی بەراورد
 //     تەنها بۆ ئەدمینە؛ کرێکار خۆی تەنها ناو، مۆبایل و ڕۆژی لەدایکبوونی دەبینێت.
+import '../theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -728,9 +729,9 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                   if (_admin && widget.teams.length > 1)
                                     Row(
                                       children: [
-                                        const Icon(Icons.groups_rounded, size: 18, color: Colors.black45),
+                                        Icon(Icons.groups_rounded, size: 18, color: AppColors.muted),
                                         const SizedBox(width: 8),
-                                        const Text('تیم:', style: TextStyle(fontSize: 13, color: Colors.black54)),
+                                        Text('تیم:', style: TextStyle(fontSize: 13, color: AppColors.muted)),
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: DropdownButtonHideUnderline(
@@ -869,9 +870,9 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                   if (_admin && widget.teams.length > 1)
                                     Row(
                                       children: [
-                                        const Icon(Icons.groups_rounded, size: 18, color: Colors.black45),
+                                        Icon(Icons.groups_rounded, size: 18, color: AppColors.muted),
                                         const SizedBox(width: 8),
-                                        const Text('تیم:', style: TextStyle(fontSize: 13, color: Colors.black54)),
+                                        Text('تیم:', style: TextStyle(fontSize: 13, color: AppColors.muted)),
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: DropdownButtonHideUnderline(
@@ -990,7 +991,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                   padding: const EdgeInsets.symmetric(vertical: 10),
                                   child: Text(
                                       _admin ? 'وێنەی کارتی نیشتمانی و بەڵگەنامەکانی تر زیاد بکە، هی خۆی و خێزانەکەشی' : '—',
-                                      style: const TextStyle(color: Colors.black54)),
+                                      style: TextStyle(color: AppColors.muted)),
                                 ),
                               for (final (owner, docs) in _docOwners()) ...[
                                 if (owner.relation.isNotEmpty || _docOwners().length > 1)
@@ -1045,10 +1046,10 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                         // ── QR ـی ناسنامە: بۆ مەخزەن و وەرشە ──
                         if (_admin)
                           _section('QR ـی ناسنامە (مەخزەن)', Icons.qr_code_2_rounded, [
-                            const Text(
+                            Text(
                               'هەر کارمەندێک QR ـێکی ناسنامەی هەیە: لە ئەکاونتی خۆیدا و لەسەر باجەکەی. '
                               'مەخزەندار سکانی دەکات بۆ ئەوەی گاز و کەرەستە لەسەر ئەو تۆمار بکات. بۆ چوونەژوورەوە نییە.',
-                              style: TextStyle(fontSize: 13, color: Colors.black54, height: 1.5),
+                              style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.5),
                             ),
                             const SizedBox(height: 8),
                             IdentityQrTile(workerId: w.id, name: w.name, sub: w.jobName),
@@ -1146,7 +1147,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             ),
                             child: Container(
                               padding: const EdgeInsets.all(2),
-                              decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                              decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.surface),
                               child: DocImage(path: w.photo, radius: 38, title: w.name),
                             ),
                           ),
@@ -1261,7 +1262,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         margin: const EdgeInsets.fromLTRB(14, 10, 14, 6),
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(18),
           boxShadow: const [BoxShadow(color: Color(0x140B3D24), blurRadius: 14, offset: Offset(0, 4))],
         ),
@@ -1290,7 +1291,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             isLabelVisible: n > 0,
                             label: Text('$n'),
                             backgroundColor: attOrange,
-                            child: Icon(icon, size: 20, color: _tab == i ? Colors.white : Colors.black45),
+                            child: Icon(icon, size: 20, color: _tab == i ? Colors.white : AppColors.muted),
                           ),
                           const SizedBox(height: 3),
                           Text(
@@ -1300,7 +1301,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w800,
-                              color: _tab == i ? Colors.white : Colors.black54,
+                              color: _tab == i ? Colors.white : AppColors.muted,
                             ),
                           ),
                         ],
@@ -1315,9 +1316,9 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     ),
   );
 
-  static const _bg = Color(0xFFF2F5F3);
+  static Color get _bg => AppColors.wash;
   static const _deep = Color(0xFF0B3326);
-  static const _fill = Color(0xFFF4F7F5);
+  static Color get _fill => AppColors.wash;
 
   void _openMonth(AttWorker w) => Navigator.of(context).push(
     MaterialPageRoute(
@@ -1331,8 +1332,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   );
 
   Widget _saveBar() => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: Colors.white,
+    decoration: BoxDecoration(
+      color: AppColors.surface,
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       boxShadow: [BoxShadow(color: Color(0x1A0B3D24), blurRadius: 20, offset: Offset(0, -4))],
     ),
@@ -1400,7 +1401,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
             Container(
               width: 38,
               height: 38,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12)),
               child: Icon(icon, color: attGreen, size: 20),
             ),
             const SizedBox(height: 5),
@@ -1444,7 +1445,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                   Text(sub,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                      style: TextStyle(fontSize: 11, color: AppColors.muted)),
                 ]),
               ),
             ),
@@ -1507,7 +1508,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               ? 'لە پرۆفایلەکەیدا «مۆبایلی زیرەکی نییە» دیاری کراوە. ئەگەر ئێستا مۆبایلی هەیە، سەرەتا ئەوە بگۆڕە.'
               : 'هێشتا ئەکاونتی نییە. بە ژمارەی مۆبایلەکەی (${w.phone.isEmpty ? '—' : w.phone}) ئەکاونتێکی بۆ دروست دەکرێت، '
                   'و پاسۆردێکی ٦ ژمارەیی وەردەگریت بۆ چاپکردن.',
-          style: const TextStyle(fontSize: 13, color: Colors.black54),
+          style: TextStyle(fontSize: 13, color: AppColors.muted),
         ),
         if (!noPhone) _action(Icons.person_add_alt_1_rounded, 'دروستکردنی ئەکاونت', _saving ? null : () => _createAccount(w)),
       ],
@@ -1627,12 +1628,12 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(14)),
                 child: Column(children: [
-                  const Text('ژمارەی مۆبایل', style: TextStyle(color: Colors.black54, fontSize: 12.5)),
+                  Text('ژمارەی مۆبایل', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
                   SelectableText(a.phone,
                       textDirection: TextDirection.ltr,
                       style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1)),
                   const SizedBox(height: 8),
-                  const Text('پاسۆرد', style: TextStyle(color: Colors.black54, fontSize: 12.5)),
+                  Text('پاسۆرد', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
                   SelectableText(a.password ?? '',
                       textDirection: TextDirection.ltr,
                       style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: attGreen, letterSpacing: 4)),
@@ -1673,7 +1674,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
             Icon(e.returned ? Icons.assignment_return_rounded : Icons.checkroom_rounded,
-                size: 20, color: e.returned ? Colors.grey : attGreen),
+                size: 20, color: e.returned ? AppColors.muted : attGreen),
             const SizedBox(width: 8),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1681,11 +1682,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                     style: TextStyle(
                         fontWeight: FontWeight.w800,
                         decoration: e.returned ? TextDecoration.lineThrough : null,
-                        color: e.returned ? Colors.black45 : null)),
+                        color: e.returned ? AppColors.muted : null)),
                 Text(
                     'دراوە ${d(e.givenOn)}${e.returned ? ' • گەڕاوەتەوە ${d(e.returnedOn!)}' : ''}'
                     '${e.note.isEmpty ? '' : ' • ${e.note}'}',
-                    style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                    style: TextStyle(fontSize: 12, color: AppColors.muted)),
               ]),
             ),
             PopupMenuButton<String>(
@@ -1700,8 +1701,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         );
     return _section('جل و ئامێر', Icons.checkroom_rounded, [
       if (_equip.isEmpty)
-        const Text('هیچ شتێک تۆمار نەکراوە. جلی کار، پێڵاو، دەستکێش، گسک… ئەوەی دەدرێت بە کرێکار لێرە بنووسە.',
-            style: TextStyle(fontSize: 13, color: Colors.black54)),
+        Text('هیچ شتێک تۆمار نەکراوە. جلی کار، پێڵاو، دەستکێش، گسک… ئەوەی دەدرێت بە کرێکار لێرە بنووسە.',
+            style: TextStyle(fontSize: 13, color: AppColors.muted)),
       if (out.isNotEmpty) ...[
         Text('لای کرێکارە (${out.length})', style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen)),
         const SizedBox(height: 6),
@@ -1709,7 +1710,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       ],
       if (back.isNotEmpty) ...[
         const SizedBox(height: 4),
-        Text('گەڕاوەتەوە (${back.length})', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.black45)),
+        Text('گەڕاوەتەوە (${back.length})', style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.muted)),
         const SizedBox(height: 6),
         for (final e in back) row(e),
       ],
@@ -1900,7 +1901,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(22),
       boxShadow: const [BoxShadow(color: Color(0x0F0B3D24), blurRadius: 16, offset: Offset(0, 4))],
     ),
@@ -1935,7 +1936,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
 
   InputDecoration _deco(String label, IconData? icon) => InputDecoration(
     labelText: label,
-    prefixIcon: icon == null ? null : Icon(icon, size: 20, color: Colors.black38),
+    prefixIcon: icon == null ? null : Icon(icon, size: 20, color: AppColors.muted),
     filled: true,
     fillColor: _fill,
     isDense: true,
@@ -1997,17 +1998,17 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              const Icon(Icons.event_rounded, size: 20, color: Colors.black38),
+              Icon(Icons.event_rounded, size: 20, color: AppColors.muted),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(label, style: const TextStyle(color: Colors.black54)),
+                child: Text(label, style: TextStyle(color: AppColors.muted)),
               ),
               Text(
                 value == null ? 'دیاری بکە' : AttendanceService.dmy(value),
-                style: TextStyle(fontWeight: FontWeight.w800, color: value == null ? attGreen : Colors.black87),
+                style: TextStyle(fontWeight: FontWeight.w800, color: value == null ? attGreen : AppColors.ink),
               ),
               const SizedBox(width: 4),
-              const Icon(Icons.chevron_left_rounded, color: Colors.black38),
+              Icon(Icons.chevron_left_rounded, color: AppColors.muted),
             ],
           ),
         ),
@@ -2059,7 +2060,7 @@ class DocImage extends StatelessWidget {
       radius: radius,
       backgroundColor: t.isEmpty ? Colors.grey.withValues(alpha: 0.2) : c.withValues(alpha: 0.14),
       child: t.isEmpty
-          ? Icon(Icons.person_rounded, size: radius, color: Colors.grey)
+          ? Icon(Icons.person_rounded, size: radius, color: AppColors.muted)
           : Text(
               String.fromCharCode(t.runes.first),
               style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: radius * 0.85, height: 1.1),
@@ -2111,13 +2112,13 @@ class _ExpiryChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final today = DateTime.now();
     final left = on == null ? null : DateTime(on!.year, on!.month, on!.day).difference(DateTime(today.year, today.month, today.day)).inDays;
-    final c = left == null ? Colors.black45 : (left < 0 ? attRed : (left <= 30 ? attOrange : attGreen));
+    final c = left == null ? AppColors.muted : (left < 0 ? attRed : (left <= 30 ? attOrange : attGreen));
     if (compact && on == null) {
       return IconButton(
         tooltip: 'کاتی بەسەرچوون دابنێ',
         visualDensity: VisualDensity.compact,
         onPressed: onTap,
-        icon: const Icon(Icons.add_alarm_rounded, size: 20, color: Colors.black45),
+        icon: Icon(Icons.add_alarm_rounded, size: 20, color: AppColors.muted),
       );
     }
     final text = compact
@@ -2167,9 +2168,9 @@ class _DocPairTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           child: d == null
               ? Container(
-                  color: const Color(0xFFF2F7F4),
+                  color: AppColors.paper,
                   alignment: Alignment.center,
-                  child: const Text('نییە', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.w700)),
+                  child: Text('نییە', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
                 )
               : FutureBuilder<String?>(
                   future: AttendanceService.docUrl(d.path),
@@ -2177,15 +2178,15 @@ class _DocPairTile extends StatelessWidget {
                     final url = snap.data;
                     if (url == null) {
                       return Container(
-                        color: const Color(0xFFF2F7F4),
-                        child: const Center(child: Icon(Icons.image_rounded, color: Colors.grey)),
+                        color: AppColors.paper,
+                        child: Center(child: Icon(Icons.image_rounded, color: AppColors.muted)),
                       );
                     }
                     return InkWell(
                       onTap: () => showImageViewer(context, url, label.isEmpty ? name : '$name — $label'),
                       child: single
                           ? Container(
-                              color: const Color(0xFFF2F7F4),
+                              color: AppColors.paper,
                               child: Image.network(url, fit: BoxFit.contain),
                             )
                           : Image.network(url, fit: BoxFit.cover),
@@ -2198,7 +2199,7 @@ class _DocPairTile extends StatelessWidget {
       const SizedBox(height: 4),
       Text(label,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF5E7368))),
+          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.muted)),
       ],
     ]),
   );
@@ -2206,9 +2207,9 @@ class _DocPairTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: const Color(0xFFE3ECE6)),
+      border: Border.all(color: AppColors.line),
     ),
     padding: const EdgeInsets.fromLTRB(10, 8, 6, 10),
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -2327,7 +2328,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
       width: w,
       child: Material(
         key: ValueKey('owner-${r.isEmpty ? 'self' : r}'),
-        color: sel ? attGreen : const Color(0xFFF4F7F5),
+        color: sel ? attGreen : AppColors.wash,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -2344,7 +2345,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
               Text(label,
                   maxLines: 1,
                   style: TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 13, color: sel ? Colors.white : const Color(0xFF13221A))),
+                      fontWeight: FontWeight.w800, fontSize: 13, color: sel ? Colors.white : AppColors.fg(Color(0xFF13221A)))),
             ]),
           ),
         ),
@@ -2359,8 +2360,8 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _step('1', 'هی کێیە؟'),
       if (widget.known.isNotEmpty) ...[
-        const Text('ئەندامانی تۆمارکراو',
-            style: TextStyle(fontSize: 12, color: Color(0xFF5E7368), fontWeight: FontWeight.w700)),
+        Text('ئەندامانی تۆمارکراو',
+            style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final (r, p) in widget.known)
@@ -2368,7 +2369,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
               final sel = _knownPicked && _relation == r && _person.text.trim() == p;
               return Material(
                 key: ValueKey('known-$r|$p'),
-                color: sel ? attGreen : Colors.white,
+                color: sel ? attGreen : AppColors.surface,
                 borderRadius: BorderRadius.circular(20),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(20),
@@ -2381,7 +2382,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: sel ? attGreen : const Color(0xFFDCE7E0)),
+                      border: Border.all(color: sel ? attGreen : AppColors.soft(Color(0xFFDCE7E0))),
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(_relIcons[r] ?? Icons.person_rounded, size: 16, color: sel ? Colors.white : attGreen),
@@ -2390,7 +2391,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
                           style: TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 12.5,
-                              color: sel ? Colors.white : const Color(0xFF13221A))),
+                              color: sel ? Colors.white : AppColors.fg(Color(0xFF13221A)))),
                     ]),
                   ),
                 ),
@@ -2398,8 +2399,8 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
             }),
         ]),
         const SizedBox(height: 10),
-        const Text('یان کەسێکی نوێ',
-            style: TextStyle(fontSize: 12, color: Color(0xFF5E7368), fontWeight: FontWeight.w700)),
+        Text('یان کەسێکی نوێ',
+            style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
       ],
       LayoutBuilder(builder: (context, c) {
@@ -2420,7 +2421,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
             prefixIcon: Icon(_relIcons[_relation] ?? Icons.badge_outlined, size: 20, color: attGreen),
             counterText: '',
             filled: true,
-            fillColor: const Color(0xFFF2F7F4),
+            fillColor: AppColors.paper,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
@@ -2432,14 +2433,14 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
           Padding(
             padding: const EdgeInsets.only(top: 6, right: 4),
             child: Row(children: [
-              const Icon(Icons.info_outline_rounded, size: 15, color: Color(0xFF5E7368)),
+              Icon(Icons.info_outline_rounded, size: 15, color: AppColors.muted),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
                   kids.isEmpty
                       ? 'هەر منداڵێک بە ناوی خۆی جیا تۆمار دەکرێت؛ بۆ منداڵی دووەم دووبارە «منداڵ» هەڵبژێرە'
                       : 'منداڵەکانی پێشوو: ${kids.join('، ')} — ئەمە منداڵێکی نوێیە',
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF5E7368)),
+                  style: TextStyle(fontSize: 11.5, color: AppColors.muted),
                 ),
               ),
             ]),
@@ -2455,7 +2456,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Dialog(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         clipBehavior: Clip.antiAlias,
@@ -2532,7 +2533,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
                       prefixIcon: const Icon(Icons.edit_rounded, size: 20),
                       counterText: '',
                       filled: true,
-                      fillColor: const Color(0xFFF2F7F4),
+                      fillColor: AppColors.paper,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
@@ -2592,18 +2593,18 @@ class _DocTypeCard extends StatelessWidget {
         height: 58,
         padding: const EdgeInsets.symmetric(horizontal: 9),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFE3F3E9) : const Color(0xFFF7FAF8),
+          color: selected ? AppColors.soft(Color(0xFFE3F3E9)) : AppColors.wash,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: selected ? attGreen : const Color(0xFFE1EBE5), width: selected ? 2 : 1),
+          border: Border.all(color: selected ? attGreen : AppColors.line, width: selected ? 2 : 1),
         ),
         child: Row(children: [
           Container(
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: selected ? attGreen : Colors.white,
+              color: selected ? attGreen : AppColors.surface,
               borderRadius: BorderRadius.circular(11),
-              border: selected ? null : Border.all(color: const Color(0xFFE1EBE5)),
+              border: selected ? null : Border.all(color: AppColors.line),
             ),
             child: Icon(selected ? Icons.check_rounded : icon, size: 20, color: selected ? Colors.white : attGreen),
           ),
@@ -2617,11 +2618,11 @@ class _DocTypeCard extends StatelessWidget {
                       fontSize: 13,
                       height: 1.25,
                       fontWeight: FontWeight.w800,
-                      color: selected ? const Color(0xFF0B3326) : const Color(0xFF13221A))),
+                      color: selected ? AppColors.fg(Color(0xFF0B3326)) : AppColors.fg(Color(0xFF13221A)))),
               if (note != null)
                 Text(note!,
                     maxLines: 1,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF5E7368), fontWeight: FontWeight.w700)),
+                    style: TextStyle(fontSize: 11, color: AppColors.muted, fontWeight: FontWeight.w700)),
             ]),
           ),
         ]),
@@ -2641,7 +2642,7 @@ class _JobTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: selected ? attGreen : const Color(0xFFF4F7F5),
+    color: selected ? attGreen : AppColors.wash,
     borderRadius: BorderRadius.circular(14),
     child: InkWell(
       borderRadius: BorderRadius.circular(14),
@@ -2650,7 +2651,7 @@ class _JobTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Column(
           children: [
-            Icon(icon, size: 22, color: selected ? Colors.white : Colors.black54),
+            Icon(icon, size: 22, color: selected ? Colors.white : AppColors.muted),
             const SizedBox(height: 4),
             Text(
               label,
@@ -2658,7 +2659,7 @@ class _JobTile extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 13,
-                color: selected ? Colors.white : Colors.black87,
+                color: selected ? Colors.white : AppColors.ink,
               ),
             ),
           ],

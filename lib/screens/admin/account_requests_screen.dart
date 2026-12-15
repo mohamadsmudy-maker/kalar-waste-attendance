@@ -252,7 +252,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF2F4F1),
+        backgroundColor: AppColors.paper,
         appBar: AppBar(
           backgroundColor: const Color(0xFF0B3A24),
           foregroundColor: Colors.white,
@@ -277,7 +277,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                 return ListView(
                   padding: EdgeInsets.fromLTRB(side, 40, side, 40),
                   children: [
-                    Icon(Icons.cloud_off_rounded, size: 48, color: Colors.grey.shade500),
+                    Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.muted),
                     const SizedBox(height: 10),
                     Text(_error!, textAlign: TextAlign.center),
                     const SizedBox(height: 10),
@@ -309,7 +309,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                     Text(
                       'کاتێک کرێکارێک ئەکاونت دروست دەکات یان داوای ڕێگەپێدانی مۆبایلی نوێ دەکات، لێرە دەردەکەوێت و ئاگادار دەکرێیتەوە.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey.shade700),
+                      style: TextStyle(color: AppColors.muted),
                     ),
                   ],
                 );
@@ -406,7 +406,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
       key: ValueKey('dev-${d.id}'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: attBlue.withValues(alpha: 0.35)),
       ),
@@ -429,15 +429,15 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                     const SizedBox(height: 2),
                     Text(
                       [if ((d.workerTeam ?? '').isNotEmpty) d.workerTeam!, if (d.phone.isNotEmpty) d.phone].join(' • '),
-                      style: TextStyle(color: Colors.grey.shade700),
+                      style: TextStyle(color: AppColors.muted),
                     ),
                   ],
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(color: const Color(0xFFF1F3F0), borderRadius: BorderRadius.circular(20)),
-                child: Text(_ago(d.requestedAt), style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700)),
+                decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(20)),
+                child: Text(_ago(d.requestedAt), style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
               ),
             ],
           ),
@@ -448,7 +448,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
             child: Text(
               'داوای کردووە لەسەر مۆبایلێکی نوێ بچێتە ژوورەوە'
               '${d.boundAt == null ? '' : '. مۆبایلی پێشووی لە ${AttendanceService.dmy(d.boundAt!)} بەسترابوو'}.',
-              style: TextStyle(color: Colors.grey.shade800, fontSize: 13),
+              style: TextStyle(color: AppColors.muted, fontSize: 13),
             ),
           ),
           const SizedBox(height: 12),
@@ -532,9 +532,9 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
     return Container(
       key: ValueKey('req-${r.id}'),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: canQuick ? attGreen.withValues(alpha: 0.35) : const Color(0xFFE3E6E1)),
+        border: Border.all(color: canQuick ? attGreen.withValues(alpha: 0.35) : AppColors.line),
       ),
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -562,12 +562,12 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        Icon(Icons.phone_rounded, size: 14, color: Colors.grey.shade600),
+                        Icon(Icons.phone_rounded, size: 14, color: AppColors.muted),
                         const SizedBox(width: 4),
                         Text(
                           r.phone,
                           textDirection: TextDirection.ltr,
-                          style: TextStyle(color: Colors.grey.shade700),
+                          style: TextStyle(color: AppColors.muted),
                         ),
                       ],
                     ),
@@ -576,8 +576,8 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(color: const Color(0xFFF1F3F0), borderRadius: BorderRadius.circular(20)),
-                child: Text(_ago(r.createdAt), style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700)),
+                decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(20)),
+                child: Text(_ago(r.createdAt), style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
               ),
             ],
           ),
@@ -625,7 +625,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
   Widget _matchBox(AccountRequest r) {
     final (Color c, IconData icon, String title, String sub) = !r.matched
         ? (
-            Colors.grey.shade700,
+            AppColors.muted,
             Icons.help_outline_rounded,
             'هیچ کرێکارێک بەم ژمارە مۆبایلە نییە',
             'خۆت ڕۆڵەکەی دیاری بکە، یان ئەگەر نایناسیت ڕەتی بکەرەوە.',
@@ -660,7 +660,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                   style: TextStyle(color: c, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 2),
-                Text(sub, style: TextStyle(color: Colors.grey.shade800, fontSize: 13)),
+                Text(sub, style: TextStyle(color: AppColors.muted, fontSize: 13)),
               ],
             ),
           ),

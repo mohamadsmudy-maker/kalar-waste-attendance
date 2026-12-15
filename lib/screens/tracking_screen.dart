@@ -134,7 +134,7 @@ class MapStyleButton extends StatelessWidget {
         builder: (_, st, _) {
           final dark = st != MapStyle.normal;
           return Material(
-            color: dark ? const Color(0xFF232838) : Colors.white,
+            color: dark ? const Color(0xFF232838) : AppColors.surface,
             elevation: 3,
             shadowColor: const Color(0x33000000),
             borderRadius: BorderRadius.circular(14),
@@ -166,7 +166,7 @@ Widget _satCredit() => ValueListenableBuilder<MapStyle>(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 color: Colors.white.withValues(alpha: .75),
-                child: const Text('Imagery © Esri', textDirection: TextDirection.ltr, style: TextStyle(fontSize: 9.5, color: Colors.black87)),
+                child: Text('Imagery © Esri', textDirection: TextDirection.ltr, style: TextStyle(fontSize: 9.5, color: AppColors.ink)),
               ),
             ),
     );
@@ -426,7 +426,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
               if (shown.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 30),
-                  child: Center(child: Text('هیچ کەسێک لەم بەشەدا نییە', style: TextStyle(color: Colors.grey.shade600))),
+                  child: Center(child: Text('هیچ کەسێک لەم بەشەدا نییە', style: TextStyle(color: AppColors.muted))),
                 )
               else
                 for (final i in shown) _personCard(i),
@@ -471,7 +471,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
           key: key,
           padding: const EdgeInsetsDirectional.only(end: 8),
           child: Material(
-            color: sel ? attGreen : Colors.white,
+            color: sel ? attGreen : AppColors.surface,
             borderRadius: BorderRadius.circular(22),
             child: InkWell(
               borderRadius: BorderRadius.circular(22),
@@ -481,7 +481,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: sel ? attGreen : const Color(0xFFE1E7E3)),
+                  border: Border.all(color: sel ? attGreen : AppColors.line),
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   if (sel)
@@ -491,7 +491,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                   if (sel || dot != null) const SizedBox(width: 7),
                   Text(label,
                       style: TextStyle(
-                          fontWeight: FontWeight.w800, fontSize: 14, color: sel ? Colors.white : const Color(0xFF1C2B23))),
+                          fontWeight: FontWeight.w800, fontSize: 14, color: sel ? Colors.white : AppColors.fg(Color(0xFF1C2B23)))),
                 ]),
               ),
             ),
@@ -511,9 +511,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
   Widget _dateBar() => Container(
         height: 48,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE1E7E3)),
+          border: Border.all(color: AppColors.line),
         ),
         child: Row(children: [
           IconButton(
@@ -539,7 +539,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: attGreen)),
                 if (_isToday) ...[
                   const SizedBox(width: 8),
-                  Text(AttendanceService.dmy(_date), style: TextStyle(color: Colors.grey.shade600, fontSize: 12.5)),
+                  Text(AttendanceService.dmy(_date), style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
                 ],
               ]),
             ),
@@ -655,9 +655,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFE1E7E3)),
+          border: Border.all(color: AppColors.line),
         ),
         child: _alerts(),
       );
@@ -714,7 +714,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 child: GestureDetector(
                   onTap: onTap == null ? null : () => onTap(i),
                   child: _PinLabel(
-                      i.isSupervisor ? '👤 ${i.name}' : i.name, i.endedAt == null ? _teamColor(i.team) : Colors.grey),
+                      i.isSupervisor ? '👤 ${i.name}' : i.name, i.endedAt == null ? _teamColor(i.team) : AppColors.muted),
                 ),
               ),
           ]),
@@ -733,7 +733,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(20),
               boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 8)],
             ),
@@ -741,7 +741,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
               const Icon(Icons.place_rounded, size: 16, color: attGreen),
               const SizedBox(width: 4),
               Text('${withPos.length} لەسەر نەخشە',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Color(0xFF1C2B23))),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: AppColors.fg(Color(0xFF1C2B23)))),
             ]),
           ),
         ),
@@ -812,12 +812,12 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 showCheckmark: false,
                 selected: _status == k,
                 selectedColor: c,
-                backgroundColor: Colors.white,
-                side: BorderSide(color: _status == k ? c : const Color(0xFFE1E7E3)),
+                backgroundColor: AppColors.surface,
+                side: BorderSide(color: _status == k ? c : AppColors.line),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                 label: Text('$label ${n(k)}',
                     style: TextStyle(
-                        fontWeight: FontWeight.w800, color: _status == k ? Colors.white : const Color(0xFF1C2B23))),
+                        fontWeight: FontWeight.w800, color: _status == k ? Colors.white : AppColors.fg(Color(0xFF1C2B23)))),
                 onSelected: (_) => setState(() => _status = k),
               ),
             ),
@@ -838,7 +838,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
 
   Widget _pillBtn(IconData icon, String tip, VoidCallback? onTap, {Key? key, bool last = false}) => Container(
         key: key,
-        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: Color(0xFFE8EDEA)))),
+        decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.line))),
         child: InkWell(
           onTap: onTap,
           child: Tooltip(message: tip, child: SizedBox(width: 44, height: 44, child: Icon(icon, color: attGreen, size: 22))),
@@ -849,7 +849,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
         key: key,
         padding: const EdgeInsetsDirectional.only(end: 7),
         child: Material(
-          color: sel ? c : Colors.white,
+          color: sel ? c : AppColors.surface,
           elevation: sel ? 0 : 2,
           shadowColor: const Color(0x33000000),
           borderRadius: BorderRadius.circular(20),
@@ -865,7 +865,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 ],
                 Text(label,
                     style: TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 12.5, color: sel ? Colors.white : const Color(0xFF1C2B23))),
+                        fontWeight: FontWeight.w800, fontSize: 12.5, color: sel ? Colors.white : AppColors.fg(Color(0xFF1C2B23)))),
               ]),
             ),
           ),
@@ -935,21 +935,21 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 child: Column(children: [
                   Row(children: [
                     Material(
-                      color: Colors.white,
+                      color: AppColors.surface,
                       elevation: 3,
                       shadowColor: const Color(0x33000000),
                       borderRadius: BorderRadius.circular(16),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(16),
                         onTap: () => Navigator.of(ctx).pop(),
-                        child: const SizedBox(
-                            width: 46, height: 46, child: Icon(Icons.arrow_back_rounded, color: Color(0xFF1C2B23))),
+                        child: SizedBox(
+                            width: 46, height: 46, child: Icon(Icons.arrow_back_rounded, color: AppColors.fg(Color(0xFF1C2B23)))),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Material(
-                        color: Colors.white,
+                        color: AppColors.surface,
                         elevation: 3,
                         shadowColor: const Color(0x33000000),
                         borderRadius: BorderRadius.circular(18),
@@ -1013,7 +1013,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
             start: 12,
             bottom: h * .2 + 14,
             child: Material(
-              color: Colors.white,
+              color: AppColors.surface,
               elevation: 3,
               shadowColor: const Color(0x33000000),
               borderRadius: BorderRadius.circular(16),
@@ -1055,7 +1055,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
             snap: true,
             snapSizes: const [.2, .55],
             builder: (c, sc) => Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.wash,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
                 boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, -2))],
@@ -1068,19 +1068,19 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     child: Container(
                       width: 42,
                       height: 5,
-                      decoration: BoxDecoration(color: const Color(0xFFC9D3CD), borderRadius: BorderRadius.circular(3)),
+                      decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(3)),
                     ),
                   ),
                   const SizedBox(height: 10),
                   Row(children: [
                     Text('${shown.length} کەس',
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF1C2B23))),
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AppColors.fg(Color(0xFF1C2B23)))),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text('${_team?.name ?? 'هەموو تیمەکان'} • ${_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date)}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
+                          style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
                     ),
                     Row(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.place_rounded, size: 15, color: attGreen),
@@ -1097,7 +1097,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 24),
                       child: Center(
                         child: Text(q.isEmpty ? 'هیچ کەسێک لەم بەشەدا نییە' : 'کەس بە ناوی «$q» نەدۆزرایەوە',
-                            style: TextStyle(color: Colors.grey.shade600)),
+                            style: TextStyle(color: AppColors.muted)),
                       ),
                     )
                   else
@@ -1133,17 +1133,17 @@ class _TrackingScreenState extends State<TrackingScreen> {
           child: Text(t, style: TextStyle(fontSize: 11.5, color: solid ? Colors.white : c, fontWeight: FontWeight.w800)),
         );
     Widget info(IconData ic, String t, {Color? c}) => Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(ic, size: 14, color: c ?? Colors.grey.shade600),
+          Icon(ic, size: 14, color: c ?? AppColors.muted),
           const SizedBox(width: 3),
-          Text(t, style: TextStyle(fontSize: 12, color: c ?? Colors.grey.shade700, fontWeight: FontWeight.w600)),
+          Text(t, style: TextStyle(fontSize: 12, color: c ?? AppColors.muted, fontWeight: FontWeight.w600)),
         ]);
     final battery = i.lastBattery ?? i.startBattery;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: working ? attGreen.withValues(alpha: .35) : const Color(0xFFE6EBE8)),
+        border: Border.all(color: working ? attGreen.withValues(alpha: .35) : AppColors.line),
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -1239,7 +1239,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 if (i.points > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Icon(Icons.route_rounded, color: Colors.grey.shade500, size: 21),
+                    child: Icon(Icons.route_rounded, color: AppColors.muted, size: 21),
                   ),
               ]),
             ]),
@@ -1506,7 +1506,7 @@ class SelfieAvatar extends StatelessWidget {
       return CircleAvatar(
         radius: radius,
         backgroundColor: Colors.grey.withValues(alpha: 0.2),
-        child: Icon(Icons.no_photography_outlined, size: radius, color: Colors.grey),
+        child: Icon(Icons.no_photography_outlined, size: radius, color: AppColors.muted),
       );
     }
     return FutureBuilder<String?>(
@@ -1622,7 +1622,7 @@ Widget _hoodStat(IconData icon, String value, String label, Color c) => Containe
         Icon(icon, color: c),
         const SizedBox(height: 6),
         Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+        Text(label, style: TextStyle(fontSize: 12, color: AppColors.muted)),
       ]),
     );
 
@@ -1951,7 +1951,7 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                                         border: Border.all(color: Colors.white, width: 2),
                                         // خاڵی نادروست: خۆڵەمێشی
                                         color: (pts[i].accuracy ?? 0) > 50
-                                            ? Colors.grey
+                                            ? AppColors.muted
                                             : pts[i].kind == 'start'
                                                 ? attGreen
                                                 : pts[i].kind == 'end'
@@ -2002,7 +2002,7 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                         ),
                         // ▶️ Playback
                         Container(
-                          color: Colors.white,
+                          color: AppColors.surface,
                           padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
                           child: Column(children: [
                             Row(children: [
@@ -2048,7 +2048,7 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                                 if (tl.stops > 0)
                                   _sum(Icons.pause_circle_rounded, '${attMinutes(tl.stopMinutes)} (${tl.stops} وەستان)', attOrange),
                                 if (tl.gapMinutes > 0) _sum(Icons.location_disabled_rounded, 'بێ شوێن ${attMinutes(tl.gapMinutes)}', attRed),
-                                if (!detailed) _sum(Icons.info_outline_rounded, 'ڕێڕەوی ورد نییە', Colors.grey),
+                                if (!detailed) _sum(Icons.info_outline_rounded, 'ڕێڕەوی ورد نییە', AppColors.muted),
                               ]),
                             ),
                           ]),
@@ -2060,9 +2060,9 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                             children: [
                               for (final sg in tl.segments) _segTile(sg),
                               const Divider(),
-                              const Padding(
+                              Padding(
                                 padding: EdgeInsets.fromLTRB(8, 4, 8, 2),
-                                child: Text('خاڵە سەرەکییەکان', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.grey)),
+                                child: Text('خاڵە سەرەکییەکان', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted)),
                               ),
                               for (final i in key)
                                 ListTile(

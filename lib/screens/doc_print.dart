@@ -130,7 +130,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: sel ? attGreen : const Color(0xFFE1EBE5)),
+              border: Border.all(color: sel ? attGreen : AppColors.line),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(sel ? Icons.check_circle_rounded : (icon ?? Icons.circle_outlined),
@@ -148,7 +148,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                   decoration: BoxDecoration(
-                    color: sel ? const Color(0x33FFFFFF) : Colors.white,
+                    color: sel ? const Color(0x33FFFFFF) : AppColors.surface,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(count,
@@ -184,7 +184,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Dialog(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         clipBehavior: Clip.antiAlias,
@@ -230,7 +230,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   _step('1', 'کام بەڵگەنامە؟', trailing: _allNone(_kinds, [for (final k in widget.kinds) k.$1])),
                   if (widget.kinds.isEmpty)
-                    const Text('هیچ بەڵگەنامەیەک تۆمار نەکراوە', style: TextStyle(color: AppColors.muted))
+                    Text('هیچ بەڵگەنامەیەک تۆمار نەکراوە', style: TextStyle(color: AppColors.muted))
                   else
                     Wrap(spacing: 7, runSpacing: 7, children: [
                       for (final (k, n) in widget.kinds)

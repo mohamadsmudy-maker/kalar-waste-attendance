@@ -65,6 +65,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
                 _preview(),
+                _title(Icons.dark_mode_rounded, 'ڕەنگی ئەپ'),
+                _themeGrid(),
                 _title(Icons.font_download_rounded, 'جۆری فۆنت'),
                 _fontGrid(),
                 _title(Icons.format_size_rounded, 'قەبارەی نووسین'),
@@ -82,11 +84,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: TextButton.icon(
                     key: const Key('settings-reset'),
                     onPressed:
-                        (AppSettings.font.value == AppFont.goran && AppSettings.textSize.value == AppTextSize.normal)
+                        (AppSettings.font.value == AppFont.goran && AppSettings.textSize.value == AppTextSize.normal && AppSettings.themeMode.value == AppThemeMode.light)
                         ? null
                         : () => AppSettings.resetLook(),
                     icon: const Icon(Icons.restart_alt_rounded),
-                    label: const Text('گەڕانەوەی فۆنت و قەبارە بۆ بنەڕەت'),
+                    label: const Text('گەڕانەوەی ڕووکار بۆ بنەڕەت'),
                   ),
                 ),
               ],
@@ -107,14 +109,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(width: 8),
         Text(
           text,
-          style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: AppColors.ink),
+          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: AppColors.ink),
         ),
       ],
     ),
   );
 
   BoxDecoration _box({bool on = false}) => BoxDecoration(
-    color: Colors.white,
+    color: AppColors.surface,
     borderRadius: BorderRadius.circular(16),
     border: Border.all(color: on ? AppColors.brand : AppColors.line, width: on ? 2 : 1),
     boxShadow: on ? AppColors.softShadow : null,
@@ -213,8 +215,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         color: on ? AppColors.brand : AppColors.ink,
                       ),
                     ),
-                    if (subtitle != null)
-                      Text(subtitle, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                    if (subtitle != null) Text(subtitle, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
                   ],
                 ),
               ),
@@ -247,6 +248,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
             fontWeight: FontWeight.w700,
             color: AppColors.muted,
           ),
+        ),
+      ),
+  ]);
+
+  Widget _themeGrid() => _grid([
+    for (final (m, icon, c) in const [
+      (AppThemeMode.light, Icons.light_mode_rounded, Color(0xFFE08A1E)),
+      (AppThemeMode.dark, Icons.dark_mode_rounded, Color(0xFF5B6CD9)),
+      (AppThemeMode.system, Icons.brightness_auto_rounded, Color(0xFF2D8F8F)),
+    ])
+      _option(
+        key: Key('theme-${m.name}'),
+        on: AppSettings.themeMode.value == m,
+        onTap: () => AppSettings.setThemeMode(m),
+        title: m.label,
+        subtitle: m.latin,
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: c.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12)),
+          child: Icon(icon, color: c),
         ),
       ),
   ]);
@@ -433,7 +455,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Divider(height: 1, indent: 16, endIndent: 16),
             ListTile(
               key: const Key('settings-clear-cache'),
-              leading: const Icon(Icons.cleaning_services_rounded, color: AppColors.brand),
+              leading: Icon(Icons.cleaning_services_rounded, color: AppColors.brand),
               title: const Text('سڕینەوەی داتای هەڵگیراو', style: TextStyle(fontWeight: FontWeight.w700)),
               subtitle: const Text('ئەو لاپەڕانەی بۆ کاتی بێ ئینتەرنێت هەڵگیراون. کارە نەنێردراوەکان نەسڕدرێنەوە.'),
               onTap: _clearCache,
@@ -477,7 +499,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'assets/images/logo.png',
                 width: 40,
                 height: 40,
-                errorBuilder: (_, __, ___) => const Icon(Icons.eco_rounded, color: AppColors.brand),
+                errorBuilder: (_, __, ___) => Icon(Icons.eco_rounded, color: AppColors.brand),
               ),
             ),
             title: const Text('ژینگەپارێزی کەلار', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -487,7 +509,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Divider(height: 1, indent: 16, endIndent: 16),
             ListTile(
               key: const Key('settings-help'),
-              leading: const Icon(Icons.help_outline_rounded, color: AppColors.leave),
+              leading: Icon(Icons.help_outline_rounded, color: AppColors.leave),
               title: const Text('یارمەتی', style: TextStyle(fontWeight: FontWeight.w700)),
               subtitle: const Text('چۆن ئەپەکە بەکاربهێنم'),
               trailing: const Icon(Icons.chevron_left_rounded),

@@ -15,11 +15,11 @@ import '../attendance_widgets.dart';
 import '../store/store_screen.dart' show storeInput, storeError;
 import 'workshop_screen.dart' show kindIcon, kindColor, wsDate;
 
-const _deep = AppColors.brandDeep;
-const _bg = AppColors.wash;
-const _line = AppColors.line;
-const _muted = AppColors.muted;
-const _gold = AppColors.gold;
+Color get _deep => AppColors.brandDeep;
+Color get _bg => AppColors.wash;
+Color get _line => AppColors.line;
+Color get _muted => AppColors.muted;
+Color get _gold => AppColors.gold;
 
 String _money(num v) => AttendanceService.money(v);
 num? _num(String s) => num.tryParse(s.replaceAll(',', '').replaceAll('٬', '').trim());
@@ -399,7 +399,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFF8EE),
+                            color: AppColors.soft(Color(0xFFFFF8EE)),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(color: const Color(0xFFF0C48A)),
                           ),
@@ -510,7 +510,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                                   decoration: storeInput('ڕێکەوت'),
                                   child: Row(
                                     children: [
-                                      const Icon(Icons.event_rounded, size: 18, color: _muted),
+                                      Icon(Icons.event_rounded, size: 18, color: _muted),
                                       const SizedBox(width: 6),
                                       Text(wsDate(_date), style: const TextStyle(fontWeight: FontWeight.w700)),
                                     ],
@@ -565,8 +565,8 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
           bottomNavigationBar: SafeArea(
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
                 border: Border(top: BorderSide(color: _line)),
               ),
               child: Align(
@@ -580,11 +580,11 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('کۆی گشتی', style: TextStyle(color: _muted, fontSize: 12)),
+                        Text('کۆی گشتی', style: TextStyle(color: _muted, fontSize: 12)),
                         Text(
                           '${_money(_total)} دینار',
                           key: const Key('repair-total'),
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19, color: _deep),
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19, color: AppColors.deepText),
                         ),
                       ],
                     ),
@@ -605,7 +605,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
                             )
-                          : const Icon(Icons.check_rounded, color: _gold),
+                          : Icon(Icons.check_rounded, color: _gold),
                       label: const Text('تۆمارکردن', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
                     ),
                   ),
@@ -624,7 +624,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(20),
       border: Border.all(color: _line),
     ),
@@ -643,7 +643,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(10, 10, 4, 6),
-      decoration: BoxDecoration(color: const Color(0xFFF8FAF9), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(16)),
       child: Column(
         children: [
           Row(
@@ -661,7 +661,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                           ),
                           TextSpan(
                             text: '   ماوە ${storeQty(r.store!.onHand)} ${r.store!.unit}',
-                            style: const TextStyle(color: AppColors.brand, fontSize: 12.5),
+                            style: TextStyle(color: AppColors.brand, fontSize: 12.5),
                           ),
                         ],
                       ),
@@ -729,7 +729,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                           _rows.removeAt(i).dispose();
                         }
                       }),
-                icon: const Icon(Icons.close_rounded, color: _muted),
+                icon: Icon(Icons.close_rounded, color: _muted),
               ),
             ],
           ),
@@ -759,7 +759,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                 child: Text(
                   _money(r.total),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontWeight: FontWeight.w900, color: _deep),
+                  style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.deepText),
                 ),
               ),
             ],
@@ -781,7 +781,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
             top: 6,
             end: 6,
             child: IconButton.filled(
-              style: IconButton.styleFrom(backgroundColor: Colors.black54),
+              style: IconButton.styleFrom(backgroundColor: AppColors.muted),
               onPressed: _busy ? null : () => setState(() => _photo = null),
               icon: const Icon(Icons.close_rounded, color: Colors.white),
             ),

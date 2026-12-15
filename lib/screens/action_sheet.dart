@@ -5,13 +5,14 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 
 class SheetAction {
-  const SheetAction(this.value, this.icon, this.title, {this.subtitle, this.color = AppColors.brand});
+  const SheetAction(this.value, this.icon, this.title, {this.subtitle, Color? color}) : _color = color;
 
   final String value;
   final IconData icon;
   final String title;
   final String? subtitle;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? AppColors.brand;
 }
 
 class SheetSection {
@@ -52,7 +53,7 @@ Future<String?> showActionSheet(BuildContext context,
       textDirection: TextDirection.rtl,
       child: Container(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.88, maxWidth: 560),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.paper,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
@@ -80,7 +81,7 @@ Future<String?> showActionSheet(BuildContext context,
                           padding: const EdgeInsetsDirectional.fromSTEB(8, 12, 8, 6),
                           child: Text(
                             s.title!,
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.muted),
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.muted),
                           ),
                         )
                       else
@@ -90,14 +91,14 @@ Future<String?> showActionSheet(BuildContext context,
                       else
                         DecoratedBox(
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColors.surface,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(color: AppColors.line),
                           ),
                           child: Column(
                             children: [
                               for (var i = 0; i < s.actions.length; i++) ...[
-                                if (i > 0) const Divider(height: 1, indent: 70, endIndent: 14, color: AppColors.line),
+                                if (i > 0) Divider(height: 1, indent: 70, endIndent: 14, color: AppColors.line),
                                 _ActionRow(s.actions[i], first: i == 0, last: i == s.actions.length - 1),
                               ],
                             ],
@@ -157,10 +158,10 @@ class _ActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.line),
+        side: BorderSide(color: AppColors.line),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -185,7 +186,7 @@ class _ActionTile extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.ink, height: 1.25),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.ink, height: 1.25),
               ),
               if (a.subtitle != null)
                 Padding(
@@ -195,7 +196,7 @@ class _ActionTile extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: AppColors.muted, height: 1.25),
+                    style: TextStyle(fontSize: 11, color: AppColors.muted, height: 1.25),
                   ),
                 ),
             ],
@@ -252,13 +253,13 @@ class _ActionRow extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(
                         a.subtitle!,
-                        style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.3),
+                        style: TextStyle(fontSize: 12, color: AppColors.muted, height: 1.3),
                       ),
                     ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_left_rounded, color: AppColors.outlineStrong),
+            Icon(Icons.chevron_left_rounded, color: AppColors.outlineStrong),
           ],
         ),
       ),
@@ -302,7 +303,7 @@ class SheetPersonHeader extends StatelessWidget {
                 name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 18.5, fontWeight: FontWeight.w900, color: AppColors.ink),
+                style: TextStyle(fontSize: 18.5, fontWeight: FontWeight.w900, color: AppColors.ink),
               ),
               if (pills.isNotEmpty) ...[
                 const SizedBox(height: 6),

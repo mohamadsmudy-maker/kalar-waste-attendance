@@ -33,15 +33,15 @@ class StatsDashboardScreen extends StatefulWidget {
 }
 
 // ── ڕەنگەکان ──
-const _deep = AppColors.brandDeep;
-const _bg = AppColors.wash;
-const _card = Colors.white;
-const _line = AppColors.line;
-const _ink = AppColors.ink;
-const _muted = AppColors.muted;
-const _gold = AppColors.gold;
+Color get _deep => AppColors.brandDeep;
+Color get _bg => AppColors.wash;
+Color get _card => AppColors.surface;
+Color get _line => AppColors.line;
+Color get _ink => AppColors.ink;
+Color get _muted => AppColors.muted;
+Color get _gold => AppColors.gold;
 const _amber = Color(0xFFB7791F);
-const _workerC = AppColors.brand;
+Color get _workerC => AppColors.brand;
 const _driverC = attBlue;
 
 class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
@@ -328,7 +328,7 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
                 '«بەپێی ڕۆژی هاتن» = کۆی ڕۆژانی کاری هەمووان دابەش ٣٠؛ ئەگەر کەسێک لە دوو شەفت بێت، هەر شەفتێک جیا دەژمێردرێت. '
                 'ژمارەکان لە لیستی مووچەوەن. مانگێک کە ئامادەبوونی کەمتر لە ٦٠٪ ـی ڕۆژانی کاری تۆمار کرابێت «ناتەواو»ـە و بەراورد ناکرێت.'
                 '${_hidden > 0 ? ' $_hidden مانگی پێش دەستپێکردنی تۆمارکردن پیشان نادرێت.' : ''}',
-                style: const TextStyle(fontSize: 12, color: _muted, height: 1.6),
+                style: TextStyle(fontSize: 12, color: _muted, height: 1.6),
               ),
             ),
           ],
@@ -355,7 +355,7 @@ class _SectionTitle extends StatelessWidget {
           style: TextStyle(fontFamily: AppTheme.display, fontWeight: FontWeight.w900, fontSize: 18, color: _ink),
         ),
         const SizedBox(height: 2),
-        Text(sub, style: const TextStyle(fontSize: 12.5, color: _muted)),
+        Text(sub, style: TextStyle(fontSize: 12.5, color: _muted)),
       ],
     ),
   );
@@ -396,7 +396,7 @@ class _HeroCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
           colors: [Color(0xFF06221A), _deep, AppColors.emblemMid],
@@ -667,7 +667,7 @@ class _QualityPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (q == DataQuality.complete) {
-      return dark ? const SizedBox.shrink() : const _Dot(AppColors.present, 'تەواو');
+      return dark ? const SizedBox.shrink() : _Dot(AppColors.present, 'تەواو');
     }
     final text = q == DataQuality.partial ? 'داتای ناتەواو' : 'بێ ئامادەبوون';
     return Container(
@@ -729,7 +729,7 @@ class _DataNotice extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF7E8),
+        color: AppColors.soft(Color(0xFFFFF7E8)),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFF0D9A8)),
       ),
@@ -744,13 +744,13 @@ class _DataNotice extends StatelessWidget {
               children: [
                 Text(
                   head,
-                  style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF6B4A0E), height: 1.4),
+                  style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.fg(Color(0xFF6B4A0E)), height: 1.4),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'بۆیە ئامادەبوون و مووچەی ئەم مانگە ڕاستەقینە نین و لەگەڵ مانگەکانی تر بەراورد ناکرێن. '
                   'کاتێک چاودێران هەموو ڕۆژێک لیستەکان بنێرن، ژمارەکان ڕاست دەبنەوە.',
-                  style: TextStyle(fontSize: 12.5, color: Color(0xFF7A5A1E), height: 1.55),
+                  style: TextStyle(fontSize: 12.5, color: AppColors.fg(Color(0xFF7A5A1E)), height: 1.55),
                 ),
               ],
             ),
@@ -778,13 +778,13 @@ class _WorkforceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'هێزی کار',
             style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: _ink),
           ),
           const SizedBox(height: 12),
           _JobRow(label: 'کرێکار', icon: Icons.cleaning_services_rounded, color: _workerC, j: w),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(height: 1, color: _line),
           ),
@@ -846,7 +846,7 @@ class _JobRow extends StatelessWidget {
                         color: _ink,
                       ),
                     ),
-                    const TextSpan(
+                    TextSpan(
                       text: '  کەس لە لیست',
                       style: TextStyle(fontSize: 12.5, color: _muted),
                     ),
@@ -855,7 +855,7 @@ class _JobRow extends StatelessWidget {
               ),
               Text(
                 '${fmt(j.equivalent, digits: 1)} کەس بەپێی ڕۆژی هاتن  •  ${fmt(j.days)} ڕۆژی کار',
-                style: const TextStyle(fontSize: 12, color: _muted),
+                style: TextStyle(fontSize: 12, color: _muted),
               ),
             ],
           ),
@@ -912,7 +912,7 @@ class _MiniStat extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 11.5, color: _muted),
+          style: TextStyle(fontSize: 11.5, color: _muted),
         ),
         const SizedBox(height: 2),
         FittedBox(
@@ -920,7 +920,7 @@ class _MiniStat extends StatelessWidget {
           alignment: AlignmentDirectional.centerStart,
           child: Text(
             value,
-            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: _ink),
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: _ink),
           ),
         ),
       ],
@@ -948,12 +948,12 @@ class _CompositionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'مووچە بەپێی پیشە',
             style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: _ink),
           ),
           const SizedBox(height: 2),
-          const Text('بەشی هەر پیشەیەک لە کۆی مووچە', style: TextStyle(fontSize: 12, color: _muted)),
+          Text('بەشی هەر پیشەیەک لە کۆی مووچە', style: TextStyle(fontSize: 12, color: _muted)),
           const SizedBox(height: 14),
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
@@ -967,7 +967,7 @@ class _CompositionCard extends StatelessWidget {
                         flex: (j.salary / total * 1000).round().clamp(1, 1000),
                         child: Container(color: color, margin: const EdgeInsetsDirectional.only(end: 2)),
                       ),
-                  if (parts.every((p) => p.$3.salary <= 0)) const Expanded(child: ColoredBox(color: _line)),
+                  if (parts.every((p) => p.$3.salary <= 0)) Expanded(child: ColoredBox(color: _line)),
                 ],
               ),
             ),
@@ -990,11 +990,11 @@ class _CompositionCard extends StatelessWidget {
                         children: [
                           TextSpan(
                             text: name,
-                            style: const TextStyle(fontWeight: FontWeight.w800, color: _ink),
+                            style: TextStyle(fontWeight: FontWeight.w800, color: _ink),
                           ),
                           TextSpan(
                             text: '  ${fmt(j.count)} کەس',
-                            style: const TextStyle(fontSize: 12, color: _muted),
+                            style: TextStyle(fontSize: 12, color: _muted),
                           ),
                         ],
                       ),
@@ -1013,14 +1013,14 @@ class _CompositionCard extends StatelessWidget {
                     child: Text(
                       '${(j.salary / total * 100).round()}٪',
                       textAlign: TextAlign.end,
-                      style: const TextStyle(fontSize: 12, color: _muted),
+                      style: TextStyle(fontSize: 12, color: _muted),
                     ),
                   ),
                 ],
               ),
             ),
           if (parts.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 20),
               child: Text(
                 'هیچ کەسێک لە لیستی مووچەی ئەم مانگەدا نییە',
@@ -1064,7 +1064,7 @@ class _TrendCard extends StatelessWidget {
     late final String note;
     switch (mode) {
       case 1:
-        legend = const [('کرێکار', _workerC), ('شۆفێر', _driverC)];
+        legend = [('کرێکار', _workerC), ('شۆفێر', _driverC)];
         values = [
           for (final m in months) [(m.job('worker').rate ?? 0, _workerC), (m.job('driver').rate ?? 0, _driverC)],
         ];
@@ -1078,7 +1078,7 @@ class _TrendCard extends StatelessWidget {
         tops = [for (final m in months) m.empty ? '—' : money(m.salary)];
         note = 'کۆی مووچە، بەشی هەر پیشەیەک بە ڕەنگێک';
       default:
-        legend = const [('لە لیست', Color(0xFFB9D9C6)), ('بەپێی ڕۆژی هاتن', _workerC)];
+        legend = [('لە لیست', Color(0xFFB9D9C6)), ('بەپێی ڕۆژی هاتن', _workerC)];
         values = [
           for (final m in months)
             [(m.job('worker').count.toDouble(), const Color(0xFFB9D9C6)), (m.job('worker').equivalent, _workerC)],
@@ -1112,7 +1112,7 @@ class _TrendCard extends StatelessWidget {
               foregroundColor: WidgetStateProperty.resolveWith(
                 (s) => s.contains(WidgetState.selected) ? Colors.white : _ink,
               ),
-              side: const WidgetStatePropertyAll(BorderSide(color: _line)),
+              side: WidgetStatePropertyAll(BorderSide(color: _line)),
             ),
             segments: const [
               ButtonSegment(value: 0, label: Text('ژمارە')),
@@ -1123,7 +1123,7 @@ class _TrendCard extends StatelessWidget {
             onSelectionChanged: (s) => onMode(s.first),
           ),
           const SizedBox(height: 12),
-          Text(note, style: const TextStyle(fontSize: 12.5, color: _muted)),
+          Text(note, style: TextStyle(fontSize: 12.5, color: _muted)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 14,
@@ -1146,9 +1146,9 @@ class _TrendCard extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const SizedBox(width: 12, height: 12, child: _Bar(color: _muted, partial: true, radius: 2)),
+                    SizedBox(width: 12, height: 12, child: _Bar(color: _muted, partial: true, radius: 2)),
                     const SizedBox(width: 5),
-                    const Text(
+                    Text(
                       'داتای ناتەواو',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _muted),
                     ),
@@ -1174,7 +1174,7 @@ class _TrendCard extends StatelessWidget {
                             margin: const EdgeInsets.symmetric(horizontal: 3),
                             padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
                             decoration: BoxDecoration(
-                              color: i == selected ? const Color(0xFFEFF4F1) : Colors.transparent,
+                              color: i == selected ? AppColors.wash : Colors.transparent,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Column(
@@ -1224,7 +1224,7 @@ class _TrendCard extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: i == selected ? FontWeight.w900 : FontWeight.w600,
-                                    color: i == selected ? _deep : _muted,
+                                    color: i == selected ? AppColors.deepText : _muted,
                                   ),
                                 ),
                               ],
@@ -1295,7 +1295,7 @@ class _TableCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final fmt = _StatsDashboardScreenState._num;
     final pct = _StatsDashboardScreenState._pct;
-    const head = TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _muted);
+    final head = TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _muted);
     const cell = TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]);
     return Container(
       decoration: _cardDeco(),
@@ -1303,14 +1303,14 @@ class _TableCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(8, 0, 8, 10),
             child: Text(
               'خشتەی مانگەکان',
               style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: _ink),
             ),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             child: Row(
               children: [
@@ -1330,7 +1330,7 @@ class _TableCard extends StatelessWidget {
               ],
             ),
           ),
-          const Divider(height: 1, color: _line),
+          Divider(height: 1, color: _line),
           for (var i = months.length - 1; i >= 0; i--)
             InkWell(
               onTap: () => onSelect(i),
@@ -1338,7 +1338,7 @@ class _TableCard extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
                 decoration: BoxDecoration(
-                  color: i == selected ? const Color(0xFFEFF4F1) : null,
+                  color: i == selected ? AppColors.wash : null,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -1391,7 +1391,7 @@ class _TableCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
             child: Wrap(
               spacing: 14,
-              children: const [_Dot(AppColors.present, 'ئامادەبوونی تەواو'), _Dot(_amber, 'ناتەواو')],
+              children: [_Dot(AppColors.present, 'ئامادەبوونی تەواو'), _Dot(_amber, 'ناتەواو')],
             ),
           ),
         ],

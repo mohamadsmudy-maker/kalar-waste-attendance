@@ -13,11 +13,11 @@ import '../attendance_widgets.dart';
 import '../qr_scan_screen.dart';
 import 'store_screen.dart' show storeError, storeInput;
 
-const _deep = AppColors.brandDeep;
-const _bg = AppColors.wash;
-const _line = AppColors.line;
-const _muted = AppColors.muted;
-const _gold = AppColors.gold;
+Color get _deep => AppColors.brandDeep;
+Color get _bg => AppColors.wash;
+Color get _line => AppColors.line;
+Color get _muted => AppColors.muted;
+Color get _gold => AppColors.gold;
 const _fuelC = Color(0xFFB7791F);
 
 bool storeQrOk(String v) => RegExp(r'^\s*K[WV][:\-]0*\d{1,12}\s*$', caseSensitive: false).hasMatch(v);
@@ -247,7 +247,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     isDismissible: false,
     enableDrag: false,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
     builder: (ctx) => Directionality(
       textDirection: TextDirection.rtl,
@@ -258,7 +258,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 radius: 30,
                 backgroundColor: AppColors.mint,
                 child: Icon(Icons.check_rounded, color: AppColors.brand, size: 36),
@@ -290,7 +290,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                   if (!to.vehicle && !it.fuel) 'خرایە سەر لیستی جل و ئامێری کرێکارەکە',
                 ].join('  •  '),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: _muted, height: 1.5),
+                style: TextStyle(color: _muted, height: 1.5),
               ),
               const SizedBox(height: 18),
               FilledButton(
@@ -398,7 +398,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
   Widget _step(int n, String title, Widget child) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(22),
       border: Border.all(color: _line),
     ),
@@ -412,7 +412,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
               backgroundColor: _deep,
               child: Text(
                 '$n',
-                style: const TextStyle(color: _gold, fontSize: 12.5, fontWeight: FontWeight.w900),
+                style: TextStyle(color: _gold, fontSize: 12.5, fontWeight: FontWeight.w900),
               ),
             ),
             const SizedBox(width: 8),
@@ -432,7 +432,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
       });
 
   Widget _targetTile(StoreTarget p, IconData icon, Color color) => Material(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           key: Key('target-${p.vehicle ? 'v' : 'w'}${p.id}'),
@@ -460,7 +460,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                   if (p.sub.isNotEmpty)
                     Text(p.sub,
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: _muted)),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: _muted)),
                 ]),
               ),
             ]),
@@ -489,7 +489,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                       height: 30,
                       child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.6),
                     )
-                  : const Icon(Icons.qr_code_scanner_rounded, size: 38, color: _gold),
+                  : Icon(Icons.qr_code_scanner_rounded, size: 38, color: _gold),
               const SizedBox(width: 14),
               const Flexible(
                 child: Column(
@@ -512,7 +512,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         ),
       ),
       const SizedBox(height: 14),
-      const Row(
+      Row(
         children: [
           Expanded(child: Divider()),
           Padding(
@@ -529,7 +529,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         decoration: storeInput('ناوی کرێکار یان ژمارەکەی').copyWith(prefixIcon: const Icon(Icons.search_rounded)),
       ),
       if (_found != null && _found!.isEmpty)
-        const Padding(
+        Padding(
           padding: EdgeInsets.all(12),
           child: Text('کەس نەدۆزرایەوە', textAlign: TextAlign.center, style: TextStyle(color: _muted)),
         ),
@@ -541,7 +541,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
       ],
       if (_found == null && widget.vehicles.isNotEmpty) ...[
         const SizedBox(height: 16),
-        const Text('ئۆتۆمبێلەکان', style: TextStyle(fontWeight: FontWeight.w900, color: _muted)),
+        Text('ئۆتۆمبێلەکان', style: TextStyle(fontWeight: FontWeight.w900, color: _muted)),
         const SizedBox(height: 8),
         _targetGrid([
           for (final v in widget.vehicles)
@@ -564,13 +564,13 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     final early = newest != null && !it.fuel && newest.days < (life ?? 30);
     final soon = early;
     final recent = l == null ? 0 : l.where((x) => x.days <= 60).length;
-    Widget shell(List<Widget> children, {Color border = _line, Color bg = Colors.white}) => Container(
+    Widget shell(List<Widget> children, {Color? border, Color? bg}) => Container(
       key: const Key('issue-last'),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
-        color: bg,
+        color: bg ?? AppColors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: border, width: 1.3),
+        border: Border.all(color: border ?? _line, width: 1.3),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
     );
@@ -587,7 +587,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
       ],
     );
     if (_lastFailed) {
-      return shell([head, const SizedBox(height: 6), const Text('نەتوانرا مێژووەکە بار بکرێت', style: TextStyle(color: _muted))]);
+      return shell([head, const SizedBox(height: 6), Text('نەتوانرا مێژووەکە بار بکرێت', style: TextStyle(color: _muted))]);
     }
     if (l == null) {
       return shell([
@@ -602,14 +602,14 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         const SizedBox(height: 6),
         Text(
           'یەکەم جارە ${it.name} بە ${to.name} دەدرێت',
-          style: const TextStyle(color: AppColors.present, fontWeight: FontWeight.w700),
+          style: TextStyle(color: AppColors.present, fontWeight: FontWeight.w700),
         ),
       ]);
     }
     final first = l.first;
     return shell(
       border: soon ? attOrange.withValues(alpha: .6) : _line,
-      bg: soon ? const Color(0xFFFFF8F0) : Colors.white,
+      bg: soon ? AppColors.soft(const Color(0xFFFFF8F0)) : AppColors.surface,
       [
         head,
         const SizedBox(height: 8),
@@ -620,7 +620,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         ),
         Text(
           [first.stateLabel, if (first.by.isNotEmpty) 'دەری کرد: ${first.by}'].join('  •  '),
-          style: const TextStyle(color: _muted, fontSize: 12.5),
+          style: TextStyle(color: _muted, fontSize: 12.5),
         ),
         if (early && life != null)
           _warn('پێش تەواوبوونی ماوەی ئاسایی: ${it.name} بۆ $life ڕۆژە، بەڵام تەنها ${newest.days} ڕۆژ تێپەڕیوە'),
@@ -632,18 +632,18 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
               padding: const EdgeInsets.only(bottom: 3),
               child: Row(
                 children: [
-                  const Icon(Icons.circle, size: 6, color: _muted),
+                  Icon(Icons.circle, size: 6, color: _muted),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       '${x.at.day}/${x.at.month}/${x.at.year} • ${storeQty(x.qty)} ${it.unit} • ${x.stateLabel}',
-                      style: const TextStyle(color: _muted, fontSize: 12),
+                      style: TextStyle(color: _muted, fontSize: 12),
                     ),
                   ),
                 ],
               ),
             ),
-          Text('کۆی ئەم دواییە: ${l.length} جار', style: const TextStyle(color: _muted, fontSize: 11.5)),
+          Text('کۆی ئەم دواییە: ${l.length} جار', style: TextStyle(color: _muted, fontSize: 11.5)),
         ],
         if (old != null) ...[
           const Divider(height: 22),
@@ -668,7 +668,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                   label: Text(t),
                   labelStyle: TextStyle(fontWeight: FontWeight.w800, color: _reason == k ? Colors.white : AppColors.ink),
                   selectedColor: k == null ? AppColors.brand : attRed,
-                  backgroundColor: Colors.white,
+                  backgroundColor: AppColors.surface,
                   side: BorderSide(color: _reason == k ? Colors.transparent : _line),
                   onSelected: _busy ? null : (_) => setState(() => _reason = k),
                 ),
@@ -706,7 +706,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     children: [
       CircleAvatar(
         radius: 26,
-        backgroundColor: t.vehicle ? const Color(0xFFFFF3DC) : AppColors.mint,
+        backgroundColor: t.vehicle ? AppColors.soft(Color(0xFFFFF3DC)) : AppColors.mint,
         child: Icon(
           t.vehicle ? Icons.local_shipping_rounded : Icons.person_rounded,
           color: t.vehicle ? _fuelC : AppColors.brand,
@@ -719,7 +719,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(t.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-            if (t.sub.isNotEmpty) Text(t.sub, style: const TextStyle(color: _muted, fontSize: 12.5)),
+            if (t.sub.isNotEmpty) Text(t.sub, style: TextStyle(color: _muted, fontSize: 12.5)),
           ],
         ),
       ),
@@ -762,7 +762,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                 width: 150,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: on ? _deep : (have <= 0 ? const Color(0xFFF4F4F4) : Colors.white),
+                  color: on ? _deep : (have <= 0 ? AppColors.wash : AppColors.surface),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: on ? _deep : _line, width: 1.4),
                 ),

@@ -50,51 +50,102 @@ final appNavigatorKey = GlobalKey<NavigatorState>();
 /// قەبارەی نووسین لەسەر کۆمپیوتەر (پانی ≥ 900)
 const desktopTextScale = 1.2;
 
-class WasteAttendanceApp extends StatelessWidget {
+class WasteAttendanceApp extends StatefulWidget {
   const WasteAttendanceApp({super.key, this.configured = true});
 
   final bool configured;
 
   @override
+  State<WasteAttendanceApp> createState() => _WasteAttendanceAppState();
+}
+
+class _WasteAttendanceAppState extends State<WasteAttendanceApp> with WidgetsBindingObserver {
+  bool? _wasDark;
+
+  bool get configured => widget.configured;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _readPlatform();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _readPlatform() =>
+      AppSettings.platformDark.value = WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+
+  @override
+  void didChangePlatformBrightness() => _readPlatform();
+
+  /// 🌙 گۆڕینی ڕووناک/تاریک: هەموو شاشەکان دووبارە دەکێشرێنەوە بێ ئەوەی لە شوێنی خۆیان دەربچن
+  void _applyDark() {
+    final dark = AppSettings.isDark;
+    AppColors.dark = dark;
+    if (_wasDark != null && _wasDark != dark) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        void mark(Element e) {
+          e.markNeedsBuild();
+          e.visitChildren(mark);
+        }
+
+        WidgetsBinding.instance.rootElement?.visitChildren(mark);
+      });
+    }
+    _wasDark = dark;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(listenable: AppSettings.look, builder: (context, _) => MaterialApp(
-      navigatorKey: appNavigatorKey,
-      title: 'ژینگەپارێزان',
-      debugShowCheckedModeBanner: false,
-      // کوردی لە Flutter دا نییە؛ عەرەبی بۆ ئاراستەی ڕاست-بۆ-چەپ و ڕۆژژمێر
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: AppTheme.light(),
-      themeMode: ThemeMode.light,
-      builder: (context, child) {
-        // 🖥️ کۆمپیوتەر: شاشە گەورە و دوورترە لە چاو، نووسین ٢٠٪ گەورەتر (ڕێکخستنی مۆبایل وەک خۆیەتی)
-        final mq = MediaQuery.of(context);
-        final desktop = mq.size.width >= 900;
-        final base = mq.textScaler.scale(1);
-        final screen = desktop && base < desktopTextScale ? desktopTextScale : base;
-        // ⚙️ قەبارەی نووسین لە «ڕێکخستنەکان» (بچووک / ئاسایی / گەورە / زۆر گەورە)
-        final scale = screen * AppSettings.textSize.value.factor;
-        return MediaQuery(
-          data: scale == base ? mq : mq.copyWith(textScaler: TextScaler.linear(scale)),
-          child: OfflineBanner(child: child ?? const SizedBox.shrink()),
-        );
-      },
-      home: configured
-          ? const HomeGate()
-          : const Scaffold(
-              body: Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'SUPABASE_URL و SUPABASE_ANON_KEY دانەنراون.\nبڕوانە README.md',
-                    textAlign: TextAlign.center,
-                    textDirection: TextDirection.rtl,
+    return ListenableBuilder(
+      listenable: AppSettings.look,
+      builder: (context, _) {
+        _applyDark();
+        return MaterialApp(
+          navigatorKey: appNavigatorKey,
+          title: 'ژینگەپارێزان',
+          debugShowCheckedModeBanner: false,
+          // کوردی لە Flutter دا نییە؛ عەرەبی بۆ ئاراستەی ڕاست-بۆ-چەپ و ڕۆژژمێر
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          theme: AppTheme.light(),
+          themeMode: ThemeMode.light,
+          builder: (context, child) {
+            // 🖥️ کۆمپیوتەر: شاشە گەورە و دوورترە لە چاو، نووسین ٢٠٪ گەورەتر (ڕێکخستنی مۆبایل وەک خۆیەتی)
+            final mq = MediaQuery.of(context);
+            final desktop = mq.size.width >= 900;
+            final base = mq.textScaler.scale(1);
+            final screen = desktop && base < desktopTextScale ? desktopTextScale : base;
+            // ⚙️ قەبارەی نووسین لە «ڕێکخستنەکان» (بچووک / ئاسایی / گەورە / زۆر گەورە)
+            final scale = screen * AppSettings.textSize.value.factor;
+            return MediaQuery(
+              data: scale == base ? mq : mq.copyWith(textScaler: TextScaler.linear(scale)),
+              child: OfflineBanner(child: child ?? const SizedBox.shrink()),
+            );
+          },
+          home: configured
+              ? const HomeGate()
+              : const Scaffold(
+                  body: Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text(
+                        'SUPABASE_URL و SUPABASE_ANON_KEY دانەنراون.\nبڕوانە README.md',
+                        textAlign: TextAlign.center,
+                        textDirection: TextDirection.rtl,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-    ));
+        );
+      },
+    );
   }
 }
 
@@ -106,43 +157,47 @@ class OfflineBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([OfflineCache.offline, OfflineQueue.pending, Outbox.pending, Outbox.failed]),
-        builder: (context, _) {
-          final off = OfflineCache.offline.value;
-          final queued = OfflineQueue.pending.value;
-          final waiting = Outbox.pending.value;
-          final failed = Outbox.failed.value;
-          if (!off && queued == 0 && waiting == 0 && failed.isEmpty) return child;
-          final at = OfflineCache.savedAt;
-          final text = [
-            if (off)
-              '📴 ئینتەرنێت نییە — دوایین زانیاریی هەڵگیراو'
-                  '${at == null ? '' : ' (${attTime(at)} ${at.day}/${at.month})'}',
-            if (queued > 0) '⏳ $queued ناردنی ئامادەنەبوون چاوەڕوانی ئینتەرنێتە',
-            if (waiting > 0) '📤 $waiting کار هەڵگیراوە و کاتێک ئینتەرنێت هات دەنێردرێت',
-            if (failed.isNotEmpty) '⚠️ ${failed.length} کار ڕەتکرایەوە — دەستی لێبدە',
-          ].join('  •  ');
-          return Column(children: [
-            Expanded(child: child),
-            Material(
-              color: failed.isNotEmpty ? const Color(0xFFB3261E) : const Color(0xFF8A4B12),
-              child: InkWell(
-                onTap: waiting > 0 || failed.isNotEmpty ? _showOutbox : null,
-                child: SafeArea(
+    listenable: Listenable.merge([OfflineCache.offline, OfflineQueue.pending, Outbox.pending, Outbox.failed]),
+    builder: (context, _) {
+      final off = OfflineCache.offline.value;
+      final queued = OfflineQueue.pending.value;
+      final waiting = Outbox.pending.value;
+      final failed = Outbox.failed.value;
+      if (!off && queued == 0 && waiting == 0 && failed.isEmpty) return child;
+      final at = OfflineCache.savedAt;
+      final text = [
+        if (off)
+          '📴 ئینتەرنێت نییە — دوایین زانیاریی هەڵگیراو'
+              '${at == null ? '' : ' (${attTime(at)} ${at.day}/${at.month})'}',
+        if (queued > 0) '⏳ $queued ناردنی ئامادەنەبوون چاوەڕوانی ئینتەرنێتە',
+        if (waiting > 0) '📤 $waiting کار هەڵگیراوە و کاتێک ئینتەرنێت هات دەنێردرێت',
+        if (failed.isNotEmpty) '⚠️ ${failed.length} کار ڕەتکرایەوە — دەستی لێبدە',
+      ].join('  •  ');
+      return Column(
+        children: [
+          Expanded(child: child),
+          Material(
+            color: failed.isNotEmpty ? const Color(0xFFB3261E) : const Color(0xFF8A4B12),
+            child: InkWell(
+              onTap: waiting > 0 || failed.isNotEmpty ? _showOutbox : null,
+              child: SafeArea(
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  child: Text(text,
-                      textAlign: TextAlign.center,
-                      textDirection: TextDirection.rtl,
-                      style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  child: Text(
+                    text,
+                    textAlign: TextAlign.center,
+                    textDirection: TextDirection.rtl,
+                    style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
                 ),
               ),
-              ),
             ),
-          ]);
-        },
+          ),
+        ],
       );
+    },
+  );
 }
 
 /// 📤 لیستی کارە هەڵگیراوەکان و ئەوانەی ڕەتکرانەوە
@@ -159,30 +214,35 @@ Future<void> _showOutbox() async {
         title: const Text('کارە هەڵگیراوەکان'),
         content: SizedBox(
           width: 420,
-          child: ListView(shrinkWrap: true, children: [
-            if (ops.isNotEmpty) ...[
-              const Text('📤 چاوەڕوانی ئینتەرنێتن (خۆکار دەنێردرێن):', style: TextStyle(fontWeight: FontWeight.w800)),
-              for (final o in ops)
-                ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.schedule_send_rounded),
-                  title: Text(o.label),
-                  subtitle: Text('${attTime(o.at)} ${o.at.day}/${o.at.month}'),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              if (ops.isNotEmpty) ...[
+                const Text('📤 چاوەڕوانی ئینتەرنێتن (خۆکار دەنێردرێن):', style: TextStyle(fontWeight: FontWeight.w800)),
+                for (final o in ops)
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.schedule_send_rounded),
+                    title: Text(o.label),
+                    subtitle: Text('${attTime(o.at)} ${o.at.day}/${o.at.month}'),
+                  ),
+              ],
+              if (Outbox.failed.value.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  '⚠️ سێرڤەر ڕەتی کردنەوە (دووبارە تۆماری بکەرەوە):',
+                  style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.fg(Color(0xFFB3261E))),
                 ),
+                for (final f in Outbox.failed.value)
+                  ListTile(
+                    dense: true,
+                    leading: Icon(Icons.error_outline_rounded, color: AppColors.fg(Color(0xFFB3261E))),
+                    title: Text(f.$1),
+                    subtitle: Text(f.$2),
+                  ),
+              ],
             ],
-            if (Outbox.failed.value.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              const Text('⚠️ سێرڤەر ڕەتی کردنەوە (دووبارە تۆماری بکەرەوە):',
-                  style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFB3261E))),
-              for (final f in Outbox.failed.value)
-                ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.error_outline_rounded, color: Color(0xFFB3261E)),
-                  title: Text(f.$1),
-                  subtitle: Text(f.$2),
-                ),
-            ],
-          ]),
+          ),
         ),
         actions: [
           if (Outbox.failed.value.isNotEmpty)

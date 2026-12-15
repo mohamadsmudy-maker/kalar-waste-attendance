@@ -4,6 +4,7 @@
 // پەنجەرەیەکی خوارەوە: هۆکاری ئامادە، تێبینی، ناردن لە ناو خۆیدا (بێ داخستنی خۆکار)،
 // و هەڵەکان لە ناو پەنجەرەکەدا نیشان دەدرێن.
 
+import '../theme.dart';
 import 'package:flutter/material.dart';
 
 import '../services/attendance_service.dart';
@@ -93,8 +94,8 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
     });
   }
 
-  static const _line = Color(0xFFE4EAE6);
-  static const _soft = Color(0xFFF4F7F5);
+  static Color get _line => AppColors.line;
+  static Color get _soft => AppColors.wash;
   static const _icons = {
     'وازی هێناوە': Icons.logout_rounded,
     'گواستراوەتەوە': Icons.swap_horiz_rounded,
@@ -122,8 +123,8 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
             alignment: Alignment.bottomCenter,
             child: Container(
               constraints: BoxConstraints(maxWidth: 600, maxHeight: MediaQuery.sizeOf(context).height * .94),
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -132,7 +133,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                     margin: const EdgeInsets.only(top: 10),
                     width: 42,
                     height: 5,
-                    decoration: BoxDecoration(color: const Color(0xFFD5DDD8), borderRadius: BorderRadius.circular(3)),
+                    decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(3)),
                   ),
                 ),
                 // ── سەرپەڕە ──
@@ -219,7 +220,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                 // ── دوگمە ──
                 Container(
                   padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-                  decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEEF2EF)))),
+                  decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.wash))),
                   child: SafeArea(
                     top: false,
                     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -229,7 +230,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                           child: Text(
                             _reason == null ? 'هۆکارێک هەڵبژێرە' : 'هۆکارەکە بنووسە',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 12, color: Colors.black45, fontWeight: FontWeight.w700),
+                            style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700),
                           ),
                         ),
                       SizedBox(
@@ -238,8 +239,8 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                           key: const Key('remove-send'),
                           style: FilledButton.styleFrom(
                             backgroundColor: attRed,
-                            disabledBackgroundColor: const Color(0xFFE9ECEA),
-                            disabledForegroundColor: Colors.black38,
+                            disabledBackgroundColor: AppColors.line,
+                            disabledForegroundColor: AppColors.muted,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                           ),
                           onPressed: _ready && !_sending ? _submit : null,
@@ -289,7 +290,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       decoration: BoxDecoration(
-        color: on ? attRed.withValues(alpha: .07) : Colors.white,
+        color: on ? attRed.withValues(alpha: .07) : AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: on ? attRed : _line, width: on ? 1.6 : 1),
       ),
@@ -308,7 +309,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                   color: on ? attRed : _soft,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(_icons[r] ?? Icons.label_rounded, size: 18, color: on ? Colors.white : Colors.black54),
+                child: Icon(_icons[r] ?? Icons.label_rounded, size: 18, color: on ? Colors.white : AppColors.muted),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -316,7 +317,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontWeight: on ? FontWeight.w900 : FontWeight.w700, fontSize: 13.5,
-                        color: on ? attRed : Colors.black87)),
+                        color: on ? attRed : AppColors.ink)),
               ),
               if (on) const Icon(Icons.check_circle_rounded, size: 18, color: attRed),
             ]),

@@ -141,7 +141,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: open ? Colors.white : AppColors.asphalt,
+        color: open ? AppColors.surface : AppColors.asphalt,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: open ? AppColors.line : AppColors.asphalt),
       ),
@@ -385,7 +385,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
                       Padding(
                         padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
                         child: Text('$fines لێبڕین • ${adj.length - fines} ئیزافی',
-                            style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted)),
+                            style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted)),
                       ),
                       _adjGrid(adj),
                     ]),
@@ -451,7 +451,7 @@ LayoutBuilder(builder: (context, c) {
                   Text(sub,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11.5, color: AppColors.muted, fontWeight: FontWeight.w600)),
+                      style: TextStyle(fontSize: 11.5, color: AppColors.muted, fontWeight: FontWeight.w600)),
                 ]),
               ),
               if (badge != null) ...[
@@ -466,7 +466,7 @@ LayoutBuilder(builder: (context, c) {
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w900,
-                        color: badge == 'PDF' ? const Color(0xFFC62828) : const Color(0xFF1D6F42),
+                        color: badge == 'PDF' ? const Color(0xFFC62828) : AppColors.fg(Color(0xFF1D6F42)),
                       )),
                 ),
               ],
@@ -480,7 +480,7 @@ LayoutBuilder(builder: (context, c) {
   /// گرووپێکی فایل: کارتی سپی بە ناونیشان و دێڕەکان
   Widget _fileGroup(IconData icon, String title, List<Widget> rows) => Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppColors.line),
         ),
@@ -493,7 +493,7 @@ LayoutBuilder(builder: (context, c) {
               child: Row(children: [
                 Icon(icon, size: 17, color: AppColors.brand),
                 const SizedBox(width: 6),
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppColors.brand)),
+                Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppColors.brand)),
               ]),
             ),
             for (final (i, r) in rows.indexed) ...[
@@ -548,14 +548,14 @@ LayoutBuilder(builder: (context, c) {
                   Text(stLabel, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: stColor)),
                 ]),
               if (a.hasEvidence)
-                const Row(mainAxisSize: MainAxisSize.min, children: [
+                Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.photo_camera_rounded, size: 14, color: AppColors.muted),
                   SizedBox(width: 4),
                   Text('بەڵگەی هەیە', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                 ]),
             ]),
             const SizedBox(height: 3),
-            Text(meta, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+            Text(meta, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
             if (a.why.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
@@ -600,7 +600,7 @@ LayoutBuilder(builder: (context, c) {
           Container(
             height: 48,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.line),
             ),
@@ -610,7 +610,7 @@ LayoutBuilder(builder: (context, c) {
                 child: Center(
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(_closed == null ? Icons.calendar_month_rounded : Icons.lock_rounded,
-                        size: 18, color: _closed == null ? AppColors.brand : AppColors.asphalt),
+                        size: 18, color: _closed == null ? AppColors.brand : AppColors.deepText),
                     const SizedBox(width: 6),
                     Text('مانگی $ym', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
                   ]),

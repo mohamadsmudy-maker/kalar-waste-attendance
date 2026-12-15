@@ -23,7 +23,7 @@ Color dayStatusColor(String s) => switch (s) {
       'present' => attGreen,
       'absent' => attRed,
       'leave' => attBlue,
-      _ => Colors.grey,
+      _ => AppColors.muted,
     };
 
 class WorkerMonthScreen extends StatefulWidget {
@@ -148,7 +148,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
               Container(
                 height: 56,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppColors.line),
                 ),
@@ -156,11 +156,11 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
                   IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_right_rounded)),
                   Expanded(
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const Icon(Icons.calendar_month_rounded, size: 20, color: AppColors.brand),
+                      Icon(Icons.calendar_month_rounded, size: 20, color: AppColors.brand),
                       const SizedBox(width: 8),
                       Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Text('مانگی ${_month.month}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-                        Text('${_month.year}', style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                        Text('${_month.year}', style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
                       ]),
                     ]),
                   ),
@@ -221,7 +221,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (widget.shifts.length > 1 || shift.isNotEmpty)
             Row(children: [
-              const Icon(Icons.schedule_rounded, size: 18, color: AppColors.muted),
+              Icon(Icons.schedule_rounded, size: 18, color: AppColors.muted),
               const SizedBox(width: 6),
               Text(_shiftName(shift), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
             ]),
@@ -253,7 +253,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
-              decoration: BoxDecoration(color: const Color(0xFFF5F7F6), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(12)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Padding(
                   padding: EdgeInsets.only(bottom: 4),
@@ -273,7 +273,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
                       SizedBox(
                         width: 150,
                         child: Text('${AttendanceService.dmy(d.day)} ${weekDays[weekIndex(d.day)]}',
-                            style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                            style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
                       ),
                       Expanded(
                         child: Text(
@@ -309,7 +309,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
           Center(
             child: Text('${d.day.day}',
                 style: TextStyle(
-                    fontWeight: FontWeight.w900, color: d.status == 'none' ? Colors.grey.shade700 : Colors.white)),
+                    fontWeight: FontWeight.w900, color: d.status == 'none' ? AppColors.muted : Colors.white)),
           ),
           if (d.endedEarly)
             const Positioned(top: 3, left: 3, child: Icon(Icons.circle, size: 8, color: attOrange)),

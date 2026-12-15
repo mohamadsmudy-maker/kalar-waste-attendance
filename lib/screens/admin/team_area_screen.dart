@@ -2,6 +2,7 @@
 //
 // 🗺 کێشانی ناوچەی کاری هەر تیمێک: لەسەر نەخشە کلیک بکە بۆ دانانی خاڵەکانی سنوور.
 // کرێکارێک کە لە کاتی کاردا لە دەرەوەی ئەم سنوورە بێت، لە «شوێنی کرێکاران» و ئاگادارییەکاندا دەردەکەوێت.
+import '../../theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -229,7 +230,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: widget.showMap ? _map(areas) : const ColoredBox(color: Color(0xFFE5E7EB)),
+                          child: widget.showMap ? _map(areas) : ColoredBox(color: AppColors.line),
                         ),
                       ),
                     ),
@@ -347,7 +348,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
                   child: Container(
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: i == _points.length - 1 ? c : Colors.white,
+                      color: i == _points.length - 1 ? c : AppColors.surface,
                       shape: BoxShape.circle,
                       border: Border.all(color: c, width: 2.5),
                     ),

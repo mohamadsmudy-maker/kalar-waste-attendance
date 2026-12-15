@@ -92,7 +92,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
             style: TextStyle(fontFamily: AppTheme.display, fontSize: 22, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'ئەدمین',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted),
@@ -133,7 +133,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
             children: [
               ListTile(
                 key: const Key('profile-password'),
-                leading: const Icon(Icons.lock_reset_rounded, color: AppColors.brand),
+                leading: Icon(Icons.lock_reset_rounded, color: AppColors.brand),
                 title: const Text('گۆڕینی پاسۆرد', style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: const Text('پاسۆردی ئێستا و پاسۆردی نوێ دەنووسیت'),
                 trailing: const Icon(Icons.chevron_left_rounded),
@@ -142,7 +142,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
               ),
               ListTile(
                 key: const Key('profile-2fa'),
-                leading: const Icon(Icons.shield_rounded, color: AppColors.brand),
+                leading: Icon(Icons.shield_rounded, color: AppColors.brand),
                 title: const Text('پاراستنی دوو هەنگاو (2FA)', style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: const Text('کۆدی Google Authenticator لە پاڵ پاسۆرد'),
                 trailing: const Icon(Icons.chevron_left_rounded),
@@ -159,8 +159,8 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                     Navigator.of(context).pop();
                     widget.onSignOut!();
                   },
-                  leading: const Icon(Icons.logout_rounded, color: AppColors.absent),
-                  title: const Text(
+                  leading: Icon(Icons.logout_rounded, color: AppColors.absent),
+                  title: Text(
                     'چوونەدەرەوە',
                     style: TextStyle(color: AppColors.absent, fontWeight: FontWeight.w800),
                   ),
@@ -182,7 +182,7 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(20),
       boxShadow: AppColors.softShadow,
     ),
@@ -293,7 +293,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           controlAffinity: ListTileControlAffinity.leading,
           title: const Text('پیشاندانی پاسۆرد'),
         ),
-        const Text(
+        Text(
           'لانیکەم $minLength پیت یان ژمارە. پاسۆردێک هەڵبژێرە کە کەس نەیزانێت، '
           'چونکە ئەدمین دەسەڵاتی هەموو سیستەمەکەی هەیە.',
           style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.6),
@@ -303,7 +303,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           Text(
             _error!,
             key: const Key('pw-error'),
-            style: const TextStyle(color: AppColors.absent, fontWeight: FontWeight.w700),
+            style: TextStyle(color: AppColors.absent, fontWeight: FontWeight.w700),
           ),
         ],
         const SizedBox(height: 20),

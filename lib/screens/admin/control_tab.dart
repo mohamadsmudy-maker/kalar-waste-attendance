@@ -233,7 +233,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         width: 42,
         height: 42,
         decoration: BoxDecoration(
-          color: on ? AppColors.mint : const Color(0xFFF0F2F1),
+          color: on ? AppColors.mint : AppColors.wash,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(icon, size: 22, color: on ? AppColors.brand : AppColors.muted),
@@ -423,7 +423,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
-                  if (hint != null) Text(hint, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                  if (hint != null) Text(hint, style: TextStyle(fontSize: 12, color: AppColors.muted)),
                 ]),
               ),
             ]),
@@ -557,7 +557,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   _Sub(ListTile(
                     key: const Key('open-attendance-points'),
                     contentPadding: const EdgeInsetsDirectional.only(start: 72, end: 8),
-                    leading: const Icon(Icons.map_rounded, color: Color(0xFF1565C0)),
+                    leading: Icon(Icons.map_rounded, color: AppColors.fg(Color(0xFF1565C0))),
                     title: const Text('شوێنەکان لەسەر نەخشە', style: TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: const Text('دانان و گۆڕینی شوێنی هەر کەسێک', style: TextStyle(fontSize: 12.5)),
                     trailing: const Icon(Icons.chevron_left_rounded),
@@ -646,7 +646,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
             ? ('$notifOn لە ${AdminAlerts.groups.length} چالاکە', notifOn == 0 ? AppColors.muted : attGreen)
             : ('$items بڕگە', AppColors.brand);
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         key: ValueKey('control-group-$i'),
@@ -676,7 +676,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   decoration: BoxDecoration(color: col, shape: BoxShape.circle),
                 ),
               const SizedBox(width: 4),
-              const Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.muted),
+              Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.muted),
             ]),
             const SizedBox(height: 16),
             Text(g.title,

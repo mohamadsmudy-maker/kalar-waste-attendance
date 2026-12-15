@@ -353,13 +353,13 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
               decoration: InputDecoration(
                 isDense: true,
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: AppColors.surface,
                 prefixIcon: const Icon(Icons.search_rounded),
                 hintText: 'گەڕان بە ناو یان ژمارە…',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFFE3E9E5)),
+                  borderSide: BorderSide(color: AppColors.line),
                 ),
               ),
               onChanged: (v) => setState(() => _q = v.trim()),
@@ -431,7 +431,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
                     menu: IconButton(
                       key: ValueKey('worker-menu-${w.id}'),
                       tooltip: 'کردارەکان',
-                      icon: const Icon(Icons.more_horiz_rounded, color: Colors.black45),
+                      icon: Icon(Icons.more_horiz_rounded, color: AppColors.muted),
                       onPressed: () => _actions(w),
                     ),
                   );
@@ -532,7 +532,7 @@ class _WorkersHero extends StatelessWidget {
             child: FilledButton.icon(
               key: const ValueKey('workers-add'),
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
+                backgroundColor: AppColors.surface,
                 foregroundColor: AppColors.brand,
                 minimumSize: const Size(0, 46),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -622,7 +622,7 @@ class _TeamPill extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsetsDirectional.only(end: 8),
         child: Material(
-          color: selected ? AppColors.brand : Colors.white,
+          color: selected ? AppColors.brand : AppColors.surface,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
@@ -631,7 +631,7 @@ class _TeamPill extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: selected ? AppColors.brand : const Color(0xFFE3E9E5)),
+                border: Border.all(color: selected ? AppColors.brand : AppColors.line),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(icon, size: 18, color: selected ? Colors.white : AppColors.brand),
@@ -648,7 +648,7 @@ class _TeamPill extends StatelessWidget {
                   ),
                 const SizedBox(width: 6),
                 Text(label,
-                    style: TextStyle(fontWeight: FontWeight.w800, color: selected ? Colors.white : Colors.black87)),
+                    style: TextStyle(fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.ink)),
                 const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
@@ -681,10 +681,10 @@ class _JobFilter extends StatelessWidget {
         selected: selected,
         showCheckmark: false,
         onSelected: (_) => onTap(),
-        labelStyle: TextStyle(fontWeight: FontWeight.w700, color: selected ? Colors.white : Colors.black87),
+        labelStyle: TextStyle(fontWeight: FontWeight.w700, color: selected ? Colors.white : AppColors.ink),
         selectedColor: AppColors.ink,
-        backgroundColor: Colors.white,
-        side: BorderSide(color: selected ? AppColors.ink : const Color(0xFFE3E9E5)),
+        backgroundColor: AppColors.surface,
+        side: BorderSide(color: selected ? AppColors.ink : AppColors.line),
       );
 }
 
@@ -722,7 +722,7 @@ class _WorkerCard extends StatelessWidget {
     return Opacity(
       opacity: w.active ? 1 : .55,
       child: Material(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -786,7 +786,7 @@ class _WorkerCard extends StatelessWidget {
                           },
                           size: 15,
                           color: switch (account) {
-                            '' => Colors.black26,
+                            '' => AppColors.muted,
                             'pending' => attOrange,
                             _ => attGreen,
                           },
@@ -807,11 +807,11 @@ class _WorkerCard extends StatelessWidget {
                       const SizedBox(width: 10),
                     ],
                     if (w.phone.isNotEmpty && (w.shifts.length < 2 || MediaQuery.sizeOf(context).width >= 760)) ...[
-                      const Icon(Icons.phone_rounded, size: 13, color: Colors.black38),
+                      Icon(Icons.phone_rounded, size: 13, color: AppColors.muted),
                       const SizedBox(width: 3),
                       Text(w.phone,
                           textDirection: TextDirection.ltr,
-                          style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                          style: TextStyle(fontSize: 12, color: AppColors.muted)),
                     ],
                   ]),
                 ]),

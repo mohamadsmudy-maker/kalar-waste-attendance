@@ -118,14 +118,14 @@ class _AuditScreenState extends State<AuditScreen> {
                 child: Text(label, style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w800)),
               ),
               Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.schedule_rounded, size: 13, color: AppColors.muted),
+                Icon(Icons.schedule_rounded, size: 13, color: AppColors.muted),
                 const SizedBox(width: 3),
-                Text(attClock(e.at), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                Text(attClock(e.at), style: TextStyle(fontSize: 12, color: AppColors.muted)),
               ]),
               Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.person_outline_rounded, size: 13, color: AppColors.muted),
+                Icon(Icons.person_outline_rounded, size: 13, color: AppColors.muted),
                 const SizedBox(width: 3),
-                Text(e.actorName, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                Text(e.actorName, style: TextStyle(fontSize: 12, color: AppColors.muted)),
               ]),
             ]),
           ]),
@@ -164,7 +164,7 @@ class _AuditScreenState extends State<AuditScreen> {
                     decoration: InputDecoration(
                       isDense: true,
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: AppColors.surface,
                       prefixIcon: const Icon(Icons.search_rounded),
                       hintText: 'گەڕان بە ناوی کرێکار یان ئەوەی گۆڕیویەتی',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
@@ -201,7 +201,7 @@ class _AuditScreenState extends State<AuditScreen> {
                         const SizedBox(width: 6),
                         Text(day, style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen)),
                         const SizedBox(width: 8),
-                        Text('${list.length} گۆڕانکاری', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                        Text('${list.length} گۆڕانکاری', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                       ]),
                     ),
                     Card(

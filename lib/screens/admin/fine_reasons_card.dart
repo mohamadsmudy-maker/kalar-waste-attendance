@@ -119,7 +119,7 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
             Expanded(child: Text('هۆکار و بڕی لێبڕین', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
           ]),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'بۆ گۆڕینی بڕ دەست لە هۆکارەکە بدە. چاودێر کاتی لێبڕین تەنها لەم لیستە هەڵدەبژێرێت و بڕەکە ناتوانێت بیگۆڕێت. '
             'بۆ حاڵەتی تر «هۆکاری تر» هەیە، بەڵام دەبێت ڕوونکردنەوە بنووسێت.',
             style: TextStyle(fontSize: 12.5, color: AppColors.muted),
@@ -130,13 +130,13 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
           else if (items == null)
             const LinearProgressIndicator()
           else if (items.isEmpty)
-            const Text('هێشتا هیچ هۆکارێک نییە', style: TextStyle(color: Colors.grey))
+            Text('هێشتا هیچ هۆکارێک نییە', style: TextStyle(color: AppColors.muted))
           else
             for (final r in items)
               ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.gavel_rounded, color: r.active ? attRed : Colors.grey),
+                leading: Icon(Icons.gavel_rounded, color: r.active ? attRed : AppColors.muted),
                 title: Text(r.title,
                     style: TextStyle(
                         fontWeight: FontWeight.w700, decoration: r.active ? null : TextDecoration.lineThrough)),

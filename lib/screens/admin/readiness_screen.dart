@@ -281,7 +281,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
             ),
         ]),
         const SizedBox(height: 8),
-        Text(m.why, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+        Text(m.why, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
         if (i.names.isNotEmpty) ...[
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: [
@@ -295,7 +295,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Text('و ${i.count - i.names.length} ی تر',
-                    style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                    style: TextStyle(fontSize: 12, color: AppColors.muted)),
               ),
           ]),
         ],

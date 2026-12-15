@@ -258,7 +258,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (_fileName == null)
-              const Text(
+              Text(
                 'فایلی Excel ـی لیستی مووچەی مانگێک هەڵبژێرە، هەمان شێوەی لیستی کۆمپانیا '
                 '(پەڕەکانی ئیدارە، شۆفێران، بەیانیان، ئێواران، بیانی…).\n'
                 'هیچ کرێکارێک زیاد یان نەگۆڕدرێت؛ تەنها لیستی مووچەی ئەو مانگە هەڵدەگیرێت.',
@@ -266,7 +266,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
               )
             else
               Row(children: [
-                const Icon(Icons.description_rounded, color: Color(0xFF1D6F42)),
+                Icon(Icons.description_rounded, color: AppColors.fg(Color(0xFF1D6F42))),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(_fileName!,
@@ -293,7 +293,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('مانگ', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted)),
+          Text('مانگ', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted)),
           const SizedBox(height: 6),
           Container(
             height: 48,
@@ -309,10 +309,10 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
             ]),
           ),
           if (p.month == null)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 6),
               child: Text('مانگ لە فایلەکەدا نەدۆزرایەوە؛ دڵنیابە کە ئەمە مانگی ڕاستە.',
-                  style: TextStyle(fontSize: 12.5, color: Color(0xFFB26A00))),
+                  style: TextStyle(fontSize: 12.5, color: AppColors.fg(Color(0xFFB26A00)))),
             ),
           if (p.hasUsd) ...[
             const SizedBox(height: 14),
@@ -358,7 +358,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
                 Tooltip(
                   message: s.fileTotal == s.rawTotal ? 'وەک کۆی ناو فایلەکەیە' : 'کۆی فایلەکە: ${_num(s.fileTotal!)}',
                   child: Icon(s.fileTotal == s.rawTotal ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
-                      size: 18, color: s.fileTotal == s.rawTotal ? attGreen : const Color(0xFFB26A00)),
+                      size: 18, color: s.fileTotal == s.rawTotal ? attGreen : AppColors.fg(Color(0xFFB26A00))),
                 ),
             ]),
           ),
@@ -366,7 +366,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
         ListTile(
           title: Text('کۆی گشتی • ${p.rows.length} ناو', style: const TextStyle(fontWeight: FontWeight.w900)),
           trailing: Text('${AttendanceService.money(_total(p))} د.',
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: AppColors.brandDeep)),
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: AppColors.deepText)),
         ),
       ]),
     );
@@ -405,7 +405,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
             decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(14)),
             child: Column(children: [
-              Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
+              Text(label, style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               FittedBox(
                 child: Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: color)),
@@ -460,7 +460,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Row(children: [
+          Row(children: [
             Icon(Icons.compare_arrows_rounded, color: AppColors.brand),
             SizedBox(width: 8),
             Expanded(
@@ -468,7 +468,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
             ),
           ]),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 4, bottom: 10),
             child: Text(
               'سیستەم مووچەی هەر کەسێک لە ئامادەبوون، مۆڵەت، لێبڕین و ئیزافیی ئەو مانگە دەژمێرێت. '

@@ -599,11 +599,11 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Row(children: [
-                      const Icon(Icons.phone_rounded, size: 13, color: AppColors.muted),
+                      Icon(Icons.phone_rounded, size: 13, color: AppColors.muted),
                       const SizedBox(width: 4),
                       Text(u.phone,
                           textDirection: TextDirection.ltr,
-                          style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                          style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
                     ]),
                   ),
                 if (u.role == 'pending')
@@ -618,7 +618,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                       'کاتی مۆبایلەکەی ${(u.clockSkew!.abs() / 60).round()} خولەک ${u.clockSkew! > 0 ? 'لە پێشە' : 'لە دواوەیە'}'),
               ]),
             ),
-            const Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+            Icon(Icons.chevron_left_rounded, color: AppColors.muted),
           ]),
         ),
       ),
@@ -628,7 +628,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
   /// کارتی ڕێنمایی: ئایکۆن، ناونیشان، ڕوونکردنەوە، دوگمەکان
   Widget _actionCard(IconData icon, Color color, String title, String sub, VoidCallback onTap, {Key? key}) => Material(
         key: key,
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
@@ -654,7 +654,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                   Text(sub,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.4)),
+                      style: TextStyle(fontSize: 12, color: AppColors.muted, height: 1.4)),
                 ]),
               ),
             ]),
@@ -735,7 +735,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                 child: Text('هەموو ئەکاونتەکان',
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(4, 2, 4, 0),
                 child: Text('دەست لە هەر کەسێک بدە بۆ گۆڕینی ڕۆڵ، تیم، پاسۆرد یان مۆبایل.',
                     style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
@@ -748,7 +748,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                   prefixIcon: const Icon(Icons.search_rounded),
                   isDense: true,
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: AppColors.surface,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 onChanged: (v) => setState(() => _query = v.trim()),

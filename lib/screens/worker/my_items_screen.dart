@@ -10,10 +10,10 @@ import '../../services/staff_tools.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart' show attStickyList;
 
-const _ink = Color(0xFF14231E);
+Color get _ink => AppColors.fg(Color(0xFF14231E));
 const _gold = Color(0xFFB8901F);
-const _goldSoft = Color(0xFFFFF6DD);
-const _bg = AppColors.wash;
+Color get _goldSoft => AppColors.soft(Color(0xFFFFF6DD));
+Color get _bg => AppColors.wash;
 const _months = [
   'کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران', //
   'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم',
@@ -82,7 +82,7 @@ class MyItemsTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(top: 12),
       child: Material(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(22),
         child: InkWell(
           key: const Key('my-items-tile'),
@@ -111,7 +111,7 @@ class MyItemsTile extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const Text('کەرەستەکانم',
+                          Text('کەرەستەکانم',
                               style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: _ink)),
                           if (fresh > 0) ...[
                             const SizedBox(width: 7),
@@ -130,15 +130,15 @@ class MyItemsTile extends StatelessWidget {
                         have.isEmpty
                             ? 'ئێستا هیچ کەرەستەیەک لای تۆ نییە'
                             : '$pieces دانە لای خۆتە • $kinds جۆر',
-                        style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+                        style: TextStyle(fontSize: 12.5, color: AppColors.muted),
                       ),
                       if (last != null)
                         Text('دوایین وەرگرتن: ${AttendanceService.dmy(last)}',
-                            style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                            style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+                Icon(Icons.chevron_left_rounded, color: AppColors.muted),
               ],
             ),
           ),
@@ -232,7 +232,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
             children: [
               Icon(i, size: 19, color: AppColors.muted),
               const SizedBox(width: 10),
-              SizedBox(width: 110, child: Text(k, style: const TextStyle(color: AppColors.muted, fontSize: 13.5))),
+              SizedBox(width: 110, child: Text(k, style: TextStyle(color: AppColors.muted, fontSize: 13.5))),
               Expanded(
                 child: Text(v, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: c ?? _ink)),
               ),
@@ -242,7 +242,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
@@ -266,7 +266,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(e.item, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 21, color: _ink)),
+                          Text(e.item, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 21, color: _ink)),
                           const SizedBox(height: 4),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
@@ -283,8 +283,8 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                     Column(
                       children: [
                         Text('${e.qty}',
-                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 30, color: AppColors.brand)),
-                        const Text('بڕ', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 30, color: AppColors.brand)),
+                        Text('بڕ', style: TextStyle(color: AppColors.muted, fontSize: 12)),
                       ],
                     ),
                   ],
@@ -309,7 +309,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('مێژووی ${e.item} لای تۆ',
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: _ink)),
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: _ink)),
                       const SizedBox(height: 4),
                       Text(
                         [
@@ -318,7 +318,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                             'پێش ئەمە: ${AttendanceService.dmy(prev.givenOn)} '
                                 '(${_span(DateUtils.dateOnly(e.givenOn).difference(DateUtils.dateOnly(prev.givenOn)).inDays)} پێشتر)',
                         ].join('\n'),
-                        style: const TextStyle(color: AppColors.muted, fontSize: 13, height: 1.6),
+                        style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.6),
                       ),
                       if (same.length > 1) ...[
                         const SizedBox(height: 8),
@@ -349,7 +349,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                                       ItemState.swapped => 'گۆڕدرایەوە',
                                     },
                                     textAlign: TextAlign.end,
-                                    style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                                    style: TextStyle(color: AppColors.muted, fontSize: 12),
                                   ),
                                 ),
                               ],
@@ -479,7 +479,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
           onSelected: (_) => f(),
           showCheckmark: false,
           selectedColor: AppColors.brandDeep,
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.surface,
           side: BorderSide(color: on ? AppColors.brandDeep : AppColors.line),
           labelStyle: TextStyle(color: on ? Colors.white : _ink, fontWeight: FontWeight.w700, fontSize: 13),
         ),
@@ -512,12 +512,12 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                     onPressed: () => setState(() => _search.clear()),
                   ),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: AppColors.surface,
             contentPadding: const EdgeInsets.symmetric(vertical: 12),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: AppColors.line),
+              borderSide: BorderSide(color: AppColors.line),
             ),
           ),
         ),
@@ -568,7 +568,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: Material(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
           key: Key('item-${e.id}'),
@@ -586,7 +586,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    color: off ? const Color(0xFFF0F3F2) : _goldSoft,
+                    color: off ? AppColors.wash : _goldSoft,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(itemIcon(e.item), color: off ? AppColors.muted : _gold, size: 24),
@@ -620,7 +620,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                       const SizedBox(height: 2),
                       Text(
                         '${AttendanceService.dmy(e.givenOn)} • ${_ago(days)}',
-                        style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+                        style: TextStyle(fontSize: 12.5, color: AppColors.muted),
                       ),
                       if (e.createdBy.isNotEmpty || e.returnedOn != null)
                         Text(
@@ -630,7 +630,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                               '${st == ItemState.swapped ? 'گۆڕدرا' : 'گەڕایەوە'}: ${AttendanceService.dmy(e.returnedOn!)}',
                           ].join(' • '),
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+                          style: TextStyle(fontSize: 11.5, color: AppColors.muted),
                         ),
                     ],
                   ),
@@ -640,7 +640,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                   constraints: const BoxConstraints(minWidth: 48),
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: off ? const Color(0xFFF0F3F2) : AppColors.mint,
+                    color: off ? AppColors.wash : AppColors.mint,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text('× ${e.qty}',
@@ -696,7 +696,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                           Expanded(
                             child: Text(
                               '${list.length} تۆمار • ${list.fold<int>(0, (a, e) => a + e.qty)} دانە',
-                              style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+                              style: TextStyle(color: AppColors.muted, fontSize: 12.5),
                             ),
                           ),
                           if (filtered)
@@ -722,7 +722,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                               const SizedBox(height: 8),
                               Text(
                                 _all.isEmpty ? 'هێشتا هیچ کەرەستەیەکت وەرنەگرتووە' : 'بەم فلتەرە هیچ شتێک نییە',
-                                style: const TextStyle(color: AppColors.muted),
+                                style: TextStyle(color: AppColors.muted),
                               ),
                             ],
                           ),
@@ -733,12 +733,12 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                           child: Row(
                             children: [
                               Text(g.key,
-                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: _ink)),
+                                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: _ink)),
                               const SizedBox(width: 8),
                               Expanded(child: Container(height: 1, color: AppColors.line)),
                               const SizedBox(width: 8),
                               Text('${g.value.fold<int>(0, (a, e) => a + e.qty)} دانە',
-                                  style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                                  style: TextStyle(color: AppColors.muted, fontSize: 12)),
                             ],
                           ),
                         ),

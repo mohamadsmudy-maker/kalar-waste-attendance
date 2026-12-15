@@ -18,8 +18,8 @@ import '../workshop/vehicle_stats_screen.dart';
 import 'vehicles_tab.dart' show VehicleScreen, showVehicleEditor;
 import '../../widgets/att_alert.dart';
 
-const _deep = AppColors.brandDeep;
-const _gold = AppColors.gold;
+Color get _deep => AppColors.brandDeep;
+Color get _gold => AppColors.gold;
 
 IconData vehicleDocIcon(String kind) => switch (kind) {
       'annual' => Icons.event_available_rounded,
@@ -136,8 +136,8 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
             onTap: () => Navigator.pop(ctx, 'renew'),
           ),
           ListTile(
-            leading: const Icon(Icons.delete_outline_rounded, color: AppColors.absent),
-            title: const Text('سڕینەوە', style: TextStyle(color: AppColors.absent)),
+            leading: Icon(Icons.delete_outline_rounded, color: AppColors.absent),
+            title: Text('سڕینەوە', style: TextStyle(color: AppColors.absent)),
             onTap: () => Navigator.pop(ctx, 'delete'),
           ),
         ]),
@@ -258,7 +258,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
           Icon(icon, size: 19, color: AppColors.brand),
           const SizedBox(width: 6),
           Expanded(child: Text(text, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900))),
-          if (trailing != null) Text(trailing, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+          if (trailing != null) Text(trailing, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
         ]),
       );
 
@@ -278,7 +278,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [_deep, AppColors.emblemMid], begin: Alignment.topRight, end: Alignment.bottomLeft),
+        gradient: LinearGradient(colors: [_deep, AppColors.emblemMid], begin: Alignment.topRight, end: Alignment.bottomLeft),
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -307,10 +307,10 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
             'ژمارەی تابلۆ',
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6)),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(6)),
               child: Text(v.plate?.isNotEmpty == true ? v.plate! : 'تۆمار نەکراوە',
                   textDirection: TextDirection.ltr,
-                  style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2, color: _deep)),
+                  style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2, color: AppColors.deepText)),
             ),
           ),
           fact(
@@ -322,7 +322,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
               },
               child: Text(vehicleCode(v.id),
                   textDirection: TextDirection.ltr,
-                  style: const TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 15, letterSpacing: 1)),
+                  style: TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 15, letterSpacing: 1)),
             ),
           ),
           fact('ساڵانە', expiryBadge(v.annualUntil, empty: 'تۆمار نەکراوە')),
@@ -369,8 +369,8 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
           SizedBox(
             width: w,
             child: Material(
-              color: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AppColors.line)),
+              color: AppColors.surface,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: AppColors.line)),
               child: InkWell(
                 borderRadius: BorderRadius.circular(16),
                 onTap: onTap,
@@ -387,7 +387,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
-                        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
                       ]),
                     ),
                   ]),
@@ -403,8 +403,8 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
     final v = _v;
     if (v.driverId == null) {
       return Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: AppColors.line)),
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppColors.line)),
         child: ListTile(
           leading: const Icon(Icons.person_off_rounded, color: AppColors.hiVis),
           title: const Text('شۆفێر دیاری نەکراوە', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -414,8 +414,8 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
       );
     }
     return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: AppColors.line)),
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppColors.line)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: _openDriver,
@@ -426,14 +426,14 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
               radius: 24,
               backgroundColor: AppColors.mint,
               child: Text(v.driverName?.characters.first ?? '؟',
-                  style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.brand, fontSize: 18)),
+                  style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.brand, fontSize: 18)),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(v.driverName ?? '', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
                 if ((v.driverPhone ?? '').isNotEmpty)
-                  Text(v.driverPhone!, textDirection: TextDirection.ltr, style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                  Text(v.driverPhone!, textDirection: TextDirection.ltr, style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
                 const SizedBox(height: 6),
                 Wrap(spacing: 4, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   const Text('مۆڵەتی شۆفێری:', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
@@ -448,9 +448,9 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
               IconButton(
                 tooltip: 'پەیوەندی',
                 onPressed: () => launchUrl(Uri.parse('tel:${v.driverPhone}')),
-                icon: const Icon(Icons.call_rounded, color: AppColors.present),
+                icon: Icon(Icons.call_rounded, color: AppColors.present),
               ),
-            const Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+            Icon(Icons.chevron_left_rounded, color: AppColors.muted),
           ]),
         ),
       ),
@@ -497,8 +497,8 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
 
   Widget _docCard(VehicleDoc d, {bool old = false}) => Material(
         key: ValueKey('vdoc-${d.id}'),
-        color: old ? const Color(0xFFF7F9F8) : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AppColors.line)),
+        color: old ? AppColors.wash : AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: AppColors.line)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => _docMenu(d),
@@ -511,12 +511,12 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(d.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
                   if (vehicleDocKinds[d.kind] != d.title.trim())
-                    Text(vehicleDocKinds[d.kind] ?? d.kind, style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                    Text(vehicleDocKinds[d.kind] ?? d.kind, style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
                   const SizedBox(height: 6),
                   expiryBadge(d.expiresOn, empty: 'بێ کاتی بەسەرچوون', dense: true),
                 ]),
               ),
-              const Icon(Icons.more_vert_rounded, color: AppColors.muted),
+              Icon(Icons.more_vert_rounded, color: AppColors.muted),
             ]),
           ),
         ),
@@ -544,7 +544,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
 
   Widget _missingCard(String kind) => Material(
         key: ValueKey('vdoc-missing-$kind'),
-        color: Colors.white,
+        color: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: AppColors.hiVis.withValues(alpha: .45)),
@@ -711,7 +711,7 @@ class _DocDialogState extends State<_DocDialog> {
                   ),
                 ]),
               const SizedBox(height: 6),
-              const Text('وێنە ئارەزوومەندانەیە؛ دەتوانیت تەنها کاتی بەسەرچوون تۆمار بکەیت.',
+              Text('وێنە ئارەزوومەندانەیە؛ دەتوانیت تەنها کاتی بەسەرچوون تۆمار بکەیت.',
                   style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
             ]),
           ),
@@ -883,7 +883,7 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
                     decoration: InputDecoration(
                       hintText: 'هەر ڕیزێک یەک سەیارە…',
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: AppColors.surface,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     onChanged: (_) {
@@ -928,7 +928,7 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: color.withValues(alpha: .5)),
       ),
@@ -939,7 +939,7 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${d.line}. ${d.name}', style: const TextStyle(fontWeight: FontWeight.w900)),
-            Text(info, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+            Text(info, style: TextStyle(fontSize: 12, color: AppColors.muted)),
             if (d.driverName != null) Text('شۆفێر: ${d.driverName}', style: const TextStyle(fontSize: 12)),
             if (d.annual != null) Text('ساڵانە: ${_day(d.annual!)}', style: const TextStyle(fontSize: 12)),
             if (d.error != null || d.warning != null)

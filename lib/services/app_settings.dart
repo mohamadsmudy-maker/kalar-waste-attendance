@@ -18,6 +18,17 @@ enum AppFont {
   final String latin;
 }
 
+/// ڕەنگی ئەپ
+enum AppThemeMode {
+  light('ڕووناک', 'Light'),
+  dark('تاریک', 'Dark'),
+  system('وەک مۆبایلەکە', 'System');
+
+  const AppThemeMode(this.label, this.latin);
+  final String label;
+  final String latin;
+}
+
 /// قەبارەی نووسین
 enum AppTextSize {
   small(0.9, 'بچووک'),
@@ -35,6 +46,17 @@ class AppSettings {
 
   static final font = ValueNotifier<AppFont>(AppFont.goran);
   static final textSize = ValueNotifier<AppTextSize>(AppTextSize.normal);
+  static final themeMode = ValueNotifier<AppThemeMode>(AppThemeMode.light);
+
+  /// ڕەنگی تاریک/ڕووناکی سیستەمی مۆبایل (بۆ «وەک مۆبایلەکە»)
+  static final platformDark = ValueNotifier<bool>(false);
+
+  /// ئایا ئێستا ڕەنگی تاریک بەکاردێت؟
+  static bool get isDark => switch (themeMode.value) {
+    AppThemeMode.light => false,
+    AppThemeMode.dark => true,
+    AppThemeMode.system => platformDark.value,
+  };
 
   /// ئاگادارکردنەوەی کاتی ناردنی لیست (چاودێر)
   static final supervisorReminders = ValueNotifier<bool>(true);
@@ -43,10 +65,11 @@ class AppSettings {
   static final workerNotices = ValueNotifier<bool>(true);
 
   /// هەر گۆڕانکارییەکی ڕووکار (بۆ دووبارە کێشانەوەی ئەپەکە)
-  static final Listenable look = Listenable.merge([font, textSize]);
+  static final Listenable look = Listenable.merge([font, textSize, themeMode, platformDark]);
 
   static const _kFont = 'settings.font';
   static const _kSize = 'settings.text_size';
+  static const _kTheme = 'settings.theme';
   static const _kSup = 'settings.notify.supervisor';
   static const _kWorker = 'settings.notify.worker';
 
@@ -57,6 +80,10 @@ class AppSettings {
       textSize.value = AppTextSize.values.firstWhere(
         (s) => s.name == p.getString(_kSize),
         orElse: () => AppTextSize.normal,
+      );
+      themeMode.value = AppThemeMode.values.firstWhere(
+        (m) => m.name == p.getString(_kTheme),
+        orElse: () => AppThemeMode.light,
       );
       supervisorReminders.value = p.getBool(_kSup) ?? true;
       workerNotices.value = p.getBool(_kWorker) ?? true;
@@ -83,6 +110,11 @@ class AppSettings {
     await _save((p) => p.setString(_kSize, s.name));
   }
 
+  static Future<void> setThemeMode(AppThemeMode m) async {
+    themeMode.value = m;
+    await _save((p) => p.setString(_kTheme, m.name));
+  }
+
   static Future<void> setSupervisorReminders(bool on) async {
     supervisorReminders.value = on;
     await _save((p) => p.setBool(_kSup, on));
@@ -97,6 +129,7 @@ class AppSettings {
   static Future<void> resetLook() async {
     await setFont(AppFont.goran);
     await setTextSize(AppTextSize.normal);
+    await setThemeMode(AppThemeMode.light);
   }
 
   /// فۆنتە یەدەگەکان: فۆنتی هەڵبژێردراو لێیان لادەبرێت

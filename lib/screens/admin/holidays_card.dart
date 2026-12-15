@@ -133,7 +133,7 @@ class _HolidaysCardState extends State<HolidaysCard> {
                 },
                 icon: const Icon(Icons.chevron_left_rounded)),
           ]),
-          const Text(
+          Text(
             'هەینی خۆکارانە پشووە. لە ڕۆژی پشوودا نەهاتن ئامادەنەبوون نییە، و هاتن = ڕۆژێکی ئیزافی. '
             'ئەوەی ڕۆژی شەممە ئامادەنەبوون بێت، هەینی پێشووتریشی بە ئامادەنەبوون هەژمار دەکرێت.',
             style: TextStyle(fontSize: 12.5, color: AppColors.muted),

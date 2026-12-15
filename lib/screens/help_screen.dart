@@ -311,10 +311,10 @@ class _HelpScreenState extends State<HelpScreen> {
                       for (var i = 0; i < topics.length; i++) _topic(topics[i], i, last: i == topics.length - 1),
                     ]),
                   if (faqs.isNotEmpty) ...[
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.fromLTRB(6, 22, 6, 8),
                       child: Text('ئەگەر ... چی بکەم؟',
-                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: AppColors.emblemDeep)),
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: AppColors.deepText)),
                     ),
                     _surface([
                       for (var i = 0; i < faqs.length; i++) _faq(faqs[i], last: i == faqs.length - 1),
@@ -324,11 +324,11 @@ class _HelpScreenState extends State<HelpScreen> {
                     Padding(
                       padding: const EdgeInsets.all(30),
                       child: Column(children: [
-                        const Icon(Icons.search_off_rounded, size: 40, color: AppColors.muted),
+                        Icon(Icons.search_off_rounded, size: 40, color: AppColors.muted),
                         const SizedBox(height: 8),
-                        const Text('هیچ شتێک نەدۆزرایەوە', style: TextStyle(color: AppColors.muted)),
+                        Text('هیچ شتێک نەدۆزرایەوە', style: TextStyle(color: AppColors.muted)),
                         Text('وشەیەکی تر تاقی بکەرەوە، یان ڕۆڵێکی تر هەڵبژێرە.',
-                            style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                            style: TextStyle(color: AppColors.muted, fontSize: 13)),
                       ]),
                     ),
                 ]),
@@ -361,11 +361,11 @@ class _HelpScreenState extends State<HelpScreen> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(r.icon, size: 18, color: r == _role ? AppColors.emblemDeep : Colors.white),
+                      Icon(r.icon, size: 18, color: r == _role ? AppColors.deepText : Colors.white),
                       const SizedBox(width: 6),
                       Text(r.label,
                           style: TextStyle(
-                              color: r == _role ? AppColors.emblemDeep : Colors.white,
+                              color: r == _role ? AppColors.deepText : Colors.white,
                               fontWeight: FontWeight.w800)),
                     ]),
                   ),
@@ -376,11 +376,11 @@ class _HelpScreenState extends State<HelpScreen> {
       );
 
   Widget _surface(List<Widget> children) => Material(
-        color: Colors.white,
+        color: AppColors.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.line),
+          side: BorderSide(color: AppColors.line),
         ),
         child: Column(children: children),
       );
@@ -406,13 +406,13 @@ class _HelpScreenState extends State<HelpScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(t.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                Text('${t.steps.length} هەنگاو', style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                Text('${t.steps.length} هەنگاو', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
               ]),
             ),
             AnimatedRotation(
               turns: open ? .5 : 0,
               duration: const Duration(milliseconds: 200),
-              child: const Icon(Icons.expand_more_rounded, color: AppColors.muted),
+              child: Icon(Icons.expand_more_rounded, color: AppColors.muted),
             ),
           ]),
         ),
@@ -431,19 +431,19 @@ class _HelpScreenState extends State<HelpScreen> {
               )
             : const SizedBox(width: double.infinity),
       ),
-      if (!last) const Divider(height: 1, indent: 14, endIndent: 14, color: AppColors.line),
+      if (!last) Divider(height: 1, indent: 14, endIndent: 14, color: AppColors.line),
     ]);
   }
 
   Widget _tip(String tip) => Container(
         margin: const EdgeInsets.only(top: 8),
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        decoration: const BoxDecoration(
-          color: Color(0xFFFBF5E4),
+        decoration: BoxDecoration(
+          color: AppColors.soft(Color(0xFFFBF5E4)),
           border: BorderDirectional(start: BorderSide(color: AppColors.gold, width: 4)),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.lightbulb_rounded, color: Color(0xFFB08A2E), size: 20),
+          Icon(Icons.lightbulb_rounded, color: AppColors.fg(Color(0xFFB08A2E)), size: 20),
           const SizedBox(width: 8),
           Expanded(child: Text(tip, style: const TextStyle(height: 1.6))),
         ]),
@@ -459,10 +459,10 @@ class _HelpScreenState extends State<HelpScreen> {
             title: Text(f.q, style: const TextStyle(fontWeight: FontWeight.w700, height: 1.5)),
             childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
-            children: [Text(f.a, style: const TextStyle(height: 1.7, color: AppColors.ink))],
+            children: [Text(f.a, style: TextStyle(height: 1.7, color: AppColors.ink))],
           ),
         ),
-        if (!last) const Divider(height: 1, indent: 14, endIndent: 14, color: AppColors.line),
+        if (!last) Divider(height: 1, indent: 14, endIndent: 14, color: AppColors.line),
       ]);
 }
 
@@ -488,7 +488,7 @@ class HelpRoute extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     child: i == steps.length - 1 && steps.length > 1
-                        ? const Icon(Icons.flag_rounded, size: 17, color: AppColors.emblemDeep)
+                        ? Icon(Icons.flag_rounded, size: 17, color: AppColors.deepText)
                         : Text('${i + 1}',
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
                   ),

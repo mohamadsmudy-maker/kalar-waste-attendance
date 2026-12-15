@@ -2,6 +2,7 @@
 //
 // بەشە هاوبەشەکانی شاشەکانی ئامادەنەبوون (چاودێر و ئەدمین).
 
+import '../theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
@@ -92,8 +93,8 @@ Widget attErrorView(String msg, VoidCallback retry) => Padding(
         const SizedBox(height: 14),
         Text(msg, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
-        const Text('ئینتەرنێت بپشکنە و دووبارە هەوڵ بدەرەوە',
-            textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: Colors.black54)),
+        Text('ئینتەرنێت بپشکنە و دووبارە هەوڵ بدەرەوە',
+            textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
         const SizedBox(height: 14),
         FilledButton.icon(
           onPressed: retry,
@@ -109,7 +110,7 @@ Widget attEmptyView(IconData icon, String msg) => Padding(
         Container(
           width: 84,
           height: 84,
-          decoration: const BoxDecoration(color: Color(0xFFEAF3EE), shape: BoxShape.circle),
+          decoration: BoxDecoration(color: AppColors.line, shape: BoxShape.circle),
           child: Icon(icon, size: 40, color: const Color(0xFF7FA693)),
         ),
         const SizedBox(height: 14),
@@ -188,8 +189,8 @@ class AttSheetFrame extends StatelessWidget {
   final List<Widget> children;
   final Widget button;
 
-  static const line = Color(0xFFE4EAE6);
-  static const soft = Color(0xFFF4F7F5);
+  static Color get line => AppColors.line;
+  static Color get soft => AppColors.wash;
 
   static Widget label(String t, {Widget? trailing}) => Padding(
         padding: const EdgeInsets.only(top: 18, bottom: 8),
@@ -221,8 +222,8 @@ class AttSheetFrame extends StatelessWidget {
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
         child: Container(
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .94),
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -231,7 +232,7 @@ class AttSheetFrame extends StatelessWidget {
                 margin: const EdgeInsets.only(top: 10),
                 width: 42,
                 height: 5,
-                decoration: BoxDecoration(color: const Color(0xFFD5DDD8), borderRadius: BorderRadius.circular(3)),
+                decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(3)),
               ),
             ),
             Padding(
@@ -274,7 +275,7 @@ class AttSheetFrame extends StatelessWidget {
             ),
             Container(
               padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEEF2EF)))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.wash))),
               child: SafeArea(top: false, child: SizedBox(height: 54, child: button)),
             ),
           ]),
@@ -290,8 +291,8 @@ Widget attSheetButton({required String label, required IconData icon, required C
       key: key,
       style: FilledButton.styleFrom(
         backgroundColor: color,
-        disabledBackgroundColor: const Color(0xFFE9ECEA),
-        disabledForegroundColor: Colors.black38,
+        disabledBackgroundColor: AppColors.line,
+        disabledForegroundColor: AppColors.muted,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       onPressed: onPressed,
@@ -322,7 +323,7 @@ Future<T?> attPickSheet<T>(
       (c) => Directionality(
         textDirection: TextDirection.rtl,
         child: Container(
-          decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
           child: SafeArea(
             top: false,
@@ -359,7 +360,7 @@ Future<T?> attPickSheet<T>(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(o.$2, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                               if (o.$3 != null && o.$3!.isNotEmpty)
-                                Text(o.$3!, style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+                                Text(o.$3!, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
                             ]),
                           ),
                           Icon(Icons.chevron_left_rounded, color: accent),
@@ -389,13 +390,13 @@ Future<String?> showCorrectionDialog(BuildContext context, {required String name
         border: Border.all(color: faded ? AttSheetFrame.line : col, width: faded ? 1 : 1.6),
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(label, style: const TextStyle(fontSize: 11.5, color: Colors.black45, fontWeight: FontWeight.w800)),
+        Text(label, style: TextStyle(fontSize: 11.5, color: AppColors.muted, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
-        Icon(present ? Icons.check_circle_rounded : Icons.cancel_rounded, color: faded ? Colors.black26 : col, size: 28),
+        Icon(present ? Icons.check_circle_rounded : Icons.cancel_rounded, color: faded ? AppColors.muted : col, size: 28),
         Text(present ? 'هاتوو' : 'نەهاتوو',
             style: TextStyle(
                 fontWeight: FontWeight.w900,
-                color: faded ? Colors.black38 : col,
+                color: faded ? AppColors.muted : col,
                 decoration: faded ? TextDecoration.lineThrough : null)),
       ]),
     );
@@ -422,9 +423,9 @@ Future<String?> showCorrectionDialog(BuildContext context, {required String name
             AttSheetFrame.label('گۆڕانکاری'),
             Row(children: [
               Expanded(child: state('ئێستا', nowPresent, faded: true)),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8),
-                child: Icon(Icons.arrow_forward_rounded, color: Colors.black45),
+                child: Icon(Icons.arrow_forward_rounded, color: AppColors.muted),
               ),
               Expanded(child: state('دەبێت ببێت', !nowPresent)),
             ]),
@@ -435,7 +436,7 @@ Future<String?> showCorrectionDialog(BuildContext context, {required String name
                   label: Text(q),
                   selected: c.text == q,
                   showCheckmark: false,
-                  labelStyle: TextStyle(fontWeight: FontWeight.w800, color: c.text == q ? Colors.white : Colors.black87),
+                  labelStyle: TextStyle(fontWeight: FontWeight.w800, color: c.text == q ? Colors.white : AppColors.ink),
                   selectedColor: attBlue,
                   backgroundColor: AttSheetFrame.soft,
                   side: BorderSide(color: c.text == q ? attBlue : AttSheetFrame.line),
@@ -699,8 +700,8 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
 
   Color get _accent => _deduction ? attRed : attGreen;
 
-  static const _line = Color(0xFFE4EAE6);
-  static const _soft = Color(0xFFF4F7F5);
+  static Color get _line => AppColors.line;
+  static Color get _soft => AppColors.wash;
 
   Widget _label(String t, {Widget? trailing}) => Padding(
         padding: const EdgeInsets.only(top: 18, bottom: 8),
@@ -719,7 +720,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
-            color: on ? c : Colors.white,
+            color: on ? c : AppColors.surface,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: on ? c : _line, width: 1.4),
             boxShadow: on ? [BoxShadow(color: c.withValues(alpha: .25), blurRadius: 12, offset: const Offset(0, 4))] : null,
@@ -743,11 +744,11 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                   ),
                   const SizedBox(height: 6),
                   Text(title,
-                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: on ? Colors.white : Colors.black87)),
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: on ? Colors.white : AppColors.ink)),
                   Text(sub,
                       textAlign: TextAlign.center,
                       maxLines: 2,
-                      style: TextStyle(fontSize: 11.5, color: on ? Colors.white70 : Colors.black45)),
+                      style: TextStyle(fontSize: 11.5, color: on ? Colors.white70 : AppColors.muted)),
                 ]),
               ),
             ),
@@ -785,7 +786,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                     _days ? '${values[i]} ڕۆژ' : AttendanceService.money(num.parse(values[i])),
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                        fontWeight: FontWeight.w900, fontSize: 13, color: cur == values[i] ? Colors.white : Colors.black87),
+                        fontWeight: FontWeight.w900, fontSize: 13, color: cur == values[i] ? Colors.white : AppColors.ink),
                   ),
                 ),
               ),
@@ -801,7 +802,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Material(
-          color: on ? attRed.withValues(alpha: .07) : Colors.white,
+          color: on ? attRed.withValues(alpha: .07) : AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
             side: BorderSide(color: on ? attRed : _line, width: on ? 1.6 : 1),
@@ -824,7 +825,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                   child: on ? const Icon(Icons.check_rounded, size: 14, color: Colors.white) : null,
                 ),
                 const SizedBox(width: 12),
-                if (icon != null) ...[Icon(icon, size: 18, color: Colors.black54), const SizedBox(width: 6)],
+                if (icon != null) ...[Icon(icon, size: 18, color: AppColors.muted), const SizedBox(width: 6)],
                 Expanded(
                   child: Text(title,
                       style: TextStyle(fontWeight: on ? FontWeight.w900 : FontWeight.w700, fontSize: 14.5)),
@@ -839,7 +840,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                     child: Text(amount,
                         textDirection: TextDirection.ltr,
                         style: TextStyle(
-                            fontWeight: FontWeight.w900, fontSize: 13, color: on ? Colors.white : Colors.black87)),
+                            fontWeight: FontWeight.w900, fontSize: 13, color: on ? Colors.white : AppColors.ink)),
                   ),
               ]),
             ),
@@ -853,7 +854,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       decoration: BoxDecoration(
-        color: locked ? _soft : Colors.white,
+        color: locked ? _soft : AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: locked ? _soft : _accent.withValues(alpha: .5), width: 1.4),
       ),
@@ -866,11 +867,11 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
           inputFormatters: [
             _days ? FilteringTextInputFormatter.allow(RegExp(r'^\d{0,2}(\.5?)?')) : FilteringTextInputFormatter.digitsOnly,
           ],
-          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: locked ? Colors.black87 : _accent),
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: locked ? AppColors.ink : _accent),
           decoration: InputDecoration(
             labelText: _days ? null : 'بڕ (دینار)',
             hintText: _days ? 'بۆ نموونە ٦ (٥ هەینی + ١ پشوو)' : '0',
-            hintStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.black38),
+            hintStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.muted),
             floatingLabelAlignment: FloatingLabelAlignment.center,
             filled: false,
             border: InputBorder.none,
@@ -878,15 +879,15 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
             disabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,
             suffixText: _days ? 'ڕۆژ' : 'د.ع',
-            suffixStyle: const TextStyle(fontWeight: FontWeight.w800, color: Colors.black45),
-            prefixIcon: locked ? const Icon(Icons.lock_rounded, size: 18, color: Colors.black38) : null,
+            suffixStyle: TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted),
+            prefixIcon: locked ? Icon(Icons.lock_rounded, size: 18, color: AppColors.muted) : null,
           ),
         ),
         if (_days || locked)
           Text(
             _days ? 'بڕەکە خۆکارانە: مووچەی ڕۆژێک × ژمارەی ڕۆژ' : 'بڕەکە لەلایەن بەڕێوەبەرەوە دیاری کراوە',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11.5, color: Colors.black45, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 11.5, color: AppColors.muted, fontWeight: FontWeight.w600),
           ),
       ]),
     );
@@ -908,14 +909,14 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(label, style: const TextStyle(fontSize: 11, color: Colors.black45, fontWeight: FontWeight.w700)),
+                      Text(label, style: TextStyle(fontSize: 11, color: AppColors.muted, fontWeight: FontWeight.w700)),
                       Text(value,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5)),
                     ]),
                   ),
-                  const Icon(Icons.expand_more_rounded, size: 18, color: Colors.black38),
+                  Icon(Icons.expand_more_rounded, size: 18, color: AppColors.muted),
                 ]),
               ),
             ),
@@ -940,7 +941,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                       ListTile(
                         leading: Icon(
                           s?.key == _shift ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                          color: s?.key == _shift ? attGreen : Colors.black38,
+                          color: s?.key == _shift ? attGreen : AppColors.muted,
                         ),
                         title: Text(s?.name ?? 'دیاری نەکراو', style: const TextStyle(fontWeight: FontWeight.w800)),
                         onTap: () => Navigator.pop(ctx, s?.key ?? ''),
@@ -976,7 +977,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
   Widget _evidence() {
     Widget tile({required Widget child, required VoidCallback? onTap, required bool done}) => Expanded(
           child: Material(
-            color: done ? attGreen.withValues(alpha: .07) : Colors.white,
+            color: done ? attGreen.withValues(alpha: .07) : AppColors.surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
               side: BorderSide(color: done ? attGreen.withValues(alpha: .6) : _line, width: 1.2),
@@ -991,7 +992,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
             Icon(icon, size: 26, color: c),
             const SizedBox(height: 4),
             Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: c)),
-            Text(sub, style: const TextStyle(fontSize: 11, color: Colors.black45)),
+            Text(sub, style: TextStyle(fontSize: 11, color: AppColors.muted)),
           ],
         );
     return Row(children: [
@@ -1038,8 +1039,8 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
         child: Container(
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .94),
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1049,7 +1050,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                 margin: const EdgeInsets.only(top: 10),
                 width: 42,
                 height: 5,
-                decoration: BoxDecoration(color: const Color(0xFFD5DDD8), borderRadius: BorderRadius.circular(3)),
+                decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(3)),
               ),
             ),
             Padding(
@@ -1146,7 +1147,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                   _whenRow(),
                   if (_deduction) ...[
                     _label('بەڵگە',
-                        trailing: const Text('ئارەزوومەندانە', style: TextStyle(fontSize: 11.5, color: Colors.black45))),
+                        trailing: Text('ئارەزوومەندانە', style: TextStyle(fontSize: 11.5, color: AppColors.muted))),
                     _evidence(),
                   ],
                   _label(_deduction && _other && !widget.admin ? 'ڕوونکردنەوە' : 'تێبینی'),
@@ -1169,7 +1170,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
             // ── دوگمەی تۆمارکردن ──
             Container(
               padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEEF2EF)))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.wash))),
               child: SafeArea(
                 top: false,
                 child: SizedBox(
@@ -1304,8 +1305,8 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
 
   static const _deep = Color(0xFF0F3B2A);
   static const _gold = Color(0xFFD4A537);
-  static const _line = Color(0xFFDCE5DF);
-  static const _soft = Color(0xFFF3F7F4);
+  static Color get _line => AppColors.line;
+  static Color get _soft => AppColors.wash;
 
   IconData _shiftIcon(AttShift s) {
     final k = '${s.key} ${s.name}';
@@ -1326,7 +1327,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
         child: Row(children: [
           Icon(icon, size: 17, color: attGreen),
           const SizedBox(width: 6),
-          Text(text, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: _deep)),
+          Text(text, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: AppColors.deepText)),
         ]),
       );
 
@@ -1337,9 +1338,9 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
         fillColor: _soft,
         prefixIcon: Icon(icon, color: attGreen),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: _line)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: _line)),
         enabledBorder:
-            OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: _line)),
+            OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: _line)),
         focusedBorder:
             OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: attGreen, width: 2)),
       );
@@ -1347,7 +1348,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
   Widget _shiftCard(AttShift s) {
     final on = _on[s.key] == true;
     return Material(
-      color: on ? attGreen.withValues(alpha: .08) : Colors.white,
+      color: on ? attGreen.withValues(alpha: .08) : AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(color: on ? attGreen : _line, width: on ? 2 : 1.2),
@@ -1374,7 +1375,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
                 s.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: on ? _deep : Colors.black87),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: on ? AppColors.deepText : AppColors.ink),
               ),
             ),
             AnimatedContainer(
@@ -1434,7 +1435,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 540),
           child: Column(
@@ -1526,10 +1527,10 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
                             ),
                         ]),
                         if (_job == 'supervisor')
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.only(top: 6),
                             child: Text('چاودێر لە لیستی ئامادەنەبوون و نەخشەدا نییە؛ تەنها پرۆفایل و مووچەی هەیە.',
-                                style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+                                style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
                           ),
                       ],
                       const SizedBox(height: 16),
@@ -1580,8 +1581,8 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
                     height: 54,
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: _deep,
-                        side: const BorderSide(color: _line, width: 1.4),
+                        foregroundColor: AppColors.deepText,
+                        side: BorderSide(color: _line, width: 1.4),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         padding: const EdgeInsets.symmetric(horizontal: 18),
                       ),
@@ -1669,8 +1670,8 @@ class _LeaveDialogState extends State<_LeaveDialog> {
   String? _shift;
   final _note = TextEditingController();
 
-  static const _line = Color(0xFFE4EAE6);
-  static const _soft = Color(0xFFF4F7F5);
+  static Color get _line => AppColors.line;
+  static Color get _soft => AppColors.wash;
   static const _kindStyle = {
     'sick': (Icons.healing_rounded, 'نەخۆشی', attRed),
     'personal': (Icons.person_pin_circle_rounded, 'کاری تایبەت', attBlue),
@@ -1732,7 +1733,7 @@ class _LeaveDialogState extends State<_LeaveDialog> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
-            color: on ? c : Colors.white,
+            color: on ? c : AppColors.surface,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: on ? c : _line, width: 1.4),
           ),
@@ -1758,7 +1759,7 @@ class _LeaveDialogState extends State<_LeaveDialog> {
                   Text(name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: on ? Colors.white : Colors.black87)),
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: on ? Colors.white : AppColors.ink)),
                 ]),
               ),
             ),
@@ -1783,7 +1784,7 @@ class _LeaveDialogState extends State<_LeaveDialog> {
           label: Text(label),
           selected: on,
           showCheckmark: false,
-          labelStyle: TextStyle(fontWeight: FontWeight.w800, color: on ? Colors.white : Colors.black87),
+          labelStyle: TextStyle(fontWeight: FontWeight.w800, color: on ? Colors.white : AppColors.ink),
           selectedColor: _accent,
           backgroundColor: _soft,
           side: BorderSide(color: on ? _accent : _line),
@@ -1811,7 +1812,7 @@ class _LeaveDialogState extends State<_LeaveDialog> {
       final d = from ? _from : _to;
       return Expanded(
         child: Material(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             key: Key(from ? 'leave-from' : 'leave-to'),
@@ -1821,13 +1822,13 @@ class _LeaveDialogState extends State<_LeaveDialog> {
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
               child: Column(children: [
                 Text(from ? 'لە' : 'تا',
-                    style: const TextStyle(fontSize: 11.5, color: Colors.black45, fontWeight: FontWeight.w800)),
+                    style: TextStyle(fontSize: 11.5, color: AppColors.muted, fontWeight: FontWeight.w800)),
                 Text('${d.day}',
                     style: TextStyle(fontSize: 30, height: 1.1, fontWeight: FontWeight.w900, color: _accent)),
                 Text('${attWeekday(d)} • ${d.month}/${d.year}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.black54)),
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.muted)),
               ]),
             ),
           ),
@@ -1865,7 +1866,7 @@ class _LeaveDialogState extends State<_LeaveDialog> {
             label: Text(s?.name ?? 'هەموو شەفتەکان'),
             selected: _shift == s?.key,
             showCheckmark: false,
-            labelStyle: TextStyle(fontWeight: FontWeight.w800, color: _shift == s?.key ? Colors.white : Colors.black87),
+            labelStyle: TextStyle(fontWeight: FontWeight.w800, color: _shift == s?.key ? Colors.white : AppColors.ink),
             selectedColor: attGreen,
             backgroundColor: _soft,
             side: BorderSide(color: _shift == s?.key ? attGreen : _line),
@@ -1886,8 +1887,8 @@ class _LeaveDialogState extends State<_LeaveDialog> {
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
         child: Container(
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .94),
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1896,7 +1897,7 @@ class _LeaveDialogState extends State<_LeaveDialog> {
                 margin: const EdgeInsets.only(top: 10),
                 width: 42,
                 height: 5,
-                decoration: BoxDecoration(color: const Color(0xFFD5DDD8), borderRadius: BorderRadius.circular(3)),
+                decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(3)),
               ),
             ),
             // ── سەرپەڕە ──
@@ -1954,7 +1955,7 @@ class _LeaveDialogState extends State<_LeaveDialog> {
                     _shiftRow(),
                   ],
                   _label('هۆکار',
-                      trailing: const Text('ئارەزوومەندانە', style: TextStyle(fontSize: 11.5, color: Colors.black45))),
+                      trailing: Text('ئارەزوومەندانە', style: TextStyle(fontSize: 11.5, color: AppColors.muted))),
                   TextField(
                     controller: _note,
                     maxLength: 500,
@@ -1993,7 +1994,7 @@ class _LeaveDialogState extends State<_LeaveDialog> {
             // ── دوگمە ──
             Container(
               padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEEF2EF)))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.wash))),
               child: SafeArea(
                 top: false,
                 child: SizedBox(
@@ -2024,7 +2025,7 @@ Widget leaveStatusChip(String status) {
   final (label, color) = switch (status) {
     'approved' => ('پەسەندکرا', attGreen),
     'rejected' => ('ڕەتکرایەوە', attRed),
-    'cancelled' => ('هەڵوەشێنرایەوە', Colors.grey),
+    'cancelled' => ('هەڵوەشێنرایەوە', AppColors.muted),
     _ => ('چاوەڕوانی ئەدمین', attOrange),
   };
   return Container(
@@ -2127,7 +2128,7 @@ class AttKpiTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: selected ? color.withValues(alpha: .12) : Colors.white,
+        color: selected ? color.withValues(alpha: .12) : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: selected ? color : const Color(0x14000000), width: selected ? 1.6 : 1),
@@ -2175,7 +2176,7 @@ Widget attStickyList({
   double side = 12,
   double topPad = 12,
   double bottomPad = 28,
-  Color background = const Color(0xFFF2F7F4),
+  Color? background,
   ScrollController? controller,
 }) =>
     CustomScrollView(
@@ -2190,7 +2191,7 @@ Widget attStickyList({
         PinnedHeaderSliver(
           child: Container(
             key: const Key('sticky-bar'),
-            color: background,
+            color: background ?? AppColors.paper,
             padding: EdgeInsets.fromLTRB(side, top.isEmpty ? topPad : 8, side, 8),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: sticky),
           ),

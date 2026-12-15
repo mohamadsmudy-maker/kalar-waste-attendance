@@ -57,9 +57,9 @@ class IdentityQrTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
+        color: AppColors.surface,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.line)),
+            borderRadius: BorderRadius.circular(20), side: BorderSide(color: AppColors.line)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: const ValueKey('identity-qr-tile'),
@@ -70,7 +70,7 @@ class IdentityQrTile extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppColors.line),
                 ),
@@ -81,15 +81,15 @@ class IdentityQrTile extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('QR ـی ناسنامەکەم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
                   const SizedBox(height: 2),
-                  const Text('بۆ وەرگرتنی گاز، جل و کەرەستە لە مەخزەن نیشانی بدە',
+                  Text('بۆ وەرگرتنی گاز، جل و کەرەستە لە مەخزەن نیشانی بدە',
                       style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
                   const SizedBox(height: 2),
                   Text(identityNumber(workerId),
                       textDirection: TextDirection.ltr,
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.brand)),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.brand)),
                 ]),
               ),
-              const Icon(Icons.open_in_full_rounded, color: AppColors.brand, size: 20),
+              Icon(Icons.open_in_full_rounded, color: AppColors.brand, size: 20),
             ]),
           ),
         ),
@@ -102,7 +102,7 @@ Future<void> showIdentityQr(BuildContext context, {required int workerId, requir
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       builder: (c) => Directionality(
         textDirection: TextDirection.rtl,
         child: SafeArea(
@@ -115,7 +115,7 @@ Future<void> showIdentityQr(BuildContext context, {required int workerId, requir
               if (sub.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: Text(sub, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
+                  child: Text(sub, textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
                 ),
               const SizedBox(height: 16),
               LayoutBuilder(
@@ -124,7 +124,7 @@ Future<void> showIdentityQr(BuildContext context, {required int workerId, requir
                   return Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(color: AppColors.gold, width: 2),
                     ),
@@ -135,13 +135,13 @@ Future<void> showIdentityQr(BuildContext context, {required int workerId, requir
               const SizedBox(height: 12),
               Text(identityNumber(workerId),
                   textDirection: TextDirection.ltr,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: AppColors.brand)),
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(14)),
-                child: const Row(children: [
+                child: Row(children: [
                   Icon(Icons.info_outline_rounded, color: AppColors.brand, size: 20),
                   SizedBox(width: 8),
                   Expanded(

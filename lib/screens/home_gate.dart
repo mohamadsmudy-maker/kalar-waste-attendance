@@ -274,7 +274,7 @@ class _DeviceLockedState extends State<_DeviceLocked> {
                       ? 'ئەگەر مۆبایلەکەت گۆڕیوە، دوگمەی خوارەوە دابگرە. داواکارییەکەت دەچێتە لای بەڕێوەبەر.'
                       : 'کاتێک بەڕێوەبەر ڕێگەی پێدایت، «نوێکردنەوە» دابگرە.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14.5, color: Colors.grey.shade700),
+                  style: TextStyle(fontSize: 14.5, color: AppColors.muted),
                 ),
                 const SizedBox(height: 22),
                 if (sent != null)
@@ -294,7 +294,7 @@ class _DeviceLockedState extends State<_DeviceLocked> {
                           style: TextStyle(color: attGreen, fontSize: 16, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 2),
                       Text('${AttendanceService.dmy(sent)} • ${attClock(sent)}',
-                          style: TextStyle(color: Colors.grey.shade700)),
+                          style: TextStyle(color: AppColors.muted)),
                     ]),
                   )
                 else

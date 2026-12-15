@@ -15,11 +15,11 @@ import '../attendance_widgets.dart';
 import 'workshop_screen.dart' show money, kindIcon, kindColor;
 import '../../widgets/att_alert.dart';
 
-const _deep = AppColors.brandDeep;
-const _bg = AppColors.wash;
-const _line = AppColors.line;
-const _muted = AppColors.muted;
-const _gold = AppColors.gold;
+Color get _deep => AppColors.brandDeep;
+Color get _bg => AppColors.wash;
+Color get _line => AppColors.line;
+Color get _muted => AppColors.muted;
+Color get _gold => AppColors.gold;
 const _fuel = Color(0xFFC9962B);
 const _repair = Color(0xFF1F6B4E);
 
@@ -157,7 +157,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
     margin: const EdgeInsets.only(bottom: 14),
     padding: pad ?? const EdgeInsets.fromLTRB(16, 14, 16, 16),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(22),
       border: Border.all(color: _line),
     ),
@@ -195,7 +195,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
               const SizedBox(height: 10),
               Text(code, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, letterSpacing: 1.5)),
               const SizedBox(height: 4),
-              const Text('ئەمە هەمان QR ـی ستیکەری ئۆتۆمبێلەکەیە', style: TextStyle(color: _muted, fontSize: 12.5)),
+              Text('ئەمە هەمان QR ـی ستیکەری ئۆتۆمبێلەکەیە', style: TextStyle(color: _muted, fontSize: 12.5)),
             ],
           ),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('داخستن'))],
@@ -249,7 +249,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(color: _gold.withValues(alpha: .18), borderRadius: BorderRadius.circular(16)),
-                child: const Icon(Icons.local_shipping_rounded, color: _gold, size: 27),
+                child: Icon(Icons.local_shipping_rounded, color: _gold, size: 27),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -294,7 +294,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
           decoration: BoxDecoration(color: on ? _deep : Colors.transparent, borderRadius: BorderRadius.circular(12)),
           child: Text(
             t,
-            style: TextStyle(color: on ? Colors.white : _deep, fontWeight: FontWeight.w800, fontSize: 14),
+            style: TextStyle(color: on ? Colors.white : AppColors.deepText, fontWeight: FontWeight.w800, fontSize: 14),
           ),
         ),
       ),
@@ -303,7 +303,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: _line),
       ),
@@ -361,7 +361,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
                 child: Text(
                   label,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: _muted, fontSize: 12.5),
+                  style: TextStyle(color: _muted, fontSize: 12.5),
                 ),
               ),
             ],
@@ -371,7 +371,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
             value,
             style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: col),
           ),
-          if (sub != null) Text(sub, style: const TextStyle(color: _muted, fontSize: 11.5)),
+          if (sub != null) Text(sub, style: TextStyle(color: _muted, fontSize: 11.5)),
         ],
       ),
     );
@@ -381,14 +381,14 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('کۆی خەرجی (چاکردنەوە + گاز)', style: TextStyle(color: _muted, fontSize: 13)),
+          Text('کۆی خەرجی (چاکردنەوە + گاز)', style: TextStyle(color: _muted, fontSize: 13)),
           const SizedBox(height: 2),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(money(c.all), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 32, height: 1.1)),
               const SizedBox(width: 6),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(bottom: 4),
                 child: Text('دینار', style: TextStyle(color: _muted)),
               ),
@@ -462,9 +462,9 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
     return _card(
       key: const Key('vs-kinds'),
       title: 'خەرجی بەپێی جۆر',
-      trailing: Text(_periodName, style: const TextStyle(color: _muted, fontSize: 12)),
+      trailing: Text(_periodName, style: TextStyle(color: _muted, fontSize: 12)),
       child: rows.isEmpty
-          ? const Padding(
+          ? Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 'لەم ماوەیەدا هیچ خەرجییەک تۆمار نەکراوە',
@@ -518,7 +518,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
                                         value: max <= 0 ? 0 : (r.$4 / max).toDouble(),
                                         minHeight: 7,
                                         color: r.$2,
-                                        backgroundColor: const Color(0xFFEFF2F0),
+                                        backgroundColor: AppColors.line,
                                       ),
                                     ),
                                   ),
@@ -528,7 +528,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
                                     child: Text(
                                       '${all <= 0 ? 0 : (r.$4 / all * 100).round()}٪',
                                       textAlign: TextAlign.end,
-                                      style: const TextStyle(color: _muted, fontSize: 12),
+                                      style: TextStyle(color: _muted, fontSize: 12),
                                     ),
                                   ),
                                 ],
@@ -556,7 +556,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
           decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3)),
         ),
         const SizedBox(width: 5),
-        Text(t, style: const TextStyle(color: _muted, fontSize: 12)),
+        Text(t, style: TextStyle(color: _muted, fontSize: 12)),
       ],
     );
     return _card(
@@ -571,7 +571,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
               height: 120,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(16)),
-              child: const Text('ئەمساڵ هیچ خەرجییەک نییە', style: TextStyle(color: _muted)),
+              child: Text('ئەمساڵ هیچ خەرجییەک نییە', style: TextStyle(color: _muted)),
             )
           : Column(
               children: [
@@ -625,7 +625,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
                                     '${m.month}',
                                     style: TextStyle(
                                       fontSize: 11.5,
-                                      color: !_yearMode && m.month == _month ? _deep : _muted,
+                                      color: !_yearMode && m.month == _month ? AppColors.deepText : _muted,
                                       fontWeight: !_yearMode && m.month == _month ? FontWeight.w900 : FontWeight.w500,
                                     ),
                                   ),
@@ -638,7 +638,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text('دەست لە ستوونێک بدە بۆ بینینی ئەو مانگە', style: TextStyle(color: _muted, fontSize: 11.5)),
+                Text('دەست لە ستوونێک بدە بۆ بینینی ئەو مانگە', style: TextStyle(color: _muted, fontSize: 11.5)),
               ],
             ),
     );
@@ -678,7 +678,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
         children: [
           Table(
             columnWidths: const {0: FlexColumnWidth(1.3)},
-            border: const TableBorder(horizontalInside: BorderSide(color: _line)),
+            border: TableBorder(horizontalInside: BorderSide(color: _line)),
             defaultVerticalAlignment: TableCellVerticalAlignment.middle,
             children: [
               TableRow(children: [cell('', head: true), for (final x in cols) cell(x.$1, head: true)]),
@@ -708,7 +708,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
           const SizedBox(height: 8),
           Text(
             'سوور: زیاتر لە ${_yearMode ? 'ساڵی پار' : 'مانگی پێشوو'} • سەوز: کەمتر',
-            style: const TextStyle(color: _muted, fontSize: 11.5),
+            style: TextStyle(color: _muted, fontSize: 11.5),
           ),
         ],
       ),
@@ -738,14 +738,14 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
         selected: _metric == k,
         onSelected: (_) => setState(() => _metric = k),
         selectedColor: _deep,
-        labelStyle: TextStyle(color: _metric == k ? Colors.white : _deep, fontWeight: FontWeight.w700),
+        labelStyle: TextStyle(color: _metric == k ? Colors.white : AppColors.deepText, fontWeight: FontWeight.w700),
         showCheckmark: false,
       ),
     );
     return _card(
       key: const Key('vs-fleet'),
       title: 'بەراورد لەگەڵ ئۆتۆمبێلەکانی تر',
-      trailing: Text(_periodName, style: const TextStyle(color: _muted, fontSize: 12)),
+      trailing: Text(_periodName, style: TextStyle(color: _muted, fontSize: 12)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -762,7 +762,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
           ),
           const SizedBox(height: 10),
           if (list.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 10),
               child: Text(
                 'بۆ ئەم پێوەرە زانیاری نییە (بۆ گاز و کم دەبێت کیلۆمەتر تۆمار کرابێت)',
@@ -779,7 +779,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
                   'ئەم ئۆتۆمبێلە لەم پێوەرەدا نییە',
                 if (avg != null) 'ناوەند: ${fmt(avg)}',
               ].join('  •  '),
-              style: const TextStyle(color: _muted, fontSize: 12.5),
+              style: TextStyle(color: _muted, fontSize: 12.5),
             ),
             const SizedBox(height: 10),
             for (final (x, v) in list)
@@ -787,7 +787,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
                 decoration: BoxDecoration(
-                  color: x.vehicleId == _v.id ? _gold.withValues(alpha: .14) : const Color(0xFFF7F9F8),
+                  color: x.vehicleId == _v.id ? _gold.withValues(alpha: .14) : AppColors.wash,
                   borderRadius: BorderRadius.circular(14),
                   border: x.vehicleId == _v.id ? Border.all(color: _gold, width: 1.4) : null,
                 ),
@@ -835,7 +835,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
       return _card(
         key: const Key('vs-months'),
         title: 'خشتەی مانگەکانی $_year',
-        child: const Padding(
+        child: Padding(
           padding: EdgeInsets.symmetric(vertical: 18),
           child: Center(child: Text('ئەمساڵ هیچ مانگێک داتای نییە', style: TextStyle(color: _muted))),
         ),
@@ -858,7 +858,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
       title: 'خشتەی مانگەکانی $_year',
       child: Table(
         columnWidths: const {0: FlexColumnWidth(1.5)},
-        border: const TableBorder(horizontalInside: BorderSide(color: _line)),
+        border: TableBorder(horizontalInside: BorderSide(color: _line)),
         defaultVerticalAlignment: TableCellVerticalAlignment.middle,
         children: [
           TableRow(
@@ -913,7 +913,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('نەتوانرا بار بکرێت', style: TextStyle(color: _muted)),
+                    Text('نەتوانرا بار بکرێت', style: TextStyle(color: _muted)),
                     TextButton(onPressed: _load, child: const Text('دووبارە')),
                   ],
                 ),

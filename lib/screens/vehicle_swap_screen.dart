@@ -187,12 +187,12 @@ class _MySwapCardState extends State<MySwapCard> {
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFBEDEA),
+                color: AppColors.soft(Color(0xFFFBEDEA)),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: AppColors.absent.withValues(alpha: .25)),
               ),
               child: Row(children: [
-                const Icon(Icons.cancel_rounded, color: AppColors.absent),
+                Icon(Icons.cancel_rounded, color: AppColors.absent),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -243,7 +243,7 @@ class _MySwapCardState extends State<MySwapCard> {
       key: const Key('swap-mine-status'),
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: col.withValues(alpha: .35), width: 1.5),
       ),
@@ -313,7 +313,8 @@ class _MySwapCardState extends State<MySwapCard> {
   }
 }
 
-Widget _chip(IconData icon, String text, {Color color = AppColors.muted}) => Container(
+Widget _chip(IconData icon, String text, {Color? color}) => _chipC(icon, text, color ?? AppColors.muted);
+Widget _chipC(IconData icon, String text, Color color) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(10)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -507,7 +508,7 @@ class _SwapRequestSheetState extends State<SwapRequestSheet> {
           else if (all == null)
             const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))
           else if (shown.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(16),
               child: Text('هیچ سەیارەیەک نەدۆزرایەوە', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
             )
@@ -579,7 +580,7 @@ class _OptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         key: Key('swap-v-${v.id}'),
-        color: selected ? _swapPurple.withValues(alpha: .08) : Colors.white,
+        color: selected ? _swapPurple.withValues(alpha: .08) : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(color: selected ? _swapPurple : AttSheetFrame.line, width: selected ? 1.6 : 1),
@@ -604,7 +605,7 @@ class _OptionTile extends StatelessWidget {
                     [v.code, if (v.driver != null) 'شۆفێر: ${v.driver}'].join(' • '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                    style: TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
                 ]),
               ),
@@ -612,7 +613,7 @@ class _OptionTile extends StatelessWidget {
                 Container(
                   margin: const EdgeInsetsDirectional.only(start: 6),
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(color: const Color(0xFFFFF3DA), borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: AppColors.soft(Color(0xFFFFF3DA)), borderRadius: BorderRadius.circular(8)),
                   child: const Text('ئەمڕۆ گیراوە', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _swapAmber)),
                 ),
               const SizedBox(width: 6),
@@ -635,7 +636,7 @@ class _TimeChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: selected ? _swapPurple : Colors.white,
+        color: selected ? _swapPurple : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(color: selected ? _swapPurple : AttSheetFrame.line),
@@ -867,7 +868,7 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
     return Container(
       key: Key('swap-card-${s.id}'),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: s.pending ? col.withValues(alpha: .6) : AppColors.line, width: s.pending ? 1.6 : 1),
       ),
@@ -887,7 +888,7 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(s.driver, maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
-                Text(isToday ? 'ئەمڕۆ' : _dm(s.workDate), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                Text(isToday ? 'ئەمڕۆ' : _dm(s.workDate), style: TextStyle(fontSize: 12, color: AppColors.muted)),
               ]),
             ),
             Container(
@@ -921,7 +922,7 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
               Text(
                 '${s.approved ? 'پەسەندی کرد' : (s.rejected ? 'ڕەتی کردەوە' : 'هەڵیوەشاندەوە')}: ${s.decidedBy}'
                 '${s.decideNote == null ? '' : ' • ${s.decideNote}'}',
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                style: TextStyle(fontSize: 12, color: AppColors.muted),
               ),
             ],
           ]),
@@ -1020,7 +1021,7 @@ class _DriverPickerState extends State<_DriverPicker> {
         if (_all == null)
           const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))
         else if (shown.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(16),
             child: Text('هیچ شۆفێرێک نەدۆزرایەوە', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
           )
@@ -1032,7 +1033,7 @@ class _DriverPickerState extends State<_DriverPicker> {
                 type: MaterialType.transparency,
                 child: ListTile(
                 key: Key('swap-driver-${v.driverId}'),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: AttSheetFrame.line)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: AttSheetFrame.line)),
                 leading: CircleAvatar(
                   backgroundColor: _swapPurple.withValues(alpha: .12),
                   child: const Icon(Icons.person_rounded, color: _swapPurple),
@@ -1079,7 +1080,7 @@ class _SwapPendingBannerState extends State<SwapPendingBanner> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: const Color(0xFFFFF3DA),
+        color: AppColors.soft(Color(0xFFFFF3DA)),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: _swapAmber.withValues(alpha: .5)),
@@ -1103,7 +1104,7 @@ class _SwapPendingBannerState extends State<SwapPendingBanner> {
                     style: const TextStyle(fontWeight: FontWeight.w900),
                   ),
                   Text('${first.driver}: ${first.toName}${first.startAt == null ? '' : ' • ${first.startAt}'}',
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
                 ]),
               ),
               const Icon(Icons.chevron_left_rounded, color: _swapAmber),

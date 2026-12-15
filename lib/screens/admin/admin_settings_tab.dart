@@ -139,7 +139,7 @@ class _SettingsTabState extends State<_SettingsTab> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-              if (hint != null) Text(hint, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+              if (hint != null) Text(hint, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
             ]),
           ),
         ]),
@@ -178,7 +178,7 @@ class _SettingsTabState extends State<_SettingsTab> {
                     _box(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Row(children: [
-                          const Icon(Icons.groups_rounded, size: 18, color: AppColors.muted),
+                          Icon(Icons.groups_rounded, size: 18, color: AppColors.muted),
                           const SizedBox(width: 6),
                           Text(t.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
                         ]),
@@ -262,8 +262,8 @@ class _SettingsTabState extends State<_SettingsTab> {
       ];
 
   Widget _saveBar() => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.line)),
         ),
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
@@ -312,7 +312,7 @@ class _SettingsTabState extends State<_SettingsTab> {
   }
 
   Widget _tile(String key, IconData icon, Color color, String title, String sub, VoidCallback onTap) => Material(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           key: Key('settings-tile-$key'),
@@ -335,7 +335,7 @@ class _SettingsTabState extends State<_SettingsTab> {
                   child: Icon(icon, size: 21, color: color),
                 ),
                 const Spacer(),
-                const Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.muted),
+                Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.muted),
               ]),
               const SizedBox(height: 16),
               Text(title,
@@ -346,7 +346,7 @@ class _SettingsTabState extends State<_SettingsTab> {
               Text(sub,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted)),
             ]),
           ),
         ),
@@ -400,7 +400,7 @@ class _SettingsTabState extends State<_SettingsTab> {
                   color: AppColors.brand.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Row(children: [
+                child: Row(children: [
                   Icon(Icons.tune_rounded, color: AppColors.brand, size: 20),
                   SizedBox(width: 8),
                   Expanded(

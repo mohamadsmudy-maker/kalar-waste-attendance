@@ -10,12 +10,19 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
+  /// 🌙 ڕەنگی تاریک: لە «ڕێکخستنەکان» دادەنرێت (AppSettings.applyBrightness)
+  static bool dark = false;
+  static Color _d(int light, int dark_) => Color(dark ? dark_ : light);
+
   /// سەوزی شارەوانی — ناسنامەی ئەپ
-  static const brand = Color(0xFF14563C); // سەوزی تۆخی لۆگۆکە
+  static Color get brand => _d(0xFF14563C, 0xFF2F8F63); // سەوزی تۆخی لۆگۆکە (تاریک: کاڵتر بۆ خوێندنەوە)
   static const brandDeep = Color(0xFF0B3326);
 
+  /// نووسین/ئایکۆنی سەوزی تۆخ (لە تاریکدا سەوزی کاڵ)
+  static Color get deepText => _d(0xFF0B3326, 0xFFBFE8D2);
+
   /// سەوزی کاڵ بۆ پاشبنەمای ئایکۆن و چیپ
-  static const mint = Color(0xFFE3F3E9);
+  static Color get mint => _d(0xFFE3F3E9, 0xFF1E3A2C);
 
   /// گرادیەنتی سەوز (سەرەوە، دوگمەی سەرەکی، splash)
   static const gradient = LinearGradient(
@@ -46,18 +53,35 @@ class AppColors {
   static const asphaltLine = Color(0xFF17463A);
 
   /// پاشبنەما و هێڵەکان
-  static const paper = Color(0xFFF2F7F4);
-  static const line = Color(0xFFE1EBE5);
+  static Color get paper => _d(0xFFF2F7F4, 0xFF0E1613);
+  static Color get line => _d(0xFFE1EBE5, 0xFF2A3A32);
+
+  /// ڕووی کارت و پەنجەرە (سپی / تاریک)
+  static Color get surface => _d(0xFFFFFFFF, 0xFF18241F);
   /// پاشبنەمای کاڵی ناو کارتەکان (لە جیاتی ٦ خۆڵەمێشیی جیاواز)
-  static const wash = Color(0xFFF2F5F3);
-  static const ink = Color(0xFF13221A);
-  static const muted = Color(0xFF5E7368);
-  static const outlineStrong = Color(0xFFC6CFCA);
+  static Color get wash => _d(0xFFF2F5F3, 0xFF1F2D26);
+  static Color get ink => _d(0xFF13221A, 0xFFE4EDE8);
+  static Color get muted => _d(0xFF5E7368, 0xFFA2B5AB);
+  static Color get outlineStrong => _d(0xFFC6CFCA, 0xFF41554B);
 
   /// دۆخەکان
-  static const present = Color(0xFF149046);
-  static const absent = Color(0xFFC23B30);
-  static const leave = Color(0xFF2D6BCF);
+  static Color get present => _d(0xFF149046, 0xFF3DBE73);
+  static Color get absent => _d(0xFFC23B30, 0xFFF0695D);
+  static Color get leave => _d(0xFF2D6BCF, 0xFF6B9BF0);
+
+  /// ڕەنگێکی کاڵی (پاستێل) پاشبنەما → لە تاریکدا هەمان ڕەنگ بەڵام تۆخ
+  static Color soft(Color c) {
+    if (!dark) return c;
+    final h = HSLColor.fromColor(c);
+    return h.withLightness(0.17).withSaturation((h.saturation * 0.45).clamp(0, 1)).toColor();
+  }
+
+  /// نووسینی ڕەنگاوڕەنگی تۆخ (لەسەر پاستێل) → لە تاریکدا کاڵ
+  static Color fg(Color c) {
+    if (!dark) return c;
+    final h = HSLColor.fromColor(c);
+    return h.lightness >= 0.6 ? c : h.withLightness(0.72).toColor();
+  }
 }
 
 class AppTheme {
@@ -70,25 +94,25 @@ class AppTheme {
   static List<String> get fallback => AppSettings.fallbackFor(body);
 
   static ThemeData light() {
-    final scheme = ColorScheme.fromSeed(seedColor: AppColors.brand).copyWith(
+    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF14563C), brightness: AppColors.dark ? Brightness.dark : Brightness.light).copyWith(
       primary: AppColors.brand,
       onPrimary: Colors.white,
       primaryContainer: AppColors.mint,
-      onPrimaryContainer: AppColors.brandDeep,
+      onPrimaryContainer: AppColors.dark ? const Color(0xFFBFE8D2) : AppColors.brandDeep,
       secondary: AppColors.gold,
       onSecondary: AppColors.emblemDeep,
       secondaryContainer: AppColors.goldSoft,
       onSecondaryContainer: const Color(0xFF4A3A10),
       error: AppColors.absent,
-      surface: Colors.white,
+      surface: AppColors.surface,
       onSurface: AppColors.ink,
       onSurfaceVariant: AppColors.muted,
-      outline: const Color(0xFFB9C3BE),
+      outline: AppColors.dark ? const Color(0xFF5A6E64) : const Color(0xFFB9C3BE),
       outlineVariant: AppColors.line,
-      surfaceContainerLowest: Colors.white,
-      surfaceContainerLow: const Color(0xFFF8FAF8),
-      surfaceContainer: const Color(0xFFF0F3F1),
-      surfaceContainerHigh: const Color(0xFFE9EEEB),
+      surfaceContainerLowest: AppColors.surface,
+      surfaceContainerLow: AppColors.dark ? const Color(0xFF1B2822) : const Color(0xFFF8FAF8),
+      surfaceContainer: AppColors.dark ? const Color(0xFF203029) : const Color(0xFFF0F3F1),
+      surfaceContainerHigh: AppColors.dark ? const Color(0xFF26372F) : const Color(0xFFE9EEEB),
     );
 
     TextStyle kufi(double size, FontWeight w, {double height = 1.35}) =>
@@ -103,7 +127,7 @@ class AppTheme {
       titleSmall: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.45),
       bodyLarge: const TextStyle(fontSize: 15.5, height: 1.6),
       bodyMedium: const TextStyle(fontSize: 14, height: 1.6),
-      bodySmall: const TextStyle(fontSize: 12.5, height: 1.55, color: AppColors.muted),
+      bodySmall: TextStyle(fontSize: 12.5, height: 1.55, color: AppColors.muted),
       labelLarge: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
       labelMedium: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
     ).apply(fontFamily: body, fontFamilyFallback: fallback, bodyColor: AppColors.ink, displayColor: AppColors.ink);
@@ -120,6 +144,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      brightness: AppColors.dark ? Brightness.dark : Brightness.light,
       colorScheme: scheme,
       fontFamily: body,
       fontFamilyFallback: fallback,
@@ -128,7 +153,7 @@ class AppTheme {
       visualDensity: VisualDensity.standard,
       splashFactory: InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.brand,
+        backgroundColor: AppColors.dark ? const Color(0xFF14231C) : AppColors.brand,
         foregroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -139,15 +164,15 @@ class AppTheme {
       ),
       // ڕووکاری تەخت: هێڵێکی تەنک لەبری سێبەر
       // کارتی سپی، گۆشەی خڕ و سێبەرێکی نەرمی سەوز (وەک ڕێبەری کەلار)
-      cardTheme: const CardThemeData(
+      cardTheme: CardThemeData(
         elevation: 3,
-        color: Colors.white,
+        color: AppColors.surface,
         shadowColor: Color(0x330A3F24),
         surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.symmetric(vertical: 6),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(20))),
       ),
-      dividerTheme: const DividerThemeData(color: AppColors.line, thickness: 1, space: 20),
+      dividerTheme: DividerThemeData(color: AppColors.line, thickness: 1, space: 20),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.brand,
@@ -162,7 +187,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.brand,
           minimumSize: const Size(64, 44),
-          side: const BorderSide(color: AppColors.outlineStrong),
+          side: BorderSide(color: AppColors.outlineStrong),
           shape: const RoundedRectangleBorder(borderRadius: r10),
           textStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w700),
         ),
@@ -182,38 +207,38 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppColors.surface,
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        border: const OutlineInputBorder(borderRadius: r10, borderSide: BorderSide(color: AppColors.outlineStrong)),
+        border: OutlineInputBorder(borderRadius: r10, borderSide: BorderSide(color: AppColors.outlineStrong)),
         enabledBorder:
-            const OutlineInputBorder(borderRadius: r10, borderSide: BorderSide(color: AppColors.outlineStrong)),
-        focusedBorder: const OutlineInputBorder(borderRadius: r10, borderSide: BorderSide(color: AppColors.brand, width: 2)),
-        labelStyle: const TextStyle(color: AppColors.muted),
+            OutlineInputBorder(borderRadius: r10, borderSide: BorderSide(color: AppColors.outlineStrong)),
+        focusedBorder: OutlineInputBorder(borderRadius: r10, borderSide: BorderSide(color: AppColors.brand, width: 2)),
+        labelStyle: TextStyle(color: AppColors.muted),
         prefixIconColor: AppColors.muted,
         // ژمارەی پیتەکان (17/120) لە هەموو خانەکان دەرناکەوێت؛ تەنها بۆشاییەکی بچووک دەمێنێت
         counterStyle: const TextStyle(fontSize: 1, height: 1, color: Colors.transparent),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         selectedColor: AppColors.brand,
         secondarySelectedColor: AppColors.brand,
         labelStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontWeight: FontWeight.w600, color: AppColors.ink),
         secondaryLabelStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontWeight: FontWeight.w700, color: Colors.white),
         checkmarkColor: Colors.white,
-        side: const BorderSide(color: AppColors.line),
+        side: BorderSide(color: AppColors.line),
         shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith(
-              (s) => s.contains(WidgetState.selected) ? AppColors.brand : Colors.white),
+              (s) => s.contains(WidgetState.selected) ? AppColors.brand : AppColors.surface),
           foregroundColor: WidgetStateProperty.resolveWith(
               (s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.ink),
           iconColor: WidgetStateProperty.resolveWith(
               (s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.muted),
-          side: const WidgetStatePropertyAll(BorderSide(color: AppColors.outlineStrong)),
+          side: WidgetStatePropertyAll(BorderSide(color: AppColors.outlineStrong)),
           textStyle: WidgetStatePropertyAll(TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontWeight: FontWeight.w700)),
         ),
       ),
@@ -236,7 +261,7 @@ class AppTheme {
         trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.brand : null),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(26))),
         titleTextStyle: kufi(18, FontWeight.w800),
@@ -244,20 +269,20 @@ class AppTheme {
         barrierColor: const Color(0x8A0B1F17),
       ),
       datePickerTheme: DatePickerThemeData(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         headerBackgroundColor: AppColors.brand,
         headerForegroundColor: Colors.white,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(26))),
         dayShape: const WidgetStatePropertyAll(CircleBorder()),
-        todayBorder: const BorderSide(color: AppColors.brand, width: 1.4),
+        todayBorder: BorderSide(color: AppColors.brand, width: 1.4),
         dayBackgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.brand : null),
         yearBackgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.brand : null),
       ),
-      timePickerTheme: const TimePickerThemeData(
-        backgroundColor: Colors.white,
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(26))),
-        dialBackgroundColor: Color(0xFFF0F5F2),
+        dialBackgroundColor: AppColors.wash,
         hourMinuteShape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14))),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -266,11 +291,11 @@ class AppTheme {
         contentTextStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w600, color: Colors.white),
         shape: RoundedRectangleBorder(borderRadius: r10),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.brand),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: AppColors.brand),
       // خوارەوەی مۆبایل: سپی، هێڵێکی تەنک، نیشانەی هەڵبژێردراو سەوزی کاڵ
       navigationBarTheme: NavigationBarThemeData(
         height: 70,
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         indicatorColor: AppColors.mint,
@@ -279,15 +304,15 @@ class AppTheme {
               fontFamily: body, fontFamilyFallback: fallback,
               fontSize: 12,
               fontWeight: s.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
-              color: s.contains(WidgetState.selected) ? AppColors.brandDeep : AppColors.muted,
+              color: s.contains(WidgetState.selected) ? (AppColors.dark ? const Color(0xFFBFE8D2) : AppColors.brandDeep) : AppColors.muted,
             )),
         iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
               size: 24,
-              color: s.contains(WidgetState.selected) ? AppColors.brandDeep : AppColors.muted,
+              color: s.contains(WidgetState.selected) ? (AppColors.dark ? const Color(0xFFBFE8D2) : AppColors.brandDeep) : AppColors.muted,
             )),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: Colors.white,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),

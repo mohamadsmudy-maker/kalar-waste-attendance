@@ -16,7 +16,7 @@ import '../attendance_widgets.dart';
 import 'vehicle_coverage_screen.dart';
 import '../tracking_screen.dart' show kalarCenter, mapWithNotice, osmTiles, pickMapStyle, mapStyle, mapStyleIcon, MapStyle;
 
-const _ink = Color(0xFF1B2030);
+Color get _ink => AppColors.fg(Color(0xFF1B2030));
 const _panel = Color(0xFF232838);
 const _soft = Color(0xFFB9C0D4);
 
@@ -213,7 +213,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
               Builder(builder: (_) {
                 final list = [for (final z in mine) if (z.shift == s.key) z];
                 if (list.isEmpty) {
-                  return const Padding(
+                  return Padding(
                     padding: EdgeInsets.only(bottom: 4),
                     child: Text('— بێ سەیارە', style: TextStyle(color: AppColors.muted)),
                   );
@@ -254,7 +254,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
     final focusHoods = _focus == null ? const <String>{} : {for (final z in _shown) if (z.vehicleId == _focus) z.hood};
     return FlutterMap(
       mapController: _ctrl,
-      options: const MapOptions(initialCenter: kalarCenter, initialZoom: 14, backgroundColor: _ink),
+      options: MapOptions(initialCenter: kalarCenter, initialZoom: 14, backgroundColor: _ink),
       children: [
         osmTiles(),
         PolygonLayer(polygons: [

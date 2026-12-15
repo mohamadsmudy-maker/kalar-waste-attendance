@@ -154,7 +154,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
                 TextSpan(text: '${c.name}  ', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
                 TextSpan(
                   text: '${(c.currentPresent ?? true) ? 'هاتوو' : 'نەهاتوو'} ← ',
-                  style: const TextStyle(color: Colors.black45, decoration: TextDecoration.lineThrough),
+                  style: TextStyle(color: AppColors.muted, decoration: TextDecoration.lineThrough),
                 ),
                 TextSpan(
                   text: c.present ? 'هاتوو' : 'نەهاتوو',
@@ -253,7 +253,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
                   ),
                 ],
               ]),
-              Text(hint, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              Text(hint, style: TextStyle(fontSize: 12, color: AppColors.muted)),
             ]),
           ),
         ]),

@@ -110,7 +110,7 @@ class _MfaCodeScreenState extends State<MfaCodeScreen> {
                     const SizedBox(height: 18),
                     const Text('کۆدی پاراستن', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'ئەپی Google Authenticator لە مۆبایلەکەت بکەرەوە و کۆدە ٦ ژمارەییەکەی «Kalar Attendance» بنووسە.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AppColors.muted),
@@ -274,7 +274,7 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                             on
                                 ? 'بۆ چوونەژوورەوە پاسۆرد و کۆدی ئەپی Authenticator پێویستە.'
                                 : 'ئەگەر کەسێک پاسۆردەکەت بزانێت، دەتوانێت هەموو داتاکان ببینێت و بگۆڕێت.',
-                            style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+                            style: TextStyle(fontSize: 12.5, color: AppColors.muted),
                           ),
                         ]),
                       ),
@@ -309,12 +309,12 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                     Center(
                       child: Container(
                         padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+                        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
                         child: QrImage(s.uri, size: 210),
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const Text('ئەگەر سکان نەکرا، ئەم کلیلە بە دەست بنووسە لە ئەپەکە:',
+                    Text('ئەگەر سکان نەکرا، ئەم کلیلە بە دەست بنووسە لە ئەپەکە:',
                         textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
                     const SizedBox(height: 4),
                     Directionality(
@@ -339,7 +339,7 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                     Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: attRed)),
                   ],
                   const SizedBox(height: 22),
-                  const Text(
+                  Text(
                     'ئەگەر مۆبایلەکەت ون بوو: ئەدمینێکی تر یان بەڕێوەبەری Supabase دەتوانێت لە Authentication ← Users فاکتەرەکە لاببات.',
                     style: TextStyle(fontSize: 12, color: AppColors.muted),
                   ),

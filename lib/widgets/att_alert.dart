@@ -42,7 +42,7 @@ class AttAlert extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Dialog(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         insetPadding: EdgeInsets.symmetric(horizontal: wide ? 40 : 18, vertical: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
@@ -72,7 +72,7 @@ class AttAlert extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: DefaultTextStyle.merge(
-                        style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w900, color: AppColors.ink, height: 1.35),
+                        style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w900, color: AppColors.ink, height: 1.35),
                         textAlign: TextAlign.start,
                         child: title ?? const SizedBox(),
                       ),
@@ -86,7 +86,7 @@ class AttAlert extends StatelessWidget {
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(22, 14, 22, 4),
                     child: DefaultTextStyle.merge(
-                      style: const TextStyle(fontSize: 14, height: 1.65, color: Color(0xFF374151)),
+                      style: TextStyle(fontSize: 14, height: 1.65, color: AppColors.fg(Color(0xFF374151))),
                       child: content!,
                     ),
                   ),
@@ -96,7 +96,7 @@ class AttAlert extends StatelessWidget {
               if (acts.isNotEmpty)
                 Container(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.wash,
                     border: Border(top: BorderSide(color: AppColors.line)),
                   ),

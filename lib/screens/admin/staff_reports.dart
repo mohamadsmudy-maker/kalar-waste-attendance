@@ -2,6 +2,7 @@
 //
 // ⏰ بەڵگەنامەی بەسەرچوو/نزیک لە بەسەرچوون
 // 📋 ڕاپۆرتی چاودێران: ناردنی لیست لە کاتی خۆیدا، ئامادەنەبوون و لێبڕین
+import '../../theme.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
@@ -90,10 +91,10 @@ class _ExpiringDocsScreenState extends State<ExpiringDocsScreen> {
                 ],
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'بەسەرچووەکان و ئەوانەی لەم ماوەیەدا بەسەردەچن. کاتی بەسەرچوون لە پرۆفایلی کرێکار، '
                 'لە ژێر هەر بەڵگەنامەیەک دادەنرێت.',
-                style: TextStyle(fontSize: 12.5, color: Colors.black54),
+                style: TextStyle(fontSize: 12.5, color: AppColors.muted),
               ),
               const SizedBox(height: 12),
               if (_error)
@@ -225,10 +226,10 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
                   ),
                 ],
               ),
-              const Text(
+              Text(
                 'بۆ هەر تیم و شەفتێک: چەند ڕۆژ لیستی ئامادەبوون لە کاتی خۆیدا نێردراوە، بە دواکەوتن، یان هەر نەنێردراوە. '
                 'خراپترینەکان لە سەرەوەن.',
-                style: TextStyle(fontSize: 12.5, color: Colors.black54),
+                style: TextStyle(fontSize: 12.5, color: AppColors.muted),
               ),
               const SizedBox(height: 12),
               if (_error)
@@ -251,7 +252,7 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
 
   Widget _card(SupervisorRow r) {
     final rate = r.onTimeRate;
-    final c = rate == null ? Colors.grey : (rate >= .9 ? attGreen : (rate >= .7 ? attOrange : attRed));
+    final c = rate == null ? AppColors.muted : (rate >= .9 ? attGreen : (rate >= .7 ? attOrange : attRed));
     Widget seg(int n, Color color) => n == 0
         ? const SizedBox()
         : Expanded(
@@ -267,7 +268,7 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
           ),
           Text(
             label,
-            style: const TextStyle(fontSize: 11, color: Colors.black54),
+            style: TextStyle(fontSize: 11, color: AppColors.muted),
             textAlign: TextAlign.center,
           ),
         ],
@@ -292,7 +293,7 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
                       ),
                       Text(
                         r.supervisors.isEmpty ? 'چاودێری بۆ دانەنراوە' : r.supervisors,
-                        style: TextStyle(fontSize: 12.5, color: r.supervisors.isEmpty ? attRed : Colors.black54),
+                        style: TextStyle(fontSize: 12.5, color: r.supervisors.isEmpty ? attRed : AppColors.muted),
                       ),
                     ],
                   ),

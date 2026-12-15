@@ -77,7 +77,7 @@ class _LoginScreenState extends State<LoginScreen> {
           builder: (c) => Directionality(
             textDirection: TextDirection.rtl,
             child: AttAlert(
-              icon: const Icon(Icons.badge_rounded, color: AppColors.brand, size: 40),
+              icon: Icon(Icons.badge_rounded, color: AppColors.brand, size: 40),
               title: const Text('ئەکاونتت ئامادەیە'),
               content: Text('ژمارەی $phone پێشتر ئەکاونتی بۆ دروست کراوە (زۆرجار لەلایەن ئیدارەوە، لەگەڵ کارتێک).\n\n'
                   'تۆمارکردنی نوێ پێویست نییە: بە ژمارەکەت و پاسۆردی سەر کارتەکەت بچۆ ژوورەوە.\n\n'
@@ -191,7 +191,7 @@ class _LoginScreenState extends State<LoginScreen> {
               height: 52,
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.emblemMid,
+                  foregroundColor: AppColors.deepText,
                   side: const BorderSide(color: AppColors.emblemMid, width: 1.5),
                 ),
                 onPressed: _busy ? null : _scanQr,
@@ -204,7 +204,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 8),
           if (FeatureService.current.value.signup || _register)
             TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.emblemMid),
+              style: TextButton.styleFrom(foregroundColor: AppColors.deepText),
               onPressed: _busy ? null : () => setState(() => _register = !_register),
               child: Text(_register ? 'ئەکاونتم هەیە — چوونەژوورەوە' : 'ئەکاونتم نییە — دروستکردنی ئەکاونت'),
             ),

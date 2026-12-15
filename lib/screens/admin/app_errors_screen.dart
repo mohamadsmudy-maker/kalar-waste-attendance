@@ -109,7 +109,7 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
                     ),
                     const SizedBox(height: 12),
                     if (list.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.all(40),
                         child: Column(
                           children: [
@@ -125,7 +125,7 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
                         margin: const EdgeInsets.only(bottom: 8),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
-                          side: const BorderSide(color: AppColors.line),
+                          side: BorderSide(color: AppColors.line),
                         ),
                         child: ExpansionTile(
                           shape: const Border(),
@@ -150,7 +150,7 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
                               if (e.version.isNotEmpty) 'وەشان ${e.version}',
                               _when(e.lastAt),
                             ].join('  •  '),
-                            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                            style: TextStyle(fontSize: 12, color: AppColors.muted),
                           ),
                           childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
                           children: [

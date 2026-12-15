@@ -2,6 +2,7 @@
 //
 // 🧹 کۆڵانە هەڵنەگیراوەکان: بۆ ڕۆژ و شەفتێک، گەڕەک بە گەڕەک، لەگەڵ سەیارە و
 // شۆفێری هەر گەڕەکێک. دەستلێدان لە کۆڵانێک ← لەسەر نەخشە نیشان دەدرێت.
+import '../../theme.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -20,7 +21,7 @@ import '../tracking_screen.dart' show kalarCenter, mapWithNotice, osmTiles;
 import 'coverage_history_screen.dart';
 import 'vehicle_coverage_screen.dart';
 
-const _ink = Color(0xFF1B2030);
+Color get _ink => AppColors.fg(Color(0xFF1B2030));
 const _panel = Color(0xFF232838);
 const _card = Color(0xFF2A3042);
 const _soft = Color(0xFFB9C0D4);
@@ -926,7 +927,7 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
         mapWithNotice(
           FlutterMap(
             mapController: _ctrl,
-            options: const MapOptions(initialCenter: kalarCenter, initialZoom: 15, backgroundColor: _ink),
+            options: MapOptions(initialCenter: kalarCenter, initialZoom: 15, backgroundColor: _ink),
             children: [
               osmTiles(),
               PolygonLayer(polygons: [

@@ -5,6 +5,7 @@
 //     پرۆفایل (کە ئەدمین خۆی گرتوویەتی) دەبینێت و پەسەند/ڕەتی دەکاتەوە.
 //   • showFaceCompare: هەر سێلفییەک لە تەنیشت وێنەی سەرەکی، لەگەڵ دوگمەی
 //     «ئەمە ئەو نییە».
+import '../theme.dart';
 import 'package:flutter/material.dart';
 
 import '../services/attendance_service.dart';
@@ -40,8 +41,8 @@ class _StoredImage extends StatelessWidget {
             child: ColoredBox(
               color: Colors.grey.withValues(alpha: 0.15),
               child: url == null
-                  ? const Center(
-                      child: Text('نییە', style: TextStyle(color: Colors.grey)),
+                  ? Center(
+                      child: Text('نییە', style: TextStyle(color: AppColors.muted)),
                     )
                   : FutureBuilder<String?>(
                       future: url,
@@ -51,7 +52,7 @@ class _StoredImage extends StatelessWidget {
                           return Center(
                             child: snap.connectionState == ConnectionState.waiting
                                 ? const CircularProgressIndicator()
-                                : const Text('هێشتا نەگەیشتووە', style: TextStyle(color: Colors.grey)),
+                                : Text('هێشتا نەگەیشتووە', style: TextStyle(color: AppColors.muted)),
                           );
                         }
                         return GestureDetector(
@@ -412,7 +413,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF3F6F4),
+        backgroundColor: AppColors.paper,
         body: RefreshIndicator(
           onRefresh: _load,
           child: CustomScrollView(
@@ -452,7 +453,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
               PinnedHeaderSliver(
                 child: Container(
                   key: const Key('sticky-bar'),
-                  color: const Color(0xFFF3F6F4),
+                  color: AppColors.wash,
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1200),
@@ -469,7 +470,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
                               hintText: 'گەڕان بە ناو…',
                               prefixIcon: const Icon(Icons.search_rounded),
                               filled: true,
-                              fillColor: Colors.white,
+                              fillColor: AppColors.surface,
                               isDense: true,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(14),
@@ -583,7 +584,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
 Widget _groupChip(String label, int n, IconData icon, bool on, VoidCallback onTap) => Padding(
   padding: const EdgeInsetsDirectional.only(end: 8),
   child: Material(
-    color: on ? const Color(0xFF0B3326) : Colors.white,
+    color: on ? const Color(0xFF0B3326) : AppColors.surface,
     borderRadius: BorderRadius.circular(20),
     child: InkWell(
       borderRadius: BorderRadius.circular(20),
@@ -591,18 +592,18 @@ Widget _groupChip(String label, int n, IconData icon, bool on, VoidCallback onTa
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 16, color: on ? const Color(0xFFE9D9A6) : const Color(0xFF0B3326)),
+          Icon(icon, size: 16, color: on ? const Color(0xFFE9D9A6) : AppColors.fg(Color(0xFF0B3326))),
           const SizedBox(width: 6),
-          Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: on ? Colors.white : Colors.black87)),
+          Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: on ? Colors.white : AppColors.ink)),
           const SizedBox(width: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
             decoration: BoxDecoration(
-              color: on ? Colors.white24 : const Color(0xFFE6ECE8),
+              color: on ? Colors.white24 : AppColors.line,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text('$n',
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: on ? Colors.white : Colors.black54)),
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: on ? Colors.white : AppColors.muted)),
           ),
         ]),
       ),
@@ -641,7 +642,7 @@ class _GroupHeader extends StatelessWidget {
         ),
         const SizedBox(width: 8),
       ],
-      Text('$count کەس', style: const TextStyle(fontSize: 12.5, color: Colors.black54, fontWeight: FontWeight.w700)),
+      Text('$count کەس', style: TextStyle(fontSize: 12.5, color: AppColors.muted, fontWeight: FontWeight.w700)),
     ]),
   );
 }
@@ -668,7 +669,7 @@ class _FaceHero extends StatelessWidget {
       final on = selected == f;
       return Expanded(
         child: Material(
-          color: on ? Colors.white : Colors.white.withValues(alpha: .10),
+          color: on ? AppColors.surface : Colors.white.withValues(alpha: .10),
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
@@ -695,7 +696,7 @@ class _FaceHero extends StatelessWidget {
                     child: Text(
                       label,
                       maxLines: 1,
-                      style: TextStyle(fontSize: 11.5, color: on ? Colors.black54 : Colors.white70),
+                      style: TextStyle(fontSize: 11.5, color: on ? AppColors.muted : Colors.white70),
                     ),
                   ),
                 ],
@@ -797,7 +798,7 @@ class _FaceCard extends StatelessWidget {
     final f = face;
     final when = f.submittedAt == null ? '' : '${AttendanceService.dmy(f.submittedAt!)} • ${attClock(f.submittedAt!)}';
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       elevation: 0,
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
@@ -837,8 +838,8 @@ class _FaceCard extends StatelessWidget {
                     child: ClipOval(
                       child: f.photo == null
                           ? Container(
-                              color: Colors.grey.shade300,
-                              child: const Icon(Icons.person_rounded, color: Colors.grey),
+                              color: AppColors.line,
+                              child: Icon(Icons.person_rounded, color: AppColors.muted),
                             )
                           : _NetImage(
                               future: AttendanceService.docUrl(f.photo!),
@@ -883,14 +884,14 @@ class _FaceCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.schedule_rounded, size: 14, color: Colors.black45),
+                      Icon(Icons.schedule_rounded, size: 14, color: AppColors.muted),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           when,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                          style: TextStyle(fontSize: 11.5, color: AppColors.muted),
                         ),
                       ),
                     ],
@@ -899,11 +900,11 @@ class _FaceCard extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Row(children: [
-                        const Icon(Icons.how_to_reg_rounded, size: 14, color: Colors.black45),
+                        Icon(Icons.how_to_reg_rounded, size: 14, color: AppColors.muted),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(f.reviewedBy!, maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+                              style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
                         ),
                       ]),
                     ),
@@ -940,7 +941,7 @@ class _FaceCard extends StatelessWidget {
                         Expanded(
                           child: TextButton.icon(
                             style: TextButton.styleFrom(
-                              foregroundColor: Colors.black54,
+                              foregroundColor: AppColors.muted,
                               visualDensity: VisualDensity.compact,
                             ),
                             onPressed: onReset,
@@ -976,7 +977,7 @@ class _NetImage extends StatelessWidget {
       final u = snap.data;
       if (u == null) {
         return ColoredBox(
-          color: const Color(0xFFE6ECE8),
+          color: AppColors.line,
           child: Center(
             child: snap.connectionState == ConnectionState.waiting
                 ? SizedBox(
@@ -984,7 +985,7 @@ class _NetImage extends StatelessWidget {
                     height: small ? 16 : 26,
                     child: const CircularProgressIndicator(strokeWidth: 2.5),
                   )
-                : Icon(icon, size: small ? 26 : 64, color: Colors.black26),
+                : Icon(icon, size: small ? 26 : 64, color: AppColors.muted),
           ),
         );
       }
@@ -994,8 +995,8 @@ class _NetImage extends StatelessWidget {
           u,
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) => ColoredBox(
-            color: const Color(0xFFE6ECE8),
-            child: Icon(icon, size: small ? 26 : 64, color: Colors.black26),
+            color: AppColors.line,
+            child: Icon(icon, size: small ? 26 : 64, color: AppColors.muted),
           ),
         ),
       );

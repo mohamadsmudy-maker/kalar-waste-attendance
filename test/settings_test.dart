@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/main.dart';
 import 'package:kalar_waste_attendance/screens/settings_screen.dart';
 import 'package:kalar_waste_attendance/services/app_settings.dart';
 import 'package:kalar_waste_attendance/theme.dart';
@@ -98,4 +99,37 @@ void main() {
       });
     }
   }
+
+  testWidgets('dark mode: whole app switches live and back', (t) async {
+    await t.pumpWidget(const WasteAttendanceApp(configured: false));
+    await t.pumpAndSettle();
+    expect(Theme.of(t.element(find.byType(Scaffold))).brightness, Brightness.light);
+    await AppSettings.setThemeMode(AppThemeMode.dark);
+    await t.pumpAndSettle();
+    expect(AppColors.dark, isTrue);
+    expect(Theme.of(t.element(find.byType(Scaffold))).brightness, Brightness.dark);
+    expect(Theme.of(t.element(find.byType(Scaffold))).scaffoldBackgroundColor, AppColors.paper);
+    // وەک مۆبایلەکە
+    AppSettings.platformDark.value = false;
+    await AppSettings.setThemeMode(AppThemeMode.system);
+    await t.pumpAndSettle();
+    expect(AppColors.dark, isFalse);
+    AppSettings.platformDark.value = true;
+    await t.pumpAndSettle();
+    expect(AppColors.dark, isTrue);
+    await AppSettings.setThemeMode(AppThemeMode.light);
+    await t.pumpAndSettle();
+    expect(AppColors.dark, isFalse);
+    expect((await SharedPreferences.getInstance()).getString('settings.theme'), 'light');
+  });
+
+  testWidgets('settings screen in dark mode has no errors', (t) async {
+    AppColors.dark = true;
+    addTearDown(() => AppColors.dark = false);
+    await t.pumpWidget(_app(SettingsRole.admin));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('theme-dark')));
+    await t.pumpAndSettle();
+    expect(AppSettings.themeMode.value, AppThemeMode.dark);
+  });
 }

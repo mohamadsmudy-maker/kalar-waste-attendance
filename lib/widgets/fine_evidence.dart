@@ -126,7 +126,7 @@ class _FinePhotoState extends State<_FinePhoto> {
                 color: AppColors.mint,
                 alignment: Alignment.center,
                 child: s.hasError
-                    ? const Text('وێنەکە بار نەبوو', style: TextStyle(fontSize: 12, color: AppColors.muted))
+                    ? Text('وێنەکە بار نەبوو', style: TextStyle(fontSize: 12, color: AppColors.muted))
                     : const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
               );
             }

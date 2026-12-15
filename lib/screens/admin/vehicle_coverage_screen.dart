@@ -2,6 +2,7 @@
 //
 // 🛣️ ڕێڕەوی سەیارە کۆڵان بە کۆڵان: لە گەڕەکەکانی خۆیدا بە کام کۆڵاندا ڕۆیشتووە (سەوز)
 // و بە کامدا نەڕۆیشتووە (سوور). ڕێڕەوەکە لە GPS ـی مۆبایلی شۆفێرەکەوە دێت.
+import '../../theme.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -16,7 +17,7 @@ import '../../services/vehicle_zones.dart';
 import '../attendance_widgets.dart';
 import '../tracking_screen.dart' show kalarCenter, mapWithNotice, osmTiles, pickMapStyle, mapStyle, mapStyleIcon, MapStyle;
 
-const _ink = Color(0xFF1B2030);
+Color get _ink => AppColors.fg(Color(0xFF1B2030));
 const _panel = Color(0xFF232838);
 const _card = Color(0xFF2A3042);
 const _soft = Color(0xFFB9C0D4);
@@ -432,7 +433,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
     final r = _res;
     return FlutterMap(
       mapController: _ctrl,
-      options: const MapOptions(initialCenter: kalarCenter, initialZoom: 15, backgroundColor: _ink),
+      options: MapOptions(initialCenter: kalarCenter, initialZoom: 15, backgroundColor: _ink),
       children: [
         osmTiles(),
         PolygonLayer(polygons: [

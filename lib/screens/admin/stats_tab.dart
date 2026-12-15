@@ -147,7 +147,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                   Text('مانگی $ym', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
                   if (s?.closed ?? false) ...[
                     const SizedBox(width: 6),
-                    const Icon(Icons.lock_rounded, size: 18, color: AppColors.muted),
+                    Icon(Icons.lock_rounded, size: 18, color: AppColors.muted),
                   ],
                 ]),
               ),
@@ -176,7 +176,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     return Container(
       key: const ValueKey('home-todo'),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: AppColors.softShadow,
       ),
@@ -192,7 +192,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             ),
           ),
           if (items.isEmpty)
-            const ListTile(
+            ListTile(
               leading: Icon(Icons.check_circle_rounded, color: AppColors.present),
               title: Text('هیچ شتێک چاوەڕوانت نییە', style: TextStyle(fontWeight: FontWeight.w700)),
             )
@@ -205,7 +205,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                 onTap: () => _openMenu(context, index),
                 leading: CircleAvatar(
                   backgroundColor: AppColors.mint,
-                  child: Icon(icon, color: AppColors.brandDeep, size: 21),
+                  child: Icon(icon, color: AppColors.deepText, size: 21),
                 ),
                 title: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -216,7 +216,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+                  Icon(Icons.chevron_left_rounded, color: AppColors.muted),
                 ]),
               ),
             ],
@@ -243,7 +243,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF4EC),
+        color: AppColors.soft(Color(0xFFFFF4EC)),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFFF7C9A6)),
       ),
@@ -282,7 +282,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                   Text('${items.length}',
                       style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.hiVis, fontSize: 15)),
                 if (!(items.length == 1 && items.first.isEmpty))
-                  const Icon(Icons.chevron_left_rounded, color: AppColors.muted, size: 20),
+                  Icon(Icons.chevron_left_rounded, color: AppColors.muted, size: 20),
               ]),
             ),
           ),
@@ -436,7 +436,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       : Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
           child: Text(t,
-              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: AppColors.muted)),
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: AppColors.muted)),
         );
 
   /// کارتەکانی مینیو: هەموو بەشەکان بە یەک دەستلێدان، بە گرووپ
@@ -451,13 +451,13 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             key: const ValueKey('home-grid'),
             padding: const EdgeInsets.fromLTRB(6, 12, 6, 4),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(22),
               boxShadow: AppColors.softShadow,
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               for (final (gi, (title, items)) in groups.indexed) ...[
-                if (gi > 0) const Divider(height: 14, indent: 8, endIndent: 8, color: AppColors.line),
+                if (gi > 0) Divider(height: 14, indent: 8, endIndent: 8, color: AppColors.line),
                 _groupTitle(title),
                 GridView(
                   shrinkWrap: true,
@@ -509,7 +509,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     if (s.present + s.absent == 0) {
       return Card(
         child: ListTile(
-          leading: const Icon(Icons.hourglass_empty_rounded, color: AppColors.muted),
+          leading: Icon(Icons.hourglass_empty_rounded, color: AppColors.muted),
           title: const Text('هێشتا هیچ ئامادەنەبوونێک بۆ ئەم مانگە نەنێردراوە', style: TextStyle(fontWeight: FontWeight.w700)),
           subtitle: const Text('کاتێک چاودێران ئامادەنەبوون دەنێرن، ڕێژە و ئامارەکان لێرە دەردەکەون.'),
         ),
@@ -526,7 +526,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('ئامادەنەبوونی ئەم مانگە',
+              Text('ئامادەنەبوونی ئەم مانگە',
                   maxLines: 1, style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
               Text('${s.absent} لە ${s.present + s.absent} شەفت',
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
@@ -584,7 +584,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('تیمەکان و چاودێرەکانیان', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 2),
-          const Text('ڕێژەی ئامادەنەبوون، بەراورد بە مانگی پێشوو',
+          Text('ڕێژەی ئامادەنەبوون، بەراورد بە مانگی پێشوو',
               style: TextStyle(fontSize: 12, color: AppColors.muted)),
           const SizedBox(height: 8),
           if (teams.isEmpty) attEmptyView(Icons.bar_chart_rounded, 'هیچ ئامادەنەبوونێک بۆ ئەم مانگە نەنێردراوە'),
@@ -610,7 +610,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             child: Text.rich(TextSpan(children: [
               TextSpan(text: t.name, style: const TextStyle(fontWeight: FontWeight.w800)),
               if (t.supervisors.isNotEmpty)
-                TextSpan(text: '  •  ${t.supervisors}', style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                TextSpan(text: '  •  ${t.supervisors}', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
             ])),
           ),
           Text(pct(t.rate), style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -618,7 +618,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
           SizedBox(
             width: 92,
             child: Text('پێشوو ${pct(t.prevRate)}',
-                textAlign: TextAlign.end, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                textAlign: TextAlign.end, style: TextStyle(fontSize: 12, color: AppColors.muted)),
           ),
         ]),
         const SizedBox(height: 6),
@@ -669,7 +669,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('ئامادەنەبوونی ڕۆژانە', style: Theme.of(context).textTheme.titleMedium),
           Text('زۆرترین: ${peak.$1.day}/${peak.$1.month} — ${peak.$2} ئامادەنەبوون',
-              style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              style: TextStyle(fontSize: 12, color: AppColors.muted)),
           const SizedBox(height: 12),
           SizedBox(
             height: 96,
@@ -690,7 +690,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                         ),
                         const SizedBox(height: 4),
                         Text(day.day % 5 == 0 || day.day == 1 ? '${day.day}' : '',
-                            style: const TextStyle(fontSize: 10, color: AppColors.muted)),
+                            style: TextStyle(fontSize: 10, color: AppColors.muted)),
                       ]),
                     ),
                   ),
@@ -732,7 +732,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
               shape: BoxShape.circle,
             ),
             child: Text('$rank',
-                style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.absent, fontSize: 13)),
+                style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.absent, fontSize: 13)),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -740,12 +740,12 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
               Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
               Text(_teamName(team),
                   maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                  style: TextStyle(fontSize: 12, color: AppColors.muted)),
             ]),
           ),
-          Text('$absent', style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.absent, fontSize: 17)),
+          Text('$absent', style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.absent, fontSize: 17)),
           const SizedBox(width: 4),
-          const Text('شەفت', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          Text('شەفت', style: TextStyle(fontSize: 12, color: AppColors.muted)),
         ]),
       ),
     );
@@ -821,7 +821,7 @@ class _MenuIcon extends StatelessWidget {
               width: 50,
               height: 50,
               decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(16)),
-              child: Icon(icon, color: AppColors.brandDeep, size: 25),
+              child: Icon(icon, color: AppColors.deepText, size: 25),
             ),
           ),
           const SizedBox(height: 6),
@@ -829,7 +829,7 @@ class _MenuIcon extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.ink)),
+              style: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.ink)),
         ]),
       );
 }
@@ -845,7 +845,7 @@ class _MenuCard extends StatefulWidget {
   });
 
   /// ڕەنگەکان هەموو سەوزن (ئاڵای سەوز)، بە جیاوازییەکی کەم بۆ جیاکردنەوە
-  static const tints = [
+  static List<Color> get tints => [
     AppColors.brand,
     Color(0xFF00897B),
     Color(0xFF2E7D32),
@@ -881,7 +881,7 @@ class _MenuCardState extends State<_MenuCard> {
         curve: Curves.easeOut,
         transform: Matrix4.translationValues(0, _hover ? -3 : 0, 0),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: _hover ? tint.withValues(alpha: 0.45) : const Color(0x00FFFFFF), width: 1.5),
           boxShadow: _hover
@@ -921,7 +921,7 @@ class _MenuCardState extends State<_MenuCard> {
                       width: 30,
                       height: 30,
                       decoration: BoxDecoration(
-                          color: _hover ? tint.withValues(alpha: 0.12) : const Color(0xFFF0F4F2), shape: BoxShape.circle),
+                          color: _hover ? tint.withValues(alpha: 0.12) : AppColors.wash, shape: BoxShape.circle),
                       child: Icon(Icons.arrow_back_rounded, size: 17, color: _hover ? tint : AppColors.muted),
                     ),
                 ]),
@@ -929,12 +929,12 @@ class _MenuCardState extends State<_MenuCard> {
                 Text(widget.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
                 if (widget.about.isNotEmpty)
                   Text(widget.about,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                      style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
               ]),
             ),
           ),
@@ -1118,7 +1118,7 @@ class _StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
@@ -1142,7 +1142,7 @@ class _StatTile extends StatelessWidget {
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)),
                   )
                 else
-                  const Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+                  Icon(Icons.chevron_left_rounded, color: AppColors.muted),
               ]),
               const SizedBox(height: 10),
               Text(title,
@@ -1155,7 +1155,7 @@ class _StatTile extends StatelessWidget {
               Text(sub,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.3)),
+                  style: TextStyle(fontSize: 12, color: AppColors.muted, height: 1.3)),
             ]),
           ),
         ),

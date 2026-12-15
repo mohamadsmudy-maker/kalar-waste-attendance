@@ -123,7 +123,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
                     Padding(
                       padding: const EdgeInsetsDirectional.fromSTEB(4, 12, 4, 6),
                       child: Text('$title (${group.length})',
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.muted)),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.muted)),
                     ),
                     for (final r in group) _card(r),
                   ],
@@ -141,7 +141,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.line),
       ),

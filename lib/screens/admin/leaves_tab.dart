@@ -152,17 +152,17 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(color: AppColors.brand.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
             child: Row(children: [
-              const Icon(Icons.date_range_rounded, size: 18, color: AppColors.brand),
+              Icon(Icons.date_range_rounded, size: 18, color: AppColors.brand),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(range, style: const TextStyle(fontWeight: FontWeight.w800)),
-                  Text(_shiftName(l.shift), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                  Text(_shiftName(l.shift), style: TextStyle(fontSize: 12, color: AppColors.muted)),
                 ]),
               ),
-              Text('${l.days}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.brand)),
+              Text('${l.days}', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.brand)),
               const SizedBox(width: 4),
-              const Text('ڕۆژ', style: TextStyle(fontSize: 13, color: AppColors.brand, fontWeight: FontWeight.w700)),
+              Text('ڕۆژ', style: TextStyle(fontSize: 13, color: AppColors.brand, fontWeight: FontWeight.w700)),
             ]),
           ),
           if (l.note.isNotEmpty) _meta(Icons.notes_rounded, 'هۆکار: ${l.note}'),
@@ -173,7 +173,7 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.all(8),
               width: double.infinity,
-              decoration: BoxDecoration(color: const Color(0xFFF3F5F4), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(10)),
               child: Text('بڕیاری ${l.reviewedBy}${l.reviewNote.isEmpty ? '' : ': ${l.reviewNote}'}',
                   style: const TextStyle(fontSize: 12.5)),
             ),
@@ -280,7 +280,7 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
                 const SizedBox(width: 4),
                 IconButton(
                   tooltip: 'ڕوونکردنەوە',
-                  icon: const Icon(Icons.info_outline_rounded, color: AppColors.brand),
+                  icon: Icon(Icons.info_outline_rounded, color: AppColors.brand),
                   onPressed: () => attShowInfo(
                     context,
                     'مۆڵەت',

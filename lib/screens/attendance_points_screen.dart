@@ -233,7 +233,7 @@ class _AttendancePointPickerState extends State<AttendancePointPicker> {
                     height: 22,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.surface,
                         shape: BoxShape.circle,
                         boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
                         border: Border.all(color: Colors.white, width: 2),
@@ -266,7 +266,7 @@ class _AttendancePointPickerState extends State<AttendancePointPicker> {
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Material(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   elevation: 3,
                   shadowColor: Colors.black26,
                   borderRadius: BorderRadius.circular(16),
@@ -286,7 +286,7 @@ class _AttendancePointPickerState extends State<AttendancePointPicker> {
                               style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                           Text(
                             [if (jobNames[widget.job] != null) jobNames[widget.job]!, 'شوێنی ناردنی ئامادەبوون'].join(' • '),
-                            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                            style: TextStyle(fontSize: 12, color: AppColors.muted),
                           ),
                         ]),
                       ),
@@ -351,7 +351,7 @@ class _AttendancePointPickerState extends State<AttendancePointPicker> {
   }
 
   Widget _panel(LatLng? c) => Material(
-        color: Colors.white,
+        color: AppColors.surface,
         elevation: 12,
         shadowColor: Colors.black38,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -422,7 +422,7 @@ class _AttendancePointPickerState extends State<AttendancePointPicker> {
                     ? 'هێشتا شوێن دانەنراوە'
                     : 'ئەم کەسە تەنها لە ناو ئەم بازنەیەوە دەتوانێت ئامادەبوون بنێرێت '
                         '(وردی GPS تا ٥٠ مەتر لێخۆشبوونی هەیە).',
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                style: TextStyle(fontSize: 12, color: AppColors.muted),
               ),
               const SizedBox(height: 12),
               Row(children: [
@@ -431,7 +431,7 @@ class _AttendancePointPickerState extends State<AttendancePointPicker> {
                     key: const Key('point-clear'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.absent,
-                      side: const BorderSide(color: AppColors.absent),
+                      side: BorderSide(color: AppColors.absent),
                       minimumSize: const Size(0, 52),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
@@ -473,7 +473,7 @@ class _MapBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
+        color: AppColors.surface,
         elevation: 4,
         shadowColor: Colors.black26,
         shape: const CircleBorder(),
@@ -519,7 +519,7 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
+        color: AppColors.surface,
         elevation: 2,
         shadowColor: Colors.black12,
         borderRadius: BorderRadius.circular(14),
@@ -638,7 +638,7 @@ class _AttendancePointsScreenState extends State<AttendancePointsScreen> {
                   Text(pts.isEmpty ? 'هێشتا بۆ هیچ کەسێک شوێن دانەنراوە' : 'هیچ ئەنجامێک نییە',
                       style: const TextStyle(fontWeight: FontWeight.w800)),
                   if (pts.isEmpty)
-                    const Text('«زیادکردن» دابگرە و کەسێک هەڵبژێرە.',
+                    Text('«زیادکردن» دابگرە و کەسێک هەڵبژێرە.',
                         style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
                 ]),
               )
@@ -669,7 +669,7 @@ class _PointCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -697,7 +697,7 @@ class _PointCard extends StatelessWidget {
                     ].join(' • '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+                    style: TextStyle(fontSize: 12.5, color: AppColors.muted),
                   ),
                 ]),
               ),
@@ -788,7 +788,7 @@ class _StaffPickerState extends State<_StaffPicker> {
                       leading: CircleAvatar(
                         backgroundColor: AppColors.mint,
                         child: Text(w.name.isEmpty ? '?' : w.name.characters.first,
-                            style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.brand)),
+                            style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.brand)),
                       ),
                       title: Text(w.name, style: const TextStyle(fontWeight: FontWeight.w800)),
                       subtitle: Text(jobNames[w.job] ?? w.job),
@@ -829,7 +829,7 @@ Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Posi
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       constraints: const BoxConstraints(maxWidth: 600),
       builder: (ctx) {
@@ -843,7 +843,7 @@ Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Posi
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(color: AppColors.absent.withValues(alpha: .1), borderRadius: BorderRadius.circular(14)),
-                  child: const Icon(Icons.wrong_location_rounded, color: AppColors.absent),
+                  child: Icon(Icons.wrong_location_rounded, color: AppColors.absent),
                 ),
                 const SizedBox(width: 12),
                 const Expanded(
@@ -912,7 +912,7 @@ Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Posi
                 ),
               ),
               const SizedBox(height: 8),
-              const Row(children: [
+              Row(children: [
                 Icon(Icons.circle, size: 10, color: _pointBlue),
                 SizedBox(width: 4),
                 Text('شوێنی ناردن', style: TextStyle(fontSize: 12)),

@@ -232,7 +232,7 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
           const SizedBox(width: 8),
           Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
           const SizedBox(width: 6),
-          Text('$n $unit', style: const TextStyle(color: Colors.black54, fontSize: 12.5, fontWeight: FontWeight.w700)),
+          Text('$n $unit', style: TextStyle(color: AppColors.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
         ]),
       );
 
@@ -436,7 +436,7 @@ class _DailyTeamCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final allSent = rows.every((r) => r.sub != null);
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -447,7 +447,7 @@ class _DailyTeamCard extends StatelessWidget {
               child: Text(team,
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
             ),
-            Text('$people کەس', style: const TextStyle(color: Colors.black54, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            Text('$people کەس', style: TextStyle(color: AppColors.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
             if (allSent) ...[
               const SizedBox(width: 6),
               const Icon(Icons.check_circle_rounded, size: 18, color: attGreen),
@@ -455,7 +455,7 @@ class _DailyTeamCard extends StatelessWidget {
           ]),
         ),
         for (final (i, r) in rows.indexed) ...[
-          if (i > 0) const Divider(height: 1, indent: 14, endIndent: 14, color: Color(0xFFEEF2EF)),
+          if (i > 0) Divider(height: 1, indent: 14, endIndent: 14, color: AppColors.wash),
           _row(r),
         ],
         const SizedBox(height: 4),
@@ -514,7 +514,7 @@ class _DailyTeamCard extends StatelessWidget {
                           : 'لیست نەنێردراوە',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: sent ? Colors.black54 : attOrange, fontSize: 12, fontWeight: FontWeight.w700),
+                  style: TextStyle(color: sent ? AppColors.muted : attOrange, fontSize: 12, fontWeight: FontWeight.w700),
                 ),
               ]),
             ),
@@ -529,7 +529,7 @@ class _DailyTeamCard extends StatelessWidget {
                     style: TextStyle(color: accent, fontWeight: FontWeight.w800, fontSize: 12)),
               ]),
             ),
-            const Icon(Icons.chevron_left_rounded, size: 20, color: Colors.black26),
+            Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.muted),
           ]),
           if (sent && r.total > 0) ...[
             const SizedBox(height: 7),
@@ -564,7 +564,7 @@ class _DailyTeamCard extends StatelessWidget {
               child: Row(children: [
                 Expanded(
                   child: Text(r.sub!.submittedBy.isEmpty ? '' : 'ناردنی ${r.sub!.submittedBy}',
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.black45, fontSize: 11.5)),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.muted, fontSize: 11.5)),
                 ),
                 if (r.mismatch > 0) chip(Icons.warning_amber_rounded, '${r.mismatch} جیاوازی', attOrange),
                 if (r.onMap != null) chip(Icons.location_on_rounded, 'شوێن', attBlue, onTap: r.onMap),

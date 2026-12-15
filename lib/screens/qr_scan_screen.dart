@@ -2,6 +2,7 @@
 //
 // 🔳 خوێندنەوەی QR: بە بنەڕەت QR ی کارتی چوونەژوورەوە؛ یان هەر QR ـێک کە `accept` قبووڵی بکات
 // (بۆ نموونە باجی کرێکار و ستیکەری ئۆتۆمبێل لە مەخزەن). دەقی QR ـەکە دەگەڕێنێتەوە.
+import '../theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -59,7 +60,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                 shrinkWrap: true,
                 padding: const EdgeInsets.all(24),
                 children: [
-                  const Icon(Icons.qr_code_scanner_rounded, size: 64, color: Color(0xFF0F3B2A)),
+                  Icon(Icons.qr_code_scanner_rounded, size: 64, color: AppColors.fg(Color(0xFF0F3B2A))),
                   const SizedBox(height: 14),
                   const Text(
                     'لەسەر کۆمپیوتەر کامێرا بۆ QR بەکار نایەت.\n'

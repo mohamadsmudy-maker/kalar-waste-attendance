@@ -632,14 +632,14 @@ class PersonCard extends StatelessWidget {
                       for (final (label, value, color) in stats) ...[
                         Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: color)),
                         const SizedBox(width: 4),
-                        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                        Text(label, style: TextStyle(fontSize: 12, color: AppColors.muted)),
                         const SizedBox(width: 14),
                       ],
                     ]),
                   ],
                   if (footer != null && footer!.isNotEmpty) ...[
                     const SizedBox(height: 6),
-                    Text(footer!, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                    Text(footer!, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
                   ],
                 ]),
               ),
@@ -719,7 +719,7 @@ class _AdminHeader extends StatelessWidget {
       animation: tabs,
       builder: (context, _) => Container(
         padding: const EdgeInsets.fromLTRB(28, 22, 20, 16),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.paper,
           border: Border(bottom: BorderSide(color: AppColors.line)),
         ),

@@ -2,6 +2,7 @@
 //
 // 📈 مێژووی داپۆشین: ڕێژەی ڕۆژانە، گەڕەکە لاوازەکان، و ئەو کۆڵانانەی دووبارە
 // هەڵنەگیراون. داتاکە لە «کۆڵانە هەڵنەگیراوەکان» پاشەکەوت دەکرێت.
+import '../../theme.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/missing_streets.dart';
@@ -9,7 +10,7 @@ import '../../services/ops_service.dart';
 import '../../services/vehicle_zones.dart';
 import '../attendance_widgets.dart';
 
-const _ink = Color(0xFF1B2030);
+Color get _ink => AppColors.fg(Color(0xFF1B2030));
 const _panel = Color(0xFF232838);
 const _card = Color(0xFF2A3042);
 const _soft = Color(0xFFB9C0D4);

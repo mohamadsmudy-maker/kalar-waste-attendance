@@ -103,7 +103,7 @@ class _ExchangeRateCardState extends State<ExchangeRateCard> {
             SizedBox(width: 8),
             Expanded(child: Text('نرخی دۆلار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
           ]),
-          const Text('مووچەی دۆلاری (بۆ نموونە کرێکارانی بیانی) بەم نرخە دەکرێتە دینار لە لیستی مووچەدا.',
+          Text('مووچەی دۆلاری (بۆ نموونە کرێکارانی بیانی) بەم نرخە دەکرێتە دینار لە لیستی مووچەدا.',
               style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
           const SizedBox(height: 8),
           if (_error)

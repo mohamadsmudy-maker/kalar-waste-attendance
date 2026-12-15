@@ -64,7 +64,7 @@ class _PayHistoryCardState extends State<PayHistoryCard> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(22),
         boxShadow: const [BoxShadow(color: Color(0x0F0B3D24), blurRadius: 16, offset: Offset(0, 4))],
       ),
@@ -90,7 +90,7 @@ class _PayHistoryCardState extends State<PayHistoryCard> {
           else if (rows == null)
             const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
           else if (rows.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
               child: Text('هێشتا هیچ مووچەیەکی تۆمار نەکراوە', style: TextStyle(color: AppColors.muted)),
             )
@@ -108,7 +108,7 @@ class _PayHistoryCardState extends State<PayHistoryCard> {
                             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
                       ),
                       if (!m.closed)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsetsDirectional.only(end: 6),
                           child: Text('تا ئێستا', style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
                         ),
@@ -123,7 +123,7 @@ class _PayHistoryCardState extends State<PayHistoryCard> {
                       child: LinearProgressIndicator(
                         value: (m.net / max).toDouble().clamp(0, 1),
                         minHeight: 6,
-                        backgroundColor: const Color(0xFFEFF3F1),
+                        backgroundColor: AppColors.line,
                         valueColor: AlwaysStoppedAnimation(m.closed ? AppColors.brand : const Color(0xFF9CC9AE)),
                       ),
                     ),
@@ -135,7 +135,7 @@ class _PayHistoryCardState extends State<PayHistoryCard> {
                             Text('${_shift(shift)}: ${AttendanceService.money(net)} د. • $days ڕۆژ کار',
                                 style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                             if (notes.isNotEmpty)
-                              Text(notes, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                              Text(notes, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
                           ]),
                         ),
                   ]),
