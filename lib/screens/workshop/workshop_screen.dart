@@ -16,8 +16,8 @@ import 'vehicle_stats_screen.dart';
 import '../../widgets/att_alert.dart';
 
 const _deep = AppColors.brandDeep;
-const _bg = Color(0xFFF1F4F2);
-const _line = Color(0xFFE2E9E5);
+const _bg = AppColors.wash;
+const _line = AppColors.line;
 const _muted = AppColors.muted;
 const _gold = AppColors.gold;
 const _steel = Color(0xFF2F4A5C);
@@ -363,7 +363,7 @@ class _Hero extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         gradient: const LinearGradient(
-          colors: [Color(0xFF13221A), _deep],
+          colors: [AppColors.ink, _deep],
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
         ),
@@ -781,7 +781,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
                 Container(
                   width: 42,
                   height: 42,
-                  decoration: BoxDecoration(color: _gold.withValues(alpha: .16), borderRadius: BorderRadius.circular(13)),
+                  decoration: BoxDecoration(color: _gold.withValues(alpha: .16), borderRadius: BorderRadius.circular(12)),
                   child: const Icon(Icons.insights_rounded, color: _amber),
                 ),
                 const SizedBox(width: 12),
@@ -984,7 +984,7 @@ class _VehicleHead extends StatelessWidget {
     );
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: const Color(0xFF13221A), borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(22)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1223,7 +1223,7 @@ class _RepairCardState extends State<RepairCard> {
                   const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: const Color(0xFFF6F8F7), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(12)),
                     child: Column(
                       children: [
                         for (final p in r.parts)
@@ -1465,7 +1465,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
                               child: LinearProgressIndicator(
                                 value: top <= 0 ? 0 : (r.all / top).toDouble(),
                                 minHeight: 8,
-                                backgroundColor: const Color(0xFFEDF1EF),
+                                backgroundColor: AppColors.wash,
                                 color: AppColors.brand,
                               ),
                             ),

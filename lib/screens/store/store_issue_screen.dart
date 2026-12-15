@@ -14,8 +14,8 @@ import '../qr_scan_screen.dart';
 import 'store_screen.dart' show storeError, storeInput;
 
 const _deep = AppColors.brandDeep;
-const _bg = Color(0xFFF1F4F2);
-const _line = Color(0xFFE2E9E5);
+const _bg = AppColors.wash;
+const _line = AppColors.line;
 const _muted = AppColors.muted;
 const _gold = AppColors.gold;
 const _fuelC = Color(0xFFB7791F);

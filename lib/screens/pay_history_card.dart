@@ -75,7 +75,7 @@ class _PayHistoryCardState extends State<PayHistoryCard> {
             Container(
               width: 36,
               height: 36,
-              decoration: BoxDecoration(color: attGreen.withValues(alpha: .10), borderRadius: BorderRadius.circular(11)),
+              decoration: BoxDecoration(color: attGreen.withValues(alpha: .10), borderRadius: BorderRadius.circular(12)),
               child: const Icon(Icons.history_edu_rounded, color: attGreen, size: 20),
             ),
             const SizedBox(width: 10),

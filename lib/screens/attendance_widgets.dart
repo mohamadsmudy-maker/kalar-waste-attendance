@@ -2072,13 +2072,17 @@ Widget presenceLegend(Map<AppPresence, int> counts) {
 }
 
 /// هەڵەی سێرڤەر بە کوردی (بۆ نموونە مانگی داخراو)؛ ئەگەرنا [fallback]
-String friendlyError(Object e, [String fallback = 'هەڵەیەک ڕوویدا']) {
+String friendlyError(Object e, [String fallback = 'کارەکە نەکرا. کەمێکی تر دووبارە هەوڵ بدە.']) {
   final s = '$e';
   if (s.contains('month_closed')) return 'ئەم مانگە داخراوە 🔒 — ئەدمین دەبێت سەرەتا لە «ڕاپۆرتی مانگ» بیکاتەوە';
-  if (s.contains('row-level security') || s.contains('42501')) return 'ڕێگەت پێ نەدراوە';
-  if (s.contains('SocketException') || s.contains('Failed host lookup') || s.contains('ClientException')) {
-    return 'ئینتەرنێت نییە';
+  if (s.contains('row-level security') || s.contains('42501')) {
+    return 'ڕێگەت پێ نەدراوە بۆ ئەم کارە. ئەگەر پێویستە، داوا لە ئەدمین بکە.';
   }
+  if (s.contains('SocketException') || s.contains('Failed host lookup') || s.contains('ClientException')) {
+    return 'ئینتەرنێت نییە. پەیوەندییەکەت بپشکنە و دووبارە هەوڵ بدە.';
+  }
+  if (s.contains('TimeoutException')) return 'سێرڤەر وەڵامی نەدایەوە. کەمێکی تر دووبارە هەوڵ بدە.';
+  if (s.contains('23505') || s.contains('duplicate key')) return 'ئەمە پێشتر تۆمار کراوە.';
   return fallback;
 }
 

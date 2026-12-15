@@ -18,8 +18,8 @@ import '../workshop/vehicle_stats_screen.dart';
 import 'vehicles_tab.dart' show VehicleScreen, showVehicleEditor;
 import '../../widgets/att_alert.dart';
 
-const _deep = Color(0xFF0B3326);
-const _gold = Color(0xFFD9B45A);
+const _deep = AppColors.brandDeep;
+const _gold = AppColors.gold;
 
 IconData vehicleDocIcon(String kind) => switch (kind) {
       'annual' => Icons.event_available_rounded,
@@ -278,7 +278,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [_deep, Color(0xFF14503A)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+        gradient: const LinearGradient(colors: [_deep, AppColors.emblemMid], begin: Alignment.topRight, end: Alignment.bottomLeft),
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

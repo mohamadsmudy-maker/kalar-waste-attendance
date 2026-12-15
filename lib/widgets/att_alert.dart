@@ -63,7 +63,7 @@ class AttAlert extends StatelessWidget {
                     Container(
                       width: 46,
                       height: 46,
-                      decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)),
+                      decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(16)),
                       child: IconTheme(
                         data: IconThemeData(color: accent, size: 25),
                         child: icon is Icon ? Icon((icon as Icon).icon, color: accent, size: 25) : (icon ?? Icon(_defaultIcon)),
@@ -97,7 +97,7 @@ class AttAlert extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                   decoration: const BoxDecoration(
-                    color: Color(0xFFF6F8F7),
+                    color: AppColors.wash,
                     border: Border(top: BorderSide(color: AppColors.line)),
                   ),
                   child: acts.length <= 2

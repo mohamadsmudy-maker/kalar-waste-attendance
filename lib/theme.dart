@@ -47,6 +47,8 @@ class AppColors {
   /// پاشبنەما و هێڵەکان
   static const paper = Color(0xFFF2F7F4);
   static const line = Color(0xFFE1EBE5);
+  /// پاشبنەمای کاڵی ناو کارتەکان (لە جیاتی ٦ خۆڵەمێشیی جیاواز)
+  static const wash = Color(0xFFF2F5F3);
   static const ink = Color(0xFF13221A);
   static const muted = Color(0xFF5E7368);
   static const outlineStrong = Color(0xFFC6CFCA);

@@ -148,7 +148,7 @@ Future<void> showFaceCompare(
                   attSnack(context, r == 'ok' ? 'ئاگادارییەک تۆمار کرا' : AttendanceService.message(r), ok: r == 'ok');
                 }
               } catch (e) {
-                if (ctx.mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+                if (ctx.mounted) attSnack(context, friendlyError(e), ok: false);
               }
             },
             icon: const Icon(Icons.person_off_rounded),
@@ -364,7 +364,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
       );
       _load();
     } catch (e) {
-      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
     }
   }
 
@@ -378,7 +378,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
           content: Text('${f.name} دەبێت جارێکی تر سێلفی بگرێت. دڵنیایت؟'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('بەڵێ')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('داوای وێنەی نوێ')),
           ],
         ),
       ),
@@ -390,7 +390,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
       attSnack(context, r == 'ok' ? 'داواکرا' : AttendanceService.message(r), ok: r == 'ok');
       _load();
     } catch (e) {
-      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
     }
   }
 

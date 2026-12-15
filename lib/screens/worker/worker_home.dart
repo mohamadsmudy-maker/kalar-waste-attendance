@@ -563,7 +563,7 @@ class FaceRefGateState extends State<FaceRefGate> {
       debugPrint('⚠️ face ref: $e');
       // تەنها هەڵەی ئینتەرنێت وەک «ئینتەرنێت» پیشان بدە؛ هەڵەی تر بە ڕوونی
       if (mounted) {
-        attSnack(context, isNetworkError(e) ? 'نەنێردرا — ئینتەرنێت پێویستە' : 'نەنێردرا — ${friendlyError(e, 'هەڵەیەک ڕوویدا')}',
+        attSnack(context, isNetworkError(e) ? 'نەنێردرا — ئینتەرنێت پێویستە' : 'نەنێردرا — ${friendlyError(e)}',
             ok: false);
       }
     } finally {
@@ -1231,7 +1231,7 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                       gradient: const LinearGradient(
                         begin: AlignmentDirectional.topStart,
                         end: AlignmentDirectional.bottomEnd,
-                        colors: [Color(0xFF06221A), Color(0xFF0B3326), Color(0xFF1A6046)],
+                        colors: [Color(0xFF06221A), AppColors.brandDeep, Color(0xFF1A6046)],
                       ),
                     ),
                     child: Column(
@@ -1585,7 +1585,7 @@ class MyAccountScreen extends StatelessWidget {
   Widget build(BuildContext context) => Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
-          backgroundColor: const Color(0xFFF2F5F3),
+          backgroundColor: AppColors.wash,
           appBar: AppBar(title: const Text('مووچە و لێبڕینەکانم')),
           body: _AccountTab(me: me),
         ),
@@ -1611,7 +1611,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم',
   ];
   static const _ink = Color(0xFF14231E);
-  static const _deep = [Color(0xFF06221A), Color(0xFF0B3326), Color(0xFF1A6046)];
+  static const _deep = [Color(0xFF06221A), AppColors.brandDeep, Color(0xFF1A6046)];
 
   DateTime _month = DateTime(ServerClock.now().year, ServerClock.now().month);
   List<AttReportRow>? _rows;
@@ -1775,7 +1775,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
 
   static (Color bg, Color fg, String label) _look(_Day s) => switch (s) {
         _Day.paid => (const Color(0xFFDDF1E6), const Color(0xFF0F6A44), 'بە پارە'),
-        _Day.friday => (const Color(0xFFEDF1EF), const Color(0xFF6D7F78), 'هەینی'),
+        _Day.friday => (AppColors.wash, const Color(0xFF6D7F78), 'هەینی'),
         _Day.leave => (const Color(0xFFDDE8FA), const Color(0xFF2B57A8), 'مۆڵەت'),
         _Day.absent => (const Color(0xFFFBE0DC), const Color(0xFFB3261E), 'ئامادەنەبوو'),
         _Day.missing => (const Color(0xFFFCEBD6), const Color(0xFFB4630A), 'تۆمار نەکراوە'),
@@ -2037,7 +2037,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         textDirection: TextDirection.rtl,
         child: Scaffold(
           key: key,
-          backgroundColor: const Color(0xFFF2F5F3),
+          backgroundColor: AppColors.wash,
           appBar: AppBar(
             backgroundColor: AppColors.brandDeep,
             foregroundColor: Colors.white,
@@ -2239,7 +2239,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
             Container(
               width: 36,
               height: 36,
-              decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(11)),
+              decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(12)),
               child: Icon(icon, color: const Color(0xFFF2D27A), size: 21),
             ),
             const SizedBox(width: 9),
@@ -2620,7 +2620,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
             Container(
               width: 34,
               height: 34,
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(11)),
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
               child: Icon(icon, size: 19, color: color),
             ),
             const SizedBox(width: 10),

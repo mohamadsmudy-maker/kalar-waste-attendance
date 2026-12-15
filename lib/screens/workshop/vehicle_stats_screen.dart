@@ -16,8 +16,8 @@ import 'workshop_screen.dart' show money, kindIcon, kindColor;
 import '../../widgets/att_alert.dart';
 
 const _deep = AppColors.brandDeep;
-const _bg = Color(0xFFF1F4F2);
-const _line = Color(0xFFE2E9E5);
+const _bg = AppColors.wash;
+const _line = AppColors.line;
 const _muted = AppColors.muted;
 const _gold = AppColors.gold;
 const _fuel = Color(0xFFC9962B);
@@ -248,7 +248,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
               Container(
                 width: 48,
                 height: 48,
-                decoration: BoxDecoration(color: _gold.withValues(alpha: .18), borderRadius: BorderRadius.circular(15)),
+                decoration: BoxDecoration(color: _gold.withValues(alpha: .18), borderRadius: BorderRadius.circular(16)),
                 child: const Icon(Icons.local_shipping_rounded, color: _gold, size: 27),
               ),
               const SizedBox(width: 12),
@@ -484,7 +484,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
                           height: 36,
                           decoration: BoxDecoration(
                             color: r.$2.withValues(alpha: .12),
-                            borderRadius: BorderRadius.circular(11),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(r.$1, color: r.$2, size: 20),
                         ),
@@ -570,7 +570,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
           ? Container(
               height: 120,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: const Color(0xFFF6F8F7), borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(16)),
               child: const Text('ئەمساڵ هیچ خەرجییەک نییە', style: TextStyle(color: _muted)),
             )
           : Column(

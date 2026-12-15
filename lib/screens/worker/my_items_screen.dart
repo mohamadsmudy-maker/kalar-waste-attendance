@@ -13,7 +13,7 @@ import '../attendance_widgets.dart' show attStickyList;
 const _ink = Color(0xFF14231E);
 const _gold = Color(0xFFB8901F);
 const _goldSoft = Color(0xFFFFF6DD);
-const _bg = Color(0xFFF2F5F3);
+const _bg = AppColors.wash;
 const _months = [
   'کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران', //
   'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم',
@@ -258,7 +258,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                     Container(
                       width: 62,
                       height: 62,
-                      decoration: BoxDecoration(color: _goldSoft, borderRadius: BorderRadius.circular(19)),
+                      decoration: BoxDecoration(color: _goldSoft, borderRadius: BorderRadius.circular(20)),
                       child: Icon(itemIcon(e.item), color: _gold, size: 32),
                     ),
                     const SizedBox(width: 14),
@@ -399,7 +399,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         gradient: const LinearGradient(
-          colors: [Color(0xFF0B3326), Color(0xFF06221A)],
+          colors: [AppColors.brandDeep, Color(0xFF06221A)],
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
         ),

@@ -58,7 +58,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
       attSnack(context, r == 'ok' ? 'داواکاری نێردرا بۆ ئەدمین' : AttendanceService.message(r), ok: r == 'ok');
       _load();
     } catch (e) {
-      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
     }
   }
 
@@ -149,7 +149,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
         Container(
           width: 42,
           height: 42,
-          decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(13)),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(12)),
           child: Icon(r.isAdd ? Icons.person_add_rounded : Icons.person_remove_rounded, color: color, size: 22),
         ),
         const SizedBox(width: 12),

@@ -751,7 +751,7 @@ Future<void> confirmSignOut(BuildContext context) async {
         title: const Text('چوونەدەرەوە؟'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('بەڵێ')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('چوونەدەرەوە')),
         ],
       ),
     ),

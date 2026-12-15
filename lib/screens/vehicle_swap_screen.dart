@@ -162,7 +162,7 @@ class _MySwapCardState extends State<MySwapCard> {
     setState(() => _busy = true);
     try {
       final r = await SwapApi.cancel(s.id);
-      if (mounted) attSnack(context, r == 'ok' ? 'هەڵوەشێنرایەوە' : 'نەکرا', ok: r == 'ok');
+      if (mounted) attSnack(context, r == 'ok' ? 'هەڵوەشێنرایەوە' : 'هەڵنەوەشێنرایەوە. دووبارە هەوڵ بدە.', ok: r == 'ok');
     } catch (e) {
       if (mounted) attSnack(context, _swapError(e), ok: false);
     }
@@ -216,7 +216,7 @@ class _MySwapCardState extends State<MySwapCard> {
                   Container(
                     width: 46,
                     height: 46,
-                    decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(15)),
+                    decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(16)),
                     child: const Icon(Icons.car_crash_rounded, color: _swapPurple),
                   ),
                   const SizedBox(width: 12),
@@ -767,7 +767,7 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
     setState(() => _busy.add(s.id));
     try {
       final r = await SwapApi.cancel(s.id);
-      if (mounted) attSnack(context, r == 'ok' ? 'هەڵوەشێنرایەوە' : 'نەکرا', ok: r == 'ok');
+      if (mounted) attSnack(context, r == 'ok' ? 'هەڵوەشێنرایەوە' : 'هەڵنەوەشێنرایەوە. دووبارە هەوڵ بدە.', ok: r == 'ok');
     } catch (e) {
       if (mounted) attSnack(context, _swapError(e), ok: false);
     }

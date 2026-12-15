@@ -1083,7 +1083,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                 if (!mounted) return;
                                 attSnack(
                                   context,
-                                  r == 'ok' ? 'کرێکار دەبێت وێنەیەکی نوێ بگرێت' : 'هەڵەیەک ڕوویدا',
+                                  r == 'ok' ? 'کرێکار دەبێت وێنەیەکی نوێ بگرێت' : 'کارەکە نەکرا. کەمێکی تر دووبارە هەوڵ بدە.',
                                   ok: r == 'ok',
                                 );
                                 _load();
@@ -1587,7 +1587,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               : 'پاسۆردێکی نوێ بۆ ${w.name} دروست دەکرێت و پاسۆردە کۆنەکە کار ناکات. بەردەوام بیت؟'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('بەڵێ')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(worker ? 'دروستکردنی کارتی نوێ' : 'دانانی پاسۆردی نوێ')),
           ],
         ),
       ),
@@ -1750,7 +1750,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       }
       await _reloadEquipment();
     } catch (err) {
-      if (mounted) attSnack(context, friendlyError(err, 'نەکرا'), ok: false);
+      if (mounted) attSnack(context, friendlyError(err), ok: false);
     }
   }
 
@@ -1892,7 +1892,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       final docs = await AttendanceService.documents(widget.workerId);
       if (mounted) setState(() => _docs = docs);
     } catch (e) {
-      if (mounted) attSnack(context, friendlyError(e, 'نەکرا'), ok: false);
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
     }
   }
 

@@ -11,7 +11,7 @@ import '../../widgets/fine_evidence.dart';
 import '../attendance_widgets.dart';
 
 const _ink = Color(0xFF14231E);
-const _bg = Color(0xFFF2F5F3);
+const _bg = AppColors.wash;
 const _months = [
   'کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران', //
   'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم',
@@ -408,7 +408,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         gradient: const LinearGradient(
-          colors: [Color(0xFF0B3326), Color(0xFF06221A)],
+          colors: [AppColors.brandDeep, Color(0xFF06221A)],
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
         ),

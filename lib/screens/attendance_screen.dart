@@ -352,7 +352,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       }, ok: r == 'ok');
     } catch (e) {
       if (mounted)
-        attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+        attSnack(context, friendlyError(e), ok: false);
     }
   }
 
@@ -679,7 +679,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           if (r == 'ok') _load();
         } catch (e) {
           if (mounted)
-            attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+            attSnack(context, friendlyError(e), ok: false);
         }
       case 'calendar':
         await Navigator.of(context).push(
@@ -940,7 +940,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     } catch (e) {
       debugPrint('⚠️ assign: $e');
       if (mounted)
-        attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+        attSnack(context, friendlyError(e), ok: false);
     }
   }
 
@@ -1075,7 +1075,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     } catch (e) {
       debugPrint('⚠️ transfer: $e');
       if (mounted)
-        attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+        attSnack(context, friendlyError(e), ok: false);
     }
   }
 
@@ -1096,7 +1096,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('بەڵێ'),
+              child: const Text('هەڵوەشاندنەوە'),
             ),
           ],
         ),
@@ -1108,7 +1108,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       await _afterAssign(r, 'هەڵوەشێنرایەوە ✅');
     } catch (e) {
       if (mounted)
-        attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+        attSnack(context, friendlyError(e), ok: false);
     }
   }
 
@@ -1154,9 +1154,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
-          backgroundColor: const Color(0xFFF2F5F3),
+          backgroundColor: AppColors.wash,
           appBar: AppBar(
-            backgroundColor: const Color(0xFF0B3326),
+            backgroundColor: AppColors.brandDeep,
             foregroundColor: Colors.white,
             elevation: 0,
             scrolledUnderElevation: 0,
@@ -1286,7 +1286,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             Icons.inventory_2_rounded,
             'کەرەستەی لای من',
             subtitle: 'دابەشکردنی هێلەک، بێڵ… بە سکانی QR',
-            color: Color(0xFF0B3326),
+            color: AppColors.brandDeep,
           ),
         ]),
         if (_storeKeeper)
@@ -1609,7 +1609,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: const BorderSide(
-                            color: Color(0xFFE3E9E5),
+                            color: AppColors.line,
                           ),
                         ),
                       ),
@@ -1817,7 +1817,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     Widget chip(IconData icon, String text) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF2F5F3),
+        color: AppColors.wash,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -2798,7 +2798,7 @@ class _ShiftTab extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       decoration: BoxDecoration(
-        color: selected ? const Color(0xFF0B3326) : Colors.transparent,
+        color: selected ? AppColors.brandDeep : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
       ),
       child: InkWell(
@@ -3209,7 +3209,7 @@ class _PinnedBar extends SliverPersistentHeaderDelegate {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       decoration: BoxDecoration(
-        color: const Color(0xFFF2F5F3),
+        color: AppColors.wash,
         boxShadow: lifted
             ? const [
                 BoxShadow(

@@ -121,7 +121,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
 
   Widget _pill(String label, bool sel, VoidCallback onTap, {IconData? icon, String? count, Key? key}) => Material(
         key: key,
-        color: sel ? attGreen : const Color(0xFFF4F7F5),
+        color: sel ? attGreen : AppColors.wash,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -141,7 +141,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 13, color: sel ? Colors.white : const Color(0xFF13221A))),
+                        fontWeight: FontWeight.w800, fontSize: 13, color: sel ? Colors.white : AppColors.ink)),
               ),
               if (count != null) ...[
                 const SizedBox(width: 6),
@@ -197,14 +197,14 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                 gradient: LinearGradient(
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
-                  colors: [Color(0xFF1A6046), Color(0xFF0B3326)],
+                  colors: [Color(0xFF1A6046), AppColors.brandDeep],
                 ),
               ),
               child: Row(children: [
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(15)),
+                  decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(16)),
                   child: const Icon(Icons.print_rounded, color: Colors.white, size: 26),
                 ),
                 const SizedBox(width: 12),
@@ -261,7 +261,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                             width: w,
                             child: Material(
                               key: ValueKey('scope-$k'),
-                              color: _scope == k ? attGreen : const Color(0xFFF4F7F5),
+                              color: _scope == k ? attGreen : AppColors.wash,
                               borderRadius: BorderRadius.circular(14),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(14),
@@ -277,7 +277,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                                         style: TextStyle(
                                             fontWeight: FontWeight.w800,
                                             fontSize: 12.5,
-                                            color: _scope == k ? Colors.white : const Color(0xFF13221A))),
+                                            color: _scope == k ? Colors.white : AppColors.ink)),
                                   ]),
                                 ),
                               ),
@@ -295,7 +295,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                     ],
                     const SizedBox(height: 10),
                     Material(
-                      color: const Color(0xFFF4F7F5),
+                      color: AppColors.wash,
                       borderRadius: BorderRadius.circular(14),
                       child: SwitchListTile(
                         key: const ValueKey('family-switch'),

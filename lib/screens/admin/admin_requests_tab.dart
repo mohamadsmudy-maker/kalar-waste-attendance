@@ -74,7 +74,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
       _load();
       widget.onChanged();
     } catch (e) {
-      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
     }
   }
 
@@ -134,7 +134,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
       _load();
       widget.onChanged();
     } catch (e) {
-      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
     }
   }
 
@@ -224,7 +224,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
       _load();
       widget.onChanged();
     } catch (e) {
-      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
     }
   }
 

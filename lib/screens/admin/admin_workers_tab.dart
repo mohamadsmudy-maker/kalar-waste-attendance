@@ -257,7 +257,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
       if (mounted) attSnack(context, active ? '${w.name} گەڕایەوە' : '${w.name} لابرا');
       _load();
     } catch (e) {
-      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
     }
   }
 

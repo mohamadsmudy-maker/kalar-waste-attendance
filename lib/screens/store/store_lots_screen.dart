@@ -12,10 +12,10 @@ import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../qr_scan_screen.dart';
 
-const _deep = Color(0xFF0B3326);
-const _gold = Color(0xFFD9B45A);
+const _deep = AppColors.brandDeep;
+const _gold = AppColors.gold;
 const _muted = AppColors.muted;
-const _line = Color(0xFFE2E9E5);
+const _line = AppColors.line;
 
 bool lotQrOk(String v) => RegExp(r'^\s*KW[:\-]0*\d{1,12}\s*$', caseSensitive: false).hasMatch(v);
 
@@ -223,7 +223,7 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: const LinearGradient(colors: [Color(0xFF06221A), _deep, Color(0xFF14503A)]),
+          gradient: const LinearGradient(colors: [Color(0xFF06221A), _deep, AppColors.emblemMid]),
         ),
         child: Row(children: [
           Container(
@@ -302,7 +302,7 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
               child: LinearProgressIndicator(
                 value: l.progress,
                 minHeight: 8,
-                backgroundColor: const Color(0xFFEDF1EF),
+                backgroundColor: AppColors.wash,
                 color: AppColors.present,
               ),
             ),

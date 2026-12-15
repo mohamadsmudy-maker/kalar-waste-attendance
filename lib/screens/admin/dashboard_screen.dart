@@ -34,9 +34,9 @@ class StatsDashboardScreen extends StatefulWidget {
 
 // ── ڕەنگەکان ──
 const _deep = AppColors.brandDeep;
-const _bg = Color(0xFFF1F4F2);
+const _bg = AppColors.wash;
 const _card = Colors.white;
-const _line = Color(0xFFE2E9E5);
+const _line = AppColors.line;
 const _ink = AppColors.ink;
 const _muted = AppColors.muted;
 const _gold = AppColors.gold;
@@ -399,7 +399,7 @@ class _HeroCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFF06221A), _deep, Color(0xFF14503A)],
+          colors: [Color(0xFF06221A), _deep, AppColors.emblemMid],
         ),
         boxShadow: const [BoxShadow(color: Color(0x1F0B3326), blurRadius: 20, offset: Offset(0, 6))],
       ),
@@ -904,7 +904,7 @@ class _MiniStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    decoration: BoxDecoration(color: const Color(0xFFF4F7F5), borderRadius: BorderRadius.circular(14)),
+    decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(14)),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

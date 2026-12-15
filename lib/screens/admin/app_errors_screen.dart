@@ -78,7 +78,7 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF1F4F2),
+        backgroundColor: AppColors.wash,
         appBar: AppBar(
           backgroundColor: AppColors.brandDeep,
           foregroundColor: Colors.white,
@@ -125,7 +125,7 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
                         margin: const EdgeInsets.only(bottom: 8),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
-                          side: const BorderSide(color: Color(0xFFE2E9E5)),
+                          side: const BorderSide(color: AppColors.line),
                         ),
                         child: ExpansionTile(
                           shape: const Border(),

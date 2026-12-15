@@ -350,7 +350,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(11)),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(12)),
             child: Icon(icon, size: 19, color: color),
           ),
           const SizedBox(width: 10),
@@ -1209,7 +1209,7 @@ class _VehicleHero extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-            colors: [Color(0xFF0B3326), Color(0xFF14503A)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+            colors: [AppColors.brandDeep, AppColors.emblemMid], begin: Alignment.topRight, end: Alignment.bottomLeft),
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1218,7 +1218,7 @@ class _VehicleHero extends StatelessWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(color: Colors.white.withValues(alpha: .1), borderRadius: BorderRadius.circular(16)),
-            child: const Icon(Icons.local_shipping_rounded, color: Color(0xFFD9B45A), size: 28),
+            child: const Icon(Icons.local_shipping_rounded, color: AppColors.gold, size: 28),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1234,7 +1234,7 @@ class _VehicleHero extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(color: Colors.white.withValues(alpha: .1), borderRadius: BorderRadius.circular(20)),
             child: Text(vehicleCode(v.id),
-                style: const TextStyle(color: Color(0xFFD9B45A), fontWeight: FontWeight.w900, letterSpacing: .5)),
+                style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w900, letterSpacing: .5)),
           ),
         ]),
         if (v.driverName != null) ...[
@@ -1254,7 +1254,7 @@ class _VehicleHero extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: .08), borderRadius: BorderRadius.circular(14)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(stats[k].$3, color: const Color(0xFFD9B45A), size: 18),
+                  Icon(stats[k].$3, color: AppColors.gold, size: 18),
                   const SizedBox(height: 4),
                   Text(stats[k].$1, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
                   Text(stats[k].$2,
@@ -1660,7 +1660,7 @@ class _KindTile extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Column(children: [
-              Icon(icon, color: selected ? const Color(0xFFD9B45A) : AppColors.brand),
+              Icon(icon, color: selected ? AppColors.gold : AppColors.brand),
               const SizedBox(height: 4),
               Text(label,
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: selected ? Colors.white : AppColors.ink)),

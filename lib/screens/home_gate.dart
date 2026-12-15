@@ -386,8 +386,8 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  static const _gold = Color(0xFFD9B45A);
-  static const _goldSoft = Color(0xFFE9D9A6);
+  static const _gold = AppColors.gold;
+  static const _goldSoft = AppColors.goldSoft;
 
   @override
   Widget build(BuildContext context) {
@@ -398,7 +398,7 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF14503A), Color(0xFF0B3326), Color(0xFF06221A)], // هەمان سەوزی لۆگۆ زێڕینەکە
+            colors: [AppColors.emblemMid, AppColors.brandDeep, Color(0xFF06221A)], // هەمان سەوزی لۆگۆ زێڕینەکە
           ),
         ),
         child: Stack(fit: StackFit.expand, children: [

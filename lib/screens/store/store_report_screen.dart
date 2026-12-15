@@ -18,15 +18,15 @@ import '../attendance_widgets.dart';
 import 'store_screen.dart' show StoreHistoryPage, storeItemIcon;
 
 const _deep = AppColors.brandDeep;
-const _bg = Color(0xFFF1F4F2);
-const _line = Color(0xFFE2E9E5);
+const _bg = AppColors.wash;
+const _line = AppColors.line;
 const _muted = AppColors.muted;
 const _gold = AppColors.gold;
 const _fuelC = Color(0xFFB7791F);
 
 /// ڕەنگی هەر کەرەستەیەک لە چارت و لیستەکاندا
 const _palette = [
-  Color(0xFF14563C), Color(0xFFD9A03A), Color(0xFF2D6BCF), Color(0xFFD2483C), //
+  AppColors.brand, Color(0xFFD9A03A), Color(0xFF2D6BCF), Color(0xFFD2483C), //
   Color(0xFF7A55C7), Color(0xFF1F9AA6), Color(0xFFE0651C), Color(0xFF6C8A2E),
 ];
 
@@ -184,7 +184,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: s == _range.span ? _gold : Colors.transparent,
-                          borderRadius: BorderRadius.circular(11),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
                           t,
@@ -492,7 +492,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
             Container(
               height: 150,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: const Color(0xFFF6F8F7), borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(16)),
               child: const Text('لەم ماوەیەدا هیچ شتێک نەدراوە', style: TextStyle(color: _muted)),
             )
           else
@@ -662,7 +662,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                                   child: LinearProgressIndicator(
                                     minHeight: 6,
                                     value: i.fuel || maxGiven <= 0 ? (i.given > 0 ? 1 : 0) : (i.given / maxGiven).toDouble(),
-                                    backgroundColor: const Color(0xFFEDF1EF),
+                                    backgroundColor: AppColors.wash,
                                     color: _colorOf(i.id),
                                   ),
                                 ),
@@ -726,7 +726,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                       label: Text('$t ($n)'),
                       labelStyle: TextStyle(fontWeight: FontWeight.w800, color: _list == k ? Colors.white : AppColors.ink),
                       selectedColor: _deep,
-                      backgroundColor: const Color(0xFFF6F8F7),
+                      backgroundColor: AppColors.wash,
                       side: BorderSide(color: _list == k ? _deep : _line),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       onSelected: (_) => setState(() => _list = k),
@@ -758,7 +758,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
         hintText: 'گەڕان بە ناو...',
         prefixIcon: const Icon(Icons.search_rounded),
         filled: true,
-        fillColor: const Color(0xFFF6F8F7),
+        fillColor: AppColors.wash,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
       ),
     ),
@@ -1014,7 +1014,7 @@ class _Rank extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final medal = switch (rank) {
-      1 => const Color(0xFFD9B45A),
+      1 => AppColors.gold,
       2 => const Color(0xFFA9B4BC),
       3 => const Color(0xFFC98A5B),
       _ => null,
@@ -1135,7 +1135,7 @@ class _Empty extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
     alignment: Alignment.center,
-    decoration: BoxDecoration(color: const Color(0xFFF6F8F7), borderRadius: BorderRadius.circular(14)),
+    decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(14)),
     child: Column(
       children: [
         const Icon(Icons.inbox_rounded, color: _muted),

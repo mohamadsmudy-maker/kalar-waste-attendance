@@ -17,8 +17,8 @@ import 'store_report_screen.dart';
 import '../../widgets/att_alert.dart';
 
 const _deep = AppColors.brandDeep;
-const _bg = Color(0xFFF1F4F2);
-const _line = Color(0xFFE2E9E5);
+const _bg = AppColors.wash;
+const _line = AppColors.line;
 const _muted = AppColors.muted;
 const _gold = AppColors.gold;
 const _fuelC = Color(0xFFB7791F);
@@ -391,7 +391,7 @@ class _StoreScreenState extends State<StoreScreen> {
               child: Container(
                 key: const Key('item-menu'),
                 decoration: const BoxDecoration(
-                  color: Color(0xFFF4F7F5),
+                  color: AppColors.wash,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
                 ),
                 child: SafeArea(
@@ -901,7 +901,7 @@ class _StoreScreenState extends State<StoreScreen> {
                   Container(
                     width: 42,
                     height: 42,
-                    decoration: BoxDecoration(color: _gold.withValues(alpha: .18), borderRadius: BorderRadius.circular(13)),
+                    decoration: BoxDecoration(color: _gold.withValues(alpha: .18), borderRadius: BorderRadius.circular(12)),
                     child: const Icon(Icons.insights_rounded, color: _gold),
                   ),
                   const SizedBox(width: 12),
@@ -1018,7 +1018,7 @@ class _StoreScreenState extends State<StoreScreen> {
       gradient: const LinearGradient(
         begin: AlignmentDirectional.topStart,
         end: AlignmentDirectional.bottomEnd,
-        colors: [Color(0xFF06221A), _deep, Color(0xFF14503A)],
+        colors: [Color(0xFF06221A), _deep, AppColors.emblemMid],
       ),
     ),
     child: Column(
@@ -1301,7 +1301,7 @@ class _Kpi extends StatelessWidget {
                 Container(
                   width: 34,
                   height: 34,
-                  decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(11)),
+                  decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
                   child: Icon(icon, color: color, size: 19),
                 ),
                 const SizedBox(width: 8),
@@ -1391,7 +1391,7 @@ class _FuelHero extends StatelessWidget {
                 widthFactor: 1,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(13),
+                    borderRadius: BorderRadius.circular(12),
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
@@ -1527,7 +1527,7 @@ class _FuelHero extends StatelessWidget {
             gradient: const LinearGradient(
               begin: AlignmentDirectional.topStart,
               end: AlignmentDirectional.bottomEnd,
-              colors: [Color(0xFF06221A), _deep, Color(0xFF14503A)],
+              colors: [Color(0xFF06221A), _deep, AppColors.emblemMid],
             ),
             boxShadow: const [BoxShadow(color: Color(0x33062218), blurRadius: 24, offset: Offset(0, 10))],
           ),
@@ -1647,7 +1647,7 @@ class _ItemTile extends StatelessWidget {
                       height: 36,
                       decoration: BoxDecoration(
                         color: (quiet ? _muted : AppColors.brand).withValues(alpha: .10),
-                        borderRadius: BorderRadius.circular(11),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(_itemIcon(item), size: 20, color: quiet ? _muted : AppColors.brand),
                     ),
@@ -1698,7 +1698,7 @@ class _ItemTile extends StatelessWidget {
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: AlignmentDirectional.centerEnd,
-                            child: quiet ? _Badge(badge, const Color(0xFFEDF1EF), fg: _muted) : _Badge(badge, tone),
+                            child: quiet ? _Badge(badge, AppColors.wash, fg: _muted) : _Badge(badge, tone),
                           ),
                         ),
                       ),
@@ -1710,7 +1710,7 @@ class _ItemTile extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: quiet ? 0 : level,
                     minHeight: 5,
-                    backgroundColor: const Color(0xFFEDF1EF),
+                    backgroundColor: AppColors.wash,
                     color: tone,
                   ),
                 ),
@@ -1794,7 +1794,7 @@ class _VehicleCard extends StatelessWidget {
             onTap: onKm,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(color: const Color(0xFF13221A), borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(14)),
               child: Row(
                 children: [
                   const Icon(Icons.speed_rounded, color: _gold),
@@ -1892,7 +1892,7 @@ class MoveTile extends StatelessWidget {
       margin: EdgeInsets.only(bottom: compact ? 6 : 8),
       padding: compact ? const EdgeInsets.fromLTRB(10, 8, 10, 8) : const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: compact ? const Color(0xFFF6F8F7) : Colors.white,
+        color: compact ? AppColors.wash : Colors.white,
         borderRadius: BorderRadius.circular(compact ? 14 : 16),
         border: compact ? null : Border.all(color: _line),
       ),
@@ -1974,7 +1974,7 @@ class _Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-    decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(7)),
+    decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(8)),
     child: Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color)),
   );
 }
@@ -2256,7 +2256,7 @@ InputDecoration storeInput(String label, {String? suffix}) => InputDecoration(
   counterText: '',
   suffixText: suffix,
   filled: true,
-  fillColor: const Color(0xFFF4F7F5),
+  fillColor: AppColors.wash,
   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
 );
 

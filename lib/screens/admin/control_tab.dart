@@ -234,7 +234,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         height: 42,
         decoration: BoxDecoration(
           color: on ? AppColors.mint : const Color(0xFFF0F2F1),
-          borderRadius: BorderRadius.circular(13),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(icon, size: 22, color: on ? AppColors.brand : AppColors.muted),
       );
@@ -286,7 +286,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
             : 'دوگمەی کار لە ئەپی کرێکاران لادەبرێت. تەنها چاودێر ئەوانەی نەهاتوون نیشانە دەکات و دەینێرێت.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نا')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('بەڵێ')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(phase2 ? 'چوونە قۆناغی دووەم' : 'گەڕانەوە بۆ قۆناغی یەکەم')),
         ],
       ),
     );
@@ -325,7 +325,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
             : 'چاودێر دووبارە ئامادەبوونی هەمووان دەنێرێت، و ئامادەنەبوونی خۆکار ناوەستێت.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نا')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('بەڵێ')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(on ? 'هەڵکردن' : 'گەڕانەوە')),
         ],
       ),
     );

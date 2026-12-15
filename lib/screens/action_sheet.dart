@@ -175,7 +175,7 @@ class _ActionTile extends StatelessWidget {
                 height: 46,
                 decoration: BoxDecoration(
                   color: a.color.withValues(alpha: 0.11),
-                  borderRadius: BorderRadius.circular(15),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Icon(a.icon, color: a.color, size: 24),
               ),

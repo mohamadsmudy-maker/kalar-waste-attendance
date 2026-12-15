@@ -70,7 +70,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
         _load();
       }
     } catch (e) {
-      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
     } finally {
       if (mounted) setState(() => _busy.remove(r.id));
     }
@@ -371,7 +371,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
         _load();
       }
     } catch (e) {
-      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
     } finally {
       if (mounted) setState(() => _busy.remove(d.id));
     }

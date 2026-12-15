@@ -846,7 +846,7 @@ class _MenuCard extends StatefulWidget {
 
   /// ڕەنگەکان هەموو سەوزن (ئاڵای سەوز)، بە جیاوازییەکی کەم بۆ جیاکردنەوە
   static const tints = [
-    Color(0xFF14563C),
+    AppColors.brand,
     Color(0xFF00897B),
     Color(0xFF2E7D32),
     Color(0xFF0B6E5A),
@@ -994,7 +994,7 @@ class _HeroBanner extends StatelessWidget {
             gradient: LinearGradient(
               begin: AlignmentDirectional.topStart,
               end: AlignmentDirectional.bottomEnd,
-              colors: [Color(0xFF06221A), Color(0xFF0B3326), Color(0xFF1A6046)],
+              colors: [Color(0xFF06221A), AppColors.brandDeep, Color(0xFF1A6046)],
             ),
           ),
           child: Stack(clipBehavior: Clip.none, children: [
@@ -1081,7 +1081,7 @@ class _Kpi extends StatelessWidget {
           Container(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(13)),
+            decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(12)),
             child: Icon(icon, color: Colors.white, size: 22),
           ),
           const SizedBox(width: 12),

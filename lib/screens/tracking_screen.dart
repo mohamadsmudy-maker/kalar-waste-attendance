@@ -365,7 +365,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF2F5F3),
+        backgroundColor: AppColors.wash,
         appBar: AppBar(
           backgroundColor: attGreen,
           foregroundColor: Colors.white,
@@ -887,7 +887,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
   void _personSheet(BuildContext ctx, DutyOverview i) => showModalBottomSheet<void>(
         context: ctx,
         showDragHandle: true,
-        backgroundColor: const Color(0xFFF2F5F3),
+        backgroundColor: AppColors.wash,
         builder: (_) => SafeArea(
           child: Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: _personCard(i)),
         ),
@@ -1053,7 +1053,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
             snapSizes: const [.2, .55],
             builder: (c, sc) => Container(
               decoration: const BoxDecoration(
-                color: Color(0xFFF2F5F3),
+                color: AppColors.wash,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
                 boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, -2))],
               ),
@@ -1969,7 +1969,7 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                                         alignment: Alignment.center,
                                         decoration: BoxDecoration(
                                           color: attOrange,
-                                          borderRadius: BorderRadius.circular(15),
+                                          borderRadius: BorderRadius.circular(16),
                                           border: Border.all(color: Colors.white, width: 2),
                                         ),
                                         child: Text('⏸ ${st.minutes}خ',

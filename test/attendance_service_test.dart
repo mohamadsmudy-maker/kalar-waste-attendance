@@ -62,7 +62,7 @@ void main() {
 
   test('every RPC result has a Kurdish message', () {
     for (final c in ['ok', 'forbidden', 'closed', 'invalid', 'empty', 'duplicate', 'not_found', 'already']) {
-      expect(AttendanceService.message(c), isNot('هەڵەیەک ڕوویدا'));
+      expect(AttendanceService.message(c), isNot('کارەکە نەکرا. کەمێکی تر دووبارە هەوڵ بدە.'));
     }
   });
 }

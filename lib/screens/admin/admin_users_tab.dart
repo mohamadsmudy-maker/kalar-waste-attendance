@@ -206,7 +206,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
       attSnack(context, n < 0 ? 'ڕێگەپێنەدراو' : n == 0 ? 'هیچ کارتێکی QR نەبوو' : '$n کارتی QR هەڵوەشێنرانەوە',
           ok: n >= 0);
     } catch (e) {
-      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
     }
   }
 
@@ -320,7 +320,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
               'تەنها کاتێک ئەمە بکە کە دڵنیایت کرێکارەکە خۆی مۆبایلەکەی گۆڕیوە.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('بەڵێ')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ڕێگەدان بە مۆبایلی نوێ')),
           ],
         ),
       ),
@@ -331,7 +331,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
       if (mounted) attSnack(context, r == 'ok' ? 'ئێستا دەتوانێت لە مۆبایلە نوێیەکەی بچێتە ژوورەوە ✅' : 'تەنها ئەدمین', ok: r == 'ok');
       _load();
     } catch (e) {
-      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
     }
   }
 
@@ -378,7 +378,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
       );
     } catch (e) {
       debugPrint('⚠️ set password: $e');
-      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
     }
   }
 
@@ -533,7 +533,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
           ok: r == 'ok');
       _load();
     } catch (e) {
-      if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
     }
   }
 

@@ -16,8 +16,8 @@ import '../store/store_screen.dart' show storeInput, storeError;
 import 'workshop_screen.dart' show kindIcon, kindColor, wsDate;
 
 const _deep = AppColors.brandDeep;
-const _bg = Color(0xFFF1F4F2);
-const _line = Color(0xFFE2E9E5);
+const _bg = AppColors.wash;
+const _line = AppColors.line;
 const _muted = AppColors.muted;
 const _gold = AppColors.gold;
 
