@@ -35,6 +35,7 @@ import '../attendance_screen.dart';
 import '../face_review_screen.dart';
 import '../tracking_screen.dart';
 import 'account_requests_screen.dart';
+import 'admin_profile_screen.dart';
 import '../action_sheet.dart';
 import 'complaints_tab.dart';
 import 'control_tab.dart';
@@ -262,6 +263,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           // پێشبینین (وێنە/تاقیکردنەوە): بێ Supabase
           preview: widget.preview == null ? null : const MonthStats(teams: [], topAbsent: [], days: [], pending: {}, closed: false),
           alerts: _alerts?.lines ?? const [],
+          notSubmitted: _alerts?.notSubmitted.length,
           // کۆمپیوتەر: لیستی لای ڕاست هەموو بەشەکانی تێدایە، دووبارەکردنەوەی کارتەکان پێویست نییە
           menuGrid: MediaQuery.sizeOf(context).width < 1000,
           groups: _groups,
@@ -388,8 +390,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                 for (final i in _primary)
                   ProNavItem(
                     label: switch (sections[i].$2) {
-                      'ڕاپۆرتی مانگ' => 'مووچە',
-                      'کورتەی ئەمڕۆ' => 'ئەمڕۆ',
+                      // هەمان ناوی بەشەکە لە هەموو شوێنێک
                       final l => l,
                     },
                     icon: sections[i].$1,
@@ -405,6 +406,20 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     },
   );
 
+  /// کۆمپیوتەر: پرۆفایل، پاسۆرد و وەشان (لە لیستی لای ڕاست)
+  Future<void> _openMyProfile() async {
+    final me = await AttendanceService.me().catchError((Object _) => null);
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => AdminProfileScreen(
+        name: me?.name ?? '',
+        phone: me?.phone ?? '',
+        appBuild: appBuild,
+        onSignOut: () => confirmSignOut(context),
+      ),
+    ));
+  }
+
   /// کۆمپیوتەر: لیستی ئاسفاڵتی لای ڕاست + ناوەڕۆک
   Widget _wide() => Scaffold(
     body: Row(children: [
@@ -415,6 +430,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         onExtra: _openExtra,
         onFaces: _openFaces,
         onMap: (_teams?.isNotEmpty ?? false) ? _openMap : null,
+        onProfile: _openMyProfile,
         onSignOut: () => confirmSignOut(context),
       ),
       Expanded(
@@ -451,7 +467,7 @@ class _AdminSidebar extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(22, 14, 22, 4),
           child: Text(title,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0x80FFFFFF))),
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xC7FFFFFF))),
         ),
         for (final i in ids)
           if (i >= 0)
@@ -468,6 +484,7 @@ class _AdminSidebar extends StatelessWidget {
     required this.onFaces,
     required this.onSignOut,
     this.onMap,
+    this.onProfile,
     this.groups = const [],
     this.extras = const [],
     this.onExtra,
@@ -481,6 +498,7 @@ class _AdminSidebar extends StatelessWidget {
   final void Function(int)? onExtra;
   final VoidCallback onFaces;
   final VoidCallback? onMap;
+  final VoidCallback? onProfile;
   final VoidCallback onSignOut;
 
   @override
@@ -519,6 +537,8 @@ class _AdminSidebar extends StatelessWidget {
                 ),
                 _SideItem(icon: Icons.face_retouching_natural_rounded, label: 'وێنەی سەرەکی', onTap: onFaces),
                 if (onMap != null) _SideItem(icon: Icons.map_rounded, label: 'نەخشەی کرێکاران', onTap: onMap!),
+                if (onProfile != null)
+                  _SideItem(icon: Icons.account_circle_rounded, label: 'هەژمارەکەم', onTap: onProfile!),
                 _SideItem(icon: Icons.logout_rounded, label: 'چوونەدەرەوە', onTap: onSignOut),
               ]),
             ),
@@ -684,7 +704,6 @@ class _AdminHeader extends StatelessWidget {
   final List<(IconData, String, int)> sections;
   final VoidCallback onRefresh;
 
-  static const _days = ['دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە', 'یەکشەممە'];
 
   @override
   Widget build(BuildContext context) {
@@ -702,7 +721,7 @@ class _AdminHeader extends StatelessWidget {
           Expanded(
             child: Text(sections[tabs.index].$2, style: Theme.of(context).textTheme.headlineSmall),
           ),
-          Text('${_days[now.weekday - 1]}  ${now.day}/${now.month}/${now.year}',
+          Text(kuLongDate(now, year: true),
               style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColors.muted)),
           const SizedBox(width: 8),
           IconButton(tooltip: 'نوێکردنەوە', onPressed: onRefresh, icon: const Icon(Icons.refresh_rounded)),

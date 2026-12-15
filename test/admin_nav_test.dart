@@ -25,7 +25,7 @@ void main() {
   testWidgets('today page replaces the old "more" sheet and holds sign-out', (t) async {
     await pump(t);
     expect(find.text('زیاتر'), findsNothing);
-    await t.tap(find.text('ئەمڕۆ'));
+    await t.tap(find.text('کورتەی ئەمڕۆ').last);
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
@@ -35,6 +35,17 @@ void main() {
     await t.scrollUntilVisible(find.text('چوونەدەرەوە'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.text('چوونەدەرەوە'), findsOneWidget);
     expect(find.byType(BottomSheet), findsNothing);
+    await t.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('home leads with today, lists what needs action, and keeps all sections in one card', (t) async {
+    await pump(t);
+    expect(find.byKey(const ValueKey('home-hero')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('home-hero')), matching: find.text('ژینگەپارێزی کەلار')), findsNothing, reason: 'the hero shows today, not the app name');
+    expect(find.text('هێشتا هیچ لیستێک نەنێردراوە'), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-todo')), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-grid')), findsOneWidget);
+    expect(t.takeException(), isNull);
     await t.binding.setSurfaceSize(null);
   });
 

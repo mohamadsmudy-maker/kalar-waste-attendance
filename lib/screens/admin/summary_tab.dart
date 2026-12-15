@@ -51,22 +51,6 @@ class SummaryTab extends StatefulWidget {
 }
 
 class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMixin {
-  static const _days = ['دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە', 'یەکشەممە'];
-  static const _months = [
-    'کانوونی ٢',
-    'شوبات',
-    'ئازار',
-    'نیسان',
-    'ئایار',
-    'حوزەیران',
-    'تەممووز',
-    'ئاب',
-    'ئەیلوول',
-    'تشرینی ١',
-    'تشرینی ٢',
-    'کانوونی ١',
-  ];
-
   String _name = '';
   String _phone = '';
   List<AttSubmission>? _subs;
@@ -145,8 +129,9 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
   Widget build(BuildContext context) {
     super.build(context);
     final now = DateTime.now();
-    final hour = now.hour;
-    final greet = hour < 12 ? 'بەیانیت باش' : (hour < 17 ? 'ڕۆژت باش' : 'ئێوارەت باش');
+    final greet = kuGreeting(now);
+    // کۆمپیوتەر: هەژمار لە لیستی لای ڕاستە
+    final desktop = MediaQuery.sizeOf(context).width >= 1000;
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -165,7 +150,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${_days[now.weekday - 1]}، ${now.day}ی ${_months[now.month - 1]}',
+                  kuLongDate(now),
                   style: const TextStyle(
                     fontFamily: AppTheme.display,
                     color: Colors.white,
@@ -209,11 +194,11 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
               _shortcut(
                 Icons.insights_rounded,
                 'داشبۆردی ئامار',
-                const Color(0xFF7B3FB5),
+                AppColors.brand,
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StatsDashboardScreen())),
               ),
-              if (widget.onMap != null) _shortcut(Icons.map_rounded, 'شوێنی کرێکاران', attBlue, widget.onMap!),
-              _shortcut(Icons.face_retouching_natural_rounded, 'وێنەی سەرەکی', attOrange, widget.onFaces),
+              if (widget.onMap != null) _shortcut(Icons.map_rounded, 'شوێنی کرێکاران', AppColors.brand, widget.onMap!),
+              _shortcut(Icons.face_retouching_natural_rounded, 'وێنەی سەرەکی', AppColors.brand, widget.onFaces),
               _shortcut(
                 Icons.history_rounded,
                 'تۆماری گۆڕانکاری',
@@ -223,19 +208,20 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
               _shortcut(
                 Icons.warehouse_rounded,
                 'مەخزەن',
-                const Color(0xFFB8860B),
+                AppColors.brand,
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true))),
               ),
               _shortcut(
                 Icons.car_repair_rounded,
                 'وەرشە',
-                const Color(0xFF2F4A5C),
+                AppColors.brand,
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkshopScreen(admin: true))),
               ),
               ])
                 SizedBox(width: w, height: 68, child: c),
             ]);
           }),
+          if (!desktop) ...[
           const SizedBox(height: 18),
 
           // ── هەژمار ──
@@ -280,6 +266,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
               ),
             ),
           ),
+          ],
         ],
       ),
     );

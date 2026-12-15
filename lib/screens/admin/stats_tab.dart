@@ -13,7 +13,7 @@ import '../worker_month_screen.dart';
 import 'dashboard_screen.dart';
 
 class StatsTab extends StatefulWidget {
-  const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const [], this.menuGrid = true, this.groups = const [], this.onOpen});
+  const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const [], this.menuGrid = true, this.groups = const [], this.onOpen, this.notSubmitted, this.todayLoader});
 
   /// false = کارتەکانی مینیو پیشان مەدە (کۆمپیوتەر: لیستی لای ڕاست هەیە)
   final bool menuGrid;
@@ -36,6 +36,12 @@ class StatsTab extends StatefulWidget {
   /// بۆ تاقیکردنەوە/وێنە
   final MonthStats? preview;
 
+  /// ژمارەی ئەو چاودێرانەی هێشتا لیستی ئەمڕۆیان نەناردووە (null = نازانرێت)
+  final int? notSubmitted;
+
+  /// بۆ تاقیکردنەوە: لیستە نێردراوەکانی ئەمڕۆ
+  final Future<List<AttSubmission>> Function()? todayLoader;
+
   @override
   State<StatsTab> createState() => _StatsTabState();
 }
@@ -45,6 +51,27 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
   MonthStats? _s;
   bool _error = false;
 
+  /// لیستە نێردراوەکانی ئەمڕۆ (بۆ کارتی سەرەوە)
+  List<AttSubmission>? _today;
+  bool _todayError = false;
+
+  Future<void> _loadToday() async {
+    if (widget.menu.isEmpty) return;
+    final dbg = widget.todayLoader ?? (widget.preview != null ? () async => <AttSubmission>[] : null);
+    try {
+      final t = await (dbg ?? () => AttendanceService.submissions(DateTime.now()))();
+      if (mounted) {
+        setState(() {
+          _today = t;
+          _todayError = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('⚠️ today: $e');
+      if (mounted) setState(() => _todayError = true);
+    }
+  }
+
   @override
   bool get wantKeepAlive => true;
 
@@ -53,6 +80,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     super.initState();
     _s = widget.preview;
     if (_s == null) _load();
+    _loadToday();
   }
 
   Future<void> _load() async {
@@ -86,16 +114,21 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     final s = _s;
     final ym = '${_month.month}/${_month.year}';
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () async {
+        await (_load(), _loadToday()).wait;
+      },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 40),
         children: [
           if (widget.menu.isNotEmpty) ...[
             _HeroBanner(
-              stats: s,
-              waiting: widget.menu.fold(0, (a, m) => a + m.$3),
-              alerts: widget.alerts.length,
+              today: _today,
+              error: _todayError,
+              notSubmitted: widget.notSubmitted,
+              onRetry: _loadToday,
             ),
+            const SizedBox(height: 12),
+            _todo(),
             const SizedBox(height: 12),
           ],
           if (widget.alerts.isNotEmpty) ...[
@@ -133,6 +166,62 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             _statTiles(s),
           ],
         ],
+      ),
+    );
+  }
+
+  /// ✅ پێویستی بە کارە: هەر بەشێک کە شتی چاوەڕوانی تێدایە، بە یەک دەستلێدان
+  Widget _todo() {
+    final items = [for (final m in widget.menu) if (m.$3 > 0) m];
+    return Container(
+      key: const ValueKey('home-todo'),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: AppColors.softShadow,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            child: Text(
+              items.isEmpty ? 'پێویستی بە کارە' : 'پێویستی بە کارە (${items.fold(0, (a, m) => a + m.$3)})',
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5),
+            ),
+          ),
+          if (items.isEmpty)
+            const ListTile(
+              leading: Icon(Icons.check_circle_rounded, color: AppColors.present),
+              title: Text('هیچ شتێک چاوەڕوانت نییە', style: TextStyle(fontWeight: FontWeight.w700)),
+            )
+          else
+            for (final (i, (icon, label, n, index)) in items.indexed) ...[
+              if (i > 0) const Divider(height: 1, indent: 60, endIndent: 16),
+              ListTile(
+                key: ValueKey('todo-$label'),
+                minTileHeight: 52,
+                onTap: () => _openMenu(context, index),
+                leading: CircleAvatar(
+                  backgroundColor: AppColors.mint,
+                  child: Icon(icon, color: AppColors.brandDeep, size: 21),
+                ),
+                title: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+                    decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(20)),
+                    child: Text('$n',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+                ]),
+              ),
+            ],
+          const SizedBox(height: 6),
+        ]),
       ),
     );
   }
@@ -357,36 +446,37 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         final groups = _grouped;
         // مۆبایل: هەر گرووپێک کارتێکی سپی بە ئایکۆنی ٤ ستوونی
         if (!wide) {
-          return Column(children: [
-            for (final (title, items) in groups)
-              Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.fromLTRB(6, 12, 6, 6),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: AppColors.softShadow,
+          // هەموو بەشەکان لە یەک کارت؛ گرووپەکان بە ناونیشانێکی بچووک جیا دەکرێنەوە
+          return Container(
+            key: const ValueKey('home-grid'),
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: AppColors.softShadow,
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final (gi, (title, items)) in groups.indexed) ...[
+                if (gi > 0) const Divider(height: 14, indent: 8, endIndent: 8, color: AppColors.line),
+                _groupTitle(title),
+                GridView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 4, mainAxisSpacing: 2, crossAxisSpacing: 4, mainAxisExtent: 88),
+                  children: [
+                    for (final (icon, label, badge, index) in items)
+                      _MenuIcon(
+                        icon: icon,
+                        label: label,
+                        badge: badge,
+                        onTap: () => _openMenu(context, index),
+                      ),
+                  ],
                 ),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  _groupTitle(title),
-                  GridView(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 4, mainAxisSpacing: 4, crossAxisSpacing: 4, mainAxisExtent: 92),
-                    children: [
-                      for (final (icon, label, badge, index) in items)
-                        _MenuIcon(
-                          icon: icon,
-                          label: label,
-                          badge: badge,
-                          onTap: () => _openMenu(context, index),
-                        ),
-                    ],
-                  ),
-                ]),
-              ),
-          ]);
+              ],
+            ]),
+          );
         }
         var n = 0;
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -854,42 +944,49 @@ class _MenuCardState extends State<_MenuCard> {
   }
 }
 
-/// 🌿 بانەری سەرەوە: سڵاو، بەرواری ئەمڕۆ و سێ ژمارەی گرنگ (ڕێژەی ئامادەنەبوونی مانگ، چاوەڕوان، ئاگاداری)
+/// 🌿 بانەری سەرەوە: سڵاو، ڕێکەوتی ئەمڕۆ و ئامادەبوونی ئەمڕۆ (ئامادە، ئامادەنەبوو، لیستی نێردراو)
 class _HeroBanner extends StatelessWidget {
-  const _HeroBanner({required this.stats, required this.waiting, required this.alerts});
+  const _HeroBanner({required this.today, required this.error, required this.notSubmitted, required this.onRetry});
 
-  final MonthStats? stats;
-  final int waiting;
-  final int alerts;
-
-  static const _months = [
-    'کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران',
-    'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم',
-  ];
-  static const _days = ['دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە', 'یەکشەممە'];
+  final List<AttSubmission>? today;
+  final bool error;
+  final int? notSubmitted;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final greet = now.hour < 12 ? 'بەیانیت باش' : (now.hour < 18 ? 'ڕۆژت باش' : 'ئێوارەت باش');
-    final s = stats;
-    final rate = s?.rate;
+    final subs = today;
     return LayoutBuilder(builder: (context, c) {
       final wide = c.maxWidth >= 760;
+      final total = subs?.fold<int>(0, (a, s) => a + s.totalCount) ?? 0;
+      final absent = subs?.fold<int>(0, (a, s) => a + s.absentCount) ?? 0;
+      final sent = subs?.length ?? 0;
+      final missing = notSubmitted;
+      final String headline;
+      if (subs == null) {
+        headline = error ? 'ئامادەبوونی ئەمڕۆ بار نەکرا' : 'ئامادەبوونی ئەمڕۆ بار دەکرێت';
+      } else if (sent == 0) {
+        headline = 'هێشتا هیچ لیستێک نەنێردراوە';
+      } else {
+        headline = '${total - absent} لە $total ئامادەن';
+      }
+      final String? note = subs == null || sent == 0
+          ? (subs == null ? null : 'کاتێک چاودێران لیست دەنێرن، ژمارەکان لێرە دەردەکەون')
+          : (missing != null && missing > 0
+              ? '$missing چاودێر هێشتا لیستیان نەناردووە'
+              : 'هەموو چاودێران لیستیان ناردووە');
       final kpis = [
-        _Kpi(
-          'ئامادەنەبوونی ئەم مانگە',
-          short: 'ئامادەنەبوون',
-          rate == null ? '—' : _StatsTabState.pct(rate),
-          Icons.trending_down_rounded,
-          note: s == null || s.prevRate == null || rate == null
-              ? null
-              : (rate <= s.prevRate! ? 'کەمتر لە مانگی پێشوو' : 'زیاتر لە مانگی پێشوو'),
-        ),
-        _Kpi('چاوەڕوانی بڕیار', '$waiting', Icons.pending_actions_rounded, short: 'چاوەڕوان'),
-        _Kpi('ئاگادارییەکانی ئەمڕۆ', '$alerts', Icons.notifications_active_rounded, short: 'ئاگاداری'),
+        _Kpi('ئامادەی ئەمڕۆ', subs == null || sent == 0 ? '—' : '${total - absent}', Icons.how_to_reg_rounded,
+            short: 'ئامادە'),
+        _Kpi('ئامادەنەبووی ئەمڕۆ', subs == null || sent == 0 ? '—' : '$absent', Icons.person_off_rounded,
+            short: 'ئامادەنەبوو'),
+        _Kpi('لیستی نێردراو', subs == null ? '—' : (missing == null ? '$sent' : '$sent / ${sent + missing}'),
+            Icons.fact_check_rounded,
+            short: 'لیستی نێردراو'),
       ];
       return ClipRRect(
+        key: const ValueKey('home-hero'),
         borderRadius: BorderRadius.circular(26),
         child: Container(
           padding: EdgeInsets.all(wide ? 26 : 18),
@@ -908,19 +1005,28 @@ class _HeroBanner extends StatelessWidget {
               child: Opacity(opacity: 0.12, child: AppEmblem(white: true, size: wide ? 230 : 160)),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(greet, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 15.5)),
-              const SizedBox(height: 4),
-              Text('ژینگەپارێزی کەلار',
+              Text('${kuGreeting(now)} • ${kuLongDate(now, year: true)}',
+                  style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 14)),
+              const SizedBox(height: 6),
+              Text(headline,
                   style: TextStyle(
                       fontFamily: AppTheme.display,
                       color: Colors.white,
-                      fontSize: wide ? 32 : 24,
+                      fontSize: wide ? 30 : 23,
                       fontWeight: FontWeight.w800,
                       height: 1.25)),
-              const SizedBox(height: 4),
-              Text('${_days[now.weekday - 1]}، ${now.day}ی ${_months[now.month - 1]} ${now.year}',
-                  style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14)),
-              SizedBox(height: wide ? 22 : 16),
+              if (note != null) ...[
+                const SizedBox(height: 4),
+                Text(note, style: const TextStyle(color: AppColors.goldSoft, fontSize: 13.5, fontWeight: FontWeight.w700)),
+              ],
+              if (error && subs == null)
+                TextButton.icon(
+                  onPressed: onRetry,
+                  style: TextButton.styleFrom(foregroundColor: Colors.white),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('دووبارە هەوڵ بدە'),
+                ),
+              SizedBox(height: wide ? 20 : 14),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 for (final (i, k) in kpis.indexed) ...[
                   if (i > 0) SizedBox(width: wide ? 12 : 8),
@@ -937,7 +1043,7 @@ class _HeroBanner extends StatelessWidget {
 
 /// ژمارەیەک لەسەر بانەرەکە (شووشەیی)
 class _Kpi extends StatelessWidget {
-  const _Kpi(this.label, this.value, this.icon, {this.note, this.short});
+  const _Kpi(this.label, this.value, this.icon, {this.short});
 
   /// ناوی کورت بۆ مۆبایل
   final String? short;
@@ -962,7 +1068,6 @@ class _Kpi extends StatelessWidget {
   final String label;
   final String value;
   final IconData icon;
-  final String? note;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -986,9 +1091,6 @@ class _Kpi extends StatelessWidget {
                   style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, height: 1.2)),
               Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12.5)),
-              if (note != null)
-                Text(note!, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Color(0xFF9FF0C2), fontSize: 11.5, fontWeight: FontWeight.w700)),
             ]),
           ),
         ]),
