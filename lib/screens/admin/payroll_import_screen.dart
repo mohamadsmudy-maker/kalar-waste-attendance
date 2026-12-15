@@ -14,7 +14,10 @@ import '../../widgets/att_alert.dart';
 /// فایلەکە دەخوێندرێتەوە، هەر ناوێک بە کرێکارێکی سیستەم دەبەسترێتەوە، و دوای پەسەندکردن
 /// مانگەکە بە هەمان لیستەوە دادەخرێت (ڕاپۆرت، Excel و پسوولەکان هەمان ژمارە دەدەن).
 class PayrollImportScreen extends StatefulWidget {
-  const PayrollImportScreen({super.key, this.debugBytes});
+  const PayrollImportScreen({super.key, this.debugBytes, this.compareOnly = false});
+
+  /// 🔍 تەنها بەراورد: هیچ شتێک هەڵناگیرێت و مانگ دانادرێت (بۆ تاقیکردنەوەی سیستەم)
+  final bool compareOnly;
 
   /// بۆ تاقیکردنەوە: فایل بەبێ هەڵبژاردن
   final Uint8List? debugBytes;
@@ -184,12 +187,19 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
   Widget build(BuildContext context) {
     final p = _parsed;
     return Scaffold(
-      appBar: AppBar(title: const Text('زیادکردنی لیستی مووچە لە Excel')),
+      appBar: AppBar(
+          title: Text(widget.compareOnly ? 'بەراوردی مووچە لەگەڵ سیستەم' : 'زیادکردنی لیستی مووچە لە Excel')),
       body: AbsorbPointer(
         absorbing: _busy,
         child: ListView(
           padding: const EdgeInsets.all(14),
           children: [
+            if (widget.compareOnly) ...[
+              _note(Icons.verified_user_rounded, AppColors.brand,
+                  'Excel ـی مووچەی مانگێک کە خۆتان بە دەست ئامادەتان کردووە هەڵبژێرە. سیستەم کەس بە کەس '
+                  'لەگەڵ ژماردنی خۆی بەراوردی دەکات و جیاوازییەکان نیشان دەدات. هیچ شتێک ناگۆڕێت و مانگ دانادرێت.'),
+              const SizedBox(height: 12),
+            ],
             _fileCard(),
             if (_error != null) ...[
               const SizedBox(height: 10),
@@ -205,9 +215,12 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
                 FilledButton.icon(
                   onPressed: _busy || !_rateOk ? null : _runCheck,
                   icon: _busy ? _spinner() : const Icon(Icons.manage_search_rounded),
-                  label: const Text('پشکنینی ناوەکان'),
+                  key: const Key('payroll-check'),
+                  label: Text(widget.compareOnly ? 'بەراورد لەگەڵ سیستەم' : 'پشکنینی ناوەکان'),
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                 )
+              else if (widget.compareOnly)
+                _checkCard(p, _check!)
               else ...[
                 _checkCard(p, _check!),
                 const SizedBox(height: 12),

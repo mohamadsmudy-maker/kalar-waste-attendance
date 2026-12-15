@@ -2823,6 +2823,10 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     }
   }
 
+  /// 🔍 بەراوردی Excel ـی مووچە لەگەڵ ژماردنی سیستەم (هیچ ناگۆڕێت)
+  void _comparePayroll() => Navigator.push(context,
+      MaterialPageRoute(builder: (_) => const PayrollImportScreen(compareOnly: true)));
+
   /// 📥 زیادکردنی لیستی مووچەی مانگێک لە Excel ـی کۆمپانیا
   Future<void> _importPayroll() async {
     final m = await Navigator.push<DateTime>(
@@ -3207,6 +3211,9 @@ LayoutBuilder(builder: (context, c) {
                   _fileTile('pdf', Icons.picture_as_pdf_rounded, attBlue, 'ڕاپۆرتی مووچە', 'کورتەی هەمووان',
                       rows.isEmpty || _pdf ? null : () => _exportPdf(rows),
                       busy: _pdf, badge: 'PDF'),
+                  _fileTile('compare', Icons.compare_arrows_rounded, const Color(0xFF6A5ACD), 'بەراوردی مووچە',
+                      'Excel ـی خۆتان لەگەڵ سیستەم • هیچ ناگۆڕێت', _comparePayroll,
+                      trailing: Icons.upload_rounded),
                   _fileTile('import', Icons.upload_file_rounded, const Color(0xFF1D6F42), 'زیادکردنی لیستی مووچە',
                       'Excel ـی کۆمپانیا • مانگ دادەخات', _importPayroll,
                       trailing: Icons.upload_rounded),

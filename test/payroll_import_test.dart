@@ -128,4 +128,17 @@ void main() {
     expect(find.text('پشکنینی ناوەکان'), findsOneWidget);
     await t.binding.setSurfaceSize(null);
   });
+
+  testWidgets('compare-only screen explains itself and never offers to close the month', (t) async {
+    await t.binding.setSurfaceSize(const Size(500, 1400));
+    await t.pumpWidget(MaterialApp(
+        home: Directionality(
+            textDirection: TextDirection.rtl, child: PayrollImportScreen(debugBytes: bytes, compareOnly: true))));
+    await t.pumpAndSettle();
+    expect(find.text('بەراوردی مووچە لەگەڵ سیستەم'), findsOneWidget);
+    expect(find.textContaining('هیچ شتێک ناگۆڕێت'), findsOneWidget);
+    expect(find.text('بەراورد لەگەڵ سیستەم'), findsOneWidget);
+    expect(find.textContaining('داخستنی مانگی'), findsNothing);
+    await t.binding.setSurfaceSize(null);
+  });
 }
