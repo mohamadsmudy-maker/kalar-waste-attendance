@@ -256,7 +256,8 @@ class _HelpScreenState extends State<HelpScreen> {
       body: CustomScrollView(slivers: [
         SliverAppBar(
           pinned: true,
-          expandedHeight: _roles.length > 1 ? 196 : 150,
+          // بە گەورەکردنی نووسین (Accessibility) سەرپەڕەکەش گەورە دەبێت
+          expandedHeight: 70 + (_roles.length > 1 ? 126 : 80) * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.2),
           backgroundColor: AppColors.emblemDeep,
           foregroundColor: Colors.white,
           title: const Text('یارمەتی'),

@@ -2668,9 +2668,12 @@ class _ShiftTrack extends StatelessWidget {
   final bool active;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 22,
-        child: CustomPaint(painter: _TrackPainter(progress, active, Directionality.of(context))),
+  Widget build(BuildContext context) => Semantics(
+        label: progress == null ? 'ئێستا کاتی ئەم شەفتە نییە' : '${(progress! * 100).round()}٪ ی شەفتەکە تێپەڕیوە',
+        child: SizedBox(
+          height: 22,
+          child: CustomPaint(painter: _TrackPainter(progress, active, Directionality.of(context))),
+        ),
       );
 }
 

@@ -13,7 +13,7 @@ import '../services/duty_service.dart' show WorkerShift;
 import '../widgets/att_alert.dart';
 
 const attGreen = Color(0xFF14563C); // سەوزی شارەوانی (بۆ «ئامادە» یش)
-const attRed = Color(0xFFD2483C);
+const attRed = Color(0xFFC23B30); // ڕێژەی جیاوازی ≥ 4.5 لەسەر سپی
 const attOrange = Color(0xFFE0651C); // پرتەقاڵی جلی کرێکاران
 const attBlue = Color(0xFF2D6BCF);
 
@@ -2049,7 +2049,7 @@ Color presenceColor(AppPresence p) => switch (p) {
       AppPresence.came => attGreen,
       AppPresence.notCame => attRed,
       AppPresence.leave => attBlue,
-      AppPresence.noPhone => Colors.blueGrey,
+      AppPresence.noPhone => const Color(0xFF546E7A), // blueGrey 600: ≥ 4.5 لەسەر سپی
     };
 
 /// ڕێنمایی ڕەنگەکان + ژمارەکان

@@ -96,14 +96,20 @@ void main() {
     await tester.pumpWidget(app());
     await tester.pump();
     expect(find.text('هەمووان 4'), findsOneWidget);
+    await tester.ensureVisible(find.text('نەهاتوون 1'));
+    await tester.pump();
     await tester.tap(find.text('نەهاتوون 1'));
     await tester.pump();
     expect(find.text('کەریم'), findsOneWidget);
     expect(find.text('ئەحمەد'), findsNothing);
+    await tester.ensureVisible(find.text('هاتوون 1'));
+    await tester.pump();
     await tester.tap(find.text('هاتوون 1'));
     await tester.pump();
     expect(find.text('ئەحمەد'), findsOneWidget);
     expect(find.text('کەریم'), findsNothing);
+    await tester.ensureVisible(find.text('هەمووان 4'));
+    await tester.pump();
     await tester.tap(find.text('هەمووان 4'));
     await tester.pump();
     expect(find.text('مام ڕەسوڵ'), findsOneWidget);
@@ -127,6 +133,8 @@ void main() {
     expect(find.text('ناردن  •  1 ئامادەنەبوون لە 4'), findsOneWidget);
     // شریتی ئامادەنەبووەکان لە سەرەوە
     expect(find.text('ئامادەنەبووەکان (1)'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('stat-absent')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('stat-absent')));
     await tester.pump();
     expect(find.descendant(of: find.byType(ListTile), matching: find.text('کەریم')), findsOneWidget);

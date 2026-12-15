@@ -53,7 +53,7 @@ class AppColors {
 
   /// دۆخەکان
   static const present = Color(0xFF149046);
-  static const absent = Color(0xFFD2483C);
+  static const absent = Color(0xFFC23B30);
   static const leave = Color(0xFF2D6BCF);
 }
 
