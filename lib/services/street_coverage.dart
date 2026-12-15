@@ -374,3 +374,58 @@ class StreetRuleService {
     }
   }
 }
+
+/// 🛰️ ناردنی نەخشەی کۆڵانەکان بۆ سێرڤەر (یەکجار)، بۆ ئەوەی سێرڤەر خۆی هەموو ئێوارەیەک داپۆشین بژمێرێت
+/// و ئاگادارکردنەوە بنێرێت — تەنانەت ئەگەر کەس ئەپەکە نەکاتەوە.
+class StreetServerSync {
+  StreetServerSync._();
+
+  static bool _running = false;
+
+  /// [[id, name, [lat, lng, lat, lng, …]], …] بە پارچەی [batch] دانەیی
+  static List<List<List<Object?>>> batches(List<Street> streets, {int batch = 400}) {
+    final rows = <List<Object?>>[];
+    for (final s in streets) {
+      if (s.id == 0 || s.points.length < 2) continue;
+      final flat = <double>[];
+      for (final p in s.points) {
+        flat
+          ..add(double.parse(p.latitude.toStringAsFixed(6)))
+          ..add(double.parse(p.longitude.toStringAsFixed(6)));
+      }
+      rows.add([s.id, s.name, flat]);
+    }
+    return [for (var i = 0; i < rows.length; i += batch) rows.sublist(i, math.min(i + batch, rows.length))];
+  }
+
+  /// ئەگەر سێرڤەر هێشتا کۆڵانی نییە (یان ژمارەکەی زۆر جیاوازە) دەیاننێرێت. هەڵە بێدەنگ دەکرێت.
+  static Future<bool> ensure(List<Street> streets, {bool force = false}) async {
+    if (_running) return false;
+    _running = true;
+    try {
+      final db = Supabase.instance.client;
+      final local = batches(streets);
+      final count = local.fold<int>(0, (a, b) => a + b.length);
+      if (count == 0) return false;
+      if (!force) {
+        final info = await db.rpc('streets_server_info') as Map?;
+        final have = ((info?['streets'] ?? 0) as num).toInt();
+        final pieces = ((info?['pieces'] ?? 0) as num).toInt();
+        if (have > 0 && (have - count).abs() <= count * 0.05) {
+          if (pieces == 0) await db.rpc('streets_rebuild_pieces');
+          return pieces == 0;
+        }
+      }
+      for (var i = 0; i < local.length; i++) {
+        await db.rpc('streets_upload', params: {'p_rows': local[i], 'p_reset': i == 0});
+      }
+      await db.rpc('streets_rebuild_pieces');
+      return true;
+    } catch (e) {
+      debugPrint('⚠️ streets upload: $e');
+      return false;
+    } finally {
+      _running = false;
+    }
+  }
+}

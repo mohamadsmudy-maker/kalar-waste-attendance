@@ -2,6 +2,8 @@
 //
 // 🧹 کۆڵانە هەڵنەگیراوەکان: بۆ ڕۆژ و شەفتێک، گەڕەک بە گەڕەک، لەگەڵ سەیارە و
 // شۆفێری هەر گەڕەکێک. دەستلێدان لە کۆڵانێک ← لەسەر نەخشە نیشان دەدرێت.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -119,6 +121,8 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
         _hoods = r[3] as List<Neighborhood>;
         if (!StreetService.loaded && mounted) setState(() => _status = 'نەخشەی کۆڵانەکان دادەبەزێت (تەنها جاری یەکەم)');
         _streets = await StreetService.load();
+        // سێرڤەر نەخشەی کۆڵانەکانی پێویستە بۆ ژماردنی خۆکار (یەکجار، لە پشتەوە)
+        if (widget.isAdmin) unawaited(StreetServerSync.ensure(_streets!));
         try {
           _rules = await StreetRuleService.rules();
         } catch (_) {}

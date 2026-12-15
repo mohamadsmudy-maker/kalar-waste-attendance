@@ -226,11 +226,25 @@ Deno.serve(async () => {
       }
     }
 
+    // 🗺️ ئاگادارکردنەوەی تاکەکەسی لە داتابەیسەوە (بۆ نموونە: «هێشتا ٤ کۆڵان ماوە» بۆ شۆفێر)
+    const { data: ob, error: oErr } = await db.rpc("push_outbox_take");
+    if (oErr) console.error("outbox", oErr.message);
+    const outbox = (ob ?? []) as { user_id: string; key: string; title: string; body: string }[];
+    if (outbox.length) {
+      const users = [...new Set(outbox.map((o) => o.user_id))];
+      const { data: toks } = await db.from("push_tokens").select("token, user_id").in("user_id", users);
+      for (const o of outbox) {
+        for (const r of (toks ?? []).filter((t) => t.user_id === o.user_id)) {
+          await push(r, { key: o.key, title: o.title, body: o.body });
+        }
+      }
+    }
+
     await save({
       counts, not_submitted: ns, ...wsSave, fcm_ok: true, last_error: null, items_at: itemsAt,
       ...(weeklyDay ? { weekly_sent: weeklyDay } : {}),
     });
-    return Response.json({ ok: true, alerts: alerts.length, workshop: wsAlerts.staff.length, sent, removed });
+    return Response.json({ ok: true, alerts: alerts.length, workshop: wsAlerts.staff.length, outbox: outbox.length, sent, removed });
   } catch (e) {
     const msg = String(e instanceof Error ? e.message : e).slice(0, 500);
     console.error(msg);

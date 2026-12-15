@@ -15,3 +15,4 @@ run() { psql -v ON_ERROR_STOP=1 -q -d "$DB" "$@"; }
 run -f supabase/tests/00_mock_supabase.sql
 for f in supabase/migrations/*.sql; do run -1 -f "$f"; run -1 -f "$f"; done   # twice: must be re-runnable
 run -f supabase/tests/10_attendance_test.sql
+run -f supabase/tests/20_coverage_test.sql
