@@ -3,6 +3,7 @@
 // ⏰ ئاگادارکردنەوەی چاودێر: ١٥ خولەک پێش کۆتا کاتی ناردنی ئامادەنەبوون (بۆ هەر تیم و شەفتێکی).
 // بۆ ٧ ڕۆژی داهاتوو لەسەر مۆبایلەکەی خۆی دادەنرێت (بێ ئینتەرنێتیش کار دەکات).
 // ئەگەر ئەمڕۆ ناردی، ئاگادارکردنەوەی ئەمڕۆی ئەو شەفتە لادەبرێت. هەینی و پشووەکان ئاگادارکردنەوە نییە.
+import 'app_settings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -98,6 +99,8 @@ class SupervisorReminders {
       for (var id = _baseId; id < _baseId + days * _maxPerDay; id++) {
         await _plugin.cancel(id: id);
       }
+      // ⚙️ لە «ڕێکخستنەکان» کوژێنراوەتەوە: تەنها کۆنەکان لادەبرێن
+      if (!AppSettings.supervisorReminders.value) return;
       for (final r in plan(slots, nowUtc: DateTime.now().toUtc(), holidays: holidays)) {
         await _plugin.zonedSchedule(
           id: r.id,

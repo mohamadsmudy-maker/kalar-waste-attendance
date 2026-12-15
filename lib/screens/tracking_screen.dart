@@ -55,6 +55,9 @@ Future<void> _loadMapStyle() async {
   } catch (_) {}
 }
 
+/// بۆ «ڕێکخستنەکان»: جۆری نەخشەی پاشەکەوتکراو بخوێنەوە
+Future<void> loadMapStyle() => _loadMapStyle();
+
 Future<void> setMapStyle(MapStyle s) async {
   mapStyle.value = s;
   try {

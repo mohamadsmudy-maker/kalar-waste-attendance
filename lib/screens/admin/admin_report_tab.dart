@@ -654,7 +654,7 @@ LayoutBuilder(builder: (context, c) {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('کۆی پارەی دەدرێت', style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 14)),
                 Text('${AttendanceService.money(sum((r) => r.net))}\u00A0د.',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontFamily: AppTheme.display, color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, height: 1.3)),
                 Text('${rows.length} کرێکار • مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠',
                     style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12)),

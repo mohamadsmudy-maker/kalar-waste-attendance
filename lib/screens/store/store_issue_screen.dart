@@ -825,7 +825,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                 textAlign: TextAlign.center,
                 keyboardType: TextInputType.numberWithOptions(decimal: it.fuel),
                 onChanged: (_) => setState(() => _err = null),
-                style: const TextStyle(fontFamily: AppTheme.display, fontSize: 26, fontWeight: FontWeight.w800),
+                style: TextStyle(fontFamily: AppTheme.display, fontSize: 26, fontWeight: FontWeight.w800),
                 decoration: storeInput(
                   '',
                   suffix: it.unit,

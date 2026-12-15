@@ -4,6 +4,7 @@
 //   سەوزی شارەوانی بۆ ناسنامە، پرتەقاڵی جلی ڕەنگاوڕەنگی کرێکاران (hi-vis) تەنها بۆ
 //   گرنگترین کردار و ئاگاداری، ئاسفاڵتی تاریک بۆ لیستی لای ئەدمین.
 //   فۆنت: Noto Kufi Arabic (سەردێڕ، وەک تابلۆی شەقام) + Vazirmatn (نووسین).
+import 'services/app_settings.dart';
 import 'package:flutter/material.dart';
 
 class AppColors {
@@ -63,9 +64,10 @@ class AppTheme {
   AppTheme._();
 
   // فۆنتی کوردی هەمان فۆنتی ئەپی ڕێبەری کەلار (NRT)؛ هێما و ئیمۆجی کە تێیدا نین لە Vazirmatn وەردەگیرێن
-  static const body = 'KGoran';
-  static const display = 'KGoran';
-  static const fallback = ['Rabar', 'Vazirmatn', 'NotoKufiArabic'];
+  // ⚙️ لە «ڕێکخستنەکان» دەگۆڕدرێت (بنەڕەت: گۆران)
+  static String get body => AppSettings.font.value.family;
+  static String get display => body;
+  static List<String> get fallback => AppSettings.fallbackFor(body);
 
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(seedColor: AppColors.brand).copyWith(
@@ -153,7 +155,7 @@ class AppTheme {
           minimumSize: const Size(64, 46),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: const RoundedRectangleBorder(borderRadius: r10),
-          textStyle: const TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 15, fontWeight: FontWeight.w700),
+          textStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 15, fontWeight: FontWeight.w700),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -162,14 +164,14 @@ class AppTheme {
           minimumSize: const Size(64, 44),
           side: const BorderSide(color: AppColors.outlineStrong),
           shape: const RoundedRectangleBorder(borderRadius: r10),
-          textStyle: const TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w700),
+          textStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w700),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.brand,
           shape: const RoundedRectangleBorder(borderRadius: r10),
-          textStyle: const TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w700),
+          textStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w700),
         ),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
@@ -196,8 +198,8 @@ class AppTheme {
         backgroundColor: Colors.white,
         selectedColor: AppColors.brand,
         secondarySelectedColor: AppColors.brand,
-        labelStyle: const TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontWeight: FontWeight.w600, color: AppColors.ink),
-        secondaryLabelStyle: const TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontWeight: FontWeight.w700, color: Colors.white),
+        labelStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontWeight: FontWeight.w600, color: AppColors.ink),
+        secondaryLabelStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontWeight: FontWeight.w700, color: Colors.white),
         checkmarkColor: Colors.white,
         side: const BorderSide(color: AppColors.line),
         shape: const StadiumBorder(),
@@ -212,10 +214,10 @@ class AppTheme {
           iconColor: WidgetStateProperty.resolveWith(
               (s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.muted),
           side: const WidgetStatePropertyAll(BorderSide(color: AppColors.outlineStrong)),
-          textStyle: const WidgetStatePropertyAll(TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontWeight: FontWeight.w700)),
+          textStyle: WidgetStatePropertyAll(TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontWeight: FontWeight.w700)),
         ),
       ),
-      tabBarTheme: const TabBarThemeData(
+      tabBarTheme: TabBarThemeData(
         labelColor: Colors.white,
         unselectedLabelColor: Color(0xCCFFFFFF),
         indicatorColor: AppColors.gold,
@@ -224,7 +226,7 @@ class AppTheme {
         labelStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w800),
         unselectedLabelStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w600),
       ),
-      listTileTheme: const ListTileThemeData(
+      listTileTheme: ListTileThemeData(
         iconColor: AppColors.muted,
         titleTextStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
         subtitleTextStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 13, height: 1.5, color: AppColors.muted),
@@ -258,7 +260,7 @@ class AppTheme {
         dialBackgroundColor: Color(0xFFF0F5F2),
         hourMinuteShape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14))),
       ),
-      snackBarTheme: const SnackBarThemeData(
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.asphalt,
         contentTextStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w600, color: Colors.white),
@@ -296,7 +298,7 @@ class AppTheme {
         TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
         TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
       }),
-      tooltipTheme: const TooltipThemeData(
+      tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(color: AppColors.asphalt, borderRadius: BorderRadius.all(Radius.circular(8))),
         textStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, color: Colors.white, fontSize: 12.5),
       ),

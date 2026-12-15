@@ -319,7 +319,7 @@ class _DailyHero extends StatelessWidget {
                 ),
               ]),
               Text(loading ? '—' : '$v',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontFamily: AppTheme.display, color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800, height: 1.3)),
             ]),
           ),
@@ -353,7 +353,7 @@ class _DailyHero extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(AttendanceService.dmy(date),
                           textDirection: TextDirection.ltr,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontFamily: AppTheme.display, color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
                     ]),
                   ),

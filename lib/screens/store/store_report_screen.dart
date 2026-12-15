@@ -329,7 +329,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                   child: Text(
                     storeQty(main),
                     key: const Key('report-total'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.display,
                       color: Colors.white,
                       fontSize: 38,

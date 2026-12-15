@@ -1492,7 +1492,7 @@ class _FuelHero extends StatelessWidget {
             children: [
               TextSpan(
                 text: storeQty(item.onHand),
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.display,
                   fontSize: 46,
                   fontWeight: FontWeight.w800,
@@ -1810,7 +1810,7 @@ class _VehicleCard extends StatelessWidget {
                               children: [
                                 TextSpan(
                                   text: storeQty(v.odometer!),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: Colors.white,
                                     fontFamily: AppTheme.display,
                                     fontSize: 24,

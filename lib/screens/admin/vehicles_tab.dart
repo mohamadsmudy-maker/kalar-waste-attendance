@@ -360,7 +360,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
-                child: Text(value, style: const TextStyle(fontFamily: AppTheme.display, fontSize: 17, fontWeight: FontWeight.w900)),
+                child: Text(value, style: TextStyle(fontFamily: AppTheme.display, fontSize: 17, fontWeight: FontWeight.w900)),
               ),
             ]),
           ),

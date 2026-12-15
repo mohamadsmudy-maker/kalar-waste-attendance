@@ -335,7 +335,7 @@ class _BrandPanel extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const _BrandMark(dark: true),
             const Spacer(),
-            const Text(
+            Text(
               'ئامادەبوون، شوێن و\nمووچەی هەموو تیمەکان\nلە یەک شوێن.',
               style: TextStyle(
                   fontFamily: AppTheme.display, fontSize: 32, fontWeight: FontWeight.w800, color: Colors.white, height: 1.45),

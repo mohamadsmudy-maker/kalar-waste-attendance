@@ -12,6 +12,7 @@
 // خۆیدا خۆڵەمێشی دەبێت و ئامادەنەبوون هەژمار ناکرێت.
 //
 
+import 'settings_screen.dart';
 import 'help_screen.dart';
 import 'vehicle_swap_screen.dart';
 import 'store/store_lots_screen.dart';
@@ -1351,6 +1352,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               color: Color(0xFFB7791F),
             ),
           const SheetAction(
+            'settings',
+            Icons.settings_rounded,
+            'ڕێکخستنەکان',
+            subtitle: 'فۆنت، قەبارەی نووسین، ئاگادارکردنەوە',
+            color: AppColors.brand,
+          ),
+          const SheetAction(
             'help',
             Icons.help_outline_rounded,
             'یارمەتی',
@@ -1372,6 +1380,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Future<void> _menu(String v) async {
     final nav = Navigator.of(context);
     switch (v) {
+      case 'settings':
+        await openSettings(context, SettingsRole.supervisor, help: const [
+          HelpRole.supervisor,
+          HelpRole.worker,
+          HelpRole.driver,
+          HelpRole.store,
+          HelpRole.workshop,
+        ]);
       case 'help':
         await nav.push(
           MaterialPageRoute(
@@ -1504,7 +1520,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     children: [
                       Text(
                         _team?.name ?? '',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTheme.display,
                           fontSize: 24,
                           fontWeight: FontWeight.w800,

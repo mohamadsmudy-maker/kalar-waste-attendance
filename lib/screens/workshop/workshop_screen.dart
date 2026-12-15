@@ -378,7 +378,7 @@ class _Hero extends StatelessWidget {
               children: [
                 TextSpan(
                   text: money(month),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Colors.white,
                     fontFamily: AppTheme.display,
                     fontSize: 32,
@@ -1418,7 +1418,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
                           const Text('کۆی تێچوو (چاکردنەوە + گاز)', style: TextStyle(color: Colors.white70)),
                           Text(
                             '${money(total + fuel)} دینار',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: Colors.white,
                               fontFamily: AppTheme.display,
                               fontSize: 28,

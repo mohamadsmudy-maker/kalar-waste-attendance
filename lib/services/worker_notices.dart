@@ -3,6 +3,7 @@
 // 🔔 ئاگادارکردنەوەی کرێکار: کاتێک چاودێر ئامادەنەبوونی دەدات (بۆ نموونە «زوو ڕۆیشتەوە»)
 // یان لێبڕینی دەکات، کرێکار ئاگادارییەک لەسەر مۆبایلەکەی وەردەگرێت و لە ئەپەکەدا
 // لیستی ئەو ڕۆژانە دەبینێت. تا ئەپەکە کراوە بێت هەر ١٥ خولەک جارێک دەپشکنێت.
+import 'app_settings.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -60,7 +61,7 @@ class WorkerNotices {
         if (!seen.contains(n.key) && !(n.isItem && PushService.active)) n,
     ];
     await p.setStringList(_kSeen, [for (final n in list) n.key]);
-    if (had == null || fresh.isEmpty) return;
+    if (had == null || fresh.isEmpty || !AppSettings.workerNotices.value) return;
     if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
     if (!_ready) {
       await _plugin.initialize(

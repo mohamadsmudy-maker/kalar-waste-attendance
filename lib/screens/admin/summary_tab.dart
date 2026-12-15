@@ -2,6 +2,8 @@
 //
 // ☀️ کورتەی ئەمڕۆ (ئەدمین، مۆبایل): ئامادەبوونی ئەمڕۆ، ئەو شتانەی پێویستیان بە کارە،
 // کورتەڕێکان و هەژمار (چوونەدەرەوە). لە جیاتی پەنجەرەی «زیاتر»، کە هەمان لیستی بەشەکانی سەرەکی بوو.
+import '../help_screen.dart';
+import '../settings_screen.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/admin_tools.dart';
@@ -151,7 +153,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                 const SizedBox(height: 4),
                 Text(
                   kuLongDate(now),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.display,
                     color: Colors.white,
                     fontSize: 24,
@@ -246,6 +248,15 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   ListTile(
+                    key: const Key('my-settings'),
+                    onTap: () => openSettings(context, SettingsRole.admin, help: const [HelpRole.admin]),
+                    leading: const Icon(Icons.settings_rounded, color: AppColors.brand),
+                    title: const Text('ڕێکخستنەکان', style: TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: const Text('فۆنت، قەبارەی نووسین، نەخشە، ئاگادارکردنەوە'),
+                    trailing: const Icon(Icons.chevron_left_rounded),
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  ListTile(
                     key: const Key('my-password'),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
@@ -321,7 +332,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
             FittedBox(
               child: Text(
                 value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.display,
                   color: Colors.white,
                   fontSize: 24,
@@ -673,7 +684,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
             else ...[
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Text('${(rate * 100).round()}٪',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontFamily: AppTheme.display, fontSize: 32, fontWeight: FontWeight.w800, color: AppColors.brand)),
                 const SizedBox(width: 8),
                 Expanded(

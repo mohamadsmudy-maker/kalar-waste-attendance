@@ -549,7 +549,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
           const SizedBox(width: 12),
           Text(pct(r),
               textDirection: TextDirection.ltr,
-              style: const TextStyle(
+              style: TextStyle(
                   fontFamily: AppTheme.display, fontSize: 40, fontWeight: FontWeight.w800, height: 1.1)),
         ]),
       ),

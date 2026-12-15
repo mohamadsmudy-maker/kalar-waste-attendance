@@ -111,7 +111,7 @@ Future<void> showIdentityQr(BuildContext context, {required int workerId, requir
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(name,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontFamily: AppTheme.display, fontSize: 20, fontWeight: FontWeight.w800)),
+                  style: TextStyle(fontFamily: AppTheme.display, fontSize: 20, fontWeight: FontWeight.w800)),
               if (sub.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),

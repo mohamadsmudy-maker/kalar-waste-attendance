@@ -9,6 +9,8 @@
 //   • ڕێکخستن: کاتی کاری هەر تیم و شەفتێک، دوایین کاتی ئامادەنەبوون، ناوی تیمەکان
 //   • کۆنترۆڵ: هەڵکردن/کوژاندنەوەی هەموو تایبەتمەندییەک
 
+import '../help_screen.dart';
+import '../settings_screen.dart';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -356,7 +358,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(sections[tabs.index].$2, style: const TextStyle(fontSize: 18, height: 1.3)),
-                        const Text(
+                        Text(
                           'ژینگەپارێزی کەلار',
                           style: TextStyle(
                             fontFamily: AppTheme.body,
@@ -516,7 +518,7 @@ class _AdminSidebar extends StatelessWidget {
               child: Row(children: [
                 const AppLogo(size: 60),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('ژینگەپارێزی کەلار',
                         style: TextStyle(fontFamily: AppTheme.display, fontSize: 16, fontWeight: FontWeight.w800,
@@ -539,6 +541,10 @@ class _AdminSidebar extends StatelessWidget {
                 if (onMap != null) _SideItem(icon: Icons.map_rounded, label: 'نەخشەی کرێکاران', onTap: onMap!),
                 if (onProfile != null)
                   _SideItem(icon: Icons.account_circle_rounded, label: 'هەژمارەکەم', onTap: onProfile!),
+                _SideItem(
+                    icon: Icons.settings_rounded,
+                    label: 'ڕێکخستنەکان',
+                    onTap: () => openSettings(context, SettingsRole.admin, help: const [HelpRole.admin])),
                 _SideItem(icon: Icons.logout_rounded, label: 'چوونەدەرەوە', onTap: onSignOut),
               ]),
             ),
@@ -601,7 +607,7 @@ class PersonCard extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsetsDirectional.only(start: 8, end: 6),
                         child: Text(amount!,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontFamily: AppTheme.display, fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.brand)),
                       ),
                   ]),

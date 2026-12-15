@@ -480,7 +480,7 @@ class _WorkersHero extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
             Text(value,
-                style: const TextStyle(
+                style: TextStyle(
                     fontFamily: AppTheme.display, color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800, height: 1.35)),
           ]),
         );
@@ -505,7 +505,7 @@ class _WorkersHero extends StatelessWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: Text(title,
                     maxLines: 1,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontFamily: AppTheme.display, color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
               ),
             ]),

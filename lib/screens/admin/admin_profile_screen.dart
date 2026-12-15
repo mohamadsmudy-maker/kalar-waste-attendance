@@ -76,7 +76,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
               backgroundColor: AppColors.brand,
               child: Text(
                 initial,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.display,
                   color: Colors.white,
                   fontSize: 34,
@@ -89,7 +89,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
           Text(
             _name.isEmpty ? 'ئەدمین' : _name,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontFamily: AppTheme.display, fontSize: 22, fontWeight: FontWeight.w800),
+            style: TextStyle(fontFamily: AppTheme.display, fontSize: 22, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
           const Text(

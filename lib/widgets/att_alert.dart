@@ -138,11 +138,11 @@ class _ActionBox extends StatelessWidget {
   Widget build(BuildContext context) {
     const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14)));
     const size = WidgetStatePropertyAll(Size(64, 48));
-    const text = WidgetStatePropertyAll(TextStyle(fontSize: 15, fontWeight: FontWeight.w800, fontFamily: AppTheme.body));
+    final text = WidgetStatePropertyAll(TextStyle(fontSize: 15, fontWeight: FontWeight.w800, fontFamily: AppTheme.body));
     return Theme(
       data: Theme.of(context).copyWith(
         textButtonTheme: TextButtonThemeData(
-          style: const ButtonStyle(
+          style: ButtonStyle(
             minimumSize: size,
             shape: WidgetStatePropertyAll(shape),
             textStyle: text,
@@ -152,13 +152,13 @@ class _ActionBox extends StatelessWidget {
           ),
         ),
         filledButtonTheme: FilledButtonThemeData(
-          style: const ButtonStyle(
+          style: ButtonStyle(
             minimumSize: size,
             shape: WidgetStatePropertyAll(shape),
             textStyle: text,
           ).merge(Theme.of(context).filledButtonTheme.style),
         ),
-        outlinedButtonTheme: const OutlinedButtonThemeData(
+        outlinedButtonTheme: OutlinedButtonThemeData(
           style: ButtonStyle(minimumSize: size, shape: WidgetStatePropertyAll(shape), textStyle: text),
         ),
       ),

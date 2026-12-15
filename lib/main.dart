@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'screens/attendance_widgets.dart' show attTime;
 import 'screens/home_gate.dart';
+import 'services/app_settings.dart';
 import 'services/attendance_service.dart';
 import 'services/error_reporter.dart';
 import 'services/offline_cache.dart';
@@ -24,6 +25,8 @@ const _key = String.fromEnvironment('SUPABASE_ANON_KEY');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // ⚙️ فۆنت و قەبارەی نووسینی هەڵبژێردراو، پێش کێشانی یەکەم شاشە
+  await AppSettings.load();
   if (_url.isNotEmpty && _key.isNotEmpty) {
     // 📴 هەموو خوێندنەوەکان هەڵدەگیرێن تا بێ ئینتەرنێت پیشان بدرێنەوە
     await Supabase.initialize(url: _url, publishableKey: _key, httpClient: OfflineHttpClient());
@@ -54,7 +57,7 @@ class WasteAttendanceApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ListenableBuilder(listenable: AppSettings.look, builder: (context, _) => MaterialApp(
       navigatorKey: appNavigatorKey,
       title: 'ژینگەپارێزان',
       debugShowCheckedModeBanner: false,
@@ -69,8 +72,11 @@ class WasteAttendanceApp extends StatelessWidget {
         final mq = MediaQuery.of(context);
         final desktop = mq.size.width >= 900;
         final base = mq.textScaler.scale(1);
+        final screen = desktop && base < desktopTextScale ? desktopTextScale : base;
+        // ⚙️ قەبارەی نووسین لە «ڕێکخستنەکان» (بچووک / ئاسایی / گەورە / زۆر گەورە)
+        final scale = screen * AppSettings.textSize.value.factor;
         return MediaQuery(
-          data: desktop && base < desktopTextScale ? mq.copyWith(textScaler: const TextScaler.linear(desktopTextScale)) : mq,
+          data: scale == base ? mq : mq.copyWith(textScaler: TextScaler.linear(scale)),
           child: OfflineBanner(child: child ?? const SizedBox.shrink()),
         );
       },
@@ -88,7 +94,7 @@ class WasteAttendanceApp extends StatelessWidget {
                 ),
               ),
             ),
-    );
+    ));
   }
 }
 

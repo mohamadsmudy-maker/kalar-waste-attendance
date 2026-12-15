@@ -352,7 +352,7 @@ class _SectionTitle extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(fontFamily: AppTheme.display, fontWeight: FontWeight.w900, fontSize: 18, color: _ink),
+          style: TextStyle(fontFamily: AppTheme.display, fontWeight: FontWeight.w900, fontSize: 18, color: _ink),
         ),
         const SizedBox(height: 2),
         Text(sub, style: const TextStyle(fontSize: 12.5, color: _muted)),
@@ -424,7 +424,7 @@ class _HeroCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 fullLabel(m.month),
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.display,
                   color: _gold,
                   fontWeight: FontWeight.w800,
@@ -441,7 +441,7 @@ class _HeroCard extends StatelessWidget {
                   children: [
                     Text(
                       fmt(m.salary),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.display,
                         fontSize: 44,
                         fontWeight: FontWeight.w800,
@@ -839,7 +839,7 @@ class _JobRow extends StatelessWidget {
                   children: [
                     TextSpan(
                       text: fmt(j.count),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.display,
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
