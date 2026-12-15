@@ -1499,12 +1499,30 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     ),
                   )
                 else if (!widget.adminMode)
-                  Text(
-                    _team?.name ?? '',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _team?.name ?? '',
+                        style: const TextStyle(
+                          fontFamily: AppTheme.display,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
+                        ),
+                      ),
+                      Text(
+                        [
+                          if (_shifts.length == 1) _shifts.first.name,
+                          kuLongDate(_day),
+                        ].join(' • '),
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 const SizedBox(height: 10),
                 if (_shifts.length > 1)
@@ -1582,8 +1600,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                 }),
                               ),
                         hintText: _phase2
-                            ? 'گەڕان بە ناو…'
-                            : 'ناوی ئەوەی نەهاتووە بنووسە…',
+                            ? 'گەڕان بە ناو'
+                            : 'ناوی ئەوەی نەهاتووە بنووسە',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: BorderSide.none,
@@ -1614,13 +1632,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   if (_canAssign && !_closed)
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
                           foregroundColor: attBlue,
+                          minimumSize: const Size(48, 48),
                         ),
                         onPressed: _addSubstitute,
-                        icon: const Icon(Icons.swap_horiz_rounded),
-                        label: const Text('جێگرەوە — کرێکارێک لە تیمێکی تر'),
+                        icon: const Icon(Icons.person_add_alt_rounded),
+                        label: const Text('زیادکردنی جێگرەوە لە تیمێکی تر'),
                       ),
                     ),
                   if (_restDay != null)
@@ -2532,11 +2551,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               2,
           trailing: IconButton(
             tooltip: 'کردارەکان',
-            style: IconButton.styleFrom(
-              backgroundColor: AppColors.mint,
-              foregroundColor: AppColors.brand,
-            ),
-            icon: const Icon(Icons.more_horiz_rounded),
+            style: IconButton.styleFrom(foregroundColor: AppColors.muted),
+            icon: const Icon(Icons.more_vert_rounded),
             onPressed: () => _openWorkerSheet(w, absent),
           ),
         ),
@@ -3344,6 +3360,28 @@ class _ProgressCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
           ],
+          if (total > 0 && total <= 80)
+            // 🧍 هەر کەسێک یەک خانە: ژماردنی ڕاستەقینەی تیمەکە، نەک ڕێژە
+            ExcludeSemantics(
+              child: Wrap(
+                key: const ValueKey('roll-pips'),
+                spacing: 4,
+                runSpacing: 5,
+                children: [
+                  for (final (n, c) in segments)
+                    for (var i = 0; i < n; i++)
+                      Container(
+                        width: 11,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: c,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                ],
+              ),
+            )
+          else
           ClipRRect(
             borderRadius: BorderRadius.circular(5),
             child: SizedBox(

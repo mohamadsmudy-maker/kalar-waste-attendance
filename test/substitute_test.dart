@@ -84,7 +84,7 @@ void main() {
       ],
     ));
     await tester.pump();
-    await tester.tap(find.text('جێگرەوە — کرێکارێک لە تیمێکی تر'));
+    await tester.tap(find.text('زیادکردنی جێگرەوە لە تیمێکی تر'));
     await tester.pumpAndSettle();
     expect(find.text('جێگرەوە بۆ سەیارەی کابیسە'), findsOneWidget);
     expect(find.text('لە شوێنی کێ؟'), findsOneWidget);
