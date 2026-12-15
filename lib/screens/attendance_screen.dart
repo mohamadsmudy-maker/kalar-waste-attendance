@@ -12,6 +12,7 @@
 // خۆیدا خۆڵەمێشی دەبێت و ئامادەنەبوون هەژمار ناکرێت.
 //
 
+import 'vehicle_swap_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -89,6 +90,8 @@ class AttendanceScreen extends StatefulWidget {
 }
 
 class _AttendanceScreenState extends State<AttendanceScreen> {
+  /// بۆ نوێکردنەوەی ئاگاداریی «گۆڕینی سەیارە»
+  int _swapTick = 0;
   List<AttTeam>? _teams;
   List<AttShift> _shifts = const [];
   AttTeam? _team;
@@ -1052,6 +1055,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           if (_team != null && _features.supervisorRequests)
             const SheetAction('requests', Icons.person_add_alt_1_rounded, 'داواکارییەکان',
                 subtitle: 'زیادکردن و لابردنی کرێکار', color: attBlue),
+          const SheetAction('swaps', Icons.car_crash_rounded, 'گۆڕینی سەیارە',
+              subtitle: 'شۆفێر سەیارەیەکی تر بەکاردێنێت', color: Color(0xFF4B3F8F)),
         ]),
         if (_storeKeeper)
           SheetSection('مەخزەن', [
@@ -1113,6 +1118,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         await _exportMonthSheet(0);
       case 'month-1':
         await _exportMonthSheet(-1);
+      case 'swaps':
+        await nav.push(MaterialPageRoute(builder: (_) => const VehicleSwapsScreen()));
+        if (mounted) setState(() => _swapTick++);
       case 'requests':
         await nav.push(MaterialPageRoute(builder: (_) => AttendanceRequestsScreen(team: _team!, shifts: _shifts)));
       case 'store':
@@ -1133,12 +1141,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         .toList();
     final ready = roster != null && roster.isNotEmpty;
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () async {
+        setState(() => _swapTick++);
+        await _load();
+      },
       child: CustomScrollView(
         slivers: [
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
             sliver: SliverList.list(children: [
+          if (!widget.adminMode) SwapPendingBanner(key: ValueKey('swapb-$_swapTick')),
           if (teams.length > 1)
             SizedBox(
               height: 42,

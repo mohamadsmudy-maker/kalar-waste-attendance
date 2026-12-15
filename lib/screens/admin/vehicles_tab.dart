@@ -3,6 +3,7 @@
 // 🚛 سەیارەکان: کۆی مانگانەی گەشت، سووتەمەنی و چاککردنەوەی هەر سەیارەیەک.
 //   ئەدمین: زیادکردن/گۆڕینی سەیارە و شۆفێر، تەواوکردنی چاککردنەوە و تێچوو.
 //   چاودێر: تۆماری ڕۆژانە بۆ هەموو سەیارەکان. شۆفێر: تەنها سەیارەکەی خۆی.
+import '../vehicle_swap_screen.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
@@ -300,6 +301,8 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VehicleZonesScreen()))),
       (Icons.wrong_location_rounded, const Color(0xFF5A2430), 'کۆڵانە هەڵنەگیراوەکان', 'گەڕەک بە گەڕەک، بۆ ئەمڕۆ',
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MissingStreetsScreen()))),
+      (Icons.car_crash_rounded, const Color(0xFF4B3F8F), 'گۆڕینی سەیارە', 'شۆفێر سەیارەیەکی تر بەکاردێنێت',
+          () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VehicleSwapsScreen()))),
     ];
     return LayoutBuilder(builder: (context, c) {
       final cols = c.maxWidth >= 1150 ? 5 : (c.maxWidth >= 900 ? 3 : (c.maxWidth >= 420 ? 2 : 1));
@@ -831,6 +834,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
                   ),
                 ]),
                 const SizedBox(height: 12),
+                if (!widget.isAdmin) MySwapCard(vehicleId: widget.vehicle.id),
                 _zonesCard(),
                 if (!widget.isAdmin && _zones.isNotEmpty) ...[
                   FilledButton.icon(
