@@ -30,7 +30,7 @@ const _palette = [
   Color(0xFF7A55C7), Color(0xFF1F9AA6), Color(0xFFE0651C), Color(0xFF6C8A2E),
 ];
 
-enum _List { workers, vehicles, drivers, workshop }
+enum _List { workers, teams, vehicles, drivers, workshop }
 
 class StoreReportScreen extends StatefulWidget {
   const StoreReportScreen({super.key, this.initial});
@@ -697,6 +697,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
     final sel = _sel;
     final tabs = [
       (_List.workers, 'کرێکاران', Icons.person_rounded, r.workers.length),
+      (_List.teams, 'تیمەکان', Icons.groups_rounded, {for (final w in r.workers) w.team}.length),
       (_List.vehicles, 'ئۆتۆمبێل', Icons.local_shipping_rounded, r.vehicles.length),
       (_List.drivers, 'شۆفێران', Icons.badge_rounded, r.drivers.length),
       (_List.workshop, 'وەرشە', Icons.build_rounded, r.workshop.length),
@@ -737,6 +738,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
           const SizedBox(height: 12),
           switch (_list) {
             _List.workers => _workers(r),
+            _List.teams => _teamsList(r),
             _List.vehicles => _vehicles(r),
             _List.drivers => _drivers(r),
             _List.workshop => _workshop(r),
@@ -800,6 +802,58 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
             ),
       ],
     );
+  }
+
+  /// کورتەی هەر تیمێک: چەند کەس، چی بردووە، چەندی گۆڕدرا (شکاو/ون/بەکەڵک نەماو)، و کێ زۆرترین گۆڕینی هەبووە
+  Widget _teamsList(StoreReport r) {
+    final sel = _sel;
+    final groups = <String, List<RWorker>>{};
+    for (final w in r.workers) {
+      if (sel != null && w.of(sel.name) <= 0) continue;
+      groups.putIfAbsent(w.team.isEmpty ? 'بێ تیم' : w.team, () => []).add(w);
+    }
+    num qtyOf(List<RWorker> ws) => ws.fold<num>(0, (a, w) => a + (sel != null ? w.of(sel.name) : w.qty));
+    num replOf(RWorker w) =>
+        w.items.where((l) => sel == null || l.item == sel.name).fold<num>(0, (a, l) => a + l.replaced);
+    final teams = groups.entries.toList()..sort((a, b) => qtyOf(b.value).compareTo(qtyOf(a.value)));
+    final top = teams.fold<num>(0, (a, e) => math.max(a, qtyOf(e.value)));
+    if (teams.isEmpty) return _Empty(sel == null ? 'هیچ کەرەستەیەک نەدراوە بە کرێکاران' : 'کەس «${sel.name}» ی نەبردووە');
+    return Column(children: [
+      for (var i = 0; i < teams.length; i++)
+        Builder(builder: (_) {
+          final ws = teams[i].value;
+          final repl = ws.fold<num>(0, (a, w) => a + replOf(w));
+          final items = <String, (num, num)>{};
+          for (final w in ws) {
+            for (final l in w.items) {
+              if (sel != null && l.item != sel.name) continue;
+              final o = items[l.item] ?? (0, 0);
+              items[l.item] = (o.$1 + l.qty, o.$2 + l.replaced);
+            }
+          }
+          final worst = [...ws]..sort((a, b) => replOf(b).compareTo(replOf(a)));
+          final w0 = worst.isEmpty || replOf(worst.first) <= 0 ? null : worst.first;
+          return _Rank(
+            key: Key('team-${teams[i].key}'),
+            rank: i + 1,
+            title: teams[i].key,
+            sub: ['${ws.length} کەس', if (repl > 0) 'گۆڕین ${storeQty(repl)} جار'].join(' • '),
+            value: '${storeQty(qtyOf(ws))} ${sel?.unit ?? 'دانە'}',
+            share: top <= 0 ? 0 : (qtyOf(ws) / top).toDouble(),
+            color: repl > 0 ? attOrange : AppColors.brand,
+            chips: [
+              for (final e in items.entries)
+                _ChipData('${e.key} ×${storeQty(e.value.$1)}${e.value.$2 > 0 ? ' (گۆڕدرا ${storeQty(e.value.$2)})' : ''}',
+                    _colorOf(r.items.where((x) => x.name == e.key).firstOrNull?.id ?? 0)),
+              if (w0 != null) _ChipData('زۆرترین گۆڕین: ${w0.name} ×${storeQty(replOf(w0))}', attRed),
+            ],
+            onTap: () => setState(() {
+              _list = _List.workers;
+              _q = teams[i].key == 'بێ تیم' ? '' : teams[i].key;
+            }),
+          );
+        }),
+    ]);
   }
 
   Widget _vehicles(StoreReport r) {

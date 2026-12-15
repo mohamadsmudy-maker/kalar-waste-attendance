@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/services/outbox.dart';
+import 'package:kalar_waste_attendance/services/store_lot_service.dart';
 
 void main() {
   setUp(() async {
@@ -67,6 +68,16 @@ void main() {
 
     await Outbox.clearFailed();
     expect(Outbox.failed.value, isEmpty);
+    Outbox.debugSender = null;
+  });
+
+  test('a lot hand-out without internet is queued as store_lot_give', () async {
+    Outbox.debugSender = (op) async => throw const SocketException('Network is unreachable');
+    await LotApi.queueGive(4, 55, 'دانی هێلەک بە کرێکاری ژمارە 55');
+    final ops = await Outbox.list();
+    expect(ops, hasLength(1));
+    expect(ops.single.call['rpc'], 'store_lot_give');
+    expect(ops.single.call['params'], {'p_lot': 4, 'p_worker': 55, 'p_reason': null});
     Outbox.debugSender = null;
   });
 }

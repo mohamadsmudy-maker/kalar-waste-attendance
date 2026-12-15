@@ -48,7 +48,10 @@ import 'summary_tab.dart';
 import '../../widgets/identity_qr.dart';
 import '../../widgets/fine_evidence.dart';
 import '../store/store_screen.dart';
+import '../store/store_lots_screen.dart';
+import '../vehicle_swap_screen.dart';
 import '../workshop/workshop_screen.dart';
+import 'admin_security.dart';
 import 'vehicles_tab.dart';
 import '../../theme.dart';
 import '../../widgets/pro_bottom_nav.dart';
@@ -117,6 +120,20 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         });
       case 'weekly':
         _tabs?.animateTo(_summary);
+      case 'tab_workers':
+        _tabs?.animateTo(3);
+      case 'tab_vehicles':
+        _tabs?.animateTo(7);
+      case 'tab_accounts':
+        _tabs?.animateTo(8);
+      case 'store':
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true)));
+      case 'mfa':
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MfaSettingsScreen()));
+      case 'lots':
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreLotsScreen(keeper: true)));
+      case 'swaps':
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VehicleSwapsScreen()));
       case 'expiring':
         Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => ExpiringDocsScreen(teams: _teams ?? const [], shifts: _shifts)));
@@ -1276,7 +1293,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
       case 'calendar':
         await _calendar(w);
       case 'deactivate':
-        _setActive(w, false);
+        if (await _confirmRemove(w)) _setActive(w, false);
       case 'activate':
         _setActive(w, true);
       case 'call':
@@ -1303,9 +1320,26 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
     _load();
   }
 
+  /// پێش لابردن: پرسیار بە ناوی کەسەکە؛ بۆ چاودێر و خاوەن ئەکاونت ئاگادارکردنەوەی زیاتر
+  Future<bool> _confirmRemove(AttWorker w) {
+    final acc = _acc?[w.id];
+    final sup = w.job == 'supervisor';
+    return attConfirm(
+      context,
+      title: 'لابردنی ${w.name}؟',
+      message: [
+        'لە لیستی ئامادەبوون و مووچە دەردەچێت. مێژووەکەی دەمێنێت و دەتوانیت لە «لابراوەکانیش» بیگەڕێنیتەوە.',
+        if (sup) '⚠ ئەمە چاودێرە: تیمەکەی بێ چاودێر دەمێنێت و ئیتر ناتوانێت ئامادەبوون بنێرێت.',
+        if (acc != null && acc != 'pending') '⚠ ئەکاونتی ئەپی هەیە.',
+      ].join('\n\n'),
+      action: 'بەڵێ، لای ببە',
+    );
+  }
+
   Future<void> _setActive(AttWorker w, bool active) async {
     try {
       await AttendanceService.setWorkerActive(w.id, active);
+      if (mounted) attSnack(context, active ? '${w.name} گەڕایەوە' : '${w.name} لابرا');
       _load();
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e, 'هەڵەیەک ڕوویدا'), ok: false);
@@ -3828,23 +3862,34 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
   }
 
   /// ئەکاونت بۆ هەموو کرێکاران (یان تیمێک) + کارتی چاپکراو
-  Future<void> _createAccounts() async {
-    final pick = await _teamSheet(
-      icon: Icons.group_add_rounded,
-      accent: AppColors.brand,
-      title: 'ئەکاونت بۆ کرێکاران',
-      subtitle: 'تەنها بۆ ئەوانەی هێشتا ئەکاونتیان نییە',
-      body: 'بۆ هەر کرێکار و شۆفێرێک کە مۆبایلی زیرەکی هەیە، ئەکاونتێک بە ژمارە مۆبایلەکەی و پاسۆردێکی ٦ ژمارەیی دروست دەکرێت. '
-          'کارتەکان (PDF) بۆ چاپکردن و دابەشکردن ئامادە دەکرێن.',
-      warn: 'پاسۆردەکان تەنها ئەم جارە دەردەکەون، PDF ـەکە هەڵبگرە.',
-      button: 'دروستکردنی ئەکاونتەکان',
-      allowAll: true,
-    );
-    if (pick == null || !mounted) return;
-    final team = pick.team;
+  Future<void> _createAccounts({bool staff = false}) async {
+    String? team;
+    if (staff) {
+      final ok = await attConfirm(context,
+          title: 'ئەکاونت بۆ ستافی ئیدارە؟',
+          message: 'بۆ هەموو ستافێکی چالاک کە ئەکاونتی نییە و ژمارەی مۆبایلی هەیە، ئەکاونتێک بە ژمارەکەی و پاسۆردێکی ٦ ژمارەیی دروست دەکرێت، '
+              'و کارتەکانیان (PDF) بۆ چاپکردن ئامادە دەکرێن.\n\nپاسۆردەکان تەنها ئەم جارە دەردەکەون، PDF ـەکە هەڵبگرە.',
+          action: 'دروستکردن',
+          danger: false);
+      if (!ok || !mounted) return;
+    } else {
+      final pick = await _teamSheet(
+        icon: Icons.group_add_rounded,
+        accent: AppColors.brand,
+        title: 'ئەکاونت بۆ کرێکاران',
+        subtitle: 'تەنها بۆ ئەوانەی هێشتا ئەکاونتیان نییە',
+        body: 'بۆ هەر کرێکار و شۆفێرێک کە مۆبایلی زیرەکی هەیە، ئەکاونتێک بە ژمارە مۆبایلەکەی و پاسۆردێکی ٦ ژمارەیی دروست دەکرێت. '
+            'کارتەکان (PDF) بۆ چاپکردن و دابەشکردن ئامادە دەکرێن.',
+        warn: 'پاسۆردەکان تەنها ئەم جارە دەردەکەون، PDF ـەکە هەڵبگرە.',
+        button: 'دروستکردنی ئەکاونتەکان',
+        allowAll: true,
+      );
+      if (pick == null || !mounted) return;
+      team = pick.team;
+    }
     setState(() => _creating = true);
     try {
-      final res = await AccountService.createAll(team: team);
+      final res = await AccountService.createAll(team: team, staff: staff);
       final created = await AccountService.withQr(res.where((a) => a.status == 'created').toList());
       int n(String s) => res.where((a) => a.status == s).length;
       if (created.isNotEmpty) {
@@ -4325,6 +4370,9 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                     'لە کارمەندان: ... ← ئەکاونتی ئەپ', () => DefaultTabController.maybeOf(context)?.index = 3),
                 _actionCard(Icons.group_add_rounded, AppColors.brand, 'ئەکاونت بۆ هەمووان',
                     'بۆ ئەوانەی ئەکاونتیان نییە + کارت', _createAccounts, key: const Key('acc-bulk-create')),
+                _actionCard(Icons.business_center_rounded, const Color(0xFF00838F), 'ستافی ئیدارە',
+                    'ئەکاونت بۆ هەموو ستافی بێ ئەکاونت + کارت', () => _createAccounts(staff: true),
+                    key: const Key('acc-bulk-staff')),
                 _actionCard(Icons.qr_code_2_rounded, const Color(0xFF6A5ACD), 'کارتی QR ـی نوێ',
                     'پاسۆردی نوێ بۆ تیمێک', _newTeamCards),
                 _actionCard(Icons.badge_rounded, AppColors.gold, 'باجی کرێکاران',

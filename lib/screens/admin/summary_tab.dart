@@ -11,6 +11,7 @@ import '../attendance_widgets.dart';
 import 'audit_screen.dart';
 import 'admin_profile_screen.dart';
 import 'dashboard_screen.dart';
+import 'readiness_screen.dart';
 import '../store/store_screen.dart';
 import '../workshop/workshop_screen.dart';
 import '../worker_profile_screen.dart';
@@ -128,6 +129,8 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
     'faces': Icons.face_retouching_natural_rounded,
     'complaints': Icons.campaign_rounded,
     'repairs': Icons.build_rounded,
+    'swaps': Icons.swap_horiz_rounded,
+    'lots': Icons.inventory_2_rounded,
     'mocked': Icons.gps_off_rounded,
     'missed_checks': Icons.notifications_off_rounded,
     'gps_off': Icons.location_disabled_rounded,
@@ -182,6 +185,9 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
             _accountsCard(widget.alerts!.counts['accounts'] ?? 0, widget.alerts!.counts['devices'] ?? 0),
             const SizedBox(height: 18),
           ],
+
+          // ── 🚀 ئامادەبوونی خستنەکار ──
+          if (widget.loader == null) ReadinessCard(onOpen: widget.onOpen),
 
           // ── پێویستی بە کارە ──
           _heading('پێویستی بە کارە'),

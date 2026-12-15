@@ -96,8 +96,10 @@ class AccountService {
   AccountService._();
 
   /// [team] = null: هەموو تیمەکان
-  static Future<List<CreatedAccount>> createAll({String? team}) async {
-    final rows = await _db.rpc('admin_create_accounts', params: {'p_team': team}) as List;
+  /// [staff] = true: تەنها ستافی ئیدارە (تیم لەبەرچاو ناگیرێت)
+  static Future<List<CreatedAccount>> createAll({String? team, bool staff = false}) async {
+    final rows = await _db.rpc('admin_create_accounts',
+        params: {'p_team': team, if (staff) 'p_staff': true}) as List;
     return [for (final r in rows) CreatedAccount.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
@@ -421,6 +423,8 @@ class AdminAlerts {
     'faces': 'وێنەی سەرەکی',
     'complaints': 'سکاڵای کراوە',
     'repairs': 'چاککردنەوەی سەیارە',
+    'swaps': 'گۆڕینی سەیارەی چاوەڕوان',
+    'lots': 'کەرەستەی کۆن لای چاودێران',
     'mocked': 'GPSی ساختە ئەمڕۆ',
     'missed_checks': 'پشکنینی لەناکاوی وەڵامنەدراو',
     'gps_off': 'لۆکەیشنیان کوژاندەوە لە کاتی کاردا',

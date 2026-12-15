@@ -58,6 +58,13 @@ select t.check((select count(*) from worker_equipment where worker_id = 9702 and
                and (select count(*) from store_moves where worker_id = 9702 and closed_reason is not null) = 0, 'old one reopened');
 select t.check((select given from store_lots where holder = 9700) = 2, 'given back to 2');
 
+-- بیرخستنەوەی ئێوارە بۆ چاودێر
+select t.as_user('');
+select lots_evening_alerts();
+select t.check((select body from push_outbox o join profiles p on p.id = o.user_id
+                 where p.worker_id = 9700 and o.key like 'lots-eve-%') like '%38 هێلەکی لۆت%', 'holder reminded of 38 left');
+select t.check(lots_evening_alerts() = 0, 'reminder only once a day');
+
 -- مەخزەندار دادەخات ← ٣٨ دەگەڕێتەوە
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check((select on_hand from store_stock() where name = 'هێلەکی لۆت') = 10, 'stock unchanged by hand-outs');

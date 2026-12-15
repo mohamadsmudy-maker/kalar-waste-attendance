@@ -7,6 +7,7 @@ import '../../services/attendance_service.dart';
 import '../../services/auth_service.dart';
 import '../../theme.dart';
 import '../../widgets/att_alert.dart';
+import 'admin_security.dart';
 
 class AdminProfileScreen extends StatefulWidget {
   const AdminProfileScreen({super.key, this.name = '', this.phone = '', this.appBuild = 0, this.onSignOut});
@@ -138,6 +139,14 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                 trailing: const Icon(Icons.chevron_left_rounded),
                 onTap: () =>
                     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChangePasswordScreen())),
+              ),
+              ListTile(
+                key: const Key('profile-2fa'),
+                leading: const Icon(Icons.shield_rounded, color: AppColors.brand),
+                title: const Text('پاراستنی دوو هەنگاو (2FA)', style: TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: const Text('کۆدی Google Authenticator لە پاڵ پاسۆرد'),
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MfaSettingsScreen())),
               ),
             ],
           ),

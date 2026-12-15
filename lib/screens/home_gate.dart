@@ -24,6 +24,8 @@ import 'attendance_screen.dart';
 import 'attendance_widgets.dart';
 import 'login_screen.dart';
 import 'worker/worker_home.dart';
+import '../services/mfa_service.dart';
+import 'admin/admin_security.dart';
 
 class HomeGate extends StatefulWidget {
   const HomeGate({super.key});
@@ -48,6 +50,9 @@ class _HomeGateState extends State<HomeGate> {
 
   /// 'other_device' | 'device_taken' ئەگەر ئەم مۆبایلە ڕێگەپێدراو نەبێت
   String? _deviceProblem;
+
+  /// 🔐 2FA چالاکە و هێشتا کۆدەکە نەنووسراوە
+  bool _mfa = false;
 
   @override
   void initState() {
@@ -76,6 +81,12 @@ class _HomeGateState extends State<HomeGate> {
     _firstLoad = false;
     try {
       _setStatus('پەیوەندی بە سێرڤەر...');
+      if (AuthService.signedIn && Mfa.needsCode()) {
+        await minShow;
+        if (mounted) setState(() => _mfa = true);
+        return;
+      }
+      _mfa = false;
       final me = AuthService.signedIn ? await AttendanceService.me() : null;
       String? problem;
       if (me != null) {
@@ -124,6 +135,7 @@ class _HomeGateState extends State<HomeGate> {
   Widget _body(BuildContext context) {
     if (_loading) return SplashView(status: _status);
     if (!AuthService.signedIn) return const LoginScreen();
+    if (_mfa) return MfaCodeScreen(onDone: _load);
     final me = _me;
     if (_error || me == null) {
       return _Waiting(
@@ -148,7 +160,7 @@ class _HomeGateState extends State<HomeGate> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) UpdateService.checkAndPrompt(context);
     });
-    if (me.isAdmin) return const AdminAttendanceScreen();
+    if (me.isAdmin) return const IdleSignOut(child: AdminAttendanceScreen());
     if (me.isSupervisor && me.teams.isNotEmpty) return AttendanceScreen(staffId: me.staffId, me: me);
     if (me.isWorker) return WorkerHome(me: me, onRefresh: _load);
     return _Waiting(

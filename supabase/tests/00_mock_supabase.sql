@@ -16,7 +16,12 @@ create table auth.identities (id uuid primary key default gen_random_uuid(), use
 create schema if not exists extensions;
 create extension if not exists pgcrypto schema extensions;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('test.jwt', true), ''), '{}')::jsonb $$;
+create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid not null,
+                               factor_type text not null default 'totp', status text not null default 'verified');
 grant usage on schema auth, public to anon, authenticated;
+grant execute on function auth.jwt() to anon, authenticated;
+grant all on auth.mfa_factors to authenticated; -- تەنها بۆ تاقیکردنەوە
 grant execute on function auth.uid() to anon, authenticated;
 create schema storage;
 create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);

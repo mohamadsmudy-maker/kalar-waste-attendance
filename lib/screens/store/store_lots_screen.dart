@@ -5,6 +5,7 @@
 //   • چاودێر: «کەرەستەی لای من» ← سکانی QR ـی کرێکار یەکە یەکە (سکانەر خۆکار دووبارە دەکرێتەوە)
 import 'package:flutter/material.dart';
 
+import '../../services/offline_cache.dart' show isNetworkError;
 import '../../services/store_lot_service.dart';
 import '../../services/store_service.dart';
 import '../../theme.dart';
@@ -61,7 +62,18 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
   }
 
   Future<void> _newLot() async {
-    final ok = await showAttSheet<bool>(context, (_) => NewLotSheet(items: widget.items));
+    var items = widget.items;
+    if (items.isEmpty) {
+      // لە لاپەڕەی سەرەکیی ئەدمینەوە کراوەتەوە: لیستی کەرەستەکان خۆی دەهێنێت
+      try {
+        items = await StoreService.stock();
+      } catch (e) {
+        if (mounted) attSnack(context, friendlyError(e), ok: false);
+        return;
+      }
+      if (!mounted) return;
+    }
+    final ok = await showAttSheet<bool>(context, (_) => NewLotSheet(items: items));
     if (ok == true) {
       _changed = true;
       await _load();
@@ -72,6 +84,7 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
   Future<void> _scanLoop(StoreLot lot) async {
     var remaining = lot.remaining;
     var count = 0;
+    final offline = <int>{};
     while (mounted && remaining > 0) {
       final code = await Navigator.of(context).push<String>(MaterialPageRoute(
         builder: (_) => QrScanScreen(
@@ -88,7 +101,31 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
       try {
         c = await LotApi.check(lot.id, code);
       } catch (e) {
-        if (mounted) attSnack(context, friendlyError(e), ok: false);
+        if (!mounted) return;
+        final id = int.tryParse(code.replaceAll(RegExp(r'\D'), ''));
+        if (!isNetworkError(e) || id == null) {
+          attSnack(context, friendlyError(e), ok: false);
+          continue;
+        }
+        // بێ ئینتەرنێت: هەڵدەگیرێت و دواتر دەنێردرێت
+        if (offline.contains(id)) {
+          attSnack(context, 'کرێکاری ژمارە $id پێشتر سکان کرا', ok: false);
+          continue;
+        }
+        final ok = await attConfirm(context,
+            title: 'بێ ئینتەرنێت',
+            message: 'کرێکاری ژمارە $id. ${lot.item} هەڵدەگیرێت و کاتێک ئینتەرنێت گەڕایەوە خۆکار دەنێردرێت.\n\n'
+                'ئەگەر ئەو کرێکارە پێشتر ${lot.item}ی هەبێت، ناردنەکە ڕەت دەکرێتەوە و لە لیستی «نەنێردراو» دەردەکەوێت.',
+            action: 'هەڵگرتن',
+            danger: false);
+        if (!ok || !mounted) continue;
+        await LotApi.queueGive(lot.id, id, 'دانی ${lot.item} بە کرێکاری ژمارە $id');
+        if (!mounted) return;
+        offline.add(id);
+        remaining--;
+        count++;
+        _changed = true;
+        attSnack(context, '📥 هەڵگیرا (بێ ئینتەرنێت) • ماوە لای تۆ: $remaining');
         continue;
       }
       if (!mounted) return;

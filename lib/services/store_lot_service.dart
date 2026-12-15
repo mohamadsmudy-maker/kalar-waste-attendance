@@ -6,6 +6,8 @@
 //   • مەخزەندار لۆتەکە دادەخات ← ماوەکە دەگەڕێتەوە ناو مەخزەن
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'outbox.dart';
+
 SupabaseClient get _db => Supabase.instance.client;
 
 num _n(Object? v) => v is num ? v : num.tryParse('${v ?? ''}') ?? 0;
@@ -180,6 +182,14 @@ class LotApi {
   static Future<Map<String, dynamic>> Function(int lot, int worker, String? reason) give =
       (lot, worker, reason) async => Map<String, dynamic>.from(await _db.rpc('store_lot_give',
           params: {'p_lot': lot, 'p_worker': worker, 'p_reason': reason}) as Map);
+
+  /// بێ ئینتەرنێت: دانەکە هەڵدەگیرێت و کاتێک ئینتەرنێت گەڕایەوە دەنێردرێت
+  static Future<void> Function(int lot, int worker, String label) queueGive = (lot, worker, label) => Outbox.add(
+      label: label,
+      call: {
+        'rpc': 'store_lot_give',
+        'params': {'p_lot': lot, 'p_worker': worker, 'p_reason': null},
+      });
 
   static Future<String> Function(int move) undo =
       (move) async => '${await _db.rpc('store_lot_undo', params: {'p_move': move})}';

@@ -1095,6 +1095,27 @@ set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check((select status from admin_create_accounts('market') where worker_id = 301) = 'exists', 'running it again changes nothing');
 select t.check((select count(*) from audit_log where summary like 'ئەکاونت بۆ%') = 1, 'creation is in the audit log');
+-- ستافی ئیدارە بە کۆمەڵ
+insert into workers (id, team, name, job, phone, has_phone) values (360, 'market', 'ستافی تاقی', 'staff', '0770 111 2233', true);
+create temp table sacc as select * from admin_create_accounts(null, true);
+select t.check((select status from sacc where worker_id = 360) = 'created', 'staff get accounts in bulk');
+select t.check(not exists (select 1 from sacc s join workers w on w.id = s.worker_id where w.job <> 'staff'), 'the staff run only touches staff');
+select t.check((select role from profiles where worker_id = 360) = 'worker', 'staff accounts are worker accounts');
+-- لیستی ئامادەبوونی خستنەکار
+select t.check(jsonb_array_length(launch_readiness()) = 9, 'readiness has all checks');
+select t.check((select (e->>'count')::int from jsonb_array_elements(launch_readiness()) e where e->>'key' = 'admins_no_mfa') >= 1, 'admin without 2FA is listed');
+-- 🔐 2FA: ئەدمینێک کە چالاکی کردووە، بێ کۆد ئەدمین نییە
+insert into auth.mfa_factors (user_id) values ('00000000-0000-0000-0000-000000000001');
+select t.check(not is_admin(), '2FA admin without the code is not admin');
+select set_config('test.jwt', '{"aal": "aal2"}', false);
+select t.check(is_admin(), '2FA admin with the code is admin');
+delete from auth.mfa_factors where user_id = '00000000-0000-0000-0000-000000000001';
+select set_config('test.jwt', '', false);
+select t.check(is_admin(), 'admin without 2FA works as before');
+select t.check((select (e->>'count')::int from jsonb_array_elements(launch_readiness()) e where e->>'key' = 'staff_no_account') >= 0, 'readiness counts staff');
+select t.as_user('00000000-0000-0000-0000-000000000006');
+select t.check(t.err($$select launch_readiness()$$) is not null, 'only the admin sees readiness');
+select t.as_user('00000000-0000-0000-0000-000000000001');
 
 -- ── 📲 وەشانی نوێی ئەپ ──────────────────────────────────────────────
 select t.check(set_release(5, 'app-5.apk', 'چاککردنی پشکنینی ڕووخسار') = 'ok', 'admin publishes a release');

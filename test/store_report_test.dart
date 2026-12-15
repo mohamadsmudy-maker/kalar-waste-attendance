@@ -95,6 +95,12 @@ void main() {
     expect(find.text('کاروان'), findsNothing);
     expect(find.text('3 دانە'), findsWidgets);
 
+    await t.ensureVisible(find.byKey(const Key('list-teams')));
+    await t.tap(find.byKey(const Key('list-teams')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('team-بازاڕ')), findsOneWidget);
+    expect(find.byKey(const Key('team-جادە')), findsNothing); // پاڵێوراوە بە هێلەک
+
     await t.ensureVisible(find.byKey(const Key('list-vehicles')));
     await t.tap(find.byKey(const Key('list-vehicles')));
     await t.pumpAndSettle();
