@@ -184,6 +184,17 @@ void main() {
     await t.binding.setSurfaceSize(null);
   });
 
+  testWidgets('phone: bottom bar has give, receive and bulk-to-supervisor, no overflow at 360', (t) async {
+    await t.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(MaterialApp(home: StoreScreen(preview: (_items, const [], const []))));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('store-give')), findsOneWidget);
+    expect(find.text('هاتن'), findsOneWidget);
+    expect(find.byKey(const Key('store-lots-mobile')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   test('buying suggestion from monthly use', () {
     const low = StoreItem(id: 9, name: 'گسک', unit: 'دانە', kind: 'item', onHand: 2, minQty: 5, inQty: 40, avgMonth: 12);
     expect(low.buySuggestion, 15); // 12 + 5 - 2

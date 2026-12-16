@@ -118,7 +118,7 @@ class _StoreScreenState extends State<StoreScreen> {
         builder: (_) => StoreIssueScreen(items: items, target: to, item: item, vehicles: _vehicles ?? const []),
       ),
     );
-    if (changed == true) _load();
+    if (changed != false) _load(); // null: گەڕانەوە یان چوون بۆ «بە کۆمەڵ»
   }
 
   void _reports([ReportSpan span = ReportSpan.month]) {
@@ -625,11 +625,33 @@ class _StoreScreenState extends State<StoreScreen> {
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: AppColors.deepText,
                                 side: BorderSide(color: _deep, width: 1.4),
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                               ),
                               onPressed: () => _receive(),
                               icon: const Icon(Icons.move_to_inbox_rounded),
                               label: const Text('هاتن', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 2,
+                          child: SizedBox(
+                            height: 54,
+                            child: OutlinedButton.icon(
+                              key: const Key('store-lots-mobile'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.deepText,
+                                side: BorderSide(color: _deep, width: 1.4),
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                              ),
+                              onPressed: _lots,
+                              icon: const Icon(Icons.groups_rounded),
+                              label: const FittedBox(
+                                child: Text('بە کۆمەڵ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                              ),
                             ),
                           ),
                         ),

@@ -11,6 +11,7 @@ import '../../services/store_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../qr_scan_screen.dart';
+import 'store_lots_screen.dart';
 import 'store_screen.dart' show storeError, storeInput;
 
 Color get _deep => AppColors.brandDeep;
@@ -545,6 +546,17 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
             icon: const Icon(Icons.help_outline_rounded, size: 18),
             label: const Text('QR نییە؟ بە ناو بگەڕێ'),
             style: TextButton.styleFrom(foregroundColor: _muted),
+          ),
+        ),
+      if (!_manual)
+        Align(
+          child: TextButton.icon(
+            key: const Key('issue-lots'),
+            onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(
+              builder: (_) => StoreLotsScreen(keeper: true, items: widget.items),
+            )),
+            icon: const Icon(Icons.groups_rounded, size: 18),
+            label: const Text('زۆر دانە بۆ چاودێر؟ بە کۆمەڵ بیدە'),
           ),
         )
       else ...[
