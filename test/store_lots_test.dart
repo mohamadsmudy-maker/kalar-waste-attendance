@@ -107,10 +107,11 @@ void main() {
     await t.tap(find.byKey(const Key('open')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('lot-item-7')));
-    await t.enterText(find.byKey(const Key('lot-qty')), '60');
+    await t.pump();
+    await t.enterText(find.byKey(const Key('lot-qty-7')), '60');
     await t.pump();
     expect(find.text('ئەوەندە لە مەخزەن نییە'), findsOneWidget);
-    await t.enterText(find.byKey(const Key('lot-qty')), '40');
+    await t.enterText(find.byKey(const Key('lot-qty-7')), '40');
     await t.tap(find.byKey(const Key('lot-holder-4'))); // ئەکاونتی نییە ← هەڵنابژێردرێت
     await t.pump();
     await t.tap(find.byKey(const Key('lot-holder-1')));
@@ -118,6 +119,34 @@ void main() {
     await t.tap(find.byKey(const Key('lot-send')));
     await t.pumpAndSettle();
     expect(sent, (7, 1, 40, ''));
+  });
+
+  testWidgets('keeper gives several items to a supervisor at once', (t) async {
+    final sent = <(int, int, int)>[];
+    LotApi.holders = () async => const [LotHolder(id: 1, name: 'احمد ابراهيم')];
+    LotApi.create = (item, holder, qty, note) async {
+      sent.add((item, holder, qty));
+      return {'status': 'ok', 'id': 9};
+    };
+    const items = [
+      StoreItem(id: 7, name: 'هێلەک', unit: 'دانە', kind: 'item', onHand: 50),
+      StoreItem(id: 8, name: 'گسک', unit: 'دانە', kind: 'item', onHand: 30),
+      StoreItem(id: 9, name: 'مەتەری', unit: 'دانە', kind: 'item', onHand: 20),
+    ];
+    await pumpApp(t, opener((_) => const NewLotSheet(items: items), (_) {}));
+    await t.tap(find.byKey(const Key('open')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('lot-item-7')));
+    await t.tap(find.byKey(const Key('lot-item-8')));
+    await t.pump();
+    await t.enterText(find.byKey(const Key('lot-qty-7')), '40');
+    await t.enterText(find.byKey(const Key('lot-qty-8')), '25');
+    await t.tap(find.byKey(const Key('lot-holder-1')));
+    await t.pump();
+    expect(find.textContaining('تۆمارکردنی 2 کەرەستە'), findsOneWidget);
+    await t.tap(find.byKey(const Key('lot-send')));
+    await t.pumpAndSettle();
+    expect(sent, [(7, 1, 40), (8, 1, 25)]);
   });
 
   testWidgets('detail: undo today and keeper closes the lot', (t) async {

@@ -366,9 +366,10 @@ class NewLotSheet extends StatefulWidget {
 
 class _NewLotSheetState extends State<NewLotSheet> {
   List<LotHolder>? _holders;
-  StoreItem? _item;
+
+  /// 🧺 چەند کەرەستە بە یەک جار: کەرەستە ← بڕ
+  final Map<int, TextEditingController> _sel = {};
   LotHolder? _holder;
-  final _qty = TextEditingController();
   final _note = TextEditingController();
   bool _busy = false;
   String? _err;
@@ -378,7 +379,6 @@ class _NewLotSheetState extends State<NewLotSheet> {
   @override
   void initState() {
     super.initState();
-    _qty.addListener(() => setState(() {}));
     LotApi.holders().then((h) {
       if (mounted) setState(() => _holders = h);
     }).catchError((Object e) {
@@ -388,29 +388,51 @@ class _NewLotSheetState extends State<NewLotSheet> {
 
   @override
   void dispose() {
-    _qty.dispose();
+    for (final c in _sel.values) {
+      c.dispose();
+    }
     _note.dispose();
     super.dispose();
   }
 
-  int get _n => int.tryParse(_qty.text.trim()) ?? 0;
+  StoreItem _it(int id) => _items.firstWhere((i) => i.id == id);
+  int _n(int id) => int.tryParse(_sel[id]?.text.trim() ?? '') ?? 0;
 
-  bool get _valid => _item != null && _holder != null && _n > 0 && _n <= (_item?.onHand ?? 0);
+  void _toggle(StoreItem i) => setState(() {
+        final c = _sel.remove(i.id);
+        if (c != null) {
+          c.dispose();
+        } else {
+          _sel[i.id] = TextEditingController()..addListener(() => setState(() {}));
+        }
+        _err = null;
+      });
+
+  bool get _valid =>
+      _sel.isNotEmpty && _holder != null && _sel.keys.every((id) => _n(id) > 0 && _n(id) <= _it(id).onHand);
 
   Future<void> _send() async {
     setState(() {
       _busy = true;
       _err = null;
     });
+    final done = <String>[];
     try {
-      final r = await LotApi.create(_item!.id, _holder!.id, _n, _note.text.trim());
-      if (!mounted) return;
-      if (r['status'] == 'ok') {
-        attSnack(context, '$_n ${_item!.unit} ${_item!.name} لەسەر ${_holder!.name} تۆمار کرا');
-        Navigator.pop(context, true);
-      } else {
-        setState(() => _err = lotMessage('${r['status']}'));
+      for (final id in _sel.keys.toList()) {
+        final it = _it(id), n = _n(id);
+        final r = await LotApi.create(id, _holder!.id, n, _note.text.trim());
+        if (!mounted) return;
+        if (r['status'] != 'ok') {
+          setState(() => _err = '${it.name}: ${lotMessage('${r['status']}')}'
+              '${done.isEmpty ? '' : '\n(${done.join('، ')} تۆمار کران)'}');
+          return;
+        }
+        done.add('$n ${it.unit} ${it.name}');
+        setState(() => _sel.remove(id)?.dispose());
       }
+      if (!mounted) return;
+      attSnack(context, '${done.join('، ')} لەسەر ${_holder!.name} تۆمار کرا');
+      Navigator.pop(context, true);
     } catch (e) {
       if (mounted) setState(() => _err = friendlyError(e));
     } finally {
@@ -420,46 +442,54 @@ class _NewLotSheetState extends State<NewLotSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final it = _item;
+    final n = _sel.length;
     return AttSheetFrame(
       title: 'دانی کەرەستە بە چاودێر',
-      subtitle: 'چاودێر بە سکانی QR دابەشی دەکات بەسەر کرێکاراندا',
+      subtitle: 'چەند کەرەستە بە یەک جار هەڵبژێرە • چاودێر بە سکانی QR دابەشی دەکات',
       accent: _deep,
       icon: Icons.group_add_rounded,
       button: attSheetButton(
         key: const Key('lot-send'),
-        label: _valid ? 'تۆمارکردن لەسەر ${_holder!.name}' : 'تۆمارکردن',
+        label: _valid
+            ? (n == 1 ? 'تۆمارکردن لەسەر ${_holder!.name}' : 'تۆمارکردنی $n کەرەستە لەسەر ${_holder!.name}')
+            : 'تۆمارکردن',
         icon: Icons.check_rounded,
         color: _deep,
         onPressed: _valid && !_busy ? _send : null,
       ),
       children: [
-        AttSheetFrame.label('کام کەرەستە؟'),
+        AttSheetFrame.label('کام کەرەستانە؟ (دەتوانیت چەندێک هەڵبژێریت)'),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final i in _items)
-            ChoiceChip(
+            FilterChip(
               key: Key('lot-item-${i.id}'),
-              selected: _item?.id == i.id,
-              onSelected: (_) => setState(() => _item = i),
+              selected: _sel.containsKey(i.id),
+              onSelected: _busy ? null : (_) => _toggle(i),
               label: Text('${i.name} (${storeQty(i.onHand)})'),
-              labelStyle: TextStyle(fontWeight: FontWeight.w800, color: _item?.id == i.id ? Colors.white : AppColors.ink),
+              labelStyle:
+                  TextStyle(fontWeight: FontWeight.w800, color: _sel.containsKey(i.id) ? Colors.white : AppColors.ink),
               selectedColor: _deep,
-              showCheckmark: false,
+              checkmarkColor: _gold,
             ),
         ]),
-        AttSheetFrame.label('چەند؟'),
-        TextField(
-          key: const Key('lot-qty'),
-          controller: _qty,
-          keyboardType: TextInputType.number,
-          textDirection: TextDirection.ltr,
-          decoration: InputDecoration(
-            hintText: 'بۆ نموونە 40',
-            suffixText: it?.unit,
-            helperText: it == null ? null : 'لە مەخزەن: ${storeQty(it.onHand)} ${it.unit}',
-            errorText: it != null && _n > it.onHand ? 'ئەوەندە لە مەخزەن نییە' : null,
+        if (_sel.isNotEmpty) AttSheetFrame.label('چەند؟'),
+        for (final id in _sel.keys)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: TextField(
+              key: Key('lot-qty-$id'),
+              controller: _sel[id],
+              keyboardType: TextInputType.number,
+              textDirection: TextDirection.ltr,
+              decoration: InputDecoration(
+                labelText: _it(id).name,
+                hintText: 'بۆ نموونە 40',
+                suffixText: _it(id).unit,
+                helperText: 'لە مەخزەن: ${storeQty(_it(id).onHand)} ${_it(id).unit}',
+                errorText: _n(id) > _it(id).onHand ? 'ئەوەندە لە مەخزەن نییە' : null,
+              ),
+            ),
           ),
-        ),
         AttSheetFrame.label('بە کام چاودێر؟'),
         if (_holders == null && _err == null)
           const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator()))

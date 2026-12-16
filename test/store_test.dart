@@ -66,6 +66,44 @@ void main() {
     expect(find.text('ماوە: 5 دانە'), findsOneWidget);
   });
 
+  testWidgets('basket: several items for one worker, sent together without leaving the screen', (t) async {
+    await t.binding.setSurfaceSize(const Size(420, 1400));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final sent = <(int, num)>[];
+    await t.pumpWidget(
+      MaterialApp(
+        home: StoreIssueScreen(
+          items: _items,
+          target: const StoreTarget.worker(5, 'ئەحمەد'),
+          lastLoader: (i, to) async => const [],
+          send: (i, q, to, n, rep, why) async {
+            sent.add((i, q));
+            return const IssueResult('ok', onHand: 3);
+          },
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('گسک'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('issue-qty')), '2');
+    await t.pump();
+    await t.tap(find.byKey(const Key('issue-add')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('issue-cart')), findsOneWidget);
+    expect(sent, isEmpty, reason: 'nothing is sent until the final button');
+    await t.tap(find.text('گاز (گازۆیل)'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('issue-qty')), '20');
+    await t.pump();
+    expect(find.text('دانی هەمووی (2 شت)'), findsOneWidget);
+    await t.tap(find.byKey(const Key('issue-send')));
+    await t.pumpAndSettle();
+    expect(sent.length, 2);
+    expect(sent.first, (2, 2));
+    expect(find.text('2 شت درا بە ئەحمەد'), findsOneWidget);
+  });
+
   testWidgets('shows when the item was last given and swaps a broken one', (t) async {
     await t.binding.setSurfaceSize(const Size(420, 1600));
     addTearDown(() => t.binding.setSurfaceSize(null));
