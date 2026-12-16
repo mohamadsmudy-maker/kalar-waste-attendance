@@ -37,6 +37,7 @@ import '../../services/badge_pdf.dart';
 import 'staff_reports.dart';
 import '../attendance_screen.dart';
 import 'dashboard_screen.dart';
+import 'reports_hub_screen.dart';
 import '../face_review_screen.dart';
 import '../tracking_screen.dart';
 import 'account_requests_screen.dart';
@@ -234,24 +235,33 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   static const _summary = 11;
 
   /// بەشەکانی دەرەوەی تابەکان (پەڕەی جیا دەکەنەوە)
-  static const _store = -1, _workshop = -2;
+  static const _store = -1, _workshop = -2, _reports = -3;
 
   /// گرووپی بەشەکان، بۆ ئەوەی هەر شتێک بە ئاسانی بدۆزرێتەوە و تێکەڵ نەبن
   static const _groups = <(String, List<int>)>[
     ('کارمەندان', [3, 8, 1, 2]),
-    ('ئامادەبوون و مووچە', [4, 5]),
+    ('ڕاپۆرت، ئامادەبوون و مووچە', [_reports, 4, 5]),
     ('ئۆتۆمبێل و مەخزەن', [7, _store, _workshop]),
     ('گشتی', [6, 9, 10]),
   ];
 
   /// بەشەکانی دەرەوەی تابەکان
   static const _extras = <(IconData, String, int, int)>[
+    (Icons.query_stats_rounded, 'ڕاپۆرتەکان', 0, _reports),
     (Icons.warehouse_rounded, 'مەخزەن', 0, _store),
     (Icons.car_repair_rounded, 'وەرشە', 0, _workshop),
   ];
 
   void _openExtra(int i) => Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => i == _store ? const StoreScreen(admin: true) : const WorkshopScreen(admin: true)));
+      builder: (_) => switch (i) {
+            _store => const StoreScreen(admin: true),
+            _workshop => const WorkshopScreen(admin: true),
+            _ => ReportsHubScreen(
+                teams: _teams ?? const [],
+                shifts: _shifts,
+                onTab: (t) => _tabs?.index = t,
+              ),
+          }));
 
   void _openFaces() => Navigator.of(context)
       .push(MaterialPageRoute(builder: (_) => FaceReviewScreen(teams: _teams ?? const [], isAdmin: true)));

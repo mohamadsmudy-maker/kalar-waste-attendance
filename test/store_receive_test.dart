@@ -85,8 +85,10 @@ void main() {
     await t.testTextInput.receiveAction(TextInputAction.done); // Enter لە خانەی بڕ ← دەچێتە ناو وەسڵ
     await t.pump();
     expect(find.byKey(const Key('receive-lines')), findsOneWidget);
-    expect(find.text('+20'), findsOneWidget); // نیشانە لەسەر کارتی هێلەک
+    expect(find.descendant(of: find.byKey(const Key('receive-item-2')), matching: find.text('+20')), findsOneWidget); // نیشانە لەسەر کارتی هێلەک
 
+    await t.ensureVisible(find.byKey(const Key('receive-item-3')));
+    await t.pump();
     await t.tap(find.byKey(const Key('receive-item-3')));
     await t.pump();
     await t.enterText(find.byKey(const Key('receive-qty')), '10');

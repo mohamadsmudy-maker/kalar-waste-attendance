@@ -211,7 +211,7 @@ void main() {
     expect(find.textContaining('420', findRichText: true), findsOneWidget);
     expect(find.text('نەماوە'), findsOneWidget);
     expect(find.text('هێشتا نەهاتووە'), findsOneWidget);
-    await t.tap(find.text('ئۆتۆمبێل'));
+    await t.tap(find.text('گازی ئۆتۆمبێل'));
     await t.pumpAndSettle();
     expect(find.textContaining('120,010', findRichText: true), findsOneWidget);
     expect(find.text('20.0 لیتر'), findsOneWidget);
@@ -324,7 +324,7 @@ void main() {
     await t.pumpWidget(MaterialApp(home: StoreScreen(preview: (_items, const [], const []))));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('store-tool-counts')), findsOneWidget);
-    expect(find.byKey(const Key('store-tool-stickers')), findsOneWidget);
+    expect(find.byKey(const Key('store-tool-stickers')), findsNothing);
     expect(find.text('ئامرازەکان'), findsWidgets);
     await t.tap(find.byKey(const Key('store-more')));
     await t.pumpAndSettle();

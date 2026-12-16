@@ -110,11 +110,12 @@ void main() {
 
   testWidgets('home menu is grouped and has store + workshop', (t) async {
     await pump(t);
-    for (final g in ['کارمەندان', 'ئامادەبوون و مووچە', 'ئۆتۆمبێل و مەخزەن', 'گشتی']) {
+    for (final g in ['کارمەندان', 'ڕاپۆرت، ئامادەبوون و مووچە', 'ئۆتۆمبێل و مەخزەن', 'گشتی']) {
       await t.scrollUntilVisible(find.text(g).first, 150, scrollable: find.byType(Scrollable).first);
       expect(find.text(g), findsWidgets);
     }
     expect(find.text('مەخزەن'), findsOneWidget);
+    expect(find.text('ڕاپۆرتەکان'), findsOneWidget);
     expect(find.text('وەرشە'), findsOneWidget);
     expect(find.text('ئەکاونتەکان'), findsOneWidget);
     await t.binding.setSurfaceSize(null);

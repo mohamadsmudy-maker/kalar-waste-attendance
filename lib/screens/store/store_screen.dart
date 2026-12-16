@@ -7,7 +7,6 @@ import '../receipts_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../services/file_export.dart';
 import '../../services/attendance_service.dart' show AttendanceService;
 import '../../services/store_service.dart';
 import '../../theme.dart';
@@ -191,18 +190,6 @@ class _StoreScreenState extends State<StoreScreen> {
       if (r == 'ok') _load();
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e), ok: false);
-    }
-  }
-
-  Future<void> _stickers() async {
-    final list = _vehicles;
-    if (list == null || list.isEmpty) return;
-    try {
-      final bytes = await VehicleStickerPdf.build(list);
-      final saved = await exportFile(bytes, 'vehicle_qr.pdf', mime: 'application/pdf', subject: 'ستیکەری ئۆتۆمبێل');
-      if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا: $saved');
-    } catch (e) {
-      if (mounted) attSnack(context, friendlyError(e, 'PDF دروست نەکرا'), ok: false);
     }
   }
 
@@ -569,7 +556,7 @@ class _StoreScreenState extends State<StoreScreen> {
                         child: Row(children: [
                           Icon(t.$2, color: _deep, size: 22),
                           const SizedBox(width: 12),
-                          Text(t.$3, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          Flexible(child: Text(t.$3, style: const TextStyle(fontWeight: FontWeight.w700))),
                         ]),
                       ),
                   ],
@@ -597,7 +584,7 @@ class _StoreScreenState extends State<StoreScreen> {
               labelStyle: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md),
               tabs: [
                 Tab(text: 'کەرەستە'),
-                Tab(text: 'ئۆتۆمبێل'),
+                Tab(text: 'گازی ئۆتۆمبێل'),
                 Tab(text: 'مێژوو'),
               ],
             ),
@@ -1062,13 +1049,11 @@ class _StoreScreenState extends State<StoreScreen> {
     ('item', Icons.add_box_rounded, 'کەرەستەی نوێ'),
     ('counts', Icons.fact_check_rounded, 'مێژووی ژماردنەکان'),
     if (widget.admin) ('fuel', Icons.local_gas_station_rounded, 'گازی نائاسایی'),
-    ('stickers', Icons.qr_code_2_rounded, 'ستیکەری QR بۆ ئۆتۆمبێلەکان (PDF)'),
     ('reload', Icons.refresh_rounded, 'نوێکردنەوە'),
   ];
 
   void _runTool(String v) => switch (v) {
     'item' => _itemEdit(),
-    'stickers' => _stickers(),
     'counts' => _openCounts(),
     'fuel' => _openFuelAlerts(),
     _ => _load(),
@@ -1275,29 +1260,48 @@ class _StoreScreenState extends State<StoreScreen> {
     return _wrap(
       ListView.separated(
         padding: const EdgeInsets.only(top: 14, bottom: 24),
-        itemCount: list.length,
+        itemCount: list.length + 1,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (_, i) => _VehicleCard(
-          v: list[i],
-          onFuel: fuel == null
-              ? null
-              : () => _issue(
-                  to: StoreTarget.vehicle(list[i].id, list[i].name, sub: list[i].plate ?? ''),
-                  item: fuel,
+        itemBuilder: (_, j) => j == 0
+            ? Container(
+                key: const Key('store-fuel-hint'),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.mint,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
-          onKm: () => _odometer(list[i]),
-          onHistory: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => StoreHistoryPage(
-                title: list[i].label,
-                loader: () => StoreService.history(vehicle: list[i].id),
-              ),
-            ),
-          ),
-        ),
+                child: Row(children: [
+                  Icon(Icons.local_gas_station_rounded, color: _deep),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'تەنها گازدان بە ئۆتۆمبێلەکان لێرەیە: لیتر و کیلۆمەتر. '
+                      'بەڵگەنامە، شۆفێر و ستیکەری QR لە بەشی «سەیارەکان» و «ڕاپۆرتەکان» ن.',
+                      style: TextStyle(fontSize: AppText.sm, height: 1.5, color: _deep),
+                    ),
+                  ),
+                ]),
+              )
+            : _vehicleCard(list[j - 1], fuel),
       ),
     );
   }
+
+  Widget _vehicleCard(StoreVehicle v, StoreItem? fuel) => _VehicleCard(
+        v: v,
+        onFuel: fuel == null
+            ? null
+            : () => _issue(to: StoreTarget.vehicle(v.id, v.name, sub: v.plate ?? ''), item: fuel),
+        onKm: () => _odometer(v),
+        onHistory: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => StoreHistoryPage(
+              title: v.label,
+              loader: () => StoreService.history(vehicle: v.id),
+            ),
+          ),
+        ),
+      );
 
   // ── مێژوو ──
   Widget _historyTab() {

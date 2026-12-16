@@ -280,7 +280,7 @@ void main() {
       await tester.pumpAndSettle();
     }
     // ٢٤ سویچی سێرڤەر + ١٠ جۆری ئاگادارکردنەوەی ئەم مۆبایلە (+ سویچی قۆناغ لە سەرەوە نییە لە پەڕەکاندا)
-    expect(switches + find.byType(SwitchListTile).evaluate().length, 36); // + شوێنی ناردنی ئامادەبوون
+    expect(switches + find.byType(SwitchListTile).evaluate().length, 37); // + شوێنی ناردنی ئامادەبوون + ڕاپۆرتی مانگانە
     expect(find.text('پاشەکەوتکردن'), findsOneWidget, reason: 'unsaved change still shows save on the main page');
     expect(tester.takeException(), isNull);
   });
