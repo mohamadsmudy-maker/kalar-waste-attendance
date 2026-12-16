@@ -19,6 +19,7 @@ void main() {
         month: DateTime(2026, 11),
         loader: (_) async => List.of(paid),
         counter: (_) async => 40,
+        closedCheck: (_) async => true,
         lookup: (code, m) async {
           calls.add('lookup $code');
           return const PayTarget(id: 12, name: 'سەلام کەریم', title: 'ژینگەپارێز', closed: true, amount: 450000);
@@ -57,6 +58,7 @@ void main() {
         month: DateTime(2026, 11),
         loader: (_) async => const [],
         counter: (_) async => 0,
+        closedCheck: (_) async => true,
         lookup: (code, m) async => PayTarget(
             id: 3, name: 'ئەحمەد', closed: false, paidAt: DateTime(2026, 12, 2, 9, 5), paidBy: 'ڕزگار'),
         recorder: (w, m, s) async => fail('must not record twice'),
@@ -75,6 +77,23 @@ void main() {
     expect(find.textContaining('دانەخراوە'), findsOneWidget);
   });
 
+  testWidgets('month not closed yet: scanning is locked with an explanation', (t) async {
+    await t.pumpWidget(MaterialApp(
+      home: PayoutScreen(
+        month: DateTime(2026, 11),
+        loader: (_) async => const [],
+        counter: (_) async => 0,
+        closedCheck: (_) async => false,
+        lookup: (c, m) async => fail('must not look up'),
+      ),
+    ));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('pay-locked')), findsOneWidget);
+    expect(find.textContaining('دانەخراوە'), findsOneWidget);
+    expect(find.byKey(const Key('pay-scan')), findsNothing);
+    expect(find.byKey(const Key('pay-manual')), findsNothing);
+  });
+
   testWidgets('month cannot go past the current month', (t) async {
     final now = DateTime.now();
     await t.pumpWidget(MaterialApp(
@@ -82,6 +101,7 @@ void main() {
         month: DateTime(now.year, now.month),
         loader: (_) async => const [],
         counter: (_) async => 0,
+        closedCheck: (_) async => false,
       ),
     ));
     await t.pumpAndSettle();

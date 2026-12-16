@@ -972,6 +972,7 @@ select t.as_user('00000000-0000-0000-0000-000000000002');                       
 select t.check(close_month('2026-10-01') = 'forbidden', 'only the admin closes a month');
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(close_month((iraq_now() + interval '2 months')::date) = 'future', 'a future month cannot be closed');
+select t.check(close_month(iraq_now()::date) = 'not_ended', 'the current month cannot be closed before it ends');
 select t.check(close_month('2026-10-15') = 'ok', 'admin closes October');
 select t.check(close_month('2026-10-01') = 'already', 'once');
 select t.check(month_closed('2026-10-31') and not month_closed('2026-11-01'), 'only October is closed');
@@ -2188,6 +2189,7 @@ select t.as_user('00000000-0000-0000-0000-000000000002');
 select t.check(pay_record(1, '2026-10-01')->>'status' = 'forbidden', 'a supervisor is not a payer by default');
 select t.check(set_payer('00000000-0000-0000-0000-000000000002', true) = 'forbidden', 'only admin grants payer');
 select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(pay_record(1, '2026-11-01')->>'status' = 'not_closed', 'no QR payout before the month is closed');
 select t.check(close_month('2026-10-15') in ('ok','already'), 'close October for pay: ' || close_month('2026-10-15'));
 reset role;
 update closed_months set payroll = payroll || '[{"worker_id": 1, "shift": "morning", "net": 400000}, {"worker_id": 1, "shift": "evening", "net": 100000}]'::jsonb

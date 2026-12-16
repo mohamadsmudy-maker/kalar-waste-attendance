@@ -13,8 +13,18 @@ import 'qr_scan_screen.dart';
 bool payQrOk(String v) => RegExp(r'^\s*KW[:\-]0*\d{1,12}\s*$', caseSensitive: false).hasMatch(v);
 
 const _months = [
-  'کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران',
-  'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم',
+  'کانوونی دووەم',
+  'شوبات',
+  'ئازار',
+  'نیسان',
+  'ئایار',
+  'حوزەیران',
+  'تەممووز',
+  'ئاب',
+  'ئەیلوول',
+  'تشرینی یەکەم',
+  'تشرینی دووەم',
+  'کانوونی یەکەم',
 ];
 String payMonthName(DateTime m) => '${_months[m.month - 1]} ${m.year}';
 
@@ -24,7 +34,16 @@ String _hm(DateTime t) {
 }
 
 class PayoutScreen extends StatefulWidget {
-  const PayoutScreen({super.key, this.month, this.admin = false, this.lookup, this.recorder, this.loader, this.counter});
+  const PayoutScreen({
+    super.key,
+    this.month,
+    this.admin = false,
+    this.lookup,
+    this.recorder,
+    this.loader,
+    this.counter,
+    this.closedCheck,
+  });
 
   final DateTime? month;
 
@@ -36,6 +55,7 @@ class PayoutScreen extends StatefulWidget {
   final Future<String> Function(int worker, DateTime month, bool scanned)? recorder;
   final Future<List<Payout>> Function(DateTime month)? loader;
   final Future<int> Function(DateTime month)? counter;
+  final Future<bool> Function(DateTime month)? closedCheck;
 
   @override
   State<PayoutScreen> createState() => _PayoutScreenState();
@@ -46,6 +66,9 @@ class _PayoutScreenState extends State<PayoutScreen> {
   List<Payout> _list = [];
   int _expected = 0;
   bool _loading = true, _busy = false;
+
+  /// مانگەکە داخراوە؟ (null = نەزانراو). تا دانەخرێت سکان ناچالاکە.
+  bool? _closed;
   String? _err;
   String _q = '';
 
@@ -66,10 +89,12 @@ class _PayoutScreenState extends State<PayoutScreen> {
     try {
       final l = await (widget.loader ?? PayoutService.list)(_month);
       final n = await (widget.counter ?? PayoutService.expected)(_month);
+      final closed = await (widget.closedCheck ?? PayoutService.isClosed)(_month);
       if (!mounted) return;
       setState(() {
         _list = l;
         _expected = n;
+        _closed = closed;
       });
     } catch (e) {
       if (mounted) setState(() => _err = 'لیست نەهات. ئینتەرنێت بپشکنە و دووبارە هەوڵ بدەرەوە.');
@@ -82,7 +107,10 @@ class _PayoutScreenState extends State<PayoutScreen> {
     final n = DateTime(_month.year, _month.month + d);
     final now = DateTime.now();
     if (n.isAfter(DateTime(now.year, now.month))) return;
-    setState(() => _month = n);
+    setState(() {
+      _month = n;
+      _closed = null;
+    });
     _load();
   }
 
@@ -113,8 +141,10 @@ class _PayoutScreenState extends State<PayoutScreen> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('تەنها ئەگەر باجەکە نییە یان ناخوێنرێتەوە. لە ئێکسڵ وەک «بێ سکان» تۆمار دەکرێت.',
-                  textAlign: TextAlign.center),
+              const Text(
+                'تەنها ئەگەر باجەکە نییە یان ناخوێنرێتەوە. لە ئێکسڵ وەک «بێ سکان» تۆمار دەکرێت.',
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 12),
               TextField(
                 key: const Key('pay-manual-code'),
@@ -166,14 +196,15 @@ class _PayoutScreenState extends State<PayoutScreen> {
   }
 
   Future<void> _confirm(PayTarget t, bool scanned) async {
-    final go = await showAttSheet<bool>(
-      context,
-      (ctx) => _PayCard(target: t, month: _month, scanned: scanned),
-    );
+    final go = await showAttSheet<bool>(context, (ctx) => _PayCard(target: t, month: _month, scanned: scanned));
     if (go != true || !mounted) return;
     setState(() => _busy = true);
     try {
-      final st = await (widget.recorder ?? ((w, m, s) => PayoutService.record(w, m, scanned: s)))(t.id, _month, scanned);
+      final st = await (widget.recorder ?? ((w, m, s) => PayoutService.record(w, m, scanned: s)))(
+        t.id,
+        _month,
+        scanned,
+      );
       if (!mounted) return;
       attSnack(context, PayoutService.message(st), ok: st == 'ok');
       if (st == 'ok') await _load();
@@ -185,10 +216,12 @@ class _PayoutScreenState extends State<PayoutScreen> {
   }
 
   Future<void> _undo(Payout p) async {
-    final ok = await attConfirm(context,
-        title: 'تۆماری مووچەی ${p.name} هەڵبوەشێنرێتەوە؟',
-        message: 'تەنها ئەگەر بە هەڵە تۆمار کرابێت. ✓ لە ئێکسڵ لادەچێت.',
-        action: 'هەڵوەشاندنەوە');
+    final ok = await attConfirm(
+      context,
+      title: 'تۆماری مووچەی ${p.name} هەڵبوەشێنرێتەوە؟',
+      message: 'تەنها ئەگەر بە هەڵە تۆمار کرابێت. ✓ لە ئێکسڵ لادەچێت.',
+      action: 'هەڵوەشاندنەوە',
+    );
     if (!ok || !mounted) return;
     try {
       final st = await PayoutService.undo(p.id);
@@ -242,10 +275,12 @@ class _PayoutScreenState extends State<PayoutScreen> {
                     icon: const Icon(Icons.chevron_right_rounded),
                   ),
                   Expanded(
-                    child: Text(payMonthName(_month),
-                        key: const Key('pay-month'),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.ink)),
+                    child: Text(
+                      payMonthName(_month),
+                      key: const Key('pay-month'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.ink),
+                    ),
                   ),
                   IconButton(
                     key: const Key('pay-next'),
@@ -256,49 +291,59 @@ class _PayoutScreenState extends State<PayoutScreen> {
                 ],
               ),
               const SizedBox(height: 8),
+              if (_closed == false) _lockedNote(),
               // دوگمەی گەورەی سکان
-              SizedBox(
-                height: 92,
-                child: FilledButton(
-                  key: const Key('pay-scan'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F3B2A),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-                  ),
-                  onPressed: _busy ? null : _scan,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _busy
-                          ? const SizedBox(
-                              width: 30, height: 30, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.6))
-                          : const Icon(Icons.qr_code_scanner_rounded, size: 38, color: Color(0xFFF2C14E)),
-                      const SizedBox(width: 14),
-                      const Flexible(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('QR ـی کارمەند بخوێنەوە',
-                                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white)),
-                            Text('دوای ئیمزا، باجەکەی سکان بکە',
-                                style: TextStyle(fontSize: 13, color: Color(0xCCFFFFFF))),
-                          ],
+              if (_closed == true)
+                SizedBox(
+                  height: 92,
+                  child: FilledButton(
+                    key: const Key('pay-scan'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF0F3B2A),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                    ),
+                    onPressed: _busy ? null : _scan,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _busy
+                            ? const SizedBox(
+                                width: 30,
+                                height: 30,
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.6),
+                              )
+                            : const Icon(Icons.qr_code_scanner_rounded, size: 38, color: Color(0xFFF2C14E)),
+                        const SizedBox(width: 14),
+                        const Flexible(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'QR ـی کارمەند بخوێنەوە',
+                                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white),
+                              ),
+                              Text(
+                                'دوای ئیمزا، باجەکەی سکان بکە',
+                                style: TextStyle(fontSize: 13, color: Color(0xCCFFFFFF)),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  key: const Key('pay-manual'),
-                  onPressed: _busy ? null : _manual,
-                  icon: const Icon(Icons.keyboard_rounded, size: 18),
-                  label: const Text('باج نییە؟ ژمارەکەی بنووسە'),
+              if (_closed == true)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    key: const Key('pay-manual'),
+                    onPressed: _busy ? null : _manual,
+                    icon: const Icon(Icons.keyboard_rounded, size: 18),
+                    label: const Text('باج نییە؟ ژمارەکەی بنووسە'),
+                  ),
                 ),
-              ),
               const SizedBox(height: 6),
               // پێشکەوتن
               Container(
@@ -313,11 +358,15 @@ class _PayoutScreenState extends State<PayoutScreen> {
                   children: [
                     Row(
                       children: [
-                        Text('${_list.length}',
-                            key: const Key('pay-count'),
-                            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: AppColors.present)),
-                        Text(' / $_expected  کەس مووچەیان وەرگرتووە',
-                            style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted)),
+                        Text(
+                          '${_list.length}',
+                          key: const Key('pay-count'),
+                          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: AppColors.present),
+                        ),
+                        Text(
+                          ' / $_expected  کەس مووچەیان وەرگرتووە',
+                          style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -332,8 +381,10 @@ class _PayoutScreenState extends State<PayoutScreen> {
                     ),
                     if (total > 0) ...[
                       const SizedBox(height: 8),
-                      Text('کۆی دراو: ${AttendanceService.money(total)} دینار',
-                          style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
+                      Text(
+                        'کۆی دراو: ${AttendanceService.money(total)} دینار',
+                        style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink),
+                      ),
                     ],
                   ],
                 ),
@@ -352,12 +403,17 @@ class _PayoutScreenState extends State<PayoutScreen> {
                   ),
                 ),
               if (_loading)
-                const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
+                const Padding(
+                  padding: EdgeInsets.all(30),
+                  child: Center(child: CircularProgressIndicator()),
+                )
               else if (_err != null)
                 attEmptyView(Icons.wifi_off_rounded, _err!)
               else if (_list.isEmpty)
-                attEmptyView(Icons.payments_outlined,
-                    'هێشتا کەس مووچەی ${payMonthName(_month)} ی وەرنەگرتووە. باجی یەکەم کارمەند سکان بکە.')
+                attEmptyView(
+                  Icons.payments_outlined,
+                  'هێشتا کەس مووچەی ${payMonthName(_month)} ی وەرنەگرتووە. باجی یەکەم کارمەند سکان بکە.',
+                )
               else
                 for (final p in shown) _row(p),
             ],
@@ -366,6 +422,43 @@ class _PayoutScreenState extends State<PayoutScreen> {
       ),
     );
   }
+
+  Widget _lockedNote() => Container(
+    key: const Key('pay-locked'),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: AppColors.line),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(16)),
+          child: Icon(Icons.lock_clock_rounded, size: 28, color: AppColors.muted),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'دانی مووچە هێشتا کارا نییە',
+                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: AppColors.ink),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'مانگی ${payMonthName(_month)} هێشتا دانەخراوە. دوای ئەوەی مانگ تەواو بوو و ئەدمین لیستی مووچەکەی داخست، سکانی QR کارا دەبێت.',
+                style: TextStyle(color: AppColors.muted, height: 1.4),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _row(Payout p) => Container(
     key: Key('pay-row-${p.workerId}'),
@@ -388,7 +481,10 @@ class _PayoutScreenState extends State<PayoutScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(p.name, style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.ink)),
+              Text(
+                p.name,
+                style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.ink),
+              ),
               Text(
                 [
                   if (p.amount != null) '${AttendanceService.money(p.amount!)} د',
@@ -398,8 +494,10 @@ class _PayoutScreenState extends State<PayoutScreen> {
                 style: TextStyle(fontSize: 12.5, color: AppColors.muted),
               ),
               if (!p.scanned)
-                Text('بێ سکان (بە ژمارە)',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.fg(attOrange))),
+                Text(
+                  'بێ سکان (بە ژمارە)',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.fg(attOrange)),
+                ),
             ],
           ),
         ),
@@ -434,21 +532,26 @@ class _PayCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(t.name,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.ink)),
+            Text(
+              t.name,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.ink),
+            ),
             if (t.title.isNotEmpty || t.team.isNotEmpty)
-              Text([t.title, t.team].where((x) => x.isNotEmpty).join('  •  '),
-                  textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
-            Text('KW-${t.id.toString().padLeft(5, '0')}',
-                textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+              Text(
+                [t.title, t.team].where((x) => x.isNotEmpty).join('  •  '),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.muted),
+              ),
+            Text(
+              'KW-${t.id.toString().padLeft(5, '0')}',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+            ),
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.wash,
-                borderRadius: BorderRadius.circular(16),
-              ),
+              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(16)),
               child: Column(
                 children: [
                   Text('مووچەی ${payMonthName(month)}', style: TextStyle(color: AppColors.muted)),
@@ -461,9 +564,11 @@ class _PayCard extends StatelessWidget {
                   if (!t.closed)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text('مانگەکە هێشتا دانەخراوە، بۆیە بڕەکە دیار نییە',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12.5, color: AppColors.fg(attOrange), fontWeight: FontWeight.w700)),
+                      child: Text(
+                        'مانگەکە هێشتا دانەخراوە، بۆیە بڕەکە دیار نییە',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12.5, color: AppColors.fg(attOrange), fontWeight: FontWeight.w700),
+                      ),
                     ),
                 ],
               ),
@@ -520,8 +625,10 @@ class _PayCard extends StatelessWidget {
           Icon(Icons.warning_amber_rounded, color: AppColors.fg(const Color(0xFF8A4B00))),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(s,
-                style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.fg(const Color(0xFF8A4B00)))),
+            child: Text(
+              s,
+              style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.fg(const Color(0xFF8A4B00))),
+            ),
           ),
         ],
       ),
@@ -586,18 +693,25 @@ class _PayersSheetState extends State<_PayersSheet> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-            child: Text('کێ مووچە دەدات؟',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.ink)),
+            child: Text(
+              'کێ مووچە دەدات؟',
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.ink),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-            child: Text('ئەم کەسانە لە ئەپەکەیان دوگمەی «دانی مووچە» دەبینن و دەتوانن باج سکان بکەن.',
-                style: TextStyle(color: AppColors.muted)),
+            child: Text(
+              'ئەم کەسانە لە ئەپەکەیان دوگمەی «دانی مووچە» دەبینن و دەتوانن باج سکان بکەن.',
+              style: TextStyle(color: AppColors.muted),
+            ),
           ),
           if (_err != null)
             attEmptyView(Icons.wifi_off_rounded, _err!)
           else if (_l == null)
-            const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            )
           else
             Flexible(
               child: ListView(

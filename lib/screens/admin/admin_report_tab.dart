@@ -96,7 +96,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
         content: Text(closing
             ? 'دوای داخستن هیچ کەسێک (تەنانەت ئەدمینیش) ناتوانێت ئامادەنەبوون، لێبڕین، ئیزافی، مۆڵەت یان گواستنەوەی ئەم مانگە بگۆڕێت.\n\n'
                 'لیستی مووچەکە وەک ئێستا هەڵدەگیرێت و Excelـەکەی هەمیشە هەمان دەبێت، تەنانەت ئەگەر دواتر مووچەی کەسێک بگۆڕیت.\n\n'
-                'ئەمە دوای دانی مووچە بکە.'
+                'دوای داخستن، دانی مووچە بە سکانی QR کارا دەبێت.'
             : 'ئەگەر بیکەیتەوە گۆڕانکاری دەکرێت و لیستی مووچە دووبارە دەژمێردرێتەوە (بە مووچەی ئێستا). '
                 'ئەمە لە تۆماری گۆڕانکارییەکان دەنووسرێت.'),
         actions: [
@@ -119,6 +119,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
           switch (r) {
             'ok' => closing ? 'مانگی $ym داخرا 🔒' : 'مانگی $ym کرایەوە',
             'future' => 'مانگی داهاتوو داناخرێت',
+            'not_ended' => 'مانگ هێشتا تەواو نەبووە، دوای کۆتایی دادەخرێت',
             'already' => 'پێشتر داخراوە',
             _ => 'تەنها ئەدمین دەتوانێت',
           },
@@ -138,6 +139,8 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     final future = DateTime(_month.year, _month.month).isAfter(DateTime(now.year, now.month));
     if (future) return const SizedBox.shrink();
     final open = c == null;
+    // مانگی ئێستا: تا کۆتایی نەیەت داناخرێت (دانی مووچە بە QR ـیش دوای داخستن کارا دەبێت)
+    final running = open && _month.year == now.year && _month.month == now.month;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
@@ -162,8 +165,10 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
             Text(open ? 'مانگەکە کراوەیە' : 'مانگەکە داخراوە',
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: open ? null : Colors.white)),
             Text(
-              open
-                  ? 'دوای دانی مووچە دایبخە'
+              running
+                  ? 'دوای کۆتایی مانگ دادەخرێت • ئینجا دانی مووچە بە QR کارا دەبێت'
+                  : open
+                  ? 'دایبخە بۆ ئەوەی دانی مووچە بە QR کارا بێت'
                   : [
                       if (c.closedBy.isNotEmpty) c.closedBy,
                       if (c.closedAt != null) '${c.closedAt!.day}/${c.closedAt!.month}/${c.closedAt!.year}',
@@ -177,6 +182,11 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
         const SizedBox(width: 8),
         if (_locking)
           const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+        else if (running)
+          Tooltip(
+            message: 'مانگ هێشتا تەواو نەبووە',
+            child: Icon(Icons.hourglass_top_rounded, color: AppColors.muted),
+          )
         else if (open)
           FilledButton.icon(
             onPressed: _toggleLock,

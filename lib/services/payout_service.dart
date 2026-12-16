@@ -110,6 +110,10 @@ class PayoutService {
     return '${r['status']}';
   }
 
+  /// دانی مووچە تەنها دوای داخستنی مانگ کارایە
+  static Future<bool> isClosed(DateTime month) async =>
+      await _db.rpc('month_closed', params: {'p_day': _m(month)}) == true;
+
   static Future<String> undo(int id) async => '${await _db.rpc('pay_undo', params: {'p_id': id})}';
 
   static Future<List<Payout>> list(DateTime month) async {
@@ -143,6 +147,7 @@ class PayoutService {
     'unknown' => 'ئەمە QR ـی باجی کارمەند نییە',
     'late' => 'تەنها لە ماوەی یەک کاتژمێردا دەتوانیت هەڵیبوەشێنیتەوە',
     'invalid' => 'مانگەکە هەڵەیە',
+    'not_closed' => 'دانی مووچە دوای داخستنی مانگ لەلایەن ئەدمینەوە کارا دەبێت',
     _ => 'هەڵەیەک ڕوویدا ($code)',
   };
 }
