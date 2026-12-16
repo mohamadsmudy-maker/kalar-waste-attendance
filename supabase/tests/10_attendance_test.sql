@@ -1690,7 +1690,9 @@ select t.check((select count(*) from store_stock()) = 7, 'seeded items: fuel + 6
 select t.check(store_receive((select id from store_items where name = 'گسک'), 10, 50000, 'کڕین') = 'ok', 'keeper receives brooms');
 select t.check(store_receive((select id from store_items where kind = 'fuel'), 500) = 'ok', 'keeper receives fuel');
 select t.check(store_receive((select id from store_items where name = 'گسک'), -3) = 'invalid', 'negative receive rejected');
-select t.check((store_issue((select id from store_items where name = 'گسک'), 3, 1, null, ''))->>'status' = 'ok', 'keeper gives 3 brooms to worker 1');
+select t.check((store_issue((select id from store_items where name = 'گسک'), 3, 1, null, '', p_scanned => false))->>'status' = 'ok', 'keeper gives 3 brooms to worker 1 (picked by name)');
+select t.check((select scanned from store_moves where kind = 'out' order by id desc limit 1) = false, 'name pick recorded as not scanned');
+select t.check((select scanned from store_history(p_worker => 1, p_limit => 1)) = false, 'history shows not scanned');
 select t.check((select on_hand from store_stock() where name = 'گسک') = 7, 'brooms on hand 10 - 3 = 7');
 select t.check((store_issue((select id from store_items where name = 'گسک'), 8, 1, null, ''))->>'status' = 'short', 'cannot give more than on hand');
 select t.check((store_issue((select id from store_items where name = 'گسک'), 1.5, 1, null, ''))->>'status' = 'whole', 'items given to a worker are whole');
@@ -1733,6 +1735,7 @@ set role authenticated;
 select t.check((select odometer from store_vehicles() where id = 1) = 120010, 'odometer grows by the driven km (jitter and bad points ignored)');
 select t.check((store_issue((select id from store_items where kind = 'fuel'), 80, null, 1, ''))->>'odometer' = '120010',
                'fuel is recorded with the current km');
+select t.check((select scanned from store_moves where kind = 'out' order by id desc limit 1) is null, 'old callers: scanned unknown');
 select t.check((select fuel_month from store_vehicles() where id = 1) = 80 and (select on_hand from store_stock() where kind = 'fuel') = 420,
                'fuel this month and fuel left');
 select t.as_user('00000000-0000-0000-0000-000000000003');
@@ -1811,15 +1814,17 @@ select t.as_user('00000000-0000-0000-0000-000000000003');
 select t.check((select open_count from workshop_vehicles() where id = 1) = 1, 'the reported problem shows as open');
 select t.check((workshop_save(1, 'oil', 'گۆڕینی زەیت و فلتەر',
                  '[{"name":"زەیتی بزوێنەر","qty":12,"price":9000},{"name":"فلتەری زەیت","qty":1,"price":15000}]'::jsonb,
-                 25000, 'وەرشەی ئازاد', 'R-1001', null, null, 130000))->>'cost' = '148000',
+                 25000, 'وەرشەی ئازاد', 'R-1001', null, null, 130000, p_scanned => true))->>'cost' = '148000',
                'oil change: 12×9000 + 15000 + 25000 labour = 148000');
 select t.check((select odometer = 120010 and next_km = 130000 and receipt_no = 'R-1001' and status = 'done'
                   from workshop_history(1) where kind = 'oil'), 'km taken from the vehicle, next oil change kept');
 select t.check((select jsonb_array_length(parts) from workshop_history(1) where kind = 'oil') = 2, 'parts listed');
+select t.check((select scanned from workshop_history(1) where kind = 'oil') = true, 'scanned vehicle recorded');
 select t.check((select oil_next_km from workshop_vehicles() where id = 1) = 130000, 'next oil change on the vehicle card');
 select t.check((workshop_save(1, 'repair', 'گۆڕینی پاتی برێک', '[{"name":"پاتی برێک","qty":4,"price":20000}]'::jsonb, 30000,
                  p_repair => (select id from workshop_history(1) where status = 'open')))->>'status' = 'ok',
                'the reported problem is closed by a repair');
+select t.check((select scanned from vehicle_repairs where description = 'برێک دەنگ دەدات') is null, 'old callers: scanned unknown');
 select t.check((select problem = 'برێک دەنگ دەدات' and work = 'گۆڕینی پاتی برێک' and cost = 110000
                   from workshop_history(1) where work = 'گۆڕینی پاتی برێک'), 'problem and work both kept; 80000 + 30000');
 select t.check((select open_count = 0 and count_year = 3 and cost_year = 283000 from workshop_vehicles() where id = 1),

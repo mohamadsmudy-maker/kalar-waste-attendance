@@ -243,4 +243,29 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('دوو جار گاز لە یەک ڕۆژدا'), findsOneWidget);
   });
+
+  testWidgets('give screen: QR first, no vehicle list, name search only behind "no QR"', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: StoreIssueScreen(
+          items: _items,
+          vehicles: const [StoreVehicle(id: 201, name: '201', plate: '12345', driver: 'عماد')],
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('issue-scan')), findsOneWidget);
+    expect(find.byKey(const Key('target-v201')), findsNothing);
+    expect(find.byKey(const Key('issue-search')), findsNothing);
+    await t.tap(find.byKey(const Key('issue-manual')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('issue-search')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('issue-search')), 'عما');
+    await t.pump();
+    expect(find.byKey(const Key('target-v201')), findsOneWidget);
+    await t.tap(find.byKey(const Key('target-v201')));
+    await t.pumpAndSettle();
+    expect(find.text('بێ سکان'), findsOneWidget);
+    expect(find.byKey(const Key('issue-rescan')), findsOneWidget);
+  });
 }

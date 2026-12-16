@@ -1925,7 +1925,7 @@ class MoveTile extends StatelessWidget {
                   ].join('  •  '),
                   style: TextStyle(fontSize: 11.5, color: _muted),
                 ),
-                if (m.closed != null || m.replaced != null)
+                if (m.closed != null || m.replaced != null || m.scanned == false)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Wrap(
@@ -1936,6 +1936,7 @@ class MoveTile extends StatelessWidget {
                           _Tag('${storeReasons[m.closed] ?? m.closed} • گۆڕدرایەوە', attRed),
                         if (m.replaced != null)
                           _Tag('لە جیاتی کۆنەکە (${storeReasons[m.replaced] ?? m.replaced})', attBlue),
+                        if (m.scanned == false) _Tag('بێ سکان', attOrange),
                       ],
                     ),
                   ),

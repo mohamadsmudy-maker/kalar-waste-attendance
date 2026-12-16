@@ -165,11 +165,12 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
     ),
   );
 
-  Future<void> _open(WorkshopVehicle v) async {
+  Future<void> _open(WorkshopVehicle v, {bool scanned = false}) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => VehicleRepairsScreen(
           vehicle: v,
+          scanned: scanned,
           admin: widget.admin,
           preview: widget.preview?.$2.where((r) => r.vehicleId == v.id).toList(),
           previewRepeats: widget.previewRepeats,
@@ -197,7 +198,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
       attSnack(context, 'ئەم ئۆتۆمبێلە لە سیستەمەکەدا نییە', ok: false);
       return;
     }
-    _open(v);
+    _open(v, scanned: true);
   }
 
   Future<void> _stickers() async {
@@ -583,7 +584,11 @@ class VehicleRepairsScreen extends StatefulWidget {
     this.admin = false,
     this.preview,
     this.previewRepeats = const [],
+    this.scanned = false,
   });
+
+  /// لە ستیکەری QR ـەوە کرایەوە (نەک لە لیستەکەوە)
+  final bool scanned;
   final List<RepeatRepair> previewRepeats;
 
   final WorkshopVehicle vehicle;
@@ -805,7 +810,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
   Future<void> _new([Repair? open]) async {
     final ok = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => RepairFormScreen(vehicle: _v, openRepair: open),
+        builder: (_) => RepairFormScreen(vehicle: _v, openRepair: open, scanned: widget.scanned),
       ),
     );
     if (ok == true) _load();
@@ -1273,6 +1278,18 @@ class _RepairCardState extends State<RepairCard> {
                 if (r.receiptNo.isNotEmpty) meta(Icons.receipt_long_rounded, 'ژمارەی وەسڵ: ${r.receiptNo}'),
                 if (r.nextKm != null) meta(Icons.oil_barrel_rounded, 'گۆڕینی داهاتووی زەیت: ${storeQty(r.nextKm!)} کم'),
                 if (r.doneBy.isNotEmpty) meta(Icons.person_rounded, 'تۆمارکەر: ${r.doneBy}'),
+                if (r.scanned == true) meta(Icons.verified_rounded, 'ستیکەری ئۆتۆمبێل سکان کرا'),
+                if (r.scanned == false)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Row(children: [
+                      Icon(Icons.qr_code_2_rounded, size: 16, color: AppColors.fg(const Color(0xFFB26A00))),
+                      const SizedBox(width: 6),
+                      Text('بێ سکان (لە لیستەوە تۆمار کرا)',
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.fg(const Color(0xFFB26A00)))),
+                    ]),
+                  ),
                 if (widget.onPhoto != null || widget.onDelete != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),

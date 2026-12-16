@@ -188,12 +188,16 @@ class Repair {
     this.doneBy = '',
     this.parts = const [],
     this.mine = false,
+    this.scanned,
   });
 
   final int id, vehicleId;
   final String vehicle, kind, problem, work, shop, receiptNo, reportedBy, doneBy;
   final DateTime date;
   final bool open, mine;
+
+  /// ستیکەری ئۆتۆمبێل سکان کرا؟ false = لە لیستەوە (بێ سکان)
+  final bool? scanned;
   final num labor, partsCost, cost;
   final int? odometer, nextKm;
   final String? photo;
@@ -225,6 +229,7 @@ class Repair {
     reportedBy: _s(m['reported_by']),
     doneBy: _s(m['done_by']),
     mine: m['mine'] == true,
+    scanned: m['scanned'] as bool?,
     parts: [
       for (final p in (m['parts'] as List? ?? const []))
         RepairPart(_s((p as Map)['name']), _n(p['qty']), _n(p['price']), fromStore: p['store'] == true),
@@ -456,6 +461,7 @@ class WorkshopService {
     DateTime? date,
     int? repair,
     String label = '',
+    bool scanned = false,
   }) async {
     // 📷 وێنەی وەسڵ: ڕێڕەوەکە پێشتر دیاری دەکرێت تا بێ ئینتەرنێتیش هەڵبگیرێت
     final photoPath = photoBytes == null ? photo : '$vehicle/${DateTime.now().millisecondsSinceEpoch}_${photoBytes.length}.jpg';
@@ -474,6 +480,7 @@ class WorkshopService {
             ? null
             : '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
         'p_repair': repair,
+        'p_scanned': scanned,
       };
     return Outbox.run(
       label: 'چاکردنەوە${label.isEmpty ? '' : ': $label'} • ${work.trim()}',

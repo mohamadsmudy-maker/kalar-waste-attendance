@@ -60,6 +60,12 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
   List<StoreTarget>? _found;
   Timer? _debounce;
   bool _busy = false, _scanning = false;
+
+  /// وەرگر بە QR ناسرایەوە؟ ئەگەر نا، تۆمارەکە «بێ سکان» دەبێت و ئەدمین دەیبینێت
+  bool _scanned = false;
+
+  /// گەڕان بە ناو تەنها کاتێک دەکرێتەوە کە QR نەبێت
+  bool _manual = false;
   String? _err;
   bool _changed = false;
 
@@ -131,7 +137,11 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
       final r = await (widget.lookup ?? StoreService.lookup)(code);
       if (!mounted) return;
       if (r is StoreTarget) {
-        setState(() => _to = r);
+        setState(() {
+          _to = r;
+          _scanned = true;
+          _manual = false;
+        });
         _loadLast();
       } else {
         setState(() => _err = '$r');
@@ -145,6 +155,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
 
   void _onSearch(String q) {
     _debounce?.cancel();
+    setState(() {}); // ئۆتۆمبێلەکان یەکسەر لە ناو لیستی ناوخۆییدا دەگەڕێن
     if (q.trim().length < 2) return setState(() => _found = null);
     _debounce = Timer(const Duration(milliseconds: 350), () async {
       try {
@@ -154,6 +165,16 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         if (mounted) setState(() => _err = friendlyError(e));
       }
     });
+  }
+
+  /// ئۆتۆمبێلەکان تەنها لە ئەنجامی گەڕاندا (ناو، ژمارە، تابلۆ یان شۆفێر)
+  List<StoreVehicle> get _vehicleHits {
+    final q = _search.text.trim().toLowerCase();
+    if (q.length < 2) return const [];
+    return [
+      for (final v in widget.vehicles)
+        if ('${v.name} ${v.plate ?? ''} ${v.driver ?? ''}'.toLowerCase().contains(q)) v,
+    ].take(12).toList();
   }
 
   num? get _q => num.tryParse(_qty.text.trim());
@@ -177,7 +198,8 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     try {
       final old = _reason == null ? null : _openOld;
       final r = await (widget.send ??
-          (i, q, t, n, rep, why) => StoreService.issue(i, q, t, note: n, replace: rep, reason: why))(
+          (i, q, t, n, rep, why) =>
+              StoreService.issue(i, q, t, note: n, replace: rep, reason: why, scanned: _scanned))(
         it.id,
         q,
         to,
@@ -438,7 +460,10 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
           key: Key('target-${p.vehicle ? 'v' : 'w'}${p.id}'),
           borderRadius: BorderRadius.circular(14),
           onTap: () {
-            setState(() => _to = p);
+            setState(() {
+              _to = p;
+              _scanned = false;
+            });
             _loadLast();
           },
           child: Container(
@@ -511,45 +536,64 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
           ),
         ),
       ),
-      const SizedBox(height: 14),
-      Row(
-        children: [
-          Expanded(child: Divider()),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10),
-            child: Text('یان بە ناو بگەڕێ', style: TextStyle(color: _muted)),
-          ),
-          Expanded(child: Divider()),
-        ],
-      ),
       const SizedBox(height: 10),
-      TextField(
-        controller: _search,
-        onChanged: _onSearch,
-        decoration: storeInput('ناوی کرێکار یان ژمارەکەی').copyWith(prefixIcon: const Icon(Icons.search_rounded)),
-      ),
-      if (_found != null && _found!.isEmpty)
-        Padding(
-          padding: EdgeInsets.all(12),
-          child: Text('کەس نەدۆزرایەوە', textAlign: TextAlign.center, style: TextStyle(color: _muted)),
+      if (!_manual)
+        Align(
+          child: TextButton.icon(
+            key: const Key('issue-manual'),
+            onPressed: () => setState(() => _manual = true),
+            icon: const Icon(Icons.help_outline_rounded, size: 18),
+            label: const Text('QR نییە؟ بە ناو بگەڕێ'),
+            style: TextButton.styleFrom(foregroundColor: _muted),
+          ),
+        )
+      else ...[
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: AppColors.soft(const Color(0xFFFFF3DC)),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(children: [
+            Icon(Icons.info_outline_rounded, size: 18, color: AppColors.fg(const Color(0xFF8A5A00))),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'تەنها بۆ کەسێک کە مۆبایل و باجی نییە. ئەم دانە بە «بێ سکان» تۆمار دەکرێت و ئەدمین دەیبینێت.',
+                style: TextStyle(fontSize: 12.5, color: AppColors.fg(const Color(0xFF8A5A00))),
+              ),
+            ),
+          ]),
         ),
-      if (_found != null && _found!.isNotEmpty) ...[
         const SizedBox(height: 10),
-        _targetGrid([
-          for (final p in _found!) _targetTile(p, Icons.person_rounded, AppColors.brand),
-        ]),
-      ],
-      if (_found == null && widget.vehicles.isNotEmpty) ...[
-        const SizedBox(height: 16),
-        Text('ئۆتۆمبێلەکان', style: TextStyle(fontWeight: FontWeight.w900, color: _muted)),
-        const SizedBox(height: 8),
-        _targetGrid([
-          for (final v in widget.vehicles)
-            _targetTile(
-                StoreTarget.vehicle(v.id, v.name, sub: [if (v.plate != null) v.plate!, if (v.driver != null) v.driver!].join(' • ')),
-                Icons.local_shipping_rounded,
-                _deep),
-        ]),
+        TextField(
+          key: const Key('issue-search'),
+          controller: _search,
+          onChanged: _onSearch,
+          autofocus: true,
+          decoration: storeInput('ناوی کرێکار، ژمارەکەی یان ئۆتۆمبێل')
+              .copyWith(prefixIcon: const Icon(Icons.search_rounded)),
+        ),
+        if (_found != null && _found!.isEmpty && _vehicleHits.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text('کەس نەدۆزرایەوە', textAlign: TextAlign.center, style: TextStyle(color: _muted)),
+          ),
+        if (_found != null && _found!.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _targetGrid([for (final p in _found!) _targetTile(p, Icons.person_rounded, AppColors.brand)]),
+        ],
+        if (_vehicleHits.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _targetGrid([
+            for (final v in _vehicleHits)
+              _targetTile(
+                  StoreTarget.vehicle(v.id, v.name,
+                      sub: [if (v.plate != null) v.plate!, if (v.driver != null) v.driver!].join(' • ')),
+                  Icons.local_shipping_rounded,
+                  _deep),
+          ]),
+        ],
       ],
     ],
   );
@@ -720,9 +764,33 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
           children: [
             Text(t.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
             if (t.sub.isNotEmpty) Text(t.sub, style: TextStyle(color: _muted, fontSize: 12.5)),
+            const SizedBox(height: 4),
+            Row(children: [
+              Icon(_scanned ? Icons.verified_rounded : Icons.qr_code_2_rounded,
+                  size: 15, color: _scanned ? AppColors.present : AppColors.fg(const Color(0xFFB26A00))),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  _scanned ? 'بە QR ناسرایەوە' : 'بێ سکان',
+                  key: const Key('issue-scan-state'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: _scanned ? AppColors.present : AppColors.fg(const Color(0xFFB26A00)),
+                  ),
+                ),
+              ),
+            ]),
           ],
         ),
       ),
+      if (!_scanned)
+        IconButton(
+          key: const Key('issue-rescan'),
+          tooltip: 'سکانی QR',
+          onPressed: _busy || _scanning ? null : _scan,
+          icon: Icon(Icons.qr_code_scanner_rounded, color: AppColors.brand),
+        ),
       if (widget.target == null)
         TextButton(
           onPressed: _busy

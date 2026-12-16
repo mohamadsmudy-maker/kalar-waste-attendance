@@ -80,9 +80,13 @@ class RepairFormScreen extends StatefulWidget {
     this.partNames,
     this.storeItems,
     this.onSave,
+    this.scanned = false,
   });
 
   final WorkshopVehicle vehicle;
+
+  /// ئۆتۆمبێلەکە بە ستیکەری QR کرایەوە؟ ئەگەر نا، تۆمارەکە «بێ سکان» دەبێت
+  final bool scanned;
 
   /// کێشەیەکی ڕاپۆرتکراو کە بەم تۆمارە دادەخرێت
   final Repair? openRepair;
@@ -319,6 +323,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
       nextKm: d.nextKm,
       date: d.date,
       repair: d.repair,
+      scanned: widget.scanned,
     );
   }
 
@@ -394,6 +399,27 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (!widget.scanned)
+                        Container(
+                          key: const Key('ws-not-scanned'),
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.soft(const Color(0xFFFFF3DC)),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(children: [
+                            Icon(Icons.qr_code_2_rounded, size: 20, color: AppColors.fg(const Color(0xFF8A5A00))),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'ئۆتۆمبێلەکە لە لیستەوە کرایەوە، بۆیە ئەم تۆمارە بە «بێ سکان» دەچێت و ئەدمین دەیبینێت. '
+                                'باشترە لە پەڕەی وەرشە «سکانی ئۆتۆمبێل» بکەیت.',
+                                style: TextStyle(fontSize: 12.5, color: AppColors.fg(const Color(0xFF8A5A00))),
+                              ),
+                            ),
+                          ]),
+                        ),
                       if (open != null)
                         Container(
                           margin: const EdgeInsets.only(bottom: 12),

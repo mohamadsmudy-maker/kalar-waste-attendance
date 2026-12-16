@@ -246,6 +246,7 @@ class StoreMove {
     this.returned = false,
     this.closed,
     this.replaced,
+    this.scanned,
   });
 
   final int id;
@@ -262,6 +263,9 @@ class StoreMove {
 
   /// ئەمە لە جیاتی کۆنێک درا (هۆکارەکەی)
   final String? replaced;
+
+  /// وەرگر بە QR ناسرایەوە؟ false = بە ناو هەڵبژێردرا (بێ سکان)، null = تۆماری کۆن
+  final bool? scanned;
 
   /// کرێکار دەتوانێت بیگەڕێنێتەوە
   bool get returnable => kind == 'out' && workerId != null && !returned && closed == null;
@@ -284,6 +288,7 @@ class StoreMove {
     returned: m['returned'] == true,
     closed: m['closed'] as String?,
     replaced: m['replaced'] as String?,
+    scanned: m['scanned'] as bool?,
   );
 }
 
@@ -418,7 +423,7 @@ class StoreService {
   }
 
   static Future<IssueResult> issue(int item, num qty, StoreTarget to,
-      {String note = '', int? replace, String? reason, String label = ''}) {
+      {String note = '', int? replace, String? reason, String label = '', bool scanned = true}) {
     final params = {
       'p_item': item,
       'p_qty': qty,
@@ -427,6 +432,7 @@ class StoreService {
       'p_note': note,
       'p_replace': replace,
       'p_reason': replace == null ? null : reason,
+      'p_scanned': scanned,
     };
     return Outbox.run(
       label: 'دانی کەرەستە${label.isEmpty ? '' : ': $label'} • $qty ← ${to.name}',
