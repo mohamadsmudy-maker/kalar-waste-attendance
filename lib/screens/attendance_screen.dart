@@ -225,8 +225,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             !_dirty &&
             !_loading &&
             !_sending &&
-            !_modalOpen)
+            !_modalOpen) {
           _load();
+        }
       });
     }
     if (widget.me?.workerId != null && !widget.adminMode) {
@@ -354,8 +355,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         _ => AttendanceService.message(r),
       }, ok: r == 'ok');
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         attSnack(context, friendlyError(e), ok: false);
+      }
     }
   }
 
@@ -583,8 +585,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       if (!mounted) return;
       if (!widget.adminMode &&
           widget.testData == null &&
-          !await ensureInsideAttendancePoint(context, pos))
+          !await ensureInsideAttendancePoint(context, pos)) {
         return;
+      }
       if (!mounted) return;
       final r = await AttendanceService.submit(
         team.key,
@@ -606,8 +609,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       if (r == 'ok' || r == 'queued') await _trackMe(shift);
     } catch (e) {
       debugPrint('⚠️ attendance submit: $e');
-      if (mounted)
+      if (mounted) {
         attSnack(context, 'نەنێردرا — پەیوەندی ئینتەرنێت بپشکنە', ok: false);
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -681,8 +685,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           );
           if (r == 'ok') _load();
         } catch (e) {
-          if (mounted)
+          if (mounted) {
             attSnack(context, friendlyError(e), ok: false);
+          }
         }
       case 'calendar':
         await Navigator.of(context).push(
@@ -872,8 +877,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       );
     } catch (e) {
       debugPrint('⚠️ attendance pdf: $e');
-      if (mounted)
+      if (mounted) {
         attSnack(context, 'PDF دروست نەکرا — ئینتەرنێت بپشکنە', ok: false);
+      }
     }
   }
 
@@ -942,8 +948,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       await _afterAssign(r, '${picked.$1.name} وەک جێگرەوە زیاد کرا ✅');
     } catch (e) {
       debugPrint('⚠️ assign: $e');
-      if (mounted)
+      if (mounted) {
         attSnack(context, friendlyError(e), ok: false);
+      }
     }
   }
 
@@ -1077,8 +1084,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       );
     } catch (e) {
       debugPrint('⚠️ transfer: $e');
-      if (mounted)
+      if (mounted) {
         attSnack(context, friendlyError(e), ok: false);
+      }
     }
   }
 
@@ -1110,8 +1118,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       final r = await AttendanceService.cancelAssignment(id);
       await _afterAssign(r, 'هەڵوەشێنرایەوە ✅');
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         attSnack(context, friendlyError(e), ok: false);
+      }
     }
   }
 
@@ -1516,8 +1525,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                               selected: _team?.key == t.key,
                               onTap: () async {
                                 if (_team?.key == t.key ||
-                                    !await _confirmLeave())
+                                    !await _confirmLeave()) {
                                   return;
+                                }
                                 setState(() {
                                   _team = t;
                                   _roster = null;
@@ -1572,8 +1582,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                               evening: sh.key == 'evening',
                               selected: _shift == sh.key,
                               onTap: () async {
-                                if (_shift == sh.key || !await _confirmLeave())
+                                if (_shift == sh.key || !await _confirmLeave()) {
                                   return;
+                                }
                                 setState(() {
                                   _shift = sh.key;
                                   _roster = null;
@@ -1784,8 +1795,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           AppColors.muted,
           null,
         ));
-      if (leave > 0)
+      if (leave > 0) {
         items.add(('leave', 'مۆڵەت', leave, AppColors.leave, null));
+      }
     } else {
       final leave = roster.where((r) => r.onLeave).length;
       final absent = roster
@@ -1801,8 +1813,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           null,
         ))
         ..add(('absent', 'نەهاتوو', absent, AppColors.absent, 'ئامادەنەبوون'));
-      if (leave > 0)
+      if (leave > 0) {
         items.add(('leave', 'مۆڵەت', leave, AppColors.leave, null));
+      }
     }
     // قەبارەی تەواو (≥ 48 بۆ پەنجە)؛ ئەگەر جێ نەبوو بە لادا ڕادەکێشرێت، نەک بچووک بکرێتەوە
     return SizedBox(
@@ -1947,12 +1960,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   AppPresence _dayPresence(AttRosterEntry w) {
     final p = _presence(w);
     if (!_autoMode) return p;
-    if (p == AppPresence.noPhone)
+    if (p == AppPresence.noPhone) {
       return _absent.contains(w.workerId)
           ? AppPresence.notCame
           : AppPresence.came;
-    if (p == AppPresence.came && _absent.contains(w.workerId))
+    }
+    if (p == AppPresence.came && _absent.contains(w.workerId)) {
       return AppPresence.notCame;
+    }
     return p;
   }
 
@@ -3097,8 +3112,9 @@ class _MyAttendanceCardState extends State<MyAttendanceCard> {
           ? await AttendancePointService.here()
           : null;
       if (present && !MyAttendanceCard.skipLocation) {
-        if (!mounted || !await ensureInsideAttendancePoint(context, pos))
+        if (!mounted || !await ensureInsideAttendancePoint(context, pos)) {
           return;
+        }
       }
       final r = await MyAttendanceCard.sender(
         t.shift,

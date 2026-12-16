@@ -18,3 +18,4 @@ run -f supabase/tests/10_attendance_test.sql
 run -f supabase/tests/20_coverage_test.sql
 run -f supabase/tests/21_vehicle_swaps_test.sql
 run -f supabase/tests/22_store_lots_test.sql
+run -f supabase/tests/23_monthly_report_test.sql

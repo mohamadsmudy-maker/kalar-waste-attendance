@@ -49,6 +49,12 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
           subtitle: subtitle,
           accent: accent,
           icon: icon,
+          button: attSheetButton(
+            label: button,
+            icon: Icons.picture_as_pdf_rounded,
+            color: accent,
+            onPressed: (team == null && !allowAll) ? null : () => Navigator.pop(c, (team: team)),
+          ),
           children: [
             Text(body, style: const TextStyle(fontSize: AppText.md, height: 1.6)),
             if (warn != null) ...[
@@ -97,12 +103,6 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
               ]);
             }),
           ],
-          button: attSheetButton(
-            label: button,
-            icon: Icons.picture_as_pdf_rounded,
-            color: accent,
-            onPressed: (team == null && !allowAll) ? null : () => Navigator.pop(c, (team: team)),
-          ),
         ),
       ),
     );

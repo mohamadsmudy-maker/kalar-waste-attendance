@@ -36,6 +36,7 @@ import '../../services/ops_service.dart';
 import '../../services/badge_pdf.dart';
 import 'staff_reports.dart';
 import '../attendance_screen.dart';
+import 'dashboard_screen.dart';
 import '../face_review_screen.dart';
 import '../tracking_screen.dart';
 import 'account_requests_screen.dart';
@@ -132,6 +133,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         });
       case 'weekly':
         _tabs?.animateTo(_summary);
+      case 'monthly':
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StatsDashboardScreen()));
       case 'tab_workers':
         _tabs?.animateTo(3);
       case 'tab_vehicles':

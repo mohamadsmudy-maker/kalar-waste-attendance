@@ -499,7 +499,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'assets/images/logo.png',
                 width: 40,
                 height: 40,
-                errorBuilder: (_, __, ___) => Icon(Icons.eco_rounded, color: AppColors.brand),
+                errorBuilder: (_, _, _) => Icon(Icons.eco_rounded, color: AppColors.brand),
               ),
             ),
             title: const Text('ژینگەپارێزی کەلار', style: TextStyle(fontWeight: FontWeight.w800)),

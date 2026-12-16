@@ -12,12 +12,14 @@
 //
 // 🔧 بەرپرسانی وەرشە: کێشەی نوێ و نزیکبوونەوەی گۆڕینی زەیت (workshop.ts).
 //
+// 📅 ڕۆژی ١ی هەر مانگێک دوای ٩ی بەیانی کورتەی مانگی پێشوو دەنێرێت (monthly_report_data).
 // 📊 هەروەها هەموو هەینییەک دوای کاتژمێر ٦ی ئێوارە (کاتی عێراق) کورتەی هەفتە دەنێرێت (weekly_report_data).
 //
 // Deploy:  supabase functions deploy push-alerts --no-verify-jwt
 // 🔒 تەنها کاتێک سەرپەڕەی x-cron-key = push_state.cron_key بێت کار دەکات (migrations/20270123000000_hardening.sql).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type Alert, type Weekly, weeklyAlert, weeklyDue } from "./weekly.ts";
+import { type Monthly, monthlyAlert, monthlyDue } from "./monthly.ts";
 import { type WorkshopData, workshopAlerts } from "./workshop.ts";
 
 const LABELS: Record<string, string> = {
@@ -129,7 +131,7 @@ Deno.serve(async (req: Request) => {
     for (const k of Object.keys(LABELS)) counts[k] = Number(data?.[k] ?? 0);
     const ns: string[] = (data?.not_submitted ?? []).map(String);
 
-    const { data: st } = await db.from("push_state").select("counts, not_submitted, weekly_sent, workshop, items_at").eq("id", 1)
+    const { data: st } = await db.from("push_state").select("counts, not_submitted, weekly_sent, monthly_sent, workshop, items_at").eq("id", 1)
       .maybeSingle();
     const before = st?.counts ? { counts: st.counts, ns: (st.not_submitted ?? []) as string[] } : null;
     const alerts = diff(before, counts, ns);
@@ -144,6 +146,18 @@ Deno.serve(async (req: Request) => {
       else if (wk) {
         alerts.push(weeklyAlert(wk as Weekly));
         weeklyDay = weeklyDue_;
+      }
+    }
+
+    // 📅 کورتەی مانگ (ڕۆژی ١ی مانگ)
+    const monthlyDue_ = monthlyDue(new Date(), st?.monthly_sent ?? null);
+    let monthlyDay: string | null = null;
+    if (monthlyDue_) {
+      const { data: mo, error: me } = await db.rpc("monthly_report_data");
+      if (me) console.error("monthly", me.message);
+      else if (mo) {
+        alerts.push(monthlyAlert(mo as Monthly));
+        monthlyDay = monthlyDue_;
       }
     }
 
@@ -253,6 +267,7 @@ Deno.serve(async (req: Request) => {
     await save({
       counts, not_submitted: ns, ...wsSave, fcm_ok: true, last_error: null, items_at: itemsAt,
       ...(weeklyDay ? { weekly_sent: weeklyDay } : {}),
+      ...(monthlyDay ? { monthly_sent: monthlyDay } : {}),
     });
     return Response.json({ ok: true, alerts: alerts.length, workshop: wsAlerts.staff.length, outbox: outbox.length, sent, removed });
   } catch (e) {

@@ -2367,11 +2367,13 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
       final x = await ImagePicker().pickImage(source: src, maxWidth: 1600, imageQuality: 72);
       if (x == null) return;
       final b = await x.readAsBytes();
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _photo = b;
         _photoPath = StoreService.receiptPath();
         _photoSent = false;
       });
+      }
     } catch (e) {
       if (mounted) setState(() => _err = friendlyError(e));
     }

@@ -947,12 +947,19 @@ class _LogDialogState extends State<_LogDialog> {
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
-    final sameDay = (DateTime d) => d.year == _date.year && d.month == _date.month && d.day == _date.day;
+    bool sameDay(DateTime d) => d.year == _date.year && d.month == _date.month && d.day == _date.day;
     return AttSheetFrame(
       title: 'تۆماری ${widget.vehicle.name}',
       subtitle: 'گەشت، سووتەمەنی و عەدادی ڕۆژێک',
       accent: AppColors.brand,
       icon: Icons.local_gas_station_rounded,
+      button: attSheetButton(
+        key: const Key('vlog-save'),
+        label: 'تۆمارکردن',
+        icon: Icons.check_rounded,
+        color: AppColors.brand,
+        onPressed: _saving ? null : _save,
+      ),
       children: [
         AttSheetFrame.label('ڕۆژ'),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -1005,13 +1012,6 @@ class _LogDialogState extends State<_LogDialog> {
           ),
         ),
       ],
-      button: attSheetButton(
-        key: const Key('vlog-save'),
-        label: 'تۆمارکردن',
-        icon: Icons.check_rounded,
-        color: AppColors.brand,
-        onPressed: _saving ? null : _save,
-      ),
     );
   }
 }
@@ -1054,6 +1054,15 @@ class _RepairSheetState extends State<_RepairSheet> {
       subtitle: widget.vehicle.name,
       accent: AppColors.hiVis,
       icon: Icons.build_rounded,
+      button: attSheetButton(
+        key: const Key('vrepair-save'),
+        label: ok ? 'تۆمارکردن' : 'بنووسە چی خراپ بووە',
+        icon: Icons.check_rounded,
+        color: AppColors.hiVis,
+        onPressed: ok
+            ? () => Navigator.pop(context, (_desc.text.trim(), num.tryParse(_cost.text.replaceAll(',', '').trim())))
+            : null,
+      ),
       children: [
         AttSheetFrame.label('چی خراپ بووە؟'),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -1087,15 +1096,6 @@ class _RepairSheetState extends State<_RepairSheet> {
         const SizedBox(height: 12),
         AttSheetFrame.info('دواتر لە وەرشە کاتێک چاک کرایەوە، تێچووی کۆتایی دەنووسرێت.'),
       ],
-      button: attSheetButton(
-        key: const Key('vrepair-save'),
-        label: ok ? 'تۆمارکردن' : 'بنووسە چی خراپ بووە',
-        icon: Icons.check_rounded,
-        color: AppColors.hiVis,
-        onPressed: ok
-            ? () => Navigator.pop(context, (_desc.text.trim(), num.tryParse(_cost.text.replaceAll(',', '').trim())))
-            : null,
-      ),
     );
   }
 }
@@ -1125,12 +1125,6 @@ class _CloseRepairSheetState extends State<_CloseRepairSheet> {
         subtitle: widget.repair.description,
         accent: AppColors.present,
         icon: Icons.check_circle_rounded,
-        children: [
-          AttSheetFrame.label('تێچووی کۆتایی'),
-          VNumField(controller: _cost, label: 'دینار', icon: Icons.payments_outlined, suffix: 'د.', color: AppColors.present),
-          const SizedBox(height: 12),
-          AttSheetFrame.info('ئەگەر تێچوو نازانرێت بەتاڵی بهێڵەوە.', color: AppColors.present),
-        ],
         button: attSheetButton(
           key: const Key('vrepair-close'),
           label: 'تەواو بوو',
@@ -1138,6 +1132,12 @@ class _CloseRepairSheetState extends State<_CloseRepairSheet> {
           color: AppColors.present,
           onPressed: () => Navigator.pop(context, num.tryParse(_cost.text.replaceAll(',', '').trim()) ?? -1),
         ),
+        children: [
+          AttSheetFrame.label('تێچووی کۆتایی'),
+          VNumField(controller: _cost, label: 'دینار', icon: Icons.payments_outlined, suffix: 'د.', color: AppColors.present),
+          const SizedBox(height: 12),
+          AttSheetFrame.info('ئەگەر تێچوو نازانرێت بەتاڵی بهێڵەوە.', color: AppColors.present),
+        ],
       );
 }
 
@@ -1150,10 +1150,10 @@ class VNumField extends StatelessWidget {
     required this.icon,
     this.suffix,
     this.hint,
-    Color? color,
+    this._color,
     this.decimal = true,
     this.quick = const [],
-  }) : _color = color;
+  });
 
   final TextEditingController controller;
   final String label;
@@ -1538,6 +1538,13 @@ class _VehicleDialogState extends State<_VehicleDialog> {
       subtitle: widget.vehicle == null ? 'زانیاری سەیارە و شۆفێرەکەی' : '${vehicleCode(widget.vehicle!.id)} • ${vehicleKinds[_kind] ?? _kind}',
       accent: AppColors.brand,
       icon: _kindIcons[_kind] ?? Icons.local_shipping_rounded,
+      button: attSheetButton(
+        key: const Key('vehicle-save'),
+        label: widget.vehicle == null ? 'زیادکردنی سەیارە' : 'پاشەکەوتکردن',
+        icon: Icons.check_rounded,
+        color: AppColors.brand,
+        onPressed: _saving ? null : _save,
+      ),
       children: [
         AttSheetFrame.label('جۆر'),
         LayoutBuilder(builder: (context, cs) {
@@ -1632,13 +1639,6 @@ class _VehicleDialogState extends State<_VehicleDialog> {
         AttSheetFrame.label('تێبینی'),
         TextField(controller: _note, maxLength: 300, minLines: 1, maxLines: 3, decoration: _dec('تێبینی', Icons.notes_rounded)),
       ],
-      button: attSheetButton(
-        key: const Key('vehicle-save'),
-        label: widget.vehicle == null ? 'زیادکردنی سەیارە' : 'پاشەکەوتکردن',
-        icon: Icons.check_rounded,
-        color: AppColors.brand,
-        onPressed: _saving ? null : _save,
-      ),
     );
   }
 }

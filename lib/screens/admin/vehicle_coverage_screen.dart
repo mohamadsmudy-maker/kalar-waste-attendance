@@ -314,7 +314,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(_streetName(si), style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
-                  Text([if (hood != null) hood, _km(_streetLen(si))].join(' • '),
+                  Text([?hood, _km(_streetLen(si))].join(' • '),
                       style: const TextStyle(color: _soft, fontSize: AppText.sm)),
                 ]),
               ),

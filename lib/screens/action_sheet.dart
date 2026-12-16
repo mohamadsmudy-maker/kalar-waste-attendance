@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 
 class SheetAction {
-  const SheetAction(this.value, this.icon, this.title, {this.subtitle, Color? color}) : _color = color;
+  const SheetAction(this.value, this.icon, this.title, {this.subtitle, this._color});
 
   final String value;
   final IconData icon;

@@ -2000,7 +2000,7 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                                     ),
                                   ),
                               ]),
-                              const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap')]),
+                              SimpleAttributionLayer.singleLink(text: 'OpenStreetMap'),
                             ],
                           )),
                         ),

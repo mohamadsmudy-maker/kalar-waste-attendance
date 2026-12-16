@@ -80,6 +80,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         'field' => Icons.gps_not_fixed_rounded,
         'expiring' => Icons.event_busy_rounded,
         'weekly' => Icons.summarize_rounded,
+        'monthly' => Icons.calendar_month_rounded,
         _ => Icons.assignment_late_rounded,
       };
 

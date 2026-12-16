@@ -10,7 +10,7 @@ import 'accessibility_test.dart' show loadFonts;
 
 Widget _app(SettingsRole role) => ListenableBuilder(
       listenable: AppSettings.look,
-      builder: (_, __) => MaterialApp(
+      builder: (_, _) => MaterialApp(
         theme: AppTheme.light(),
         home: Directionality(textDirection: TextDirection.rtl, child: SettingsScreen(role: role)),
       ),

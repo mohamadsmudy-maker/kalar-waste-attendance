@@ -1,0 +1,57 @@
+# 💾 یەدەگی شەوانەی داتابەیس (بە شفرە)
+# هەموو شەوێک کاتژمێر ٣ی بەیانی عێراق: pg_dump ← شفرە بە AES-256 (gpg) ← لە Actions ـدا ٣٠ ڕۆژ دەمێنێتەوە.
+# فایلەکە بێ وشەی نهێنی ناکرێتەوە، بۆیە تەنانەت ئەگەر ڕیپۆکە گشتی بێت داتاکە پارێزراوە.
+#
+# پێش یەکەمجار، لە GitHub → Settings → Secrets and variables → Actions ئەمانە زیاد بکە:
+#   SUPABASE_DB_URL     = Supabase → Connect → Session pooler (postgresql://postgres.xxx:PASSWORD@...:5432/postgres)
+#   BACKUP_PASSPHRASE   = وشەیەکی نهێنیی درێژ (٢٠+ پیت). لە شوێنێکی سەلامەت بینووسە: بێ ئەوە یەدەگەکە ناکرێتەوە.
+#
+# گەڕاندنەوە:  gpg -d backup-YYYY-MM-DD.sql.gz.gpg | gunzip > backup.sql
+name: Nightly backup
+
+on:
+  schedule:
+    - cron: '17 0 * * *'   # 00:17 UTC = 03:17 عێراق
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HAS_SECRETS: ${{ secrets.SUPABASE_DB_URL != '' && secrets.BACKUP_PASSPHRASE != '' }}
+    steps:
+      - name: Skip (secrets not set yet)
+        if: env.HAS_SECRETS != 'true'
+        run: echo "::notice::Backup skipped — add SUPABASE_DB_URL and BACKUP_PASSPHRASE secrets."
+      - name: Install pg_dump 17
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+      - name: Dump and encrypt
+        if: env.HAS_SECRETS == 'true'
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -o pipefail
+          f="backup-$(date -u +%F).sql.gz.gpg"
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" \
+              --no-owner --no-privileges --schema=public --schema=auth --schema=storage \
+            | gzip -9 \
+            | gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-fd 3 -o "$f" 3<<<"$PASS"
+          ls -la "$f"
+          test "$(stat -c%s "$f")" -gt 10000 || { echo "::error::backup is suspiciously small"; exit 1; }
+          echo "FILE=$f" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_SECRETS == 'true'
+        with:
+          name: ${{ env.FILE }}
+          path: ${{ env.FILE }}
+          retention-days: 30
+          compression-level: 0
