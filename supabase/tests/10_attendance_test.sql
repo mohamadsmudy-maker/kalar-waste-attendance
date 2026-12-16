@@ -2178,4 +2178,60 @@ reset role;
 select t.check((select count(*) from login_qr) = 0, '…and none are left');
 set role authenticated;
 
+-- 💰 دانی مووچە بە سکانی QR
+reset role; update profiles set role = 'worker', worker_id = 1 where id = '00000000-0000-0000-0000-000000000005'; set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000005');
+select t.check(not is_payer(), 'a worker is not a payer');
+select t.check(pay_lookup('KW-00001', '2026-10-01')->>'status' = 'forbidden', 'worker cannot look up pay');
+select t.check(pay_record(1, '2026-10-01')->>'status' = 'forbidden', 'worker cannot record pay');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(pay_record(1, '2026-10-01')->>'status' = 'forbidden', 'a supervisor is not a payer by default');
+select t.check(set_payer('00000000-0000-0000-0000-000000000002', true) = 'forbidden', 'only admin grants payer');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(close_month('2026-10-15') in ('ok','already'), 'close October for pay: ' || close_month('2026-10-15'));
+reset role;
+update closed_months set payroll = payroll || '[{"worker_id": 1, "shift": "morning", "net": 400000}, {"worker_id": 1, "shift": "evening", "net": 100000}]'::jsonb
+ where month = '2026-10-01';
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(set_payer('00000000-0000-0000-0000-000000000002', true) = 'ok', 'admin makes a payer');
+select t.check(exists (select 1 from payers() where id = '00000000-0000-0000-0000-000000000002' and payer), 'payer listed');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(is_payer(), 'now a payer');
+select t.check(pay_lookup('kw-1', '2026-10-01')->>'status' = 'ok', 'payer looks up the QR');
+select t.check((pay_lookup('KW-00001', '2026-10-01')->>'closed')::boolean, '…month is closed');
+select t.check((pay_lookup('KW-00001', '2026-10-01')->>'amount')::numeric = 500000, '…amount is the sum of shifts from the snapshot');
+select t.check(pay_lookup('KW-99999', '2026-10-01')->>'status' = 'not_found', 'unknown worker');
+select t.check(pay_lookup('hello', '2026-10-01')->>'status' = 'unknown', 'not a card');
+select t.check(pay_record(1, '2026-10-01', true)->>'status' = 'ok', 'payer records pay');
+select t.check(pay_record(1, '2026-10-15', true)->>'status' = 'already', 'once per month');
+select t.check(pay_lookup('KW-00001', '2026-10-01')->>'paid_at' is not null, 'lookup shows already paid');
+select t.check((select count(*) from pay_list('2026-10-01')) = 1, 'list has it');
+select t.check(pay_expected('2026-10-01') >= 1, 'expected count');
+reset role;
+select t.check((select count(*) from push_outbox where user_id = '00000000-0000-0000-0000-000000000005' and key like 'pay-%') = 1,
+               'the worker is notified');
+select t.check((select scanned from salary_payouts where worker_id = 1), 'scanned flag stored');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000005');
+select t.check((select count(*) from salary_payouts) = 1, 'worker sees own payout');
+select t.check(t.rows($$insert into salary_payouts(month, worker_id) values ('2026-09-01', 1)$$) = -1, 'no direct insert');
+select t.check((select count(*) from pay_list('2026-10-01')) = 0, 'worker cannot list payouts');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+reset role; update workers set active = true where id = 2; set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(pay_record(2, '2026-10-01', false)->>'status' = 'ok', 'manual pay without scan');
+reset role; update salary_payouts set paid_at = now() - interval '2 hours' where worker_id = 2; set role authenticated;
+select t.check(pay_undo((select id from pay_list('2026-10-01') where worker_id = 2)) = 'late', 'payer cannot undo after an hour');
+select t.check(pay_undo((select id from pay_list('2026-10-01') where worker_id = 1)) = 'ok', 'payer undoes own recent pay');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(pay_undo((select id from pay_list('2026-10-01') where worker_id = 2)) = 'ok', 'admin can always undo');
+select t.check(set_payer('00000000-0000-0000-0000-000000000002', false) = 'ok', 'admin removes payer');
+select t.check(reopen_month('2026-10-01') = 'ok', 'reopen October again');
+reset role; update workers set active = false where id = 2; set role authenticated;
+reset role;
+select t.check(not has_function_privilege('anon', 'public.pay_record(bigint,date,boolean)', 'execute'), 'anon cannot record pay');
+select t.check(not has_function_privilege('authenticated', 'public.pay_amount(bigint,date)', 'execute'), 'pay_amount is internal');
+set role authenticated;
+
 \echo 'ALL TESTS PASSED'

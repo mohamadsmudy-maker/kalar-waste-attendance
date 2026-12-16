@@ -176,7 +176,9 @@ const _widths = [5.0, 28.0, 17.0, 14.0, 11.0, 13.0, 8.0, 11.0, 10.0, 10.0, 10.0,
 
 String monthLabel(DateTime m) => '${m.month} / ${m.year}';
 
-Uint8List buildPayrollXlsx(List<PayrollRow> rows, DateTime month, {String Function(String shift)? shiftName}) {
+/// [paid]: ئەو کرێکارانەی مووچەیان بە سکانی QR وەرگرتووە ← ✓ی سەوز لە خانەی ئیمزا
+Uint8List buildPayrollXlsx(List<PayrollRow> rows, DateTime month,
+    {String Function(String shift)? shiftName, Set<int> paid = const {}}) {
   final sheets = <XSheet>[];
   final title =
       'لیستی موچەی کرێکار و شۆفێر و ستافی $payrollCompany لە سنوری شارەوانی (کەلار) بۆ مانگی ${monthLabel(month)}';
@@ -214,7 +216,7 @@ Uint8List buildPayrollXlsx(List<PayrollRow> rows, DateTime month, {String Functi
         XCell(r.overtimeMoney == 0 ? null : r.overtimeMoney, XStyle.money),
         XCell(r.notes, XStyle.wrap),
         XCell(r.net, XStyle.money),
-        const XCell(null),
+        paid.contains(r.workerId) ? const XCell('✓', XStyle.present) : const XCell(null),
       ]);
     }
     s.add([
@@ -291,8 +293,9 @@ Uint8List buildPayrollXlsx(List<PayrollRow> rows, DateTime month, {String Functi
 
 class PayrollExcel {
   /// دروستکردن و ناردنی (Share) فایلەکە
-  static Future<String?> share(List<PayrollRow> rows, DateTime month, {String Function(String shift)? shiftName}) async {
-    final bytes = buildPayrollXlsx(rows, month, shiftName: shiftName);
+  static Future<String?> share(List<PayrollRow> rows, DateTime month,
+      {String Function(String shift)? shiftName, Set<int> paid = const {}}) async {
+    final bytes = buildPayrollXlsx(rows, month, shiftName: shiftName, paid: paid);
     final name = 'lista_mucha_${month.year}_${month.month.toString().padLeft(2, '0')}.xlsx';
     return exportFile(bytes, name, subject: 'لیستی مووچەی مانگی ${monthLabel(month)}');
   }

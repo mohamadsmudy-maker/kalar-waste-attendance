@@ -71,6 +71,20 @@ void main() {
     if (out != null) File(out).writeAsBytesSync(bytes);
   });
 
+  test('paid workers get a green ✓ in the signature cell, others stay blank', () {
+    final first = sample.first.workerId;
+    final with_ = buildPayrollXlsx(sample, DateTime(2024, 12), paid: {first});
+    final without = buildPayrollXlsx(sample, DateTime(2024, 12));
+    String all(List<int> b) => ZipDecoder()
+        .decodeBytes(b)
+        .files
+        .where((f) => f.name.startsWith('xl/worksheets/'))
+        .map((f) => utf8.decode(f.content as List<int>))
+        .join();
+    expect(all(with_), contains('✓'));
+    expect(all(without), isNot(contains('✓')));
+  });
+
   test('optional: build from a payroll JSON dump', () {
     final src = Platform.environment['PAYROLL_JSON'];
     final out = Platform.environment['PAYROLL_JSON_OUT'];

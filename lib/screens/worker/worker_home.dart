@@ -7,6 +7,8 @@
 //   • ئەکاونتەکەم: مووچە، ڕۆژانی ئامادەنەبوون، لێبڕین و ئیزافی هەر مانگێک.
 // هەموو بەشێک بەپێی سویچەکانی ئەدمین (FeatureService) پیشان دەدرێت.
 import '../../services/receipt_service.dart';
+import '../../services/payout_service.dart';
+import '../payout_screen.dart';
 import '../receipts_screen.dart';
 import '../settings_screen.dart';
 import '../help_screen.dart';
@@ -64,6 +66,8 @@ class WorkerHome extends StatefulWidget {
   /// بۆ تاقیکردنەوە: ئایا بەرپرسی مەخزەنە؟
   @visibleForTesting
   static Future<bool> Function()? storeKeeperCheck;
+  @visibleForTesting
+  static Future<bool> Function()? payerCheck;
 
   @override
   State<WorkerHome> createState() => _WorkerHomeState();
@@ -75,6 +79,7 @@ class _WorkerHomeState extends State<WorkerHome> {
 
   /// ستافی ئیدارە کە ئەدمین کردوویەتی بە بەرپرسی مەخزەن
   bool _storeKeeper = false;
+  bool _payer = false;
 
   @override
   void initState() {
@@ -84,6 +89,7 @@ class _WorkerHomeState extends State<WorkerHome> {
     DutyService.instance.restore();
     _loadVehicle();
     _loadStoreKeeper();
+    _loadPayer();
     // 🔔 ئامادەنەبوون و لێبڕینی نوێ ← ئاگادارکردنەوە
     WorkerNotices.start();
     // 📦 ئاگادارکردنەوەی Firebase (کەرەستەی مەخزەن) تەنانەت کاتێک ئەپەکە داخراوە
@@ -99,6 +105,11 @@ class _WorkerHomeState extends State<WorkerHome> {
   Future<void> _loadStoreKeeper() async {
     final v = await (WorkerHome.storeKeeperCheck ?? StoreService.canUse)();
     if (mounted && v) setState(() => _storeKeeper = true);
+  }
+
+  Future<void> _loadPayer() async {
+    final v = await (WorkerHome.payerCheck ?? PayoutService.canUse)();
+    if (mounted && v) setState(() => _payer = true);
   }
 
   Future<void> _loadVehicle() async {
@@ -124,6 +135,13 @@ class _WorkerHomeState extends State<WorkerHome> {
             title: Text(widget.me.workerName.isNotEmpty ? widget.me.workerName : widget.me.label,
                 style: const TextStyle(fontWeight: FontWeight.w900)),
             actions: [
+              if (_payer)
+                IconButton(
+                  key: const Key('worker-pay'),
+                  tooltip: 'دانی مووچە',
+                  icon: const Icon(Icons.payments_rounded),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PayoutScreen())),
+                ),
               if (_storeKeeper)
                 IconButton(
                   key: const Key('worker-store'),

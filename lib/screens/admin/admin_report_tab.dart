@@ -290,7 +290,9 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
         if (mounted) attSnack(context, 'هیچ کەسێک لەم مانگەدا نییە', ok: false);
         return;
       }
-      final saved = await PayrollExcel.share(rows, _month, shiftName: (k) => _shiftName(widget.shifts, k));
+      final paid = await PayoutService.paidIds(_month);
+      final saved = await PayrollExcel.share(rows, _month,
+          shiftName: (k) => _shiftName(widget.shifts, k), paid: paid);
       if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $saved');
     } catch (e) {
       debugPrint('⚠️ payroll excel: $e');
@@ -720,8 +722,12 @@ LayoutBuilder(builder: (context, c) {
               final groups = <Widget>[
                 _fileGroup(Icons.payments_rounded, 'مووچە', [
                   _fileTile('payroll', Icons.table_view_rounded, const Color(0xFF1D6F42), 'لیستی مووچەی مانگ',
-                      'شێوەی لیستی کۆمپانیا', _pdf ? null : _exportPayroll,
+                      'شێوەی لیستی کۆمپانیا • ✓ بۆ وەرگرتووەکان', _pdf ? null : _exportPayroll,
                       badge: 'Excel'),
+                  _fileTile('payout', Icons.qr_code_scanner_rounded, const Color(0xFF0F3B2A), 'دانی مووچە بە QR',
+                      'سکانی باج • ئاگادارکردنەوەی کارمەند',
+                      () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => PayoutScreen(month: _month, admin: true)))),
                   _fileTile(
                       'payslips',
                       Icons.receipt_long_rounded,
