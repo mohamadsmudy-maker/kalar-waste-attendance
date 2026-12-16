@@ -6,6 +6,8 @@
 //   • پشکنینی لەناکاو: ئاگادارییەک دێت و دەبێت لە ماوەیەکی دیاریکراودا سێلفی بگرێت.
 //   • ئەکاونتەکەم: مووچە، ڕۆژانی ئامادەنەبوون، لێبڕین و ئیزافی هەر مانگێک.
 // هەموو بەشێک بەپێی سویچەکانی ئەدمین (FeatureService) پیشان دەدرێت.
+import '../../services/receipt_service.dart';
+import '../receipts_screen.dart';
 import '../settings_screen.dart';
 import '../help_screen.dart';
 import 'dart:async';
@@ -178,7 +180,9 @@ class _WorkerHomeState extends State<WorkerHome> {
               ],
             ),
           ),
-          body: TabBarView(children: [
+          body: Column(children: [
+            const ReceiptsBanner(),
+            Expanded(child: TabBarView(children: [
             // قۆناغی ١: تەنها چاودێر ئامادەنەبوون دەنێرێت — کرێکار دوگمەی کاری نییە
             // (ئەگەر دەوامێکی کراوەی پێشووی هەبێت، هێشتا دەتوانێت کۆتایی پێبهێنێت)
             ListenableBuilder(
@@ -195,6 +199,7 @@ class _WorkerHomeState extends State<WorkerHome> {
             ),
             if (_vehicle != null) VehicleScreen(vehicle: _vehicle!, embedded: true),
             _AccountTab(me: widget.me),
+          ])),
           ]),
         ),
       ),
@@ -1879,6 +1884,27 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
           ],
           if (_items.isNotEmpty)
             MyItemsTile(items: _items, onRefresh: WorkerHome.itemsLoader ?? Equipment.mine),
+          const SizedBox(height: 10),
+          Card(
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              key: const Key('my-receipts'),
+              leading: Icon(Icons.inventory_2_rounded, color: AppColors.fg(const Color(0xFFB45309))),
+              title: const Text('وەرگرتنەکانم', style: TextStyle(fontWeight: FontWeight.w900)),
+              subtitle: const Text('کەرەستە، گاز و چاکردنەوە کە بە ناوی تۆوە تۆمار کراون'),
+              trailing: ValueListenableBuilder<int>(
+                valueListenable: ReceiptService.pending,
+                builder: (_, n, _) => n == 0
+                    ? const Icon(Icons.chevron_left_rounded)
+                    : CircleAvatar(radius: 13, backgroundColor: attRed,
+                        child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900))),
+              ),
+              onTap: () async {
+                await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReceiptsScreen()));
+                ReceiptService.refresh();
+              },
+            ),
+          ),
         ],
       ),
     );

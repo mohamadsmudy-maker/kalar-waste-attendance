@@ -12,6 +12,8 @@
 // خۆیدا خۆڵەمێشی دەبێت و ئامادەنەبوون هەژمار ناکرێت.
 //
 
+import '../services/receipt_service.dart';
+import 'receipts_screen.dart';
 import 'settings_screen.dart';
 import 'help_screen.dart';
 import 'vehicle_swap_screen.dart';
@@ -1222,7 +1224,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   Icons.lock_outline_rounded,
                   'تۆ وەک چاودێری هیچ تیمێک دانەنراویت.\nبا بەڕێوەبەر لە بەشی «بەکارهێنەران» تیمەکەت دیاری بکات.',
                 )
-              : _body(teams),
+              : widget.adminMode
+              ? _body(teams)
+              : Column(children: [const ReceiptsBanner(), Expanded(child: _body(teams))]),
           bottomNavigationBar: _bottomBar(),
         ),
       ),
@@ -1242,6 +1246,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   static const _reopenAfter = {
+    'receipts',
     'profile',
     'myaccount',
     'myqr',
@@ -1351,6 +1356,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               subtitle: 'بۆ وەرگرتنی کەرەستە لە مەخزەن',
               color: Color(0xFFB7791F),
             ),
+          const SheetAction(
+            'receipts',
+            Icons.inventory_2_rounded,
+            'وەرگرتنەکان',
+            subtitle: 'پشتڕاستکردنەوەی کەرەستە، گاز و چاکردنەوە',
+            color: Color(0xFFB45309),
+          ),
           SheetAction(
             'settings',
             Icons.settings_rounded,
@@ -1380,6 +1392,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Future<void> _menu(String v) async {
     final nav = Navigator.of(context);
     switch (v) {
+      case 'receipts':
+        await nav.push(MaterialPageRoute(builder: (_) => const ReceiptsScreen()));
+        ReceiptService.refresh();
       case 'settings':
         await openSettings(context, SettingsRole.supervisor, help: const [
           HelpRole.supervisor,

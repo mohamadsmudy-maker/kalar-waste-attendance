@@ -1,6 +1,7 @@
 // lib/screens/workshop/workshop_screen.dart
 //
 // 🔧 وەرشە: لیستی ئۆتۆمبێلەکان ← سکانی QR ـی ستیکەر ← مێژووی چاکردنەوەکانی ← تۆماری نوێ.
+import '../receipts_screen.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
@@ -273,6 +274,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            if (widget.admin) const DenialsBanner(src: 'repair'),
                             _Hero(list: list),
                             const SizedBox(height: 16),
                             if (_repeats.isNotEmpty) ...[_repeatCard(list), const SizedBox(height: 16)],
@@ -1279,6 +1281,22 @@ class _RepairCardState extends State<RepairCard> {
                 if (r.nextKm != null) meta(Icons.oil_barrel_rounded, 'گۆڕینی داهاتووی زەیت: ${storeQty(r.nextKm!)} کم'),
                 if (r.doneBy.isNotEmpty) meta(Icons.person_rounded, 'تۆمارکەر: ${r.doneBy}'),
                 if (r.scanned == true) meta(Icons.verified_rounded, 'ستیکەری ئۆتۆمبێل سکان کرا'),
+                if (r.confirm == 'pending') meta(Icons.hourglass_top_rounded, 'چاوەڕێی پشتڕاستکردنەوەی شۆفێر'),
+                if (r.confirm == 'yes') meta(Icons.task_alt_rounded, 'شۆفێر پشتڕاستی کردەوە'),
+                if (r.confirm == 'no')
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Row(children: [
+                      const Icon(Icons.cancel_rounded, size: 16, color: attRed),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'شۆفێر دەڵێت ئەمە نەکراوە${(r.confirmNote ?? '').isEmpty ? '' : ': ${r.confirmNote}'}',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: attRed),
+                        ),
+                      ),
+                    ]),
+                  ),
                 if (r.scanned == false)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),

@@ -2,6 +2,7 @@
 //
 // 📦 مەخزەن: کەرەستە (بڕی ماوە)، ئۆتۆمبێلەکان (کیلۆمەتر و گاز)، مێژوو.
 // دوگمەی سەرەکی «دان»: QR ـی باجی کرێکار یان ستیکەری ئۆتۆمبێل دەخوێنێتەوە.
+import '../receipts_screen.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/file_export.dart';
@@ -584,7 +585,10 @@ class _StoreScreenState extends State<StoreScreen> {
               ? attErrorView('نەتوانرا بار بکرێت', _load)
               : _items == null
               ? const Center(child: CircularProgressIndicator())
-              : TabBarView(children: [_stockTab(), _vehicleTab(), _historyTab()]),
+              : Column(children: [
+                  const DenialsBanner(src: 'store'),
+                  Expanded(child: TabBarView(children: [_stockTab(), _vehicleTab(), _historyTab()])),
+                ]),
           bottomNavigationBar: _items == null || MediaQuery.sizeOf(context).width >= _wideAt
               ? null
               : SafeArea(
@@ -1925,7 +1929,7 @@ class MoveTile extends StatelessWidget {
                   ].join('  •  '),
                   style: TextStyle(fontSize: 11.5, color: _muted),
                 ),
-                if (m.closed != null || m.replaced != null || m.scanned == false)
+                if (m.closed != null || m.replaced != null || m.scanned == false || const {'pending', 'yes', 'no'}.contains(m.confirm))
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Wrap(
@@ -1937,6 +1941,10 @@ class MoveTile extends StatelessWidget {
                         if (m.replaced != null)
                           _Tag('لە جیاتی کۆنەکە (${storeReasons[m.replaced] ?? m.replaced})', attBlue),
                         if (m.scanned == false) _Tag('بێ سکان', attOrange),
+                        if (m.confirm == 'pending') _Tag('چاوەڕێی پشتڕاستکردنەوە', AppColors.muted),
+                        if (m.confirm == 'yes') _Tag('✓ وەرگر پشتڕاستی کردەوە', AppColors.present),
+                        if (m.confirm == 'no')
+                          _Tag('✗ وەرگر دەڵێت وەرینەگرتووە${(m.confirmNote ?? '').isEmpty ? '' : ': ${m.confirmNote}'}', attRed),
                       ],
                     ),
                   ),

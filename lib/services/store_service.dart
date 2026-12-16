@@ -247,6 +247,8 @@ class StoreMove {
     this.closed,
     this.replaced,
     this.scanned,
+    this.confirm,
+    this.confirmNote,
   });
 
   final int id;
@@ -266,6 +268,10 @@ class StoreMove {
 
   /// وەرگر بە QR ناسرایەوە؟ false = بە ناو هەڵبژێردرا (بێ سکان)، null = تۆماری کۆن
   final bool? scanned;
+
+  /// پشتڕاستکردنەوەی وەرگر: pending · yes · no · auto · null (کۆن)
+  final String? confirm;
+  final String? confirmNote;
 
   /// کرێکار دەتوانێت بیگەڕێنێتەوە
   bool get returnable => kind == 'out' && workerId != null && !returned && closed == null;
@@ -289,6 +295,8 @@ class StoreMove {
     closed: m['closed'] as String?,
     replaced: m['replaced'] as String?,
     scanned: m['scanned'] as bool?,
+    confirm: m['confirm'] as String?,
+    confirmNote: m['confirm_note'] as String?,
   );
 }
 

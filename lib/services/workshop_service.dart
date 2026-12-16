@@ -189,6 +189,8 @@ class Repair {
     this.parts = const [],
     this.mine = false,
     this.scanned,
+    this.confirm,
+    this.confirmNote,
   });
 
   final int id, vehicleId;
@@ -198,6 +200,10 @@ class Repair {
 
   /// ستیکەری ئۆتۆمبێل سکان کرا؟ false = لە لیستەوە (بێ سکان)
   final bool? scanned;
+
+  /// پشتڕاستکردنەوەی شۆفێر: pending · yes · no · auto
+  final String? confirm;
+  final String? confirmNote;
   final num labor, partsCost, cost;
   final int? odometer, nextKm;
   final String? photo;
@@ -230,6 +236,8 @@ class Repair {
     doneBy: _s(m['done_by']),
     mine: m['mine'] == true,
     scanned: m['scanned'] as bool?,
+    confirm: m['confirm'] as String?,
+    confirmNote: m['confirm_note'] as String?,
     parts: [
       for (final p in (m['parts'] as List? ?? const []))
         RepairPart(_s((p as Map)['name']), _n(p['qty']), _n(p['price']), fromStore: p['store'] == true),

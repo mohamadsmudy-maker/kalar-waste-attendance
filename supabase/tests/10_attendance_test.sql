@@ -1690,9 +1690,35 @@ select t.check((select count(*) from store_stock()) = 7, 'seeded items: fuel + 6
 select t.check(store_receive((select id from store_items where name = 'گسک'), 10, 50000, 'کڕین') = 'ok', 'keeper receives brooms');
 select t.check(store_receive((select id from store_items where kind = 'fuel'), 500) = 'ok', 'keeper receives fuel');
 select t.check(store_receive((select id from store_items where name = 'گسک'), -3) = 'invalid', 'negative receive rejected');
+reset role; update profiles set role = 'worker', worker_id = 1 where id = '00000000-0000-0000-0000-000000000005'; set role authenticated;
 select t.check((store_issue((select id from store_items where name = 'گسک'), 3, 1, null, '', p_scanned => false))->>'status' = 'ok', 'keeper gives 3 brooms to worker 1 (picked by name)');
 select t.check((select scanned from store_moves where kind = 'out' order by id desc limit 1) = false, 'name pick recorded as not scanned');
 select t.check((select scanned from store_history(p_worker => 1, p_limit => 1)) = false, 'history shows not scanned');
+-- پشتڕاستکردنەوەی وەرگرتن
+select t.check((select confirm_worker = 1 and confirm_status = 'pending' from store_moves where kind = 'out' order by id desc limit 1),
+               'give waits for the worker''s confirmation');
+reset role;
+select t.check(exists (select 1 from push_outbox where user_id = '00000000-0000-0000-0000-000000000005'
+                         and key = 'rc-s-' || (select max(id) from store_moves where kind = 'out')),
+               'the worker is notified');
+set role authenticated;
+select t.check(confirm_receipt('store', (select max(id) from store_moves where kind = 'out'), true) = 'forbidden',
+               'keeper cannot confirm for a worker who has the app');
+select t.as_user('00000000-0000-0000-0000-000000000005');
+select t.check((select status = 'pending' and mine from my_receipts() where src = 'store' limit 1), 'worker sees it to confirm');
+select t.check(confirm_receipt('store', (select id from my_receipts() where src = 'store' order by at desc limit 1), false, 'نەمگرتووە') = 'ok',
+               'worker says not received');
+select t.check(confirm_receipt('store', (select id from my_receipts() where src = 'store' order by at desc limit 1), true) = 'done', '…cannot flip back');
+reset role;
+select t.check(exists (select 1 from push_outbox where user_id = '00000000-0000-0000-0000-000000000001'
+                         and key = 'rc-no-store-' || (select max(id) from store_moves where kind = 'out')),
+               'admin is alerted about the denial');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select count(*) from receipt_denials()) = 1, 'admin sees the denial list');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check((select confirm from store_history(p_worker => 1, p_limit => 1)) = 'no', 'history shows the denial');
+select t.check(receipt_state('pending', now() - interval '3 days') = 'auto', 'unanswered after 48h counts as received');
 select t.check((select on_hand from store_stock() where name = 'گسک') = 7, 'brooms on hand 10 - 3 = 7');
 select t.check((store_issue((select id from store_items where name = 'گسک'), 8, 1, null, ''))->>'status' = 'short', 'cannot give more than on hand');
 select t.check((store_issue((select id from store_items where name = 'گسک'), 1.5, 1, null, ''))->>'status' = 'whole', 'items given to a worker are whole');
@@ -2051,6 +2077,19 @@ reset role;
 select t.check((select sum(total) from vs_t)
                = (select sum(cost) from vehicle_repairs where vehicle_id = 1 and status = 'done'
                     and extract(year from work_date) = extract(year from iraq_now()::date)), '…totals match the repairs');
+set role authenticated;
+-- پشتڕاستکردنەوەی شۆفێر بۆ چاکردنەوە
+reset role;
+create temp table drv_t as select driver_id from vehicles where id = 1;
+update vehicles set driver_id = 1 where id = 1;
+set role authenticated;
+select t.check((workshop_save(1, 'other', 'شوشتنی سەیارە'))->>'status' = 'ok', 'a repair for the driver to confirm');
+reset role;
+select t.check((select confirm_worker = 1 and confirm_status = 'pending' from vehicle_repairs order by id desc limit 1),
+               'repair waits for the driver');
+select t.check(exists (select 1 from push_outbox where user_id = '00000000-0000-0000-0000-000000000005'
+                         and key = 'rc-r-' || (select max(id) from vehicle_repairs)), 'the driver is notified');
+update vehicles set driver_id = (select driver_id from drv_t) where id = 1;
 set role authenticated;
 select t.check((select count(*) from vehicle_stats(999999, 2026)) = 0, '…unknown vehicle: nothing');
 select t.as_user('00000000-0000-0000-0000-000000000002');
