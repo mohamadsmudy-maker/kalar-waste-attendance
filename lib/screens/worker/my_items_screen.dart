@@ -676,7 +676,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
           surfaceTintColor: Colors.transparent,
           title: const Text('کەرەستەکانم', style: TextStyle(fontWeight: FontWeight.w900)),
         ),
-        body: RefreshIndicator(
+        body: WideBody(maxWidth: 760, child: RefreshIndicator(
           onRefresh: _refresh,
           child: attStickyList(
             side: 14,
@@ -751,7 +751,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
               ),
             ],
           ),
-        ),
+        )),
       ),
     );
   }

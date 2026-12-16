@@ -725,7 +725,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
           surfaceTintColor: Colors.transparent,
           title: const Text('لێبڕین و ئیزافییەکان', style: TextStyle(fontWeight: FontWeight.w900)),
         ),
-        body: RefreshIndicator(
+        body: WideBody(maxWidth: 760, child: RefreshIndicator(
           onRefresh: _refresh,
           child: attStickyList(
             side: 14,
@@ -802,7 +802,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                 )),
             ],
           ),
-        ),
+        )),
       ),
     );
   }

@@ -10,6 +10,7 @@ import '../services/workshop_service.dart' show vehicleIdFromQr;
 import '../theme.dart';
 import 'attendance_widgets.dart';
 import 'qr_scan_screen.dart';
+import '../widgets/app_sheet.dart';
 
 const _swapPurple = Color(0xFF4B3F8F);
 const _swapAmber = Color(0xFFC98A0B);
@@ -808,7 +809,7 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
           icon: const Icon(Icons.add_rounded),
           label: const Text('تۆمارکردن بۆ شۆفێر', style: TextStyle(fontWeight: FontWeight.w900)),
         ),
-        body: RefreshIndicator(
+        body: WideBody(maxWidth: 760, child: RefreshIndicator(
           onRefresh: _load,
           child: ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 96), children: [
             Center(
@@ -853,7 +854,7 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
               ),
             ),
           ]),
-        ),
+        )),
       ),
     );
   }

@@ -586,11 +586,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
             curve: Curves.easeOutCubic,
             child: _admin && _dirty ? _saveBar() : const SizedBox(width: double.infinity),
           ),
-          body: _error
+          body: WideBody(maxWidth: 980, child: _error
               ? attErrorView('نەتوانرا بار بکرێت', _load)
               : w == null
               ? const Center(child: CircularProgressIndicator())
-              : Stack(children: [_body(w), if (_saving) const LinearProgressIndicator()]),
+              : Stack(children: [_body(w), if (_saving) const LinearProgressIndicator()])),
         ),
       ),
     );

@@ -110,7 +110,7 @@ void main() {
 
   testWidgets('home menu is grouped and has store + workshop', (t) async {
     await pump(t);
-    for (final g in ['کارمەندان', 'ڕاپۆرت، ئامادەبوون و مووچە', 'ئۆتۆمبێل و مەخزەن', 'گشتی']) {
+    for (final g in ['کاری ڕۆژانە', 'کارمەندان', 'مووچە و ڕاپۆرت', 'ئۆتۆمبێل و مەخزەن', 'سیستەم']) {
       await t.scrollUntilVisible(find.text(g).first, 150, scrollable: find.byType(Scrollable).first);
       expect(find.text(g), findsWidgets);
     }

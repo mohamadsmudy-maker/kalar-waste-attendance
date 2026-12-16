@@ -199,7 +199,7 @@ class _WorkerHomeState extends State<WorkerHome> {
               ],
             ),
           ),
-          body: Column(children: [
+          body: WideBody(maxWidth: 760, child: Column(children: [
             const ReceiptsBanner(),
             Expanded(child: TabBarView(children: [
             // قۆناغی ١: تەنها چاودێر ئامادەنەبوون دەنێرێت — کرێکار دوگمەی کاری نییە
@@ -219,7 +219,7 @@ class _WorkerHomeState extends State<WorkerHome> {
             if (_vehicle != null) VehicleScreen(vehicle: _vehicle!, embedded: true),
             _AccountTab(me: widget.me),
           ])),
-          ]),
+          ])),
         ),
       ),
     );
@@ -1622,7 +1622,7 @@ class MyAccountScreen extends StatelessWidget {
         child: Scaffold(
           backgroundColor: AppColors.wash,
           appBar: AppBar(title: const Text('مووچە و لێبڕینەکانم')),
-          body: _AccountTab(me: me),
+          body: WideBody(maxWidth: 760, child: _AccountTab(me: me)),
         ),
       );
 }
@@ -2100,7 +2100,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
             surfaceTintColor: Colors.transparent,
             title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
           ),
-          body: ValueListenableBuilder<int>(
+          body: WideBody(maxWidth: 760, child: ValueListenableBuilder<int>(
             valueListenable: _tick,
             builder: (context, _, _) => RefreshIndicator(
               onRefresh: _refresh,
@@ -2125,7 +2125,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                 ],
               ),
             ),
-          ),
+          )),
         ),
       ),
     ));

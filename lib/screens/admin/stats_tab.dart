@@ -403,7 +403,8 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     'ئەکاونتەکان': 'ئەکاونتی ئەپ، پاسۆرد، کارت و باج',
     'مەخزەن': 'گاز، جل و کەرەستە',
     'وەرشە': 'چاکردنەوەی ئۆتۆمبێل',
-    'ڕێکخستن': 'کاتی کار و تیمەکان',
+    'ڕێکخستنی کار': 'کاتی کار، تیم و پشووەکان',
+    'ڕاپۆرتەکان': 'چارت، لیست، PDF و Excel',
     'کۆنترۆڵ': 'سویچ و پشتگیری',
   };
 
@@ -440,6 +441,25 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
               style: TextStyle(fontSize: AppText.md, fontWeight: FontWeight.w900, color: AppColors.muted)),
         );
 
+  /// گرووپە بچووکەکان لە یەک ڕیز: هەر ڕیزێک تا [cols] بەش (گرووپی گەورە بە چەند ڕیز دابەش دەکرێت)
+  static List<List<(String?, List<(IconData, String, int, int)>)>> _packRows(
+      List<(String?, List<(IconData, String, int, int)>)> groups, int cols) {
+    final rows = <List<(String?, List<(IconData, String, int, int)>)>>[];
+    var used = cols;
+    for (final (title, items) in groups) {
+      for (var i = 0; i < items.length; i += cols) {
+        final part = items.sublist(i, (i + cols).clamp(0, items.length));
+        if (used + part.length > cols) {
+          rows.add([]);
+          used = 0;
+        }
+        rows.last.add((i == 0 ? title : null, part));
+        used += part.length;
+      }
+    }
+    return rows;
+  }
+
   /// کارتەکانی مینیو: هەموو بەشەکان بە یەک دەستلێدان، بە گرووپ
   Widget _menuGrid() => LayoutBuilder(builder: (context, c) {
         final cols = c.maxWidth >= 1100 ? 5 : c.maxWidth >= 900 ? 4 : c.maxWidth >= 600 ? 3 : 2;
@@ -457,24 +477,36 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
               boxShadow: AppColors.softShadow,
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              for (final (gi, (title, items)) in groups.indexed) ...[
-                if (gi > 0) Divider(height: 14, indent: 8, endIndent: 8, color: AppColors.line),
-                _groupTitle(title),
-                GridView(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 4, mainAxisSpacing: 2, crossAxisSpacing: 4, mainAxisExtent: 88),
-                  children: [
-                    for (final (icon, label, badge, index) in items)
-                      _MenuIcon(
-                        icon: icon,
-                        label: label,
-                        badge: badge,
-                        onTap: () => _openMenu(context, index),
-                      ),
+              for (final (ri, row) in _packRows(groups, 4).indexed) ...[
+                if (ri > 0) Divider(height: 14, indent: 8, endIndent: 8, color: AppColors.line),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  for (final (gi, (title, items)) in row.indexed) ...[
+                    if (gi > 0)
+                      Container(width: 1, height: 96, margin: const EdgeInsets.only(top: 6), color: AppColors.line),
+                    Expanded(
+                      flex: items.length,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        _groupTitle(title),
+                        Row(children: [
+                          for (final (icon, label, badge, index) in items)
+                            Expanded(
+                              child: SizedBox(
+                                height: 88,
+                                child: _MenuIcon(
+                                  icon: icon,
+                                  label: label,
+                                  badge: badge,
+                                  onTap: () => _openMenu(context, index),
+                                ),
+                              ),
+                            ),
+                        ]),
+                      ]),
+                    ),
                   ],
-                ),
+                  if (4 - row.fold(0, (a, g) => a + g.$2.length) > 0)
+                    Spacer(flex: 4 - row.fold(0, (a, g) => a + g.$2.length)),
+                ]),
               ],
             ]),
           );

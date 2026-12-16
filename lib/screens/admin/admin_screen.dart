@@ -226,7 +226,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     (Icons.campaign_rounded, 'سکاڵاکان', _openComplaints),
     (Icons.local_shipping_rounded, 'سەیارەکان', 0),
     (Icons.manage_accounts_rounded, 'ئەکاونتەکان', 0),
-    (Icons.tune_rounded, 'ڕێکخستن', 0),
+    (Icons.tune_rounded, 'ڕێکخستنی کار', 0),
     (Icons.toggle_on_rounded, 'کۆنترۆڵ', 0),
     (Icons.wb_sunny_rounded, 'کورتەی ئەمڕۆ', _alerts?.total ?? 0),
   ];
@@ -238,11 +238,13 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   static const _store = -1, _workshop = -2, _reports = -3;
 
   /// گرووپی بەشەکان، بۆ ئەوەی هەر شتێک بە ئاسانی بدۆزرێتەوە و تێکەڵ نەبن
+  /// ڕیز: کاری ڕۆژانە ← کارمەندان ← مووچە ← ئۆتۆمبێل ← ڕێکخستنی سیستەم
   static const _groups = <(String, List<int>)>[
-    ('کارمەندان', [3, 8, 1, 2]),
-    ('ڕاپۆرت، ئامادەبوون و مووچە', [_reports, 4, 5]),
+    ('کاری ڕۆژانە', [4, 1, 2, 6]),
+    ('کارمەندان', [3, 8]),
+    ('مووچە و ڕاپۆرت', [5, _reports]),
     ('ئۆتۆمبێل و مەخزەن', [7, _store, _workshop]),
-    ('گشتی', [6, 9, 10]),
+    ('سیستەم', [9, 10]),
   ];
 
   /// بەشەکانی دەرەوەی تابەکان
@@ -482,7 +484,7 @@ class _AdminSidebar extends StatelessWidget {
         if (!used.contains(i)) tab(i),
       for (final (title, ids) in groups) ...[
         Padding(
-          padding: const EdgeInsets.fromLTRB(22, 14, 22, 4),
+          padding: const EdgeInsets.fromLTRB(22, 10, 22, 2),
           child: Text(title,
               style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: Color(0xC7FFFFFF))),
         ),
@@ -529,16 +531,19 @@ class _AdminSidebar extends StatelessWidget {
           animation: tabs,
           builder: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
               child: Row(children: [
-                const AppLogo(size: 60),
+                const AppLogo(size: 48),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('ژینگەپارێزی کەلار',
                         style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.lg, fontWeight: FontWeight.w800,
                             color: Colors.white, height: 1.3)),
-                    Text('سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار', style: TextStyle(fontSize: AppText.sm, color: Color(0xB3FFFFFF))),
+                    Text('پانێڵی بەڕێوەبەر',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: AppText.sm, color: Color(0xB3FFFFFF))),
                   ]),
                 ),
               ]),
@@ -558,7 +563,7 @@ class _AdminSidebar extends StatelessWidget {
                   _SideItem(icon: Icons.account_circle_rounded, label: 'هەژمارەکەم', onTap: onProfile!),
                 _SideItem(
                     icon: Icons.settings_rounded,
-                    label: 'ڕێکخستنەکان',
+                    label: 'ڕێکخستنی ئەپ',
                     onTap: () => openSettings(context, SettingsRole.admin, help: const [HelpRole.admin])),
                 _SideItem(icon: Icons.logout_rounded, label: 'چوونەدەرەوە', onTap: onSignOut),
               ]),
@@ -686,13 +691,13 @@ class _SideItem extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: onTap,
           child: SizedBox(
-            height: 46,
+            height: 40,
             child: Row(children: [
               // هێڵی ئاڵتوونی — هاوڕەنگی ئەڵقەی لۆگۆکە
               AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 width: 4,
-                height: active ? 26 : 0,
+                height: active ? 22 : 0,
                 decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(2)),
               ),
               const SizedBox(width: 12),

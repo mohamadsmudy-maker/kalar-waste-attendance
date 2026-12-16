@@ -804,9 +804,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 style: TextStyle(fontWeight: FontWeight.w900),
               ),
             ),
-            body: _features.faceReference && me.workerFaceStatus != 'approved'
+            body: WideBody(maxWidth: 760, child: _features.faceReference && me.workerFaceStatus != 'approved'
                 ? FaceRefGate(me: me)
-                : DutyPanel(me: me),
+                : DutyPanel(me: me)),
           ),
         ),
       ),
@@ -1225,7 +1225,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 ),
             ],
           ),
-          body: teams == null
+          body: WideBody(maxWidth: 980, child: teams == null
               ? (_error != null
                     ? attErrorView(_error!, _init)
                     : const Center(child: CircularProgressIndicator()))
@@ -1236,7 +1236,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 )
               : widget.adminMode
               ? _body(teams)
-              : Column(children: [const ReceiptsBanner(), Expanded(child: _body(teams))]),
+              : Column(children: [const ReceiptsBanner(), Expanded(child: _body(teams))])),
           bottomNavigationBar: _bottomBar(),
         ),
       ),

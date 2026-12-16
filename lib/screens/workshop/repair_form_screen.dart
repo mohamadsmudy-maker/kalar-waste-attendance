@@ -599,7 +599,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
               child: Align(
                heightFactor: 1,
                child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 820),
+                constraints: const BoxConstraints(maxWidth: 680),
                 child: Row(
                 children: [
                   Expanded(
