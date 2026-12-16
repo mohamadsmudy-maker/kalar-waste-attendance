@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/store/store_report_screen.dart';
 import 'package:kalar_waste_attendance/services/store_report.dart';
+import 'package:kalar_waste_attendance/services/store_service.dart';
 import 'package:kalar_waste_attendance/services/xlsx_writer.dart';
 
 StoreReport sample(ReportRange r) => StoreReport.fromMap({
@@ -44,6 +45,28 @@ StoreReport sample(ReportRange r) => StoreReport.fromMap({
 });
 
 void main() {
+  setUp(() => ReceiptsCard.loader = (f, t) async => const []);
+  tearDown(() => ReceiptsCard.loader = null);
+
+  testWidgets('receipts card groups lines of one receipt and shows totals', (t) async {
+    ReceiptsCard.loader = (f, to) async => [
+          StoreReceipt(id: 1, item: 'گاز', unit: 'لیتر', qty: 1000, cost: 900000, receiptNo: '55', supplier: 'کۆمپانیای نەوت', photo: 'receipts/2026/1.jpg', by: 'رشید', at: DateTime(2026, 12, 3)),
+          StoreReceipt(id: 2, item: 'یەلەک', unit: 'دانە', qty: 40, cost: 200000, receiptNo: '55', supplier: 'کۆمپانیای نەوت', photo: 'receipts/2026/1.jpg', at: DateTime(2026, 12, 3)),
+          StoreReceipt(id: 3, item: 'گسک', unit: 'دانە', qty: 20, at: DateTime(2026, 12, 5)),
+        ];
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(body: SingleChildScrollView(child: ReceiptsCard(from: DateTime(2026, 12), to: DateTime(2026, 12, 31)))),
+    ));
+    await t.pumpAndSettle();
+    expect(find.text('2 جار هاتن'), findsOneWidget);
+    expect(find.text('1 بە وەسڵ'), findsOneWidget);
+    expect(find.text('1,100,000 دینار'), findsOneWidget);
+    expect(find.text('وەسڵ 55 • کۆمپانیای نەوت'), findsOneWidget);
+    expect(find.text('1,000 لیتر گاز، 40 دانە یەلەک'), findsOneWidget);
+    expect(find.byKey(const Key('receipt-photo-1')), findsOneWidget);
+    expect(find.text('بێ ژمارەی وەسڵ'), findsOneWidget);
+  });
+
   test('periods: week starts Saturday, month and year bounds, stepping', () {
     final w = ReportRange.of(ReportSpan.week, DateTime(2026, 12, 11)); // هەینی
     expect(w.from, DateTime(2026, 12, 5)); // شەممە

@@ -36,7 +36,9 @@ class StoreLot {
     this.closedBy,
     this.returned,
     this.mine = false,
-  });
+    int? taken,
+    this.back = 0,
+  }) : taken = taken ?? qty;
 
   factory StoreLot.fromJson(Map<String, dynamic> m) => StoreLot(
         id: _n(m['id']).toInt(),
@@ -55,6 +57,8 @@ class StoreLot {
         closedBy: m['closed_by'] as String?,
         returned: m['returned'] == null ? null : _n(m['returned']).toInt(),
         mine: m['mine'] == true,
+        taken: m['taken'] == null ? null : _n(m['taken']).toInt(),
+        back: m['back'] == null ? 0 : _n(m['back']).toInt(),
       );
 
   final int id, itemId, holder, qty, given, remaining;
@@ -64,8 +68,29 @@ class StoreLot {
   final int? returned;
   final bool mine;
 
+  /// ئەوەی لە سەرەتاوە درا بە چاودێر، و ئەوەی بەشبەش گەڕاوەتەوە مەخزەن
+  final int taken, back;
+
   bool get open => closedAt == null;
   double get progress => qty == 0 ? 0 : given / qty;
+}
+
+/// گەڕانەوەیەک لە چاودێرەوە بۆ مەخزەن
+class LotReturn {
+  const LotReturn({required this.id, required this.qty, this.note = '', this.by, this.at});
+
+  factory LotReturn.fromJson(Map<String, dynamic> m) => LotReturn(
+        id: _n(m['id']).toInt(),
+        qty: _n(m['qty']).toInt(),
+        note: '${m['note'] ?? ''}',
+        by: m['by_name'] as String?,
+        at: _t(m['at']),
+      );
+
+  final int id, qty;
+  final String note;
+  final String? by;
+  final DateTime? at;
 }
 
 class LotGiven {
@@ -149,6 +174,7 @@ String lotMessage(String s) => switch (s) {
       'has_open' => 'پێشتر هەیەتی؛ هۆکاری گۆڕینەوە هەڵبژێرە',
       'too_late' => 'تەنها هەمان ڕۆژ هەڵدەوەشێتەوە',
       'used' => 'ناتوانرێت: دواتر گۆڕدراوەتەوە',
+      'too_many' => 'ئەوەندە لای چاودێر نییە',
       _ => 'کارەکە نەکرا. کەمێکی تر دووبارە هەوڵ بدە.',
     };
 
@@ -193,6 +219,16 @@ class LotApi {
 
   static Future<String> Function(int move) undo =
       (move) async => '${await _db.rpc('store_lot_undo', params: {'p_move': move})}';
+
+  /// گەڕاندنەوەی بەشێک لە لای چاودێرەوە بۆ مەخزەن
+  static Future<Map<String, dynamic>> Function(int lot, int qty, String note) giveBack =
+      (lot, qty, note) async => Map<String, dynamic>.from(await _db.rpc('store_lot_return',
+          params: {'p_lot': lot, 'p_qty': qty, 'p_note': note}) as Map);
+
+  static Future<List<LotReturn>> Function(int lot) returns = (lot) async {
+    final r = await _db.rpc('store_lot_returns_list', params: {'p_lot': lot}) as List;
+    return [for (final m in r) LotReturn.fromJson(Map<String, dynamic>.from(m as Map))];
+  };
 
   static Future<Map<String, dynamic>> Function(int lot) close =
       (lot) async => Map<String, dynamic>.from(await _db.rpc('store_lot_close', params: {'p_lot': lot}) as Map);

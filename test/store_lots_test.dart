@@ -177,6 +177,36 @@ void main() {
     expect(closed, isTrue);
   });
 
+  testWidgets('detail: keeper takes back part of the lot (40 given, 20 back)', (t) async {
+    final sent = <(int, int, String)>[];
+    LotApi.given = (lot) async => const [];
+    LotApi.returns = (lot) async => const [];
+    LotApi.giveBack = (lot, qty, note) async {
+      sent.add((lot, qty, note));
+      LotApi.returns = (lot) async => [LotReturn(id: 9, qty: qty, note: note, by: 'رشید', at: DateTime.now())];
+      return {'status': 'ok', 'returned': qty, 'remaining': 40 - qty, 'closed': false};
+    };
+    await pumpApp(t, opener((_) => LotDetailSheet(lot: lot(given: 0), keeper: true), (_) {}));
+    await t.tap(find.byKey(const Key('open')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('lot-return')), findsOneWidget);
+    await t.tap(find.byKey(const Key('lot-return')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('lot-ret-qty')), '50');
+    await t.pump();
+    expect(t.widget<FilledButton>(find.byKey(const Key('lot-ret-go'))).onPressed, isNull);
+    await t.enterText(find.byKey(const Key('lot-ret-qty')), '20');
+    await t.enterText(find.byKey(const Key('lot-ret-note')), 'زیادە بوو');
+    await t.pump();
+    await t.tap(find.byKey(const Key('lot-ret-go')));
+    await t.pumpAndSettle();
+    expect(sent, [(1, 20, 'زیادە بوو')]);
+    expect(find.byKey(const Key('lot-ret-9'), skipOffstage: false), findsOneWidget);
+    // ماوە لای چاودێر: ٢٠
+    expect(find.text('20'), findsWidgets);
+    await t.pump(const Duration(seconds: 6));
+  });
+
   testWidgets('supervisor banner counts what he holds', (t) async {
     LotApi.list = ({int days = 60}) async => [lot(), lot(id: 2, qty: 10, given: 0), lot(id: 3, mine: false)];
     await pumpApp(t, const Scaffold(body: MyLotsBanner()));

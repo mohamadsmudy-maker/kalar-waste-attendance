@@ -250,6 +250,8 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
       _chart(r),
       const SizedBox(height: 12),
       _itemsCard(r),
+      const SizedBox(height: 12),
+      ReceiptsCard(key: ValueKey('receipts-${_range.from}-${_range.to}'), from: _range.from, to: _range.to),
     ];
     final right = <Widget>[_lists(r)];
 
@@ -1144,4 +1146,151 @@ class _Empty extends StatelessWidget {
       ],
     ),
   );
+}
+
+
+/// کارتی «هاتن و وەسڵەکان»: هەموو ئەو شتانەی هاتوونەتە مەخزەن، بە پێی وەسڵ
+class ReceiptsCard extends StatefulWidget {
+  const ReceiptsCard({super.key, required this.from, required this.to});
+  final DateTime from, to;
+
+  @visibleForTesting
+  static Future<List<StoreReceipt>> Function(DateTime from, DateTime to)? loader;
+
+  @override
+  State<ReceiptsCard> createState() => _ReceiptsCardState();
+}
+
+class _ReceiptsCardState extends State<ReceiptsCard> {
+  List<StoreReceipt>? _rows;
+  Object? _err;
+  bool _all = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await (ReceiptsCard.loader ?? StoreService.receipts)(widget.from, widget.to);
+      if (mounted) setState(() => _rows = r);
+    } catch (e) {
+      if (mounted) setState(() => _err = e);
+    }
+  }
+
+  Future<void> _photo(String path) async {
+    final url = await StoreService.receiptUrl(path);
+    if (!mounted) return;
+    if (url == null) return attSnack(context, 'وێنەکە نەدۆزرایەوە', ok: false);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        clipBehavior: Clip.antiAlias,
+        child: InteractiveViewer(child: Image.network(url, fit: BoxFit.contain)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = _rows;
+    Widget body;
+    if (_err != null) {
+      body = Text(friendlyError(_err!, 'نەتوانرا بار بکرێت'), style: const TextStyle(color: attRed));
+    } else if (rows == null) {
+      body = const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator()));
+    } else if (rows.isEmpty) {
+      body = Text('لەم ماوەیەدا هیچ شتێک نەهاتووەتە مەخزەن.', style: TextStyle(color: _muted));
+    } else {
+      final groups = <String, List<StoreReceipt>>{};
+      for (final r in rows) {
+        (groups[r.group] ??= []).add(r);
+      }
+      final list = groups.values.toList();
+      final cost = rows.fold<num>(0, (a, r) => a + (r.cost ?? 0));
+      final withNo = list.where((g) => g.first.receiptNo?.isNotEmpty == true || g.first.photo != null).length;
+      final shown = _all ? list : list.take(6).toList();
+      body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          _pill('${list.length} جار هاتن'),
+          _pill('$withNo بە وەسڵ'),
+          if (cost > 0) _pill('${storeQty(cost)} دینار'),
+        ]),
+        const SizedBox(height: 10),
+        for (final g in shown) _group(g),
+        if (list.length > shown.length)
+          TextButton(
+            key: const Key('receipts-more'),
+            onPressed: () => setState(() => _all = true),
+            child: Text('بینینی هەمووی (${list.length})'),
+          ),
+      ]);
+    }
+    return Container(
+      key: const Key('receipts-card'),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: _line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(Icons.receipt_long_rounded, color: AppColors.brand),
+          const SizedBox(width: 8),
+          const Expanded(child: Text('هاتن و وەسڵەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5))),
+        ]),
+        const SizedBox(height: 12),
+        body,
+      ]),
+    );
+  }
+
+  Widget _pill(String t) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(20)),
+        child: Text(t, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: AppColors.deepText)),
+      );
+
+  Widget _group(List<StoreReceipt> g) {
+    final f = g.first;
+    final cost = g.fold<num>(0, (a, r) => a + (r.cost ?? 0));
+    final head = [
+      if (f.receiptNo?.isNotEmpty == true) 'وەسڵ ${f.receiptNo}' else 'بێ ژمارەی وەسڵ',
+      if (f.supplier?.isNotEmpty == true) f.supplier!,
+    ].join(' • ');
+    final at = f.at;
+    final sub = [
+      if (at != null) '${at.year}/${at.month}/${at.day}',
+      if (f.by != null) f.by!,
+      if (cost > 0) '${storeQty(cost)} د',
+    ].join(' • ');
+    return Container(
+      key: Key('receipt-${f.id}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+      decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(14)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(head, style: const TextStyle(fontWeight: FontWeight.w900)),
+            Text(sub, style: TextStyle(fontSize: 11.5, color: _muted)),
+            const SizedBox(height: 4),
+            Text(g.map((r) => '${storeQty(r.qty)} ${r.unit} ${r.item}').join('، '),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          ]),
+        ),
+        if (f.photo != null)
+          IconButton(
+            key: Key('receipt-photo-${f.id}'),
+            tooltip: 'وێنەی وەسڵ',
+            onPressed: () => _photo(f.photo!),
+            icon: Icon(Icons.image_rounded, color: AppColors.brand),
+          ),
+      ]),
+    );
+  }
 }

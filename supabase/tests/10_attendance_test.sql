@@ -2239,4 +2239,14 @@ select t.check(not has_function_privilege('anon', 'public.pay_record(bigint,date
 select t.check(not has_function_privilege('authenticated', 'public.pay_amount(bigint,date)', 'execute'), 'pay_amount is internal');
 set role authenticated;
 
+
+-- 🧾 وەسڵی هاتن
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(store_receive((select id from store_items where kind = 'fuel'), 100, 90000, '', 'W-778', 'کۆمپانیای گاز', 'receipts/2026/x_1.jpg') = 'ok',
+               'keeper receives fuel with a receipt');
+select t.check(store_receive((select id from store_items where kind = 'fuel'), 1, null, '', null, null, '../etc/passwd') = 'invalid',
+               'receipt photo path is checked');
+select t.check((select receipt_no || '|' || supplier from store_receipts(current_date - 1, current_date + 1) where receipt_no = 'W-778')
+               = 'W-778|کۆمپانیای گاز', 'receipts list shows number and supplier');
+
 \echo 'ALL TESTS PASSED'

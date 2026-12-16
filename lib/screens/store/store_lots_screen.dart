@@ -282,7 +282,7 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${l.qty} ${l.unit} ${l.item}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  Text('${l.taken} ${l.unit} ${l.item}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                   Text(
                     widget.keeper ? 'لای ${l.holderName} • ${_ago(l.at)}' : 'لە مەخزەن (${l.byName ?? ''}) • ${_ago(l.at)}',
                     maxLines: 1,
@@ -309,6 +309,7 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
             const SizedBox(height: 8),
             Row(children: [
               Expanded(child: _stat('دابەشکراو', '${l.given}', AppColors.present)),
+              if (!done && l.back > 0) Expanded(child: _stat('گەڕایەوە', '${l.back}', _muted)),
               Expanded(
                 child: done
                     ? _stat('گەڕایەوە مەخزەن', '${l.returned ?? 0}', _muted)
@@ -661,6 +662,8 @@ class LotDetailSheet extends StatefulWidget {
 
 class _LotDetailSheetState extends State<LotDetailSheet> {
   List<LotGiven>? _given;
+  List<LotReturn> _rets = const [];
+  late int _qty = widget.lot.qty, _back = widget.lot.back;
   bool _busy = false;
   bool _changed = false;
   String? _err;
@@ -677,6 +680,12 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
       if (mounted) setState(() => _given = g);
     } catch (e) {
       if (mounted) setState(() => _err = friendlyError(e));
+    }
+    try {
+      final r = await LotApi.returns(widget.lot.id);
+      if (mounted) setState(() => _rets = r);
+    } catch (_) {
+      // لیستی گەڕانەوەکان تەنها زانیاری زیادەیە
     }
   }
 
@@ -697,9 +706,91 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
     }
   }
 
+  int get _left => _qty - (_given?.length ?? widget.lot.given);
+
+  /// گەڕاندنەوەی بەشێک: وەک ٤٠ یەلەک درا، ٢٠ی هێنایەوە
+  Future<void> _giveBack() async {
+    final l = widget.lot;
+    final max = _left;
+    if (max <= 0) return;
+    final qc = TextEditingController(text: '$max');
+    final nc = TextEditingController();
+    final n = await showDialog<int>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
+        final v = int.tryParse(qc.text.trim()) ?? 0;
+        final ok = v > 0 && v <= max;
+        return AlertDialog(
+          title: Text('چەند ${l.unit} ${l.item} هێنایەوە؟'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('لای ${l.holderName}: $max ${l.unit}', style: TextStyle(color: _muted)),
+            const SizedBox(height: 10),
+            TextField(
+              key: const Key('lot-ret-qty'),
+              controller: qc,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              onChanged: (_) => set(() {}),
+              decoration: InputDecoration(
+                labelText: 'ژمارە',
+                suffixText: l.unit,
+                errorText: qc.text.isEmpty || ok ? null : 'لە ١ تا $max',
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              key: const Key('lot-ret-note'),
+              controller: nc,
+              decoration: const InputDecoration(labelText: 'تێبینی (ئارەزوومەندانە)'),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('پاشگەزبوونەوە')),
+            FilledButton(
+              key: const Key('lot-ret-go'),
+              onPressed: ok ? () => Navigator.pop(ctx, v) : null,
+              child: Text(ok ? 'وەرگرتنەوەی $v ${l.unit}' : 'وەرگرتنەوە'),
+            ),
+          ],
+        );
+      }),
+    );
+    final note = nc.text.trim();
+    // دوای تەواوبوونی ئەنیمەیشنی داخستنی دیالۆگەکە لادەبرێن
+    Future.delayed(const Duration(milliseconds: 600), () {
+      qc.dispose();
+      nc.dispose();
+    });
+    if (n == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final r = await LotApi.giveBack(l.id, n, note);
+      if (!mounted) return;
+      if (r['status'] == 'ok') {
+        _changed = true;
+        attSnack(context, '$n ${l.unit} گەڕایەوە ناو مەخزەن و لەسەر ${l.holderName} لاچوو');
+        if (r['closed'] == true) {
+          Navigator.pop(context, true);
+          return;
+        }
+        setState(() {
+          _qty -= n;
+          _back += n;
+        });
+        _load();
+      } else {
+        attSnack(context, lotMessage('${r['status']}'), ok: false);
+      }
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _close() async {
     final l = widget.lot;
-    final left = l.qty - (_given?.length ?? l.given);
+    final left = _left;
     final ok = await attConfirm(context,
         title: 'داخستنی ئەم بەشە؟',
         message: left > 0
@@ -736,7 +827,7 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
       child: AttSheetFrame(
-        title: '${l.qty} ${l.unit} ${l.item}',
+        title: '${l.taken} ${l.unit} ${l.item}',
         subtitle: 'لای ${l.holderName} • ${_ago(l.at)}',
         accent: _deep,
         icon: Icons.inventory_2_rounded,
@@ -754,12 +845,43 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
           Row(children: [
             Expanded(child: _box('دابەشکراو', '${g?.length ?? l.given}', AppColors.present)),
             const SizedBox(width: 8),
-            Expanded(
-              child: l.open
-                  ? _box('ماوە', '${l.qty - (g?.length ?? l.given)}', const Color(0xFFB7862B))
-                  : _box('گەڕایەوە', '${l.returned ?? 0}', _muted),
-            ),
+            Expanded(child: _box('گەڕایەوە', '${l.open ? _back : (l.returned ?? _back)}', _muted)),
+            if (l.open) ...[
+              const SizedBox(width: 8),
+              Expanded(child: _box('ماوە لای', '$_left', const Color(0xFFB7862B))),
+            ],
           ]),
+          if (widget.keeper && l.open && _left > 0) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const Key('lot-return'),
+              onPressed: _busy ? null : _giveBack,
+              icon: const Icon(Icons.keyboard_return_rounded),
+              label: const Text('گەڕاندنەوەی بەشێک بۆ مەخزەن'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+            ),
+          ],
+          if (_rets.isNotEmpty) ...[
+            AttSheetFrame.label('گەڕانەوەکان بۆ مەخزەن'),
+            for (final r in _rets)
+              Padding(
+                key: Key('lot-ret-${r.id}'),
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(children: [
+                  Icon(Icons.keyboard_return_rounded, size: 18, color: _muted),
+                  const SizedBox(width: 8),
+                  Text('${r.qty} ${l.unit}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      [_ago(r.at), if (r.by != null) r.by!, if (r.note.isNotEmpty) r.note].join(' • '),
+                      style: TextStyle(fontSize: 11.5, color: _muted),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ]),
+              ),
+          ],
           if (l.note.isNotEmpty) ...[const SizedBox(height: 8), Text('«${l.note}»', style: TextStyle(color: _muted))],
           AttSheetFrame.label('کێ وەریگرتووە؟'),
           if (_err != null)

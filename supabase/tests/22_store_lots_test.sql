@@ -65,10 +65,31 @@ select t.check((select body from push_outbox o join profiles p on p.id = o.user_
                  where p.worker_id = 9700 and o.key like 'lots-eve-%') like '%38 هێلەکی لۆت%', 'holder reminded of 38 left');
 select t.check(lots_evening_alerts() = 0, 'reminder only once a day');
 
--- مەخزەندار دادەخات ← ٣٨ دەگەڕێتەوە
+-- مەخزەندار بەشێک وەردەگرێتەوە (٢٠ لە ٣٨) ← لەسەر چاودێر لادەچێت و دەچێتە مەخزەن
+select t.as_user('00000000-0000-0000-0000-000000009700');
+select t.check(store_lot_return((select id from store_lots where holder = 9700), 5) ->> 'status' = 'forbidden', 'the supervisor cannot book a return himself');
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check((select on_hand from store_stock() where name = 'هێلەکی لۆت') = 10, 'stock unchanged by hand-outs');
-select t.check((store_lot_close((select id from store_lots where holder = 9700)) ->> 'returned')::int = 38, '38 returned');
+select t.check(store_lot_return((select id from store_lots where holder = 9700), 39) ->> 'status' = 'too_many', 'cannot return more than he holds');
+select t.check(store_lot_return((select id from store_lots where holder = 9700), 0) ->> 'status' = 'invalid', 'zero is invalid');
+select t.check(store_lot_return((select id from store_lots where holder = 9700), 20, 'زیادە بوو') ->> 'status' = 'ok', 'return 20 of 38');
+select t.check((select on_hand from store_stock() where name = 'هێلەکی لۆت') = 30
+               and (select held from store_stock() where name = 'هێلەکی لۆت') = 18, 'stock 30, still held 18');
+select t.check((select remaining from store_lots_list() where holder = 9700) = 18
+               and (select taken from store_lots_list() where holder = 9700) = 40
+               and (select back from store_lots_list() where holder = 9700) = 20, 'list: taken 40, back 20, remaining 18');
+select t.check((select count(*) from store_lot_returns_list((select id from store_lots where holder = 9700))) = 1, 'return is logged');
+select t.as_user('');
+select t.check(exists (select 1 from push_outbox o join profiles p on p.id = o.user_id
+                        where p.worker_id = 9700 and o.key like 'lot-ret-%' and o.body like '%ماوە لات: 18%'), 'supervisor is told');
+select t.as_user('00000000-0000-0000-0000-000000009700');
+select t.check((select remaining from store_lots_list()) = 18, 'supervisor sees 18 left');
+select t.check((select count(*) from store_lot_returns_list((select id from store_lots where holder = 9700))) = 1, 'supervisor sees the return');
+
+-- مەخزەندار دادەخات ← ١٨ ـی ماوە دەگەڕێتەوە
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((store_lot_close((select id from store_lots where holder = 9700)) ->> 'returned')::int = 18, '18 returned on close');
+select t.check((select returned from store_lots where holder = 9700) = 38, 'total returned 38');
 select t.check((select on_hand from store_stock() where name = 'هێلەکی لۆت') = 48
                and (select held from store_stock() where name = 'هێلەکی لۆت') = 0, 'stock 48 after close');
 select t.as_user('00000000-0000-0000-0000-000000009700');

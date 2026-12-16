@@ -420,15 +420,63 @@ class StoreService {
     return [for (final m in r) StoreMove.fromMap(m as Map)];
   }
 
-  static Future<String> receive(int item, num qty, {num? cost, String note = '', String label = ''}) {
-    final params = {'p_item': item, 'p_qty': qty, 'p_cost': cost, 'p_note': note};
+  /// هاتنی کەرەستە. [photo] وێنەی وەسڵەکەیە و تەنها یەک جار بار دەکرێت
+  /// (هێڵەکانی تری هەمان وەسڵ تەنها [photoPath] دەنێرن).
+  static Future<String> receive(int item, num qty,
+      {num? cost,
+      String note = '',
+      String label = '',
+      String? receipt,
+      String? supplier,
+      Uint8List? photo,
+      String? photoPath}) {
+    final params = {
+      'p_item': item,
+      'p_qty': qty,
+      'p_cost': cost,
+      'p_note': note,
+      'p_receipt': (receipt ?? '').trim().isEmpty ? null : receipt!.trim(),
+      'p_supplier': (supplier ?? '').trim().isEmpty ? null : supplier!.trim(),
+      'p_photo': photoPath,
+    };
     return Outbox.run(
       label: 'هاتنی کەرەستە${label.isEmpty ? '' : ': $label'} • $qty',
       call: {'rpc': 'store_receive', 'params': params},
       queued: 'queued',
-      online: () async => '${await _db.rpc('store_receive', params: params)}',
+      photo: photo,
+      photoBucket: photo == null ? null : 'store',
+      photoPath: photo == null ? null : photoPath,
+      online: () async {
+        if (photo != null && photoPath != null) {
+          await _db.storage.from('store').uploadBinary(photoPath, photo,
+              fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
+        }
+        return '${await _db.rpc('store_receive', params: params)}';
+      },
     );
   }
+
+  static String receiptPath() {
+    final n = DateTime.now();
+    return 'receipts/${n.year}/${n.millisecondsSinceEpoch}.jpg';
+  }
+
+  /// لیستی هاتن (و دان) لە ماوەیەکدا، لەگەڵ ژمارەی وەسڵ و دابینکەر
+  static Future<List<StoreReceipt>> receipts(DateTime from, DateTime to) async {
+    final r = await _db.rpc('store_receipts', params: {'p_from': _d(from), 'p_to': _d(to)}) as List;
+    return [for (final m in r) StoreReceipt.fromJson(Map<String, dynamic>.from(m as Map))];
+  }
+
+  static Future<String?> receiptUrl(String path) async {
+    try {
+      return await _db.storage.from('store').createSignedUrl(path, 3600);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String _d(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   static Future<IssueResult> issue(int item, num qty, StoreTarget to,
       {String note = '', int? replace, String? reason, String label = '', bool scanned = true}) {
@@ -637,4 +685,53 @@ class VehicleStickerPdf {
     }
     return doc.save();
   }
+}
+
+
+/// یەک هێڵی هاتن بۆ مەخزەن (لە ڕاپۆرتی وەسڵەکان)
+class StoreReceipt {
+  const StoreReceipt({
+    required this.id,
+    required this.item,
+    required this.unit,
+    required this.qty,
+    this.itemId,
+    this.at,
+    this.cost,
+    this.receiptNo,
+    this.supplier,
+    this.photo,
+    this.note = '',
+    this.by,
+  });
+
+  factory StoreReceipt.fromJson(Map<String, dynamic> m) => StoreReceipt(
+        id: (m['id'] as num).toInt(),
+        itemId: (m['item_id'] as num?)?.toInt(),
+        item: '${m['item'] ?? ''}',
+        unit: '${m['unit'] ?? ''}',
+        qty: m['qty'] is num ? m['qty'] as num : num.tryParse('${m['qty']}') ?? 0,
+        at: DateTime.tryParse('${m['at']}')?.toLocal(),
+        cost: m['cost'] is num ? m['cost'] as num : num.tryParse('${m['cost'] ?? ''}'),
+        receiptNo: m['receipt_no'] as String?,
+        supplier: m['supplier'] as String?,
+        photo: m['photo'] as String?,
+        note: '${m['note'] ?? ''}',
+        by: m['by_name'] as String?,
+      );
+
+  final int id;
+  final int? itemId;
+  final String item, unit, note;
+  final num qty;
+  final num? cost;
+  final DateTime? at;
+  final String? receiptNo, supplier, photo, by;
+
+  /// کلیلی کۆکردنەوەی هێڵەکانی یەک وەسڵ
+  String get group => receiptNo?.isNotEmpty == true
+      ? 'n:$receiptNo|${supplier ?? ''}'
+      : photo?.isNotEmpty == true
+          ? 'p:$photo'
+          : 'm:$id';
 }

@@ -1,9 +1,11 @@
+import 'dart:typed_data';
 // lib/screens/store/store_screen.dart
 //
 // 📦 مەخزەن: کەرەستە (بڕی ماوە)، ئۆتۆمبێلەکان (کیلۆمەتر و گاز)، مێژوو.
 // دوگمەی سەرەکی «دان»: QR ـی باجی کرێکار یان ستیکەری ئۆتۆمبێل دەخوێنێتەوە.
 import '../receipts_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../services/file_export.dart';
 import '../../services/attendance_service.dart' show AttendanceService;
@@ -2322,6 +2324,10 @@ class _ReceiveSheet extends StatefulWidget {
 class _ReceiveSheetState extends State<_ReceiveSheet> {
   late StoreItem _item = widget.initial ?? widget.items.first;
   final _qty = TextEditingController(), _cost = TextEditingController(), _note = TextEditingController();
+  final _receipt = TextEditingController(), _supplier = TextEditingController();
+  final List<(StoreItem, num, num?)> _lines = [];
+  Uint8List? _photo;
+  String? _photoPath;
   bool _busy = false;
   String? _err;
 
@@ -2330,30 +2336,105 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
     _qty.dispose();
     _cost.dispose();
     _note.dispose();
+    _receipt.dispose();
+    _supplier.dispose();
     super.dispose();
   }
 
-  Future<void> _save() async {
+  num? get _q {
     final q = num.tryParse(_qty.text.trim());
-    if (q == null || q <= 0) return setState(() => _err = 'بڕەکە بنووسە');
+    return q == null || q <= 0 ? null : q;
+  }
+
+  num? get _c => num.tryParse(_cost.text.replaceAll(',', '').trim());
+
+  /// هێڵی ئێستا دەخاتە ناو وەسڵەکە و فۆرمەکە بۆ کەرەستەی داهاتوو پاک دەکاتەوە
+  void _addLine() {
+    final q = _q;
+    if (q == null) return setState(() => _err = 'بڕەکە بنووسە');
+    setState(() {
+      _lines.add((_item, q, _c));
+      _qty.clear();
+      _cost.clear();
+      _err = null;
+    });
+  }
+
+  Future<void> _pickPhoto() async {
+    final src = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(Icons.photo_camera_rounded),
+            title: const Text('وێنەگرتنی وەسڵ'),
+            onTap: () => Navigator.pop(ctx, ImageSource.camera),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library_rounded),
+            title: const Text('لە گەلەری'),
+            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+          ),
+        ]),
+      ),
+    );
+    if (src == null) return;
+    try {
+      final x = await ImagePicker().pickImage(source: src, maxWidth: 1600, imageQuality: 72);
+      if (x == null) return;
+      final b = await x.readAsBytes();
+      if (mounted) setState(() {
+        _photo = b;
+        _photoPath = StoreService.receiptPath();
+      });
+    } catch (e) {
+      if (mounted) setState(() => _err = friendlyError(e));
+    }
+  }
+
+  Future<void> _save() async {
+    final all = [..._lines, if (_q != null) (_item, _q!, _c)];
+    if (all.isEmpty) return setState(() => _err = 'بڕەکە بنووسە');
     setState(() {
       _busy = true;
       _err = null;
     });
+    var queued = false;
     try {
-      final r = await StoreService.receive(
-        _item.id,
-        q,
-        cost: num.tryParse(_cost.text.replaceAll(',', '').trim()),
-        note: _note.text,
-      );
-      if (!mounted) return;
-      if (r == 'ok') return Navigator.pop(context, true);
-      if (r == 'queued') {
-        attSnack(context, AttendanceService.message('queued'));
-        return Navigator.pop(context, true);
+      for (final (i, (it, q, cost)) in all.indexed) {
+        final r = await StoreService.receive(
+          it.id,
+          q,
+          cost: cost,
+          note: _note.text,
+          label: it.name,
+          receipt: _receipt.text,
+          supplier: _supplier.text,
+          // وێنەکە تەنها لەگەڵ یەکەم هێڵ بار دەکرێت
+          photo: i == 0 ? _photo : null,
+          photoPath: _photoPath,
+        );
+        if (!mounted) return;
+        if (r == 'queued') {
+          queued = true;
+        } else if (r != 'ok') {
+          // ئەوانەی نێردران لادەبرێن؛ ئەوەی شکستی هێنا لە لیستدا دەمێنێتەوە
+          setState(() {
+            _lines
+              ..clear()
+              ..addAll(all.skip(i));
+            _qty.clear();
+            _cost.clear();
+            if (i > 0) _photo = null;
+            _err = '${it.name}: ${StoreService.message(r)}';
+          });
+          return;
+        }
       }
-      setState(() => _err = StoreService.message(r));
+      if (!mounted) return;
+      if (queued) attSnack(context, AttendanceService.message('queued'));
+      if (all.length > 1) attSnack(context, '${all.length} کەرەستە تۆمار کرا لەسەر یەک وەسڵ');
+      Navigator.pop(context, true);
     } catch (e) {
       if (mounted) setState(() => _err = friendlyError(e));
     } finally {
@@ -2366,6 +2447,9 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
     title: 'هاتنی کەرەستە بۆ مەخزەن',
     busy: _busy,
     children: [
+      _receiptBox(),
+      const SizedBox(height: 12),
+      if (_lines.isNotEmpty) ...[_linesBox(), const SizedBox(height: 12)],
       // کارتی کەرەستەکان: ئایکۆن، ناو، ماوە
       LayoutBuilder(builder: (context, box) {
         final cols = box.maxWidth >= 600 ? 4 : box.maxWidth >= 380 ? 3 : 2;
@@ -2454,7 +2538,15 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
         decoration: storeInput('تێبینی (بۆ نموونە: لە کوێوە هات)'),
       ),
       if (_err != null) storeError(_err!),
-      const SizedBox(height: 12),
+      const SizedBox(height: 6),
+      OutlinedButton.icon(
+        key: const Key('receive-add-line'),
+        onPressed: _busy || _q == null ? null : _addLine,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('کەرەستەیەکی تر لەم وەسڵەدا'),
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+      ),
+      const SizedBox(height: 10),
       SizedBox(
         height: 52,
         child: FilledButton(
@@ -2469,11 +2561,112 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                   height: 22,
                   child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
                 )
-              : const Text('تۆمارکردن', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              : Text(
+                  _lines.isEmpty || (_lines.length == 1 && _q == null)
+                      ? 'تۆمارکردن'
+                      : 'تۆمارکردنی ${_lines.length + (_q == null ? 0 : 1)} کەرەستە',
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
         ),
       ),
     ],
   );
+
+  /// ژمارەی وەسڵ، دابینکەر و وێنەی وەسڵ: هاوبەشن بۆ هەموو هێڵەکان
+  Widget _receiptBox() => Container(
+        key: const Key('receive-receipt'),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _line),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(Icons.receipt_long_rounded, size: 20, color: AppColors.brand),
+            const SizedBox(width: 8),
+            const Expanded(child: Text('وەسڵ', style: TextStyle(fontWeight: FontWeight.w900))),
+            Text('ئارەزوومەندانە', style: TextStyle(fontSize: 11.5, color: _muted)),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                key: const Key('receive-no'),
+                controller: _receipt,
+                enabled: !_busy,
+                maxLength: 60,
+                decoration: storeInput('ژمارەی وەسڵ').copyWith(counterText: ''),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                key: const Key('receive-supplier'),
+                controller: _supplier,
+                enabled: !_busy,
+                maxLength: 120,
+                decoration: storeInput('دابینکەر / کۆمپانیا').copyWith(counterText: ''),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          if (_photo == null)
+            OutlinedButton.icon(
+              key: const Key('receive-photo'),
+              onPressed: _busy ? null : _pickPhoto,
+              icon: const Icon(Icons.document_scanner_rounded),
+              label: const Text('سکانی وێنەی وەسڵ'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+            )
+          else
+            Row(children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.memory(_photo!, width: 56, height: 56, fit: BoxFit.cover),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(child: Text('وێنەی وەسڵ ئامادەیە', style: TextStyle(fontWeight: FontWeight.w800))),
+              IconButton(
+                key: const Key('receive-photo-remove'),
+                tooltip: 'لابردنی وێنە',
+                onPressed: _busy
+                    ? null
+                    : () => setState(() {
+                          _photo = null;
+                          _photoPath = null;
+                        }),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ]),
+        ]),
+      );
+
+  Widget _linesBox() => Container(
+        key: const Key('receive-lines'),
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 6),
+        decoration: BoxDecoration(color: AppColors.mint.withValues(alpha: .5), borderRadius: BorderRadius.circular(14)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('لەم وەسڵەدا: ${_lines.length}', style: const TextStyle(fontWeight: FontWeight.w900)),
+          for (final (i, (it, q, cost)) in _lines.indexed)
+            Row(children: [
+              Icon(_itemIcon(it), size: 18, color: AppColors.brand),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${storeQty(q)} ${it.unit} ${it.name}${cost == null ? '' : ' • ${storeQty(cost)} د'}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              IconButton(
+                key: Key('receive-line-remove-$i'),
+                tooltip: 'لابردن',
+                visualDensity: VisualDensity.compact,
+                onPressed: _busy ? null : () => setState(() => _lines.removeAt(i)),
+                icon: const Icon(Icons.close_rounded, size: 18),
+              ),
+            ]),
+        ]),
+      );
 }
 
 // ── کەرەستەی نوێ / دەستکاری ──
