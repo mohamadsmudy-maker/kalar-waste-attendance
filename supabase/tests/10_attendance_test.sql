@@ -973,6 +973,9 @@ select t.check(close_month('2026-10-01') = 'forbidden', 'only the admin closes a
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(close_month((iraq_now() + interval '2 months')::date) = 'future', 'a future month cannot be closed');
 select t.check(close_month(iraq_now()::date) = 'not_ended', 'the current month cannot be closed before it ends');
+select t.check(import_month_payroll(iraq_now()::date, '[{"name": "کەس", "shift": "morning", "net": 1}]', true)->>'status' = 'not_ended',
+               'company payroll import cannot close the current month either');
+select t.check(not month_closed(iraq_now()::date), '…still open');
 select t.check(close_month('2026-10-15') = 'ok', 'admin closes October');
 select t.check(close_month('2026-10-01') = 'already', 'once');
 select t.check(month_closed('2026-10-31') and not month_closed('2026-11-01'), 'only October is closed');

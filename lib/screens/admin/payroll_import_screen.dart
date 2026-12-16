@@ -160,6 +160,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
 
   static String _statusText(String s) => switch (s) {
         'future' => 'مانگی داهاتوو زیاد ناکرێت',
+        'not_ended' => 'مانگ هێشتا تەواو نەبووە. دوای کۆتایی مانگ زیادی بکە (بەراورد ئێستاش دەکرێت)',
         'empty' => 'هیچ ناوێک نییە',
         'already' => 'ئەم مانگە پێشتر داخراوە',
         'forbidden' => 'تەنها ئەدمین دەتوانێت',
