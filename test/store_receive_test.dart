@@ -1,0 +1,128 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/store/store_screen.dart';
+import 'package:kalar_waste_attendance/services/store_service.dart';
+
+const _items = [
+  StoreItem(id: 1, name: 'گاز (گازۆیل)', unit: 'لیتر', kind: 'fuel', onHand: 20000),
+  StoreItem(id: 2, name: 'هێلەک', unit: 'دانە', kind: 'item', onHand: 197, avgPrice: 2000),
+  StoreItem(id: 3, name: 'گسک', unit: 'دانە', kind: 'item', onHand: 199),
+  StoreItem(id: 4, name: 'جزمە', unit: 'جووت', kind: 'item', onHand: 0, minQty: 5),
+];
+
+typedef _Sent = (int, num, num?, String, String, String);
+
+Future<List<_Sent>> _open(WidgetTester t, Size size, {StoreItem? initial}) async {
+  await t.binding.setSurfaceSize(size);
+  addTearDown(() => t.binding.setSurfaceSize(null));
+  final sent = <_Sent>[];
+  await t.pumpWidget(MaterialApp(
+    home: Scaffold(
+      body: Builder(
+        builder: (c) => Center(
+          child: FilledButton(
+            key: const Key('open'),
+            onPressed: () => showModalBottomSheet<bool>(
+              context: c,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              constraints: const BoxConstraints(maxWidth: 1040),
+              builder: (_) => StoreReceiveSheet(
+                items: _items,
+                initial: initial,
+                send: (it, q, cost, receipt, supplier, note) async {
+                  sent.add((it.id, q, cost, receipt, supplier, note));
+                  return 'ok';
+                },
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ),
+  ));
+  await t.tap(find.byKey(const Key('open')));
+  await t.pumpAndSettle();
+  return sent;
+}
+
+void main() {
+  testWidgets('phone: pick item, quick +50, preview, save — the save bar is always visible', (t) async {
+    final sent = await _open(t, const Size(380, 760));
+    expect(t.takeException(), isNull);
+    // دوگمەی تۆمارکردن لە خوارەوەیە و بێ scroll دیارە، بەڵام تا بڕ نەنووسرێت ناچالاکە
+    expect(find.byKey(const Key('receive-save')).hitTestable(), findsOneWidget);
+    expect(t.widget<FilledButton>(find.byKey(const Key('receive-save'))).onPressed, isNull);
+
+    await t.tap(find.byKey(const Key('receive-item-2')));
+    await t.pump();
+    await t.ensureVisible(find.byKey(const Key('receive-qty-q50')));
+    await t.tap(find.byKey(const Key('receive-qty-q50')));
+    await t.pump();
+    expect(find.descendant(of: find.byKey(const Key('receive-preview')), matching: find.text('247')), findsOneWidget);
+    // نرخی ناوەندی پێشوو پێشنیار دەکرێت
+    await t.ensureVisible(find.byKey(const Key('receive-cost-fill')));
+    await t.tap(find.byKey(const Key('receive-cost-fill')));
+    await t.pump();
+    expect(find.textContaining('≈ 2,000'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('receive-save')));
+    await t.pumpAndSettle();
+    expect(sent, [(2, 50, 100000, '', '', '')]);
+    expect(find.byType(StoreReceiveSheet), findsNothing);
+  });
+
+  testWidgets('one receipt, several items: Enter adds to the receipt, badges and total show', (t) async {
+    final sent = await _open(t, const Size(380, 900), initial: _items[1]);
+    await t.enterText(find.byKey(const Key('receive-no')), 'A-17');
+    await t.enterText(find.byKey(const Key('receive-supplier')), 'کۆمپانیای نوور');
+    await t.enterText(find.byKey(const Key('receive-qty')), '20');
+    await t.enterText(find.byKey(const Key('receive-cost')), '40000');
+    await t.testTextInput.receiveAction(TextInputAction.done); // لەسەر خانەی نرخ: هیچ ناکات
+    await t.pump();
+    await t.showKeyboard(find.byKey(const Key('receive-qty')));
+    await t.testTextInput.receiveAction(TextInputAction.done); // Enter لە خانەی بڕ ← دەچێتە ناو وەسڵ
+    await t.pump();
+    expect(find.byKey(const Key('receive-lines')), findsOneWidget);
+    expect(find.text('+20'), findsOneWidget); // نیشانە لەسەر کارتی هێلەک
+
+    await t.tap(find.byKey(const Key('receive-item-3')));
+    await t.pump();
+    await t.enterText(find.byKey(const Key('receive-qty')), '10');
+    await t.pump();
+    expect(find.text('تۆمارکردنی 2 کەرەستە'), findsOneWidget);
+    await t.tap(find.byKey(const Key('receive-save')));
+    await t.pumpAndSettle();
+    expect(sent, [
+      (2, 20, 40000, 'A-17', 'کۆمپانیای نوور', ''),
+      (3, 10, null, 'A-17', 'کۆمپانیای نوور', ''),
+    ]);
+  });
+
+  testWidgets('desktop: two columns, items on one side and the form on the other, no overflow', (t) async {
+    await _open(t, const Size(1400, 900));
+    expect(t.takeException(), isNull);
+    final grid = t.getRect(find.byKey(const Key('receive-item-1')));
+    final qty = t.getRect(find.byKey(const Key('receive-qty')));
+    expect(grid.center.dx > qty.center.dx, isTrue); // RTL: کەرەستەکان لای ڕاست، فۆرم لای چەپ
+    expect((grid.top - qty.top).abs() < 200, isTrue);
+    // کەرەستەی بەتاڵ بۆ هاتن هەڵدەبژێردرێت (نەماوە ≠ ناچالاک)
+    await t.tap(find.byKey(const Key('receive-item-4')));
+    await t.pump();
+    expect(find.text('بڕی جزمە'), findsOneWidget);
+  });
+
+  testWidgets('removing a line from the receipt', (t) async {
+    await _open(t, const Size(380, 900), initial: _items[2]);
+    await t.enterText(find.byKey(const Key('receive-qty')), '5');
+    await t.pump();
+    await t.tap(find.byKey(const Key('receive-add-line')));
+    await t.pump();
+    expect(find.byKey(const Key('receive-lines')), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('receive-line-remove-0')));
+    await t.tap(find.byKey(const Key('receive-line-remove-0')));
+    await t.pump();
+    expect(find.byKey(const Key('receive-lines')), findsNothing);
+  });
+}

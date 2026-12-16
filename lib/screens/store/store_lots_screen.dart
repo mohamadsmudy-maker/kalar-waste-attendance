@@ -11,6 +11,8 @@ import '../../services/store_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../qr_scan_screen.dart';
+import 'store_screen.dart' show storeItemIcon;
+import 'store_widgets.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _gold => AppColors.gold;
@@ -475,37 +477,48 @@ class _NewLotSheetState extends State<NewLotSheet> {
         onPressed: _valid && !_busy ? _send : null,
       ),
       children: [
-        AttSheetFrame.label('کام کەرەستانە؟ (دەتوانیت چەندێک هەڵبژێریت)'),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final i in _items)
-            FilterChip(
-              key: Key('lot-item-${i.id}'),
-              selected: _sel.containsKey(i.id),
-              onSelected: _busy ? null : (_) => _toggle(i),
-              label: Text('${i.name} (${storeQty(i.onHand)})'),
-              labelStyle:
-                  TextStyle(fontWeight: FontWeight.w800, color: _sel.containsKey(i.id) ? Colors.white : AppColors.ink),
-              selectedColor: _deep,
-              checkmarkColor: _gold,
-            ),
-        ]),
+        AttSheetFrame.label('کام کەرەستانە؟ (دەتوانیت چەندێک هەڵبژێریت)',
+            trailing: n == 0 ? null : Text('$n هەڵبژێردرا', style: TextStyle(color: _deep, fontWeight: FontWeight.w800))),
+        StoreItemGrid(
+          keyPrefix: 'lot-item',
+          items: _items,
+          selected: _sel.keys.toSet(),
+          disableEmpty: true,
+          enabled: !_busy,
+          badges: {for (final id in _sel.keys) if (_n(id) > 0) id: '${_n(id)}'},
+          onTap: _toggle,
+        ),
         if (_sel.isNotEmpty) AttSheetFrame.label('چەند؟'),
         for (final id in _sel.keys)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: TextField(
-              key: Key('lot-qty-$id'),
-              controller: _sel[id],
-              keyboardType: TextInputType.number,
-              textDirection: TextDirection.ltr,
-              decoration: InputDecoration(
-                labelText: _it(id).name,
-                hintText: 'بۆ نموونە 40',
-                suffixText: _it(id).unit,
-                helperText: 'لە مەخزەن: ${storeQty(_it(id).onHand)} ${_it(id).unit}',
-                errorText: _n(id) > _it(id).onHand ? 'ئەوەندە لە مەخزەن نییە' : null,
-              ),
+          Container(
+            margin: const EdgeInsets.only(bottom: AppSpace.sm),
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+            decoration: BoxDecoration(
+              color: AttSheetFrame.soft,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Icon(storeItemIcon(_it(id).name), size: 18, color: _deep),
+                const SizedBox(width: 6),
+                Expanded(child: Text(_it(id).name, style: const TextStyle(fontWeight: FontWeight.w900))),
+                IconButton(
+                  tooltip: 'لابردن',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _busy ? null : () => _toggle(_it(id)),
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                ),
+              ]),
+              StoreQtyInput(
+                fieldKey: Key('lot-qty-$id'),
+                controller: _sel[id]!,
+                unit: _it(id).unit,
+                label: 'بڕ',
+                max: _it(id).onHand,
+                quick: const [5, 10, 20, 40],
+                enabled: !_busy,
+              ),
+            ]),
           ),
         AttSheetFrame.label('بە کام چاودێر؟'),
         if (_holders == null && _err == null)

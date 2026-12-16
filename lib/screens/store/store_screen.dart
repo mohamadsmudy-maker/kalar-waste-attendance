@@ -17,6 +17,7 @@ import '../../services/store_report.dart' show ReportSpan;
 import 'store_issue_screen.dart';
 import 'store_lots_screen.dart';
 import 'store_report_screen.dart';
+import 'store_widgets.dart';
 import '../../widgets/att_alert.dart';
 
 Color get _deep => AppColors.brandDeep;
@@ -135,7 +136,8 @@ class _StoreScreenState extends State<StoreScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _ReceiveSheet(items: items, initial: item),
+      constraints: const BoxConstraints(maxWidth: 1040),
+      builder: (_) => StoreReceiveSheet(items: items, initial: item),
     );
     if (ok == true && mounted) {
       attSnack(context, 'هاتنی کەرەستە تۆمار کرا ✅');
@@ -2237,10 +2239,31 @@ class StoreCountsPage extends StatelessWidget {
 
 /// شێوەی هاوبەشی پەنجەرەی خوارەوە
 class StoreSheet extends StatelessWidget {
-  const StoreSheet({super.key, required this.title, required this.children, this.busy = false});
+  const StoreSheet({
+    super.key,
+    required this.title,
+    this.children = const [],
+    this.busy = false,
+    this.subtitle,
+    this.icon,
+    this.footer,
+    this.maxWidth = 600,
+    this.body,
+  });
   final String title;
   final List<Widget> children;
   final bool busy;
+
+  /// دێڕی بچووکی ژێر ناونیشان
+  final String? subtitle;
+  final IconData? icon;
+
+  /// دوگمەکانی خوارەوە: هەمیشە دیارن (لەگەڵ scroll ناڕۆن)
+  final Widget? footer;
+  final double maxWidth;
+
+  /// لە جیاتی [children]: ناوەڕۆکی تایبەت (بۆ نموونە دوو ستوون لە کۆمپیوتەر)
+  final Widget? body;
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -2252,29 +2275,77 @@ class StoreSheet extends StatelessWidget {
         child: Align(
           alignment: Alignment.bottomCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
+            constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: MediaQuery.sizeOf(context).height * .94),
             child: Material(
               color: AppColors.surface,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(color: _line, borderRadius: BorderRadius.circular(4)),
-                      ),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      margin: const EdgeInsets.only(top: 10),
+                      width: 42,
+                      height: 5,
+                      decoration: BoxDecoration(color: _line, borderRadius: BorderRadius.circular(3)),
                     ),
-                    const SizedBox(height: 14),
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-                    const SizedBox(height: 14),
-                    ...children,
-                  ],
-                ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 10, 8, 6),
+                    child: Row(children: [
+                      if (icon != null) ...[
+                        Container(
+                          width: 46,
+                          height: 46,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.md)),
+                          child: Icon(icon, color: AppColors.brand),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
+                          if (subtitle != null)
+                            Text(subtitle!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: _muted, fontWeight: FontWeight.w700, fontSize: AppText.sm)),
+                        ]),
+                      ),
+                      IconButton(
+                        tooltip: 'داخستن',
+                        onPressed: busy ? null : () => Navigator.maybePop(context),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ]),
+                  ),
+                  Flexible(
+                    child: body ??
+                        SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: children,
+                          ),
+                        ),
+                  ),
+                  if (footer != null)
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        border: Border(top: BorderSide(color: AppColors.wash)),
+                      ),
+                      child: SafeArea(top: false, child: footer!),
+                    ),
+                ],
               ),
             ),
           ),
@@ -2283,6 +2354,32 @@ class StoreSheet extends StatelessWidget {
     ),
   );
 }
+
+/// دوگمەی سەرەکیی خوارەوەی پەنجەرەکانی مەخزەن
+Widget storeMainButton({
+  required String label,
+  required VoidCallback? onPressed,
+  IconData icon = Icons.check_rounded,
+  bool busy = false,
+  Key? key,
+}) =>
+    SizedBox(
+      height: 54,
+      child: FilledButton.icon(
+        key: key,
+        style: FilledButton.styleFrom(
+          backgroundColor: _deep,
+          disabledBackgroundColor: AppColors.line,
+          disabledForegroundColor: AppColors.muted,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+        ),
+        onPressed: busy ? null : onPressed,
+        icon: busy
+            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+            : Icon(icon),
+        label: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+      ),
+    );
 
 /// خانەی نووسینی مەخزەن: هەمان شێوازی گشتیی ئەپەکە (inputDecorationTheme)
 InputDecoration storeInput(String label, {String? suffix}) =>
@@ -2295,16 +2392,19 @@ Widget storeError(String msg) => Padding(
 );
 
 // ── هاتنی کەرەستە ──
-class _ReceiveSheet extends StatefulWidget {
-  const _ReceiveSheet({required this.items, this.initial});
+class StoreReceiveSheet extends StatefulWidget {
+  const StoreReceiveSheet({super.key, required this.items, this.initial, this.send});
   final List<StoreItem> items;
   final StoreItem? initial;
 
+  /// بۆ تاقیکردنەوە: لە جیاتی ناردن بۆ سێرڤەر (کەرەستە، بڕ، نرخ، ژمارەی وەسڵ، دابینکەر، تێبینی)
+  final Future<String> Function(StoreItem item, num qty, num? cost, String receipt, String supplier, String note)? send;
+
   @override
-  State<_ReceiveSheet> createState() => _ReceiveSheetState();
+  State<StoreReceiveSheet> createState() => _ReceiveSheetState();
 }
 
-class _ReceiveSheetState extends State<_ReceiveSheet> {
+class _ReceiveSheetState extends State<StoreReceiveSheet> {
   late StoreItem _item = widget.initial ?? widget.items.first;
   final _qty = TextEditingController(), _cost = TextEditingController(), _note = TextEditingController();
   final _receipt = TextEditingController(), _supplier = TextEditingController();
@@ -2314,9 +2414,11 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
   bool _photoSent = false;
   bool _busy = false;
   String? _err;
+  final _qtyFocus = FocusNode();
 
   @override
   void dispose() {
+    _qtyFocus.dispose();
     _qty.dispose();
     _cost.dispose();
     _note.dispose();
@@ -2342,6 +2444,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
       _cost.clear();
       _err = null;
     });
+    _qtyFocus.requestFocus();
   }
 
   Future<void> _pickPhoto() async {
@@ -2393,7 +2496,9 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
     try {
       while (_lines.isNotEmpty) {
         final (it, q, cost) = _lines.first;
-        final r = await StoreService.receive(
+        final r = widget.send != null
+            ? await widget.send!(it, q, cost, _receipt.text, _supplier.text, _note.text)
+            : await StoreService.receive(
           it.id,
           q,
           cost: cost,
@@ -2426,152 +2531,185 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
     }
   }
 
+  /// بڕی ئەم کەرەستەیە کە پێشتر خراوەتە ناو وەسڵەکە
+  num _inLines(StoreItem it) => _lines.where((l) => l.$1.id == it.id).fold<num>(0, (a, l) => a + l.$2);
+
+  num get _linesCost => _lines.fold<num>(0, (a, l) => a + (l.$3 ?? 0));
+
+  void _pick(StoreItem it) {
+    setState(() {
+      _item = it;
+      _err = null;
+    });
+    _qtyFocus.requestFocus();
+  }
+
   @override
-  Widget build(BuildContext context) => StoreSheet(
-    title: 'هاتنی کەرەستە بۆ مەخزەن',
-    busy: _busy,
-    children: [
-      _receiptBox(),
-      const SizedBox(height: 12),
-      if (_lines.isNotEmpty) ...[_linesBox(), const SizedBox(height: 12)],
-      // کارتی کەرەستەکان: ئایکۆن، ناو، ماوە
-      LayoutBuilder(builder: (context, box) {
-        final cols = box.maxWidth >= 600 ? 4 : box.maxWidth >= 380 ? 3 : 2;
-        final w = (box.maxWidth - 8 * (cols - 1)) / cols;
-        return Wrap(spacing: 8, runSpacing: 8, children: [
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final count = _lines.length + (_q == null ? 0 : 1);
+    final picker = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _label(Icons.category_rounded, 'کام کەرەستە هات؟', trailing: '${widget.items.length} جۆر'),
+      StoreItemGrid(
+        keyPrefix: 'receive-item',
+        items: widget.items,
+        selected: {_item.id},
+        enabled: !_busy,
+        badges: {
           for (final it in widget.items)
-            SizedBox(
-              width: w,
-              child: Material(
-                color: it.id == _item.id ? AppColors.mint : AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                child: InkWell(
-                  key: Key('receive-item-${it.id}'),
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  onTap: _busy ? null : () => setState(() => _item = it),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      border: Border.all(
-                          color: it.id == _item.id ? AppColors.brand : _line, width: it.id == _item.id ? 1.6 : 1),
-                    ),
-                    child: Row(children: [
-                      Icon(_itemIcon(it), size: 20, color: it.id == _item.id ? AppColors.brand : _muted),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(it.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm)),
-                          Text('${storeQty(it.onHand)} ${it.unit}',
-                              maxLines: 1, style: TextStyle(fontSize: AppText.xs, color: _muted)),
-                        ]),
-                      ),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-        ]);
-      }),
-      const SizedBox(height: 14),
-      TextField(
+            if (_inLines(it) > 0) it.id: '+${storeQty(_inLines(it))}',
+        },
+        onTap: _pick,
+      ),
+    ]);
+    final form = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _label(_itemIcon(_item), 'بڕی ${_item.name}'),
+      StoreQtyInput(
+        fieldKey: const Key('receive-qty'),
         controller: _qty,
+        focusNode: _qtyFocus,
+        unit: _item.unit,
+        label: 'بڕی هاتوو',
         autofocus: true,
         enabled: !_busy,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        onChanged: (_) => setState(() {}),
-        decoration: storeInput('بڕی هاتوو', suffix: _item.unit),
+        quick: _item.fuel ? const [1000, 5000, 10000, 20000] : const [10, 50, 100, 500],
+        onChanged: () => setState(() => _err = null),
+        onSubmitted: () {
+          if (_q != null) _addLine();
+        },
       ),
-      // پێشبینی: ئێستا ← دوای هاتن
-      Builder(builder: (_) {
-        final q = num.tryParse(_qty.text.trim()) ?? 0;
-        return Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Container(
-            key: const Key('receive-preview'),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: AppColors.mint.withValues(alpha: .5), borderRadius: BorderRadius.circular(AppRadius.md)),
-            child: Row(children: [
-              Icon(Icons.inventory_2_rounded, size: 18, color: AppColors.brand),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                    'ئێستا ${storeQty(_item.onHand)} ${_item.unit}'
-                    '${q > 0 ? '  ←  دوای هاتن ${storeQty(_item.onHand + q)} ${_item.unit}' : ''}',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm)),
-              ),
-            ]),
-          ),
-        );
-      }),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpace.sm),
+      StoreStockPreview(key: const Key('receive-preview'), item: _item, delta: _inLines(_item) + (_q ?? 0)),
+      _label(Icons.payments_rounded, 'نرخ'),
       TextField(
+        key: const Key('receive-cost'),
         controller: _cost,
         enabled: !_busy,
         keyboardType: TextInputType.number,
-        decoration: storeInput('نرخی گشتی (بۆ ژماردنی تێچوو)', suffix: 'دینار'),
+        textDirection: TextDirection.ltr,
+        onChanged: (_) => setState(() {}),
+        decoration: storeInput('نرخی گشتیی ئەم بڕە (ئارەزوومەندانە)', suffix: 'دینار'),
       ),
-      const SizedBox(height: 10),
+      _priceHint(),
+      _label(Icons.receipt_long_rounded, 'وەسڵ و تێبینی'),
+      _receiptBox(),
+      const SizedBox(height: AppSpace.sm),
       TextField(
+        key: const Key('receive-note'),
         controller: _note,
         enabled: !_busy,
         maxLength: 200,
-        decoration: storeInput('تێبینی (بۆ نموونە: لە کوێوە هات)'),
+        decoration: storeInput('تێبینی (بۆ نموونە: لە کوێوە هات)').copyWith(counterText: ''),
       ),
+      if (_lines.isNotEmpty) ...[const SizedBox(height: AppSpace.md), _linesBox()],
       if (_err != null) storeError(_err!),
-      const SizedBox(height: 6),
-      OutlinedButton.icon(
-        key: const Key('receive-add-line'),
-        onPressed: _busy || _q == null ? null : _addLine,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('کەرەستەیەکی تر لەم وەسڵەدا'),
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-      ),
-      const SizedBox(height: 10),
-      SizedBox(
-        height: 52,
-        child: FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: _deep,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+    ]);
+    const pad = EdgeInsets.fromLTRB(20, 4, 20, 16);
+    return StoreSheet(
+      title: 'هاتنی کەرەستە بۆ مەخزەن',
+      subtitle: 'کەرەستە هەڵبژێرە ← بڕ بنووسە ← تۆمار بکە. چەند کەرەستە لە یەک وەسڵدا دەچێت.',
+      icon: Icons.move_to_inbox_rounded,
+      busy: _busy,
+      maxWidth: wide ? 1040 : 600,
+      body: wide
+          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(flex: 11, child: SingleChildScrollView(padding: pad, child: picker)),
+              VerticalDivider(width: 1, color: AppColors.wash),
+              Expanded(flex: 9, child: SingleChildScrollView(padding: pad, child: form)),
+            ])
+          : SingleChildScrollView(
+              padding: pad,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [picker, form]),
+            ),
+      footer: Row(children: [
+        Expanded(
+          flex: 2,
+          child: SizedBox(
+            height: 54,
+            child: OutlinedButton.icon(
+              key: const Key('receive-add-line'),
+              onPressed: _busy || _q == null ? null : _addLine,
+              icon: const Icon(Icons.playlist_add_rounded),
+              label: const Text('بیخە ناو وەسڵ، کەرەستەی تر', maxLines: 1, overflow: TextOverflow.ellipsis),
+              style: OutlinedButton.styleFrom(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+              ),
+            ),
           ),
-          onPressed: _busy ? null : _save,
-          child: _busy
-              ? const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
-                )
-              : Text(
-                  _lines.isEmpty || (_lines.length == 1 && _q == null)
-                      ? 'تۆمارکردن'
-                      : 'تۆمارکردنی ${_lines.length + (_q == null ? 0 : 1)} کەرەستە',
-                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
         ),
-      ),
-    ],
-  );
+        const SizedBox(width: AppSpace.sm),
+        Expanded(
+          flex: 3,
+          child: storeMainButton(
+            key: const Key('receive-save'),
+            busy: _busy,
+            label: count <= 1 ? 'تۆمارکردن' : 'تۆمارکردنی $count کەرەستە',
+            onPressed: count == 0 ? null : _save,
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _label(IconData icon, String t, {String? trailing}) => Padding(
+        padding: const EdgeInsets.only(top: AppSpace.lg, bottom: AppSpace.sm),
+        child: Row(children: [
+          Icon(icon, size: 18, color: AppColors.brand),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(t,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md)),
+          ),
+          if (trailing != null) Text(trailing, style: TextStyle(color: _muted, fontSize: AppText.xs)),
+        ]),
+      );
+
+  /// نرخی هەر یەکەیەک، یان پێشنیاری نرخ بەپێی کڕینەکانی پێشوو
+  Widget _priceHint() {
+    final q = _q, c = _c, avg = _item.avgPrice;
+    String? text;
+    Widget? action;
+    if (q != null && c != null && c > 0) {
+      text = 'هەر ${_item.unit}ێک ≈ ${storeQty((c / q).round())} دینار';
+      if (avg != null && avg > 0) {
+        final diff = ((c / q) - avg) / avg * 100;
+        if (diff.abs() >= 15) {
+          text = '$text • ${diff > 0 ? 'گرانترە' : 'هەرزانترە'} لە جاری پێشوو (${storeQty(avg.round())})';
+        }
+      }
+    } else if (avg != null && avg > 0) {
+      text = 'نرخی ناوەندی پێشوو: ${storeQty(avg.round())} دینار بۆ هەر ${_item.unit}ێک';
+      if (q != null) {
+        action = TextButton(
+          key: const Key('receive-cost-fill'),
+          onPressed: _busy ? null : () => setState(() => _cost.text = (avg * q).round().toString()),
+          child: Text('= ${storeQty((avg * q).round())}'),
+        );
+      }
+    }
+    if (text == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(children: [
+        Icon(Icons.info_outline_rounded, size: 16, color: _muted),
+        const SizedBox(width: 6),
+        Expanded(child: Text(text, style: TextStyle(color: _muted, fontSize: AppText.xs, fontWeight: FontWeight.w700))),
+        ?action,
+      ]),
+    );
+  }
 
   /// ژمارەی وەسڵ، دابینکەر و وێنەی وەسڵ: هاوبەشن بۆ هەموو هێڵەکان
   Widget _receiptBox() => Container(
         key: const Key('receive-receipt'),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: AppColors.wash,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: _line),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Icon(Icons.receipt_long_rounded, size: 20, color: AppColors.brand),
-            const SizedBox(width: 8),
-            const Expanded(child: Text('وەسڵ', style: TextStyle(fontWeight: FontWeight.w900))),
-            Text('ئارەزوومەندانە', style: TextStyle(fontSize: AppText.xs, color: _muted)),
-          ]),
-          const SizedBox(height: 10),
           Row(children: [
             Expanded(
               child: TextField(
@@ -2579,7 +2717,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                 controller: _receipt,
                 enabled: !_busy,
                 maxLength: 60,
-                decoration: storeInput('ژمارەی وەسڵ').copyWith(counterText: ''),
+                decoration: storeInput('ژمارەی وەسڵ').copyWith(counterText: '', filled: true, fillColor: AppColors.surface),
               ),
             ),
             const SizedBox(width: 8),
@@ -2589,7 +2727,8 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                 controller: _supplier,
                 enabled: !_busy,
                 maxLength: 120,
-                decoration: storeInput('دابینکەر / کۆمپانیا').copyWith(counterText: ''),
+                decoration:
+                    storeInput('دابینکەر / کۆمپانیا').copyWith(counterText: '', filled: true, fillColor: AppColors.surface),
               ),
             ),
           ]),
@@ -2600,7 +2739,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
               onPressed: _busy ? null : _pickPhoto,
               icon: const Icon(Icons.document_scanner_rounded),
               label: const Text('سکانی وێنەی وەسڵ'),
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), backgroundColor: AppColors.surface),
             )
           else
             Row(children: [
@@ -2609,7 +2748,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                 child: Image.memory(_photo!, width: 56, height: 56, fit: BoxFit.cover, excludeFromSemantics: true),
               ),
               const SizedBox(width: 10),
-              const Expanded(child: Text('وێنەی وەسڵ ئامادەیە', style: TextStyle(fontWeight: FontWeight.w800))),
+              const Expanded(child: Text('وێنەی وەسڵ ئامادەیە ✓', style: TextStyle(fontWeight: FontWeight.w800))),
               IconButton(
                 key: const Key('receive-photo-remove'),
                 tooltip: 'لابردنی وێنە',
@@ -2627,17 +2766,34 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
 
   Widget _linesBox() => Container(
         key: const Key('receive-lines'),
-        padding: const EdgeInsets.fromLTRB(12, 10, 4, 6),
-        decoration: BoxDecoration(color: AppColors.mint.withValues(alpha: .5), borderRadius: BorderRadius.circular(AppRadius.lg)),
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 8),
+        decoration: BoxDecoration(
+          color: AppColors.mint.withValues(alpha: .5),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.brand.withValues(alpha: .25)),
+        ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('لەم وەسڵەدا: ${_lines.length}', style: const TextStyle(fontWeight: FontWeight.w900)),
+          Row(children: [
+            Icon(Icons.shopping_basket_rounded, size: 18, color: AppColors.brand),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text('ناو وەسڵەکە: ${_lines.length} کەرەستە', style: const TextStyle(fontWeight: FontWeight.w900)),
+            ),
+            if (_linesCost > 0)
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Text('${storeQty(_linesCost)} د',
+                    style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.brand)),
+              ),
+          ]),
+          const SizedBox(height: 4),
           for (final (i, (it, q, cost)) in _lines.indexed)
             Row(children: [
               Icon(_itemIcon(it), size: 18, color: AppColors.brand),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '${storeQty(q)} ${it.unit} ${it.name}${cost == null ? '' : ' • ${storeQty(cost)} د'}',
+                  '${it.name}: ${storeQty(q)} ${it.unit}${cost == null ? '' : ' • ${storeQty(cost)} د'}',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -2716,7 +2872,15 @@ class _ItemSheetState extends State<_ItemSheet> {
   @override
   Widget build(BuildContext context) => StoreSheet(
     title: widget.item == null ? 'کەرەستەی نوێ' : 'دەستکاری ${widget.item!.name}',
+    subtitle: widget.item == null ? 'ناو و یەکە بنووسە؛ بڕەکەی دواتر بە «هاتن» زیاد دەکەیت' : 'ناو، یەکە و ئاگادارکردنەوەی کەمبوون',
+    icon: widget.item == null ? Icons.add_box_rounded : Icons.edit_note_rounded,
     busy: _busy,
+    footer: storeMainButton(
+      key: const Key('item-save'),
+      label: 'پاشەکەوتکردن',
+      busy: _busy,
+      onPressed: _save,
+    ),
     children: [
       TextField(controller: _name, enabled: !_busy, decoration: storeInput('ناو (بۆ نموونە: دەستکێش)')),
       const SizedBox(height: 10),
@@ -2768,18 +2932,6 @@ class _ItemSheetState extends State<_ItemSheet> {
           title: const Text('چالاک'),
         ),
       if (_err != null) storeError(_err!),
-      const SizedBox(height: 12),
-      SizedBox(
-        height: 52,
-        child: FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: _deep,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-          ),
-          onPressed: _busy ? null : _save,
-          child: const Text('پاشەکەوتکردن', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-        ),
-      ),
     ],
   );
 }
@@ -2843,6 +2995,8 @@ class _KeepersSheetState extends State<_KeepersSheet> {
     final on = all.where((k) => k.on).length;
     return StoreSheet(
       title: 'بەرپرسانی مەخزەن',
+      subtitle: 'کێ دەتوانێت کەرەستە و گاز وەربگرێت و بیدات',
+      icon: Icons.admin_panel_settings_rounded,
       children: [
         Text(
           'لە ستافی ئیدارە هەڵیبژێرە. بەرپرس دەتوانێت کەرەستە و گاز داخل بکات و بیدات.'

@@ -1563,6 +1563,8 @@ class _StaffSheetState extends State<_StaffSheet> {
   @override
   Widget build(BuildContext context) => StoreSheet(
     title: 'بەرپرسانی وەرشە',
+    subtitle: 'کێ دەتوانێت چاکردنەوەی ئۆتۆمبێل تۆمار بکات',
+    icon: Icons.engineering_rounded,
     children: [
       Text(
         'ئەو چاودێرانەی لێرە هەڵیاندەبژێریت دەتوانن چاکردنەوەی ئۆتۆمبێل تۆمار بکەن و مێژووەکەی ببینن.',
