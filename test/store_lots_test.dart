@@ -44,6 +44,54 @@ Widget opener(Widget Function(BuildContext) sheet, void Function(Object?) onResu
     );
 
 void main() {
+  // LotApi فەنکشنی static ـە؛ دوای هەر تاقیکردنەوەیەک دەگەڕێنرێتەوە بۆ ئەوەی تاقیکردنەوەکان کار لە یەکتر نەکەن
+  final list = LotApi.list, holders = LotApi.holders, create = LotApi.create, given = LotApi.given;
+  final check = LotApi.check, give = LotApi.give, queueGive = LotApi.queueGive, undo = LotApi.undo;
+  final giveBack = LotApi.giveBack, returns = LotApi.returns, close = LotApi.close;
+  tearDown(() {
+    LotApi.list = list;
+    LotApi.holders = holders;
+    LotApi.create = create;
+    LotApi.given = given;
+    LotApi.check = check;
+    LotApi.give = give;
+    LotApi.queueGive = queueGive;
+    LotApi.undo = undo;
+    LotApi.giveBack = giveBack;
+    LotApi.returns = returns;
+    LotApi.close = close;
+  });
+
+  testWidgets('new lot: a failure after the first item still tells the caller to reload', (t) async {
+    LotApi.holders = () async => const [LotHolder(id: 1, name: 'احمد ابراهيم')];
+    var calls = 0;
+    LotApi.create = (item, holder, qty, note) async => {'status': ++calls == 1 ? 'ok' : 'not_enough'};
+    Object? result = 'none';
+    final items = [
+      const StoreItem(id: 7, name: 'هێلەک', unit: 'دانە', kind: 'item', onHand: 100),
+      const StoreItem(id: 8, name: 'گسک', unit: 'دانە', kind: 'item', onHand: 100),
+    ];
+    await pumpApp(t, opener((_) => NewLotSheet(items: items), (r) => result = r));
+    await t.tap(find.byKey(const Key('open')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('lot-holder-1')));
+    await t.pump();
+    for (final id in [7, 8]) {
+      await t.tap(find.byKey(Key('lot-item-$id')));
+      await t.pump();
+      await t.enterText(find.byKey(Key('lot-qty-$id')), '5');
+      await t.pump();
+    }
+    await t.tap(find.byKey(const Key('lot-send')));
+    await t.pumpAndSettle();
+    expect(calls, 2);
+    expect(find.textContaining('تۆمار کران'), findsOneWidget);
+    // داخستنی پەنجەرەکە ← true (تا لیست و ماوەی مەخزەن نوێ ببنەوە)
+    Navigator.of(t.element(find.byKey(const Key('lot-send')))).maybePop();
+    await t.pumpAndSettle();
+    expect(result, isTrue);
+  });
+
   testWidgets('supervisor sees what he holds and a scan button', (t) async {
     LotApi.list = ({int days = 60}) async => [lot(), lot(id: 2, given: 40), lot(id: 3, open: false)];
     await pumpApp(t, const StoreLotsScreen());

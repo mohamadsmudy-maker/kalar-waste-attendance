@@ -81,25 +81,32 @@ class _PayoutScreenState extends State<PayoutScreen> {
     _load();
   }
 
+  int _seq = 0;
+
   Future<void> _load() async {
+    final seq = ++_seq;
+    final m = _month;
     setState(() {
       _loading = true;
       _err = null;
     });
     try {
-      final l = await (widget.loader ?? PayoutService.list)(_month);
-      final n = await (widget.counter ?? PayoutService.expected)(_month);
-      final closed = await (widget.closedCheck ?? PayoutService.isClosed)(_month);
-      if (!mounted) return;
+      final (l, n, closed) = await (
+        (widget.loader ?? PayoutService.list)(m),
+        (widget.counter ?? PayoutService.expected)(m),
+        (widget.closedCheck ?? PayoutService.isClosed)(m),
+      ).wait;
+      // وەڵامی مانگێکی کۆن (دوای گۆڕینی مانگ) پشتگوێ دەخرێت
+      if (!mounted || seq != _seq) return;
       setState(() {
         _list = l;
         _expected = n;
         _closed = closed;
       });
     } catch (e) {
-      if (mounted) setState(() => _err = 'لیست نەهات. ئینتەرنێت بپشکنە و دووبارە هەوڵ بدەرەوە.');
+      if (mounted && seq == _seq) setState(() => _err = 'لیست نەهات. ئینتەرنێت بپشکنە و دووبارە هەوڵ بدەرەوە.');
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && seq == _seq) setState(() => _loading = false);
     }
   }
 
@@ -363,9 +370,11 @@ class _PayoutScreenState extends State<PayoutScreen> {
                           key: const Key('pay-count'),
                           style: TextStyle(fontSize: AppText.h1, fontWeight: FontWeight.w900, color: AppColors.present),
                         ),
-                        Text(
-                          ' / $_expected  کەس مووچەیان وەرگرتووە',
-                          style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted),
+                        Flexible(
+                          child: Text(
+                            ' / $_expected  کەس مووچەیان وەرگرتووە',
+                            style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted),
+                          ),
                         ),
                       ],
                     ),

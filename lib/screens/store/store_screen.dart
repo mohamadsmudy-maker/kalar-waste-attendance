@@ -2311,6 +2311,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
   final List<(StoreItem, num, num?)> _lines = [];
   Uint8List? _photo;
   String? _photoPath;
+  bool _photoSent = false;
   bool _busy = false;
   String? _err;
 
@@ -2369,6 +2370,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
       if (mounted) setState(() {
         _photo = b;
         _photoPath = StoreService.receiptPath();
+        _photoSent = false;
       });
     } catch (e) {
       if (mounted) setState(() => _err = friendlyError(e));
@@ -2376,15 +2378,19 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
   }
 
   Future<void> _save() async {
-    final all = [..._lines, if (_q != null) (_item, _q!, _c)];
-    if (all.isEmpty) return setState(() => _err = 'بڕەکە بنووسە');
+    // هێڵی ئێستای ناو فۆرمەکە دەچێتە لیستەکەوە، پاشان هەر هێڵێک کە نێردرا (یان چووە ڕیزی نەنێردراو)
+    // یەکسەر لادەبرێت؛ بۆیە هەڵەیەک لە ناوەڕاستدا هەرگیز هێڵە نێردراوەکان دووبارە ناکاتەوە.
+    if (_q != null) _addLine();
+    if (_lines.isEmpty) return setState(() => _err = 'بڕەکە بنووسە');
     setState(() {
       _busy = true;
       _err = null;
     });
+    final total = _lines.length;
     var queued = false;
     try {
-      for (final (i, (it, q, cost)) in all.indexed) {
+      while (_lines.isNotEmpty) {
+        final (it, q, cost) = _lines.first;
         final r = await StoreService.receive(
           it.id,
           q,
@@ -2393,30 +2399,23 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
           label: it.name,
           receipt: _receipt.text,
           supplier: _supplier.text,
-          // وێنەکە تەنها لەگەڵ یەکەم هێڵ بار دەکرێت
-          photo: i == 0 ? _photo : null,
+          // وێنەکە تەنها یەک جار بار دەکرێت (لەگەڵ یەکەم هێڵ)
+          photo: _photoSent ? null : _photo,
           photoPath: _photoPath,
         );
         if (!mounted) return;
-        if (r == 'queued') {
-          queued = true;
-        } else if (r != 'ok') {
-          // ئەوانەی نێردران لادەبرێن؛ ئەوەی شکستی هێنا لە لیستدا دەمێنێتەوە
-          setState(() {
-            _lines
-              ..clear()
-              ..addAll(all.skip(i));
-            _qty.clear();
-            _cost.clear();
-            if (i > 0) _photo = null;
-            _err = '${it.name}: ${StoreService.message(r)}';
-          });
+        if (r != 'ok' && r != 'queued') {
+          setState(() => _err = '${it.name}: ${StoreService.message(r)}');
           return;
         }
+        if (r == 'queued') queued = true;
+        setState(() {
+          _photoSent = true;
+          _lines.removeAt(0);
+        });
       }
-      if (!mounted) return;
       if (queued) attSnack(context, AttendanceService.message('queued'));
-      if (all.length > 1) attSnack(context, '${all.length} کەرەستە تۆمار کرا لەسەر یەک وەسڵ');
+      if (total > 1) attSnack(context, '$total کەرەستە تۆمار کرا لەسەر یەک وەسڵ');
       Navigator.pop(context, true);
     } catch (e) {
       if (mounted) setState(() => _err = friendlyError(e));
@@ -2605,7 +2604,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
             Row(children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                child: Image.memory(_photo!, width: 56, height: 56, fit: BoxFit.cover),
+                child: Image.memory(_photo!, width: 56, height: 56, fit: BoxFit.cover, excludeFromSemantics: true),
               ),
               const SizedBox(width: 10),
               const Expanded(child: Text('وێنەی وەسڵ ئامادەیە', style: TextStyle(fontWeight: FontWeight.w800))),

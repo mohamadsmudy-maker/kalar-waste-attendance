@@ -337,9 +337,9 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl),
               ),
               const SizedBox(height: 10),
-              for (final (l, r) in lines)
+              for (final (i, (l, r)) in lines.indexed)
                 Padding(
-                  key: Key('done-line-${l.item.id}'),
+                  key: Key('done-line-$i'),
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Row(
                     children: [

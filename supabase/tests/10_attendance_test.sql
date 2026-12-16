@@ -14,6 +14,9 @@ begin
   raise notice 'ok: %', what;
 end $$;
 create function t.as_user(uid text) returns void language sql as $$ select set_config('test.uid', uid, false); $$;
+-- فەنکشنە یاریدەدەرە ناوخۆییەکان بە مافی خاوەن تاقی دەکرێنەوە (بەکارهێنەر ناتوانێت ڕاستەوخۆ بانگیان بکات)
+create function t.sys(q text) returns boolean language plpgsql security definer as $$
+declare r boolean; begin execute q into r; return r; end; $$;
 grant execute on all functions in schema t to authenticated;
 
 -- sign-ups (the trigger makes pending profiles)
@@ -183,7 +186,7 @@ select t.check(t.rows($$update teams set self_attendance = true where key = 'str
 select t.check((select bool_and(self_attendance = (key = 'street')) from my_teams()), 'only the pilot team is in phase 2');
 select t.as_user('00000000-0000-0000-0000-000000000005');
 select t.check((me()->'worker'->>'self_attendance')::boolean, 'a pilot-team worker sees the work button');
-select t.check(phase2('street') and not phase2('market'), 'the server lets only the pilot team start duty');
+select t.check(t.sys($q$select phase2('street') and not phase2('market')$q$), 'the server lets only the pilot team start duty');
 select t.as_user('00000000-0000-0000-0000-000000000001');
 update teams set self_attendance = false where key = 'street';
 select t.check(set_features('{"self_attendance": true}') = 'ok', 'admin moves everyone to phase 2');
@@ -560,10 +563,10 @@ update team_shift_hours
 delete from team_shift_hours where team = 'compactor' and shift = 'evening';
 update profiles set device_id = null where id = '00000000-0000-0000-0000-000000000005';
 set role authenticated;
-select t.check(not in_work_hours('street', 'morning', now()), 'now is outside the street morning hours');
-select t.check(in_work_hours('street', 'morning', now() - interval '3 hours'), 'three hours ago was inside');
-select t.check(in_work_hours('street', 'morning', now() - interval '4 hours 30 minutes'), 'up to an hour early is allowed');
-select t.check(not in_work_hours('compactor', 'evening', now()), 'no hours set means never');
+select t.check(t.sys($q$select not in_work_hours('street', 'morning', now())$q$), 'now is outside the street morning hours');
+select t.check(t.sys($q$select in_work_hours('street', 'morning', now() - interval '3 hours')$q$), 'three hours ago was inside');
+select t.check(t.sys($q$select in_work_hours('street', 'morning', now() - interval '4 hours 30 minutes')$q$), 'up to an hour early is allowed');
+select t.check(t.sys($q$select not in_work_hours('compactor', 'evening', now())$q$), 'no hours set means never');
 select t.as_user('00000000-0000-0000-0000-000000000005');                            -- worker 1 (street)
 select t.check(post_events(jsonb_build_array(
   jsonb_build_object('id', '55555555-0000-0000-0000-000000000001', 'session', '44444444-0000-0000-0000-000000000001',
@@ -609,8 +612,8 @@ select t.check((select count(*) from leaves where status = 'pending') = 2, 'admi
 select t.check(review_leave((select id from leaves where worker_id = 1), true, 'شیفای بێت') = 'ok', 'admin approves');
 select t.check(review_leave((select id from leaves where worker_id = 1), true) = 'already', 'no double review');
 select t.check(review_leave((select id from leaves where worker_id = 50), false, 'هەفتەی داهاتوو') = 'ok', 'admin rejects');
-select t.check(on_leave(1, 'morning', iraq_now()::date), 'worker 1 is on leave today');
-select t.check(not on_leave(50, 'morning', iraq_now()::date), 'a rejected leave does not count');
+select t.check(t.sys($q$select on_leave(1, 'morning', iraq_now()::date)$q$), 'worker 1 is on leave today');
+select t.check(t.sys($q$select not on_leave(50, 'morning', iraq_now()::date)$q$), 'a rejected leave does not count');
 select t.check((select on_leave from roster('street', 'morning') where worker_id = 1), 'the absence list shows the leave');
 select t.check((select has_phone = false from roster('street', 'morning') where worker_id = 50), 'the list shows who has no phone');
 select t.check(submit_attendance('street', 'morning', '{1, 50}', iraq_now()::date) = 'ok', 'supervisor sends; worker 1 marked absent by mistake');
@@ -779,8 +782,8 @@ select t.check((select team = 'compactor' from attendance where worker_id = 62 a
 set role authenticated;
 
 select t.as_user('00000000-0000-0000-0000-000000000010');                            -- worker 62
-select t.check(effective_team(62, 'morning', iraq_now()::date) = 'compactor', 'today the worker belongs to the compactor');
-select t.check(effective_team(62, 'morning', iraq_now()::date + 1) = 'street', 'tomorrow back to the street');
+select t.check(t.sys($q$select effective_team(62, 'morning', iraq_now()::date) = 'compactor'$q$), 'today the worker belongs to the compactor');
+select t.check(t.sys($q$select effective_team(62, 'morning', iraq_now()::date + 1) = 'street'$q$), 'tomorrow back to the street');
 select t.check(post_events(jsonb_build_array(jsonb_build_object('id', gen_random_uuid(), 'session', gen_random_uuid(),
                'kind', 'start', 'shift', 'morning', 'at', now(), 'trusted', true, 'lat', 34.6, 'lng', 45.3))) = 1,
                'the substitute starts work under the compactor hours');
@@ -826,7 +829,7 @@ select t.check((select net from payroll(iraq_now()::date) where worker_id = 1 an
 select t.as_user('00000000-0000-0000-0000-000000000001');
 insert into workers (id, team, name, job) values (80, 'compactor', 'عماد لطيف', 'driver');
 insert into worker_shifts (worker_id, shift, monthly_salary, team) values (80, 'morning', 400000, null), (80, 'evening', 150000, 'market');
-select t.check(shift_team(80, 'evening') = 'market' and shift_team(80, 'morning') = 'compactor', 'team per shift');
+select t.check(t.sys($q$select shift_team(80, 'evening') = 'market' and shift_team(80, 'morning') = 'compactor'$q$), 'team per shift');
 select t.check((select count(*) from roster('market', 'evening') where worker_id = 80 and borrowed_from is null and lent_to is null) = 1,
                'on the market evening list as a regular member');
 select t.check((select count(*) from roster('compactor', 'evening') where worker_id = 80) = 0, 'not on the compactor evening list');
@@ -1996,7 +1999,7 @@ select t.check((select present from attendance where worker_id = 500 and shift =
                'phone worker is present as soon as he starts work');
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000001');
-select t.check(phone_auto(500, 'street') and not phone_auto(501, 'street'), 'only phone workers are automatic');
+select t.check(t.sys($q$select phone_auto(500, 'street') and not phone_auto(501, 'street')$q$), 'only phone workers are automatic');
 select t.check(submit_attendance('street', 'morning', '{501}') = 'ok', 'supervisor sends only the workers without a phone');
 select t.check((select not present from attendance where worker_id = 501 and shift = 'morning' and work_date = iraq_now()::date),
                '…the one without a phone is absent');
@@ -2242,10 +2245,13 @@ set role authenticated;
 
 -- 🧾 وەسڵی هاتن
 select t.as_user('00000000-0000-0000-0000-000000000001');
-select t.check(store_receive((select id from store_items where kind = 'fuel'), 100, 90000, '', 'W-778', 'کۆمپانیای گاز', 'receipts/2026/x_1.jpg') = 'ok',
+select t.check(store_receive((select id from store_items where kind = 'fuel'), 100, 90000, '', 'W-778', 'کۆمپانیای گاز', 'receipts/00000000-0000-0000-0000-000000000001/x_1.jpg') = 'ok',
                'keeper receives fuel with a receipt');
 select t.check(store_receive((select id from store_items where kind = 'fuel'), 1, null, '', null, null, '../etc/passwd') = 'invalid',
                'receipt photo path is checked');
+select t.check(store_receive((select id from store_items where kind = 'fuel'), 1, null, '', null, null,
+               'receipts/00000000-0000-0000-0000-000000000002/x.jpg') = 'invalid',
+               'a keeper cannot attach a photo from someone else''s folder');
 select t.check((select receipt_no || '|' || supplier from store_receipts(current_date - 1, current_date + 1) where receipt_no = 'W-778')
                = 'W-778|کۆمپانیای گاز', 'receipts list shows number and supplier');
 

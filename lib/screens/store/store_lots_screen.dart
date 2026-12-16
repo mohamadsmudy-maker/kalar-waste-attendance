@@ -412,6 +412,9 @@ class _NewLotSheetState extends State<NewLotSheet> {
   bool get _valid =>
       _sel.isNotEmpty && _holder != null && _sel.keys.every((id) => _n(id) > 0 && _n(id) <= _it(id).onHand);
 
+  /// هەندێک بەش تۆمار کراون (تەنانەت ئەگەر دواتر یەکێک شکستی هێنا) ← لیستەکە نوێ بکرێتەوە
+  bool _created = false;
+
   Future<void> _send() async {
     setState(() {
       _busy = true;
@@ -429,13 +432,16 @@ class _NewLotSheetState extends State<NewLotSheet> {
           return;
         }
         done.add('$n ${it.unit} ${it.name}');
+        _created = true;
         setState(() => _sel.remove(id)?.dispose());
       }
       if (!mounted) return;
       attSnack(context, '${done.join('، ')} لەسەر ${_holder!.name} تۆمار کرا');
       Navigator.pop(context, true);
     } catch (e) {
-      if (mounted) setState(() => _err = friendlyError(e));
+      if (mounted) {
+        setState(() => _err = '${friendlyError(e)}${done.isEmpty ? '' : '\n(${done.join('، ')} تۆمار کران)'}');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -444,6 +450,16 @@ class _NewLotSheetState extends State<NewLotSheet> {
   @override
   Widget build(BuildContext context) {
     final n = _sel.length;
+    return PopScope(
+      canPop: !_created,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_busy) Navigator.of(context).pop(true);
+      },
+      child: _frame(n),
+    );
+  }
+
+  Widget _frame(int n) {
     return AttSheetFrame(
       title: 'دانی کەرەستە بە چاودێر',
       subtitle: 'چەند کەرەستە بە یەک جار هەڵبژێرە • چاودێر بە سکانی QR دابەشی دەکات',

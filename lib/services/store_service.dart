@@ -1,3 +1,4 @@
+import 'dart:math';
 // lib/services/store_service.dart
 //
 // 📦 مەخزەن: بڕی ماوە، هاتن، دان بە کرێکار/ئۆتۆمبێل (بە QR)، گەڕانەوە، کیلۆمەتری ئۆتۆمبێل.
@@ -448,17 +449,26 @@ class StoreService {
       photoPath: photo == null ? null : photoPath,
       online: () async {
         if (photo != null && photoPath != null) {
-          await _db.storage.from('store').uploadBinary(photoPath, photo,
-              fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
+          try {
+            await _db.storage.from('store').uploadBinary(photoPath, photo,
+                fileOptions: const FileOptions(contentType: 'image/jpeg'));
+          } on StorageException catch (e) {
+            // هەوڵدانەوە: وێنەکە پێشتر بار کراوە ← سەرکەوتووە
+            if (e.statusCode != '409' && !e.message.toLowerCase().contains('exists')) rethrow;
+          }
         }
         return '${await _db.rpc('store_receive', params: params)}';
       },
     );
   }
 
+  /// ڕێڕەوی وێنەی وەسڵ: ناسنامەی بەکارهێنەر + ژمارەیەکی هەڕەمەکیی پارێزراو؛
+  /// کەس ناتوانێت وێنەی وەسڵی کەسێکی تر بگۆڕێت یان پێشبینیی بکات.
   static String receiptPath() {
-    final n = DateTime.now();
-    return 'receipts/${n.year}/${n.millisecondsSinceEpoch}.jpg';
+    final uid = _db.auth.currentUser?.id ?? 'anon';
+    final r = Random.secure();
+    final rnd = List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+    return 'receipts/$uid/${DateTime.now().millisecondsSinceEpoch}_$rnd.jpg';
   }
 
   /// لیستی هاتن (و دان) لە ماوەیەکدا، لەگەڵ ژمارەی وەسڵ و دابینکەر

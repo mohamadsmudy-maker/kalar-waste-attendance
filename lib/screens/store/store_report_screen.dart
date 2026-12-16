@@ -1189,7 +1189,17 @@ class _ReceiptsCardState extends State<ReceiptsCard> {
       context: context,
       builder: (ctx) => Dialog(
         clipBehavior: Clip.antiAlias,
-        child: InteractiveViewer(child: Image.network(url, fit: BoxFit.contain)),
+        child: InteractiveViewer(
+          child: Image.network(
+            url,
+            fit: BoxFit.contain,
+            semanticLabel: 'وێنەی وەسڵ',
+            errorBuilder: (_, _, _) => const Padding(
+              padding: EdgeInsets.all(24),
+              child: Text('وێنەکە بار نەبوو. ئینتەرنێت بپشکنە و دووبارە بیکەرەوە.', textAlign: TextAlign.center),
+            ),
+          ),
+        ),
       ),
     );
   }

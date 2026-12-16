@@ -45,6 +45,7 @@ StoreReport sample(ReportRange r) => StoreReport.fromMap({
 });
 
 void main() {
+  // ReceiptsCard.loader ی static ـە: لە هەر تاقیکردنەوەیەکدا دادەنرێت و دواتر لادەبرێت
   setUp(() => ReceiptsCard.loader = (f, t) async => const []);
   tearDown(() => ReceiptsCard.loader = null);
 

@@ -228,9 +228,13 @@ class Outbox {
       if (op.photoFile != null && File(op.photoFile!).existsSync()) bytes = await File(op.photoFile!).readAsBytes();
       if (op.photoB64 != null) bytes = base64Decode(op.photoB64!);
       if (bytes != null) {
-        // upsert: ئەگەر جاری پێشوو بار کرا بەڵام ناردنەکە نەگەیشت، دووبارە هەڵە نادات
-        await db.storage.from(op.photoBucket!).uploadBinary(op.photoPath!, bytes,
-            fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
+        try {
+          await db.storage.from(op.photoBucket!).uploadBinary(op.photoPath!, bytes,
+              fileOptions: const FileOptions(contentType: 'image/jpeg'));
+        } on StorageException catch (e) {
+          // جاری پێشوو بار کرا بەڵام ناردنەکە نەگەیشت ← وێنەکە هەیە، بەردەوام بە
+          if (e.statusCode != '409' && !e.message.toLowerCase().contains('exists')) rethrow;
+        }
       }
     }
     final c = op.call;

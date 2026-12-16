@@ -14,7 +14,10 @@
     <application
         android:label="ژینگەپارێزان"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <!-- Firebase: پەیامی ئەدمین (کاتێک ئەپ داخراوە) لەم کەناڵەدا دەردەکەوێت -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
