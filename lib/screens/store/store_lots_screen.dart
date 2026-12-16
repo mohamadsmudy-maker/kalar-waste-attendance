@@ -461,24 +461,208 @@ class _NewLotSheetState extends State<NewLotSheet> {
     );
   }
 
+  /// دوگمەکە دەڵێت چی ماوە، نەک تەنها ناچالاک بێت
+  String _buttonLabel(int n) {
+    if (_holder == null) return 'سەرەتا چاودێرێک هەڵبژێرە';
+    if (n == 0) return 'کەرەستەیەک هەڵبژێرە';
+    final bad = _sel.keys.where((id) => _n(id) <= 0).map((id) => _it(id).name).toList();
+    if (bad.isNotEmpty) return 'بڕی ${bad.first} بنووسە';
+    if (_sel.keys.any((id) => _n(id) > _it(id).onHand)) return 'بڕەکە لە مەخزەن زیاترە';
+    return n == 1 ? 'دان بە ${_first(_holder!.name)}' : 'دانی $n کەرەستە بە ${_first(_holder!.name)}';
+  }
+
+  String _first(String name) => name.trim().split(RegExp(r'\s+')).take(2).join(' ');
+
+  Widget _step(int no, String text, {Widget? trailing, bool done = false}) => Padding(
+        padding: const EdgeInsets.only(top: AppSpace.md, bottom: AppSpace.sm),
+        child: Row(children: [
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: done ? AppColors.present : _deep, shape: BoxShape.circle),
+            child: done
+                ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
+                : Text('$no', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.sm)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md))),
+          ?trailing,
+        ]),
+      );
+
+  Widget _holderCard(LotHolder h) {
+    final on = _holder?.id == h.id;
+    final initial = h.name.trim().isEmpty ? '?' : h.name.trim().characters.first;
+    return Material(
+      color: on ? _deep : AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: on ? _deep : AttSheetFrame.line, width: on ? 2 : 1),
+      ),
+      child: InkWell(
+        key: Key('lot-holder-${h.id}'),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        onTap: h.hasAccount && !_busy ? () => setState(() => _holder = h) : null,
+        child: Opacity(
+          opacity: h.hasAccount ? 1 : .5,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: on ? _gold : AppColors.wash,
+                child: on
+                    ? const Icon(Icons.check_rounded, color: Color(0xFF1B1405))
+                    : Text(initial, style: TextStyle(color: _deep, fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_first(h.name),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w900, color: on ? Colors.white : AppColors.ink)),
+                  Text(
+                    [
+                      if ((h.title ?? '').isNotEmpty) (h.title!.split('/').last),
+                      if (!h.hasAccount) 'ئەکاونتی نییە',
+                    ].join(' • '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: AppText.sm, color: on ? Colors.white70 : _muted),
+                  ),
+                ]),
+              ),
+              if (h.openLots > 0)
+                Tooltip(
+                  message: '${h.openLots} بەشی دابەش نەکراوی لایە',
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: on ? Colors.white24 : AppColors.warn.withValues(alpha: .14),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text('${h.openLots}',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: AppText.sm,
+                            color: on ? Colors.white : AppColors.warn)),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _holders2() {
+    if (_holders == null && _err == null) {
+      return const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator()));
+    }
+    final hs = _holders ?? const <LotHolder>[];
+    if (hs.isEmpty) return AttSheetFrame.info('هیچ چاودێرێک نییە', icon: Icons.person_off_rounded);
+    return LayoutBuilder(builder: (_, box) {
+      final cols = box.maxWidth >= 520 ? 3 : 2;
+      final w = (box.maxWidth - (cols - 1) * 8) / cols;
+      return Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final h in hs) SizedBox(width: w, child: _holderCard(h)),
+      ]);
+    });
+  }
+
+  Widget _qtyCard(int id) {
+    final it = _it(id);
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpace.sm),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+      decoration: BoxDecoration(
+        color: AttSheetFrame.soft,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(storeItemIcon(it.name), size: 20, color: _deep),
+          const SizedBox(width: 6),
+          Expanded(child: Text(it.name, style: const TextStyle(fontWeight: FontWeight.w900))),
+          IconButton(
+            key: Key('lot-remove-$id'),
+            tooltip: 'لابردنی ${it.name}',
+            visualDensity: VisualDensity.compact,
+            onPressed: _busy ? null : () => _toggle(it),
+            icon: const Icon(Icons.close_rounded, size: 18),
+          ),
+        ]),
+        StoreQtyInput(
+          fieldKey: Key('lot-qty-$id'),
+          controller: _sel[id]!,
+          unit: it.unit,
+          label: 'بڕی ${it.name}',
+          max: it.onHand,
+          quick: const [5, 10, 20, 40],
+          enabled: !_busy,
+        ),
+      ]),
+    );
+  }
+
+  /// پوختە: پێش تۆمارکردن بە ڕوونی دەبینیت چی دەدرێت بە کێ
+  Widget _summary() => Container(
+        key: const Key('lot-summary'),
+        margin: const EdgeInsets.only(top: AppSpace.md),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: _deep, borderRadius: BorderRadius.circular(AppRadius.lg)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(Icons.assignment_ind_rounded, color: _gold, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('لەسەر ${_holder!.name} تۆمار دەکرێت',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          for (final id in _sel.keys)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(children: [
+                Icon(storeItemIcon(_it(id).name), color: Colors.white70, size: 18),
+                const SizedBox(width: 8),
+                Expanded(child: Text(_it(id).name, style: const TextStyle(color: Colors.white))),
+                Text('${_n(id)} ${_it(id).unit}',
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(color: _gold, fontWeight: FontWeight.w900)),
+              ]),
+            ),
+          const SizedBox(height: 8),
+          const Text('چاودێر بە سکانی QR ـی کرێکار یەکە یەکە دابەشی دەکات',
+              style: TextStyle(color: Colors.white70, fontSize: AppText.sm)),
+        ]),
+      );
+
   Widget _frame(int n) {
+    final itemsDone = n > 0 && _sel.keys.every((id) => _n(id) > 0 && _n(id) <= _it(id).onHand);
     return AttSheetFrame(
       title: 'دانی کەرەستە بە چاودێر',
-      subtitle: 'چەند کەرەستە بە یەک جار هەڵبژێرە • چاودێر بە سکانی QR دابەشی دەکات',
+      subtitle: 'چاودێر، کەرەستە و بڕ هەڵبژێرە',
       accent: _deep,
       icon: Icons.group_add_rounded,
       button: attSheetButton(
         key: const Key('lot-send'),
-        label: _valid
-            ? (n == 1 ? 'تۆمارکردن لەسەر ${_holder!.name}' : 'تۆمارکردنی $n کەرەستە لەسەر ${_holder!.name}')
-            : 'تۆمارکردن',
-        icon: Icons.check_rounded,
+        label: _buttonLabel(n),
+        icon: _valid ? Icons.check_rounded : Icons.info_outline_rounded,
         color: _deep,
         onPressed: _valid && !_busy ? _send : null,
       ),
       children: [
-        AttSheetFrame.label('کام کەرەستانە؟ (دەتوانیت چەندێک هەڵبژێریت)',
-            trailing: n == 0 ? null : Text('$n هەڵبژێردرا', style: TextStyle(color: _deep, fontWeight: FontWeight.w800))),
+        _step(1, 'بە کام چاودێر؟', done: _holder != null),
+        _holders2(),
+        _step(2, 'کام کەرەستانە؟',
+            done: itemsDone,
+            trailing: n == 0
+                ? Text('دەتوانیت چەندێک هەڵبژێریت', style: TextStyle(color: _muted, fontSize: AppText.sm))
+                : Text('$n هەڵبژێردرا', style: TextStyle(color: _deep, fontWeight: FontWeight.w800))),
         StoreItemGrid(
           keyPrefix: 'lot-item',
           items: _items,
@@ -488,81 +672,10 @@ class _NewLotSheetState extends State<NewLotSheet> {
           badges: {for (final id in _sel.keys) if (_n(id) > 0) id: '${_n(id)}'},
           onTap: _toggle,
         ),
-        if (_sel.isNotEmpty) AttSheetFrame.label('چەند؟'),
-        for (final id in _sel.keys)
-          Container(
-            margin: const EdgeInsets.only(bottom: AppSpace.sm),
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-            decoration: BoxDecoration(
-              color: AttSheetFrame.soft,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                Icon(storeItemIcon(_it(id).name), size: 18, color: _deep),
-                const SizedBox(width: 6),
-                Expanded(child: Text(_it(id).name, style: const TextStyle(fontWeight: FontWeight.w900))),
-                IconButton(
-                  tooltip: 'لابردن',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: _busy ? null : () => _toggle(_it(id)),
-                  icon: const Icon(Icons.close_rounded, size: 18),
-                ),
-              ]),
-              StoreQtyInput(
-                fieldKey: Key('lot-qty-$id'),
-                controller: _sel[id]!,
-                unit: _it(id).unit,
-                label: 'بڕ',
-                max: _it(id).onHand,
-                quick: const [5, 10, 20, 40],
-                enabled: !_busy,
-              ),
-            ]),
-          ),
-        AttSheetFrame.label('بە کام چاودێر؟'),
-        if (_holders == null && _err == null)
-          const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator()))
-        else
-          for (final h in _holders ?? const <LotHolder>[])
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Material(
-                color: _holder?.id == h.id ? _deep : AppColors.surface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  side: BorderSide(color: _holder?.id == h.id ? _deep : AttSheetFrame.line),
-                ),
-                child: InkWell(
-                  key: Key('lot-holder-${h.id}'),
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  onTap: h.hasAccount ? () => setState(() => _holder = h) : null,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(children: [
-                      Icon(Icons.verified_user_rounded, color: _holder?.id == h.id ? _gold : AppColors.deepText),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(h.name,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w900, color: _holder?.id == h.id ? Colors.white : AppColors.ink)),
-                          Text(
-                            [
-                              if ((h.title ?? '').isNotEmpty) h.title!,
-                              if (h.openLots > 0) '${h.openLots} بەشی کراوە',
-                              if (!h.hasAccount) 'ئەکاونتی نییە',
-                            ].join(' • '),
-                            style: TextStyle(fontSize: AppText.sm, color: _holder?.id == h.id ? Colors.white70 : _muted),
-                          ),
-                        ]),
-                      ),
-                      if (_holder?.id == h.id) Icon(Icons.check_circle_rounded, color: _gold),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
+        if (_sel.isNotEmpty) ...[
+          _step(3, 'چەند؟', done: itemsDone),
+          for (final id in _sel.keys) _qtyCard(id),
+        ],
         AttSheetFrame.label('تێبینی (ئارەزوومەندانە)'),
         TextField(
           key: const Key('lot-note'),
@@ -570,6 +683,7 @@ class _NewLotSheetState extends State<NewLotSheet> {
           maxLength: 200,
           decoration: const InputDecoration(hintText: 'بۆ نموونە: بۆ تیمی سەر جادە'),
         ),
+        if (_valid) _summary(),
         if (_err != null) ...[const SizedBox(height: 8), AttSheetFrame.info(_err!, color: attRed, icon: Icons.error_outline_rounded)],
       ],
     );

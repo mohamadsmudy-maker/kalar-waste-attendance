@@ -74,7 +74,7 @@ void main() {
     await pumpApp(t, opener((_) => NewLotSheet(items: items), (r) => result = r));
     await t.tap(find.byKey(const Key('open')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('lot-holder-1')));
+    await _tapK(t, 'lot-holder-1');
     await t.pump();
     for (final id in [7, 8]) {
       await t.tap(find.byKey(Key('lot-item-$id')));
@@ -154,15 +154,15 @@ void main() {
     await pumpApp(t, opener((_) => const NewLotSheet(items: items), (_) {}));
     await t.tap(find.byKey(const Key('open')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('lot-item-7')));
+    await _tapK(t, 'lot-item-7');
     await t.pump();
-    await t.enterText(find.byKey(const Key('lot-qty-7')), '60');
+    await _typeK(t, 'lot-qty-7', '60');
     await t.pump();
     expect(find.text('ئەوەندە لە مەخزەن نییە'), findsOneWidget);
-    await t.enterText(find.byKey(const Key('lot-qty-7')), '40');
-    await t.tap(find.byKey(const Key('lot-holder-4'))); // ئەکاونتی نییە ← هەڵنابژێردرێت
+    await _typeK(t, 'lot-qty-7', '40');
+    await _tapK(t, 'lot-holder-4'); // ئەکاونتی نییە ← هەڵنابژێردرێت
     await t.pump();
-    await t.tap(find.byKey(const Key('lot-holder-1')));
+    await _tapK(t, 'lot-holder-1');
     await t.pump();
     await t.tap(find.byKey(const Key('lot-send')));
     await t.pumpAndSettle();
@@ -184,17 +184,35 @@ void main() {
     await pumpApp(t, opener((_) => const NewLotSheet(items: items), (_) {}));
     await t.tap(find.byKey(const Key('open')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('lot-item-7')));
-    await t.tap(find.byKey(const Key('lot-item-8')));
+    await _tapK(t, 'lot-item-7');
+    await _tapK(t, 'lot-item-8');
     await t.pump();
-    await t.enterText(find.byKey(const Key('lot-qty-7')), '40');
-    await t.enterText(find.byKey(const Key('lot-qty-8')), '25');
-    await t.tap(find.byKey(const Key('lot-holder-1')));
+    await _typeK(t, 'lot-qty-7', '40');
+    await _typeK(t, 'lot-qty-8', '25');
+    await _tapK(t, 'lot-holder-1');
     await t.pump();
-    expect(find.textContaining('تۆمارکردنی 2 کەرەستە'), findsOneWidget);
+    expect(find.textContaining('دانی 2 کەرەستە'), findsOneWidget);
     await t.tap(find.byKey(const Key('lot-send')));
     await t.pumpAndSettle();
     expect(sent, [(7, 1, 40), (8, 1, 25)]);
+  });
+
+  testWidgets('the button says what is missing, then a summary shows before saving', (t) async {
+    LotApi.holders = () async => const [LotHolder(id: 1, name: 'ئاراز حسن کریم رضا', title: 'چاودێر/بازار', openLots: 2)];
+    const items = [StoreItem(id: 7, name: 'هێلەک', unit: 'دانە', kind: 'item', onHand: 50)];
+    await pumpApp(t, opener((_) => const NewLotSheet(items: items), (_) {}));
+    await t.tap(find.byKey(const Key('open')));
+    await t.pumpAndSettle();
+    expect(find.text('سەرەتا چاودێرێک هەڵبژێرە'), findsOneWidget);
+    await _tapK(t, 'lot-holder-1');
+    expect(find.text('کەرەستەیەک هەڵبژێرە'), findsOneWidget);
+    await _tapK(t, 'lot-item-7');
+    expect(find.text('بڕی هێلەک بنووسە'), findsOneWidget);
+    expect(find.byKey(const Key('lot-summary')), findsNothing);
+    await _typeK(t, 'lot-qty-7', '40');
+    expect(find.text('دان بە ئاراز حسن'), findsOneWidget);
+    expect(find.byKey(const Key('lot-summary')), findsOneWidget);
+    expect(find.text('لەسەر ئاراز حسن کریم رضا تۆمار دەکرێت'), findsOneWidget);
   });
 
   testWidgets('detail: undo today and keeper closes the lot', (t) async {
@@ -260,4 +278,18 @@ void main() {
     await pumpApp(t, const Scaffold(body: MyLotsBanner()));
     expect(find.text('38 دانە کەرەستە لای تۆیە بۆ دابەشکردن'), findsOneWidget);
   });
+}
+
+Future<void> _tapK(WidgetTester t, String k) async {
+  await t.ensureVisible(find.byKey(Key(k)));
+  await t.pump();
+  await t.tap(find.byKey(Key(k)));
+  await t.pump();
+}
+
+Future<void> _typeK(WidgetTester t, String k, String v) async {
+  await t.ensureVisible(find.byKey(Key(k)));
+  await t.pump();
+  await t.enterText(find.byKey(Key(k)), v);
+  await t.pump();
 }
