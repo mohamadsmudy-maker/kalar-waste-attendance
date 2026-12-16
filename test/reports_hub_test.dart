@@ -1,16 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/admin/person_report_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/reports_hub_screen.dart';
+import 'package:kalar_waste_attendance/services/missing_streets.dart';
 import 'package:kalar_waste_attendance/services/ops_service.dart';
 import 'package:kalar_waste_attendance/services/payroll_excel.dart';
 import 'package:kalar_waste_attendance/services/staff_tools.dart';
 import 'package:kalar_waste_attendance/services/store_report.dart';
+import 'package:kalar_waste_attendance/services/workshop_service.dart';
 
 final _month = DateTime(2026, 11);
 
 List<PayrollRow> _rows(DateTime m) => [
       for (var i = 0; i < 10; i++)
-        PayrollRow(workerId: i, name: 'w$i', job: 'worker', shift: 'morning', workDays: m.month == 11 ? 27 : 24, net: 500000),
+        PayrollRow(
+            workerId: i,
+            name: 'w$i',
+            job: 'worker',
+            shift: 'morning',
+            team: i < 5 ? 'a' : 'b',
+            workDays: m.month == 11 ? 27 : 24,
+            daysAbsent: i == 3 ? 4 : 0,
+            deductions: i == 3 ? 60000 : 0,
+            net: 500000),
       const PayrollRow(workerId: 50, name: 'd', job: 'driver', shift: 'morning', workDays: 30, net: 700000),
     ];
 
@@ -56,6 +68,26 @@ Widget _hub({void Function(int)? onTab}) => MaterialApp(
                     ExpiringDoc(
                         workerId: 2, name: 'هێمن', team: 't', title: 'پاسپۆرت', owner: 'خۆی',
                         expiresOn: DateTime(2026, 12, 20), daysLeft: 10),
+                  ],
+                  complaints: () async => [
+                    Complaint(id: 1, createdAt: DateTime(2026, 11, 3), area: 'شەهیدان', status: 'done', resolvedAt: DateTime(2026, 11, 3, 6)),
+                    Complaint(id: 2, createdAt: DateTime(2026, 11, 9), area: 'شەهیدان'),
+                    Complaint(id: 3, createdAt: DateTime(2026, 11, 12), area: 'ڕزگاری'),
+                    Complaint(id: 4, createdAt: DateTime(2026, 8, 12), area: 'کۆن'),
+                  ],
+                  coverage: (r) async => CoverageHistory([
+                    CoverageDay(DateTime(2026, 11, 2), 'morning', 'شەهیدان', const [1], 1000, 800, const [7]),
+                    CoverageDay(DateTime(2026, 11, 3), 'morning', 'ڕزگاری', const [2], 1000, 1000, const []),
+                  ]),
+                  paid: (m) async => {0, 1, 2},
+                  workshop: (r) async => const [
+                    VehicleCost(1, 'کابیسە ١', 2, 100000, 50000, 150000, km: 3000),
+                    VehicleCost(2, 'کابیسە ٢', 6, 900000, 300000, 1200000, km: 1000, downDays: 4, repeats: 2),
+                  ],
+                  repeats: () async => [
+                    RepeatRepair(
+                        repairId: 9, vehicleId: 2, vehicle: 'کابیسە ٢', kind: 'repair', title: 'برێک',
+                        date: DateTime(2026, 11, 20), prevTitle: 'برێک', prevDate: DateTime(2026, 11, 2), gap: 18),
                   ],
                   vehicles: () async => const [
                     VehicleInfo(id: 1, name: 'کابیسە ١', plate: '12345'),
@@ -147,5 +179,52 @@ void main() {
     await t.pumpAndSettle();
     expect(tab, ReportsHubScreen.tabAccounts);
     expect(find.byType(ReportsHubScreen), findsNothing);
+  });
+
+  testWidgets('people: paid count, unpaid list and person report', (t) async {
+    await _open(t, const Size(1400, 1200));
+    await _section(t, HubSection.people);
+    await t.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('hub-kpi-paid')), matching: find.text('3 / 11')), findsOneWidget);
+    expect(find.byKey(const Key('hub-unpaid')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('hub-absent')), matching: find.text('w3')), findsOneWidget);
+    // دوگمەی ئێکسڵ لە کارتەکاندا هەیە
+    expect(find.descendant(of: find.byKey(const Key('hub-absent')), matching: find.byIcon(Icons.table_view_rounded)),
+        findsOneWidget);
+    final p = find.descendant(of: find.byKey(const Key('hub-absent')), matching: find.byKey(const Key('hub-person-3')));
+    await t.ensureVisible(p);
+    await t.tap(p);
+    await t.pumpAndSettle();
+    expect(find.byType(PersonReportScreen), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('teams table, complaints and coverage', (t) async {
+    await _open(t, const Size(1400, 1200));
+    await _section(t, HubSection.teams);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('hub-teams-table')), findsOneWidget);
+    await _section(t, HubSection.complaints);
+    await t.pumpAndSettle();
+    // سکاڵای ئاب لە ماوەکەدا نییە
+    expect(find.descendant(of: find.byKey(const Key('hub-kpi-open')), matching: find.text('2')), findsOneWidget);
+    await _section(t, HubSection.coverage);
+    await t.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('hub-kpi-cov')), matching: find.text('90٪')), findsOneWidget);
+    await _section(t, HubSection.vehicles);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('hub-workshop')), findsOneWidget);
+    expect(find.textContaining('برێک'), findsWidgets);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('compare with the same month last year', (t) async {
+    await _open(t, const Size(400, 900));
+    await t.ensureVisible(find.byKey(const Key('hub-yoy')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('hub-yoy')));
+    await t.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('hub-kpi-rate')), matching: find.textContaining('لە هەمان مانگی پار')),
+        findsOneWidget);
   });
 }
