@@ -99,7 +99,7 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
                   children: [
                     Container(
                       padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(16)),
+                      decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.lg)),
                       child: const Text(
                         'ئەگەر ئەپەکە لەسەر مۆبایلی کەسێک هەڵە بدات، لێرە دەردەکەوێت. '
                         'دەستی لێبدە و وردەکارییەکەی کۆپی بکە و بۆ پەرەپێدەری بنێرە. '
@@ -124,7 +124,7 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
                         elevation: 0,
                         margin: const EdgeInsets.only(bottom: 8),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
                           side: BorderSide(color: AppColors.line),
                         ),
                         child: ExpansionTile(
@@ -141,7 +141,7 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             textDirection: TextDirection.ltr,
-                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                            style: const TextStyle(fontSize: AppText.md, fontWeight: FontWeight.w700),
                           ),
                           subtitle: Text(
                             [
@@ -150,14 +150,14 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
                               if (e.version.isNotEmpty) 'وەشان ${e.version}',
                               _when(e.lastAt),
                             ].join('  •  '),
-                            style: TextStyle(fontSize: 12, color: AppColors.muted),
+                            style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                           ),
                           childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
                           children: [
                             SelectableText(
                               '${e.message}\n\n${e.stack}',
                               textDirection: TextDirection.ltr,
-                              style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5),
+                              style: const TextStyle(fontFamily: 'monospace', fontSize: AppText.xs),
                             ),
                             Align(
                               alignment: AlignmentDirectional.centerEnd,

@@ -273,10 +273,10 @@ class _HelpScreenState extends State<HelpScreen> {
                 child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                   Text('چۆن ئەپەکە بەکاربهێنم؟',
                       style: const TextStyle(
-                          color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, height: 1.3)),
+                          color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900, height: 1.3)),
                   const SizedBox(height: 2),
                   Text('هەنگاو بە هەنگاو، بۆ ${_role.label}',
-                      style: const TextStyle(color: AppColors.goldSoft, fontSize: 14)),
+                      style: const TextStyle(color: AppColors.goldSoft, fontSize: AppText.md)),
                   if (_roles.length > 1) ...[
                     const SizedBox(height: 12),
                     _roleBar(),
@@ -314,7 +314,7 @@ class _HelpScreenState extends State<HelpScreen> {
                     Padding(
                       padding: EdgeInsets.fromLTRB(6, 22, 6, 8),
                       child: Text('ئەگەر ... چی بکەم؟',
-                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: AppColors.deepText)),
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl, color: AppColors.deepText)),
                     ),
                     _surface([
                       for (var i = 0; i < faqs.length; i++) _faq(faqs[i], last: i == faqs.length - 1),
@@ -328,7 +328,7 @@ class _HelpScreenState extends State<HelpScreen> {
                         const SizedBox(height: 8),
                         Text('هیچ شتێک نەدۆزرایەوە', style: TextStyle(color: AppColors.muted)),
                         Text('وشەیەکی تر تاقی بکەرەوە، یان ڕۆڵێکی تر هەڵبژێرە.',
-                            style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                            style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
                       ]),
                     ),
                 ]),
@@ -379,7 +379,7 @@ class _HelpScreenState extends State<HelpScreen> {
         color: AppColors.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: BorderSide(color: AppColors.line),
         ),
         child: Column(children: children),
@@ -398,15 +398,15 @@ class _HelpScreenState extends State<HelpScreen> {
               height: 42,
               decoration: BoxDecoration(
                 color: open ? AppColors.emblemMid : AppColors.mint,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Icon(t.icon, color: open ? Colors.white : AppColors.brand),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                Text('${t.steps.length} هەنگاو', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                Text(t.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg)),
+                Text('${t.steps.length} هەنگاو', style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
               ]),
             ),
             AnimatedRotation(
@@ -490,7 +490,7 @@ class HelpRoute extends StatelessWidget {
                     child: i == steps.length - 1 && steps.length > 1
                         ? Icon(Icons.flag_rounded, size: 17, color: AppColors.deepText)
                         : Text('${i + 1}',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                   ),
                   if (i < steps.length - 1) const Expanded(child: _Lane()),
                 ]),
@@ -499,7 +499,7 @@ class HelpRoute extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(top: 4, bottom: i < steps.length - 1 ? 20 : 2),
-                  child: Text(steps[i], style: const TextStyle(height: 1.65, fontSize: 15)),
+                  child: Text(steps[i], style: const TextStyle(height: 1.65, fontSize: AppText.lg)),
                 ),
               ),
             ]),

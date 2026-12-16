@@ -245,11 +245,11 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
 
   Widget _note(IconData icon, Color color, String text) => Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(AppRadius.lg)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(icon, color: color, size: 20),
           const SizedBox(width: 8),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5, height: 1.5))),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: AppText.md, height: 1.5))),
         ]),
       );
 
@@ -263,7 +263,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
                 'فایلی Excel ـی لیستی مووچەی مانگێک هەڵبژێرە، هەمان شێوەی لیستی کۆمپانیا '
                 '(پەڕەکانی ئیدارە، شۆفێران، بەیانیان، ئێواران، بیانی…).\n'
                 'هیچ کرێکارێک زیاد یان نەگۆڕدرێت؛ تەنها لیستی مووچەی ئەو مانگە هەڵدەگیرێت.',
-                style: TextStyle(fontSize: 13.5, height: 1.6, color: AppColors.muted),
+                style: TextStyle(fontSize: AppText.md, height: 1.6, color: AppColors.muted),
               )
             else
               Row(children: [
@@ -298,12 +298,12 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
           const SizedBox(height: 6),
           Container(
             height: 48,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.line)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppRadius.lg), border: Border.all(color: AppColors.line)),
             child: Row(children: [
               IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_right_rounded)),
               Expanded(
                 child: Text('مانگی ${m.month} / ${m.year}',
-                    textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                    textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
               ),
               IconButton(
                   onPressed: canNext ? () => _shiftMonth(1) : null, icon: const Icon(Icons.chevron_left_rounded)),
@@ -313,7 +313,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
             Padding(
               padding: EdgeInsets.only(top: 6),
               child: Text('مانگ لە فایلەکەدا نەدۆزرایەوە؛ دڵنیابە کە ئەمە مانگی ڕاستە.',
-                  style: TextStyle(fontSize: 12.5, color: AppColors.fg(Color(0xFFB26A00)))),
+                  style: TextStyle(fontSize: AppText.sm, color: AppColors.warn)),
             ),
           if (p.hasUsd) ...[
             const SizedBox(height: 14),
@@ -345,7 +345,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
         for (final s in p.sheets)
           ListTile(
             dense: true,
-            title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+            title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
             subtitle: Text('${s.rows.length} ناو'),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(
@@ -359,7 +359,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
                 Tooltip(
                   message: s.fileTotal == s.rawTotal ? 'وەک کۆی ناو فایلەکەیە' : 'کۆی فایلەکە: ${_num(s.fileTotal!)}',
                   child: Icon(s.fileTotal == s.rawTotal ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
-                      size: 18, color: s.fileTotal == s.rawTotal ? attGreen : AppColors.fg(Color(0xFFB26A00))),
+                      size: 18, color: s.fileTotal == s.rawTotal ? attGreen : AppColors.warn),
                 ),
             ]),
           ),
@@ -367,7 +367,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
         ListTile(
           title: Text('کۆی گشتی • ${p.rows.length} ناو', style: const TextStyle(fontWeight: FontWeight.w900)),
           trailing: Text('${AttendanceService.money(_total(p))} د.',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: AppColors.deepText)),
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: AppColors.deepText)),
         ),
       ]),
     );
@@ -404,12 +404,12 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
     Widget totalBox(String label, String value, Color color) => Expanded(
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(AppRadius.lg)),
             child: Column(children: [
-              Text(label, style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
+              Text(label, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               FittedBox(
-                child: Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: color)),
+                child: Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: color)),
               ),
             ]),
           ),
@@ -421,15 +421,15 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
             child: Container(
               decoration: BoxDecoration(
                 border: Border.all(color: AppColors.line),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
               clipBehavior: Clip.antiAlias,
               child: Material(
                 type: MaterialType.transparency,
                 child: ExpansionTile(
                   title: Text('$title (${rows.length})',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: color)),
-                  subtitle: Text(sub, style: const TextStyle(fontSize: 12)),
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md, color: color)),
+                  subtitle: Text(sub, style: const TextStyle(fontSize: AppText.sm)),
                   children: [
                     for (final r in rows.take(300))
                       ListTile(
@@ -466,7 +466,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
             SizedBox(width: 8),
             Expanded(
               child: Text('بەراورد لەگەڵ ژمێردنی سیستەم',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
             ),
           ]),
           Padding(
@@ -474,7 +474,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
             child: Text(
               'سیستەم مووچەی هەر کەسێک لە ئامادەبوون، مۆڵەت، لێبڕین و ئیزافیی ئەو مانگە دەژمێرێت. '
               'ئەگەر ئامادەبوون بۆ هەموو ڕۆژەکان تۆمار نەکرابێت، جیاوازی زۆر دەبێت.',
-              style: TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.5),
+              style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, height: 1.5),
             ),
           ),
           Row(children: [
@@ -491,9 +491,9 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
                 : '${c.same} کەس وەک یەکن • ${c.differ.length} جیاوازن'
                     '${c.onlyFile.isEmpty ? '' : ' • ${c.onlyFile.length} تەنها لە فایل'}'
                     '${c.onlySystem.isEmpty ? '' : ' • ${c.onlySystem.length} تەنها لە سیستەم'}',
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.sm),
           ),
-          group('مووچە یان ڕۆژیان جیاوازە', '+ واتە فایلەکە زیاترە لە سیستەم', const Color(0xFFB26A00), c.differ),
+          group('مووچە یان ڕۆژیان جیاوازە', '+ واتە فایلەکە زیاترە لە سیستەم', AppColors.warn, c.differ),
           group('تەنها لە فایلدا', 'لە سیستەمدا مووچەیان بۆ ئەم شەفتە نییە', attRed, c.onlyFile),
           group('تەنها لە سیستەمدا', 'لە فایلەکەدا نین', attBlue, c.onlySystem),
           if (c.rows.isNotEmpty) ...[
@@ -521,7 +521,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
       ],
       if (c.closed) ...[
         const SizedBox(height: 8),
-        _note(Icons.lock_rounded, const Color(0xFFB26A00),
+        _note(Icons.lock_rounded, AppColors.warn,
             'ئەم مانگە پێشتر داخراوە. ئەگەر بەردەوام بیت، لیستە کۆنەکەی ئەم لیستە جێی دەگرێتەوە.'),
       ] else if (c.attendanceRows > 0) ...[
         const SizedBox(height: 8),
@@ -537,7 +537,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
       ],
       if (review.isNotEmpty) ...[
         const SizedBox(height: 12),
-        _listCard('بە ناوی نزیک یان مۆبایل بەسترانەوە (${review.length})', 'تکایە بپشکنە', const Color(0xFFB26A00), [
+        _listCard('بە ناوی نزیک یان مۆبایل بەسترانەوە (${review.length})', 'تکایە بپشکنە', AppColors.warn, [
           for (final r in review) (r.name, '← ${r.matchedName} • ${r.sheet}'),
         ]),
       ],
@@ -550,8 +550,8 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
         child: ExpansionTile(
           initiallyExpanded: items.length <= 12,
           leading: Icon(Icons.person_search_rounded, color: color),
-          title: Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: 14.5)),
-          subtitle: Text(sub, style: const TextStyle(fontSize: 12.5)),
+          title: Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: AppText.md)),
+          subtitle: Text(sub, style: const TextStyle(fontSize: AppText.sm)),
           children: [
             for (final (a, b) in items)
               ListTile(

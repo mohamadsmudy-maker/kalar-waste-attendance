@@ -50,7 +50,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
           accent: accent,
           icon: icon,
           children: [
-            Text(body, style: const TextStyle(fontSize: 13.5, height: 1.6)),
+            Text(body, style: const TextStyle(fontSize: AppText.md, height: 1.6)),
             if (warn != null) ...[
               const SizedBox(height: 10),
               AttSheetFrame.info(warn, color: attOrange, icon: Icons.warning_amber_rounded),
@@ -69,9 +69,9 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                   width: w,
                   child: Material(
                     color: on ? accent : AttSheetFrame.soft,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       onTap: () => set(() => team = key),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
@@ -352,7 +352,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
             ),
             const SizedBox(height: 8),
             const Text('پاسۆردەکە بە کرێکارەکە بڵێ؛ بە ژمارەی مۆبایلەکەی و ئەم پاسۆردە دەچێتە ژوورەوە.',
-                style: TextStyle(fontSize: 12.5)),
+                style: TextStyle(fontSize: AppText.sm)),
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('پاشگەزبوونەوە')),
@@ -411,7 +411,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: (u.deviceBlockedAt != null ? attRed : attBlue).withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       if (u.deviceBoundAt != null)
@@ -555,7 +555,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
           child: Row(children: [
             Icon(i, size: 15, color: attRed),
             const SizedBox(width: 4),
-            Expanded(child: Text(t, style: const TextStyle(fontSize: 12, color: attRed, fontWeight: FontWeight.w700))),
+            Expanded(child: Text(t, style: const TextStyle(fontSize: AppText.sm, color: attRed, fontWeight: FontWeight.w700))),
           ]),
         );
     return Card(
@@ -580,20 +580,20 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                     child: Text(u.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg)),
                   ),
                   const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(20)),
+                    decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(AppRadius.xl)),
                     child: Text(u.role == 'pending' ? 'چاوەڕوان' : _roleName(u.role),
-                        style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
+                        style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                   ),
                 ]),
                 if (detail.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(detail, style: const TextStyle(fontSize: 12.5)),
+                    child: Text(detail, style: const TextStyle(fontSize: AppText.sm)),
                   ),
                 if (u.name.isNotEmpty && u.phone.isNotEmpty)
                   Padding(
@@ -603,14 +603,14 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                       const SizedBox(width: 4),
                       Text(u.phone,
                           textDirection: TextDirection.ltr,
-                          style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                          style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                     ]),
                   ),
                 if (u.role == 'pending')
                   const Padding(
                     padding: EdgeInsets.only(top: 4),
                     child: Text('دەست لێی بدە بۆ دانی ڕۆڵ',
-                        style: TextStyle(fontSize: 12, color: attOrange, fontWeight: FontWeight.w700)),
+                        style: TextStyle(fontSize: AppText.sm, color: attOrange, fontWeight: FontWeight.w700)),
                   ),
                 if (u.deviceBlockedAt != null) warn(Icons.phonelink_lock_rounded, 'هەوڵی کردنەوە لە مۆبایلێکی تر'),
                 if (u.clockWrong)
@@ -629,21 +629,21 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
   Widget _actionCard(IconData icon, Color color, String title, String sub, VoidCallback onTap, {Key? key}) => Material(
         key: key,
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: _creating ? null : onTap,
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: AppColors.line),
             ),
             child: Row(children: [
               Container(
                 width: 46,
                 height: 46,
-                decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.lg)),
                 child: Icon(icon, color: color),
               ),
               const SizedBox(width: 12),
@@ -654,7 +654,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                   Text(sub,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: AppColors.muted, height: 1.4)),
+                      style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, height: 1.4)),
                 ]),
               ),
             ]),
@@ -689,9 +689,9 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
               if (pending > 0) ...[
                 Material(
                   color: attOrange.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     onTap: () => Navigator.of(context)
                         .push(MaterialPageRoute(builder: (_) => AccountRequestsScreen(teams: widget.teams)))
                         .then((_) => _load()),
@@ -733,12 +733,12 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
               const Padding(
                 padding: EdgeInsets.fromLTRB(4, 6, 4, 0),
                 child: Text('هەموو ئەکاونتەکان',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+                    style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
               ),
               Padding(
                 padding: EdgeInsets.fromLTRB(4, 2, 4, 0),
                 child: Text('دەست لە هەر کەسێک بدە بۆ گۆڕینی ڕۆڵ، تیم، پاسۆرد یان مۆبایل.',
-                    style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                    style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
               ),
             ],
             sticky: [
@@ -749,7 +749,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                   isDense: true,
                   filled: true,
                   fillColor: AppColors.surface,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                 ),
                 onChanged: (v) => setState(() => _query = v.trim()),
               ),

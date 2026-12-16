@@ -83,17 +83,17 @@ class MyItemsTile extends StatelessWidget {
       margin: const EdgeInsets.only(top: 12),
       child: Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: InkWell(
           key: const Key('my-items-tile'),
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => MyItemsScreen(items: items, loader: onRefresh)),
           ),
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               border: Border.all(color: AppColors.line),
             ),
             child: Row(
@@ -101,7 +101,7 @@ class MyItemsTile extends StatelessWidget {
                 Container(
                   width: 50,
                   height: 50,
-                  decoration: BoxDecoration(color: _goldSoft, borderRadius: BorderRadius.circular(16)),
+                  decoration: BoxDecoration(color: _goldSoft, borderRadius: BorderRadius.circular(AppRadius.lg)),
                   child: const Icon(Icons.inventory_2_rounded, color: _gold, size: 26),
                 ),
                 const SizedBox(width: 12),
@@ -112,15 +112,15 @@ class MyItemsTile extends StatelessWidget {
                       Row(
                         children: [
                           Text('کەرەستەکانم',
-                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: _ink)),
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: _ink)),
                           if (fresh > 0) ...[
                             const SizedBox(width: 7),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                              decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(20)),
+                              decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(AppRadius.xl)),
                               child: Text('$fresh نوێ',
                                   style: const TextStyle(
-                                      fontSize: 10.5, fontWeight: FontWeight.w900, color: Colors.white)),
+                                      fontSize: AppText.xs, fontWeight: FontWeight.w800, color: Colors.white)),
                             ),
                           ],
                         ],
@@ -130,11 +130,11 @@ class MyItemsTile extends StatelessWidget {
                         have.isEmpty
                             ? 'ئێستا هیچ کەرەستەیەک لای تۆ نییە'
                             : '$pieces دانە لای خۆتە • $kinds جۆر',
-                        style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                        style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                       ),
                       if (last != null)
                         Text('دوایین وەرگرتن: ${AttendanceService.dmy(last)}',
-                            style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                            style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
                     ],
                   ),
                 ),
@@ -223,7 +223,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
     final (stText, stColor) = switch (st) {
       ItemState.have => ('لای خۆتە', AppColors.brand),
       ItemState.returned => ('گەڕێنرایەوە بۆ مەخزەن', AppColors.muted),
-      ItemState.swapped => ('گۆڕدرایەوە بە تازە', const Color(0xFFB7791F)),
+      ItemState.swapped => ('گۆڕدرایەوە بە تازە', AppColors.fuel),
     };
     Widget line(IconData i, String k, String v, {Color? c}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 7),
@@ -232,9 +232,9 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
             children: [
               Icon(i, size: 19, color: AppColors.muted),
               const SizedBox(width: 10),
-              SizedBox(width: 110, child: Text(k, style: TextStyle(color: AppColors.muted, fontSize: 13.5))),
+              SizedBox(width: 110, child: Text(k, style: TextStyle(color: AppColors.muted, fontSize: AppText.md))),
               Expanded(
-                child: Text(v, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: c ?? _ink)),
+                child: Text(v, style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md, color: c ?? _ink)),
               ),
             ],
           ),
@@ -258,7 +258,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                     Container(
                       width: 62,
                       height: 62,
-                      decoration: BoxDecoration(color: _goldSoft, borderRadius: BorderRadius.circular(20)),
+                      decoration: BoxDecoration(color: _goldSoft, borderRadius: BorderRadius.circular(AppRadius.xl)),
                       child: Icon(itemIcon(e.item), color: _gold, size: 32),
                     ),
                     const SizedBox(width: 14),
@@ -266,16 +266,16 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(e.item, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 21, color: _ink)),
+                          Text(e.item, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.h2, color: _ink)),
                           const SizedBox(height: 4),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                             decoration: BoxDecoration(
                               color: stColor.withValues(alpha: .12),
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(AppRadius.xl),
                             ),
                             child: Text(stText,
-                                style: TextStyle(color: stColor, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                                style: TextStyle(color: stColor, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                           ),
                         ],
                       ),
@@ -284,7 +284,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                       children: [
                         Text('${e.qty}',
                             style: TextStyle(fontWeight: FontWeight.w900, fontSize: 30, color: AppColors.brand)),
-                        Text('بڕ', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                        Text('بڕ', style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
                       ],
                     ),
                   ],
@@ -304,12 +304,12 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: _bg, borderRadius: BorderRadius.circular(18)),
+                  decoration: BoxDecoration(color: _bg, borderRadius: BorderRadius.circular(AppRadius.lg)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('مێژووی ${e.item} لای تۆ',
-                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: _ink)),
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: _ink)),
                       const SizedBox(height: 4),
                       Text(
                         [
@@ -318,7 +318,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                             'پێش ئەمە: ${AttendanceService.dmy(prev.givenOn)} '
                                 '(${_span(DateUtils.dateOnly(e.givenOn).difference(DateUtils.dateOnly(prev.givenOn)).inDays)} پێشتر)',
                         ].join('\n'),
-                        style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.6),
+                        style: TextStyle(color: AppColors.muted, fontSize: AppText.sm, height: 1.6),
                       ),
                       if (same.length > 1) ...[
                         const SizedBox(height: 8),
@@ -336,9 +336,9 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                                 Expanded(
                                   child: Text(AttendanceService.dmy(x.givenOn),
                                       style: TextStyle(
-                                          fontSize: 13, fontWeight: x == e ? FontWeight.w900 : FontWeight.w600)),
+                                          fontSize: AppText.sm, fontWeight: x == e ? FontWeight.w800 : FontWeight.w600)),
                                 ),
-                                Text('× ${x.qty}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                                Text('× ${x.qty}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                                 const SizedBox(width: 10),
                                 SizedBox(
                                   width: 80,
@@ -349,7 +349,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                                       ItemState.swapped => 'گۆڕدرایەوە',
                                     },
                                     textAlign: TextAlign.end,
-                                    style: TextStyle(color: AppColors.muted, fontSize: 12),
+                                    style: TextStyle(color: AppColors.muted, fontSize: AppText.sm),
                                   ),
                                 ),
                               ],
@@ -364,7 +364,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.brandDeep,
                     minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                   ),
                   onPressed: () => Navigator.pop(ctx),
                   child: const Text('داخستن', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -389,15 +389,15 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
     Widget stat(String v, String k) => Expanded(
           child: Column(
             children: [
-              Text(v, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20)),
-              Text(k, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 11.5)),
+              Text(v, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.h2)),
+              Text(k, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: AppText.xs)),
             ],
           ),
         );
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         gradient: const LinearGradient(
           colors: [AppColors.brandDeep, Color(0xFF06221A)],
           begin: Alignment.topRight,
@@ -407,7 +407,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('ئێستا لای خۆتە', style: TextStyle(color: Color(0xB3FFFFFF), fontSize: 13)),
+          const Text('ئێستا لای خۆتە', style: TextStyle(color: Color(0xB3FFFFFF), fontSize: AppText.sm)),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -431,7 +431,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: .1),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -439,7 +439,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                         Icon(itemIcon(g.$1), size: 15, color: AppColors.gold),
                         const SizedBox(width: 5),
                         Text('${g.$1} × ${g.$2}',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: AppText.sm)),
                       ],
                     ),
                   ),
@@ -481,7 +481,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
           selectedColor: AppColors.brandDeep,
           backgroundColor: AppColors.surface,
           side: BorderSide(color: on ? AppColors.brandDeep : AppColors.line),
-          labelStyle: TextStyle(color: on ? Colors.white : _ink, fontWeight: FontWeight.w700, fontSize: 13),
+          labelStyle: TextStyle(color: on ? Colors.white : _ink, fontWeight: FontWeight.w700, fontSize: AppText.sm),
         ),
       );
 
@@ -514,9 +514,9 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
             filled: true,
             fillColor: AppColors.surface,
             contentPadding: const EdgeInsets.symmetric(vertical: 12),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               borderSide: BorderSide(color: AppColors.line),
             ),
           ),
@@ -562,22 +562,22 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
     final (badge, bc) = switch (st) {
       ItemState.have => ('لای خۆتە', AppColors.brand),
       ItemState.returned => ('گەڕێنرایەوە', AppColors.muted),
-      ItemState.swapped => ('گۆڕدرایەوە', const Color(0xFFB7791F)),
+      ItemState.swapped => ('گۆڕدرایەوە', AppColors.fuel),
     };
     final off = st != ItemState.have;
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           key: Key('item-${e.id}'),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: () => _open(e),
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: fresh ? AppColors.gold.withValues(alpha: .7) : AppColors.line),
             ),
             child: Row(
@@ -587,7 +587,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                   height: 46,
                   decoration: BoxDecoration(
                     color: off ? AppColors.wash : _goldSoft,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                   child: Icon(itemIcon(e.item), color: off ? AppColors.muted : _gold, size: 24),
                 ),
@@ -602,25 +602,25 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                             child: Text(e.item,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                    fontWeight: FontWeight.w900, fontSize: 15.5, color: off ? AppColors.muted : _ink)),
+                                    fontWeight: FontWeight.w900, fontSize: AppText.lg, color: off ? AppColors.muted : _ink)),
                           ),
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                             decoration: BoxDecoration(
                               color: fresh ? AppColors.gold : bc.withValues(alpha: .12),
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(AppRadius.xl),
                             ),
                             child: Text(fresh ? 'نوێ' : badge,
                                 style: TextStyle(
-                                    fontSize: 10.5, fontWeight: FontWeight.w900, color: fresh ? Colors.white : bc)),
+                                    fontSize: AppText.xs, fontWeight: FontWeight.w800, color: fresh ? Colors.white : bc)),
                           ),
                         ],
                       ),
                       const SizedBox(height: 2),
                       Text(
                         '${AttendanceService.dmy(e.givenOn)} • ${_ago(days)}',
-                        style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                        style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                       ),
                       if (e.createdBy.isNotEmpty || e.returnedOn != null)
                         Text(
@@ -630,7 +630,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                               '${st == ItemState.swapped ? 'گۆڕدرا' : 'گەڕایەوە'}: ${AttendanceService.dmy(e.returnedOn!)}',
                           ].join(' • '),
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                          style: TextStyle(fontSize: AppText.xs, color: AppColors.muted),
                         ),
                     ],
                   ),
@@ -641,12 +641,12 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: off ? AppColors.wash : AppColors.mint,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: Text('× ${e.qty}',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                          fontWeight: FontWeight.w900, fontSize: 15, color: off ? AppColors.muted : AppColors.brand)),
+                          fontWeight: FontWeight.w900, fontSize: AppText.lg, color: off ? AppColors.muted : AppColors.brand)),
                 ),
               ],
             ),
@@ -696,7 +696,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                           Expanded(
                             child: Text(
                               '${list.length} تۆمار • ${list.fold<int>(0, (a, e) => a + e.qty)} دانە',
-                              style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+                              style: TextStyle(color: AppColors.muted, fontSize: AppText.sm),
                             ),
                           ),
                           if (filtered)
@@ -733,12 +733,12 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                           child: Row(
                             children: [
                               Text(g.key,
-                                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: _ink)),
+                                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: _ink)),
                               const SizedBox(width: 8),
                               Expanded(child: Container(height: 1, color: AppColors.line)),
                               const SizedBox(width: 8),
                               Text('${g.value.fold<int>(0, (a, e) => a + e.qty)} دانە',
-                                  style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                                  style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
                             ],
                           ),
                         ),

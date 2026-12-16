@@ -230,9 +230,9 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
         child: Row(children: [
           Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
           const SizedBox(width: 8),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
           const SizedBox(width: 6),
-          Text('$n $unit', style: TextStyle(color: AppColors.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
+          Text('$n $unit', style: TextStyle(color: AppColors.muted, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
         ]),
       );
 
@@ -308,26 +308,26 @@ class _DailyHero extends StatelessWidget {
     Widget stat(String label, int v, Color dot) => Expanded(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.lg)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
                 const SizedBox(width: 5),
                 Flexible(
                   child: Text(label,
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: AppText.xs)),
                 ),
               ]),
               Text(loading ? '—' : '$v',
                   style: TextStyle(
-                      fontFamily: AppTheme.display, color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800, height: 1.3)),
+                      fontFamily: AppTheme.display, color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w800, height: 1.3)),
             ]),
           ),
         );
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         gradient: const LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
@@ -339,13 +339,13 @@ class _DailyHero extends StatelessWidget {
           nav(Icons.chevron_right_rounded, onPrev),
           Expanded(
             child: InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               onTap: onPick,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Column(children: [
                   Text(isToday ? 'ئەمڕۆ • $weekday' : weekday,
-                      style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      style: const TextStyle(color: Colors.white70, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -354,7 +354,7 @@ class _DailyHero extends StatelessWidget {
                       Text(AttendanceService.dmy(date),
                           textDirection: TextDirection.ltr,
                           style: TextStyle(
-                              fontFamily: AppTheme.display, color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                              fontFamily: AppTheme.display, color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w800)),
                     ]),
                   ),
                 ]),
@@ -376,11 +376,11 @@ class _DailyHero extends StatelessWidget {
               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
             ),
           ),
-          Text('$people کەس', style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+          Text('$people کەس', style: const TextStyle(color: Colors.white70, fontSize: AppText.sm)),
         ]),
         const SizedBox(height: 6),
         ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           child: LinearProgressIndicator(
             value: loading ? null : pct,
             minHeight: 8,
@@ -437,7 +437,7 @@ class _DailyTeamCard extends StatelessWidget {
     final allSent = rows.every((r) => r.sub != null);
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
@@ -445,9 +445,9 @@ class _DailyTeamCard extends StatelessWidget {
           child: Row(children: [
             Expanded(
               child: Text(team,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
             ),
-            Text('$people کەس', style: TextStyle(color: AppColors.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            Text('$people کەس', style: TextStyle(color: AppColors.muted, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
             if (allSent) ...[
               const SizedBox(width: 6),
               const Icon(Icons.check_circle_rounded, size: 18, color: attGreen),
@@ -471,15 +471,15 @@ class _DailyTeamCard extends StatelessWidget {
     Widget chip(IconData icon, String text, Color c, {VoidCallback? onTap}) => Padding(
           padding: const EdgeInsetsDirectional.only(start: 6),
           child: InkWell(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             onTap: onTap,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(color: c.withValues(alpha: .1), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: c.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.md)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(icon, size: 13, color: c),
                 const SizedBox(width: 3),
-                Text(text, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 11.5)),
+                Text(text, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: AppText.xs)),
               ]),
             ),
           ),
@@ -494,14 +494,14 @@ class _DailyTeamCard extends StatelessWidget {
             Container(
               width: 32,
               height: 32,
-              decoration: BoxDecoration(color: shiftColor.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: shiftColor.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
               child: Icon(r.evening ? Icons.nights_stay_rounded : Icons.wb_sunny_rounded, size: 17, color: shiftColor),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${r.shift} • ${r.total} کەس',
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
                 Text(
                   sent
                       ? [
@@ -514,19 +514,19 @@ class _DailyTeamCard extends StatelessWidget {
                           : 'لیست نەنێردراوە',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: sent ? AppColors.muted : attOrange, fontSize: 12, fontWeight: FontWeight.w700),
+                  style: TextStyle(color: sent ? AppColors.muted : attOrange, fontSize: AppText.sm, fontWeight: FontWeight.w700),
                 ),
               ]),
             ),
             const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.xl)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(sent ? Icons.check_rounded : Icons.hourglass_top_rounded, size: 14, color: accent),
                 const SizedBox(width: 3),
                 Text(sent ? (sentAt != null ? attClock(sentAt) : 'نێردرا') : 'چاوەڕێ',
-                    style: TextStyle(color: accent, fontWeight: FontWeight.w800, fontSize: 12)),
+                    style: TextStyle(color: accent, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
               ]),
             ),
             Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.muted),
@@ -555,7 +555,7 @@ class _DailyTeamCard extends StatelessWidget {
               child: Text('ئامادەنەبوو: ${r.absent.join('، ')}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: attRed, fontSize: 12, fontWeight: FontWeight.w700)),
+                  style: const TextStyle(color: attRed, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
             ),
           ],
           if (sent && (r.sub!.submittedBy.isNotEmpty || r.onMap != null || r.mismatch > 0))
@@ -564,7 +564,7 @@ class _DailyTeamCard extends StatelessWidget {
               child: Row(children: [
                 Expanded(
                   child: Text(r.sub!.submittedBy.isEmpty ? '' : 'ناردنی ${r.sub!.submittedBy}',
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.muted, fontSize: 11.5)),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.muted, fontSize: AppText.xs)),
                 ),
                 if (r.mismatch > 0) chip(Icons.warning_amber_rounded, '${r.mismatch} جیاوازی', attOrange),
                 if (r.onMap != null) chip(Icons.location_on_rounded, 'شوێن', attBlue, onTap: r.onMap),

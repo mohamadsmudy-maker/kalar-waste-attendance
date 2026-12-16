@@ -200,11 +200,11 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> {
                           children: [
                             Container(
                               padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(14)),
+                              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.lg)),
                               child: Text(
                                 'هەر کەرەستە، گاز یان چاکردنەوەیەک بە ناوی تۆ یان سەیارەکەتەوە تۆمار بکرێت لێرە دەردەکەوێت. '
                                 'ئەگەر وەرت نەگرتووە «نا» دابگرە. ئەگەر ٤٨ کاتژمێر وەڵام نەدەیتەوە، بە وەرگیراو دادەنرێت.',
-                                style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                                style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                               ),
                             ),
                             const SizedBox(height: 14),
@@ -255,7 +255,7 @@ class _PendingCard extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       border: Border.all(color: AppColors.line),
     ),
     child: Column(
@@ -276,13 +276,13 @@ class _PendingCard extends StatelessWidget {
                 children: [
                   if (!r.mine)
                     Text('بۆ: ${r.forName} (مۆبایلی نییە)',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.brand)),
-                  Text(r.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                  if (r.detail.isNotEmpty) Text(r.detail, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                        style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.brand)),
+                  Text(r.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+                  if (r.detail.isNotEmpty) Text(r.detail, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                   const SizedBox(height: 2),
                   Text(
                     [_ago(r.at), if (r.by.isNotEmpty) '${r.repair ? 'وەرشە' : 'مەخزەن'}: ${r.by}'].join(' • '),
-                    style: TextStyle(fontSize: 12, color: AppColors.muted),
+                    style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                   ),
                 ],
               ),
@@ -347,10 +347,10 @@ class _DoneRow extends StatelessWidget {
               [r.title, if (!r.mine) r.forName, _ago(r.at)].join(' • '),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: AppText.sm),
             ),
           ),
-          Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: color)),
+          Text(label, style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: color)),
         ],
       ),
     );
@@ -432,7 +432,7 @@ class DenialsScreen extends StatelessWidget {
           Text(
             'ئەمانە تۆمار کراون بەڵام کرێکار یان شۆفێرەکە دەڵێت وەری نەگرتووە یان نەکراوە. '
             'لەگەڵ تۆمارکەر و وەرگر قسە بکە.',
-            style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+            style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
           ),
           const SizedBox(height: 12),
           for (final d in list)
@@ -441,7 +441,7 @@ class DenialsScreen extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(color: attRed.withValues(alpha: 0.35)),
               ),
               child: Column(
@@ -452,12 +452,12 @@ class DenialsScreen extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(child: Text(d.title, style: const TextStyle(fontWeight: FontWeight.w900))),
                   ]),
-                  if (d.detail.isNotEmpty) Text(d.detail, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                  if (d.detail.isNotEmpty) Text(d.detail, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                   const SizedBox(height: 4),
                   Text('وەرگر: ${d.forName}  •  تۆمارکەر: ${d.by.isEmpty ? '—' : d.by}  •  ${_ago(d.at)}',
-                      style: const TextStyle(fontSize: 12.5)),
+                      style: const TextStyle(fontSize: AppText.sm)),
                   if ((d.note ?? '').isNotEmpty)
-                    Text('«${d.note}»', style: const TextStyle(fontSize: 12.5, color: attRed, fontWeight: FontWeight.w700)),
+                    Text('«${d.note}»', style: const TextStyle(fontSize: AppText.sm, color: attRed, fontWeight: FontWeight.w700)),
                 ],
               ),
             ),

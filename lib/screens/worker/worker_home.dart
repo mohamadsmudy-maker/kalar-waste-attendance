@@ -239,14 +239,14 @@ Future<void> showSupervisorContacts(BuildContext context) => showModalBottomShee
             }
             final list = snap.data ?? const [];
             return ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
-              const Text('پەیوەندی بە چاودێرەکەم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+              const Text('پەیوەندی بە چاودێرەکەم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
               const SizedBox(height: 4),
-              const Text('ئەگەر ئامادەنەبوونێکی هەڵە یان کێشەیەکت هەیە', style: TextStyle(fontSize: 14)),
+              const Text('ئەگەر ئامادەنەبوونێکی هەڵە یان کێشەیەکت هەیە', style: TextStyle(fontSize: AppText.md)),
               const SizedBox(height: 10),
               if (snap.hasError || list.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(12),
-                  child: Text('ژمارەی چاودێرەکەت تۆمار نەکراوە — لە بەڕێوەبەرایەتی بپرسە', style: TextStyle(fontSize: 15)),
+                  child: Text('ژمارەی چاودێرەکەت تۆمار نەکراوە — لە بەڕێوەبەرایەتی بپرسە', style: TextStyle(fontSize: AppText.lg)),
                 ),
               for (final (name, phone) in list)
                 Container(
@@ -254,7 +254,7 @@ Future<void> showSupervisorContacts(BuildContext context) => showModalBottomShee
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: AppColors.mint.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     border: Border.all(color: AppColors.line),
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -267,8 +267,8 @@ Future<void> showSupervisorContacts(BuildContext context) => showModalBottomShee
                           Text(name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-                          Text('چاودێری تیمەکەت', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
+                          Text('چاودێری تیمەکەت', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                         ]),
                       ),
                     ]),
@@ -278,14 +278,14 @@ Future<void> showSupervisorContacts(BuildContext context) => showModalBottomShee
                       textDirection: TextDirection.ltr,
                       child: Text(phone,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+                          style: const TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
                     ),
                     const SizedBox(height: 10),
                     FilledButton.icon(
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                       onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
                       icon: const Icon(Icons.call_rounded),
-                      label: const Text('پەیوەندی بکە', style: TextStyle(fontSize: 16)),
+                      label: const Text('پەیوەندی بکە', style: TextStyle(fontSize: AppText.lg)),
                     ),
                   ]),
                 ),
@@ -351,7 +351,7 @@ class _TodayCardState extends State<TodayCard> {
           return Card(
             color: color.withValues(alpha: 0.10),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               side: BorderSide(color: color.withValues(alpha: 0.6), width: 1.5),
             ),
             child: Padding(
@@ -361,13 +361,13 @@ class _TodayCardState extends State<TodayCard> {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('ئەمڕۆ — ${t.shiftName}', style: TextStyle(fontSize: 14.5, color: AppColors.ink)),
-                    Text(text, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: color)),
+                    Text('ئەمڕۆ — ${t.shiftName}', style: TextStyle(fontSize: AppText.md, color: AppColors.ink)),
+                    Text(text, style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: color)),
                     if (t.note != null && t.note!.isNotEmpty)
-                      Text(t.note!, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: color)),
+                      Text(t.note!, style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w700, color: color)),
                     if (t.status == 'absent')
                       Text('ئەگەر هەڵەیە، پەیوەندی بە چاودێرەکەت بکە',
-                          style: TextStyle(fontSize: 13.5, color: AppColors.ink)),
+                          style: TextStyle(fontSize: AppText.md, color: AppColors.ink)),
                   ]),
                 ),
               ]),
@@ -398,7 +398,7 @@ class NoticesCard extends StatelessWidget {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text('ئامادەنەبوون و لێبڕینەکانت (٣٠ ڕۆژی ڕابردوو)',
-                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                   ),
                 ]),
                 const SizedBox(height: 6),
@@ -408,18 +408,18 @@ class NoticesCard extends StatelessWidget {
                     leading: Icon(n.isFine ? Icons.receipt_long_rounded : Icons.event_busy_rounded,
                         color: n.isFine ? attOrange : attRed, size: 28),
                     title: Text(n.isFine ? 'لێبڕین: ${n.title}' : (n.title == 'ئامادەنەبوون' ? 'ئامادەنەبوون' : 'ئامادەنەبوون: ${n.title}'),
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: AppColors.ink)),
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg, color: AppColors.ink)),
                     subtitle: Text(
                       [
                         AttendanceService.dmy(n.date),
                         if (n.shiftName != null) n.shiftName!,
                       ].join(' — '),
-                      style: TextStyle(fontSize: 14, color: AppColors.ink),
+                      style: TextStyle(fontSize: AppText.md, color: AppColors.ink),
                     ),
                     trailing: n.amount == null
                         ? null
                         : Text('${AttendanceService.money(n.amount!)}\u00A0د.',
-                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: attRed)),
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: attRed)),
                   ),
               ]),
             ),
@@ -445,7 +445,7 @@ class Phase1Panel extends StatelessWidget {
             content: const Text(
               'ئەم دوگمەیە بەم زووانە چالاک دەکرێت. ئەو کاتە لە سەرەتای کار دایدەگریت و پرتەقاڵی دەبێت، '
               'لە کاتی کارکردنیش سەوز دەبێت.\n\nئێستا پێویست ناکات هیچ بکەیت — چاودێرەکەت ئامادەبوونت تۆمار دەکات.',
-              style: TextStyle(fontSize: 15.5, height: 1.6),
+              style: TextStyle(fontSize: AppText.lg, height: 1.6),
             ),
             actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('باشە'))],
           ),
@@ -461,7 +461,7 @@ class Phase1Panel extends StatelessWidget {
         // ① دۆخ
         Container(
           padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-          decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(24)),
+          decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
           child: Row(children: [
             Container(
               width: 56,
@@ -473,10 +473,10 @@ class Phase1Panel extends StatelessWidget {
             const Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت',
-                    style: TextStyle(color: Colors.white, fontSize: 17, height: 1.4, fontWeight: FontWeight.w900)),
+                    style: TextStyle(color: Colors.white, fontSize: AppText.xl, height: 1.4, fontWeight: FontWeight.w900)),
                 SizedBox(height: 4),
                 Text('پێویست ناکات هیچ دوگمەیەک دابگریت.',
-                    style: TextStyle(color: Color(0xD9FFFFFF), fontSize: 14, fontWeight: FontWeight.w600)),
+                    style: TextStyle(color: Color(0xD9FFFFFF), fontSize: AppText.md, fontWeight: FontWeight.w600)),
               ]),
             ),
           ]),
@@ -491,21 +491,21 @@ class Phase1Panel extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               border: Border.all(color: AppColors.line),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Row(children: [
                 Icon(Icons.schedule_rounded, color: attBlue, size: 20),
                 SizedBox(width: 8),
-                Text('کاتی کارکردنت', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                Text('کاتی کارکردنت', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
               ]),
               for (final s in timed) ...[
                 const SizedBox(height: 10),
                 Row(children: [
                   Expanded(child: Text(s.name, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.muted))),
                   Text('${attPretty(s.start)}  تا  ${attPretty(s.end)}',
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                 ]),
               ],
             ]),
@@ -520,11 +520,11 @@ class Phase1Panel extends StatelessWidget {
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           onPressed: () => showSupervisorContacts(context),
           icon: const Icon(Icons.support_agent_rounded),
-          label: const Text('پەیوەندی بە چاودێرەکەم', style: TextStyle(fontSize: 15.5)),
+          label: const Text('پەیوەندی بە چاودێرەکەم', style: TextStyle(fontSize: AppText.lg)),
         ),
         const SizedBox(height: 10),
         Text('ئامادەنەبوون و مووچەی خۆت لە تابی «ئەکاونتەکەم» دەبینیت.',
-            textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: Theme.of(context).hintColor)),
+            textAlign: TextAlign.center, style: TextStyle(fontSize: AppText.md, color: Theme.of(context).hintColor)),
         // ⑥ دوگمەی کار: بچووک و ئارام لە خوارەوە (هێشتا ناچالاکە)
         const SizedBox(height: 18),
         Semantics(
@@ -532,13 +532,13 @@ class Phase1Panel extends StatelessWidget {
           label: 'دەستپێکردنی کار — بەم زووانە',
           excludeSemantics: true,
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             onTap: () => _soon(context),
             child: Container(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
               decoration: BoxDecoration(
                 color: AppColors.wash,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(color: AppColors.line),
               ),
               child: Row(children: [
@@ -546,13 +546,13 @@ class Phase1Panel extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text('دەستپێکردنی کار',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.muted)),
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg, color: AppColors.muted)),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                  decoration: BoxDecoration(color: AppColors.soft(Color(0xFFFFE9DA)), borderRadius: BorderRadius.circular(20)),
+                  decoration: BoxDecoration(color: AppColors.soft(Color(0xFFFFE9DA)), borderRadius: BorderRadius.circular(AppRadius.xl)),
                   child: const Text('بەم زووانە',
-                      style: TextStyle(color: AppColors.hiVis, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                      style: TextStyle(color: AppColors.hiVis, fontSize: AppText.sm, fontWeight: FontWeight.w800)),
                 ),
               ]),
             ),
@@ -638,9 +638,9 @@ class FaceRefGateState extends State<FaceRefGate> {
           const SizedBox(height: 20),
           Icon(icon, size: 80, color: color),
           const SizedBox(height: 12),
-          Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+          Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900)),
           const SizedBox(height: 10),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.6)),
+          Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: AppText.lg, height: 1.6)),
           const SizedBox(height: 24),
           if (status != 'pending')
             SizedBox(
@@ -651,7 +651,7 @@ class FaceRefGateState extends State<FaceRefGate> {
                 icon: _busy
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                     : const Icon(Icons.camera_front_rounded),
-                label: const Text('وێنە بگرە', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                label: const Text('وێنە بگرە', style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900)),
               ),
             )
           else
@@ -844,7 +844,7 @@ class DutyPanelState extends State<DutyPanel> {
             SizedBox(width: 8),
             Expanded(
               child: Text('پشکنینی لەناکاو',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.xl)),
             ),
           ]),
           const SizedBox(height: 6),
@@ -858,7 +858,7 @@ class DutyPanelState extends State<DutyPanel> {
               style: FilledButton.styleFrom(backgroundColor: AppColors.surface, foregroundColor: attRed),
               onPressed: _busy ? null : _answerCheck,
               icon: const Icon(Icons.camera_front_rounded),
-              label: const Text('وێنە بگرە', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              label: const Text('وێنە بگرە', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
             ),
           ),
         ]),
@@ -966,7 +966,7 @@ class DutyPanelState extends State<DutyPanel> {
                     ]),
                     const SizedBox(height: 4),
                     Text('لە ${attClock(_duty.gpsOffSince!)} ـەوە کوژاوەیە و بۆ بەڕێوەبەر دەردەکەوێت. هەڵیبکەرەوە.',
-                        style: const TextStyle(fontSize: 13)),
+                        style: const TextStyle(fontSize: AppText.sm)),
                     const SizedBox(height: 8),
                     FilledButton.icon(
                       style: FilledButton.styleFrom(backgroundColor: attRed),
@@ -1009,7 +1009,7 @@ class DutyPanelState extends State<DutyPanel> {
                   : 'کاتێک گەیشتیتە شوێنی کارەکەت دوگمە پرتەقاڵییەکە دابگرە.'
                       '${f.checkinSelfie ? '\nکامێرا دەکرێتەوە: وێنەیەکی ڕووخساری خۆت بگرە.' : ''}',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 15.5, height: 1.6, fontWeight: FontWeight.w600, color: AppColors.ink),
+              style: TextStyle(fontSize: AppText.lg, height: 1.6, fontWeight: FontWeight.w600, color: AppColors.ink),
             ),
           ],
         );
@@ -1065,7 +1065,7 @@ class DutyPanelState extends State<DutyPanel> {
           Row(children: [
             Icon(Icons.schedule_rounded, color: AppColors.brand, size: 20),
             SizedBox(width: 8),
-            Text('کاتی کارکردنت', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            Text('کاتی کارکردنت', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
           ]),
           for (var i = 0; i < shifts.length; i++) ...[
             if (i > 0) Divider(height: 22, color: AppColors.line) else const SizedBox(height: 12),
@@ -1079,7 +1079,7 @@ class DutyPanelState extends State<DutyPanel> {
                 ),
               Expanded(child: Text(shifts[i].name, style: const TextStyle(fontWeight: FontWeight.w800))),
               if (note(shifts[i]) case final n?)
-                Text(n, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.brand, fontSize: 13)),
+                Text(n, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.brand, fontSize: AppText.sm)),
             ]),
             const SizedBox(height: 8),
             if (shifts[i].start.isEmpty && shifts[i].end.isEmpty)
@@ -1099,8 +1099,8 @@ class DutyPanelState extends State<DutyPanel> {
   }
 
   Widget _timeBox(String label, String hhmm) => Column(children: [
-        Text(label, style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
-        Text(attPretty(hhmm), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.ink)),
+        Text(label, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700)),
+        Text(attPretty(hhmm), style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: AppColors.ink)),
       ]);
 
   Widget _info(IconData icon, Color color, String text) => Padding(
@@ -1245,11 +1245,11 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                           children: [
                             Text(
                               'کار بەجێدێڵیت؟',
-                              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: _ink),
+                              style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: _ink),
                             ),
                             Text(
                               'کاتی کارەکەت هێشتا تەواو نەبووە',
-                              style: TextStyle(fontSize: 13, color: AppColors.muted),
+                              style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                             ),
                           ],
                         ),
@@ -1261,7 +1261,7 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                   Container(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
                       gradient: const LinearGradient(
                         begin: AlignmentDirectional.topStart,
                         end: AlignmentDirectional.bottomEnd,
@@ -1271,7 +1271,7 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text('ماوە بۆ کۆتایی کار', style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 13)),
+                        const Text('ماوە بۆ کۆتایی کار', style: TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm)),
                         const SizedBox(height: 2),
                         FittedBox(
                           fit: BoxFit.scaleDown,
@@ -1292,7 +1292,7 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                                   ),
                                 ),
                                 const SizedBox(width: 4),
-                                const Text('کاتژمێر', style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 14)),
+                                const Text('کاتژمێر', style: TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.md)),
                                 const SizedBox(width: 10),
                               ],
                               Text(
@@ -1305,7 +1305,7 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              const Text('خولەک', style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 14)),
+                              const Text('خولەک', style: TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.md)),
                             ],
                           ),
                         ),
@@ -1327,21 +1327,21 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                               children: [
                                 Text(
                                   'دەستپێک ${attClock(start!)}',
-                                  style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12),
+                                  style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: AppText.sm),
                                 ),
                                 const SizedBox(width: 14),
                                 Text(
                                   '${(done * 100).round()}٪ تەواو بووە',
                                   style: const TextStyle(
                                     color: Color(0xFFE8C766),
-                                    fontSize: 12,
+                                    fontSize: AppText.sm,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
                                 const SizedBox(width: 14),
                                 Text(
                                   'کۆتایی ${attClock(widget.endsAt)}',
-                                  style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12),
+                                  style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: AppText.sm),
                                 ),
                               ],
                             ),
@@ -1351,7 +1351,7 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                             padding: const EdgeInsets.only(top: 4),
                             child: Text(
                               'کۆتایی کار: ${attClock(widget.endsAt)}',
-                              style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12.5),
+                              style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: AppText.sm),
                             ),
                           ),
                       ],
@@ -1360,7 +1360,7 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                   const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                    decoration: BoxDecoration(color: AppColors.soft(Color(0xFFFEF6EA)), borderRadius: BorderRadius.circular(14)),
+                    decoration: BoxDecoration(color: AppColors.soft(Color(0xFFFEF6EA)), borderRadius: BorderRadius.circular(AppRadius.lg)),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1369,7 +1369,7 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                         Expanded(
                           child: Text(
                             'جێهێشتنەکە و هۆکارەکەی بۆ بەڕێوەبەر تۆمار دەکرێت، و دوای ئەمە شوێنەکەت نانێردرێت.',
-                            style: TextStyle(fontSize: 12.5, height: 1.5, color: AppColors.fg(Color(0xFF8A4B06))),
+                            style: TextStyle(fontSize: AppText.sm, height: 1.5, color: AppColors.fg(Color(0xFF8A4B06))),
                           ),
                         ),
                       ],
@@ -1379,7 +1379,7 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                   // ── هۆکار ──
                   Text(
                     'بۆچی دەڕۆیت؟',
-                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: _ink),
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: _ink),
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -1421,7 +1421,7 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                       decoration: BoxDecoration(
                         color: AppColors.soft(Color(0xFFFDECEA)),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       child: Row(
                         children: [
@@ -1444,7 +1444,7 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                       key: const Key('early-stay'),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.brand,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                       ),
                       onPressed: _checking ? null : () => Navigator.pop(context),
                       icon: const Icon(Icons.work_history_rounded),
@@ -1452,7 +1452,7 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           'نەخێر، بەردەوام دەبم',
-                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg),
                         ),
                       ),
                     ),
@@ -1465,7 +1465,7 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: attRed,
                         side: BorderSide(color: attRed.withValues(alpha: _reason == null ? .35 : .9), width: 1.5),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                       ),
                       onPressed: _checking ? null : _confirm,
                       icon: _checking
@@ -1479,7 +1479,7 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           _reason == null ? 'بەڵێ، دەڕۆم' : 'بەڵێ، دەڕۆم • ${endReasons[_reason]}',
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg),
                         ),
                       ),
                     ),
@@ -1498,12 +1498,12 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
     return Material(
       color: on ? attOrange.withValues(alpha: .1) : AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(color: on ? attOrange : AppColors.line, width: on ? 2 : 1),
       ),
       child: InkWell(
         key: Key('early-reason-$key'),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: () => setState(() {
           _reason = key;
           if (_error == 'هۆکارەکە هەڵبژێرە') _error = null;
@@ -1533,7 +1533,7 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: on ? _ink : AppColors.muted),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md, color: on ? _ink : AppColors.muted),
               ),
             ],
           ),
@@ -1549,15 +1549,15 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
     fillColor: AppColors.surface,
     counterText: '',
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       borderSide: BorderSide(color: AppColors.line),
     ),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       borderSide: BorderSide(color: AppColors.line),
     ),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       borderSide: BorderSide(color: AppColors.brand, width: 1.6),
     ),
   );
@@ -1595,9 +1595,9 @@ class _BigButton extends StatelessWidget {
                     Icon(on ? Icons.check_rounded : Icons.power_settings_new_rounded, color: Colors.white, size: 72),
                     const SizedBox(height: 6),
                     Text(on ? 'لە کاردام' : 'دەستپێکردنی کار',
-                        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+                        style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900)),
                     if (on)
-                      const Text('بۆ کۆتایی دایبگرە', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                      const Text('بۆ کۆتایی دایبگرە', style: TextStyle(color: Colors.white70, fontSize: AppText.sm)),
                   ]),
           ),
         ),
@@ -1887,7 +1887,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text('پیشاندانی مووچە لەلایەن بەڕێوەبەرایەتییەوە ناچالاک کراوە.',
-                    textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+                    textAlign: TextAlign.center, style: TextStyle(fontSize: AppText.sm, color: Theme.of(context).hintColor)),
               ),
             const SizedBox(height: 12),
             _hubGrid(states, money),
@@ -1907,7 +1907,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
             margin: EdgeInsets.zero,
             child: ListTile(
               key: const Key('my-receipts'),
-              leading: Icon(Icons.inventory_2_rounded, color: AppColors.fg(const Color(0xFFB45309))),
+              leading: Icon(Icons.inventory_2_rounded, color: AppColors.warn),
               title: const Text('وەرگرتنەکانم', style: TextStyle(fontWeight: FontWeight.w900)),
               subtitle: const Text('کەرەستە، گاز و چاکردنەوە کە بە ناوی تۆوە تۆمار کراون'),
               trailing: ValueListenableBuilder<int>(
@@ -1915,7 +1915,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                 builder: (_, n, _) => n == 0
                     ? const Icon(Icons.chevron_left_rounded)
                     : CircleAvatar(radius: 13, backgroundColor: attRed,
-                        child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900))),
+                        child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: AppText.sm, fontWeight: FontWeight.w800))),
               ),
               onTap: () async {
                 await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReceiptsScreen()));
@@ -2023,16 +2023,16 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
   }) =>
       Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: InkWell(
           key: key,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(minHeight: 132),
             padding: const EdgeInsets.fromLTRB(13, 12, 13, 11),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               border: Border.all(color: AppColors.line),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2040,7 +2040,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                 Container(
                   width: 36,
                   height: 36,
-                  decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
                   child: Icon(icon, size: 20, color: color),
                 ),
                 const Spacer(),
@@ -2050,21 +2050,21 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
               Text(title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: _ink)),
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: _ink)),
               const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
                 child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                  Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: color, height: 1.15)),
+                  Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.h2, color: color, height: 1.15)),
                   const SizedBox(width: 5),
-                  Text(unit, style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
+                  Text(unit, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700)),
                 ]),
               ),
               Text(foot,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                  style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
             ]),
           ),
         ),
@@ -2075,13 +2075,13 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 16),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           border: Border.all(color: AppColors.line),
         ),
         child: Column(children: [
           Icon(icon, size: 44, color: color),
           const SizedBox(height: 10),
-          Text(text, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: _ink, fontWeight: FontWeight.w700)),
+          Text(text, textAlign: TextAlign.center, style: TextStyle(fontSize: AppText.md, color: _ink, fontWeight: FontWeight.w700)),
         ]),
       );
 
@@ -2143,11 +2143,11 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
           if ((counts[d] ?? 0) > 0)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-              decoration: BoxDecoration(color: _look(d).$1, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: _look(d).$1, borderRadius: BorderRadius.circular(AppRadius.lg)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('${counts[d]}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: _look(d).$2)),
+                Text('${counts[d]}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: _look(d).$2)),
                 const SizedBox(width: 6),
-                Text(_look(d).$3, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: _look(d).$2)),
+                Text(_look(d).$3, style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.sm, color: _look(d).$2)),
               ]),
             ),
       ]),
@@ -2199,7 +2199,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     final id = me.workerId;
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         gradient: const LinearGradient(
             begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd, colors: _deep),
         boxShadow: const [BoxShadow(color: Color(0x2606221A), blurRadius: 18, offset: Offset(0, 8))],
@@ -2208,7 +2208,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         type: MaterialType.transparency,
         child: Column(children: [
           InkWell(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
             onTap: id == null ? null : _openProfile,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
@@ -2229,7 +2229,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                     Text(name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18.5)),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.xl)),
                     const SizedBox(height: 5),
                     Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                       if (me.workerTeamName.isNotEmpty)
@@ -2237,16 +2237,16 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
                           decoration: BoxDecoration(
                             color: AppColors.gold.withValues(alpha: .18),
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(AppRadius.xl),
                             border: Border.all(color: AppColors.gold.withValues(alpha: .45)),
                           ),
                           child: Text(me.workerTeamName,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFF2D27A))),
+                              style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: Color(0xFFF2D27A))),
                         ),
                       if (phone.isNotEmpty)
                         Text(phone,
                             textDirection: TextDirection.ltr,
-                            style: const TextStyle(fontSize: 13, color: Color(0xCCFFFFFF), fontWeight: FontWeight.w600)),
+                            style: const TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF), fontWeight: FontWeight.w600)),
                     ]),
                   ]),
                 ),
@@ -2286,7 +2286,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
 
   Widget _heroAction({required IconData icon, required String title, required String sub, required VoidCallback onTap}) =>
       InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -2294,17 +2294,17 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
             Container(
               width: 36,
               height: 36,
-              decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(AppRadius.md)),
               child: Icon(icon, color: const Color(0xFFF2D27A), size: 21),
             ),
             const SizedBox(width: 9),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5)),
+                Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.md)),
                 Text(sub,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 11.5)),
+                    style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: AppText.xs)),
               ]),
             ),
           ]),
@@ -2320,9 +2320,9 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         Expanded(
           child: Column(children: [
             Text('${_months[_month.month - 1]} ${_month.year}',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _ink)),
+                style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: _ink)),
             Text(isCurrent ? 'ئەم مانگە' : 'مانگی ${_month.month}/${_month.year}',
-                style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
           ]),
         ),
         _roundBtn(Icons.chevron_left_rounded, 'مانگی دواتر', isCurrent
@@ -2366,14 +2366,14 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         gradient: const LinearGradient(
             begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd, colors: _deep),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (money) ...[
           Text(isCurrent ? 'مووچەکەت تا ئەمڕۆ' : 'کۆی پارەی ئەم مانگە',
-              textAlign: TextAlign.center, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 14.5)),
+              textAlign: TextAlign.center, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.md)),
           const SizedBox(height: 2),
           FittedBox(
             child: Text('${m(total)} دینار',
@@ -2386,7 +2386,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                   ? 'یەکەم ڕۆژی مانگە، ئەمڕۆ دوای تەواوبوون دەژمێردرێت'
                   : 'بۆ $span ڕۆژی تێپەڕیوی ئەم مانگە (ئەمڕۆ ناژمێردرێت)',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xA6FFFFFF), fontSize: 12),
+              style: const TextStyle(color: Color(0xA6FFFFFF), fontSize: AppText.sm),
             ),
           const SizedBox(height: 14),
         ],
@@ -2416,17 +2416,17 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 decoration: BoxDecoration(
                   color: const Color(0x1AFFFFFF),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   border: Border.all(color: const Color(0x26FFFFFF)),
                 ),
                 child: Column(children: [
-                  Text(value, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
+                  Text(value, style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900)),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Container(width: 7, height: 7, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
                       const SizedBox(width: 5),
-                      Text(label, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12)),
+                      Text(label, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm)),
                     ]),
                   ),
                 ]),
@@ -2445,7 +2445,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     final lead = (DateTime(_month.year, _month.month).weekday + 1) % 7;
     final cells = <Widget>[
       for (final h in ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ه'])
-        Center(child: Text(h, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.muted))),
+        Center(child: Text(h, style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.muted))),
       for (var i = 0; i < lead; i++) const SizedBox.shrink(),
       for (final MapEntry(key: d, value: s) in states.entries) _dayCell(d, s),
     ];
@@ -2478,11 +2478,11 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                   ),
                 ),
                 const SizedBox(width: 5),
-                Text(_look(s).$3, style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                Text(_look(s).$3, style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
               ]),
         ]),
         const SizedBox(height: 4),
-        Text('دەست لە هەر ڕۆژێک بدە بۆ بینینی هۆکارەکەی.', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+        Text('دەست لە هەر ڕۆژێک بدە بۆ بینینی هۆکارەکەی.', style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
       ],
     );
   }
@@ -2492,7 +2492,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     return Material(
       color: bg,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         side: switch (s) {
           _Day.today => const BorderSide(color: AppColors.gold, width: 2),
           _Day.future => BorderSide(color: AppColors.line),
@@ -2500,12 +2500,12 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         },
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: () => _dayInfo(d, s),
         child: Stack(alignment: Alignment.center, children: [
           Text('$d',
               style: TextStyle(
-                  fontSize: 14,
+                  fontSize: AppText.md,
                   fontWeight: s == _Day.future ? FontWeight.w600 : FontWeight.w900,
                   color: fg)),
           if (s == _Day.absent || s == _Day.missing)
@@ -2534,7 +2534,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
           isCurrent
               ? 'تەنها ڕۆژە تێپەڕیوەکان. هەینی، پشووی فەرمی و مۆڵەتی پەسەندکراو تێیدا نین.'
               : 'هەینی، پشووی فەرمی و مۆڵەتی پەسەندکراو تێیدا نین.',
-          style: TextStyle(fontSize: 12, color: AppColors.muted),
+          style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
         ),
         const SizedBox(height: 8),
         for (final u in absent)
@@ -2543,7 +2543,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: AppColors.soft(Color(0xFFFDF1EF)),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: const BorderDirectional(start: BorderSide(color: attRed, width: 3.5)),
             ),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2551,9 +2551,9 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
               const SizedBox(width: 9),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(day(u), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: _ink)),
+                  Text(day(u), style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: _ink)),
                   Text(u.note.isNotEmpty ? 'هۆکار: ${u.note}' : 'چاودێر وەک ئامادەنەبوو تۆماری کردوویت',
-                      style: const TextStyle(fontSize: 13, color: attRed, height: 1.45)),
+                      style: const TextStyle(fontSize: AppText.sm, color: attRed, height: 1.45)),
                 ]),
               ),
             ]),
@@ -2563,7 +2563,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
             padding: const EdgeInsets.all(11),
             decoration: BoxDecoration(
               color: AppColors.soft(Color(0xFFFEF6EA)),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: const BorderDirectional(start: BorderSide(color: attOrange, width: 3.5)),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2572,12 +2572,12 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text('${missing.length} ڕۆژ: ئامادەبوون تۆمار نەکراوە',
-                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: _ink)),
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: _ink)),
                 ),
               ]),
               const SizedBox(height: 3),
               Text('لیستی ئەو ڕۆژانە نەنێردراوە یان ناوت تێدا نەبوو',
-                  style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                  style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
               const SizedBox(height: 8),
               Wrap(spacing: 6, runSpacing: 6, children: [
                 for (final u in missing)
@@ -2585,13 +2585,13 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(color: attOrange.withValues(alpha: .35)),
                     ),
                     child: Text(
                       '${_weekDays[u.day.weekday - 1]} ${u.day.day}/${u.day.month}'
                       '${widget.me.workerShifts.length > 1 ? ' • ${_shiftName(u.shift)}' : ''}',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.fg(Color(0xFF8A4B06))),
+                      style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: AppColors.fg(Color(0xFF8A4B06))),
                     ),
                   ),
               ]),
@@ -2601,7 +2601,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                 SizedBox(width: 5),
                 Expanded(
                   child: Text('ئەگەر لەو ڕۆژانەدا هاتبوویت، بە چاودێرەکەت بڵێ لیستی ئەو ڕۆژە بنێرێت.',
-                      style: TextStyle(fontSize: 12.5, height: 1.5, color: AppColors.fg(Color(0xFF8A4B06)))),
+                      style: TextStyle(fontSize: AppText.sm, height: 1.5, color: AppColors.fg(Color(0xFF8A4B06)))),
                 ),
               ]),
             ]),
@@ -2618,7 +2618,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         title: 'مۆڵەتەکانم',
         children: [
           if (_leaves.isEmpty)
-            Text('هیچ مۆڵەتێک نییە', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+            Text('هیچ مۆڵەتێک نییە', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
           for (final (i, l) in _leaves.indexed) ...[
             if (i > 0) const Divider(height: 14),
             InkWell(
@@ -2630,7 +2630,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                     Text(
                         '${AttendanceService.dmy(l.from)}${l.days > 1 ? ' تا ${AttendanceService.dmy(l.to)}' : ''}'
                         '${l.reviewNote.isEmpty ? '' : '\n${l.reviewNote}'}',
-                        style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                        style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                   ]),
                 ),
                 leaveStatusChip(l.status),
@@ -2643,7 +2643,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
                 backgroundColor: AppColors.brand,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
               ),
               onPressed: _requestLeave,
               icon: const Icon(Icons.add_rounded),
@@ -2666,7 +2666,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         padding: const EdgeInsets.fromLTRB(14, 13, 14, 14),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           border: Border.all(color: AppColors.line),
           boxShadow: const [BoxShadow(color: Color(0x0A06221A), blurRadius: 12, offset: Offset(0, 4))],
         ),
@@ -2675,11 +2675,11 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
             Container(
               width: 34,
               height: 34,
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.md)),
               child: Icon(icon, size: 19, color: color),
             ),
             const SizedBox(width: 10),
-            Expanded(child: Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: _ink))),
+            Expanded(child: Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: _ink))),
             ?trailing,
           ]),
           const SizedBox(height: 11),
@@ -2692,27 +2692,27 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(a, style: TextStyle(fontSize: 14, color: _ink)),
-              if (hint != null) Text(hint, style: TextStyle(fontSize: 11, color: AppColors.muted)),
+              Text(a, style: TextStyle(fontSize: AppText.md, color: _ink)),
+              if (hint != null) Text(hint, style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
             ]),
           ),
-          Text(b, style: TextStyle(color: color ?? _ink, fontWeight: FontWeight.w800, fontSize: 14.5)),
+          Text(b, style: TextStyle(color: color ?? _ink, fontWeight: FontWeight.w800, fontSize: AppText.md)),
         ]),
       );
 
   Widget _total2(String a, String b) => Container(
         margin: const EdgeInsets.only(top: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.lg)),
         child: Row(children: [
-          Expanded(child: Text(a, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: AppColors.brand))),
-          Text(b, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: AppColors.brand)),
+          Expanded(child: Text(a, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: AppColors.brand))),
+          Text(b, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl, color: AppColors.brand)),
         ]),
       );
 
   Widget _foot(String t) => Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: Text(t, style: TextStyle(fontSize: 11.5, color: AppColors.muted, height: 1.45)),
+        child: Text(t, style: TextStyle(fontSize: AppText.xs, color: AppColors.muted, height: 1.45)),
       );
 }
 

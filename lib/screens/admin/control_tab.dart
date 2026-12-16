@@ -165,7 +165,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
       builder: (c) => AttAlert(
         title: const Text('وەشانی نوێی ئەپ'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(file.name, style: const TextStyle(fontSize: 12.5)),
+          Text(file.name, style: const TextStyle(fontSize: AppText.sm)),
           const SizedBox(height: 8),
           TextField(
             controller: buildCtl,
@@ -234,7 +234,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         height: 42,
         decoration: BoxDecoration(
           color: on ? AppColors.mint : AppColors.wash,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Icon(icon, size: 22, color: on ? AppColors.brand : AppColors.muted),
       );
@@ -242,7 +242,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
   Widget _switch(String key, String title, String subtitle, IconData icon) => SwitchListTile(
         secondary: iconBox(icon, on: _values![key] == true),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12.5)),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: AppText.sm)),
         value: _values![key] == true,
         onChanged: (v) => _set(key, v),
       );
@@ -252,7 +252,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     return ListTile(
       enabled: enabled,
       contentPadding: const EdgeInsetsDirectional.only(start: 72, end: 4),
-      title: Text(title, style: const TextStyle(fontSize: 13.5)),
+      title: Text(title, style: const TextStyle(fontSize: AppText.md)),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         IconButton(
           onPressed: !enabled || v <= min ? null : () => _set(key, (v - step).clamp(min, max)),
@@ -355,7 +355,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
               iconBox(Icons.flag_rounded, on: true),
               const SizedBox(width: 12),
               const Expanded(
-                child: Text('قۆناغی کار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                child: Text('قۆناغی کار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
               ),
               if (_phaseSaving) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
             ]),
@@ -380,7 +380,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                     style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: const Text(
                     'بە دوگمەی «دەستپێکردنی کار». چاودێر تەنها بێ مۆبایلەکان و خۆی دەنێرێت.',
-                    style: TextStyle(fontSize: 12)),
+                    style: TextStyle(fontSize: AppText.sm)),
                 value: _values?['phone_auto_attendance'] == true,
                 onChanged: _autoSaving ? null : _setPhoneAuto,
               ),
@@ -388,14 +388,14 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
             if (!phase2 && _teams != null && _teams!.isNotEmpty) ...[
               const SizedBox(height: 12),
               const Text('پایلۆت: ئەم تیمانە پێشتر بچنە قۆناغی ٢',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
               for (final t in _teams!)
                 SwitchListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(t.selfAttendance ? 'قۆناغی ٢ — کرێکار خۆی' : 'قۆناغی ١ — چاودێر',
-                      style: TextStyle(fontSize: 12, color: t.selfAttendance ? attGreen : AppColors.muted)),
+                      style: TextStyle(fontSize: AppText.sm, color: t.selfAttendance ? attGreen : AppColors.muted)),
                   value: t.selfAttendance,
                   onChanged: _teamBusy.contains(t.key) ? null : (v) => _setTeamPhase(t, v),
                 ),
@@ -405,7 +405,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
               phase2
                   ? 'ئێستا: کرێکار و شۆفێرەکان خۆیان دوگمەی «دەستپێکردنی کار» دادەگرن؛ چاودێر دەبینێت کێ هاتووە و ئامادەنەبوون دەنێرێت.'
                   : 'ئێستا: تەنها چاودێر ئەو کرێکار و شۆفێرانە نیشانە دەکات کە نەهاتوون و دەینێرێت. ئەپی کرێکار دوگمەی کاری تێدا نییە.',
-              style: const TextStyle(fontSize: 12.5, height: 1.6),
+              style: const TextStyle(fontSize: AppText.sm, height: 1.6),
             ),
           ]),
         ),
@@ -422,8 +422,8 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
               const SizedBox(width: 8),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
-                  if (hint != null) Text(hint, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+                  if (hint != null) Text(hint, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                 ]),
               ),
             ]),
@@ -447,13 +447,13 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
 
   Widget _hint(String text) => Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(72, 0, 16, 8),
-        child: Text(text, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+        child: Text(text, style: TextStyle(fontSize: AppText.sm, color: Theme.of(context).hintColor)),
       );
 
   Widget _tool(IconData icon, String title, String subtitle, Widget trailing, VoidCallback? onTap) => ListTile(
         leading: iconBox(icon),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12.5)),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: AppText.sm)),
         trailing: trailing,
         onTap: onTap,
       );
@@ -505,7 +505,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                           SwitchListTile(
                             secondary: iconBox(_notifIcon(g), on: !_notifOff!.contains(g)),
                             title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-                            subtitle: Text(sub, style: const TextStyle(fontSize: 12.5)),
+                            subtitle: Text(sub, style: const TextStyle(fontSize: AppText.sm)),
                             value: !_notifOff!.contains(g),
                             onChanged: (v) {
                               setState(() => v ? _notifOff!.remove(g) : _notifOff!.add(g));
@@ -559,7 +559,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                     contentPadding: const EdgeInsetsDirectional.only(start: 72, end: 8),
                     leading: Icon(Icons.map_rounded, color: AppColors.fg(Color(0xFF1565C0))),
                     title: const Text('شوێنەکان لەسەر نەخشە', style: TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: const Text('دانان و گۆڕینی شوێنی هەر کەسێک', style: TextStyle(fontSize: 12.5)),
+                    subtitle: const Text('دانان و گۆڕینی شوێنی هەر کەسێک', style: TextStyle(fontSize: AppText.sm)),
                     trailing: const Icon(Icons.chevron_left_rounded),
                     onTap: () => Navigator.of(context)
                         .push(MaterialPageRoute(builder: (_) => const AttendancePointsScreen())),
@@ -647,16 +647,16 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
             : ('$items بڕگە', AppColors.brand);
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         key: ValueKey('control-group-$i'),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         onTap: () => _openGroup(g.title),
         child: Container(
           constraints: const BoxConstraints(minHeight: 128),
           padding: const EdgeInsets.fromLTRB(13, 12, 13, 11),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.all(color: AppColors.line),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -665,7 +665,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                    color: AppColors.brand.withValues(alpha: .10), borderRadius: BorderRadius.circular(12)),
+                    color: AppColors.brand.withValues(alpha: .10), borderRadius: BorderRadius.circular(AppRadius.md)),
                 child: Icon(g.icon, size: 21, color: AppColors.brand),
               ),
               const Spacer(),
@@ -682,9 +682,9 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
             Text(g.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, height: 1.3)),
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, height: 1.3)),
             const SizedBox(height: 3),
-            Text(sum, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: col)),
+            Text(sum, style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: col)),
           ]),
         ),
       ),
@@ -770,7 +770,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: _dirty ? attOrange.withValues(alpha: 0.10) : AppColors.brand.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Icon(_dirty ? Icons.edit_note_rounded : Icons.info_outline_rounded,
@@ -783,7 +783,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                             : 'هەر شتێک لێرە بکوژێنیتەوە بۆ هەموو کرێکار و چاودێرەکان ناچالاک دەبێت، و سێرڤەر خۆی جێبەجێی دەکات. '
                                 'دوای گۆڕین «پاشەکەوتکردن» دابگرە.',
                         style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: AppText.sm,
                             color: _dirty ? attOrange : null,
                             fontWeight: _dirty ? FontWeight.w700 : null),
                       ),

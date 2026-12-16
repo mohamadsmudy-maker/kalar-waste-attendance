@@ -103,29 +103,29 @@ class _AuditScreenState extends State<AuditScreen> {
         Container(
           width: 38,
           height: 38,
-          decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.md)),
           child: Icon(auditIcon(e.tbl), color: color, size: 20),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(e.summary, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.5)),
+            Text(e.summary, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.md, height: 1.5)),
             const SizedBox(height: 4),
             Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(20)),
-                child: Text(label, style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(AppRadius.xl)),
+                child: Text(label, style: TextStyle(color: color, fontSize: AppText.xs, fontWeight: FontWeight.w800)),
               ),
               Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.schedule_rounded, size: 13, color: AppColors.muted),
                 const SizedBox(width: 3),
-                Text(attClock(e.at), style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                Text(attClock(e.at), style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
               ]),
               Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.person_outline_rounded, size: 13, color: AppColors.muted),
                 const SizedBox(width: 3),
-                Text(e.actorName, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                Text(e.actorName, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
               ]),
             ]),
           ]),
@@ -167,7 +167,7 @@ class _AuditScreenState extends State<AuditScreen> {
                       fillColor: AppColors.surface,
                       prefixIcon: const Icon(Icons.search_rounded),
                       hintText: 'گەڕان بە ناوی کرێکار یان ئەوەی گۆڕیویەتی',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                     ),
                     onChanged: (v) => setState(() => _query = v),
                   ),
@@ -201,7 +201,7 @@ class _AuditScreenState extends State<AuditScreen> {
                         const SizedBox(width: 6),
                         Text(day, style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen)),
                         const SizedBox(width: 8),
-                        Text('${list.length} گۆڕانکاری', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                        Text('${list.length} گۆڕانکاری', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                       ]),
                     ),
                     Card(

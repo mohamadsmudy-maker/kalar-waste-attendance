@@ -69,6 +69,15 @@ class AppColors {
   static Color get absent => _d(0xFFC23B30, 0xFFF0695D);
   static Color get leave => _d(0xFF2D6BCF, 0xFF6B9BF0);
 
+  /// ئاگادارکردنەوە (زەرد/پرتەقاڵی): لە جیاتی ٥ جۆری جیاوازی پێشوو
+  static Color get warn => _d(0xFFB26A00, 0xFFF0B458);
+  /// هەڵە و مەترسی (هەمان سووری «نەهاتوو»)
+  static Color get danger => absent;
+  /// زانیاری
+  static Color get info => leave;
+  /// گاز و سووتەمەنی (ڕەنگی پۆل، نەک ئاگادارکردنەوە)
+  static Color get fuel => _d(0xFFB7791F, 0xFFE9B949);
+
   /// ڕەنگێکی کاڵی (پاستێل) پاشبنەما → لە تاریکدا هەمان ڕەنگ بەڵام تۆخ
   static Color soft(Color c) {
     if (!dark) return c;
@@ -82,6 +91,40 @@ class AppColors {
     final h = HSLColor.fromColor(c);
     return h.lightness >= 0.6 ? c : h.withLightness(0.72).toColor();
   }
+}
+
+/// 🔠 پلەکانی قەبارەی نووسین: هەموو شاشەکان تەنها ئەمانە بەکاردێنن
+class AppText {
+  AppText._();
+  static const double micro = 9; // تەنها بۆ نیشانەی سەر نەخشە و چارتی بچووک
+  static const double tiny = 10; // نووسینی سەر نیشانەکانی نەخشە
+  static const double xs = 11;
+  static const double sm = 12.5;
+  static const double md = 14;
+  static const double lg = 16;
+  static const double xl = 18;
+  static const double h2 = 22;
+  static const double h1 = 28;
+}
+
+/// ⬜ پلەکانی گۆشە
+class AppRadius {
+  AppRadius._();
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 22;
+}
+
+/// ↔️ پلەکانی بۆشایی (هەنگاوی ٤)
+class AppSpace {
+  AppSpace._();
+  static const double xxs = 4;
+  static const double xs = 6;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 24;
 }
 
 class AppTheme {
@@ -140,7 +183,7 @@ class AppTheme {
       titleLarge: text.titleLarge!.copyWith(fontFamily: display),
     );
 
-    const r10 = BorderRadius.all(Radius.circular(14));
+    const r10 = BorderRadius.all(Radius.circular(AppRadius.lg));
 
     return ThemeData(
       useMaterial3: true,
@@ -170,7 +213,7 @@ class AppTheme {
         shadowColor: Color(0x330A3F24),
         surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.symmetric(vertical: 6),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(20))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.xl))),
       ),
       dividerTheme: DividerThemeData(color: AppColors.line, thickness: 1, space: 20),
       filledButtonTheme: FilledButtonThemeData(
@@ -203,7 +246,7 @@ class AppTheme {
         backgroundColor: AppColors.gold,
         foregroundColor: AppColors.emblemDeep,
         elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg))),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -283,7 +326,7 @@ class AppTheme {
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(26))),
         dialBackgroundColor: AppColors.wash,
-        hourMinuteShape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14))),
+        hourMinuteShape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg))),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -315,7 +358,7 @@ class AppTheme {
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl))),
       ),
       // گواستنەوەی نەرم لە نێوان شاشەکان (وەک ئەندرۆیدی نوێ)
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
@@ -324,7 +367,7 @@ class AppTheme {
         TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
       }),
       tooltipTheme: TooltipThemeData(
-        decoration: BoxDecoration(color: AppColors.asphalt, borderRadius: BorderRadius.all(Radius.circular(8))),
+        decoration: BoxDecoration(color: AppColors.asphalt, borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm))),
         textStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, color: Colors.white, fontSize: 12.5),
       ),
     );

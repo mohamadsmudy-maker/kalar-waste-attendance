@@ -8,13 +8,14 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'file_export.dart';
+import 'pdf_palette.dart';
 
-const _green = PdfColor.fromInt(0xFF14563C); // سەوزی لۆگۆکە
+const _green = PdfPalette.brand; // سەوزی لۆگۆکە
 const _mint = PdfColor.fromInt(0xFFE3F3E9);
-const _muted = PdfColor.fromInt(0xFF5E7368);
-const _deepBg = PdfColor.fromInt(0xFF0B3326);
-const _gold = PdfColor.fromInt(0xFFD9B45A);
-const _goldSoft = PdfColor.fromInt(0xFFE9D9A6);
+const _muted = PdfPalette.muted;
+const _deepBg = PdfPalette.deep;
+const _gold = PdfPalette.gold;
+const _goldSoft = PdfPalette.goldSoft;
 const _warn = PdfColor.fromInt(0xFFFFF4EC);
 const _warnLine = PdfColor.fromInt(0xFFF26B1D);
 

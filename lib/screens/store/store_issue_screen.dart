@@ -19,7 +19,7 @@ Color get _bg => AppColors.wash;
 Color get _line => AppColors.line;
 Color get _muted => AppColors.muted;
 Color get _gold => AppColors.gold;
-const _fuelC = Color(0xFFB7791F);
+Color get _fuelC => AppColors.fuel;
 
 bool storeQrOk(String v) => RegExp(r'^\s*K[WV][:\-]0*\d{1,12}\s*$', caseSensitive: false).hasMatch(v);
 
@@ -334,7 +334,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                     ? '${lines.first.$1.item.name} ـی ${to.name} گۆڕدرایەوە'
                     : '${lines.length} شت درا بە ${to.name}',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl),
               ),
               const SizedBox(height: 10),
               for (final (l, r) in lines)
@@ -357,7 +357,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                         ),
                       ),
                       if (r.onHand != null)
-                        Text('ماوە ${storeQty(r.onHand!)}', style: TextStyle(fontSize: 12, color: _muted)),
+                        Text('ماوە ${storeQty(r.onHand!)}', style: TextStyle(fontSize: AppText.sm, color: _muted)),
                     ],
                   ),
                 ),
@@ -375,7 +375,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(50),
                   backgroundColor: _deep,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                 ),
                 onPressed: () => Navigator.pop(ctx, 'same'),
                 child: Text('شتێکی تر بۆ ${to.name}'),
@@ -384,7 +384,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(50),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                 ),
                 onPressed: () => Navigator.pop(ctx, 'other'),
                 child: const Text('کەسێکی تر (QR)'),
@@ -460,7 +460,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                         foregroundColor: AppColors.deepText,
                         side: BorderSide(color: _deep, width: 1.4),
                         padding: const EdgeInsets.symmetric(horizontal: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                       ),
                       onPressed: _busy || !_currentOk ? null : _addCurrent,
                       icon: const Icon(Icons.add_shopping_cart_rounded),
@@ -477,7 +477,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                       style: FilledButton.styleFrom(
                         backgroundColor: _deep,
                         disabledBackgroundColor: _deep.withValues(alpha: .35),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                       ),
                       onPressed: _ready ? _submit : null,
                       child: label == null
@@ -490,7 +490,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                               label,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: Colors.white),
+                              style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900, color: Colors.white),
                             ),
                     ),
                   ),
@@ -509,7 +509,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     padding: const EdgeInsets.fromLTRB(14, 12, 8, 8),
     decoration: BoxDecoration(
       color: AppColors.mint,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       border: Border.all(color: AppColors.brand.withValues(alpha: .35)),
     ),
     child: Column(
@@ -550,7 +550,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       border: Border.all(color: _line),
     ),
     child: Column(
@@ -563,11 +563,11 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
               backgroundColor: _deep,
               child: Text(
                 '$n',
-                style: TextStyle(color: _gold, fontSize: 12.5, fontWeight: FontWeight.w900),
+                style: TextStyle(color: _gold, fontSize: AppText.sm, fontWeight: FontWeight.w800),
               ),
             ),
             const SizedBox(width: 8),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
           ],
         ),
         const SizedBox(height: 12),
@@ -584,10 +584,10 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
 
   Widget _targetTile(StoreTarget p, IconData icon, Color color) => Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           key: Key('target-${p.vehicle ? 'v' : 'w'}${p.id}'),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: () {
             setState(() {
               _cart.clear();
@@ -598,12 +598,12 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
           },
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: _line)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppRadius.lg), border: Border.all(color: _line)),
             child: Row(children: [
               Container(
                 width: 34,
                 height: 34,
-                decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.md)),
                 child: Icon(icon, size: 19, color: color),
               ),
               const SizedBox(width: 8),
@@ -612,10 +612,10 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                   Text(p.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                   if (p.sub.isNotEmpty)
                     Text(p.sub,
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: _muted)),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppText.xs, color: _muted)),
                 ]),
               ),
             ]),
@@ -632,7 +632,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
           key: const Key('issue-scan'),
           style: FilledButton.styleFrom(
             backgroundColor: _deep,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
           ),
           onPressed: _scanning ? null : _scan,
           child: Row(
@@ -655,10 +655,10 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                       'خوێندنەوەی QR',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white),
+                      style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: Colors.white),
                     ),
                     Text('باجی کرێکار یان ستیکەری ئۆتۆمبێل',
-                        maxLines: 2, style: TextStyle(fontSize: 12.5, color: Colors.white70)),
+                        maxLines: 2, style: TextStyle(fontSize: AppText.sm, color: Colors.white70)),
                   ],
                 ),
               ),
@@ -693,15 +693,15 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: AppColors.soft(const Color(0xFFFFF3DC)),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: Row(children: [
-            Icon(Icons.info_outline_rounded, size: 18, color: AppColors.fg(const Color(0xFF8A5A00))),
+            Icon(Icons.info_outline_rounded, size: 18, color: AppColors.warn),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'تەنها بۆ کەسێک کە مۆبایل و باجی نییە. ئەم دانە بە «بێ سکان» تۆمار دەکرێت و ئەدمین دەیبینێت.',
-                style: TextStyle(fontSize: 12.5, color: AppColors.fg(const Color(0xFF8A5A00))),
+                style: TextStyle(fontSize: AppText.sm, color: AppColors.warn),
               ),
             ),
           ]),
@@ -754,7 +754,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
         color: bg ?? AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: border ?? _line, width: 1.3),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
@@ -766,7 +766,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         Expanded(
           child: Text(
             'دوایین جار ${it.name}',
-            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg),
           ),
         ),
       ],
@@ -801,11 +801,11 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         Text(
           '${first.ago} (${first.at.day}/${first.at.month}) ${storeQty(first.qty)} ${it.unit} پێدراوە',
           key: const Key('issue-last-when'),
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: soon ? attOrange : AppColors.ink),
+          style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: soon ? attOrange : AppColors.ink),
         ),
         Text(
           [first.stateLabel, if (first.by.isNotEmpty) 'دەری کرد: ${first.by}'].join('  •  '),
-          style: TextStyle(color: _muted, fontSize: 12.5),
+          style: TextStyle(color: _muted, fontSize: AppText.sm),
         ),
         if (early && life != null)
           _warn('پێش تەواوبوونی ماوەی ئاسایی: ${it.name} بۆ $life ڕۆژە، بەڵام تەنها ${newest.days} ڕۆژ تێپەڕیوە'),
@@ -822,13 +822,13 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                   Expanded(
                     child: Text(
                       '${x.at.day}/${x.at.month}/${x.at.year} • ${storeQty(x.qty)} ${it.unit} • ${x.stateLabel}',
-                      style: TextStyle(color: _muted, fontSize: 12),
+                      style: TextStyle(color: _muted, fontSize: AppText.sm),
                     ),
                   ),
                 ],
               ),
             ),
-          Text('کۆی ئەم دواییە: ${l.length} جار', style: TextStyle(color: _muted, fontSize: 11.5)),
+          Text('کۆی ئەم دواییە: ${l.length} جار', style: TextStyle(color: _muted, fontSize: AppText.xs)),
         ],
         if (old != null) ...[
           const Divider(height: 22),
@@ -866,7 +866,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
               'lost' => 'کۆنەکە وەک «ون بووە» دادەخرێت و ئەمە لە جیاتی دەدرێت.',
               _ => 'کۆنەکە وەربگرە. دادەخرێت و ناگەڕێتەوە ناو مەخزەن، تازەکە لە جیاتی دەدرێت.',
             },
-            style: TextStyle(color: _reason == null ? _muted : attRed, fontSize: 12.5, height: 1.5),
+            style: TextStyle(color: _reason == null ? _muted : attRed, fontSize: AppText.sm, height: 1.5),
           ),
         ],
       ],
@@ -881,7 +881,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         const Icon(Icons.warning_amber_rounded, size: 18, color: attOrange),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(t, style: const TextStyle(color: attOrange, fontWeight: FontWeight.w800, fontSize: 13)),
+          child: Text(t, style: const TextStyle(color: attOrange, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
         ),
       ],
     ),
@@ -903,21 +903,21 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(t.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-            if (t.sub.isNotEmpty) Text(t.sub, style: TextStyle(color: _muted, fontSize: 12.5)),
+            Text(t.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
+            if (t.sub.isNotEmpty) Text(t.sub, style: TextStyle(color: _muted, fontSize: AppText.sm)),
             const SizedBox(height: 4),
             Row(children: [
               Icon(_scanned ? Icons.verified_rounded : Icons.qr_code_2_rounded,
-                  size: 15, color: _scanned ? AppColors.present : AppColors.fg(const Color(0xFFB26A00))),
+                  size: 15, color: _scanned ? AppColors.present : AppColors.warn),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
                   _scanned ? 'بە QR ناسرایەوە' : 'بێ سکان',
                   key: const Key('issue-scan-state'),
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppText.sm,
                     fontWeight: FontWeight.w800,
-                    color: _scanned ? AppColors.present : AppColors.fg(const Color(0xFFB26A00)),
+                    color: _scanned ? AppColors.present : AppColors.warn,
                   ),
                 ),
               ),
@@ -957,7 +957,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
             final on = _item?.id == it.id;
             final have = _onHand[it.id] ?? 0;
             return InkWell(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               onTap: _busy || have <= 0
                   ? null
                   : () => setState(() {
@@ -973,7 +973,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
                   color: on ? _deep : (have <= 0 ? AppColors.wash : AppColors.surface),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   border: Border.all(color: on ? _deep : _line, width: 1.4),
                 ),
                 child: Column(
@@ -1004,7 +1004,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                           : _inCart(it.id) > 0
                           ? 'لە لیست: ${storeQty(_inCart(it.id))} • ماوە: ${storeQty(have)}'
                           : 'ماوە: ${storeQty(have)} ${it.unit}',
-                      style: TextStyle(fontSize: 12, color: on ? Colors.white70 : (have <= 0 ? attRed : _muted)),
+                      style: TextStyle(fontSize: AppText.sm, color: on ? Colors.white70 : (have <= 0 ? attRed : _muted)),
                     ),
                   ],
                 ),
@@ -1039,7 +1039,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                 textAlign: TextAlign.center,
                 keyboardType: TextInputType.numberWithOptions(decimal: it.fuel),
                 onChanged: (_) => setState(() => _err = null),
-                style: TextStyle(fontFamily: AppTheme.display, fontSize: 26, fontWeight: FontWeight.w800),
+                style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.h1, fontWeight: FontWeight.w800),
                 decoration: storeInput(
                   '',
                   suffix: it.unit,

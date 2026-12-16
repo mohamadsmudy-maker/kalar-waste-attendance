@@ -119,8 +119,8 @@ class _SettingsTabState extends State<_SettingsTab> {
           },
           onLongPress: () => setState(() => onChanged('')),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(label, style: const TextStyle(fontSize: 11)),
-            Text(attPretty(value), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+            Text(label, style: const TextStyle(fontSize: AppText.xs)),
+            Text(attPretty(value), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
           ]),
         ),
       );
@@ -132,14 +132,14 @@ class _SettingsTabState extends State<_SettingsTab> {
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.md)),
             child: Icon(icon, color: color, size: 20),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-              if (hint != null) Text(hint, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+              if (hint != null) Text(hint, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
             ]),
           ),
         ]),
@@ -161,14 +161,14 @@ class _SettingsTabState extends State<_SettingsTab> {
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: AppColors.brand.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                   child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('• دەستپێک و کۆتایی: کاتی کار. دوای کۆتایی، ناردنی شوێنی کرێکار ڕادەوەستێت.',
-                        style: TextStyle(fontSize: 12.5)),
+                        style: TextStyle(fontSize: AppText.sm)),
                     Text('• کۆتا کاتی ئامادەنەبوون: دوای ئەم کاتە چاودێر ناتوانێت ئامادەنەبوون بنێرێت یان بیگۆڕێت. '
                         'بەتاڵ (—) واتە تا کۆتایی ڕۆژ.',
-                        style: TextStyle(fontSize: 12.5, color: attRed)),
+                        style: TextStyle(fontSize: AppText.sm, color: attRed)),
                   ]),
                 ),
                 if (hours == null)
@@ -180,14 +180,14 @@ class _SettingsTabState extends State<_SettingsTab> {
                         Row(children: [
                           Icon(Icons.groups_rounded, size: 18, color: AppColors.muted),
                           const SizedBox(width: 6),
-                          Text(t.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                          Text(t.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                         ]),
                         for (final s in widget.shifts) ...[
                           const SizedBox(height: 8),
                           if (widget.shifts.length > 1)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 4),
-                              child: Text(s.name, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                              child: Text(s.name, style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700)),
                             ),
                           Builder(builder: (_) {
                             final k = '${t.key}/${s.key}';
@@ -313,16 +313,16 @@ class _SettingsTabState extends State<_SettingsTab> {
 
   Widget _tile(String key, IconData icon, Color color, String title, String sub, VoidCallback onTap) => Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: InkWell(
           key: Key('settings-tile-$key'),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(minHeight: 128),
             padding: const EdgeInsets.fromLTRB(13, 12, 13, 11),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               border: Border.all(color: AppColors.line),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -331,7 +331,7 @@ class _SettingsTabState extends State<_SettingsTab> {
                   width: 38,
                   height: 38,
                   decoration:
-                      BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+                      BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
                   child: Icon(icon, size: 21, color: color),
                 ),
                 const Spacer(),
@@ -341,12 +341,12 @@ class _SettingsTabState extends State<_SettingsTab> {
               Text(title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, height: 1.3)),
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, height: 1.3)),
               const SizedBox(height: 3),
               Text(sub,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted)),
+                  style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: AppColors.muted)),
             ]),
           ),
         ),
@@ -379,7 +379,7 @@ class _SettingsTabState extends State<_SettingsTab> {
           () => _openPage('fines', 'هۆکارەکانی لێبڕین', () => const [FineReasonsCard()])),
       _tile('holidays', Icons.event_available_rounded, attGreen, 'پشووە فەرمییەکان', 'ڕۆژانی پشوو بە پارە',
           () => _openPage('holidays', 'پشووە فەرمییەکان', () => const [HolidaysCard()])),
-      _tile('rate', Icons.currency_exchange_rounded, const Color(0xFFB26A00), 'نرخی دۆلار', 'بۆ مووچەی بە دۆلار',
+      _tile('rate', Icons.currency_exchange_rounded, AppColors.warn, 'نرخی دۆلار', 'بۆ مووچەی بە دۆلار',
           () => _openPage('rate', 'نرخی دۆلار', () => const [ExchangeRateCard()])),
     ];
     return LayoutBuilder(builder: (context, box) {
@@ -398,7 +398,7 @@ class _SettingsTabState extends State<_SettingsTab> {
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
                   color: AppColors.brand.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
                 child: Row(children: [
                   Icon(Icons.tune_rounded, color: AppColors.brand, size: 20),
@@ -406,7 +406,7 @@ class _SettingsTabState extends State<_SettingsTab> {
                   Expanded(
                     child: Text('دەست لە بەشێک بدە بۆ کردنەوەی. کات و تیمەکان بە دوگمەی پاشەکەوت پاشەکەوت دەبن؛ '
                         'ئەوانی تر یەکسەر.',
-                        style: TextStyle(fontSize: 12.5)),
+                        style: TextStyle(fontSize: AppText.sm)),
                   ),
                 ]),
               ),

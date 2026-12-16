@@ -11,11 +11,12 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'admin_tools.dart';
+import 'pdf_palette.dart';
 
-const _green = PdfColor.fromInt(0xFF14563C);
-const _greenDark = PdfColor.fromInt(0xFF0B3326);
-const _gold = PdfColor.fromInt(0xFFD9B45A);
-const _muted = PdfColor.fromInt(0xFF5E7368);
+const _green = PdfPalette.brand;
+const _greenDark = PdfPalette.deep;
+const _gold = PdfPalette.gold;
+const _muted = PdfPalette.muted;
 
 class BadgeData {
   const BadgeData({required this.id, required this.name, required this.job, this.team = '', this.photo});

@@ -100,7 +100,7 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
       key == null ? 'هەموو شەفتەکان' : widget.shifts.where((s) => s.key == key).map((s) => s.name).firstOrNull ?? key;
 
   static (IconData, Color) _kindLook(String kind) => switch (kind) {
-        'sick' => (Icons.medical_services_rounded, const Color(0xFFC62828)),
+        'sick' => (Icons.medical_services_rounded, AppColors.danger),
         'personal' => (Icons.person_rounded, const Color(0xFF6D4C9F)),
         _ => (Icons.event_note_rounded, AppColors.muted),
       };
@@ -110,7 +110,7 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(icon, size: 15, color: AppColors.muted),
           const SizedBox(width: 6),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 13))),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: AppText.sm))),
         ]),
       );
 
@@ -133,15 +133,15 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
             Container(
               width: 44,
               height: 44,
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.lg)),
               child: Icon(icon, color: color),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(l.workerName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                Text(l.workerName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                 Text('مۆڵەتی ${l.kindName} • ${_teamName(l.team)}',
-                    style: TextStyle(fontSize: 12.5, color: color, fontWeight: FontWeight.w700)),
+                    style: TextStyle(fontSize: AppText.sm, color: color, fontWeight: FontWeight.w700)),
               ]),
             ),
             leaveStatusChip(l.status),
@@ -150,19 +150,19 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
           // ماوەی مۆڵەت: ژمارەی ڕۆژ بە گەورەیی
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: AppColors.brand.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: AppColors.brand.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(AppRadius.md)),
             child: Row(children: [
               Icon(Icons.date_range_rounded, size: 18, color: AppColors.brand),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(range, style: const TextStyle(fontWeight: FontWeight.w800)),
-                  Text(_shiftName(l.shift), style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                  Text(_shiftName(l.shift), style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                 ]),
               ),
-              Text('${l.days}', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.brand)),
+              Text('${l.days}', style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: AppColors.brand)),
               const SizedBox(width: 4),
-              Text('ڕۆژ', style: TextStyle(fontSize: 13, color: AppColors.brand, fontWeight: FontWeight.w700)),
+              Text('ڕۆژ', style: TextStyle(fontSize: AppText.sm, color: AppColors.brand, fontWeight: FontWeight.w700)),
             ]),
           ),
           if (l.note.isNotEmpty) _meta(Icons.notes_rounded, 'هۆکار: ${l.note}'),
@@ -173,9 +173,9 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.all(8),
               width: double.infinity,
-              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.md)),
               child: Text('بڕیاری ${l.reviewedBy}${l.reviewNote.isEmpty ? '' : ': ${l.reviewNote}'}',
-                  style: const TextStyle(fontSize: 12.5)),
+                  style: const TextStyle(fontSize: AppText.sm)),
             ),
           if (pending || l.status == 'approved') ...[
             const SizedBox(height: 10),
@@ -215,7 +215,7 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
 
   Widget _groupTitle(String text, Color color) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-        child: Text(text, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: color)),
+        child: Text(text, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: color)),
       );
 
   @override

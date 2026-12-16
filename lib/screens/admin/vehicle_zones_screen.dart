@@ -333,7 +333,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
                             height: 54,
                             decoration: BoxDecoration(
                               color: _panel,
-                              borderRadius: BorderRadius.circular(18),
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
                               boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))],
                             ),
                             child: Row(children: [
@@ -345,7 +345,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
                               const SizedBox(width: 8),
                               const Expanded(
                                 child: Text('گەڕەکی سەیارەکان',
-                                    style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+                                    style: TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
                               ),
                               ValueListenableBuilder<MapStyle>(
                                 valueListenable: mapStyle,
@@ -423,15 +423,15 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
         padding: const EdgeInsetsDirectional.only(end: 7),
         child: Material(
           color: sel ? color : _panel,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           child: InkWell(
             key: key == null ? null : Key(key),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Text(label,
-                  style: TextStyle(color: sel ? Colors.white : _soft, fontWeight: FontWeight.w800, fontSize: 13)),
+                  style: TextStyle(color: sel ? Colors.white : _soft, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
             ),
           ),
         ),
@@ -441,14 +441,14 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
         decoration: BoxDecoration(
           color: c.withValues(alpha: .10),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: c.withValues(alpha: .35)),
         ),
         child: Column(children: [
           Icon(icon, color: c, size: 22),
           const SizedBox(height: 4),
-          Text(value, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _soft, fontSize: 11.5)),
+          Text(value, style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _soft, fontSize: AppText.xs)),
         ]),
       );
 
@@ -461,12 +461,12 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
       child: Material(
         color: focused ? c.withValues(alpha: .18) : const Color(0xFF2A3042),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: BorderSide(color: focused ? c : Colors.transparent, width: 1.6),
         ),
         child: InkWell(
           key: Key('zveh-${v.id}'),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: () {
             setState(() => _focus = focused ? null : v.id);
             if (!focused) _fitVehicle(v.id);
@@ -478,11 +478,11 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
                 width: 46,
                 height: 46,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(AppRadius.lg)),
                 child: Text(v.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.md)),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -495,7 +495,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
                   ),
                   const SizedBox(height: 4),
                   if (mine.isEmpty)
-                    const Text('هێشتا گەڕەکی بۆ دیاری نەکراوە', style: TextStyle(color: Color(0xFFFFB74D), fontSize: 12.5))
+                    const Text('هێشتا گەڕەکی بۆ دیاری نەکراوە', style: TextStyle(color: Color(0xFFFFB74D), fontSize: AppText.sm))
                   else
                     for (final s in _shifts)
                       if (mine.any((z) => z.shift == s.key))
@@ -508,7 +508,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
                                   style: TextStyle(color: c, fontWeight: FontWeight.w900)),
                               TextSpan(text: [for (final z in mine) if (z.shift == s.key) z.hood].join('، ')),
                             ]),
-                            style: const TextStyle(color: _soft, fontSize: 12.5, height: 1.4),
+                            style: const TextStyle(color: _soft, fontSize: AppText.sm, height: 1.4),
                           ),
                         ),
                 ]),
@@ -557,14 +557,14 @@ class _ZoneLabel extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3),
                 decoration: BoxDecoration(
                   color: color,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
                   border: Border.all(color: Colors.white, width: 1.8),
                   boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 6, offset: Offset(0, 2))],
                 ),
                 child: Text(hood,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                    style: const TextStyle(color: Colors.white, fontSize: AppText.xs, fontWeight: FontWeight.w800)),
               ),
               if (vehicles.isNotEmpty)
                 Padding(
@@ -578,19 +578,19 @@ class _ZoneLabel extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                         decoration: BoxDecoration(
                           color: _ink,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                           border: Border.all(color: c, width: 1.4),
                         ),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           Icon(Icons.local_shipping_rounded, size: 10, color: c),
                           const SizedBox(width: 2),
                           Text(shift == null || shift.isEmpty ? name : '$name ${shift.substring(0, 1)}',
-                              style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
+                              style: const TextStyle(color: Colors.white, fontSize: AppText.tiny, fontWeight: FontWeight.w900)),
                         ]),
                       ),
                     if (vehicles.length > 3)
                       Text(' +${vehicles.length - 3}',
-                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
+                          style: const TextStyle(color: Colors.white, fontSize: AppText.tiny, fontWeight: FontWeight.w900)),
                   ]),
                   ),
                 ),

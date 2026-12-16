@@ -279,7 +279,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
                       payMonthName(_month),
                       key: const Key('pay-month'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.ink),
+                      style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: AppColors.ink),
                     ),
                   ),
                   IconButton(
@@ -300,7 +300,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
                     key: const Key('pay-scan'),
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF0F3B2A),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
                     ),
                     onPressed: _busy ? null : _scan,
                     child: Row(
@@ -321,11 +321,11 @@ class _PayoutScreenState extends State<PayoutScreen> {
                             children: [
                               Text(
                                 'QR ـی کارمەند بخوێنەوە',
-                                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white),
+                                style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: Colors.white),
                               ),
                               Text(
                                 'دوای ئیمزا، باجەکەی سکان بکە',
-                                style: TextStyle(fontSize: 13, color: Color(0xCCFFFFFF)),
+                                style: TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF)),
                               ),
                             ],
                           ),
@@ -350,7 +350,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   border: Border.all(color: AppColors.line),
                 ),
                 child: Column(
@@ -361,7 +361,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
                         Text(
                           '${_list.length}',
                           key: const Key('pay-count'),
-                          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: AppColors.present),
+                          style: TextStyle(fontSize: AppText.h1, fontWeight: FontWeight.w900, color: AppColors.present),
                         ),
                         Text(
                           ' / $_expected  کەس مووچەیان وەرگرتووە',
@@ -371,7 +371,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
                     ),
                     const SizedBox(height: 8),
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                       child: LinearProgressIndicator(
                         value: pct,
                         minHeight: 9,
@@ -428,7 +428,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       border: Border.all(color: AppColors.line),
     ),
     child: Row(
@@ -436,7 +436,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
         Container(
           width: 52,
           height: 52,
-          decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.lg)),
           child: Icon(Icons.lock_clock_rounded, size: 28, color: AppColors.muted),
         ),
         const SizedBox(width: 12),
@@ -446,7 +446,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
             children: [
               Text(
                 'دانی مووچە هێشتا کارا نییە',
-                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: AppColors.ink),
+                style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900, color: AppColors.ink),
               ),
               const SizedBox(height: 2),
               Text(
@@ -466,7 +466,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
     padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       border: Border.all(color: AppColors.line),
     ),
     child: Row(
@@ -491,12 +491,12 @@ class _PayoutScreenState extends State<PayoutScreen> {
                   _hm(p.at),
                   if (p.by.isNotEmpty) p.by,
                 ].join('  •  '),
-                style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
               ),
               if (!p.scanned)
                 Text(
                   'بێ سکان (بە ژمارە)',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.fg(attOrange)),
+                  style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.fg(attOrange)),
                 ),
             ],
           ),
@@ -535,7 +535,7 @@ class _PayCard extends StatelessWidget {
             Text(
               t.name,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.ink),
+              style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: AppColors.ink),
             ),
             if (t.title.isNotEmpty || t.team.isNotEmpty)
               Text(
@@ -546,12 +546,12 @@ class _PayCard extends StatelessWidget {
             Text(
               'KW-${t.id.toString().padLeft(5, '0')}',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+              style: TextStyle(color: AppColors.muted, fontSize: AppText.sm),
             ),
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.lg)),
               child: Column(
                 children: [
                   Text('مووچەی ${payMonthName(month)}', style: TextStyle(color: AppColors.muted)),
@@ -559,7 +559,7 @@ class _PayCard extends StatelessWidget {
                   Text(
                     t.amount != null ? '${AttendanceService.money(t.amount!)} دینار' : '—',
                     key: const Key('pay-amount'),
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: AppColors.ink),
+                    style: TextStyle(fontSize: AppText.h1, fontWeight: FontWeight.w900, color: AppColors.ink),
                   ),
                   if (!t.closed)
                     Padding(
@@ -567,7 +567,7 @@ class _PayCard extends StatelessWidget {
                       child: Text(
                         'مانگەکە هێشتا دانەخراوە، بۆیە بڕەکە دیار نییە',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12.5, color: AppColors.fg(attOrange), fontWeight: FontWeight.w700),
+                        style: TextStyle(fontSize: AppText.sm, color: AppColors.fg(attOrange), fontWeight: FontWeight.w700),
                       ),
                     ),
                 ],
@@ -582,7 +582,7 @@ class _PayCard extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: AppColors.soft(const Color(0xFFFDE2E2)),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
                 child: Text(
                   'پێشتر مووچەی ئەم مانگەی وەرگرتووە\n${_hm(t.paidAt!)}${t.paidBy != null ? '  •  ${t.paidBy}' : ''}',
@@ -600,7 +600,7 @@ class _PayCard extends StatelessWidget {
                   style: FilledButton.styleFrom(backgroundColor: attGreen),
                   onPressed: () => Navigator.pop(context, true),
                   icon: const Icon(Icons.check_circle_rounded),
-                  label: const Text('مووچەکەی وەرگرت', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                  label: const Text('مووچەکەی وەرگرت', style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900)),
                 ),
               ),
               const SizedBox(height: 6),
@@ -618,7 +618,7 @@ class _PayCard extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: AppColors.soft(const Color(0xFFFFF1DA)),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         children: [
@@ -695,7 +695,7 @@ class _PayersSheetState extends State<_PayersSheet> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
             child: Text(
               'کێ مووچە دەدات؟',
-              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.ink),
+              style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: AppColors.ink),
             ),
           ),
           Padding(

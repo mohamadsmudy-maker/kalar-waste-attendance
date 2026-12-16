@@ -86,7 +86,7 @@ class _CoverageHistoryScreenState extends State<CoverageHistoryScreen> {
         backgroundColor: _panel,
         foregroundColor: Colors.white,
         title: Text('مێژووی داپۆشین • ${widget.shiftName}',
-            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
       ),
       body: _busy
           ? const Center(child: CircularProgressIndicator(color: _green))
@@ -128,7 +128,7 @@ class _CoverageHistoryScreenState extends State<CoverageHistoryScreen> {
         if (daily.isEmpty)
           Container(
             padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(AppRadius.xl)),
             child: const Text(
               'هێشتا مێژوو نییە.\nهەر جارێک «کۆڵانە هەڵنەگیراوەکان» بۆ ڕۆژێک بکرێتەوە، ئەنجامەکەی لێرە پاشەکەوت دەبێت.',
               textAlign: TextAlign.center,
@@ -163,7 +163,7 @@ class _CoverageHistoryScreenState extends State<CoverageHistoryScreen> {
           Expanded(
             child: Text(t,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15.5)),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg)),
           ),
         ]),
       );
@@ -173,7 +173,7 @@ class _CoverageHistoryScreenState extends State<CoverageHistoryScreen> {
     final c = _pc(h.percent);
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(AppRadius.xl)),
       child: Row(children: [
         Text('${h.percent.round()}٪',
             key: const Key('hist-percent'), style: TextStyle(color: c, fontSize: 34, fontWeight: FontWeight.w900)),
@@ -184,7 +184,7 @@ class _CoverageHistoryScreenState extends State<CoverageHistoryScreen> {
                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text('خراپترین ڕۆژ: ${worst.$1.day}/${worst.$1.month} (${worst.$2.round()}٪)',
-                style: const TextStyle(color: _soft, fontSize: 12.5)),
+                style: const TextStyle(color: _soft, fontSize: AppText.sm)),
           ]),
         ),
       ]),
@@ -194,7 +194,7 @@ class _CoverageHistoryScreenState extends State<CoverageHistoryScreen> {
   Widget _chart(List<(DateTime, double)> daily) => Container(
         height: 170,
         padding: const EdgeInsets.fromLTRB(10, 14, 10, 8),
-        decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(AppRadius.xl)),
         child: Directionality(
           // کات لە چەپەوە بۆ ڕاست، وەک چارتەکانی تری ئەپ
           textDirection: TextDirection.ltr,
@@ -218,7 +218,7 @@ class _CoverageHistoryScreenState extends State<CoverageHistoryScreen> {
                       SizedBox(
                         height: 14,
                         child: daily.length <= 14 || d.day % 5 == 0
-                            ? FittedBox(child: Text('${d.day}', style: const TextStyle(color: _soft, fontSize: 10)))
+                            ? FittedBox(child: Text('${d.day}', style: const TextStyle(color: _soft, fontSize: AppText.tiny)))
                             : null,
                       ),
                     ]),
@@ -234,7 +234,7 @@ class _CoverageHistoryScreenState extends State<CoverageHistoryScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           if (vs.isNotEmpty)
@@ -258,7 +258,7 @@ class _CoverageHistoryScreenState extends State<CoverageHistoryScreen> {
         ),
         const SizedBox(height: 4),
         Text([_vNames(vs), '$n ڕۆژ'].where((t) => t.isNotEmpty).join(' • '),
-            overflow: TextOverflow.ellipsis, style: const TextStyle(color: _soft, fontSize: 11.5)),
+            overflow: TextOverflow.ellipsis, style: const TextStyle(color: _soft, fontSize: AppText.xs)),
       ]),
     );
   }
@@ -266,7 +266,7 @@ class _CoverageHistoryScreenState extends State<CoverageHistoryScreen> {
   Widget _repeatRow(int way, String hood, int n, int total) => Container(
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(AppRadius.lg)),
         child: Row(children: [
           const Icon(Icons.signpost_rounded, color: _red, size: 20),
           const SizedBox(width: 10),
@@ -275,14 +275,14 @@ class _CoverageHistoryScreenState extends State<CoverageHistoryScreen> {
               Text(widget.streetName(way),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-              Text(hood, style: const TextStyle(color: _soft, fontSize: 12)),
+              Text(hood, style: const TextStyle(color: _soft, fontSize: AppText.sm)),
             ]),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-            decoration: BoxDecoration(color: _red.withValues(alpha: .16), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: _red.withValues(alpha: .16), borderRadius: BorderRadius.circular(AppRadius.md)),
             child: Text('$n جار لە $total ڕۆژ',
-                style: const TextStyle(color: _red, fontWeight: FontWeight.w900, fontSize: 12)),
+                style: const TextStyle(color: _red, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
           ),
         ]),
       );

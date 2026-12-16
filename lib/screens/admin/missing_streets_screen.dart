@@ -327,15 +327,15 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
                 Container(
                   width: 50,
                   height: 50,
-                  decoration: BoxDecoration(color: pc.withValues(alpha: .18), borderRadius: BorderRadius.circular(16)),
+                  decoration: BoxDecoration(color: pc.withValues(alpha: .18), borderRadius: BorderRadius.circular(AppRadius.lg)),
                   child: Icon(Icons.holiday_village_rounded, color: pc, size: 26),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('گەڕەکی ${h.hood}',
-                        style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-                    Text(AttendanceService.dmy(_date), style: const TextStyle(color: _soft, fontSize: 12.5)),
+                        style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900)),
+                    Text(AttendanceService.dmy(_date), style: const TextStyle(color: _soft, fontSize: AppText.sm)),
                   ]),
                 ),
               ]),
@@ -348,7 +348,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
                 _stat('${h.percent.round()}٪', 'هەڵگیراوە', pc),
               ]),
               const SizedBox(height: 14),
-              const Text('بەرپرسی گەڕەکەکە', style: TextStyle(color: _soft, fontWeight: FontWeight.w800, fontSize: 12.5)),
+              const Text('بەرپرسی گەڕەکەکە', style: TextStyle(color: _soft, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
               const SizedBox(height: 8),
               for (final id in h.vehicleIds) _vehicleRow(id),
               const SizedBox(height: 10),
@@ -364,7 +364,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
               ]),
               const SizedBox(height: 16),
               Text('کۆڵانە هەڵنەگیراوەکان (${h.streets.length})',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg)),
               const SizedBox(height: 8),
               if (h.streets.isEmpty)
                 const Padding(
@@ -386,20 +386,20 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
   Widget _stat(String v, String l, Color c) => Expanded(
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-          decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.lg)),
           child: Column(children: [
-            FittedBox(child: Text(v, style: TextStyle(color: c, fontSize: 18, fontWeight: FontWeight.w900))),
-            Text(l, style: const TextStyle(color: _soft, fontSize: 11.5)),
+            FittedBox(child: Text(v, style: TextStyle(color: c, fontSize: AppText.xl, fontWeight: FontWeight.w900))),
+            Text(l, style: const TextStyle(color: _soft, fontSize: AppText.xs)),
           ]),
         ),
       );
 
   Widget _btn(IconData icon, String label, Color c, VoidCallback onTap, {String? key}) => Material(
         color: c.withValues(alpha: .16),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           key: key == null ? null : Key(key),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
@@ -424,11 +424,11 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
-      decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Row(children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(AppRadius.md)),
           child: const Icon(Icons.local_shipping_rounded, color: Colors.white, size: 18),
         ),
         const SizedBox(width: 10),
@@ -436,14 +436,14 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(v.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
             Text(v.driverName == null ? 'شۆفێری بۆ دانەنراوە' : 'شۆفێر: ${v.driverName}',
-                style: const TextStyle(color: _soft, fontSize: 12)),
+                style: const TextStyle(color: _soft, fontSize: AppText.sm)),
           ]),
         ),
         if (noGps)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(color: _amber.withValues(alpha: .16), borderRadius: BorderRadius.circular(10)),
-            child: const Text('GPS نییە', style: TextStyle(color: _amber, fontSize: 11, fontWeight: FontWeight.w800)),
+            decoration: BoxDecoration(color: _amber.withValues(alpha: .16), borderRadius: BorderRadius.circular(AppRadius.md)),
+            child: const Text('GPS نییە', style: TextStyle(color: _amber, fontSize: AppText.xs, fontWeight: FontWeight.w800)),
           ),
         IconButton(
           tooltip: 'ڕێڕەوی سەیارە',
@@ -458,10 +458,10 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
         padding: const EdgeInsets.only(bottom: 6),
         child: Material(
           color: _card,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: InkWell(
             key: Key('mstreet-${s.street}'),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -471,7 +471,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
                   height: 28,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: _red.withValues(alpha: .16), shape: BoxShape.circle),
-                  child: Text('$n', style: const TextStyle(color: _red, fontWeight: FontWeight.w900, fontSize: 12)),
+                  child: Text('$n', style: const TextStyle(color: _red, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -509,7 +509,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
       decoration: const BoxDecoration(
         color: _panel,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.xl)),
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
@@ -520,7 +520,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
           const Expanded(
             child: Text('کۆڵانە هەڵنەگیراوەکان',
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+                style: TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
           ),
           ActionChip(
             key: const Key('ms-date'),
@@ -595,7 +595,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
             hintText: 'گەڕان: گەڕەک، کۆڵان، سەیارە یان شۆفێر',
             hintStyle: const TextStyle(color: _soft),
             prefixIcon: const Icon(Icons.search_rounded, color: _soft),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
           ),
         ),
         if (vIds.length > 1) ...[
@@ -624,7 +624,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
         selected: sel,
         showCheckmark: false,
         visualDensity: VisualDensity.compact,
-        labelStyle: TextStyle(color: sel ? Colors.white : _soft, fontWeight: FontWeight.w800, fontSize: 12.5),
+        labelStyle: TextStyle(color: sel ? Colors.white : _soft, fontWeight: FontWeight.w800, fontSize: AppText.sm),
         backgroundColor: _card,
         selectedColor: c.withValues(alpha: .55),
         side: BorderSide.none,
@@ -686,7 +686,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         gradient: const LinearGradient(colors: [Color(0xFF3A1E27), Color(0xFF232838)]),
         border: Border.all(color: _red.withValues(alpha: .35)),
       ),
@@ -705,7 +705,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
             ),
             Text('${r.percent.round()}٪',
                 key: const Key('ms-percent'),
-                style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+                style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900)),
           ]),
         ),
         const SizedBox(width: 16),
@@ -713,10 +713,10 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${r.streetCount} کۆڵان هەڵنەگیراوە',
                 key: const Key('ms-count'),
-                style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),
             Text('${_km(r.missingM)} لە ${_km(r.totalM)} • ${r.hoods.length} گەڕەک',
-                style: const TextStyle(color: _soft, fontSize: 13)),
+                style: const TextStyle(color: _soft, fontSize: AppText.sm)),
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 6, children: [
               if (done > 0) _pill('$done گەڕەک تەواو', _green),
@@ -730,18 +730,18 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
 
   Widget _pill(String t, Color c) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(color: c.withValues(alpha: .16), borderRadius: BorderRadius.circular(10)),
-        child: Text(t, style: TextStyle(color: c, fontSize: 11.5, fontWeight: FontWeight.w800)),
+        decoration: BoxDecoration(color: c.withValues(alpha: .16), borderRadius: BorderRadius.circular(AppRadius.md)),
+        child: Text(t, style: TextStyle(color: c, fontSize: AppText.xs, fontWeight: FontWeight.w800)),
       );
 
   Widget _hoodCard(HoodMissing h) {
     final pc = _pctColor(h.percent);
     return Material(
       color: _panel,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         key: Key('mhood-${h.hood}'),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         onTap: () => _hoodWindow(h),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -751,16 +751,16 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(h.hood,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+                      style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
                   Text(
                     h.streets.isEmpty ? 'هەموو کۆڵانەکان هەڵگیراون' : '${h.streets.length} کۆڵان • ${_km(h.missingM)} هەڵنەگیراوە',
-                    style: TextStyle(color: h.streets.isEmpty ? _green : _soft, fontSize: 12.5),
+                    style: TextStyle(color: h.streets.isEmpty ? _green : _soft, fontSize: AppText.sm),
                   ),
                 ]),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: pc.withValues(alpha: .16), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: pc.withValues(alpha: .16), borderRadius: BorderRadius.circular(AppRadius.md)),
                 child: Text('${h.percent.round()}٪', style: TextStyle(color: pc, fontWeight: FontWeight.w900)),
               ),
             ]),
@@ -782,7 +782,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: Color(vehicleZoneColor(id)).withValues(alpha: .2),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(color: Color(vehicleZoneColor(id)).withValues(alpha: .6)),
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -792,7 +792,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
                         constraints: const BoxConstraints(maxWidth: 220),
                         child: Text(_vehicleLine(id),
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                            style: const TextStyle(color: Colors.white, fontSize: AppText.xs, fontWeight: FontWeight.w700)),
                       ),
                       if (_noGps(id)) ...[
                         const SizedBox(width: 4),
@@ -811,15 +811,15 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(s.label,
-                          overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                          overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: AppText.sm)),
                     ),
-                    Text(_km(s.meters), style: const TextStyle(color: _soft, fontSize: 12)),
+                    Text(_km(s.meters), style: const TextStyle(color: _soft, fontSize: AppText.sm)),
                   ]),
                 ),
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: Text(h.streets.length > 3 ? 'هەموو ${h.streets.length} کۆڵان ‹' : 'وردەکاری ‹',
-                    style: const TextStyle(color: _green, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                    style: const TextStyle(color: _green, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
               ),
             ],
           ]),
@@ -994,7 +994,7 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
             child: Material(
               color: _panel.withValues(alpha: .95),
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               child: Row(children: [
                 IconButton(
                   icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white),
@@ -1004,7 +1004,7 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
                   child: Text(
                     widget.hoods.length == 1 ? 'گەڕەکی ${widget.hoods.first.name}' : 'کۆڵانە هەڵنەگیراوەکان',
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg),
                   ),
                 ),
                 Padding(
@@ -1033,7 +1033,7 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
     if (s == null) {
       return Container(
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(AppRadius.xl)),
         child: const Text('🎉 هیچ کۆڵانێکی هەڵنەگیراو نەماوە',
             textAlign: TextAlign.center, style: TextStyle(color: _green, fontWeight: FontWeight.w800)),
       );
@@ -1044,7 +1044,7 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: BoxDecoration(
         color: _panel,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 18)],
       ),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1059,9 +1059,9 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
               Text(s.label,
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+                  style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
               Text('${s.hood} • ${_km(s.meters)} هەڵنەگیراوە',
-                  textAlign: TextAlign.center, style: const TextStyle(color: _red, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  textAlign: TextAlign.center, style: const TextStyle(color: _red, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
             ]),
           ),
           IconButton.filledTonal(
@@ -1087,14 +1087,14 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
                     [widget.vehicle(id)!.label, if (widget.vehicle(id)!.driverName != null) 'شۆفێر: ${widget.vehicle(id)!.driverName}']
                         .join(' • '),
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: _soft, fontSize: 12.5),
+                    style: const TextStyle(color: _soft, fontSize: AppText.sm),
                   ),
                 ),
                 InkWell(
                   onTap: () => widget.onRoute(id),
                   child: const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    child: Text('ڕێڕەو', style: TextStyle(color: _green, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                    child: Text('ڕێڕەو', style: TextStyle(color: _green, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                   ),
                 ),
               ]),
@@ -1117,10 +1117,10 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
 
   Widget _act(String key, IconData icon, String label, Color c, VoidCallback onTap) => Material(
         color: c.withValues(alpha: .14),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           key: Key(key),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
@@ -1130,7 +1130,7 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
               Flexible(
                 child: Text(label,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
               ),
             ]),
           ),

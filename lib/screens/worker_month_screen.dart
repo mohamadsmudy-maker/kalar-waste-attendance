@@ -123,7 +123,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
           title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(widget.name, style: const TextStyle(fontWeight: FontWeight.w900)),
             if (widget.teamName.isNotEmpty)
-              Text(widget.teamName, style: const TextStyle(fontSize: 12.5, color: Color(0xCCFFFFFF))),
+              Text(widget.teamName, style: const TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF))),
           ]),
           actions: [
             PopupMenuButton<bool>(
@@ -149,7 +149,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
                 height: 56,
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   border: Border.all(color: AppColors.line),
                 ),
                 child: Row(children: [
@@ -159,8 +159,8 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
                       Icon(Icons.calendar_month_rounded, size: 20, color: AppColors.brand),
                       const SizedBox(width: 8),
                       Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Text('مانگی ${_month.month}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-                        Text('${_month.year}', style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                        Text('مانگی ${_month.month}', style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900)),
+                        Text('${_month.year}', style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
                       ]),
                     ]),
                   ),
@@ -177,12 +177,12 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
                       decoration: BoxDecoration(color: dayStatusColor(e.key), borderRadius: BorderRadius.circular(3)),
                     ),
                     const SizedBox(width: 4),
-                    Text(e.value, style: const TextStyle(fontSize: 12.5)),
+                    Text(e.value, style: const TextStyle(fontSize: AppText.sm)),
                   ]),
                 const Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.circle, size: 9, color: attOrange),
                   SizedBox(width: 4),
-                  Text('زوو ڕۆیشت', style: TextStyle(fontSize: 12.5)),
+                  Text('زوو ڕۆیشت', style: TextStyle(fontSize: AppText.sm)),
                 ]),
               ]),
               const SizedBox(height: 10),
@@ -210,8 +210,8 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
     final lead = days.isEmpty ? 0 : weekIndex(days.first.day);
     Widget pill(String text, Color c) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(color: c.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(20)),
-          child: Text(text, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 13)),
+          decoration: BoxDecoration(color: c.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(AppRadius.xl)),
+          child: Text(text, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
         );
     final special = days.where((d) => d.status == 'absent' || d.status == 'leave' || d.endedEarly).toList();
     return Card(
@@ -223,7 +223,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
             Row(children: [
               Icon(Icons.schedule_rounded, size: 18, color: AppColors.muted),
               const SizedBox(width: 6),
-              Text(_shiftName(shift), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+              Text(_shiftName(shift), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
             ]),
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: [
@@ -243,7 +243,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
               for (final w in weekDays)
                 Center(
                   child: Text(w.substring(0, w.length > 4 ? 4 : w.length),
-                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800)),
+                      style: const TextStyle(fontSize: AppText.xs, fontWeight: FontWeight.w800)),
                 ),
               for (var i = 0; i < lead; i++) const SizedBox.shrink(),
               for (final d in days) _dayCell(d),
@@ -253,11 +253,11 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
-              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.md)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Text('ڕۆژە جیاوازەکان', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  child: Text('ڕۆژە جیاوازەکان', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                 ),
                 for (final d in special)
                   Padding(
@@ -273,14 +273,14 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
                       SizedBox(
                         width: 150,
                         child: Text('${AttendanceService.dmy(d.day)} ${weekDays[weekIndex(d.day)]}',
-                            style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                            style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                       ),
                       Expanded(
                         child: Text(
                           '${dayStatusNames[d.status]}'
                           '${d.endedEarly ? '، زوو ڕۆیشت${d.endReason == null ? '' : ' (${endReasons[d.endReason]})'}' : ''}',
                           style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: AppText.sm,
                               fontWeight: FontWeight.w700,
                               color: d.endedEarly && d.status != 'absent' ? attOrange : dayStatusColor(d.status)),
                         ),
@@ -303,7 +303,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
       child: Container(
         decoration: BoxDecoration(
           color: d.status == 'none' ? Colors.grey.withValues(alpha: 0.15) : color,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
         child: Stack(children: [
           Center(

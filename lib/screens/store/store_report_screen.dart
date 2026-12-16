@@ -22,7 +22,7 @@ Color get _bg => AppColors.wash;
 Color get _line => AppColors.line;
 Color get _muted => AppColors.muted;
 Color get _gold => AppColors.gold;
-const _fuelC = Color(0xFFB7791F);
+Color get _fuelC => AppColors.fuel;
 
 /// ڕەنگی هەر کەرەستەیەک لە چارت و لیستەکاندا
 List<Color> get _palette => [
@@ -129,7 +129,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
               const Text('ڕاپۆرتی مەخزەن', style: TextStyle(fontWeight: FontWeight.w900)),
               Text(
                 'کێ چی بردووە، کەی، و بە چەند',
-                style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: 12.5),
+                style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: AppText.sm),
               ),
             ],
           ),
@@ -165,7 +165,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: .08),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
             child: Row(
               children: [
@@ -184,7 +184,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: s == _range.span ? _gold : Colors.transparent,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                         child: Text(
                           t,
@@ -208,7 +208,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                   _range.label,
                   key: const Key('period-label'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w900),
+                  style: const TextStyle(color: Colors.white, fontSize: AppText.lg, fontWeight: FontWeight.w900),
                 ),
               ),
               _navBtn(Icons.chevron_left_rounded, 'دواتر', canNext ? () => _go(_range.shift(1)) : null, const Key('period-next')),
@@ -309,7 +309,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
           end: AlignmentDirectional.bottomEnd,
           colors: [Color(0xFF0E3D2D), Color(0xFF1B5A41)],
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         boxShadow: AppColors.softShadow,
       ),
       child: Column(
@@ -317,7 +317,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
         children: [
           Text(
             priced ? 'بەهای ئەو کەرەستە و گازەی دراوە' : 'ژمارەی ئەو کەرەستانەی دراون',
-            style: TextStyle(color: Colors.white.withValues(alpha: .72), fontSize: 13.5),
+            style: TextStyle(color: Colors.white.withValues(alpha: .72), fontSize: AppText.md),
           ),
           const SizedBox(height: 2),
           Row(
@@ -352,7 +352,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                 child: Text(
                   delta,
                   key: const Key('report-delta'),
-                  style: TextStyle(color: dColor, fontSize: 12.5, fontWeight: FontWeight.w700),
+                  style: TextStyle(color: dColor, fontSize: AppText.sm, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -370,7 +370,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
             const SizedBox(height: 10),
             Text(
               'بۆ بینینی بەها بە دینار، لە کاتی «هاتن» نرخەکە بنووسە.',
-              style: TextStyle(color: Colors.white.withValues(alpha: .6), fontSize: 11.5),
+              style: TextStyle(color: Colors.white.withValues(alpha: .6), fontSize: AppText.xs),
             ),
           ],
         ],
@@ -384,7 +384,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
       padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: .08),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         children: [
@@ -392,11 +392,11 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(v, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
+            child: Text(v, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg)),
           ),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(l, style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: 11)),
+            child: Text(l, style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: AppText.xs)),
           ),
         ],
       ),
@@ -421,7 +421,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
           selectedColor: c,
           backgroundColor: AppColors.surface,
           side: BorderSide(color: on ? c : _line),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
           onSelected: (_) => setState(() {
             _item = id;
             _picked = null;
@@ -484,17 +484,17 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
     return _card(
       key: const Key('report-chart'),
       title: 'ڕەوتی دان • $title',
-      trailing: Text(sel?.name ?? (priced ? 'بە دینار' : 'بە دانە'), style: TextStyle(color: _muted, fontSize: 12)),
+      trailing: Text(sel?.name ?? (priced ? 'بە دینار' : 'بە دانە'), style: TextStyle(color: _muted, fontSize: AppText.sm)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(head, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+          Text(head, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
           const SizedBox(height: 10),
           if (maxV <= 0)
             Container(
               height: 150,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.lg)),
               child: Text('لەم ماوەیەدا هیچ شتێک نەدراوە', style: TextStyle(color: _muted)),
             )
           else
@@ -549,9 +549,9 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                                         child: Text(
                                           r.bucketLabel(buckets[i]),
                                           style: TextStyle(
-                                            fontSize: 10.5,
+                                            fontSize: AppText.xs,
                                             color: pickedI == i ? AppColors.ink : _muted,
-                                            fontWeight: pickedI == i ? FontWeight.w900 : FontWeight.w500,
+                                            fontWeight: pickedI == i ? FontWeight.w800 : FontWeight.w500,
                                           ),
                                         ),
                                       )
@@ -582,7 +582,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                           decoration: BoxDecoration(color: _colorOf(it.id), borderRadius: BorderRadius.circular(3)),
                         ),
                         const SizedBox(width: 5),
-                        Text(it.name, style: TextStyle(fontSize: 12, color: _muted)),
+                        Text(it.name, style: TextStyle(fontSize: AppText.sm, color: _muted)),
                       ],
                     ),
               ],
@@ -590,7 +590,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
           ],
           if (pickedI < 0 && maxV > 0) ...[
             const SizedBox(height: 8),
-            Text('دەست لە ستوونێک بدە بۆ بینینی ژمارەکەی', style: TextStyle(fontSize: 11.5, color: _muted)),
+            Text('دەست لە ستوونێک بدە بۆ بینینی ژمارەکەی', style: TextStyle(fontSize: AppText.xs, color: _muted)),
           ],
         ],
       ),
@@ -615,14 +615,14 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
     return _card(
       key: const Key('report-items'),
       title: 'کەرەستەکان',
-      trailing: Text('${list.length} جۆر', style: TextStyle(color: _muted, fontSize: 12)),
+      trailing: Text('${list.length} جۆر', style: TextStyle(color: _muted, fontSize: AppText.sm)),
       child: list.isEmpty
           ? const _Empty('لەم ماوەیەدا هیچ جوڵەیەک نییە')
           : Column(
               children: [
                 for (final i in list)
                   InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     onTap: () => setState(() => _item = _item == i.id ? null : i.id),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -633,7 +633,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                             height: 40,
                             decoration: BoxDecoration(
                               color: _colorOf(i.id).withValues(alpha: .12),
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                             child: Icon(storeItemIcon(i.name, fuel: i.fuel), color: _colorOf(i.id), size: 21),
                           ),
@@ -649,7 +649,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                                         i.name,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg),
                                       ),
                                     ),
                                     Text(
@@ -679,7 +679,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                                     if (i.value > 0) '${storeQty(i.value)} د.',
                                     'ماوە: ${storeQty(i.onHand)}',
                                   ].join('  •  '),
-                                  style: TextStyle(color: _muted, fontSize: 11.5),
+                                  style: TextStyle(color: _muted, fontSize: AppText.xs),
                                 ),
                               ],
                             ),
@@ -709,7 +709,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
       title: 'کێ چی بردووە',
       trailing: sel == null
           ? null
-          : Text('تەنها: ${sel.name}', style: TextStyle(color: _colorOf(sel.id), fontWeight: FontWeight.w800, fontSize: 12)),
+          : Text('تەنها: ${sel.name}', style: TextStyle(color: _colorOf(sel.id), fontWeight: FontWeight.w800, fontSize: AppText.sm)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -730,7 +730,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                       selectedColor: _deep,
                       backgroundColor: AppColors.wash,
                       side: BorderSide(color: _list == k ? _deep : _line),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
                       onSelected: (_) => setState(() => _list = k),
                     ),
                   ),
@@ -761,7 +761,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
         prefixIcon: const Icon(Icons.search_rounded),
         filled: true,
         fillColor: AppColors.wash,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
       ),
     ),
   );
@@ -926,10 +926,10 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
           Container(
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: AppColors.soft(Color(0xFFFFF4E5)), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: AppColors.soft(Color(0xFFFFF4E5)), borderRadius: BorderRadius.circular(AppRadius.lg)),
             child: Row(
               children: [
-                const Icon(Icons.build_circle_rounded, color: _fuelC),
+                Icon(Icons.build_circle_rounded, color: _fuelC),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -966,7 +966,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       border: Border.all(color: _line),
     ),
     child: Column(
@@ -975,7 +975,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
         Row(
           children: [
             Expanded(
-              child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5)),
+              child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
             ),
             ?trailing,
           ],
@@ -1025,9 +1025,9 @@ class _Rank extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: AppColors.wash,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -1046,8 +1046,8 @@ class _Rank extends StatelessWidget {
                   child: Text(
                     '$rank',
                     style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      fontSize: AppText.sm,
                       color: medal == null ? _muted : Colors.white,
                     ),
                   ),
@@ -1064,19 +1064,19 @@ class _Rank extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+                                Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md)),
                                 if (sub.isNotEmpty)
                                   Text(
                                     sub,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(color: _muted, fontSize: 11.5),
+                                    style: TextStyle(color: _muted, fontSize: AppText.xs),
                                   ),
                               ],
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(value, style: TextStyle(fontWeight: FontWeight.w900, color: color, fontSize: 14)),
+                          Text(value, style: TextStyle(fontWeight: FontWeight.w900, color: color, fontSize: AppText.md)),
                         ],
                       ),
                       const SizedBox(height: 6),
@@ -1100,11 +1100,11 @@ class _Rank extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: c.color.withValues(alpha: .1),
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(AppRadius.sm),
                                 ),
                                 child: Text(
                                   c.text,
-                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: c.color),
+                                  style: TextStyle(fontSize: AppText.xs, fontWeight: FontWeight.w700, color: c.color),
                                 ),
                               ),
                           ],
@@ -1137,7 +1137,7 @@ class _Empty extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
     alignment: Alignment.center,
-    decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(14)),
+    decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.lg)),
     child: Column(
       children: [
         Icon(Icons.inbox_rounded, color: _muted),
@@ -1234,14 +1234,14 @@ class _ReceiptsCardState extends State<ReceiptsCard> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: _line),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Icon(Icons.receipt_long_rounded, color: AppColors.brand),
           const SizedBox(width: 8),
-          const Expanded(child: Text('هاتن و وەسڵەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5))),
+          const Expanded(child: Text('هاتن و وەسڵەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),
         ]),
         const SizedBox(height: 12),
         body,
@@ -1251,8 +1251,8 @@ class _ReceiptsCardState extends State<ReceiptsCard> {
 
   Widget _pill(String t) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(20)),
-        child: Text(t, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: AppColors.deepText)),
+        decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.xl)),
+        child: Text(t, style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, color: AppColors.deepText)),
       );
 
   Widget _group(List<StoreReceipt> g) {
@@ -1272,15 +1272,15 @@ class _ReceiptsCardState extends State<ReceiptsCard> {
       key: Key('receipt-${f.id}'),
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-      decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(head, style: const TextStyle(fontWeight: FontWeight.w900)),
-            Text(sub, style: TextStyle(fontSize: 11.5, color: _muted)),
+            Text(sub, style: TextStyle(fontSize: AppText.xs, color: _muted)),
             const SizedBox(height: 4),
             Text(g.map((r) => '${storeQty(r.qty)} ${r.unit} ${r.item}').join('، '),
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.sm)),
           ]),
         ),
         if (f.photo != null)

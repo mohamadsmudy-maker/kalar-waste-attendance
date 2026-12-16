@@ -81,7 +81,7 @@ Future<String?> showActionSheet(BuildContext context,
                           padding: const EdgeInsetsDirectional.fromSTEB(8, 12, 8, 6),
                           child: Text(
                             s.title!,
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.muted),
+                            style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.muted),
                           ),
                         )
                       else
@@ -92,7 +92,7 @@ Future<String?> showActionSheet(BuildContext context,
                         DecoratedBox(
                           decoration: BoxDecoration(
                             color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(AppRadius.xl),
                             border: Border.all(color: AppColors.line),
                           ),
                           child: Column(
@@ -160,7 +160,7 @@ class _ActionTile extends StatelessWidget {
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         side: BorderSide(color: AppColors.line),
       ),
       clipBehavior: Clip.antiAlias,
@@ -176,7 +176,7 @@ class _ActionTile extends StatelessWidget {
                 height: 46,
                 decoration: BoxDecoration(
                   color: a.color.withValues(alpha: 0.11),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
                 child: Icon(a.icon, color: a.color, size: 24),
               ),
@@ -186,7 +186,7 @@ class _ActionTile extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.ink, height: 1.25),
+                style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.ink, height: 1.25),
               ),
               if (a.subtitle != null)
                 Padding(
@@ -196,7 +196,7 @@ class _ActionTile extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: AppColors.muted, height: 1.25),
+                    style: TextStyle(fontSize: AppText.xs, color: AppColors.muted, height: 1.25),
                   ),
                 ),
             ],
@@ -218,8 +218,8 @@ class _ActionRow extends StatelessWidget {
     final danger = a.color == AppColors.absent;
     return InkWell(
       borderRadius: BorderRadius.vertical(
-        top: first ? const Radius.circular(20) : Radius.zero,
-        bottom: last ? const Radius.circular(20) : Radius.zero,
+        top: first ? const Radius.circular(AppRadius.xl) : Radius.zero,
+        bottom: last ? const Radius.circular(AppRadius.xl) : Radius.zero,
       ),
       onTap: () => Navigator.pop(context, a.value),
       child: Padding(
@@ -231,7 +231,7 @@ class _ActionRow extends StatelessWidget {
               height: 44,
               decoration: BoxDecoration(
                 color: a.color.withValues(alpha: 0.11),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
               child: Icon(a.icon, color: a.color, size: 23),
             ),
@@ -243,7 +243,7 @@ class _ActionRow extends StatelessWidget {
                   Text(
                     a.title,
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: AppText.lg,
                       fontWeight: FontWeight.w800,
                       color: danger ? AppColors.absent : AppColors.ink,
                     ),
@@ -253,7 +253,7 @@ class _ActionRow extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(
                         a.subtitle!,
-                        style: TextStyle(fontSize: 12, color: AppColors.muted, height: 1.3),
+                        style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, height: 1.3),
                       ),
                     ),
                 ],
@@ -291,7 +291,7 @@ class SheetPersonHeader extends StatelessWidget {
               ? Icon(icon, color: Colors.white, size: 28)
               : Text(
                   initial,
-                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900),
+                  style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900),
                 ),
         ),
         const SizedBox(width: 14),
@@ -303,7 +303,7 @@ class SheetPersonHeader extends StatelessWidget {
                 name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 18.5, fontWeight: FontWeight.w900, color: AppColors.ink),
+                style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: AppColors.ink),
               ),
               if (pills.isNotEmpty) ...[
                 const SizedBox(height: 6),
@@ -316,11 +316,11 @@ class SheetPersonHeader extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
                         decoration: BoxDecoration(
                           color: c.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
                         ),
                         child: Text(
                           t,
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: c),
+                          style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: c),
                         ),
                       ),
                   ],

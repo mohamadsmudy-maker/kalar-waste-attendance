@@ -168,7 +168,7 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(4, 2, 4, 4),
                 child: Text('${items.length} سکاڵا',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.muted)),
+                    style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.muted)),
               ),
               attCardGrid([for (final c in items) _card(c)]),
             ],
@@ -193,10 +193,10 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
           child: ActionChip(
             avatar: Icon(icon, size: 17, color: AppColors.brand),
             label: Text(text),
-            labelStyle: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.brand),
+            labelStyle: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: AppColors.brand),
             backgroundColor: AppColors.mint,
             side: BorderSide.none,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
             visualDensity: VisualDensity.compact,
             onPressed: onTap,
           ),
@@ -206,7 +206,7 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.line),
       ),
       child: Container(
@@ -218,29 +218,29 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
             Container(
               width: 40,
               height: 40,
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(AppRadius.md)),
               child: Icon(Icons.location_on_rounded, color: color, size: 22),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(c.area, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                Text(c.area, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                 Text('${_teamName(c.team)} • ${complaintSources[c.source] ?? c.source} • ${ago(c.createdAt)}',
-                    style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                    style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
               ]),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-              child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.xl)),
+              child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
             ),
           ]),
           if (c.description.isNotEmpty)
             Container(
               margin: const EdgeInsets.only(top: 10),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(12)),
-              child: Text(c.description, style: const TextStyle(fontSize: 14, height: 1.45)),
+              decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(AppRadius.md)),
+              child: Text(c.description, style: const TextStyle(fontSize: AppText.md, height: 1.45)),
             ),
           if (c.citizenName.isNotEmpty || c.citizenPhone.isNotEmpty)
             Padding(
@@ -250,7 +250,7 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text('هاووڵاتی: ${[c.citizenName, c.citizenPhone].where((s) => s.isNotEmpty).join(' — ')}',
-                      style: const TextStyle(fontSize: 12.5)),
+                      style: const TextStyle(fontSize: AppText.sm)),
                 ),
               ]),
             ),
@@ -265,7 +265,7 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
                     '${c.resolvedBy.isEmpty ? '' : '${c.resolvedBy} • '}'
                     '${c.took == null ? '' : 'لە ${_took(c.took!)}دا'}'
                     '${c.resolvedNote.isEmpty ? '' : ' — ${c.resolvedNote}'}',
-                    style: TextStyle(fontSize: 12.5, color: color, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: AppText.sm, color: color, fontWeight: FontWeight.w700),
                   ),
                 ),
               ]),

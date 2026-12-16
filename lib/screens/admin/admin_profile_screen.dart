@@ -89,7 +89,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
           Text(
             _name.isEmpty ? 'ئەدمین' : _name,
             textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: AppTheme.display, fontSize: 22, fontWeight: FontWeight.w800),
+            style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
           Text(
@@ -183,7 +183,7 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       boxShadow: AppColors.softShadow,
     ),
     clipBehavior: Clip.antiAlias,
@@ -296,7 +296,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         Text(
           'لانیکەم $minLength پیت یان ژمارە. پاسۆردێک هەڵبژێرە کە کەس نەیزانێت، '
           'چونکە ئەدمین دەسەڵاتی هەموو سیستەمەکەی هەیە.',
-          style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.6),
+          style: TextStyle(color: AppColors.muted, fontSize: AppText.sm, height: 1.6),
         ),
         if (_error != null) ...[
           const SizedBox(height: 14),

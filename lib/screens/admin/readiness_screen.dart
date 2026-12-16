@@ -106,9 +106,9 @@ class _ReadinessCardState extends State<ReadinessCard> {
       child: Material(
         key: const Key('readiness-card'),
         color: color.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           onTap: () async {
             final key = await Navigator.of(context).push<String>(
                 MaterialPageRoute(builder: (_) => ReadinessScreen(initial: items)));
@@ -121,13 +121,13 @@ class _ReadinessCardState extends State<ReadinessCard> {
               Container(
                 width: 46,
                 height: 46,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(AppRadius.lg)),
                 child: Icon(done ? Icons.verified_rounded : Icons.rocket_launch_rounded, color: color),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('ئامادەبوونی خستنەکار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                  const Text('ئامادەبوونی خستنەکار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                   const SizedBox(height: 2),
                   Text(
                     done
@@ -135,7 +135,7 @@ class _ReadinessCardState extends State<ReadinessCard> {
                         : '${open.length} خاڵ ماوە: ${open.take(2).map((i) => _meta[i.key]!.title).join('، ')}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, color: color, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: AppText.sm, color: color, fontWeight: FontWeight.w700),
                   ),
                 ]),
               ),
@@ -202,7 +202,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
                     if (open.isNotEmpty) ...[
                       const Padding(
                         padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
-                        child: Text('ماوە', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                        child: Text('ماوە', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                       ),
                       attCardGrid([for (final i in open) _openTile(i)], gap: 10, minWidth: 340),
                       const SizedBox(height: 16),
@@ -210,7 +210,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
                     if (done.isNotEmpty) ...[
                       const Padding(
                         padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
-                        child: Text('ئامادەیە', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                        child: Text('ئامادەیە', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                       ),
                       attCardGrid([for (final i in done) _doneTile(i)], gap: 8, minWidth: 300),
                     ],
@@ -225,19 +225,19 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
     final all = ok == total;
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(all ? 'ئەپەکە ئامادەی خستنەکارە' : '$ok لە $total ئامادەیە',
-            style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
+            style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900)),
         const SizedBox(height: 4),
         Text(
             all
                 ? 'هیچ خاڵێک نەماوە.'
                 : 'سەرەتا خاڵە گرنگەکان چاک بکە. دوای هەر چاککردنێک بگەڕێوە ئێرە، خۆی نوێ دەبێتەوە.',
-            style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 12.5)),
+            style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: AppText.sm)),
         const SizedBox(height: 12),
         ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           child: LinearProgressIndicator(
             value: total == 0 ? 1 : ok / total,
             minHeight: 9,
@@ -258,7 +258,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -266,36 +266,36 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.md)),
             child: Icon(m.icon, color: color, size: 22),
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(m.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+            child: Text(m.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md)),
           ),
           if (!list)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.xl)),
               child: Text('${i.count}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
             ),
         ]),
         const SizedBox(height: 8),
-        Text(m.why, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+        Text(m.why, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
         if (i.names.isNotEmpty) ...[
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final n in i.names)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
-                child: Text(n, style: const TextStyle(fontSize: 12)),
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(AppRadius.md)),
+                child: Text(n, style: const TextStyle(fontSize: AppText.sm)),
               ),
             if (i.count > i.names.length)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Text('و ${i.count - i.names.length} ی تر',
-                    style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                    style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
               ),
           ]),
         ],
@@ -319,11 +319,11 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
     return Container(
       key: Key('ready-ok-${i.key}'),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(color: attGreen.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: attGreen.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Row(children: [
         const Icon(Icons.check_circle_rounded, color: attGreen, size: 20),
         const SizedBox(width: 8),
-        Expanded(child: Text(m.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+        Expanded(child: Text(m.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.sm))),
       ]),
     );
   }

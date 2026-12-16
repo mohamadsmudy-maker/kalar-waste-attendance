@@ -116,13 +116,13 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
           const Row(children: [
             Icon(Icons.gavel_rounded, color: attRed),
             SizedBox(width: 8),
-            Expanded(child: Text('هۆکار و بڕی لێبڕین', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
+            Expanded(child: Text('هۆکار و بڕی لێبڕین', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),
           ]),
           const SizedBox(height: 4),
           Text(
             'بۆ گۆڕینی بڕ دەست لە هۆکارەکە بدە. چاودێر کاتی لێبڕین تەنها لەم لیستە هەڵدەبژێرێت و بڕەکە ناتوانێت بیگۆڕێت. '
             'بۆ حاڵەتی تر «هۆکاری تر» هەیە، بەڵام دەبێت ڕوونکردنەوە بنووسێت.',
-            style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+            style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
           ),
           const SizedBox(height: 6),
           if (_error)

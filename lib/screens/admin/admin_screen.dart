@@ -359,12 +359,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(sections[tabs.index].$2, style: const TextStyle(fontSize: 18, height: 1.3)),
+                        Text(sections[tabs.index].$2, style: const TextStyle(fontSize: AppText.xl, height: 1.3)),
                         Text(
                           'ژینگەپارێزی کەلار',
                           style: TextStyle(
                             fontFamily: AppTheme.body,
-                            fontSize: 11.5,
+                            fontSize: AppText.xs,
                             fontWeight: FontWeight.w500,
                             color: Color(0xB3FFFFFF),
                           ),
@@ -471,7 +471,7 @@ class _AdminSidebar extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(22, 14, 22, 4),
           child: Text(title,
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xC7FFFFFF))),
+              style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: Color(0xC7FFFFFF))),
         ),
         for (final i in ids)
           if (i >= 0)
@@ -523,9 +523,9 @@ class _AdminSidebar extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('ژینگەپارێزی کەلار',
-                        style: TextStyle(fontFamily: AppTheme.display, fontSize: 16, fontWeight: FontWeight.w800,
+                        style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.lg, fontWeight: FontWeight.w800,
                             color: Colors.white, height: 1.3)),
-                    Text('سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار', style: TextStyle(fontSize: 12.5, color: Color(0xB3FFFFFF))),
+                    Text('سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار', style: TextStyle(fontSize: AppText.sm, color: Color(0xB3FFFFFF))),
                   ]),
                 ),
               ]),
@@ -586,7 +586,7 @@ class PersonCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
         margin: const EdgeInsets.symmetric(vertical: 5),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 4, 12),
@@ -600,7 +600,7 @@ class PersonCard extends StatelessWidget {
                       child: Text(name,
                           style: TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 15.5,
+                              fontSize: AppText.lg,
                               height: 1.35,
                               decoration: struck ? TextDecoration.lineThrough : null,
                               color: struck ? AppColors.muted : AppColors.ink)),
@@ -610,7 +610,7 @@ class PersonCard extends StatelessWidget {
                         padding: const EdgeInsetsDirectional.only(start: 8, end: 6),
                         child: Text(amount!,
                             style: TextStyle(
-                                fontFamily: AppTheme.display, fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.brand)),
+                                fontFamily: AppTheme.display, fontWeight: FontWeight.w800, fontSize: AppText.lg, color: AppColors.brand)),
                       ),
                   ]),
                   if (chips.isNotEmpty) ...[
@@ -621,10 +621,10 @@ class PersonCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                           decoration: BoxDecoration(
                             color: color.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(AppRadius.xl),
                           ),
                           child: Text(text,
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color.withValues(alpha: 0.9))),
+                              style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: color.withValues(alpha: 0.9))),
                         ),
                     ]),
                   ],
@@ -632,16 +632,16 @@ class PersonCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Row(children: [
                       for (final (label, value, color) in stats) ...[
-                        Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: color)),
+                        Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: color)),
                         const SizedBox(width: 4),
-                        Text(label, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                        Text(label, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                         const SizedBox(width: 14),
                       ],
                     ]),
                   ],
                   if (footer != null && footer!.isNotEmpty) ...[
                     const SizedBox(height: 6),
-                    Text(footer!, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                    Text(footer!, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                   ],
                 ]),
               ),
@@ -668,9 +668,9 @@ class _SideItem extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       child: Material(
         color: active ? const Color(0x14FFFFFF) : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: onTap,
           child: SizedBox(
             height: 46,
@@ -687,15 +687,15 @@ class _SideItem extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(label,
-                    style: TextStyle(fontSize: 14.5, fontWeight: active ? FontWeight.w800 : FontWeight.w600, color: fg)),
+                    style: TextStyle(fontSize: AppText.md, fontWeight: active ? FontWeight.w800 : FontWeight.w600, color: fg)),
               ),
               if (badge > 0)
                 Container(
                   margin: const EdgeInsetsDirectional.only(end: 10),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-                  decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(20)),
+                  decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
                   child: Text('$badge',
-                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                      style: const TextStyle(color: Colors.white, fontSize: AppText.sm, fontWeight: FontWeight.w800)),
                 ),
             ]),
           ),

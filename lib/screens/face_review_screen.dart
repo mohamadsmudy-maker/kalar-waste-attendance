@@ -31,13 +31,13 @@ class _StoredImage extends StatelessWidget {
         Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm),
         ),
         const SizedBox(height: 4),
         AspectRatio(
           aspectRatio: 3 / 4,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: ColoredBox(
               color: Colors.grey.withValues(alpha: 0.15),
               child: url == null
@@ -187,12 +187,12 @@ Future<void> showPairCompare(BuildContext context, List<PairCheck> pair) {
               children: [
                 const Text(
                   'ئەگەر هەمان ڕووخسار لە هەردوو سێلفییەکەدا بێت، یەک کەس هەردوو مۆبایلەکەی هەڵگرتووە.',
-                  style: TextStyle(fontSize: 12.5),
+                  style: TextStyle(fontSize: AppText.sm),
                 ),
                 for (final p in pair) ...[
                   const Divider(),
-                  Text(p.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-                  Text(statusText(p), style: const TextStyle(fontSize: 12.5)),
+                  Text(p.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+                  Text(statusText(p), style: const TextStyle(fontSize: AppText.sm)),
                   const SizedBox(height: 6),
                   Row(
                     children: [
@@ -473,7 +473,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
                               fillColor: AppColors.surface,
                               isDense: true,
                               border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(AppRadius.lg),
                                 borderSide: BorderSide.none,
                               ),
                             ),
@@ -585,25 +585,25 @@ Widget _groupChip(String label, int n, IconData icon, bool on, VoidCallback onTa
   padding: const EdgeInsetsDirectional.only(end: 8),
   child: Material(
     color: on ? const Color(0xFF0B3326) : AppColors.surface,
-    borderRadius: BorderRadius.circular(20),
+    borderRadius: BorderRadius.circular(AppRadius.xl),
     child: InkWell(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 16, color: on ? const Color(0xFFE9D9A6) : AppColors.fg(Color(0xFF0B3326))),
           const SizedBox(width: 6),
-          Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: on ? Colors.white : AppColors.ink)),
+          Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, color: on ? Colors.white : AppColors.ink)),
           const SizedBox(width: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
             decoration: BoxDecoration(
               color: on ? Colors.white24 : AppColors.line,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Text('$n',
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: on ? Colors.white : AppColors.muted)),
+                style: TextStyle(fontSize: AppText.xs, fontWeight: FontWeight.w800, color: on ? Colors.white : AppColors.muted)),
           ),
         ]),
       ),
@@ -626,23 +626,23 @@ class _GroupHeader extends StatelessWidget {
       Container(
         width: 34,
         height: 34,
-        decoration: BoxDecoration(color: const Color(0xFF0B3326), borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(color: const Color(0xFF0B3326), borderRadius: BorderRadius.circular(AppRadius.md)),
         child: Icon(icon, size: 18, color: const Color(0xFFE9D9A6)),
       ),
       const SizedBox(width: 10),
       Expanded(
-        child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+        child: Text(title, style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900)),
       ),
       if (pending > 0) ...[
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(color: attOrange.withValues(alpha: .14), borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: attOrange.withValues(alpha: .14), borderRadius: BorderRadius.circular(AppRadius.md)),
           child: Text('$pending چاوەڕێ',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: attOrange)),
+              style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: attOrange)),
         ),
         const SizedBox(width: 8),
       ],
-      Text('$count کەس', style: TextStyle(fontSize: 12.5, color: AppColors.muted, fontWeight: FontWeight.w700)),
+      Text('$count کەس', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700)),
     ]),
   );
 }
@@ -670,9 +670,9 @@ class _FaceHero extends StatelessWidget {
       return Expanded(
         child: Material(
           color: on ? AppColors.surface : Colors.white.withValues(alpha: .10),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             onTap: () => onSelect(f),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -684,7 +684,7 @@ class _FaceHero extends StatelessWidget {
                   Text(
                     '$v',
                     style: TextStyle(
-                      fontSize: 22,
+                      fontSize: AppText.h2,
                       fontWeight: FontWeight.w900,
                       height: 1.1,
                       color: on ? accent : Colors.white,
@@ -696,7 +696,7 @@ class _FaceHero extends StatelessWidget {
                     child: Text(
                       label,
                       maxLines: 1,
-                      style: TextStyle(fontSize: 11.5, color: on ? AppColors.muted : Colors.white70),
+                      style: TextStyle(fontSize: AppText.xs, color: on ? AppColors.muted : Colors.white70),
                     ),
                   ),
                 ],
@@ -710,7 +710,7 @@ class _FaceHero extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         gradient: const LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
@@ -728,12 +728,12 @@ class _FaceHero extends StatelessWidget {
                   children: [
                     Text(
                       'سێلفی خۆناساندن',
-                      style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900),
+                      style: TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900),
                     ),
                     SizedBox(height: 2),
                     Text(
                       'سێلفییەکە لەگەڵ وێنەی پرۆفایل بەراورد بکە، پاشان بڕیار بدە',
-                      style: TextStyle(color: Colors.white70, fontSize: 12.5),
+                      style: TextStyle(color: Colors.white70, fontSize: AppText.sm),
                     ),
                   ],
                 ),
@@ -758,7 +758,7 @@ class _FaceHero extends StatelessWidget {
                       child: FittedBox(
                         child: Text(
                           '${(pct * 100).round()}٪',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.md),
                         ),
                       ),
                     ),
@@ -800,7 +800,7 @@ class _FaceCard extends StatelessWidget {
     return Material(
       color: AppColors.surface,
       elevation: 0,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -863,13 +863,13 @@ class _FaceCard extends StatelessWidget {
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w900,
-                          fontSize: 15.5,
+                          fontSize: AppText.lg,
                           height: 1.25,
                         ),
                       ),
                       if (team.isNotEmpty)
                         Text(team, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                            style: const TextStyle(color: Colors.white70, fontSize: AppText.sm)),
                     ],
                   ),
                 ),
@@ -891,7 +891,7 @@ class _FaceCard extends StatelessWidget {
                           when,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                          style: TextStyle(fontSize: AppText.xs, color: AppColors.muted),
                         ),
                       ),
                     ],
@@ -904,7 +904,7 @@ class _FaceCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(f.reviewedBy!, maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                              style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
                         ),
                       ]),
                     ),
@@ -1010,13 +1010,13 @@ Widget _statusChip(String status, {bool solid = false}) {
     'approved' => ('پەسەندکراو', attGreen, Icons.verified_rounded),
     'rejected' => ('ڕەتکراوە', attRed, Icons.block_rounded),
     'none' => ('وێنەی نوێ داواکراوە', attOrange, Icons.replay_rounded),
-    _ => ('چاوەڕێی بڕیار', const Color(0xFF8A5A00), Icons.hourglass_top_rounded),
+    _ => ('چاوەڕێی بڕیار', AppColors.warn, Icons.hourglass_top_rounded),
   };
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
     decoration: BoxDecoration(
       color: solid ? Colors.white.withValues(alpha: .94) : color.withValues(alpha: .12),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -1025,7 +1025,7 @@ Widget _statusChip(String status, {bool solid = false}) {
         const SizedBox(width: 4),
         Text(
           label,
-          style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 11.5),
+          style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: AppText.xs),
         ),
       ],
     ),
@@ -1051,7 +1051,7 @@ class FaceScoreBadge extends StatelessWidget {
         : (low ? '⚠️ $pct٪ — لەوانەیە کەسێکی تر بێت' : '🤖 $pct٪');
     return Container(
       padding: EdgeInsets.symmetric(horizontal: large ? 10 : 6, vertical: large ? 6 : 1),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.sm)),
       child: Text(text,
           style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: large ? 13 : 11)),
     );

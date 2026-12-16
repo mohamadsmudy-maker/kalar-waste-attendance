@@ -24,7 +24,7 @@ Color get _bg => AppColors.wash;
 Color get _line => AppColors.line;
 Color get _muted => AppColors.muted;
 Color get _gold => AppColors.gold;
-const _fuelC = Color(0xFFB7791F);
+Color get _fuelC => AppColors.fuel;
 
 String _ago(DateTime? t) {
   if (t == null) return '—';
@@ -158,7 +158,7 @@ class _StoreScreenState extends State<StoreScreen> {
               Text(
                 'ئەو ژمارەیەی ئێستا لەسەر کیلۆمەتری ئۆتۆمبێلەکە دەیبینیت بنووسە. '
                 'دوای ئەوە ئەپەکە خۆی کیلۆمەترەکە زیاد دەکات بەپێی ڕۆیشتنی شۆفێرەکەی.',
-                style: TextStyle(fontSize: 13, height: 1.5, color: _muted),
+                style: TextStyle(fontSize: AppText.sm, height: 1.5, color: _muted),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -341,16 +341,16 @@ class _StoreScreenState extends State<StoreScreen> {
         final c = it.onHand <= 0 ? AppColors.muted : (low ? attRed : attGreen);
         Widget act(String key, IconData icon, Color color, String title, String sub) => Material(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               child: InkWell(
                 key: Key('item-act-$key'),
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 onTap: () => Navigator.pop(ctx, key),
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 104),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     border: Border.all(color: _line),
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -358,15 +358,15 @@ class _StoreScreenState extends State<StoreScreen> {
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                          color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+                          color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
                       child: Icon(icon, color: color, size: 20),
                     ),
                     const SizedBox(height: 10),
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md)),
                     Text(sub,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.5, color: _muted)),
+                        style: TextStyle(fontSize: AppText.xs, color: _muted)),
                   ]),
                 ),
               ),
@@ -415,28 +415,28 @@ class _StoreScreenState extends State<StoreScreen> {
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(colors: [Color(0xFF0F3B2A), Color(0xFF1B5E43)]),
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
                         ),
                         child: Row(children: [
                           Container(
                             width: 48,
                             height: 48,
                             decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+                                color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.lg)),
                             child: Icon(_itemIcon(it), color: _gold, size: 26),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(it.name,
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.xl)),
                               Text(
                                   it.onHand <= 0
                                       ? 'نەماوە'
                                       : low
                                           ? 'کەمە • کەمترین: ${storeQty(it.minQty)}'
                                           : 'لە مەخزەندایە',
-                                  style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: 12)),
+                                  style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: AppText.sm)),
                             ]),
                           ),
                           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -445,9 +445,9 @@ class _StoreScreenState extends State<StoreScreen> {
                                     color: c == attRed ? const Color(0xFFFF9E94) : Colors.white,
                                     fontFamily: AppTheme.display,
                                     fontWeight: FontWeight.w900,
-                                    fontSize: 28)),
+                                    fontSize: AppText.h1)),
                             Text('${it.unit} ماوە',
-                                style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: 11.5)),
+                                style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: AppText.xs)),
                           ]),
                         ]),
                       ),
@@ -461,15 +461,15 @@ class _StoreScreenState extends State<StoreScreen> {
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                 decoration: BoxDecoration(
                                     color: AppColors.surface,
-                                    borderRadius: BorderRadius.circular(14),
+                                    borderRadius: BorderRadius.circular(AppRadius.lg),
                                     border: Border.all(color: _line)),
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text(f.$1, style: TextStyle(fontSize: 11, color: _muted)),
+                                  Text(f.$1, style: TextStyle(fontSize: AppText.xs, color: _muted)),
                                   FittedBox(
                                     fit: BoxFit.scaleDown,
                                     alignment: AlignmentDirectional.centerStart,
                                     child: Text(f.$2,
-                                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md)),
                                   ),
                                 ]),
                               ),
@@ -536,7 +536,7 @@ class _StoreScreenState extends State<StoreScreen> {
                 const Text('مەخزەن', style: TextStyle(fontWeight: FontWeight.w900)),
                 Text(
                   'گاز، کەرەستە و ئۆتۆمبێلەکان',
-                  style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: 12.5),
+                  style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: AppText.sm),
                 ),
               ],
             ),
@@ -575,7 +575,7 @@ class _StoreScreenState extends State<StoreScreen> {
               indicatorWeight: 3,
               labelColor: Colors.white,
               unselectedLabelColor: Colors.white60,
-              labelStyle: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
+              labelStyle: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md),
               tabs: [
                 Tab(text: 'کەرەستە'),
                 Tab(text: 'ئۆتۆمبێل'),
@@ -610,11 +610,11 @@ class _StoreScreenState extends State<StoreScreen> {
                               key: const Key('store-give'),
                               style: FilledButton.styleFrom(
                                 backgroundColor: _deep,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                               ),
                               onPressed: () => _issue(),
                               icon: Icon(Icons.qr_code_scanner_rounded, color: _gold),
-                              label: const Text('دان', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                              label: const Text('دان', style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900)),
                             ),
                           ),
                         ),
@@ -628,11 +628,11 @@ class _StoreScreenState extends State<StoreScreen> {
                                 foregroundColor: AppColors.deepText,
                                 side: BorderSide(color: _deep, width: 1.4),
                                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                               ),
                               onPressed: () => _receive(),
                               icon: const Icon(Icons.move_to_inbox_rounded),
-                              label: const Text('هاتن', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                              label: const Text('هاتن', style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800)),
                             ),
                           ),
                         ),
@@ -647,12 +647,12 @@ class _StoreScreenState extends State<StoreScreen> {
                                 foregroundColor: AppColors.deepText,
                                 side: BorderSide(color: _deep, width: 1.4),
                                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                               ),
                               onPressed: _lots,
                               icon: const Icon(Icons.groups_rounded),
                               label: const FittedBox(
-                                child: Text('بە کۆمەڵ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                                child: Text('بە کۆمەڵ', style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800)),
                               ),
                             ),
                           ),
@@ -789,8 +789,8 @@ class _StoreScreenState extends State<StoreScreen> {
     crossAxisAlignment: CrossAxisAlignment.baseline,
     textBaseline: TextBaseline.alphabetic,
     children: [
-      Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-      if (sub != null) ...[const SizedBox(width: 8), Text(sub, style: TextStyle(color: _muted, fontSize: 13))],
+      Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
+      if (sub != null) ...[const SizedBox(width: 8), Text(sub, style: TextStyle(color: _muted, fontSize: AppText.sm))],
     ],
   );
 
@@ -845,15 +845,15 @@ class _StoreScreenState extends State<StoreScreen> {
     final a = _fuelAlerts;
     return Material(
       color: AppColors.soft(Color(0xFFFFF4F2)),
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         key: const Key('fuel-alerts'),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         onTap: _openFuelAlerts,
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.all(color: attRed.withValues(alpha: .35), width: 1.3),
           ),
           child: Column(
@@ -866,10 +866,10 @@ class _StoreScreenState extends State<StoreScreen> {
                   Expanded(
                     child: Text(
                       'گازی نائاسایی • ${a.length}',
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: attRed),
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: attRed),
                     ),
                   ),
-                  Text('٣٠ ڕۆژی ڕابردوو', style: TextStyle(color: _muted, fontSize: 12)),
+                  Text('٣٠ ڕۆژی ڕابردوو', style: TextStyle(color: _muted, fontSize: AppText.sm)),
                 ],
               ),
               const SizedBox(height: 8),
@@ -880,11 +880,11 @@ class _StoreScreenState extends State<StoreScreen> {
                     '${x.at.day}/${x.at.month} • ${x.vehicle} • ${storeQty(x.liters)} لیتر • ${x.title}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.md),
                   ),
                 ),
               if (a.length > 3)
-                Text('+ ${a.length - 3} ی تر • هەمووی ببینە', style: const TextStyle(color: attRed, fontSize: 12.5)),
+                Text('+ ${a.length - 3} ی تر • هەمووی ببینە', style: const TextStyle(color: attRed, fontSize: AppText.sm)),
             ],
           ),
         ),
@@ -902,7 +902,7 @@ class _StoreScreenState extends State<StoreScreen> {
             foregroundColor: Colors.white,
             side: BorderSide(color: Colors.white.withValues(alpha: .28)),
             padding: const EdgeInsets.symmetric(vertical: 10),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
           ),
           onPressed: () => _reports(s),
           child: Text(t, style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -913,13 +913,13 @@ class _StoreScreenState extends State<StoreScreen> {
       color: Colors.transparent,
       child: InkWell(
         key: const Key('store-report-banner'),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         onTap: _reports,
         child: Ink(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           decoration: BoxDecoration(
             gradient: const LinearGradient(colors: [Color(0xFF123F2F), Color(0xFF235E45)]),
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -929,7 +929,7 @@ class _StoreScreenState extends State<StoreScreen> {
                   Container(
                     width: 42,
                     height: 42,
-                    decoration: BoxDecoration(color: _gold.withValues(alpha: .18), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: _gold.withValues(alpha: .18), borderRadius: BorderRadius.circular(AppRadius.md)),
                     child: Icon(Icons.insights_rounded, color: _gold),
                   ),
                   const SizedBox(width: 12),
@@ -939,11 +939,11 @@ class _StoreScreenState extends State<StoreScreen> {
                       children: [
                         Text(
                           'ڕاپۆرت و چارت',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16),
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg),
                         ),
                         Text(
                           'کێ چی بردووە، گازی ئۆتۆمبێل و شۆفێر، وەرشە',
-                          style: TextStyle(color: Colors.white70, fontSize: 12),
+                          style: TextStyle(color: Colors.white70, fontSize: AppText.sm),
                         ),
                       ],
                     ),
@@ -970,7 +970,7 @@ class _StoreScreenState extends State<StoreScreen> {
     padding: const EdgeInsets.all(22),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       border: Border.all(color: _gold.withValues(alpha: .55), width: 1.4),
     ),
     child: Row(
@@ -979,27 +979,27 @@ class _StoreScreenState extends State<StoreScreen> {
         Container(
           width: 54,
           height: 54,
-          decoration: BoxDecoration(color: _gold.withValues(alpha: .16), borderRadius: BorderRadius.circular(16)),
-          child: const Icon(Icons.move_to_inbox_rounded, color: _fuelC, size: 30),
+          decoration: BoxDecoration(color: _gold.withValues(alpha: .16), borderRadius: BorderRadius.circular(AppRadius.lg)),
+          child: Icon(Icons.move_to_inbox_rounded, color: _fuelC, size: 30),
         ),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('مەخزەن هێشتا بەتاڵە', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+              const Text('مەخزەن هێشتا بەتاڵە', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
               const SizedBox(height: 6),
               Text(
                 'هەر کاتێک گاز یان کەرەستە هات، بە «هاتن» داخلی بکە و نرخەکەشی بنووسە. '
                 'دوای ئەوە دەتوانیت بە سکانی QR بیدەیت بە کرێکار یان ئۆتۆمبێل، و بڕی ماوە خۆی دەژمێردرێت.',
-                style: TextStyle(color: _muted, height: 1.6, fontSize: 13.5),
+                style: TextStyle(color: _muted, height: 1.6, fontSize: AppText.md),
               ),
               const SizedBox(height: 14),
               FilledButton.icon(
                 key: const Key('store-first-in'),
                 style: FilledButton.styleFrom(
                   backgroundColor: _deep,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                 ),
                 onPressed: () => _receive(),
@@ -1018,7 +1018,7 @@ class _StoreScreenState extends State<StoreScreen> {
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       border: Border.all(color: _line),
     ),
     child: Column(
@@ -1027,7 +1027,7 @@ class _StoreScreenState extends State<StoreScreen> {
         Row(
           children: [
             Expanded(
-              child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+              child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
             ),
             ?trailing,
           ],
@@ -1042,7 +1042,7 @@ class _StoreScreenState extends State<StoreScreen> {
   Widget _actionsPanel() => Container(
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       gradient: LinearGradient(
         begin: AlignmentDirectional.topStart,
         end: AlignmentDirectional.bottomEnd,
@@ -1054,12 +1054,12 @@ class _StoreScreenState extends State<StoreScreen> {
       children: [
         const Text(
           'کارە خێراکان',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg),
         ),
         const SizedBox(height: 4),
         const Text(
           'دان بە سکانی QR ـی باجی کرێکار یان ستیکەری ئۆتۆمبێل',
-          style: TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.5),
+          style: TextStyle(color: Colors.white70, fontSize: AppText.sm, height: 1.5),
         ),
         const SizedBox(height: 14),
         SizedBox(
@@ -1069,11 +1069,11 @@ class _StoreScreenState extends State<StoreScreen> {
             style: FilledButton.styleFrom(
               backgroundColor: _gold,
               foregroundColor: const Color(0xFF1B1405),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
             ),
             onPressed: () => _issue(),
             icon: const Icon(Icons.qr_code_scanner_rounded),
-            label: const Text('دان', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+            label: const Text('دان', style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900)),
           ),
         ),
         const SizedBox(height: 10),
@@ -1106,7 +1106,7 @@ class _StoreScreenState extends State<StoreScreen> {
       style: OutlinedButton.styleFrom(
         foregroundColor: Colors.white,
         side: const BorderSide(color: Colors.white38),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       ),
       onPressed: onTap,
       icon: Icon(icon, size: 20),
@@ -1139,7 +1139,7 @@ class _StoreScreenState extends State<StoreScreen> {
       children: [
         for (final i in list)
           InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             onTap: () => _receive(i),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
@@ -1156,7 +1156,7 @@ class _StoreScreenState extends State<StoreScreen> {
                           Text(
                             'پێشنیار: ${storeQty(i.buySuggestion!)} ${i.unit} بکڕە'
                             '${i.avgMonth > 0 ? ' • مانگانە ≈ ${storeQty(i.avgMonth)}' : ''}',
-                            style: TextStyle(color: _muted, fontSize: 12),
+                            style: TextStyle(color: _muted, fontSize: AppText.sm),
                           ),
                       ],
                     ),
@@ -1255,7 +1255,7 @@ class _StoreScreenState extends State<StoreScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     side: BorderSide(color: _line),
                     backgroundColor: AppColors.surface,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                   ),
                   onPressed: _reports,
                   icon: const Icon(Icons.insights_rounded),
@@ -1310,15 +1310,15 @@ class _Kpi extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: AppColors.surface,
-    borderRadius: BorderRadius.circular(20),
+    borderRadius: BorderRadius.circular(AppRadius.xl),
     child: InkWell(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       onTap: onTap,
       child: Container(
         height: 116,
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           border: Border.all(color: _line),
         ),
         child: Column(
@@ -1329,7 +1329,7 @@ class _Kpi extends StatelessWidget {
                 Container(
                   width: 34,
                   height: 34,
-                  decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
                   child: Icon(icon, color: color, size: 19),
                 ),
                 const SizedBox(width: 8),
@@ -1338,7 +1338,7 @@ class _Kpi extends StatelessWidget {
                   child: Text(
                     label,
                     maxLines: 2,
-                    style: TextStyle(color: _muted, fontSize: 12.5, height: 1.25, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: _muted, fontSize: AppText.sm, height: 1.25, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -1353,7 +1353,7 @@ class _Kpi extends StatelessWidget {
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       value,
-                      style: TextStyle(fontFamily: AppTheme.display, fontSize: 27, fontWeight: FontWeight.w800, color: color),
+                      style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.h1, fontWeight: FontWeight.w800, color: color),
                     ),
                   ),
                 ),
@@ -1366,7 +1366,7 @@ class _Kpi extends StatelessWidget {
                       child: Text(
                         note!,
                         maxLines: 2,
-                        style: TextStyle(color: _muted, fontSize: 11, height: 1.2),
+                        style: TextStyle(color: _muted, fontSize: AppText.xs, height: 1.2),
                       ),
                     ),
                   ),
@@ -1409,7 +1409,7 @@ class _FuelHero extends StatelessWidget {
             padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: .05),
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: Colors.white30, width: 1.4),
             ),
             child: Align(
@@ -1419,7 +1419,7 @@ class _FuelHero extends StatelessWidget {
                 widthFactor: 1,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
@@ -1434,7 +1434,7 @@ class _FuelHero extends StatelessWidget {
             child: Center(
               child: Text(
                 never ? '—' : '$pct٪',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg),
               ),
             ),
           ),
@@ -1446,11 +1446,11 @@ class _FuelHero extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+        Text(label, style: const TextStyle(color: Colors.white60, fontSize: AppText.sm)),
         const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15.5),
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.lg),
         ),
       ],
     );
@@ -1466,7 +1466,7 @@ class _FuelHero extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: _gold,
           foregroundColor: const Color(0xFF1B1405),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         ),
         onPressed: onGive,
@@ -1477,7 +1477,7 @@ class _FuelHero extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: Colors.white,
           side: const BorderSide(color: Colors.white38),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         ),
         onPressed: onReceive,
@@ -1497,7 +1497,7 @@ class _FuelHero extends StatelessWidget {
             Flexible(
               child: Text(
                 item.name,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15.5),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.lg),
               ),
             ),
             const SizedBox(width: 8),
@@ -1530,7 +1530,7 @@ class _FuelHero extends StatelessWidget {
               ),
               TextSpan(
                 text: '  ${item.unit} ماوە',
-                style: const TextStyle(color: Colors.white70, fontSize: 15),
+                style: const TextStyle(color: Colors.white70, fontSize: AppText.lg),
               ),
             ],
           ),
@@ -1538,7 +1538,7 @@ class _FuelHero extends StatelessWidget {
         if (never)
           const Text(
             'یەکەم جار کە گاز هات، بە «هاتنی گاز» داخلی بکە.',
-            style: TextStyle(color: Colors.white70, fontSize: 12.5),
+            style: TextStyle(color: Colors.white70, fontSize: AppText.sm),
           ),
       ],
     );
@@ -1625,10 +1625,10 @@ class _Badge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.xl)),
     child: Text(
       text,
-      style: TextStyle(color: fg, fontSize: 11.5, fontWeight: FontWeight.w800),
+      style: TextStyle(color: fg, fontSize: AppText.xs, fontWeight: FontWeight.w800),
     ),
   );
 }
@@ -1653,14 +1653,14 @@ class _ItemTile extends StatelessWidget {
     final quiet = state == _Stock.never || state == _Stock.off;
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         onTap: onTap,
         child: Ink(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.all(color: state == _Stock.out || state == _Stock.low ? tone.withValues(alpha: .45) : _line),
           ),
           child: Opacity(
@@ -1675,7 +1675,7 @@ class _ItemTile extends StatelessWidget {
                       height: 36,
                       decoration: BoxDecoration(
                         color: (quiet ? _muted : AppColors.brand).withValues(alpha: .10),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       child: Icon(_itemIcon(item), size: 20, color: quiet ? _muted : AppColors.brand),
                     ),
@@ -1685,7 +1685,7 @@ class _ItemTile extends StatelessWidget {
                         item.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg),
                       ),
                     ),
                   ],
@@ -1713,7 +1713,7 @@ class _ItemTile extends StatelessWidget {
                             ),
                             TextSpan(
                               text: '  ${item.unit}',
-                              style: TextStyle(color: _muted, fontSize: 13),
+                              style: TextStyle(color: _muted, fontSize: AppText.sm),
                             ),
                           ],
                         ),
@@ -1751,7 +1751,7 @@ class _ItemTile extends StatelessWidget {
                   ].join('  •  '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: _muted, fontSize: 11.5),
+                  style: TextStyle(color: _muted, fontSize: AppText.xs),
                 ),
               ],
             ),
@@ -1775,9 +1775,9 @@ class _VehicleCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontSize: 11.5, color: _muted)),
+          Text(label, style: TextStyle(fontSize: AppText.xs, color: _muted)),
           const SizedBox(height: 2),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
         ],
       ),
     );
@@ -1785,7 +1785,7 @@ class _VehicleCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: _line),
       ),
       child: Column(
@@ -1796,7 +1796,7 @@ class _VehicleCard extends StatelessWidget {
               Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.lg)),
                 child: Icon(Icons.local_shipping_rounded, color: AppColors.brand),
               ),
               const SizedBox(width: 12),
@@ -1804,10 +1804,10 @@ class _VehicleCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(v.label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                    Text(v.label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                     Text(
                       v.driver == null ? 'شۆفێری بۆ دانەنراوە' : 'شۆفێر: ${v.driver}',
-                      style: TextStyle(fontSize: 12.5, color: v.driver == null ? attRed : _muted),
+                      style: TextStyle(fontSize: AppText.sm, color: v.driver == null ? attRed : _muted),
                     ),
                   ],
                 ),
@@ -1818,11 +1818,11 @@ class _VehicleCard extends StatelessWidget {
           const SizedBox(height: 14),
           // کیلۆمەتر
           InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             onTap: onKm,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(AppRadius.lg)),
               child: Row(
                 children: [
                   Icon(Icons.speed_rounded, color: _gold),
@@ -1841,7 +1841,7 @@ class _VehicleCard extends StatelessWidget {
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontFamily: AppTheme.display,
-                                    fontSize: 24,
+                                    fontSize: AppText.h2,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 1.5,
                                     fontFeatures: [FontFeature.tabularFigures()],
@@ -1872,7 +1872,7 @@ class _VehicleCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'دوایین گاز: ${storeQty(v.lastFuel ?? 0)} لیتر، ${_ago(v.lastFuelAt)}',
-              style: TextStyle(fontSize: 12, color: _muted),
+              style: TextStyle(fontSize: AppText.sm, color: _muted),
             ),
           ],
           const SizedBox(height: 12),
@@ -1881,7 +1881,7 @@ class _VehicleCard extends StatelessWidget {
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
                 backgroundColor: _fuelC,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
               ),
               onPressed: onFuel,
               icon: const Icon(Icons.local_gas_station_rounded),
@@ -1940,7 +1940,7 @@ class MoveTile extends StatelessWidget {
                 Text(
                   '${m.item}  •  $verb',
                   maxLines: 2,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md),
                 ),
                 Text(
                   [
@@ -1951,7 +1951,7 @@ class MoveTile extends StatelessWidget {
                     if (m.note.isNotEmpty) m.note,
                     if (m.returned) 'گەڕاوەتەوە',
                   ].join('  •  '),
-                  style: TextStyle(fontSize: 11.5, color: _muted),
+                  style: TextStyle(fontSize: AppText.xs, color: _muted),
                 ),
                 if (m.closed != null || m.replaced != null || m.scanned == false || const {'pending', 'yes', 'no'}.contains(m.confirm))
                   Padding(
@@ -1982,14 +1982,14 @@ class MoveTile extends StatelessWidget {
               Text(
                 '$sign${storeQty(m.qty.abs())}',
                 textDirection: TextDirection.ltr,
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: color),
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: color),
               ),
-              Text(m.unit, style: TextStyle(fontSize: 11, color: _muted)),
+              Text(m.unit, style: TextStyle(fontSize: AppText.xs, color: _muted)),
               if (onReturn != null)
                 TextButton(
                   style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero),
                   onPressed: onReturn,
-                  child: const Text('گەڕایەوە', style: TextStyle(fontSize: 12)),
+                  child: const Text('گەڕایەوە', style: TextStyle(fontSize: AppText.sm)),
                 ),
             ],
           ),
@@ -2007,8 +2007,8 @@ class _Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-    decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(8)),
-    child: Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color)),
+    decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.sm)),
+    child: Text(text, style: TextStyle(fontSize: AppText.xs, fontWeight: FontWeight.w800, color: color)),
   );
 }
 
@@ -2063,14 +2063,14 @@ class FuelAlertsPage extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: _line),
             ),
             child: Text(
               'ئەمانە بە خۆکاری دۆزراونەتەوە: گاز دوو جار لە یەک ڕۆژدا، گازی نوێ دوای کەمتر لە ٢٠ کم، '
               'یان مەسرەفێک کە زیاتر لە ٤٠٪ لە ئاستی ئاسایی هەمان ئۆتۆمبێل زیاترە. هەموویان مانای دزی نییە؛ '
               'بەڵام شایەنی پرسیارن. ئەم لیستە تەنها ئەدمین دەیبینێت.',
-              style: TextStyle(color: _muted, height: 1.6, fontSize: 13),
+              style: TextStyle(color: _muted, height: 1.6, fontSize: AppText.sm),
             ),
           ),
           if (alerts.isEmpty)
@@ -2084,7 +2084,7 @@ class FuelAlertsPage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(color: attRed.withValues(alpha: .3)),
               ),
               child: Row(
@@ -2108,7 +2108,7 @@ class FuelAlertsPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(a.vehicle, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                        Text(a.vehicle, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                         Text(a.title, style: const TextStyle(color: attRed, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 2),
                         Text(
@@ -2118,9 +2118,9 @@ class FuelAlertsPage extends StatelessWidget {
                             '${storeQty(a.liters)} لیتر',
                             if (a.by.isNotEmpty) 'دەری کرد: ${a.by}',
                           ].join('  •  '),
-                          style: TextStyle(color: _muted, fontSize: 12.5),
+                          style: TextStyle(color: _muted, fontSize: AppText.sm),
                         ),
-                        Text(a.detail, style: TextStyle(color: _muted, fontSize: 12.5)),
+                        Text(a.detail, style: TextStyle(color: _muted, fontSize: AppText.sm)),
                       ],
                     ),
                   ),
@@ -2174,7 +2174,7 @@ class StoreCountsPage extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
                     color: AppColors.soft(Color(0xFFFFF4F2)),
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     border: Border.all(color: attRed.withValues(alpha: .3)),
                   ),
                   child: Text(
@@ -2188,7 +2188,7 @@ class StoreCountsPage extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     border: Border.all(color: _line),
                   ),
                   child: Row(
@@ -2200,11 +2200,11 @@ class StoreCountsPage extends StatelessWidget {
                             Text(c.item, style: const TextStyle(fontWeight: FontWeight.w900)),
                             Text(
                               'سیستەم ${storeQty(c.expected)} • ژمێردرا ${storeQty(c.counted)} ${c.unit}',
-                              style: TextStyle(color: _muted, fontSize: 12.5),
+                              style: TextStyle(color: _muted, fontSize: AppText.sm),
                             ),
                             Text(
                               '${c.at.day}/${c.at.month}/${c.at.year}${c.by.isEmpty ? '' : ' • ${c.by}'}',
-                              style: TextStyle(color: _muted, fontSize: 12),
+                              style: TextStyle(color: _muted, fontSize: AppText.sm),
                             ),
                           ],
                         ),
@@ -2216,12 +2216,12 @@ class StoreCountsPage extends StatelessWidget {
                             '${c.diff > 0 ? '+' : '-'}${storeQty(c.diff.abs())} ${c.unit}',
                             style: TextStyle(
                               fontWeight: FontWeight.w900,
-                              fontSize: 16,
+                              fontSize: AppText.lg,
                               color: c.diff < 0 ? attRed : AppColors.present,
                             ),
                           ),
                           if (c.value != null && c.value != 0)
-                            Text('${storeQty(c.value!.abs())} دینار', style: TextStyle(color: _muted, fontSize: 12)),
+                            Text('${storeQty(c.value!.abs())} دینار', style: TextStyle(color: _muted, fontSize: AppText.sm)),
                         ],
                       ),
                     ],
@@ -2270,7 +2270,7 @@ class StoreSheet extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
                     const SizedBox(height: 14),
                     ...children,
                   ],
@@ -2284,31 +2284,14 @@ class StoreSheet extends StatelessWidget {
   );
 }
 
-InputDecoration storeInput(String label, {String? suffix}) => InputDecoration(
-  labelText: label,
-  counterText: '',
-  suffixText: suffix,
-  filled: true,
-  fillColor: AppColors.wash,
-  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-);
+/// خانەی نووسینی مەخزەن: هەمان شێوازی گشتیی ئەپەکە (inputDecorationTheme)
+InputDecoration storeInput(String label, {String? suffix}) =>
+    InputDecoration(labelText: label, counterText: '', suffixText: suffix);
 
-Widget storeError(String msg) => Container(
-  margin: const EdgeInsets.only(top: 10),
-  padding: const EdgeInsets.all(12),
-  decoration: BoxDecoration(color: attRed.withValues(alpha: .08), borderRadius: BorderRadius.circular(14)),
-  child: Row(
-    children: [
-      const Icon(Icons.error_outline_rounded, color: attRed, size: 20),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Text(
-          msg,
-          style: const TextStyle(color: attRed, fontWeight: FontWeight.w700),
-        ),
-      ),
-    ],
-  ),
+/// هەڵەی ناو پەنجەرەکانی مەخزەن: هەمان پارچەی هاوبەشی «AttSheetFrame.info»
+Widget storeError(String msg) => Padding(
+  padding: const EdgeInsets.only(top: AppSpace.sm),
+  child: AttSheetFrame.info(msg, color: AppColors.danger, icon: Icons.error_outline_rounded),
 );
 
 // ── هاتنی کەرەستە ──
@@ -2460,15 +2443,15 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
               width: w,
               child: Material(
                 color: it.id == _item.id ? AppColors.mint : AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 child: InkWell(
                   key: Key('receive-item-${it.id}'),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   onTap: _busy ? null : () => setState(() => _item = it),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       border: Border.all(
                           color: it.id == _item.id ? AppColors.brand : _line, width: it.id == _item.id ? 1.6 : 1),
                     ),
@@ -2480,9 +2463,9 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                           Text(it.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                           Text('${storeQty(it.onHand)} ${it.unit}',
-                              maxLines: 1, style: TextStyle(fontSize: 11, color: _muted)),
+                              maxLines: 1, style: TextStyle(fontSize: AppText.xs, color: _muted)),
                         ]),
                       ),
                     ]),
@@ -2509,7 +2492,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
           child: Container(
             key: const Key('receive-preview'),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: AppColors.mint.withValues(alpha: .5), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: AppColors.mint.withValues(alpha: .5), borderRadius: BorderRadius.circular(AppRadius.md)),
             child: Row(children: [
               Icon(Icons.inventory_2_rounded, size: 18, color: AppColors.brand),
               const SizedBox(width: 8),
@@ -2517,7 +2500,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                 child: Text(
                     'ئێستا ${storeQty(_item.onHand)} ${_item.unit}'
                     '${q > 0 ? '  ←  دوای هاتن ${storeQty(_item.onHand + q)} ${_item.unit}' : ''}',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm)),
               ),
             ]),
           ),
@@ -2552,7 +2535,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
         child: FilledButton(
           style: FilledButton.styleFrom(
             backgroundColor: _deep,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
           ),
           onPressed: _busy ? null : _save,
           child: _busy
@@ -2565,7 +2548,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                   _lines.isEmpty || (_lines.length == 1 && _q == null)
                       ? 'تۆمارکردن'
                       : 'تۆمارکردنی ${_lines.length + (_q == null ? 0 : 1)} کەرەستە',
-                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
         ),
       ),
     ],
@@ -2577,7 +2560,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: _line),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -2585,7 +2568,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
             Icon(Icons.receipt_long_rounded, size: 20, color: AppColors.brand),
             const SizedBox(width: 8),
             const Expanded(child: Text('وەسڵ', style: TextStyle(fontWeight: FontWeight.w900))),
-            Text('ئارەزوومەندانە', style: TextStyle(fontSize: 11.5, color: _muted)),
+            Text('ئارەزوومەندانە', style: TextStyle(fontSize: AppText.xs, color: _muted)),
           ]),
           const SizedBox(height: 10),
           Row(children: [
@@ -2621,7 +2604,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
           else
             Row(children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 child: Image.memory(_photo!, width: 56, height: 56, fit: BoxFit.cover),
               ),
               const SizedBox(width: 10),
@@ -2644,7 +2627,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
   Widget _linesBox() => Container(
         key: const Key('receive-lines'),
         padding: const EdgeInsets.fromLTRB(12, 10, 4, 6),
-        decoration: BoxDecoration(color: AppColors.mint.withValues(alpha: .5), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: AppColors.mint.withValues(alpha: .5), borderRadius: BorderRadius.circular(AppRadius.lg)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('لەم وەسڵەدا: ${_lines.length}', style: const TextStyle(fontWeight: FontWeight.w900)),
           for (final (i, (it, q, cost)) in _lines.indexed)
@@ -2772,7 +2755,7 @@ class _ItemSheetState extends State<_ItemSheet> {
           padding: EdgeInsets.only(top: 4, bottom: 4),
           child: Text(
             'ئەگەر کەسێک پێش تەواوبوونی ئەم ماوەیە داوای تازە بکات، لە کاتی دان ئاگادار دەکرێیتەوە. بەتاڵی بهێڵە ئەگەر نایەوێت.',
-            style: TextStyle(color: _muted, fontSize: 12, height: 1.5),
+            style: TextStyle(color: _muted, fontSize: AppText.sm, height: 1.5),
           ),
         ),
       ],
@@ -2790,10 +2773,10 @@ class _ItemSheetState extends State<_ItemSheet> {
         child: FilledButton(
           style: FilledButton.styleFrom(
             backgroundColor: _deep,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
           ),
           onPressed: _busy ? null : _save,
-          child: const Text('پاشەکەوتکردن', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+          child: const Text('پاشەکەوتکردن', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
         ),
       ),
     ],
@@ -2897,7 +2880,7 @@ class _KeepersSheetState extends State<_KeepersSheet> {
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
       decoration: BoxDecoration(
         color: k.on ? AppColors.mint : AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: k.on ? AppColors.present.withValues(alpha: .45) : _line),
       ),
       child: Row(children: [
@@ -2910,7 +2893,7 @@ class _KeepersSheetState extends State<_KeepersSheet> {
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(k.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+            Text(k.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
             Text(
               [
                 if ((k.title ?? '').isNotEmpty) k.title!,
@@ -2919,7 +2902,7 @@ class _KeepersSheetState extends State<_KeepersSheet> {
               ].join(' • '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: k.hasAccount ? _muted : AppColors.hiVis),
+              style: TextStyle(fontSize: AppText.sm, color: k.hasAccount ? _muted : AppColors.hiVis),
             ),
           ]),
         ),

@@ -10,11 +10,12 @@ import 'package:pdf/widgets.dart' as pw;
 
 import 'admin_tools.dart';
 import 'attendance_service.dart';
+import 'pdf_palette.dart';
 
-const _green = PdfColor.fromInt(0xFF14563C);
+const _green = PdfPalette.brand;
 const _mint = PdfColor.fromInt(0xFFE3F3E9);
-const _muted = PdfColor.fromInt(0xFF5E7368);
-const _line = PdfColor.fromInt(0xFFCBD8D0);
+const _muted = PdfPalette.muted;
+const _line = PdfPalette.lineStrong;
 
 /// بەڵگەنامەیەک بۆ PDF: دوو ڕوو (front/back) یان یەک وێنە (front)
 class PrintDoc {

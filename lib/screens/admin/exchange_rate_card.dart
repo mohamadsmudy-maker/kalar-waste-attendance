@@ -101,10 +101,10 @@ class _ExchangeRateCardState extends State<ExchangeRateCard> {
           const Row(children: [
             Icon(Icons.currency_exchange_rounded, color: attGreen),
             SizedBox(width: 8),
-            Expanded(child: Text('نرخی دۆلار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
+            Expanded(child: Text('نرخی دۆلار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),
           ]),
           Text('مووچەی دۆلاری (بۆ نموونە کرێکارانی بیانی) بەم نرخە دەکرێتە دینار لە لیستی مووچەدا.',
-              style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+              style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
           const SizedBox(height: 8),
           if (_error)
             attErrorView('نەتوانرا بار بکرێت', _load)
@@ -115,7 +115,7 @@ class _ExchangeRateCardState extends State<ExchangeRateCard> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: (setThisMonth ? attGreen : attOrange).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Row(children: [
                 Expanded(

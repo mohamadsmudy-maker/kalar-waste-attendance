@@ -292,7 +292,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               if (title != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-                  child: Text(title, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900)),
+                  child: Text(title, style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
                 ),
               ListTile(
                 leading: const Icon(Icons.photo_camera_rounded),
@@ -658,7 +658,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                 padding: EdgeInsets.only(top: 4),
                                 child: Text(
                                   'ستافی ئیدارە (ژمێریار، فیتەر، پاسەوان...): تەنها لە لیستی مووچەدایە، نەک ئامادەنەبوون و نەخشە.',
-                                  style: TextStyle(fontSize: 12),
+                                  style: TextStyle(fontSize: AppText.sm),
                                 ),
                               ),
                             const SizedBox(height: 10),
@@ -675,7 +675,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                 title: const Text('مۆبایلی زیرەکی هەیە'),
                                 subtitle: const Text(
                                   'ئەگەر نەیبێت (بۆ نموونە کرێکاری بەتەمەن)، ئەپ بەکارناهێنێت و چاودێر ئامادەنەبوونی تۆمار دەکات',
-                                  style: TextStyle(fontSize: 12),
+                                  style: TextStyle(fontSize: AppText.sm),
                                 ),
                                 value: _hasPhone,
                                 onChanged: (v) {
@@ -690,7 +690,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                 title: const Text('کرێکاری بیانی'),
                                 subtitle: const Text(
                                   'لە لیستی مووچەدا لە پەڕەی «ژینگەی بیانی» دادەنرێت',
-                                  style: TextStyle(fontSize: 12),
+                                  style: TextStyle(fontSize: AppText.sm),
                                 ),
                                 value: _foreign,
                                 onChanged: (v) {
@@ -705,7 +705,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             Container(
                               margin: const EdgeInsets.only(bottom: 8),
                               padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-                              decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(14)),
+                              decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(AppRadius.lg)),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
@@ -722,7 +722,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                       ),
                                       Text(
                                         _admin ? s.label : (widget.shiftHours[s.shift] ?? '✓'),
-                                        style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen, fontSize: 15),
+                                        style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen, fontSize: AppText.lg),
                                       ),
                                     ],
                                   ),
@@ -731,7 +731,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                       children: [
                                         Icon(Icons.groups_rounded, size: 18, color: AppColors.muted),
                                         const SizedBox(width: 8),
-                                        Text('تیم:', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                                        Text('تیم:', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: DropdownButtonHideUnderline(
@@ -799,7 +799,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                 padding: EdgeInsets.only(top: 4),
                                 child: Text(
                                   'ستافی ئیدارە (ژمێریار، فیتەر، پاسەوان...): تەنها لە لیستی مووچەدایە، نەک ئامادەنەبوون و نەخشە.',
-                                  style: TextStyle(fontSize: 12),
+                                  style: TextStyle(fontSize: AppText.sm),
                                 ),
                               ),
                             const SizedBox(height: 10),
@@ -816,7 +816,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                 title: const Text('مۆبایلی زیرەکی هەیە'),
                                 subtitle: const Text(
                                   'ئەگەر نەیبێت (بۆ نموونە کرێکاری بەتەمەن)، ئەپ بەکارناهێنێت و چاودێر ئامادەنەبوونی تۆمار دەکات',
-                                  style: TextStyle(fontSize: 12),
+                                  style: TextStyle(fontSize: AppText.sm),
                                 ),
                                 value: _hasPhone,
                                 onChanged: (v) {
@@ -831,7 +831,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                 title: const Text('کرێکاری بیانی'),
                                 subtitle: const Text(
                                   'لە لیستی مووچەدا لە پەڕەی «ژینگەی بیانی» دادەنرێت',
-                                  style: TextStyle(fontSize: 12),
+                                  style: TextStyle(fontSize: AppText.sm),
                                 ),
                                 value: _foreign,
                                 onChanged: (v) {
@@ -846,7 +846,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             Container(
                               margin: const EdgeInsets.only(bottom: 8),
                               padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-                              decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(14)),
+                              decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(AppRadius.lg)),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
@@ -863,7 +863,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                       ),
                                       Text(
                                         _admin ? s.label : (widget.shiftHours[s.shift] ?? '✓'),
-                                        style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen, fontSize: 15),
+                                        style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen, fontSize: AppText.lg),
                                       ),
                                     ],
                                   ),
@@ -872,7 +872,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                       children: [
                                         Icon(Icons.groups_rounded, size: 18, color: AppColors.muted),
                                         const SizedBox(width: 8),
-                                        Text('تیم:', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                                        Text('تیم:', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: DropdownButtonHideUnderline(
@@ -1000,7 +1000,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                     decoration: BoxDecoration(
                                       color: attGreen.withValues(alpha: .08),
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(AppRadius.md),
                                     ),
                                     child: Row(children: [
                                       Icon(owner.relation.isEmpty ? Icons.person_rounded : Icons.family_restroom_rounded,
@@ -1008,10 +1008,10 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                       const SizedBox(width: 6),
                                       Expanded(
                                         child: Text(owner.ownerLabel,
-                                            style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen, fontSize: 14)),
+                                            style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen, fontSize: AppText.md)),
                                       ),
                                       Text('${docs.length}',
-                                          style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen, fontSize: 13)),
+                                          style: const TextStyle(fontWeight: FontWeight.w800, color: attGreen, fontSize: AppText.sm)),
                                     ]),
                                   ),
                                 LayoutBuilder(builder: (context, c) {
@@ -1049,7 +1049,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             Text(
                               'هەر کارمەندێک QR ـێکی ناسنامەی هەیە: لە ئەکاونتی خۆیدا و لەسەر باجەکەی. '
                               'مەخزەندار سکانی دەکات بۆ ئەوەی گاز و کەرەستە لەسەر ئەو تۆمار بکات. بۆ چوونەژوورەوە نییە.',
-                              style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.5),
+                              style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, height: 1.5),
                             ),
                             const SizedBox(height: 8),
                             IdentityQrTile(workerId: w.id, name: w.name, sub: w.jobName),
@@ -1180,7 +1180,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 20,
+                                fontSize: AppText.h2,
                                 fontWeight: FontWeight.w900,
                                 color: Colors.white,
                                 height: 1.25,
@@ -1193,7 +1193,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Color(0xFFE9C46A),
-                                  fontSize: 13,
+                                  fontSize: AppText.sm,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -1218,7 +1218,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: .08),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       border: Border.all(color: Colors.white.withValues(alpha: .12)),
                     ),
                     child: Row(
@@ -1263,7 +1263,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           boxShadow: const [BoxShadow(color: Color(0x140B3D24), blurRadius: 14, offset: Offset(0, 4))],
         ),
         child: Row(
@@ -1274,7 +1274,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                   selected: _tab == i,
                   button: true,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     onTap: () => setState(() => _tab = i),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
@@ -1282,7 +1282,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 7),
                       decoration: BoxDecoration(
                         color: _tab == i ? _deep : Colors.transparent,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -1299,7 +1299,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: AppText.xs,
                               fontWeight: FontWeight.w800,
                               color: _tab == i ? Colors.white : AppColors.muted,
                             ),
@@ -1334,7 +1334,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   Widget _saveBar() => DecoratedBox(
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       boxShadow: [BoxShadow(color: Color(0x1A0B3D24), blurRadius: 20, offset: Offset(0, -4))],
     ),
     child: SafeArea(
@@ -1352,7 +1352,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               style: FilledButton.styleFrom(
                 backgroundColor: attGreen,
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
               ),
               onPressed: _saving ? null : _save,
               icon: _saving
@@ -1384,7 +1384,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         const SizedBox(width: 5),
         Text(
           text,
-          style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12),
+          style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: AppText.sm),
         ),
       ],
     ),
@@ -1392,7 +1392,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
 
   Widget _quick(IconData icon, String label, VoidCallback onTap, {bool ltr = false}) => Expanded(
     child: InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
@@ -1401,7 +1401,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
             Container(
               width: 38,
               height: 38,
-              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.md)),
               child: Icon(icon, color: attGreen, size: 20),
             ),
             const SizedBox(height: 5),
@@ -1410,7 +1410,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textDirection: ltr ? TextDirection.ltr : null,
-              style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
+              style: const TextStyle(color: Colors.white, fontSize: AppText.xs, fontWeight: FontWeight.w700),
             ),
           ],
         ),
@@ -1424,9 +1424,9 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           child: Material(
             key: ValueKey('doc-action-$key'),
             color: c.withValues(alpha: .09),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             child: InkWell(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               onTap: onTap,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
@@ -1434,18 +1434,18 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                   Container(
                     width: 40,
                     height: 40,
-                    decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(AppRadius.md)),
                     child: Icon(icon, color: Colors.white, size: 21),
                   ),
                   const SizedBox(height: 6),
                   Text(label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: c)),
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, color: c)),
                   Text(sub,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                      style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
                 ]),
               ),
             ),
@@ -1475,7 +1475,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           foregroundColor: color,
           backgroundColor: color.withValues(alpha: .08),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
         ),
         onPressed: onTap,
         icon: Icon(icon, size: 20),
@@ -1508,7 +1508,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               ? 'لە پرۆفایلەکەیدا «مۆبایلی زیرەکی نییە» دیاری کراوە. ئەگەر ئێستا مۆبایلی هەیە، سەرەتا ئەوە بگۆڕە.'
               : 'هێشتا ئەکاونتی نییە. بە ژمارەی مۆبایلەکەی (${w.phone.isEmpty ? '—' : w.phone}) ئەکاونتێکی بۆ دروست دەکرێت، '
                   'و پاسۆردێکی ٦ ژمارەیی وەردەگریت بۆ چاپکردن.',
-          style: TextStyle(fontSize: 13, color: AppColors.muted),
+          style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
         ),
         if (!noPhone) _action(Icons.person_add_alt_1_rounded, 'دروستکردنی ئەکاونت', _saving ? null : () => _createAccount(w)),
       ],
@@ -1622,18 +1622,18 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                   a.qr == null
                       ? 'ئەمانە بدە بە کەسەکە. پاسۆردەکە تەنها ئێستا دەردەکەوێت.'
                       : 'کارتی PDF چاپ بکە و بیدە بە کەسەکە: QR و پاسۆرد تەنها ئێستا دەردەکەون.',
-                  style: const TextStyle(fontSize: 12.5)),
+                  style: const TextStyle(fontSize: AppText.sm)),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(AppRadius.lg)),
                 child: Column(children: [
-                  Text('ژمارەی مۆبایل', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                  Text('ژمارەی مۆبایل', style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
                   SelectableText(a.phone,
                       textDirection: TextDirection.ltr,
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                      style: const TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w800, letterSpacing: 1)),
                   const SizedBox(height: 8),
-                  Text('پاسۆرد', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                  Text('پاسۆرد', style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
                   SelectableText(a.password ?? '',
                       textDirection: TextDirection.ltr,
                       style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: attGreen, letterSpacing: 4)),
@@ -1671,7 +1671,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     Widget row(Equipment e) => Container(
           margin: const EdgeInsets.only(bottom: 6),
           padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
-          decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(AppRadius.md)),
           child: Row(children: [
             Icon(e.returned ? Icons.assignment_return_rounded : Icons.checkroom_rounded,
                 size: 20, color: e.returned ? AppColors.muted : attGreen),
@@ -1686,7 +1686,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                 Text(
                     'دراوە ${d(e.givenOn)}${e.returned ? ' • گەڕاوەتەوە ${d(e.returnedOn!)}' : ''}'
                     '${e.note.isEmpty ? '' : ' • ${e.note}'}',
-                    style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                    style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
               ]),
             ),
             PopupMenuButton<String>(
@@ -1702,7 +1702,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     return _section('جل و ئامێر', Icons.checkroom_rounded, [
       if (_equip.isEmpty)
         Text('هیچ شتێک تۆمار نەکراوە. جلی کار، پێڵاو، دەستکێش، گسک… ئەوەی دەدرێت بە کرێکار لێرە بنووسە.',
-            style: TextStyle(fontSize: 13, color: AppColors.muted)),
+            style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
       if (out.isNotEmpty) ...[
         Text('لای کرێکارە (${out.length})', style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen)),
         const SizedBox(height: 6),
@@ -1790,7 +1790,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                   IconButton(
                       onPressed: qty <= 1 ? null : () => set(() => qty--),
                       icon: const Icon(Icons.remove_circle_outline_rounded)),
-                  Text('$qty', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  Text('$qty', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                   IconButton(
                       onPressed: qty >= 100 ? null : () => set(() => qty++),
                       icon: const Icon(Icons.add_circle_outline_rounded)),
@@ -1902,7 +1902,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       boxShadow: const [BoxShadow(color: Color(0x0F0B3D24), blurRadius: 16, offset: Offset(0, 4))],
     ),
     child: Material(
@@ -1923,7 +1923,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
               ),
             ],
           ),
@@ -1942,10 +1942,10 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     isDense: true,
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     // پڕکراوە بە لەیبڵی ناوەوە (نەک لەسەر هێڵی دەوروبەر)
-    border: UnderlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-    enabledBorder: UnderlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+    border: UnderlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
+    enabledBorder: UnderlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
     focusedBorder: UnderlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       borderSide: const BorderSide(color: attGreen, width: 2),
     ),
   );
@@ -1984,9 +1984,9 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     padding: const EdgeInsets.only(bottom: 10),
     child: Material(
       color: _fill,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: () async {
           final d = await _pickDate(value, firstYear: firstYear);
           if (d != null) {
@@ -2129,11 +2129,11 @@ class _ExpiryChip extends StatelessWidget {
             ? 'بەسەرچووە: ${AttendanceService.dmy(on!)}'
             : 'بەسەردەچێت: ${AttendanceService.dmy(on!)}${left <= 30 ? ' ($left ڕۆژ)' : ''}';
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(color: c.withValues(alpha: .10), borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(color: c.withValues(alpha: .10), borderRadius: BorderRadius.circular(AppRadius.md)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(on == null ? Icons.add_alarm_rounded : Icons.event_busy_rounded, size: 15, color: c),
           const SizedBox(width: 4),
@@ -2141,7 +2141,7 @@ class _ExpiryChip extends StatelessWidget {
             child: Text(text,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: c)),
+                style: TextStyle(fontSize: AppText.xs, fontWeight: FontWeight.w800, color: c)),
           ),
         ]),
       ),
@@ -2165,7 +2165,7 @@ class _DocPairTile extends StatelessWidget {
       AspectRatio(
         aspectRatio: single ? 2.1 : 1.55,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: d == null
               ? Container(
                   color: AppColors.paper,
@@ -2199,7 +2199,7 @@ class _DocPairTile extends StatelessWidget {
       const SizedBox(height: 4),
       Text(label,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.muted)),
+          style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.muted)),
       ],
     ]),
   );
@@ -2208,7 +2208,7 @@ class _DocPairTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       border: Border.all(color: AppColors.line),
     ),
     padding: const EdgeInsets.fromLTRB(10, 8, 6, 10),
@@ -2225,7 +2225,7 @@ class _DocPairTile extends StatelessWidget {
           child: Text(name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md)),
         ),
         if ((front ?? back)?.expiresOn != null || onExpiry != null)
           _ExpiryChip(on: front?.expiresOn ?? back?.expiresOn, onTap: onExpiry, compact: true),
@@ -2314,10 +2314,10 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
             height: 24,
             alignment: Alignment.center,
             decoration: const BoxDecoration(color: attGreen, shape: BoxShape.circle),
-            child: Text(n, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12.5)),
+            child: Text(n, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
           ),
           const SizedBox(width: 8),
-          Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+          Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md)),
         ]),
       );
 
@@ -2329,9 +2329,9 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
       child: Material(
         key: ValueKey('owner-${r.isEmpty ? 'self' : r}'),
         color: sel ? attGreen : AppColors.wash,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: () => setState(() {
             _relation = r;
             if (_knownPicked || r.isEmpty) _person.clear();
@@ -2345,7 +2345,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
               Text(label,
                   maxLines: 1,
                   style: TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 13, color: sel ? Colors.white : AppColors.fg(Color(0xFF13221A)))),
+                      fontWeight: FontWeight.w800, fontSize: AppText.sm, color: sel ? Colors.white : AppColors.fg(Color(0xFF13221A)))),
             ]),
           ),
         ),
@@ -2361,7 +2361,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
       _step('1', 'هی کێیە؟'),
       if (widget.known.isNotEmpty) ...[
         Text('ئەندامانی تۆمارکراو',
-            style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
+            style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final (r, p) in widget.known)
@@ -2370,9 +2370,9 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
               return Material(
                 key: ValueKey('known-$r|$p'),
                 color: sel ? attGreen : AppColors.surface,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
                   onTap: () => setState(() {
                     _relation = r;
                     _person.text = p;
@@ -2381,7 +2381,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
                       border: Border.all(color: sel ? attGreen : AppColors.soft(Color(0xFFDCE7E0))),
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -2390,7 +2390,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
                       Text('${rels[r] ?? r}: $p',
                           style: TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 12.5,
+                              fontSize: AppText.sm,
                               color: sel ? Colors.white : AppColors.fg(Color(0xFF13221A)))),
                     ]),
                   ),
@@ -2400,7 +2400,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
         ]),
         const SizedBox(height: 10),
         Text('یان کەسێکی نوێ',
-            style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
+            style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
       ],
       LayoutBuilder(builder: (context, c) {
@@ -2422,9 +2422,9 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
             counterText: '',
             filled: true,
             fillColor: AppColors.paper,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               borderSide: const BorderSide(color: attGreen, width: 1.6),
             ),
           ),
@@ -2440,7 +2440,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
                   kids.isEmpty
                       ? 'هەر منداڵێک بە ناوی خۆی جیا تۆمار دەکرێت؛ بۆ منداڵی دووەم دووبارە «منداڵ» هەڵبژێرە'
                       : 'منداڵەکانی پێشوو: ${kids.join('، ')} — ئەمە منداڵێکی نوێیە',
-                  style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                  style: TextStyle(fontSize: AppText.xs, color: AppColors.muted),
                 ),
               ),
             ]),
@@ -2484,10 +2484,10 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
                 const Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('بەڵگەنامەی نوێ',
-                        style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white)),
+                        style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: Colors.white)),
                     SizedBox(height: 2),
                     Text('خاوەن و جۆر هەڵبژێرە، پاشان وێنەکەی بگرە',
-                        style: TextStyle(fontSize: 12.5, color: Color(0xCCFFFFFF))),
+                        style: TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF))),
                   ]),
                 ),
                 IconButton(
@@ -2534,9 +2534,9 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
                       counterText: '',
                       filled: true,
                       fillColor: AppColors.paper,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                         borderSide: const BorderSide(color: attGreen, width: 1.6),
                       ),
                     ),
@@ -2549,7 +2549,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(54),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                 ),
                 onPressed: !_ready ? null : () => Navigator.pop(context, (_title, _relation, _person.text.trim())),
                 icon: const Icon(Icons.add_a_photo_rounded),
@@ -2561,7 +2561,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
                             : 'دواتر: وێنەی «$_title»',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+                    style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
               ),
             ),
           ]),
@@ -2586,7 +2586,7 @@ class _DocTypeCard extends StatelessWidget {
     button: true,
     selected: selected,
     child: InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
@@ -2594,7 +2594,7 @@ class _DocTypeCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 9),
         decoration: BoxDecoration(
           color: selected ? AppColors.soft(Color(0xFFE3F3E9)) : AppColors.wash,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: selected ? attGreen : AppColors.line, width: selected ? 2 : 1),
         ),
         child: Row(children: [
@@ -2615,14 +2615,14 @@ class _DocTypeCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: 13,
+                      fontSize: AppText.sm,
                       height: 1.25,
                       fontWeight: FontWeight.w800,
                       color: selected ? AppColors.fg(Color(0xFF0B3326)) : AppColors.fg(Color(0xFF13221A)))),
               if (note != null)
                 Text(note!,
                     maxLines: 1,
-                    style: TextStyle(fontSize: 11, color: AppColors.muted, fontWeight: FontWeight.w700)),
+                    style: TextStyle(fontSize: AppText.xs, color: AppColors.muted, fontWeight: FontWeight.w700)),
             ]),
           ),
         ]),
@@ -2643,9 +2643,9 @@ class _JobTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: selected ? attGreen : AppColors.wash,
-    borderRadius: BorderRadius.circular(14),
+    borderRadius: BorderRadius.circular(AppRadius.lg),
     child: InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
@@ -2658,7 +2658,7 @@ class _JobTile extends StatelessWidget {
               maxLines: 1,
               style: TextStyle(
                 fontWeight: FontWeight.w800,
-                fontSize: 13,
+                fontSize: AppText.sm,
                 color: selected ? Colors.white : AppColors.ink,
               ),
             ),

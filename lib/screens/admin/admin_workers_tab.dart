@@ -180,14 +180,14 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
                 _ => 'هەیەتی: پاسۆردی نوێ، کارتی QR، مۆبایلی نوێ',
               },
               color: attBlue),
-          const SheetAction('qr', Icons.qr_code_2_rounded, 'QR ـی ناسنامە',
-              subtitle: 'بۆ مەخزەن: پیشاندان یان چاپکردنی باج', color: Color(0xFFB7791F)),
+          SheetAction('qr', Icons.qr_code_2_rounded, 'QR ـی ناسنامە',
+              subtitle: 'بۆ مەخزەن: پیشاندان یان چاپکردنی باج', color: AppColors.fuel),
           const SheetAction('point', Icons.share_location_rounded, 'شوێنی ناردنی ئامادەبوون',
               subtitle: 'لەسەر نەخشە: تەنها لەو شوێنەوە دەتوانێت بنێرێت', color: Color(0xFF1565C0)),
         ]),
         SheetSection('دەستکاری', [
-          const SheetAction('edit', Icons.edit_note_rounded, 'دەستکاری / مووچە',
-              subtitle: 'ناو، تیم، شەفت، مووچە و ژمارەی مۆبایل', color: Color(0xFF8A5A00)),
+          SheetAction('edit', Icons.edit_note_rounded, 'دەستکاری / مووچە',
+              subtitle: 'ناو، تیم، شەفت، مووچە و ژمارەی مۆبایل', color: AppColors.warn),
           if (w.active)
             const SheetAction('deactivate', Icons.person_off_rounded, 'لابردن',
                 subtitle: 'لە لیست و مووچە دەردەچێت؛ مێژووەکەی دەمێنێت', color: attRed)
@@ -356,9 +356,9 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
                 fillColor: AppColors.surface,
                 prefixIcon: const Icon(Icons.search_rounded),
                 hintText: 'گەڕان بە ناو یان ژمارە…',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   borderSide: BorderSide(color: AppColors.line),
                 ),
               ),
@@ -478,16 +478,16 @@ class _WorkersHero extends StatelessWidget {
     Widget stat(String label, String value) => Padding(
           padding: const EdgeInsetsDirectional.only(end: 22),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(label, style: const TextStyle(color: Colors.white70, fontSize: AppText.sm)),
             Text(value,
                 style: TextStyle(
-                    fontFamily: AppTheme.display, color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800, height: 1.35)),
+                    fontFamily: AppTheme.display, color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w800, height: 1.35)),
           ]),
         );
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         gradient: const LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
@@ -498,7 +498,7 @@ class _WorkersHero extends StatelessWidget {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('کارمەندان', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
+              const Text('کارمەندان', style: TextStyle(color: Colors.white70, fontSize: AppText.sm)),
               // ناوی درێژ بچووک دەبێتەوە، نابڕدرێت
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -506,7 +506,7 @@ class _WorkersHero extends StatelessWidget {
                 child: Text(title,
                     maxLines: 1,
                     style: TextStyle(
-                        fontFamily: AppTheme.display, color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                        fontFamily: AppTheme.display, color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w800)),
               ),
             ]),
           ),
@@ -535,7 +535,7 @@ class _WorkersHero extends StatelessWidget {
                 backgroundColor: AppColors.surface,
                 foregroundColor: AppColors.brand,
                 minimumSize: const Size(0, 46),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
               ),
               onPressed: onAdd,
               icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
@@ -552,7 +552,7 @@ class _WorkersHero extends StatelessWidget {
                   foregroundColor: Colors.white,
                   minimumSize: const Size(0, 46),
                   side: const BorderSide(color: Colors.white54),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                 ),
                 onPressed: onAccounts,
                 icon: const Icon(Icons.key_rounded, size: 19),
@@ -571,10 +571,10 @@ class _WorkersHero extends StatelessWidget {
           const SizedBox(height: 10),
           Material(
             color: const Color(0x1FFFFFFF),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             child: InkWell(
               key: const ValueKey('workers-docs'),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               onTap: onDocs,
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 14, vertical: 11),
@@ -585,7 +585,7 @@ class _WorkersHero extends StatelessWidget {
                     child: Text('PDF ـی بەڵگەنامەکان (کارتی نیشتمانی، دەنگدان…) بە کۆمەڵ',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                   ),
                   Icon(Icons.chevron_left_rounded, color: Colors.white70),
                 ]),
@@ -623,14 +623,14 @@ class _TeamPill extends StatelessWidget {
         padding: const EdgeInsetsDirectional.only(end: 8),
         child: Material(
           color: selected ? AppColors.brand : AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             onTap: onTap,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(color: selected ? AppColors.brand : AppColors.line),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -654,11 +654,11 @@ class _TeamPill extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                   decoration: BoxDecoration(
                     color: selected ? Colors.white24 : AppColors.brand.withValues(alpha: .10),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: Text('$count',
                       style: TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.brand)),
+                          fontSize: AppText.sm, fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.brand)),
                 ),
               ]),
             ),
@@ -705,7 +705,7 @@ class _WorkerCard extends StatelessWidget {
   static Color jobColor(String job) => switch (job) {
         'driver' => attBlue,
         'supervisor' => const Color(0xFF7B3FB5),
-        'staff' => const Color(0xFF8A5A00),
+        'staff' => AppColors.warn,
         _ => AppColors.brand,
       };
 
@@ -723,7 +723,7 @@ class _WorkerCard extends StatelessWidget {
       opacity: w.active ? 1 : .55,
       child: Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -758,7 +758,7 @@ class _WorkerCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
-                      fontSize: 15.5,
+                      fontSize: AppText.lg,
                       decoration: w.active ? null : TextDecoration.lineThrough,
                     ),
                   ),
@@ -767,7 +767,7 @@ class _WorkerCard extends StatelessWidget {
                     [w.title.isNotEmpty ? w.title : w.jobName, ?teamName].join(' • '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12.5),
+                    style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: AppText.sm),
                   ),
                   const SizedBox(height: 6),
                   Row(children: [
@@ -802,7 +802,7 @@ class _WorkerCard extends StatelessWidget {
                         child: Text(s.label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                            style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700)),
                       ),
                       const SizedBox(width: 10),
                     ],
@@ -811,7 +811,7 @@ class _WorkerCard extends StatelessWidget {
                       const SizedBox(width: 3),
                       Text(w.phone,
                           textDirection: TextDirection.ltr,
-                          style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                          style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                     ],
                   ]),
                 ]),

@@ -156,7 +156,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           color: attRed.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                         child: const Text(
                           '⚠️ ئەدمین دەسەڵاتی تەواوی هەیە: مووچە، کرێکاران و هەموو ڕێکخستنەکان.',
@@ -262,7 +262,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
               Text('داواکاریی ئەکاونت', style: TextStyle(fontWeight: FontWeight.w800)),
               Text(
                 'ئەو کەسانەی ئەکاونتیان دروست کردووە و چاوەڕێی تۆن',
-                style: TextStyle(fontSize: 12, color: Color(0xCCFFFFFF)),
+                style: TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF)),
               ),
             ],
           ),
@@ -303,7 +303,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                     const Text(
                       'هیچ داواکارییەک نییە',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                      style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -344,14 +344,14 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
       children: [
         Icon(icon, size: 20, color: AppColors.brand),
         const SizedBox(width: 8),
-        Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+        Text(title, style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(color: attOrange, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: attOrange, borderRadius: BorderRadius.circular(AppRadius.md)),
           child: Text(
             '$n',
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12),
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm),
           ),
         ),
       ],
@@ -407,7 +407,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: attBlue.withValues(alpha: 0.35)),
       ),
       child: Column(
@@ -425,7 +425,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                    Text(title, style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
                     Text(
                       [if ((d.workerTeam ?? '').isNotEmpty) d.workerTeam!, if (d.phone.isNotEmpty) d.phone].join(' • '),
@@ -436,19 +436,19 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(20)),
-                child: Text(_ago(d.requestedAt), style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.xl)),
+                child: Text(_ago(d.requestedAt), style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: attBlue.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: attBlue.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(AppRadius.md)),
             child: Text(
               'داوای کردووە لەسەر مۆبایلێکی نوێ بچێتە ژوورەوە'
               '${d.boundAt == null ? '' : '. مۆبایلی پێشووی لە ${AttendanceService.dmy(d.boundAt!)} بەسترابوو'}.',
-              style: TextStyle(color: AppColors.muted, fontSize: 13),
+              style: TextStyle(color: AppColors.muted, fontSize: AppText.sm),
             ),
           ),
           const SizedBox(height: 12),
@@ -489,17 +489,17 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
 
   Widget _header(int total, int matched) => Container(
     padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(20)),
+    decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
     child: Row(
       children: [
         Container(
           width: 54,
           height: 54,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(AppRadius.lg)),
           child: Text(
             '$total',
-            style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900),
+            style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900),
           ),
         ),
         const SizedBox(width: 14),
@@ -509,14 +509,14 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
             children: [
               const Text(
                 'داواکاری چاوەڕێی پەسەندکردنە',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                style: TextStyle(color: Colors.white, fontSize: AppText.lg, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 3),
               Text(
                 matched > 0
                     ? '$matched داواکاری ژمارەکەی هی کرێکارێکی تۆمارکراوە، بە یەک دەستلێدان پەسەند دەکرێت'
                     : 'ژمارەی مۆبایلەکان لەگەڵ هیچ کرێکارێک یەک ناگرنەوە',
-                style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12.5),
+                style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm),
               ),
             ],
           ),
@@ -533,7 +533,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
       key: ValueKey('req-${r.id}'),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: canQuick ? attGreen.withValues(alpha: 0.35) : AppColors.line),
       ),
       padding: const EdgeInsets.all(14),
@@ -547,7 +547,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                 backgroundColor: attOrange.withValues(alpha: 0.14),
                 child: Text(
                   initial,
-                  style: const TextStyle(color: attOrange, fontSize: 20, fontWeight: FontWeight.w900),
+                  style: const TextStyle(color: attOrange, fontSize: AppText.h2, fontWeight: FontWeight.w900),
                 ),
               ),
               const SizedBox(width: 12),
@@ -557,7 +557,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                   children: [
                     Text(
                       r.name.isEmpty ? 'بێ ناو' : r.name,
-                      style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
+                      style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 2),
                     Row(
@@ -576,8 +576,8 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(20)),
-                child: Text(_ago(r.createdAt), style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.xl)),
+                child: Text(_ago(r.createdAt), style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
               ),
             ],
           ),
@@ -645,7 +645,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
           );
     return Container(
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: c.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: c.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(AppRadius.md)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -660,7 +660,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                   style: TextStyle(color: c, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 2),
-                Text(sub, style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                Text(sub, style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
               ],
             ),
           ),

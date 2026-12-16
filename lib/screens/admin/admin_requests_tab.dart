@@ -91,7 +91,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
         Text('${AttendanceService.dmy(a.date)}'
             '${a.shift == null ? '' : ' • ${_shiftName(widget.shifts, a.shift!)}'}'
             '${a.createdBy.isEmpty ? '' : ' • پێشنیاری ${a.createdBy}'}'),
-        if (a.why.isNotEmpty) Text('هۆکار: ${a.why}', style: const TextStyle(fontSize: 13)),
+        if (a.why.isNotEmpty) Text('هۆکار: ${a.why}', style: const TextStyle(fontSize: AppText.sm)),
         Row(mainAxisAlignment: MainAxisAlignment.end, children: [
           TextButton(
             style: TextButton.styleFrom(foregroundColor: attRed),
@@ -151,7 +151,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
             const SizedBox(width: 8),
             Expanded(
               child: Text.rich(TextSpan(children: [
-                TextSpan(text: '${c.name}  ', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                TextSpan(text: '${c.name}  ', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                 TextSpan(
                   text: '${(c.currentPresent ?? true) ? 'هاتوو' : 'نەهاتوو'} ← ',
                   style: TextStyle(color: AppColors.muted, decoration: TextDecoration.lineThrough),
@@ -167,9 +167,9 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
           const SizedBox(height: 4),
           Text('${AttendanceService.dmy(c.date)} • ${c.shiftName} • ${c.teamName}'
               '${c.requestedByName.isEmpty ? '' : ' • چاودێر: ${c.requestedByName}'}',
-              style: const TextStyle(fontSize: 12.5)),
-          Text('هۆکار: ${c.reason}', style: const TextStyle(fontSize: 13)),
-          if (c.reviewNote.isNotEmpty) Text('وەڵام: ${c.reviewNote}', style: const TextStyle(fontSize: 12.5)),
+              style: const TextStyle(fontSize: AppText.sm)),
+          Text('هۆکار: ${c.reason}', style: const TextStyle(fontSize: AppText.sm)),
+          if (c.reviewNote.isNotEmpty) Text('وەڵام: ${c.reviewNote}', style: const TextStyle(fontSize: AppText.sm)),
           if (c.status == 'pending')
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
               TextButton(
@@ -242,18 +242,18 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Flexible(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5))),
+                Flexible(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),
                 if (pending > 0) ...[
                   const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-                    decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(20)),
+                    decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
                     child: Text('$pending',
-                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                        style: const TextStyle(color: Colors.white, fontSize: AppText.sm, fontWeight: FontWeight.w800)),
                   ),
                 ],
               ]),
-              Text(hint, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+              Text(hint, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
             ]),
           ),
         ]),
@@ -281,7 +281,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text('${r.isAdd ? 'زیادکردن' : 'لابردن'}: ${r.displayName}',
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                 ),
                 attRequestStatusChip(r.status),
               ]),
@@ -293,8 +293,8 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
               if (r.reason.isNotEmpty) Text('هۆکار: ${r.reason}'),
               Text('لەلایەن: ${r.requestedByName}'
                   '${r.createdAt == null ? '' : '  •  ${AttendanceService.dmy(r.createdAt!)} ${attTime(r.createdAt!)}'}',
-                  style: const TextStyle(fontSize: 12)),
-              if (r.reviewNote.isNotEmpty) Text('تێبینی: ${r.reviewNote}', style: const TextStyle(fontSize: 12)),
+                  style: const TextStyle(fontSize: AppText.sm)),
+              if (r.reviewNote.isNotEmpty) Text('تێبینی: ${r.reviewNote}', style: const TextStyle(fontSize: AppText.sm)),
               if (r.status == 'pending')
                 Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                   TextButton(

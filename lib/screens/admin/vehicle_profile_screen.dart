@@ -43,7 +43,7 @@ Widget expiryBadge(DateTime? d, {String empty = 'دانەنراوە', bool dense
   };
   return Container(
     padding: EdgeInsets.symmetric(horizontal: dense ? 7 : 9, vertical: dense ? 2 : 3),
-    decoration: BoxDecoration(color: color.withValues(alpha: .11), borderRadius: BorderRadius.circular(20)),
+    decoration: BoxDecoration(color: color.withValues(alpha: .11), borderRadius: BorderRadius.circular(AppRadius.xl)),
     child: Text(text, style: TextStyle(fontSize: dense ? 11.5 : 12.5, fontWeight: FontWeight.w800, color: color)),
   );
 }
@@ -257,8 +257,8 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
         child: Row(children: [
           Icon(icon, size: 19, color: AppColors.brand),
           const SizedBox(width: 6),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900))),
-          if (trailing != null) Text(trailing, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900))),
+          if (trailing != null) Text(trailing, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
         ]),
       );
 
@@ -271,7 +271,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
       if (v.color != null) v.color!,
     ].join(' • ');
     Widget fact(String label, Widget value) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
+          Text(label, style: const TextStyle(color: Colors.white60, fontSize: AppText.xs)),
           const SizedBox(height: 3),
           value,
         ]);
@@ -279,21 +279,21 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(colors: [_deep, AppColors.emblemMid], begin: Alignment.topRight, end: Alignment.bottomLeft),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Container(
             width: 54,
             height: 54,
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .1), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.lg)),
             child: Icon(v.kind == 'loader' ? Icons.agriculture_rounded : Icons.local_shipping_rounded, color: _gold, size: 28),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(v.name, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-              Text(details, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+              Text(v.name, style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900)),
+              Text(details, style: const TextStyle(color: Colors.white70, fontSize: AppText.sm)),
             ]),
           ),
           if (!v.active)
@@ -322,7 +322,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
               },
               child: Text(vehicleCode(v.id),
                   textDirection: TextDirection.ltr,
-                  style: TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 15, letterSpacing: 1)),
+                  style: TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: AppText.lg, letterSpacing: 1)),
             ),
           ),
           fact('ساڵانە', expiryBadge(v.annualUntil, empty: 'تۆمار نەکراوە')),
@@ -332,7 +332,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
         ]),
         if (v.note != null) ...[
           const SizedBox(height: 10),
-          Text(v.note!, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+          Text(v.note!, style: const TextStyle(color: Colors.white70, fontSize: AppText.sm)),
         ],
       ]),
     );
@@ -340,8 +340,8 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
 
   Widget _pill(String t, Color bg, Color fg) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
-        child: Text(t, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 12)),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.xl)),
+        child: Text(t, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
       );
 
   Widget _commands() {
@@ -370,9 +370,9 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
             width: w,
             child: Material(
               color: AppColors.surface,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: AppColors.line)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg), side: BorderSide(color: AppColors.line)),
               child: InkWell(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 onTap: onTap,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
@@ -380,14 +380,14 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
                     Container(
                       width: 40,
                       height: 40,
-                      decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+                      decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
                       child: Icon(icon, color: color, size: 21),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
-                        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
                       ]),
                     ),
                   ]),
@@ -404,7 +404,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
     if (v.driverId == null) {
       return Material(
         color: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppColors.line)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg), side: BorderSide(color: AppColors.line)),
         child: ListTile(
           leading: const Icon(Icons.person_off_rounded, color: AppColors.hiVis),
           title: const Text('شۆفێر دیاری نەکراوە', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -415,7 +415,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
     }
     return Material(
       color: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppColors.line)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg), side: BorderSide(color: AppColors.line)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: _openDriver,
@@ -426,17 +426,17 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
               radius: 24,
               backgroundColor: AppColors.mint,
               child: Text(v.driverName?.characters.first ?? '؟',
-                  style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.brand, fontSize: 18)),
+                  style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.brand, fontSize: AppText.xl)),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(v.driverName ?? '', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                Text(v.driverName ?? '', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                 if ((v.driverPhone ?? '').isNotEmpty)
-                  Text(v.driverPhone!, textDirection: TextDirection.ltr, style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                  Text(v.driverPhone!, textDirection: TextDirection.ltr, style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
                 const SizedBox(height: 6),
                 Wrap(spacing: 4, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  const Text('مۆڵەتی شۆفێری:', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  const Text('مۆڵەتی شۆفێری:', style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700)),
                   if (v.licenseDocs == 0)
                     expiryBadge(null, empty: 'تۆمار نەکراوە', dense: true)
                   else
@@ -488,7 +488,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
         const SizedBox(height: 6),
         ExpansionTile(
           tilePadding: const EdgeInsets.symmetric(horizontal: 6),
-          title: Text('مێژوو (${older.length} بەڵگەنامەی کۆن)', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+          title: Text('مێژوو (${older.length} بەڵگەنامەی کۆن)', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
           children: [attCardGrid([for (final d in older) _docCard(d, old: true)], minWidth: 300)],
         ),
       ],
@@ -498,7 +498,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
   Widget _docCard(VehicleDoc d, {bool old = false}) => Material(
         key: ValueKey('vdoc-${d.id}'),
         color: old ? AppColors.wash : AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: AppColors.line)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg), side: BorderSide(color: AppColors.line)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => _docMenu(d),
@@ -511,7 +511,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(d.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
                   if (vehicleDocKinds[d.kind] != d.title.trim())
-                    Text(vehicleDocKinds[d.kind] ?? d.kind, style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                    Text(vehicleDocKinds[d.kind] ?? d.kind, style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
                   const SizedBox(height: 6),
                   expiryBadge(d.expiresOn, empty: 'بێ کاتی بەسەرچوون', dense: true),
                 ]),
@@ -523,7 +523,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
       );
 
   Widget _thumb(VehicleDoc d) {
-    final box = BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(12));
+    final box = BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.md));
     final icon = Container(
       width: 54,
       height: 54,
@@ -536,7 +536,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
       builder: (context, s) => s.data == null
           ? icon
           : ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               child: Image.network(s.data!, width: 54, height: 54, fit: BoxFit.cover, errorBuilder: (_, _, _) => icon),
             ),
     );
@@ -546,11 +546,11 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
         key: ValueKey('vdoc-missing-$kind'),
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: BorderSide(color: AppColors.hiVis.withValues(alpha: .45)),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: () => _addDoc(kind),
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -558,7 +558,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
               Container(
                 width: 54,
                 height: 54,
-                decoration: BoxDecoration(color: AppColors.hiVis.withValues(alpha: .1), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: AppColors.hiVis.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.md)),
                 child: Icon(vehicleDocIcon(kind), color: AppColors.hiVis),
               ),
               const SizedBox(width: 12),
@@ -566,7 +566,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(vehicleDocKinds[kind]!, style: const TextStyle(fontWeight: FontWeight.w900)),
                   const Text('تۆمار نەکراوە — دەست لێبدە بۆ زیادکردن',
-                      style: TextStyle(fontSize: 11.5, color: AppColors.hiVis, fontWeight: FontWeight.w700)),
+                      style: TextStyle(fontSize: AppText.xs, color: AppColors.hiVis, fontWeight: FontWeight.w700)),
                 ]),
               ),
               const Icon(Icons.add_circle_outline_rounded, color: AppColors.hiVis),
@@ -680,7 +680,7 @@ class _DocDialogState extends State<_DocDialog> {
               if (_photo != null)
                 Stack(children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     child: Image.memory(_photo!, height: 150, width: double.infinity, fit: BoxFit.cover),
                   ),
                   PositionedDirectional(
@@ -712,7 +712,7 @@ class _DocDialogState extends State<_DocDialog> {
                 ]),
               const SizedBox(height: 6),
               Text('وێنە ئارەزوومەندانەیە؛ دەتوانیت تەنها کاتی بەسەرچوون تۆمار بکەیت.',
-                  style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                  style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
             ]),
           ),
         ),
@@ -844,15 +844,15 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Container(
                     padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(16)),
+                    decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.lg)),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('چۆن؟', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                      const Text('چۆن؟', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                       const SizedBox(height: 6),
                       const Text(
                         'لە Excel ستوونەکان بەم ڕیزە دابنێ، ڕیزەکان هەڵبژێرە و کۆپی بکە، پاشان لێرە دایبنێ (Paste):\n'
                         'ناو • تابلۆ • جۆر • شۆفێر (ناو یان مۆبایل) • مۆدێل • ساڵ • کۆتایی ساڵانە\n'
                         'تەنها «ناو» پێویستە؛ ئەوانی تر دەکرێت بەتاڵ بن. دەتوانیت بە کۆما (,) یان | ـیش جیایان بکەیتەوە.',
-                        style: TextStyle(fontSize: 13, height: 1.6),
+                        style: TextStyle(fontSize: AppText.sm, height: 1.6),
                       ),
                       const SizedBox(height: 8),
                       Wrap(spacing: 8, children: [
@@ -879,12 +879,12 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
                     minLines: 6,
                     maxLines: 14,
                     textDirection: TextDirection.rtl,
-                    style: const TextStyle(fontSize: 14),
+                    style: const TextStyle(fontSize: AppText.md),
                     decoration: InputDecoration(
                       hintText: 'هەر ڕیزێک یەک سەیارە…',
                       filled: true,
                       fillColor: AppColors.surface,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                     ),
                     onChanged: (_) {
                       if (_drafts != null) setState(() => _drafts = null);
@@ -929,7 +929,7 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: color.withValues(alpha: .5)),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -939,11 +939,11 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${d.line}. ${d.name}', style: const TextStyle(fontWeight: FontWeight.w900)),
-            Text(info, style: TextStyle(fontSize: 12, color: AppColors.muted)),
-            if (d.driverName != null) Text('شۆفێر: ${d.driverName}', style: const TextStyle(fontSize: 12)),
-            if (d.annual != null) Text('ساڵانە: ${_day(d.annual!)}', style: const TextStyle(fontSize: 12)),
+            Text(info, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+            if (d.driverName != null) Text('شۆفێر: ${d.driverName}', style: const TextStyle(fontSize: AppText.sm)),
+            if (d.annual != null) Text('ساڵانە: ${_day(d.annual!)}', style: const TextStyle(fontSize: AppText.sm)),
             if (d.error != null || d.warning != null)
-              Text(d.error ?? d.warning!, style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w700)),
+              Text(d.error ?? d.warning!, style: TextStyle(fontSize: AppText.sm, color: color, fontWeight: FontWeight.w700)),
           ]),
         ),
       ]),

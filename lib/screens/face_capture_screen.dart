@@ -18,6 +18,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../services/liveness.dart';
 import 'attendance_widgets.dart';
+import '../theme.dart';
 
 /// ئەنجام: ڕێڕەوی وێنە و ئایا زیندوویی پشکنرا
 class FaceCapture {
@@ -372,7 +373,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
           const SizedBox(height: 4),
           Text(label,
               style: TextStyle(
-                  fontSize: 11,
+                  fontSize: AppText.xs,
                   color: st.index == cur ? Colors.white : Colors.white60,
                   fontWeight: st.index == cur ? FontWeight.w800 : FontWeight.w500)),
         ]),
@@ -392,11 +393,11 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
             ),
             const SizedBox(height: 16),
             Text(_error!,
-                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
+                style: const TextStyle(color: Colors.white, fontSize: AppText.lg, fontWeight: FontWeight.w700),
                 textAlign: TextAlign.center),
             const SizedBox(height: 6),
             const Text('ئەگەر پرسیاری ڕێگەپێدانی کامێرای کرد، «ڕێگە بدە» دابگرە.',
-                style: TextStyle(color: Colors.white60, fontSize: 13), textAlign: TextAlign.center),
+                style: TextStyle(color: Colors.white60, fontSize: AppText.sm), textAlign: TextAlign.center),
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
@@ -470,13 +471,13 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
                           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                           decoration: BoxDecoration(
                             color: const Color(0xCC000000),
-                            borderRadius: BorderRadius.circular(18),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                             border: Border.all(color: warning == null ? Colors.white24 : Colors.amberAccent),
                           ),
                           child: Column(children: [
                             Text(_challenge.instruction,
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                                style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
                             if (warning != null) ...[
                               const SizedBox(height: 8),
                               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -505,7 +506,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
                             '${_last.isEmpty ? '' : '\n$_last'}'
                             '${_lastError == null ? '' : '\n⚠️ $_lastError'}',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.white60, fontSize: 11),
+                            style: const TextStyle(color: Colors.white60, fontSize: AppText.xs),
                           ),
                         ],
                         if (_timedOut) ...[

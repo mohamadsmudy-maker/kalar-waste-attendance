@@ -222,14 +222,14 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
   Widget _intro(int held, int openCount) => Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           gradient: LinearGradient(colors: [Color(0xFF06221A), _deep, AppColors.emblemMid]),
         ),
         child: Row(children: [
           Container(
             width: 52,
             height: 52,
-            decoration: BoxDecoration(color: _gold, borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: _gold, borderRadius: BorderRadius.circular(AppRadius.lg)),
             child: Icon(widget.keeper ? Icons.groups_rounded : Icons.qr_code_scanner_rounded, color: AppColors.deepText, size: 28),
           ),
           const SizedBox(width: 12),
@@ -239,14 +239,14 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
                 widget.keeper
                     ? (held > 0 ? '$held دانە لای چاودێرەکانە' : 'بە کۆمەڵ بیدە بە چاودێر')
                     : (held > 0 ? '$held دانە لای تۆیە بۆ دابەشکردن' : 'هیچ شتێک لای تۆ نەماوە'),
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg),
               ),
               const SizedBox(height: 3),
               Text(
                 widget.keeper
                     ? 'چاودێر QR ـی کرێکارەکان سکان دەکات و هەر دانەیەک دەچێتە سەر ئەکاونتی کرێکارەکە. ئەوەی دابەش نەکراوە لە مەخزەن ناژمێردرێت تا داخستنی بەشەکە.'
                     : 'دوگمەی سکان دابگرە و QR ـی باجی کرێکارەکان یەک لە دوای یەک بخوێنەوە. هەر دانەیەک دەچێتە سەر ئەکاونتی کرێکارەکە و لە سەر تۆ لادەچێت.',
-                style: const TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.5),
+                style: const TextStyle(color: Colors.white70, fontSize: AppText.sm, height: 1.5),
               ),
             ]),
           ),
@@ -260,11 +260,11 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
       key: Key('lot-${l.id}'),
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         side: BorderSide(color: l.open && l.remaining > 0 ? _gold.withValues(alpha: .7) : _line, width: 1.3),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         onTap: () => _open(l),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -275,19 +275,19 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
                 height: 46,
                 decoration: BoxDecoration(
                   color: done ? AppColors.paper : AppColors.soft(Color(0xFFFFF3DA)),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
-                child: Icon(Icons.inventory_2_rounded, color: done ? _muted : AppColors.fg(Color(0xFFB7862B))),
+                child: Icon(Icons.inventory_2_rounded, color: done ? _muted : AppColors.warn),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${l.taken} ${l.unit} ${l.item}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  Text('${l.taken} ${l.unit} ${l.item}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                   Text(
                     widget.keeper ? 'لای ${l.holderName} • ${_ago(l.at)}' : 'لە مەخزەن (${l.byName ?? ''}) • ${_ago(l.at)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: _muted, fontSize: 12),
+                    style: TextStyle(color: _muted, fontSize: AppText.sm),
                   ),
                 ]),
               ),
@@ -313,12 +313,12 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
               Expanded(
                 child: done
                     ? _stat('گەڕایەوە مەخزەن', '${l.returned ?? 0}', _muted)
-                    : _stat(widget.keeper ? 'لای چاودێر' : 'لای تۆ', '${l.remaining}', const Color(0xFFB7862B)),
+                    : _stat(widget.keeper ? 'لای چاودێر' : 'لای تۆ', '${l.remaining}', AppColors.warn),
               ),
             ]),
             if (l.note.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Text('«${l.note}»', style: TextStyle(fontSize: 12.5, color: _muted)),
+              Text('«${l.note}»', style: TextStyle(fontSize: AppText.sm, color: _muted)),
             ],
             if (scan) ...[
               const SizedBox(height: 12),
@@ -328,11 +328,11 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
                   key: Key('lot-scan-${l.id}'),
                   style: FilledButton.styleFrom(
                     backgroundColor: _deep,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                   ),
                   onPressed: () => _scanLoop(l),
                   icon: const Icon(Icons.qr_code_scanner_rounded),
-                  label: const Text('سکانی QR ـی کرێکار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                  label: const Text('سکانی QR ـی کرێکار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                 ),
               ),
             ],
@@ -343,15 +343,15 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
   }
 
   Widget _stat(String label, String v, Color c) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: TextStyle(color: _muted, fontSize: 11.5)),
-        Text(v, style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: 20)),
+        Text(label, style: TextStyle(color: _muted, fontSize: AppText.xs)),
+        Text(v, style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: AppText.h2)),
       ]);
 }
 
 Widget _pill(String t, Color c) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-      child: Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: 12)),
+      decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.xl)),
+      child: Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
     );
 
 // ═══════════════════════════════════════════════════════════════════
@@ -501,12 +501,12 @@ class _NewLotSheetState extends State<NewLotSheet> {
               child: Material(
                 color: _holder?.id == h.id ? _deep : AppColors.surface,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   side: BorderSide(color: _holder?.id == h.id ? _deep : AttSheetFrame.line),
                 ),
                 child: InkWell(
                   key: Key('lot-holder-${h.id}'),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   onTap: h.hasAccount ? () => setState(() => _holder = h) : null,
                   child: Padding(
                     padding: const EdgeInsets.all(12),
@@ -524,7 +524,7 @@ class _NewLotSheetState extends State<NewLotSheet> {
                               if (h.openLots > 0) '${h.openLots} بەشی کراوە',
                               if (!h.hasAccount) 'ئەکاونتی نییە',
                             ].join(' • '),
-                            style: TextStyle(fontSize: 12, color: _holder?.id == h.id ? Colors.white70 : _muted),
+                            style: TextStyle(fontSize: AppText.sm, color: _holder?.id == h.id ? Colors.white70 : _muted),
                           ),
                         ]),
                       ),
@@ -599,18 +599,18 @@ class _LotGiveSheetState extends State<LotGiveSheet> {
         key: const Key('lot-give'),
         label: needReason ? 'گۆڕینەوە: ${l.item} بدە' : 'دانی ${l.item}',
         icon: needReason ? Icons.autorenew_rounded : Icons.check_rounded,
-        color: needReason ? const Color(0xFFB7862B) : AppColors.present,
+        color: needReason ? AppColors.warn : AppColors.present,
         onPressed: _busy || (needReason && _reason == null) ? null : _give,
       ),
       children: [
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.lg)),
           child: Row(children: [
             Icon(Icons.inventory_2_rounded, color: AppColors.deepText, size: 30),
             const SizedBox(width: 10),
             Expanded(
-              child: Text('1 ${l.unit} ${l.item}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+              child: Text('1 ${l.unit} ${l.item}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
             ),
             Text('لای تۆ: ${widget.remaining}', style: TextStyle(fontWeight: FontWeight.w800, color: _muted)),
           ]),
@@ -621,7 +621,7 @@ class _LotGiveSheetState extends State<LotGiveSheet> {
             c.thisLot
                 ? 'ئەم کرێکارە ${c.lastDays == 0 ? 'ئەمڕۆ' : '${c.lastDays} ڕۆژ لەمەوبەر'} لەم بەشەوە ${l.item}ی وەرگرتووە. ئەگەر بە هەڵە دووبارە سکانت کردووە، پاشگەز ببەرەوە.'
                 : 'ئەم کرێکارە ${c.lastDays == 0 ? 'ئەمڕۆ' : '${c.lastDays} ڕۆژ لەمەوبەر'} ${l.item}ی وەرگرتووە. بۆ دانی تازە، بڵێ کۆنەکە چی لێهاتووە.',
-            color: const Color(0xFFB7862B),
+            color: AppColors.warn,
             icon: Icons.warning_amber_rounded,
           ),
           AttSheetFrame.label('کۆنەکە چی لێهاتووە؟'),
@@ -633,7 +633,7 @@ class _LotGiveSheetState extends State<LotGiveSheet> {
                 onSelected: (_) => setState(() => _reason = k),
                 label: Text(v),
                 labelStyle: TextStyle(fontWeight: FontWeight.w800, color: _reason == k ? Colors.white : AppColors.ink),
-                selectedColor: const Color(0xFFB7862B),
+                selectedColor: AppColors.warn,
                 showCheckmark: false,
               ),
           ]),
@@ -848,7 +848,7 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
             Expanded(child: _box('گەڕایەوە', '${l.open ? _back : (l.returned ?? _back)}', _muted)),
             if (l.open) ...[
               const SizedBox(width: 8),
-              Expanded(child: _box('ماوە لای', '$_left', const Color(0xFFB7862B))),
+              Expanded(child: _box('ماوە لای', '$_left', AppColors.warn)),
             ],
           ]),
           if (widget.keeper && l.open && _left > 0) ...[
@@ -875,7 +875,7 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
                   Expanded(
                     child: Text(
                       [_ago(r.at), if (r.by != null) r.by!, if (r.note.isNotEmpty) r.note].join(' • '),
-                      style: TextStyle(fontSize: 11.5, color: _muted),
+                      style: TextStyle(fontSize: AppText.xs, color: _muted),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -901,7 +901,7 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
                 padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
                 decoration: BoxDecoration(
                   color: AttSheetFrame.soft,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Row(children: [
                   SizedBox(
@@ -915,7 +915,7 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
                       Text(x.worker, style: const TextStyle(fontWeight: FontWeight.w800)),
                       Text(
                         [_ago(x.at), if (x.replaced != null) 'گۆڕینەوە: ${lotReasonLabel(x.replaced)}'].join(' • '),
-                        style: TextStyle(fontSize: 11.5, color: _muted),
+                        style: TextStyle(fontSize: AppText.xs, color: _muted),
                       ),
                     ]),
                   ),
@@ -935,10 +935,10 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
 
   Widget _box(String label, String v, Color c) => Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: c.withValues(alpha: .08), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: c.withValues(alpha: .08), borderRadius: BorderRadius.circular(AppRadius.lg)),
         child: Column(children: [
-          Text(v, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 24, color: c)),
-          Text(label, style: TextStyle(color: _muted, fontSize: 12)),
+          Text(v, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.h2, color: c)),
+          Text(label, style: TextStyle(color: _muted, fontSize: AppText.sm)),
         ]),
       );
 }
@@ -979,12 +979,12 @@ class _MyLotsBannerState extends State<MyLotsBanner> {
       child: Material(
         color: AppColors.soft(Color(0xFFE9F4EE)),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: BorderSide(color: AppColors.present.withValues(alpha: .4)),
         ),
         child: InkWell(
           key: const Key('lots-banner'),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: () async {
             await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreLotsScreen()));
             await _load();
@@ -998,7 +998,7 @@ class _MyLotsBannerState extends State<MyLotsBanner> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('$total دانە کەرەستە لای تۆیە بۆ دابەشکردن',
                       style: const TextStyle(fontWeight: FontWeight.w900)),
-                  Text(what, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _muted, fontSize: 12.5)),
+                  Text(what, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _muted, fontSize: AppText.sm)),
                 ]),
               ),
               Icon(Icons.qr_code_scanner_rounded, color: AppColors.deepText),

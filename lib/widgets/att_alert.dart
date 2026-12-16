@@ -23,7 +23,7 @@ class AttAlert extends StatelessWidget {
   Color _accent(BuildContext context) {
     final i = icon;
     if (i is Icon && i.color != null) return i.color!;
-    if (_danger) return const Color(0xFFC62828);
+    if (_danger) return AppColors.danger;
     if (_titleText.contains('؟')) return const Color(0xFFE08A00);
     return AppColors.brand;
   }
@@ -63,7 +63,7 @@ class AttAlert extends StatelessWidget {
                     Container(
                       width: 46,
                       height: 46,
-                      decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(16)),
+                      decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.lg)),
                       child: IconTheme(
                         data: IconThemeData(color: accent, size: 25),
                         child: icon is Icon ? Icon((icon as Icon).icon, color: accent, size: 25) : (icon ?? Icon(_defaultIcon)),
@@ -72,7 +72,7 @@ class AttAlert extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: DefaultTextStyle.merge(
-                        style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w900, color: AppColors.ink, height: 1.35),
+                        style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: AppColors.ink, height: 1.35),
                         textAlign: TextAlign.start,
                         child: title ?? const SizedBox(),
                       ),
@@ -86,7 +86,7 @@ class AttAlert extends StatelessWidget {
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(22, 14, 22, 4),
                     child: DefaultTextStyle.merge(
-                      style: TextStyle(fontSize: 14, height: 1.65, color: AppColors.fg(Color(0xFF374151))),
+                      style: TextStyle(fontSize: AppText.md, height: 1.65, color: AppColors.fg(Color(0xFF374151))),
                       child: content!,
                     ),
                   ),
@@ -136,9 +136,9 @@ class _ActionBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14)));
+    const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)));
     const size = WidgetStatePropertyAll(Size(64, 48));
-    final text = WidgetStatePropertyAll(TextStyle(fontSize: 15, fontWeight: FontWeight.w800, fontFamily: AppTheme.body));
+    final text = WidgetStatePropertyAll(TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800, fontFamily: AppTheme.body));
     return Theme(
       data: Theme.of(context).copyWith(
         textButtonTheme: TextButtonThemeData(

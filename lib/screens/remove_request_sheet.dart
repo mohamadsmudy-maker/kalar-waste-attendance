@@ -106,7 +106,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
 
   Widget _label(String t) => Padding(
         padding: const EdgeInsets.only(top: 18, bottom: 8),
-        child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+        child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md)),
       );
 
   @override
@@ -147,7 +147,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(color: attRed.withValues(alpha: .12), shape: BoxShape.circle),
                         child: Text(initials,
-                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: attRed)),
+                            style: const TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: attRed)),
                       ),
                       Positioned(
                         bottom: -2,
@@ -165,11 +165,11 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                         Text(widget.workerName,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
                         Text(widget.subtitle.isEmpty ? 'داوای لابردن' : 'داوای لابردن • ${widget.subtitle}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: attRed, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                            style: const TextStyle(color: attRed, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                       ]),
                     ),
                     IconButton(
@@ -210,7 +210,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                           alignLabelWithHint: true,
                           filled: true,
                           fillColor: _soft,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
                         ),
                       ),
                       if (_error != null) ...[const SizedBox(height: 10), _errorBox(_error!)],
@@ -230,7 +230,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                           child: Text(
                             _reason == null ? 'هۆکارێک هەڵبژێرە' : 'هۆکارەکە بنووسە',
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700),
+                            style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700),
                           ),
                         ),
                       SizedBox(
@@ -241,7 +241,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                             backgroundColor: attRed,
                             disabledBackgroundColor: AppColors.line,
                             disabledForegroundColor: AppColors.muted,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                           ),
                           onPressed: _ready && !_sending ? _submit : null,
                           icon: _sending
@@ -252,7 +252,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                                 )
                               : const Icon(Icons.send_rounded),
                           label: const Text('ناردنی داواکاری بۆ ئەدمین',
-                              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900)),
+                              style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
                         ),
                       ),
                     ]),
@@ -268,7 +268,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
 
   Widget _infoBox() => Container(
     padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(color: attBlue.withValues(alpha: .08), borderRadius: BorderRadius.circular(12)),
+    decoration: BoxDecoration(color: attBlue.withValues(alpha: .08), borderRadius: BorderRadius.circular(AppRadius.md)),
     child: const Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -277,7 +277,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
         Expanded(
           child: Text(
             'کرێکارەکە ڕاستەوخۆ لانابرێت. داواکارییەکە دەچێت بۆ ئەدمین، و تا پەسەندی نەکات لە لیستەکەتدا دەمێنێتەوە.',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.5),
+            style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, height: 1.5),
           ),
         ),
       ],
@@ -291,13 +291,13 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
       duration: const Duration(milliseconds: 160),
       decoration: BoxDecoration(
         color: on ? attRed.withValues(alpha: .07) : AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: on ? attRed : _line, width: on ? 1.6 : 1),
       ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: _sending ? null : () => setState(() => _reason = r),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
@@ -307,7 +307,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                 height: 32,
                 decoration: BoxDecoration(
                   color: on ? attRed : _soft,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Icon(_icons[r] ?? Icons.label_rounded, size: 18, color: on ? Colors.white : AppColors.muted),
               ),
@@ -316,7 +316,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                 child: Text(r,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: on ? FontWeight.w900 : FontWeight.w700, fontSize: 13.5,
+                    style: TextStyle(fontWeight: on ? FontWeight.w900 : FontWeight.w700, fontSize: AppText.md,
                         color: on ? attRed : AppColors.ink)),
               ),
               if (on) const Icon(Icons.check_circle_rounded, size: 18, color: attRed),
@@ -332,7 +332,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: attRed.withValues(alpha: .08),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       border: Border.all(color: attRed.withValues(alpha: .35)),
     ),
     child: Row(

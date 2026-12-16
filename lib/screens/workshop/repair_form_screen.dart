@@ -176,7 +176,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
               shrinkWrap: true,
               children: [
                 const ListTile(
-                  title: Text('پارچە لە مەخزەن', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                  title: Text('پارچە لە مەخزەن', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
                   subtitle: Text('دوای تۆمارکردن لە مەخزەن کەم دەبێتەوە'),
                 ),
                 if (items.isEmpty)
@@ -384,9 +384,9 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
               children: [
                 Text(
                   open == null ? 'چاکردنەوەی نوێ' : 'چاکردنی کێشە',
-                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl),
                 ),
-                Text(v.label, style: const TextStyle(fontSize: 12.5, color: Colors.white70)),
+                Text(v.label, style: const TextStyle(fontSize: AppText.sm, color: Colors.white70)),
               ],
             ),
           ),
@@ -406,16 +406,16 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
                             color: AppColors.soft(const Color(0xFFFFF3DC)),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                           ),
                           child: Row(children: [
-                            Icon(Icons.qr_code_2_rounded, size: 20, color: AppColors.fg(const Color(0xFF8A5A00))),
+                            Icon(Icons.qr_code_2_rounded, size: 20, color: AppColors.warn),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'ئۆتۆمبێلەکە لە لیستەوە کرایەوە، بۆیە ئەم تۆمارە بە «بێ سکان» دەچێت و ئەدمین دەیبینێت. '
                                 'باشترە لە پەڕەی وەرشە «سکانی ئۆتۆمبێل» بکەیت.',
-                                style: TextStyle(fontSize: 12.5, color: AppColors.fg(const Color(0xFF8A5A00))),
+                                style: TextStyle(fontSize: AppText.sm, color: AppColors.warn),
                               ),
                             ),
                           ]),
@@ -426,7 +426,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: AppColors.soft(Color(0xFFFFF8EE)),
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                             border: Border.all(color: const Color(0xFFF0C48A)),
                           ),
                           child: Text(
@@ -530,7 +530,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                           children: [
                             Expanded(
                               child: InkWell(
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(AppRadius.lg),
                                 onTap: _busy ? null : _pickDate,
                                 child: InputDecorator(
                                   decoration: storeInput('ڕێکەوت'),
@@ -606,11 +606,11 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('کۆی گشتی', style: TextStyle(color: _muted, fontSize: 12)),
+                        Text('کۆی گشتی', style: TextStyle(color: _muted, fontSize: AppText.sm)),
                         Text(
                           '${_money(_total)} دینار',
                           key: const Key('repair-total'),
-                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19, color: AppColors.deepText),
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl, color: AppColors.deepText),
                         ),
                       ],
                     ),
@@ -622,7 +622,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                       style: FilledButton.styleFrom(
                         backgroundColor: _deep,
                         padding: const EdgeInsets.symmetric(horizontal: 26),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                       ),
                       onPressed: _busy ? null : _save,
                       icon: _busy
@@ -632,7 +632,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
                             )
                           : Icon(Icons.check_rounded, color: _gold),
-                      label: const Text('تۆمارکردن', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                      label: const Text('تۆمارکردن', style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
                     ),
                   ),
                 ],
@@ -651,13 +651,13 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       border: Border.all(color: _line),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
         const SizedBox(height: 12),
         ...children,
       ],
@@ -669,7 +669,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(10, 10, 4, 6),
-      decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Column(
         children: [
           Row(
@@ -687,7 +687,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                           ),
                           TextSpan(
                             text: '   ماوە ${storeQty(r.store!.onHand)} ${r.store!.unit}',
-                            style: TextStyle(color: AppColors.brand, fontSize: 12.5),
+                            style: TextStyle(color: AppColors.brand, fontSize: AppText.sm),
                           ),
                         ],
                       ),
@@ -720,7 +720,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                       alignment: AlignmentDirectional.topStart,
                       child: Material(
                         elevation: 6,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxHeight: 240, maxWidth: 320),
                           child: ListView(
@@ -800,7 +800,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
       return Stack(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             child: Image.memory(_photo!, height: 160, width: double.infinity, fit: BoxFit.cover),
           ),
           PositionedDirectional(

@@ -449,7 +449,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
         color: AppColors.soft(Color(0xFFFFF1EF)),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -520,12 +520,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 if (roster.any((r) => r.isBorrowed))
                   Text(
                     'جێگرەوە: ${roster.where((r) => r.isBorrowed).map((r) => r.name).join('، ')}',
-                    style: const TextStyle(color: attBlue, fontSize: 13),
+                    style: const TextStyle(color: attBlue, fontSize: AppText.sm),
                   ),
                 if (all.any((r) => r.isLent))
                   Text(
                     'گوازراوە بۆ تیمی تر: ${all.where((r) => r.isLent).length} کەس (ئامادەنەبوون نین)',
-                    style: TextStyle(color: AppColors.muted, fontSize: 13),
+                    style: TextStyle(color: AppColors.muted, fontSize: AppText.sm),
                   ),
                 const SizedBox(height: 8),
                 if (absentNames.isEmpty)
@@ -552,7 +552,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   const SizedBox(height: 10),
                   Text(
                     '📍 شوێنەکەت لەگەڵ ناردن تۆمار دەکرێت.',
-                    style: TextStyle(fontSize: 12, color: AppColors.muted),
+                    style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                   ),
                 ],
               ],
@@ -821,7 +821,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         decoration: BoxDecoration(
           color: attRed.withValues(alpha: 0.08),
           border: Border.all(color: attRed.withValues(alpha: 0.5)),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Row(
           children: [
@@ -830,7 +830,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             const Expanded(
               child: Text(
                 'دەوامی خۆت دەست پێ نەکردووە. وەک کرێکاران، ئامادەبوون و شوێنی چاودێرانیش تۆمار دەکرێت.',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.sm),
               ),
             ),
             FilledButton(
@@ -993,14 +993,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       ? attBlue.withValues(alpha: .07)
                       : AppColors.surface,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     side: BorderSide(
                       color: to == e.key ? attBlue : AttSheetFrame.line,
                       width: to == e.key ? 1.6 : 1,
                     ),
                   ),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     onTap: () => set(() => to = e.key),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -1029,7 +1029,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                 fontWeight: to == e.key
                                     ? FontWeight.w900
                                     : FontWeight.w700,
-                                fontSize: 14.5,
+                                fontSize: AppText.md,
                               ),
                             ),
                           ),
@@ -1051,7 +1051,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 filled: true,
                 fillColor: AttSheetFrame.soft,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   borderSide: BorderSide.none,
                 ),
               ),
@@ -1173,14 +1173,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       : 'ژینگەپارێزی کەلار',
                   style: const TextStyle(
                     fontWeight: FontWeight.w900,
-                    fontSize: 18,
+                    fontSize: AppText.xl,
                   ),
                 ),
                 Text(
                   _pastDay
                       ? 'ئامادەبوونی ${AttendanceService.dmy(widget.date!)}'
                       : 'ئامادەبوونی ئەمڕۆ',
-                  style: const TextStyle(fontSize: 12, color: Colors.white70),
+                  style: const TextStyle(fontSize: AppText.sm, color: Colors.white70),
                 ),
               ],
             ),
@@ -1297,12 +1297,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ]),
         if (_storeKeeper)
           SheetSection('مەخزەن', [
-            const SheetAction(
+            SheetAction(
               'store',
               Icons.warehouse_rounded,
               'مەخزەن',
               subtitle: 'گاز و کەرەستە: دان و هاتن',
-              color: Color(0xFFB7791F),
+              color: AppColors.fuel,
             ),
           ]),
         if (_workshop)
@@ -1349,19 +1349,19 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               color: attRed,
             ),
           if (widget.staffId != null)
-            const SheetAction(
+            SheetAction(
               'myqr',
               Icons.qr_code_2_rounded,
               'QR ـی ناسنامەکەم',
               subtitle: 'بۆ وەرگرتنی کەرەستە لە مەخزەن',
-              color: Color(0xFFB7791F),
+              color: AppColors.fuel,
             ),
-          const SheetAction(
+          SheetAction(
             'receipts',
             Icons.inventory_2_rounded,
             'وەرگرتنەکان',
             subtitle: 'پشتڕاستکردنەوەی کەرەستە، گاز و چاکردنەوە',
-            color: Color(0xFFB45309),
+            color: AppColors.warn,
           ),
           SheetAction(
             'settings',
@@ -1537,7 +1537,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         _team?.name ?? '',
                         style: TextStyle(
                           fontFamily: AppTheme.display,
-                          fontSize: 24,
+                          fontSize: AppText.h2,
                           fontWeight: FontWeight.w800,
                           height: 1.2,
                         ),
@@ -1549,7 +1549,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         ].join(' • '),
                         style: TextStyle(
                           color: AppColors.muted,
-                          fontSize: 13.5,
+                          fontSize: AppText.md,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -1561,7 +1561,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
                     child: Row(
                       children: [
@@ -1634,11 +1634,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                             ? 'گەڕان بە ناو'
                             : 'ناوی ئەوەی نەهاتووە بنووسە',
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
                           borderSide: BorderSide.none,
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
                           borderSide: BorderSide(
                             color: AppColors.line,
                           ),
@@ -1680,7 +1680,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       decoration: BoxDecoration(
                         color: attOrange.withValues(alpha: 0.12),
                         border: Border.all(color: attOrange),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       child: Text(
                         _invert
@@ -1699,7 +1699,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       'لەسەر ناوی ئەوانە بدە کە ئامادەنەبوون. ئەوانی تر ئامادە تۆمار دەکرێن.',
                       style: TextStyle(
                         color: AppColors.muted,
-                        fontSize: 13,
+                        fontSize: AppText.sm,
                       ),
                     ),
                   const SizedBox(height: 6),
@@ -1849,7 +1849,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.wash,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1859,7 +1859,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           Text(
             text,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppText.sm,
               fontWeight: FontWeight.w700,
               color: AppColors.ink,
             ),
@@ -1872,7 +1872,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: BorderDirectional(start: BorderSide(color: color, width: 4)),
       ),
       child: Column(
@@ -1885,7 +1885,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 height: 44,
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
                 child: Icon(
                   !s.open
@@ -1905,14 +1905,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       title,
                       style: TextStyle(
                         fontWeight: FontWeight.w900,
-                        fontSize: 16,
+                        fontSize: AppText.lg,
                         color: color,
                       ),
                     ),
                     Text(
                       sub,
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: AppText.sm,
                         color: AppColors.muted,
                       ),
                     ),
@@ -2037,7 +2037,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           height: 34,
           decoration: BoxDecoration(
             color: AppColors.mint,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: Icon(icon, size: 18, color: AppColors.brand),
         ),
@@ -2050,13 +2050,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 '$title ($n)',
                 style: const TextStyle(
                   fontWeight: FontWeight.w900,
-                  fontSize: 15.5,
+                  fontSize: AppText.lg,
                 ),
               ),
               Text(
                 sub,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: AppText.sm,
                   color: AppColors.muted,
                   fontWeight: FontWeight.w600,
                 ),
@@ -2077,7 +2077,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         child: Text(
           text,
           style: TextStyle(
-            fontSize: 12.5,
+            fontSize: AppText.sm,
             height: 1.45,
             color: color ?? AppColors.muted,
             fontWeight: FontWeight.w700,
@@ -2166,7 +2166,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       children: [
         if (_autoMode)
           InkWell(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             onTap: _autoHelp,
             child: Row(
               children: [
@@ -2225,7 +2225,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 backgroundColor: attRed.withValues(alpha: .09),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
               ),
               onPressed: _markNotCame,
@@ -2277,7 +2277,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     margin: const EdgeInsets.symmetric(vertical: 3),
     color: attBlue.withValues(alpha: 0.06),
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       side: BorderSide(color: attBlue.withValues(alpha: 0.45)),
     ),
     child: ListTile(
@@ -2307,7 +2307,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 11,
+                  fontSize: AppText.xs,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -2320,7 +2320,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         '${w.replacesName == null ? '' : ' — لە شوێنی ${w.replacesName}'}'
         '\nلێرە ئامادەنەبوون نییە؛ ئامادەنەبوونەکەی لەوێ دەنێردرێت',
         style: const TextStyle(
-          fontSize: 12.5,
+          fontSize: AppText.sm,
           fontWeight: FontWeight.w700,
           color: attBlue,
         ),
@@ -2340,7 +2340,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       decoration: BoxDecoration(
         color: attBlue.withValues(alpha: 0.10),
         border: Border.all(color: attBlue.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2414,7 +2414,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       elevation: 0,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         side: mismatch
             ? const BorderSide(color: attOrange, width: 2)
             : BorderSide.none,
@@ -2457,7 +2457,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     '$n.',
                     style: TextStyle(
                       color: AppColors.muted,
-                      fontSize: 12.5,
+                      fontSize: AppText.sm,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -2486,7 +2486,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     'جێگرەوە',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 11,
+                      fontSize: AppText.xs,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -2508,7 +2508,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                           style: const TextStyle(
                             color: attBlue,
                             fontWeight: FontWeight.w800,
-                            fontSize: 12.5,
+                            fontSize: AppText.sm,
                           ),
                         ),
                       if (autoText != null)
@@ -2519,7 +2519,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                 ? attRed
                                 : (waiting ? attOrange : attGreen),
                             fontWeight: FontWeight.w800,
-                            fontSize: 13,
+                            fontSize: AppText.sm,
                           ),
                         )
                       else if (appText != null)
@@ -2528,7 +2528,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                           style: TextStyle(
                             color: color,
                             fontWeight: FontWeight.w700,
-                            fontSize: 12.5,
+                            fontSize: AppText.sm,
                           ),
                         ),
                       if (!w.onLeave && !auto)
@@ -2544,7 +2544,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         TextSpan(
                           text: '\n🚪 ${w.absentNote}',
                           style: const TextStyle(
-                            fontSize: 12.5,
+                            fontSize: AppText.sm,
                             color: attRed,
                             fontWeight: FontWeight.w800,
                           ),
@@ -2562,7 +2562,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                           text:
                               '\n🚪 لە ${attClock(w.endedEarlyAt!)} ڕۆیشت — ${endReasons[w.endReason] ?? ''}',
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: AppText.sm,
                             color: attOrange,
                             fontWeight: FontWeight.w700,
                           ),
@@ -2728,7 +2728,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
         boxShadow: [
           BoxShadow(
             color: Color(0x1A0B3D24),
@@ -2746,7 +2746,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               style: FilledButton.styleFrom(
                 backgroundColor: closed ? AppColors.muted : attGreen,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
               ),
               onPressed: closed || _sending ? null : _send,
@@ -2792,9 +2792,9 @@ class _Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: selected ? attGreen : AppColors.surface,
-    borderRadius: BorderRadius.circular(14),
+    borderRadius: BorderRadius.circular(AppRadius.lg),
     child: InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -2830,10 +2830,10 @@ class _ShiftTab extends StatelessWidget {
       duration: const Duration(milliseconds: 200),
       decoration: BoxDecoration(
         color: selected ? AppColors.brandDeep : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 11),
@@ -2850,7 +2850,7 @@ class _ShiftTab extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 15,
+                  fontSize: AppText.lg,
                   color: selected ? Colors.white : AppColors.ink,
                 ),
               ),
@@ -2940,14 +2940,14 @@ class _SubstituteSheetState extends State<_SubstituteSheet> {
               Text(
                 'جێگرەوە بۆ ${widget.teamName}',
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: AppText.xl,
                   fontWeight: FontWeight.w900,
                 ),
               ),
               Text(
                 '${widget.shiftName} — تەنها بۆ ئەمڕۆ. موچەی خۆی وەردەگرێت و سبەی دەگەڕێتەوە بۆ تیمی خۆی.',
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppText.sm,
                   color: Theme.of(context).hintColor,
                 ),
               ),
@@ -3140,7 +3140,7 @@ class _MyAttendanceCardState extends State<MyAttendanceCard> {
                 SizedBox(width: 8),
                 Text(
                   'ئامادەبوونی خۆم — ئەمڕۆ',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5),
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg),
                 ),
               ],
             ),
@@ -3164,7 +3164,7 @@ class _MyAttendanceCardState extends State<MyAttendanceCard> {
                             _ => 'هێشتا نەتناردووە',
                           },
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: AppText.sm,
                             color: switch (t.status) {
                               'present' => attGreen,
                               'absent' => attRed,
@@ -3333,7 +3333,7 @@ class _FilterPill extends StatelessWidget {
                   style: TextStyle(
                     color: selected || dot ? fg : AppColors.ink,
                     fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
+                    fontSize: AppText.md,
                   ),
                 ),
               ],
@@ -3374,7 +3374,7 @@ class _ProgressCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         boxShadow: AppColors.softShadow,
       ),
       child: Column(
@@ -3385,7 +3385,7 @@ class _ProgressCard extends StatelessWidget {
               headline,
               style: TextStyle(
                 fontWeight: FontWeight.w900,
-                fontSize: 15,
+                fontSize: AppText.lg,
                 color: AppColors.ink,
               ),
             ),

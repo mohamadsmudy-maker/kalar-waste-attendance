@@ -145,7 +145,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
         color: open ? AppColors.surface : AppColors.asphalt,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: open ? AppColors.line : AppColors.asphalt),
       ),
       child: Row(children: [
@@ -154,7 +154,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
           height: 40,
           decoration: BoxDecoration(
             color: open ? AppColors.muted.withValues(alpha: 0.10) : const Color(0x26FFFFFF),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: Icon(open ? Icons.lock_open_rounded : Icons.lock_rounded,
               size: 21, color: open ? AppColors.muted : AppColors.hiVis),
@@ -163,7 +163,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(open ? 'مانگەکە کراوەیە' : 'مانگەکە داخراوە',
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: open ? null : Colors.white)),
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: open ? null : Colors.white)),
             Text(
               running
                   ? 'دوای کۆتایی مانگ دادەخرێت • ئینجا دانی مووچە بە QR کارا دەبێت'
@@ -175,7 +175,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
                     ].join(' • '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: open ? AppColors.muted : const Color(0xB3FFFFFF)),
+              style: TextStyle(fontSize: AppText.sm, color: open ? AppColors.muted : const Color(0xB3FFFFFF)),
             ),
           ]),
         ),
@@ -448,7 +448,7 @@ LayoutBuilder(builder: (context, c) {
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.md)),
                 child: busy
                     ? Padding(padding: const EdgeInsets.all(11), child: CircularProgressIndicator(strokeWidth: 2, color: color))
                     : Icon(icon, color: color, size: 21),
@@ -459,11 +459,11 @@ LayoutBuilder(builder: (context, c) {
                   Text(title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
                   Text(sub,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11.5, color: AppColors.muted, fontWeight: FontWeight.w600)),
+                      style: TextStyle(fontSize: AppText.xs, color: AppColors.muted, fontWeight: FontWeight.w600)),
                 ]),
               ),
               if (badge != null) ...[
@@ -471,14 +471,14 @@ LayoutBuilder(builder: (context, c) {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
-                    color: (badge == 'PDF' ? const Color(0xFFC62828) : const Color(0xFF1D6F42)).withValues(alpha: .10),
+                    color: (badge == 'PDF' ? AppColors.danger : const Color(0xFF1D6F42)).withValues(alpha: .10),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(badge,
                       style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w900,
-                        color: badge == 'PDF' ? const Color(0xFFC62828) : AppColors.fg(Color(0xFF1D6F42)),
+                        fontSize: AppText.xs,
+                        fontWeight: FontWeight.w800,
+                        color: badge == 'PDF' ? AppColors.danger : AppColors.fg(Color(0xFF1D6F42)),
                       )),
                 ),
               ],
@@ -493,7 +493,7 @@ LayoutBuilder(builder: (context, c) {
   Widget _fileGroup(IconData icon, String title, List<Widget> rows) => Container(
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: AppColors.line),
         ),
         clipBehavior: Clip.antiAlias,
@@ -505,7 +505,7 @@ LayoutBuilder(builder: (context, c) {
               child: Row(children: [
                 Icon(icon, size: 17, color: AppColors.brand),
                 const SizedBox(width: 6),
-                Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppColors.brand)),
+                Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: AppColors.brand)),
               ]),
             ),
             for (final (i, r) in rows.indexed) ...[
@@ -525,7 +525,7 @@ LayoutBuilder(builder: (context, c) {
       if (a.createdBy.isNotEmpty) a.createdBy,
     ].join(' • ');
     final (String? stLabel, Color stColor) = a.isPending
-        ? ('چاوەڕوانی پەسەندکردن', const Color(0xFFB26A00))
+        ? ('چاوەڕوانی پەسەندکردن', AppColors.warn)
         : a.isRejected
             ? ('ڕەتکراوە', AppColors.muted)
             : (null, color);
@@ -535,7 +535,7 @@ LayoutBuilder(builder: (context, c) {
         Container(
           width: 44,
           height: 44,
-          decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.lg)),
           child: Icon(a.isOvertime ? Icons.add_rounded : Icons.remove_rounded, color: color),
         ),
         const SizedBox(width: 12),
@@ -543,35 +543,35 @@ LayoutBuilder(builder: (context, c) {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(a.workerName,
                 maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg)),
             const SizedBox(height: 3),
             Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(20)),
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(AppRadius.xl)),
                 child: Text(
                     '${a.isOvertime ? 'ئیزافی' : 'لێبڕین'} ${AttendanceService.money(a.amount)}\u00A0د.',
-                    style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 12.5)),
+                    style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
               ),
               if (stLabel != null)
                 Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(a.isPending ? Icons.schedule_rounded : Icons.block_rounded, size: 14, color: stColor),
                   const SizedBox(width: 4),
-                  Text(stLabel, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: stColor)),
+                  Text(stLabel, style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: stColor)),
                 ]),
               if (a.hasEvidence)
                 Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.photo_camera_rounded, size: 14, color: AppColors.muted),
                   SizedBox(width: 4),
-                  Text('بەڵگەی هەیە', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                  Text('بەڵگەی هەیە', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                 ]),
             ]),
             const SizedBox(height: 3),
-            Text(meta, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+            Text(meta, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
             if (a.why.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Text(a.why, style: const TextStyle(fontSize: 13)),
+                child: Text(a.why, style: const TextStyle(fontSize: AppText.sm)),
               ),
             // 📷📍 وێنە و شوێنی بەڵگە
             FineEvidence(photo: a.photo, lat: a.lat, lng: a.lng),
@@ -613,7 +613,7 @@ LayoutBuilder(builder: (context, c) {
             height: 48,
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: AppColors.line),
             ),
             child: Row(children: [
@@ -624,7 +624,7 @@ LayoutBuilder(builder: (context, c) {
                     Icon(_closed == null ? Icons.calendar_month_rounded : Icons.lock_rounded,
                         size: 18, color: _closed == null ? AppColors.brand : AppColors.deepText),
                     const SizedBox(width: 6),
-                    Text('مانگی $ym', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                    Text('مانگی $ym', style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
                   ]),
                 ),
               ),
@@ -656,7 +656,7 @@ LayoutBuilder(builder: (context, c) {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
                 gradient: const LinearGradient(
                   begin: AlignmentDirectional.topStart,
                   end: AlignmentDirectional.bottomEnd,
@@ -664,12 +664,12 @@ LayoutBuilder(builder: (context, c) {
                 ),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('کۆی پارەی دەدرێت', style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 14)),
+                const Text('کۆی پارەی دەدرێت', style: TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.md)),
                 Text('${AttendanceService.money(sum((r) => r.net))}\u00A0د.',
                     style: TextStyle(
                         fontFamily: AppTheme.display, color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, height: 1.3)),
                 Text('${rows.length} کرێکار • مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠',
-                    style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12)),
+                    style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: AppText.sm)),
                 const SizedBox(height: 14),
                 LayoutBuilder(builder: (ctx, bc) {
                   final cols = bc.maxWidth >= 520 ? 4 : 2;
@@ -686,7 +686,7 @@ LayoutBuilder(builder: (context, c) {
                         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                         decoration: BoxDecoration(
                           color: const Color(0x1AFFFFFF),
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
                           border: Border.all(color: const Color(0x29FFFFFF)),
                         ),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -697,7 +697,7 @@ LayoutBuilder(builder: (context, c) {
                               child: Text(label,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12)),
+                                  style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm)),
                             ),
                           ]),
                           const SizedBox(height: 4),
@@ -710,7 +710,7 @@ LayoutBuilder(builder: (context, c) {
                               style: TextStyle(
                                 color: minus && value > 0 ? const Color(0xFFFFB4A8) : Colors.white,
                                 fontWeight: FontWeight.w900,
-                                fontSize: 17,
+                                fontSize: AppText.xl,
                               ),
                             ),
                           ),

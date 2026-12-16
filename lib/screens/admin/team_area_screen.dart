@@ -219,7 +219,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
                                             : saved?.updatedBy.isNotEmpty == true
                                             ? ' • دانرا لەلایەن ${saved!.updatedBy}'
                                             : ''}',
-                              style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor),
+                              style: TextStyle(fontSize: AppText.sm, color: Theme.of(context).hintColor),
                             ),
                           ),
                         ],
@@ -229,7 +229,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           child: widget.showMap ? _map(areas) : ColoredBox(color: AppColors.line),
                         ),
                       ),
@@ -355,7 +355,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
                     child: Text(
                       '${i + 1}',
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: AppText.tiny,
                         fontWeight: FontWeight.w900,
                         color: i == _points.length - 1 ? Colors.white : c,
                       ),

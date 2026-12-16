@@ -307,15 +307,15 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
               Container(
                 width: 46,
                 height: 46,
-                decoration: BoxDecoration(color: statusColor.withValues(alpha: .18), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: statusColor.withValues(alpha: .18), borderRadius: BorderRadius.circular(AppRadius.lg)),
                 child: Icon(Icons.signpost_rounded, color: statusColor),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(_streetName(si), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+                  Text(_streetName(si), style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
                   Text([if (hood != null) hood, _km(_streetLen(si))].join(' • '),
-                      style: const TextStyle(color: _soft, fontSize: 12.5)),
+                      style: const TextStyle(color: _soft, fontSize: AppText.sm)),
                 ]),
               ),
             ]),
@@ -324,7 +324,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: statusColor.withValues(alpha: .12),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(color: statusColor.withValues(alpha: .45)),
               ),
               child: Row(children: [
@@ -336,14 +336,14 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
             if (widget.isAdmin) ...[
               const SizedBox(height: 16),
               Text('ئەمڕۆ (${AttendanceService.dmy(_date)})',
-                  style: const TextStyle(color: _soft, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                  style: const TextStyle(color: _soft, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
               const SizedBox(height: 8),
               _sheetAction(ctx, mark ? 'undone' : 'done', mark ? Icons.remove_done_rounded : Icons.task_alt_rounded,
                   mark ? 'لابردنی «ڕۆیشتووە»ی دەستی' : 'ئەمڕۆ ڕۆیشتووە (بە دەست)', _mint,
                   enabled: rule == null && !gps, key: 'street-done'),
               const SizedBox(height: 14),
               const Text('هەمیشە (بۆ هەموو ڕۆژەکان)',
-                  style: TextStyle(color: _soft, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                  style: TextStyle(color: _soft, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final e in streetRuleKinds.entries)
@@ -378,10 +378,10 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
         opacity: enabled ? 1 : .4,
         child: Material(
           color: c.withValues(alpha: .14),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: InkWell(
             key: key == null ? null : Key(key),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             onTap: enabled ? () => Navigator.pop(ctx, action) : null,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -492,13 +492,13 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(
                       color: _panel.withValues(alpha: .9),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       border: Border.all(color: Colors.white70),
                     ),
                     child: Text(h.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                        style: const TextStyle(color: Colors.white, fontSize: AppText.xs, fontWeight: FontWeight.w800)),
                   ),
                 ),
               ),
@@ -530,7 +530,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
                   height: 56,
                   decoration: BoxDecoration(
                     color: _panel,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))],
                   ),
                   child: Row(children: [
@@ -541,7 +541,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(10)),
+                      decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(AppRadius.md)),
                       child: Text(widget.vehicle.name,
                           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
                     ),
@@ -550,20 +550,20 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
                       child: Text('ڕێڕەوی کۆڵانەکان',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+                          style: TextStyle(color: Colors.white, fontSize: AppText.lg, fontWeight: FontWeight.w900)),
                     ),
                     InkWell(
                       key: const Key('cov-date'),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       onTap: _busy ? null : _pickDate,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                        decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(12)),
+                        decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(AppRadius.md)),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           const Icon(Icons.calendar_month_rounded, size: 16, color: _soft),
                           const SizedBox(width: 4),
                           Text(AttendanceService.dmy(_date),
-                              style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                              style: const TextStyle(color: Colors.white, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
                         ]),
                       ),
                     ),
@@ -587,10 +587,10 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
                         padding: const EdgeInsetsDirectional.only(end: 7),
                         child: Material(
                           color: _shift == s.key ? c : _panel,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
                           child: InkWell(
                             key: Key('cov-shift-${s.key}'),
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(AppRadius.xl),
                             onTap: () => setState(() {
                               _shift = s.key;
                               _compute();
@@ -600,7 +600,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
                               child: Text(
                                 '${s.name} (${_zones.where((z) => z.shift == s.key).length})',
                                 style: TextStyle(
-                                    color: _shift == s.key ? Colors.white : _soft, fontWeight: FontWeight.w800, fontSize: 13),
+                                    color: _shift == s.key ? Colors.white : _soft, fontWeight: FontWeight.w800, fontSize: AppText.sm),
                               ),
                             ),
                           ),
@@ -653,17 +653,17 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
         alignment: AlignmentDirectional.centerStart,
         child: Material(
           color: _panel,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           child: InkWell(
             key: const Key('cov-edit'),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             onTap: () => setState(() => _editing = true),
             child: const Padding(
               padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.brush_rounded, size: 18, color: _mint),
                 SizedBox(width: 6),
-                Text('دەستکاریی کۆڵانەکان', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                Text('دەستکاریی کۆڵانەکان', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
               ]),
             ),
           ),
@@ -682,7 +682,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: _panel,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -693,10 +693,10 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: Material(
                   color: _brush == k ? c.withValues(alpha: .25) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   child: InkWell(
                     key: Key('brush-${k ?? 'none'}'),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     onTap: () => setState(() => _brush = k),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -707,7 +707,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                                color: _brush == k ? Colors.white : _soft, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                                color: _brush == k ? Colors.white : _soft, fontSize: AppText.xs, fontWeight: FontWeight.w800)),
                       ]),
                     ),
                   ),
@@ -734,7 +734,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
               'clear' => 'دەست لە هەر کۆڵانێک بدە: دەگەڕێتەوە بۆ ئاسایی',
               final k => 'دەست لە هەر کۆڵانێک بدە: هەمیشە: ${streetRuleKinds[k]} (ناژمێردرێت)',
             },
-            style: const TextStyle(color: _mint, fontSize: 11.5, fontWeight: FontWeight.w700),
+            style: const TextStyle(color: _mint, fontSize: AppText.xs, fontWeight: FontWeight.w700),
           ),
         ),
       ]),
@@ -793,14 +793,14 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
             Center(
               child: Text('${pct.round()}%',
                   key: const Key('cov-percent'),
-                  style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+                  style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900)),
             ),
           ]),
         ),
         const SizedBox(width: 16),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('کۆڵانەکانی گەڕەکەکانی', style: TextStyle(color: _soft, fontSize: 12.5)),
+            const Text('کۆڵانەکانی گەڕەکەکانی', style: TextStyle(color: _soft, fontSize: AppText.sm)),
             const SizedBox(height: 4),
             _legend(_green, 'ڕۆیشتووە', _km(r.coveredM)),
             const SizedBox(height: 4),
@@ -849,7 +849,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
           const SizedBox(width: 6),
           Expanded(
             child: Text('کۆڵانە نەڕۆیشتووەکان (${r.missingStreets.length})',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg)),
           ),
         ]),
         const SizedBox(height: 8),
@@ -858,9 +858,9 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
             padding: const EdgeInsets.only(bottom: 6),
             child: Material(
               color: _card,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               child: InkWell(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 onTap: () {
                   _ctrl.move(at, 18);
                   _streetSheet(street);
@@ -873,7 +873,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                        if (hood != null) Text(hood, style: const TextStyle(color: _soft, fontSize: 12)),
+                        if (hood != null) Text(hood, style: const TextStyle(color: _soft, fontSize: AppText.sm)),
                       ]),
                     ),
                     Text(_km(meters), style: const TextStyle(color: _red, fontWeight: FontWeight.w900)),
@@ -888,7 +888,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
       const SizedBox(height: 10),
       const Text(
         'تێبینی: ڕێڕەوەکە لە GPS ـی مۆبایلی شۆفێرەکەوەیە؛ کۆڵانێک بە «ڕۆیشتووە» دادەنرێت ئەگەر ڕێڕەوەکە لە ٢٥ مەتری ئەودا تێپەڕیبێت.',
-        style: TextStyle(color: Color(0xFF8A91A8), fontSize: 11.5, height: 1.5),
+        style: TextStyle(color: Color(0xFF8A91A8), fontSize: AppText.xs, height: 1.5),
       ),
     ]);
     return out;
@@ -897,7 +897,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
   Widget _legend(Color c, String label, String value) => Row(children: [
         Container(width: 18, height: 5, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
         const SizedBox(width: 8),
-        Expanded(child: Text(label, style: const TextStyle(color: _soft, fontSize: 13))),
+        Expanded(child: Text(label, style: const TextStyle(color: _soft, fontSize: AppText.sm))),
         Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
       ]);
 
@@ -905,7 +905,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: c.withValues(alpha: .12),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: c.withValues(alpha: .4)),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

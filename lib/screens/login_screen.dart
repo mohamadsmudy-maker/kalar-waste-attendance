@@ -182,7 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       height: 22,
                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : Text(_register ? 'دروستکردنی ئەکاونت' : 'چوونەژوورەوە',
-                      style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                      style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800)),
             ),
           ),
           if (!_register && _canScan) ...[
@@ -197,7 +197,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 onPressed: _busy ? null : _scanQr,
                 icon: const Icon(Icons.qr_code_scanner_rounded),
                 label: const Text('چوونەژوورەوە بە QR ی کارتەکەت',
-                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+                    style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800)),
               ),
             ),
           ],
@@ -311,9 +311,9 @@ class _BrandMark extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('ژینگەپارێزی کەلار',
               style: TextStyle(
-                  fontFamily: AppTheme.display, fontSize: 22, fontWeight: FontWeight.w800, color: fg, height: 1.3)),
+                  fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w800, color: fg, height: 1.3)),
           Text('سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار',
-              style: TextStyle(fontSize: 13.5, color: dark ? AppColors.goldSoft : AppColors.muted)),
+              style: TextStyle(fontSize: AppText.md, color: dark ? AppColors.goldSoft : AppColors.muted)),
         ]),
       ),
     ]);
@@ -342,7 +342,7 @@ class _BrandPanel extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text('سەر جادە · ناوبازاڕ · سەیارەی کابیسە',
-                style: TextStyle(fontSize: 15, color: AppColors.goldSoft.withValues(alpha: 0.85))),
+                style: TextStyle(fontSize: AppText.lg, color: AppColors.goldSoft.withValues(alpha: 0.85))),
           ]),
         ),
       ]),

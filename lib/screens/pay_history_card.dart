@@ -65,7 +65,7 @@ class _PayHistoryCardState extends State<PayHistoryCard> {
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         boxShadow: const [BoxShadow(color: Color(0x0F0B3D24), blurRadius: 16, offset: Offset(0, 4))],
       ),
       child: Material(
@@ -75,12 +75,12 @@ class _PayHistoryCardState extends State<PayHistoryCard> {
             Container(
               width: 36,
               height: 36,
-              decoration: BoxDecoration(color: attGreen.withValues(alpha: .10), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: attGreen.withValues(alpha: .10), borderRadius: BorderRadius.circular(AppRadius.md)),
               child: const Icon(Icons.history_edu_rounded, color: attGreen, size: 20),
             ),
             const SizedBox(width: 10),
             const Expanded(
-              child: Text('مووچەی مانگەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              child: Text('مووچەی مانگەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
             ),
           ]),
           const SizedBox(height: 10),
@@ -105,15 +105,15 @@ class _PayHistoryCardState extends State<PayHistoryCard> {
                     Row(children: [
                       Expanded(
                         child: Text('${_months[m.month.month - 1]} ${m.month.year}',
-                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
                       ),
                       if (!m.closed)
                         Padding(
                           padding: EdgeInsetsDirectional.only(end: 6),
-                          child: Text('تا ئێستا', style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                          child: Text('تا ئێستا', style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
                         ),
                       Text('${AttendanceService.money(m.net)} د.',
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                       Icon(_open == i ? Icons.expand_less_rounded : Icons.expand_more_rounded,
                           color: AppColors.muted, size: 20),
                     ]),
@@ -133,9 +133,9 @@ class _PayHistoryCardState extends State<PayHistoryCard> {
                           padding: const EdgeInsets.only(top: 8),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text('${_shift(shift)}: ${AttendanceService.money(net)} د. • $days ڕۆژ کار',
-                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.sm)),
                             if (notes.isNotEmpty)
-                              Text(notes, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                              Text(notes, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                           ]),
                         ),
                   ]),

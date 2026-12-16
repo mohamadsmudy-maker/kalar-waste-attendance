@@ -59,7 +59,7 @@ class IdentityQrTile extends StatelessWidget {
   Widget build(BuildContext context) => Material(
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20), side: BorderSide(color: AppColors.line)),
+            borderRadius: BorderRadius.circular(AppRadius.xl), side: BorderSide(color: AppColors.line)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: const ValueKey('identity-qr-tile'),
@@ -71,7 +71,7 @@ class IdentityQrTile extends StatelessWidget {
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(color: AppColors.line),
                 ),
                 child: QrImage(identityCode(workerId), size: 54),
@@ -79,14 +79,14 @@ class IdentityQrTile extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('QR ـی ناسنامەکەم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                  const Text('QR ـی ناسنامەکەم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                   const SizedBox(height: 2),
                   Text('بۆ وەرگرتنی گاز، جل و کەرەستە لە مەخزەن نیشانی بدە',
-                      style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                      style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                   const SizedBox(height: 2),
                   Text(identityNumber(workerId),
                       textDirection: TextDirection.ltr,
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.brand)),
+                      style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.brand)),
                 ]),
               ),
               Icon(Icons.open_in_full_rounded, color: AppColors.brand, size: 20),
@@ -111,7 +111,7 @@ Future<void> showIdentityQr(BuildContext context, {required int workerId, requir
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(name,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: AppTheme.display, fontSize: 20, fontWeight: FontWeight.w800)),
+                  style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w800)),
               if (sub.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
@@ -125,7 +125,7 @@ Future<void> showIdentityQr(BuildContext context, {required int workerId, requir
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
                       border: Border.all(color: AppColors.gold, width: 2),
                     ),
                     child: QrImage(identityCode(workerId), size: s),
@@ -136,11 +136,11 @@ Future<void> showIdentityQr(BuildContext context, {required int workerId, requir
               Text(identityNumber(workerId),
                   textDirection: TextDirection.ltr,
                   style: TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: AppColors.brand)),
+                      fontSize: AppText.h2, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: AppColors.brand)),
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.lg)),
                 child: Row(children: [
                   Icon(Icons.info_outline_rounded, color: AppColors.brand, size: 20),
                   SizedBox(width: 8),
@@ -148,7 +148,7 @@ Future<void> showIdentityQr(BuildContext context, {required int workerId, requir
                     child: Text(
                       'ئەمە تەنها ناسنامەیە، بۆ ئەوەی مەخزەندار شتەکان لەسەر تۆ تۆمار بکات. '
                       'بۆ چوونەژوورەوە بەکار نایەت.',
-                      style: TextStyle(fontSize: 13, height: 1.5),
+                      style: TextStyle(fontSize: AppText.sm, height: 1.5),
                     ),
                   ),
                 ]),

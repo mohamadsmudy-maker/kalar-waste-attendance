@@ -109,7 +109,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(width: 8),
         Text(
           text,
-          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: AppColors.ink),
+          style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800, color: AppColors.ink),
         ),
       ],
     ),
@@ -117,7 +117,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   BoxDecoration _box({bool on = false}) => BoxDecoration(
     color: AppColors.surface,
-    borderRadius: BorderRadius.circular(16),
+    borderRadius: BorderRadius.circular(AppRadius.lg),
     border: Border.all(color: on ? AppColors.brand : AppColors.line, width: on ? 2 : 1),
     boxShadow: on ? AppColors.softShadow : null,
   );
@@ -128,7 +128,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Container(
       key: const Key('settings-preview'),
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(gradient: AppColors.emblemGradient, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(gradient: AppColors.emblemGradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -138,7 +138,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(width: 6),
               Text(
                 'پێشبینین • ${f.label} • ${AppSettings.textSize.value.label}',
-                style: const TextStyle(color: AppColors.goldSoft, fontSize: 13, fontWeight: FontWeight.w700),
+                style: const TextStyle(color: AppColors.goldSoft, fontSize: AppText.sm, fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -147,7 +147,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'ژینگەپارێزی کەلار',
             style: TextStyle(
               fontFamily: AppTheme.display,
-              fontSize: 24,
+              fontSize: AppText.h2,
               fontWeight: FontWeight.w800,
               color: Colors.white,
             ),
@@ -155,10 +155,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 6),
           const Text(
             'ئەمڕۆ ٤٢ لە ٤٨ کرێکار ئامادەن. لیستی تیمی ڕزگاری نێردرا.',
-            style: TextStyle(color: Colors.white, fontSize: 15, height: 1.6),
+            style: TextStyle(color: Colors.white, fontSize: AppText.lg, height: 1.6),
           ),
           const SizedBox(height: 4),
-          const Text('١٢٣٤٥٦٧٨٩٠  •  1234567890', style: TextStyle(color: AppColors.goldSoft, fontSize: 13.5)),
+          const Text('١٢٣٤٥٦٧٨٩٠  •  1234567890', style: TextStyle(color: AppColors.goldSoft, fontSize: AppText.md)),
         ],
       ),
     );
@@ -192,7 +192,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: InkWell(
         key: key,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           constraints: const BoxConstraints(minHeight: 64),
@@ -215,7 +215,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         color: on ? AppColors.brand : AppColors.ink,
                       ),
                     ),
-                    if (subtitle != null) Text(subtitle, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                    if (subtitle != null) Text(subtitle, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                   ],
                 ),
               ),
@@ -238,13 +238,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onTap: () => AppSettings.setFont(f),
         title: f.label,
         subtitle: f.latin,
-        titleStyle: TextStyle(fontFamily: f.family, fontSize: 17),
+        titleStyle: TextStyle(fontFamily: f.family, fontSize: AppText.xl),
         leading: Text(
           'کەلار',
           style: TextStyle(
             fontFamily: f.family,
             fontFamilyFallback: AppSettings.fallbackFor(f.family),
-            fontSize: 20,
+            fontSize: AppText.h2,
             fontWeight: FontWeight.w700,
             color: AppColors.muted,
           ),
@@ -267,7 +267,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         leading: Container(
           width: 40,
           height: 40,
-          decoration: BoxDecoration(color: c.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: c.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(AppRadius.md)),
           child: Icon(icon, color: c),
         ),
       ),
@@ -284,7 +284,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         leading: Text(
           'ئا',
           textScaler: TextScaler.noScaling,
-          style: TextStyle(fontSize: 18 * s.factor, fontWeight: FontWeight.w800, color: AppColors.muted),
+          style: TextStyle(fontSize: AppText.xl * s.factor, fontWeight: FontWeight.w800, color: AppColors.muted),
         ),
       ),
   ]);
@@ -323,12 +323,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         key: key,
         value: value,
         onChanged: onChanged,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         secondary: Container(
           width: 44,
           height: 44,
-          decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.md)),
           child: Icon(icon, color: color),
         ),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -494,7 +494,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           ListTile(
             leading: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               child: Image.asset(
                 'assets/images/logo.png',
                 width: 40,

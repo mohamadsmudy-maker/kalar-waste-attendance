@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../theme.dart';
 
 /// 💎 ناڤیگەیشنی ژێرەوە — شێوازی «بازنەی بەرزبووەوە»
 ///
@@ -382,7 +383,7 @@ class _NavTile extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF26B1D),
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                             border: Border.all(color: barColor, width: 1.5),
                           ),
                           child: Center(
@@ -390,8 +391,8 @@ class _NavTile extends StatelessWidget {
                               item.badge > 99 ? '99+' : '${item.badge}',
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w900,
+                                fontSize: AppText.micro,
+                                fontWeight: FontWeight.w800,
                                 height: 1.2,
                               ),
                             ),
@@ -408,8 +409,8 @@ class _NavTile extends StatelessWidget {
               child: AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 300),
                 style: (Theme.of(context).textTheme.labelSmall ?? const TextStyle()).copyWith(
-                  fontSize: 10.5,
-                  fontWeight: isActive ? FontWeight.w900 : FontWeight.w600,
+                  fontSize: AppText.xs,
+                  fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
                   color: isActive ? activeColor : inactiveColor,
                   height: 1.0,
                   letterSpacing: 0,

@@ -118,7 +118,7 @@ class _HolidaysCardState extends State<HolidaysCard> {
           Row(children: [
             const Icon(Icons.event_available_rounded, color: attBlue),
             const SizedBox(width: 8),
-            const Expanded(child: Text('پشووە فەرمییەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
+            const Expanded(child: Text('پشووە فەرمییەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),
             IconButton(
                 onPressed: () {
                   setState(() => _year--);
@@ -136,7 +136,7 @@ class _HolidaysCardState extends State<HolidaysCard> {
           Text(
             'هەینی خۆکارانە پشووە. لە ڕۆژی پشوودا نەهاتن ئامادەنەبوون نییە، و هاتن = ڕۆژێکی ئیزافی. '
             'ئەوەی ڕۆژی شەممە ئامادەنەبوون بێت، هەینی پێشووتریشی بە ئامادەنەبوون هەژمار دەکرێت.',
-            style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+            style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
           ),
           const SizedBox(height: 6),
           if (_error)

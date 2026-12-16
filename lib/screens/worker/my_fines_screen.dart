@@ -44,20 +44,20 @@ class MyFinesTile extends StatelessWidget {
     final pending = items.where((a) => a.isPending).length;
     Widget pill(String t, Color c) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(color: c.withValues(alpha: .1), borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: c.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.xl)),
       child: Text(
         t,
-        style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 12),
+        style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: AppText.sm),
       ),
     );
     return Container(
       margin: const EdgeInsets.only(top: 12),
       child: Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: InkWell(
           key: const Key('my-fines-tile'),
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => MyFinesScreen(month: month, items: items, money: money, loader: loader),
@@ -66,7 +66,7 @@ class MyFinesTile extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               border: Border.all(color: AppColors.line),
             ),
             child: Row(
@@ -76,7 +76,7 @@ class MyFinesTile extends StatelessWidget {
                   height: 50,
                   decoration: BoxDecoration(
                     color: attOrange.withValues(alpha: .1),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                   child: const Icon(Icons.swap_vert_rounded, color: attOrange, size: 26),
                 ),
@@ -87,13 +87,13 @@ class MyFinesTile extends StatelessWidget {
                     children: [
                       Text(
                         'لێبڕین و ئیزافییەکان',
-                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: _ink),
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: _ink),
                       ),
                       const SizedBox(height: 4),
                       if (items.isEmpty)
                         Text(
                           '${_months[month.month - 1]}: هیچ لێبڕین و ئیزافییەک نییە',
-                          style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                          style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                         )
                       else
                         Wrap(
@@ -214,12 +214,12 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
           const SizedBox(width: 10),
           SizedBox(
             width: 96,
-            child: Text(k, style: TextStyle(color: AppColors.muted, fontSize: 13.5)),
+            child: Text(k, style: TextStyle(color: AppColors.muted, fontSize: AppText.md)),
           ),
           Expanded(
             child: Text(
               v,
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: col ?? _ink),
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md, color: col ?? _ink),
             ),
           ),
         ],
@@ -246,7 +246,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                       height: 58,
                       decoration: BoxDecoration(
                         color: c.withValues(alpha: .1),
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                       ),
                       child: Icon(a.isOvertime ? Icons.add_rounded : Icons.remove_rounded, color: c, size: 32),
                     ),
@@ -257,11 +257,11 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                         children: [
                           Text(
                             a.isOvertime ? 'ئیزافی' : 'لێبڕین',
-                            style: TextStyle(color: AppColors.muted, fontSize: 13),
+                            style: TextStyle(color: AppColors.muted, fontSize: AppText.sm),
                           ),
                           Text(
                             _title(a),
-                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19, color: _ink),
+                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl, color: _ink),
                           ),
                         ],
                       ),
@@ -269,7 +269,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                     if (widget.money)
                       Text(
                         '${a.isOvertime ? '+' : '−'}${m(a.amount)}',
-                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: c),
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.h2, color: c),
                       ),
                   ],
                 ),
@@ -279,7 +279,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: (a.isPending ? attOrange : AppColors.muted).withValues(alpha: .1),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: Text(
                       a.isPending
@@ -298,14 +298,14 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                 if (a.note.isNotEmpty) line(Icons.sticky_note_2_rounded, 'تێبینی', a.note),
                 if (a.hasEvidence) ...[
                   const SizedBox(height: 6),
-                  const Text('بەڵگە', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+                  const Text('بەڵگە', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md)),
                   FineEvidence(photo: a.photo, lat: a.lat, lng: a.lng),
                   if (a.lat != null)
                     Padding(
                       padding: EdgeInsets.only(top: 4),
                       child: Text(
                         'دەست لە نەخشەکە بدە بۆ کردنەوەی شوێنەکە لە Google Maps',
-                        style: TextStyle(color: AppColors.muted, fontSize: 11.5),
+                        style: TextStyle(color: AppColors.muted, fontSize: AppText.xs),
                       ),
                     ),
                 ],
@@ -313,11 +313,11 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: _bg, borderRadius: BorderRadius.circular(16)),
+                    decoration: BoxDecoration(color: _bg, borderRadius: BorderRadius.circular(AppRadius.lg)),
                     child: Text(
                       'لەم مانگەدا ${same.length} جار «${_title(a)}»'
                       '${widget.money ? ' • کۆی ${m(same.fold<num>(0, (s, x) => s + x.amount))} دینار' : ''}',
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md),
                     ),
                   ),
                 ],
@@ -326,7 +326,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.brandDeep,
                     minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                   ),
                   onPressed: () => Navigator.pop(ctx),
                   child: const Text('داخستن', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -353,9 +353,9 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
           children: [
             Text(
               '${_months[_month.month - 1]} ${_month.year}',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _ink),
+              style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: _ink),
             ),
-            if (_isCurrent) Text('ئەم مانگە', style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+            if (_isCurrent) Text('ئەم مانگە', style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
           ],
         ),
       ),
@@ -387,18 +387,18 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: .08),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: Colors.white.withValues(alpha: .1)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(k, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12)),
+            Text(k, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: AppText.sm)),
             Text(
               v,
-              style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: 19),
+              style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: AppText.xl),
             ),
-            Text(sub, style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11.5)),
+            Text(sub, style: const TextStyle(color: Color(0x99FFFFFF), fontSize: AppText.xs)),
           ],
         ),
       ),
@@ -406,7 +406,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         gradient: const LinearGradient(
           colors: [AppColors.brandDeep, Color(0xFF06221A)],
           begin: Alignment.topRight,
@@ -417,7 +417,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.money) ...[
-            const Text('کاریگەری لەسەر مووچەکەت', style: TextStyle(color: Color(0xB3FFFFFF), fontSize: 13)),
+            const Text('کاریگەری لەسەر مووچەکەت', style: TextStyle(color: Color(0xB3FFFFFF), fontSize: AppText.sm)),
             Text(
               '${otSum - dedSum >= 0 ? '+' : '−'}${m((otSum - dedSum).abs())} دینار',
               style: TextStyle(
@@ -451,7 +451,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
           ),
           if (top.isNotEmpty) ...[
             const SizedBox(height: 12),
-            const Text('هۆکارە باوەکان', style: TextStyle(color: Color(0xB3FFFFFF), fontSize: 12.5)),
+            const Text('هۆکارە باوەکان', style: TextStyle(color: Color(0xB3FFFFFF), fontSize: AppText.sm)),
             const SizedBox(height: 6),
             for (final e in top.take(3))
               Padding(
@@ -463,7 +463,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                       child: Text(
                         e.key,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: AppText.sm),
                       ),
                     ),
                     Expanded(
@@ -483,7 +483,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                       child: Text(
                         '${e.value}×',
                         textAlign: TextAlign.end,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm),
                       ),
                     ),
                   ],
@@ -506,7 +506,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
       selectedColor: color ?? AppColors.brandDeep,
       backgroundColor: AppColors.surface,
       side: BorderSide(color: on ? (color ?? AppColors.brandDeep) : AppColors.line),
-      labelStyle: TextStyle(color: on ? Colors.white : _ink, fontWeight: FontWeight.w700, fontSize: 13),
+      labelStyle: TextStyle(color: on ? Colors.white : _ink, fontWeight: FontWeight.w700, fontSize: AppText.sm),
     ),
   );
 
@@ -536,9 +536,9 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
             filled: true,
             fillColor: AppColors.surface,
             contentPadding: const EdgeInsets.symmetric(vertical: 12),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               borderSide: BorderSide(color: AppColors.line),
             ),
           ),
@@ -607,7 +607,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
     final off = a.isRejected;
     Widget tag(IconData i, String t, Color col) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(color: col.withValues(alpha: .1), borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: col.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.xl)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -615,7 +615,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
           const SizedBox(width: 3),
           Text(
             t,
-            style: TextStyle(color: col, fontSize: 11, fontWeight: FontWeight.w800),
+            style: TextStyle(color: col, fontSize: AppText.xs, fontWeight: FontWeight.w800),
           ),
         ],
       ),
@@ -624,15 +624,15 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
       padding: const EdgeInsets.only(bottom: 9),
       child: Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           key: Key('fine-${a.id}'),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: () => _open(a),
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: a.isPending ? attOrange.withValues(alpha: .6) : AppColors.line),
             ),
             child: Row(
@@ -642,7 +642,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                   height: 44,
                   decoration: BoxDecoration(
                     color: (off ? AppColors.muted : c).withValues(alpha: .1),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                   child: Icon(
                     a.isOvertime ? Icons.add_rounded : Icons.remove_rounded,
@@ -660,7 +660,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontWeight: FontWeight.w900,
-                          fontSize: 15,
+                          fontSize: AppText.lg,
                           color: off ? AppColors.muted : _ink,
                           decoration: off ? TextDecoration.lineThrough : null,
                         ),
@@ -668,14 +668,14 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                       Text(
                         '${_weekDays[a.date.weekday - 1]} ${AttendanceService.dmy(a.date)}'
                         '${a.createdBy.isEmpty ? '' : ' • ${a.createdBy}'}',
-                        style: TextStyle(fontSize: 12, color: AppColors.muted),
+                        style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                       ),
                       if (a.note.isNotEmpty)
                         Text(
                           a.note,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: AppColors.muted),
+                          style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                         ),
                       if (a.hasEvidence || a.isPending || a.isRejected) ...[
                         const SizedBox(height: 4),
@@ -697,7 +697,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                 if (widget.money)
                   Text(
                     '${a.isOvertime ? '+' : '−'}${m(a.amount)}',
-                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: off ? AppColors.muted : c),
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: off ? AppColors.muted : c),
                   )
                 else
                   Icon(Icons.chevron_left_rounded, color: AppColors.muted),
@@ -770,7 +770,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                             Expanded(
                               child: Text(
                                 '${list.length} تۆمار',
-                                style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+                                style: TextStyle(color: AppColors.muted, fontSize: AppText.sm),
                               ),
                             ),
                             if (filtered)

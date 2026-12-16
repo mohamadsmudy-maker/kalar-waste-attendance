@@ -11,11 +11,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin_tools.dart';
 import 'attendance_service.dart';
 import 'file_export.dart';
+import 'pdf_palette.dart';
 
-const _green = PdfColor.fromInt(0xFF14563C); // سەوزی لۆگۆکە
+const _green = PdfPalette.brand; // سەوزی لۆگۆکە
 const _red = PdfColor.fromInt(0xFFC62828);
-const _muted = PdfColor.fromInt(0xFF5E7368);
-const _line = PdfColor.fromInt(0xFFDCE5DF);
+const _muted = PdfPalette.muted;
+const _line = PdfPalette.line;
 const _mint = PdfColor.fromInt(0xFFF1F7F3);
 
 class FineDocPdf {

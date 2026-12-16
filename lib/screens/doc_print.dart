@@ -111,10 +111,10 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
             height: 24,
             alignment: Alignment.center,
             decoration: const BoxDecoration(color: attGreen, shape: BoxShape.circle),
-            child: Text(n, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12.5)),
+            child: Text(n, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
           ),
           const SizedBox(width: 8),
-          Expanded(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5))),
+          Expanded(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md))),
           ?trailing,
         ]),
       );
@@ -122,14 +122,14 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
   Widget _pill(String label, bool sel, VoidCallback onTap, {IconData? icon, String? count, Key? key}) => Material(
         key: key,
         color: sel ? attGreen : AppColors.wash,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: sel ? attGreen : AppColors.line),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -141,7 +141,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 13, color: sel ? Colors.white : AppColors.ink)),
+                        fontWeight: FontWeight.w800, fontSize: AppText.sm, color: sel ? Colors.white : AppColors.ink)),
               ),
               if (count != null) ...[
                 const SizedBox(width: 6),
@@ -149,11 +149,11 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                   decoration: BoxDecoration(
                     color: sel ? const Color(0x33FFFFFF) : AppColors.surface,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: Text(count,
                       style: TextStyle(
-                          fontSize: 11.5, fontWeight: FontWeight.w900, color: sel ? Colors.white : attGreen)),
+                          fontSize: AppText.xs, fontWeight: FontWeight.w800, color: sel ? Colors.white : attGreen)),
                 ),
               ],
             ]),
@@ -204,17 +204,17 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(16)),
+                  decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(AppRadius.lg)),
                   child: const Icon(Icons.print_rounded, color: Colors.white, size: 26),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(_bulk ? 'PDF ـی بەڵگەنامەی کارمەندان' : 'PDF ـی بەڵگەنامەکان',
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white)),
+                        style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: Colors.white)),
                     const SizedBox(height: 2),
                     Text(_bulk ? 'هەر کەسێک لە پەڕەیەکی نوێ، A4 بۆ چاپ' : 'هەڵبژێرە چی بچێتە ناو PDF ـەکە',
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xCCFFFFFF))),
+                        style: const TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF))),
                   ]),
                 ),
                 IconButton(
@@ -262,9 +262,9 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                             child: Material(
                               key: ValueKey('scope-$k'),
                               color: _scope == k ? attGreen : AppColors.wash,
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
                               child: InkWell(
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(AppRadius.lg),
                                 onTap: () => setState(() => _scope = k),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
@@ -276,7 +276,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                             fontWeight: FontWeight.w800,
-                                            fontSize: 12.5,
+                                            fontSize: AppText.sm,
                                             color: _scope == k ? Colors.white : AppColors.ink)),
                                   ]),
                                 ),
@@ -296,15 +296,15 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                     const SizedBox(height: 10),
                     Material(
                       color: AppColors.wash,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       child: SwitchListTile(
                         key: const ValueKey('family-switch'),
                         value: _family,
                         onChanged: (v) => setState(() => _family = v),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                         secondary: const Icon(Icons.family_restroom_rounded, color: attGreen),
                         title: const Text('بەڵگەنامەی خێزانیش', style: TextStyle(fontWeight: FontWeight.w800)),
-                        subtitle: const Text('هاوسەر، منداڵەکان، دایک و باوک', style: TextStyle(fontSize: 12)),
+                        subtitle: const Text('هاوسەر، منداڵەکان، دایک و باوک', style: TextStyle(fontSize: AppText.sm)),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -318,7 +318,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                 key: const ValueKey('doc-print-go'),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(54),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                 ),
                 onPressed: !_ready
                     ? null
@@ -334,7 +334,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                       : _kinds.length == widget.kinds.length
                           ? 'دروستکردنی PDF • هەموو جۆرەکان'
                           : 'دروستکردنی PDF • ${_kinds.length} جۆر',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+                  style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900),
                 ),
               ),
             ),

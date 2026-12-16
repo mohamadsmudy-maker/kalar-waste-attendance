@@ -93,7 +93,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
               // ڕێنمایی کورت
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: attBlue.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: attBlue.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(AppRadius.lg)),
                 child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(Icons.info_outline_rounded, color: attBlue, size: 20),
                   SizedBox(width: 8),
@@ -102,7 +102,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
                       'زیادکردن: دوگمەی «کرێکاری نوێ» لە خوارەوە.\n'
                       'لابردن: لە لیستی ئامادەبوون لەسەر «•••»ی تەنیشت ناوەکە بدە و «داوای لابردن» هەڵبژێرە.\n'
                       'هەموو داواکارییەک دوای پەسەندکردنی ئەدمین جێبەجێ دەبێت.',
-                      style: TextStyle(fontSize: 12.5, height: 1.6),
+                      style: TextStyle(fontSize: AppText.sm, height: 1.6),
                     ),
                   ),
                 ]),
@@ -123,7 +123,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
                     Padding(
                       padding: const EdgeInsetsDirectional.fromSTEB(4, 12, 4, 6),
                       child: Text('$title (${group.length})',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.muted)),
+                          style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.muted)),
                     ),
                     for (final r in group) _card(r),
                   ],
@@ -142,14 +142,14 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.line),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(
           width: 42,
           height: 42,
-          decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(AppRadius.md)),
           child: Icon(r.isAdd ? Icons.person_add_rounded : Icons.person_remove_rounded, color: color, size: 22),
         ),
         const SizedBox(width: 12),
@@ -157,7 +157,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(
-                child: Text(r.displayName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                child: Text(r.displayName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
               ),
               attRequestStatusChip(r.status),
             ]),
@@ -168,19 +168,19 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
                 if (r.isAdd && r.shifts.isNotEmpty) _shiftNames(r.shifts),
                 if (r.createdAt != null) AttendanceService.dmy(r.createdAt!),
               ].join(' • '),
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color),
+              style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: color),
             ),
             if (r.reason.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text('هۆکار: ${r.reason}', style: const TextStyle(fontSize: 13)),
+                child: Text('هۆکار: ${r.reason}', style: const TextStyle(fontSize: AppText.sm)),
               ),
             if (r.reviewNote.isNotEmpty)
               Container(
                 margin: const EdgeInsets.only(top: 6),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(10)),
-                child: Text('وەڵامی ئەدمین: ${r.reviewNote}', style: const TextStyle(fontSize: 12.5)),
+                decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(AppRadius.md)),
+                child: Text('وەڵامی ئەدمین: ${r.reviewNote}', style: const TextStyle(fontSize: AppText.sm)),
               ),
           ]),
         ),

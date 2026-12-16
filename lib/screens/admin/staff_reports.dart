@@ -94,7 +94,7 @@ class _ExpiringDocsScreenState extends State<ExpiringDocsScreen> {
               Text(
                 'بەسەرچووەکان و ئەوانەی لەم ماوەیەدا بەسەردەچن. کاتی بەسەرچوون لە پرۆفایلی کرێکار، '
                 'لە ژێر هەر بەڵگەنامەیەک دادەنرێت.',
-                style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
               ),
               const SizedBox(height: 12),
               if (_error)
@@ -139,7 +139,7 @@ class _ExpiringDocsScreenState extends State<ExpiringDocsScreen> {
       isThreeLine: true,
       trailing: Text(
         ExpiringDoc.label(d.daysLeft),
-        style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: 12.5),
+        style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: AppText.sm),
       ),
     );
   }
@@ -217,7 +217,7 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
                     child: Text(
                       'مانگی ${_month.year}/${_month.month}${isCurrent ? ' (تا ئێستا)' : ''}',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+                      style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900),
                     ),
                   ),
                   IconButton(
@@ -229,7 +229,7 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
               Text(
                 'بۆ هەر تیم و شەفتێک: چەند ڕۆژ لیستی ئامادەبوون لە کاتی خۆیدا نێردراوە، بە دواکەوتن، یان هەر نەنێردراوە. '
                 'خراپترینەکان لە سەرەوەن.',
-                style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
               ),
               const SizedBox(height: 12),
               if (_error)
@@ -264,11 +264,11 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
         children: [
           Text(
             value,
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: color),
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: color),
           ),
           Text(
             label,
-            style: TextStyle(fontSize: 11, color: AppColors.muted),
+            style: TextStyle(fontSize: AppText.xs, color: AppColors.muted),
             textAlign: TextAlign.center,
           ),
         ],
@@ -289,18 +289,18 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
                     children: [
                       Text(
                         '${r.teamName} • ${r.shiftName}',
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg),
                       ),
                       Text(
                         r.supervisors.isEmpty ? 'چاودێری بۆ دانەنراوە' : r.supervisors,
-                        style: TextStyle(fontSize: 12.5, color: r.supervisors.isEmpty ? attRed : AppColors.muted),
+                        style: TextStyle(fontSize: AppText.sm, color: r.supervisors.isEmpty ? attRed : AppColors.muted),
                       ),
                     ],
                   ),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
+                  decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.xl)),
                   child: Text(
                     rate == null ? '—' : '${(rate * 100).round()}%',
                     style: TextStyle(color: c, fontWeight: FontWeight.w900),

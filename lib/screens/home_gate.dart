@@ -191,7 +191,7 @@ class _Waiting extends StatelessWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Icon(icon, size: 64, color: attGreen),
                 const SizedBox(height: 16),
-                Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 24),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(backgroundColor: attGreen),
@@ -266,7 +266,7 @@ class _DeviceLockedState extends State<_DeviceLocked> {
                 const Text(
                   'ئەم ئەکاونتە بە مۆبایلێکی ترەوە بەستراوە و تەنها لەوێ دەکرێتەوە.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
                 Text(
@@ -274,7 +274,7 @@ class _DeviceLockedState extends State<_DeviceLocked> {
                       ? 'ئەگەر مۆبایلەکەت گۆڕیوە، دوگمەی خوارەوە دابگرە. داواکارییەکەت دەچێتە لای بەڕێوەبەر.'
                       : 'کاتێک بەڕێوەبەر ڕێگەی پێدایت، «نوێکردنەوە» دابگرە.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14.5, color: AppColors.muted),
+                  style: TextStyle(fontSize: AppText.md, color: AppColors.muted),
                 ),
                 const SizedBox(height: 22),
                 if (sent != null)
@@ -284,14 +284,14 @@ class _DeviceLockedState extends State<_DeviceLocked> {
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: attGreen.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       border: Border.all(color: attGreen.withValues(alpha: 0.3)),
                     ),
                     child: Column(children: [
                       const Icon(Icons.mark_email_read_rounded, color: attGreen, size: 30),
                       const SizedBox(height: 6),
                       const Text('داواکارییەکەت نێردرا ✅',
-                          style: TextStyle(color: attGreen, fontSize: 16, fontWeight: FontWeight.w800)),
+                          style: TextStyle(color: attGreen, fontSize: AppText.lg, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 2),
                       Text('${AttendanceService.dmy(sent)} • ${attClock(sent)}',
                           style: TextStyle(color: AppColors.muted)),
@@ -305,7 +305,7 @@ class _DeviceLockedState extends State<_DeviceLocked> {
                       style: FilledButton.styleFrom(
                         backgroundColor: attGreen,
                         padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                       ),
                       onPressed: _busy ? null : _send,
                       icon: _busy
@@ -313,7 +313,7 @@ class _DeviceLockedState extends State<_DeviceLocked> {
                               width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                           : const Icon(Icons.send_to_mobile_rounded),
                       label: const Text('داوای ڕێگەپێدان لە بەڕێوەبەر',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                          style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800)),
                     ),
                   ),
                 const SizedBox(height: 12),
@@ -497,7 +497,7 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
                   child: Text('سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                          fontFamily: AppTheme.display, fontSize: 20, fontWeight: FontWeight.w700,
+                          fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w700,
                           height: 1.6, color: _goldSoft)),
                 ),
               ),
@@ -531,7 +531,7 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 250),
                   child: Text(widget.status,
-                      key: ValueKey(widget.status), style: const TextStyle(fontSize: 14.5, color: Color(0xB3FFFFFF))),
+                      key: ValueKey(widget.status), style: const TextStyle(fontSize: AppText.md, color: Color(0xB3FFFFFF))),
                 ),
               ]),
             ),

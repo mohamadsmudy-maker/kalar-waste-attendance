@@ -164,7 +164,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
               height: 48,
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(color: AppColors.line),
               ),
               child: Row(children: [
@@ -174,7 +174,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.calendar_month_rounded, size: 18, color: AppColors.brand),
                       const SizedBox(width: 6),
-                      Text('مانگی $ym', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                      Text('مانگی $ym', style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
                     ]),
                   ),
                 ),
@@ -237,9 +237,9 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                     fillColor: AppColors.surface,
                     prefixIcon: const Icon(Icons.search_rounded),
                     hintText: 'گەڕان: ناو، تابلۆ، کۆد، شۆفێر…',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       borderSide: BorderSide(color: AppColors.line),
                     ),
                   ),
@@ -276,7 +276,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(4, 2, 4, 6),
                 child: Text('${shown!.length} سەیارە',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.muted)),
+                    style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.muted)),
               ),
               if (shown.isEmpty)
                 attEmptyView(Icons.search_off_rounded, 'بەم فلتەرە هیچ سەیارەیەک نییە')
@@ -313,10 +313,10 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
             width: w,
             child: Material(
               color: color,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               child: InkWell(
                 key: Key('vsec-$title'),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 onTap: onTap,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -326,7 +326,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-                        Text(sub, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        Text(sub, style: const TextStyle(color: Colors.white70, fontSize: AppText.sm)),
                       ]),
                     ),
                     const Icon(Icons.chevron_left_rounded, color: Colors.white70),
@@ -343,24 +343,24 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: AppColors.line),
         ),
         child: Row(children: [
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(AppRadius.md)),
             child: Icon(icon, size: 19, color: color),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
-                child: Text(value, style: TextStyle(fontFamily: AppTheme.display, fontSize: 17, fontWeight: FontWeight.w900)),
+                child: Text(value, style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
               ),
             ]),
           ),
@@ -371,8 +371,8 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
     final i = _info[r.vehicleId];
     Widget stat(String text) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(8)),
-          child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(AppRadius.sm)),
+          child: Text(text, style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700)),
         );
     final sub = [
       vehicleKinds[r.kind] ?? r.kind,
@@ -382,7 +382,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
     return Material(
       key: ValueKey('vehicle-${r.vehicleId}'),
       color: i != null && !i.active ? AppColors.wash : AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppColors.line)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg), side: BorderSide(color: AppColors.line)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => _open(r),
@@ -395,7 +395,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                 height: 46,
                 decoration: BoxDecoration(
                   color: i?.stopped == true ? AppColors.absent : AppColors.asphalt,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
                 child: Icon(r.kind == 'loader' ? Icons.agriculture_rounded : Icons.local_shipping_rounded,
                     color: Colors.white, size: 22),
@@ -403,13 +403,13 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
               const SizedBox(height: 4),
               Text(vehicleCode(r.vehicleId),
                   textDirection: TextDirection.ltr,
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.muted)),
+                  style: TextStyle(fontSize: AppText.tiny, fontWeight: FontWeight.w800, color: AppColors.muted)),
             ]),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Flexible(child: Text(r.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5))),
+                  Flexible(child: Text(r.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),
                   if (r.plate != null && r.plate!.isNotEmpty) ...[
                     const SizedBox(width: 8),
                     // ژمارەی ئۆتۆمبێل وەک تابلۆ
@@ -421,11 +421,11 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                       ),
                       child: Text(r.plate!,
                           textDirection: TextDirection.ltr,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                          style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, letterSpacing: 1)),
                     ),
                   ],
                 ]),
-                Text(sub, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                Text(sub, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                 Row(children: [
                   Icon(Icons.person_rounded, size: 15, color: r.driver == null ? AppColors.hiVis : AppColors.muted),
                   const SizedBox(width: 3),
@@ -433,16 +433,16 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                     child: Text(r.driver ?? 'بێ شۆفێر',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, color: r.driver == null ? AppColors.hiVis : AppColors.ink)),
+                        style: TextStyle(fontSize: AppText.sm, color: r.driver == null ? AppColors.hiVis : AppColors.ink)),
                   ),
                 ]),
                 if (i != null) ...[
                   const SizedBox(height: 6),
                   Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                    Text('ساڵانە:', style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                    Text('ساڵانە:', style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
                     expiryBadge(i.annualUntil, empty: 'تۆمار نەکراوە', dense: true),
                     if (i.driverId != null) ...[
-                      Text('مۆڵەت:', style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                      Text('مۆڵەت:', style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
                       expiryBadge(i.licenseDocs == 0 ? null : i.licenseUntil,
                           empty: i.licenseDocs == 0 ? 'تۆمار نەکراوە' : 'بێ کات', dense: true),
                     ],
@@ -466,7 +466,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                             if (i?.stopped == true) 'وەستاوە لە وەرشە',
                             if (r.openRepairs > 0) '${r.openRepairs} چاککردنەوەی کراوە',
                           ].join(' • '),
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.hiVis)),
+                          style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.hiVis)),
                     ]),
                   ),
               ]),
@@ -538,12 +538,12 @@ class _VehicleScreenState extends State<VehicleScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: const Color(0xFF232838),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 10, offset: Offset(0, 4))],
       ),
       child: InkWell(
         key: const Key('vzones-open'),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         onTap: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => VehicleZonesScreen(isAdmin: widget.isAdmin, focusVehicleId: widget.vehicle.id))),
         child: Padding(
@@ -552,17 +552,17 @@ class _VehicleScreenState extends State<VehicleScreen> {
             Container(
               width: 44,
               height: 44,
-              decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(AppRadius.lg)),
               child: const Icon(Icons.map_rounded, color: Colors.white),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('گەڕەکی کار', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15.5)),
+                const Text('گەڕەکی کار', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                 const SizedBox(height: 4),
                 if (_zones.isEmpty)
                   Text(widget.isAdmin ? 'دیاری نەکراوە — ✎ دابگرە بۆ دیاریکردن' : 'دیاری نەکراوە',
-                      style: const TextStyle(color: Color(0xFFFFB74D), fontSize: 12.5))
+                      style: const TextStyle(color: Color(0xFFFFB74D), fontSize: AppText.sm))
                 else
                   for (final s in _zShifts)
                     if (_zones.any((z) => z.shift == s.key))
@@ -573,7 +573,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
                             TextSpan(text: '${sn(s)}: ', style: TextStyle(color: c, fontWeight: FontWeight.w900)),
                             TextSpan(text: [for (final z in _zones) if (z.shift == s.key) z.hood].join('، ')),
                           ]),
-                          style: const TextStyle(color: Color(0xFFB9C0D4), fontSize: 13, height: 1.4),
+                          style: const TextStyle(color: Color(0xFFB9C0D4), fontSize: AppText.sm, height: 1.4),
                         ),
                       ),
               ]),
@@ -665,7 +665,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: r.done ? AppColors.line : col.withValues(alpha: .45)),
       ),
       child: IntrinsicHeight(
@@ -674,7 +674,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
             width: 5,
             decoration: BoxDecoration(
               color: col,
-              borderRadius: const BorderRadiusDirectional.horizontal(start: Radius.circular(16)),
+              borderRadius: const BorderRadiusDirectional.horizontal(start: Radius.circular(AppRadius.lg)),
             ),
           ),
           Expanded(
@@ -683,7 +683,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(
-                    child: Text(r.description, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                    child: Text(r.description, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
                   ),
                   _Pill(r.done ? 'چاککراوە' : 'کراوە', col),
                 ]),
@@ -724,35 +724,35 @@ class _VehicleScreenState extends State<VehicleScreen> {
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.line),
       ),
       child: Row(children: [
         Container(
           width: 52,
           padding: const EdgeInsets.symmetric(vertical: 6),
-          decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.md)),
           child: Column(children: [
             Text('${l.date.day}',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.brand, height: 1.1)),
-            Text('${l.date.month}/${l.date.year % 100}', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: AppColors.brand, height: 1.1)),
+            Text('${l.date.month}/${l.date.year % 100}', style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
           ]),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(days[l.date.weekday - 1], style: TextStyle(fontSize: 12, color: AppColors.muted)),
+            Text(days[l.date.weekday - 1], style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
             const SizedBox(height: 4),
             Wrap(spacing: 6, runSpacing: 6, children: [
               _Stat(Icons.alt_route_rounded, '${l.trips} گەشت', AppColors.brand),
-              _Stat(Icons.local_gas_station_rounded, '${_num(l.fuelLiters)} لیتر', const Color(0xFFB7791F)),
+              _Stat(Icons.local_gas_station_rounded, '${_num(l.fuelLiters)} لیتر', AppColors.fuel),
               if (l.fuelCost > 0) _Stat(Icons.payments_outlined, '${_money(l.fuelCost)} د.', const Color(0xFF6A5ACD)),
               if (l.odometer != null) _Stat(Icons.speed_rounded, '${l.odometer} کم', attBlue),
             ]),
             if (l.note.isNotEmpty || l.by.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text([if (l.by.isNotEmpty) l.by, if (l.note.isNotEmpty) l.note].join(' • '),
-                  style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                  style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
             ],
           ]),
         ),
@@ -842,12 +842,12 @@ class _VehicleScreenState extends State<VehicleScreen> {
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFFD64550),
                       minimumSize: const Size.fromHeight(56),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                     ),
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => VehicleCoverageScreen(vehicle: widget.vehicle, isAdmin: false))),
                     icon: const Icon(Icons.wrong_location_rounded),
-                    label: const Text('کۆڵانە ماوەکانی ئەمڕۆ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                    label: const Text('کۆڵانە ماوەکانی ئەمڕۆ', style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -964,7 +964,7 @@ class _LogDialogState extends State<_LogDialog> {
             ),
         ]),
         if (widget.shifts.isNotEmpty) ...[
-          AttSheetFrame.label('شەفت', trailing: Text('ئارەزوومەندانە', style: TextStyle(fontSize: 12, color: AppColors.muted))),
+          AttSheetFrame.label('شەفت', trailing: Text('ئارەزوومەندانە', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted))),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final sh in widget.shifts)
               ChoiceChip(
@@ -981,7 +981,7 @@ class _LogDialogState extends State<_LogDialog> {
         Row(children: [
           Expanded(
             child: VNumField(
-                controller: _liters, label: 'لیتر', icon: Icons.local_gas_station_rounded, suffix: 'ل', color: const Color(0xFFB7791F)),
+                controller: _liters, label: 'لیتر', icon: Icons.local_gas_station_rounded, suffix: 'ل', color: AppColors.fuel),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -1001,7 +1001,7 @@ class _LogDialogState extends State<_LogDialog> {
             hintText: 'هەر شتێکی تر…',
             filled: true,
             fillColor: AttSheetFrame.soft,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
           ),
         ),
       ],
@@ -1079,10 +1079,10 @@ class _RepairSheetState extends State<_RepairSheet> {
             hintText: 'بۆ نموونە: تایەی پێشەوەی لای ڕاست تەقیوە',
             filled: true,
             fillColor: AttSheetFrame.soft,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
           ),
         ),
-        AttSheetFrame.label('تێچوو', trailing: Text('ئەگەر دەزانرێت', style: TextStyle(fontSize: 12, color: AppColors.muted))),
+        AttSheetFrame.label('تێچوو', trailing: Text('ئەگەر دەزانرێت', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted))),
         VNumField(controller: _cost, label: 'دینار', icon: Icons.payments_outlined, suffix: 'د.', color: const Color(0xFF6A5ACD)),
         const SizedBox(height: 12),
         AttSheetFrame.info('دواتر لە وەرشە کاتێک چاک کرایەوە، تێچووی کۆتایی دەنووسرێت.'),
@@ -1172,7 +1172,7 @@ class VNumField extends StatelessWidget {
           keyboardType: TextInputType.numberWithOptions(decimal: decimal),
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.right,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w800),
           decoration: InputDecoration(
             labelText: label,
             hintText: hint,
@@ -1180,8 +1180,8 @@ class VNumField extends StatelessWidget {
             suffixText: suffix,
             filled: true,
             fillColor: color.withValues(alpha: .06),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: color, width: 1.6)),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide(color: color, width: 1.6)),
           ),
         ),
         if (quick.isNotEmpty) ...[
@@ -1211,29 +1211,29 @@ class _VehicleHero extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: const LinearGradient(
             colors: [AppColors.brandDeep, AppColors.emblemMid], begin: Alignment.topRight, end: Alignment.bottomLeft),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Container(
             width: 52,
             height: 52,
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .1), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.lg)),
             child: const Icon(Icons.local_shipping_rounded, color: AppColors.gold, size: 28),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(v.name, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+              Text(v.name, style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900)),
               Text(
                 [vehicleKinds[v.kind] ?? v.kind, if (v.plate?.isNotEmpty ?? false) v.plate!].join(' • '),
-                style: const TextStyle(color: Colors.white70, fontSize: 13),
+                style: const TextStyle(color: Colors.white70, fontSize: AppText.sm),
               ),
             ]),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .1), borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.xl)),
             child: Text(vehicleCode(v.id),
                 style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w900, letterSpacing: .5)),
           ),
@@ -1253,13 +1253,13 @@ class _VehicleHero extends StatelessWidget {
             Expanded(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .08), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .08), borderRadius: BorderRadius.circular(AppRadius.lg)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(stats[k].$3, color: AppColors.gold, size: 18),
                   const SizedBox(height: 4),
-                  Text(stats[k].$1, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+                  Text(stats[k].$1, style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
                   Text(stats[k].$2,
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: AppText.xs)),
                 ]),
               ),
             ),
@@ -1291,14 +1291,14 @@ class _ActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: filled ? color : AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: filled ? null : Border.all(color: color.withValues(alpha: .5)),
             ),
             child: Row(children: [
@@ -1307,7 +1307,7 @@ class _ActionTile extends StatelessWidget {
                 height: 42,
                 decoration: BoxDecoration(
                   color: filled ? Colors.white.withValues(alpha: .16) : color.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Icon(icon, color: filled ? Colors.white : color),
               ),
@@ -1321,7 +1321,7 @@ class _ActionTile extends StatelessWidget {
                   Text(sub,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11.5, color: filled ? Colors.white70 : AppColors.muted)),
+                      style: TextStyle(fontSize: AppText.xs, color: filled ? Colors.white70 : AppColors.muted)),
                 ]),
               ),
             ]),
@@ -1343,13 +1343,13 @@ class _VTitle extends StatelessWidget {
         child: Row(children: [
           Icon(icon, size: 19, color: AppColors.brand),
           const SizedBox(width: 6),
-          Text(text, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900)),
+          Text(text, style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
           if (count != null) ...[
             const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-              decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(10)),
-              child: Text(count!, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.brand)),
+              decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.md)),
+              child: Text(count!, style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.brand)),
             ),
           ],
         ]),
@@ -1368,7 +1368,7 @@ class _EmptyCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: AppColors.line),
         ),
         child: Column(children: [
@@ -1376,7 +1376,7 @@ class _EmptyCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(text, style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
-          Text(sub, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+          Text(sub, textAlign: TextAlign.center, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
         ]),
       );
 }
@@ -1390,8 +1390,8 @@ class _Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-        child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: color)),
+        decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.xl)),
+        child: Text(text, style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: color)),
       );
 }
 
@@ -1405,7 +1405,7 @@ class _Meta extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(icon, size: 15, color: AppColors.muted),
         const SizedBox(width: 3),
-        Text(text, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+        Text(text, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
       ]);
 }
 
@@ -1419,11 +1419,11 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(AppRadius.md)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 15, color: color),
           const SizedBox(width: 4),
-          Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color)),
+          Text(text, style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: color)),
         ]),
       );
 }
@@ -1506,9 +1506,9 @@ class _VehicleDialogState extends State<_VehicleDialog> {
         prefixIcon: Icon(icon, color: AppColors.brand),
         filled: true,
         fillColor: AttSheetFrame.soft,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.brand, width: 1.6)),
+            borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide(color: AppColors.brand, width: 1.6)),
       );
 
   static const _kindIcons = {
@@ -1586,10 +1586,10 @@ class _VehicleDialogState extends State<_VehicleDialog> {
         AttSheetFrame.label('شۆفێر'),
         Material(
           color: AttSheetFrame.soft,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: InkWell(
             key: const Key('vehicle-driver'),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             onTap: _pickDriver,
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -1606,7 +1606,7 @@ class _VehicleDialogState extends State<_VehicleDialog> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(d?.name ?? 'شۆفێر هەڵبژێرە', style: const TextStyle(fontWeight: FontWeight.w800)),
                     Text(d == null ? 'شۆفێر لە ئەپەکەی خۆیەوە تۆماری ڕۆژانە دەنووسێت' : (d.phone.isEmpty ? 'شۆفێر' : d.phone),
-                        style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                        style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                   ]),
                 ),
                 Icon(Icons.chevron_left_rounded, color: AppColors.muted),
@@ -1618,13 +1618,13 @@ class _VehicleDialogState extends State<_VehicleDialog> {
         Container(
           decoration: BoxDecoration(
             color: (_active ? AppColors.present : AppColors.absent).withValues(alpha: .07),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           child: SwitchListTile(
             secondary: Icon(_active ? Icons.check_circle_rounded : Icons.pause_circle_rounded,
                 color: _active ? AppColors.present : AppColors.absent),
             title: Text(_active ? 'چالاکە' : 'ناچالاکە', style: const TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text('سەیارەی ناچالاک لە لیست و ڕاپۆرتەکاندا ناژمێردرێت', style: TextStyle(fontSize: 12)),
+            subtitle: const Text('سەیارەی ناچالاک لە لیست و ڕاپۆرتەکاندا ناژمێردرێت', style: TextStyle(fontSize: AppText.sm)),
             value: _active,
             onChanged: (v) => setState(() => _active = v),
           ),
@@ -1654,9 +1654,9 @@ class _KindTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: selected ? AppColors.brand : AttSheetFrame.soft,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1664,7 +1664,7 @@ class _KindTile extends StatelessWidget {
               Icon(icon, color: selected ? AppColors.gold : AppColors.brand),
               const SizedBox(height: 4),
               Text(label,
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: selected ? Colors.white : AppColors.ink)),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, color: selected ? Colors.white : AppColors.ink)),
             ]),
           ),
         ),

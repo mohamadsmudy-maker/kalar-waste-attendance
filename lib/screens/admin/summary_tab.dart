@@ -142,13 +142,13 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
           // ── سەرەوە: سڵاو و ڕێکەوت ──
           Container(
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-            decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(24)),
+            decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   _name.isEmpty ? greet : '$greet، $_name',
-                  style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 14, fontWeight: FontWeight.w700),
+                  style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.md, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -156,7 +156,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                   style: TextStyle(
                     fontFamily: AppTheme.display,
                     color: Colors.white,
-                    fontSize: 24,
+                    fontSize: AppText.h2,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -294,13 +294,13 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
 
   static BoxDecoration get _card => BoxDecoration(
     color: AppColors.surface,
-    borderRadius: BorderRadius.circular(20),
+    borderRadius: BorderRadius.circular(AppRadius.xl),
     boxShadow: AppColors.softShadow,
   );
 
   Widget _heading(String t) => Padding(
     padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
-    child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5)),
+    child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
   );
 
   /// ئامادەبوونی ئەمڕۆ: لیستە نێردراوەکان، ئامادە و ئامادەنەبوو
@@ -326,7 +326,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
     Widget stat(String value, String label) => Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.lg)),
         child: Column(
           children: [
             FittedBox(
@@ -335,7 +335,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                 style: TextStyle(
                   fontFamily: AppTheme.display,
                   color: Colors.white,
-                  fontSize: 24,
+                  fontSize: AppText.h2,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -343,7 +343,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
             Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12),
+              style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm),
             ),
           ],
         ),
@@ -375,7 +375,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
               for (final e in byShift.entries)
                 Text(
                   '${_shiftName(e.key)}: ${e.value.$1} لە ${e.value.$2}',
-                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+                  style: const TextStyle(color: Colors.white, fontSize: AppText.sm, fontWeight: FontWeight.w700),
                 ),
             ],
           ),
@@ -384,7 +384,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
             padding: EdgeInsets.only(top: 10),
             child: Text(
               'هێشتا هیچ چاودێرێک ئامادەبوونی ئەمڕۆی نەناردووە',
-              style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 13),
+              style: TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm),
             ),
           ),
       ],
@@ -395,21 +395,21 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
   Widget _accountsCard(int n, int devices) => Material(
         key: const ValueKey('accounts-card'),
         color: AppColors.soft(Color(0xFFFFF4EA)),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           onTap: () => widget.onOpen('accounts'),
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               border: Border.all(color: attOrange.withValues(alpha: 0.45), width: 1.4),
             ),
             child: Row(children: [
               Container(
                 width: 48,
                 height: 48,
-                decoration: BoxDecoration(color: attOrange, borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: attOrange, borderRadius: BorderRadius.circular(AppRadius.lg)),
                 child: const Icon(Icons.person_add_alt_1_rounded, color: Colors.white, size: 26),
               ),
               const SizedBox(width: 12),
@@ -420,16 +420,16 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                         if (n > 0) n == 1 ? 'داواکارییەکی ئەکاونتی نوێ' : '$n داواکاریی ئەکاونتی نوێ',
                         if (devices > 0) devices == 1 ? 'داوای مۆبایلی نوێ' : '$devices داوای مۆبایلی نوێ',
                       ].join(' • '),
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.fg(Color(0xFF8A3A0C)))),
+                      style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800, color: AppColors.fg(Color(0xFF8A3A0C)))),
                   const SizedBox(height: 2),
                   Text(n > 0 ? 'کرێکار ئەکاونتی دروست کردووە و چاوەڕێی پەسەندکردنی تۆیە' : 'کرێکار مۆبایلەکەی گۆڕیوە و چاوەڕێی ڕێگەپێدانی تۆیە',
-                      style: TextStyle(fontSize: 12.5, color: AppColors.fg(Color(0xFF8A5A3C)))),
+                      style: TextStyle(fontSize: AppText.sm, color: AppColors.fg(Color(0xFF8A5A3C)))),
                 ]),
               ),
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(color: attOrange, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: attOrange, borderRadius: BorderRadius.circular(AppRadius.md)),
                 child: const Text('بینین', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
               ),
             ]),
@@ -464,7 +464,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
             Icon(Icons.check_circle_rounded, color: attGreen, size: 28),
             SizedBox(width: 12),
             Expanded(
-              child: Text('هیچ شتێک چاوەڕوانت نییە', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              child: Text('هیچ شتێک چاوەڕوانت نییە', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg)),
             ),
           ],
         ),
@@ -493,7 +493,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
             child: Material(
               color: AppColors.surface,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 side: BorderSide(color: attOrange.withValues(alpha: .25)),
               ),
               clipBehavior: Clip.antiAlias,
@@ -511,14 +511,14 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                           height: 38,
                           decoration: BoxDecoration(
                             color: attOrange.withValues(alpha: .12),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                           ),
                           child: Icon(icon, color: attOrange, size: 21),
                         ),
                         const Spacer(),
                         Text(
                           count,
-                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: attOrange, height: 1),
+                          style: const TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: attOrange, height: 1),
                         ),
                       ]),
                       const SizedBox(height: 10),
@@ -526,7 +526,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                         label,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, height: 1.35),
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, height: 1.35),
                       ),
                     ]),
                   ),
@@ -559,7 +559,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                   Expanded(
                     child: Text(
                       'ئامادەبوونی ئەمڕۆ نەنێردراوە (${teams.length})',
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5),
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg),
                     ),
                   ),
                 ]),
@@ -567,7 +567,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
               Padding(
                 padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
                 child: Text('دەستی لێبدە بۆ کردنەوەی لیستی ئەو تیمە',
-                    style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                    style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
               ),
               Flexible(
                 child: ListView(
@@ -579,9 +579,9 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Material(
                           color: AppColors.soft(Color(0xFFFDF5EF)),
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                             onTap: () {
                               Navigator.pop(ctx);
                               widget.onOpen('not_submitted');
@@ -592,7 +592,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                                 const Icon(Icons.groups_rounded, color: attOrange, size: 20),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                                  child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.md)),
                                 ),
                                 Icon(Icons.chevron_left_rounded, color: AppColors.muted),
                               ]),
@@ -623,18 +623,18 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
     final rate = w.rate;
     Widget fact(IconData icon, String text, Color color) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(color: color.withValues(alpha: .09), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: color.withValues(alpha: .09), borderRadius: BorderRadius.circular(AppRadius.md)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 16, color: color),
             const SizedBox(width: 6),
-            Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color)),
+            Text(text, style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: color)),
           ]),
         );
     void openWorker(int id) => Navigator.of(context).push(MaterialPageRoute(
         builder: (_) =>
             WorkerProfileScreen(workerId: id, mode: ProfileMode.admin, teams: widget.teams, shifts: widget.shifts)));
     Widget absentRow(int rank, (int, String, int) a, {VoidCallback? before}) => InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: () {
             before?.call();
             openWorker(a.$1);
@@ -647,14 +647,14 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                 height: 24,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: attRed.withValues(alpha: .1), shape: BoxShape.circle),
-                child: Text('$rank', style: const TextStyle(color: attRed, fontWeight: FontWeight.w900, fontSize: 12)),
+                child: Text('$rank', style: const TextStyle(color: attRed, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(a.$2,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.md)),
               ),
               Text('${a.$3} ڕۆژ', style: const TextStyle(color: attRed, fontWeight: FontWeight.w900)),
             ]),
@@ -677,7 +677,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('${w.from.day}/${w.from.month} – ${w.to.day}/${w.to.month}',
-                style: TextStyle(fontSize: 12.5, color: AppColors.muted, fontWeight: FontWeight.w700)),
+                style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             if (rate == null)
               const Text('لەم هەفتەیەدا هیچ ئامادەبوونێک تۆمار نەکراوە', style: TextStyle(fontWeight: FontWeight.w700))
@@ -692,7 +692,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                     padding: const EdgeInsets.only(bottom: 6),
                     child: Text('ئامادەبوون • ${AttendanceService.money(w.present)} ئامادە، '
                         '${AttendanceService.money(w.absent)} ئامادەنەبوو',
-                        style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                        style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                   ),
                 ),
               ]),
@@ -715,7 +715,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
               const SizedBox(height: 12),
               Row(children: [
                 const Expanded(
-                  child: Text('زۆرترین ئامادەنەبوون', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+                  child: Text('زۆرترین ئامادەنەبوون', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
                 ),
                 if (w.topAbsent.length > 3)
                   TextButton(
@@ -728,7 +728,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                       builder: (ctx) => SafeArea(
                         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(18, 0, 18, 16), children: [
                           const Text('زۆرترین ئامادەنەبوونی هەفتە',
-                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                           const SizedBox(height: 6),
                           for (var i = 0; i < w.topAbsent.length; i++)
                             absentRow(i + 1, w.topAbsent[i], before: () => Navigator.of(ctx).pop()),
@@ -748,9 +748,9 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
 
   Widget _shortcut(IconData icon, String label, Color color, VoidCallback onTap) => Material(
     color: AppColors.surface,
-    borderRadius: BorderRadius.circular(18),
+    borderRadius: BorderRadius.circular(AppRadius.lg),
     child: InkWell(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -759,7 +759,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
             Container(
               width: 38,
               height: 38,
-              decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
               child: Icon(icon, color: color, size: 21),
             ),
             const SizedBox(width: 10),
@@ -767,7 +767,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
               child: Text(
                 label,
                 maxLines: 2,
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, height: 1.3),
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md, height: 1.3),
               ),
             ),
           ],

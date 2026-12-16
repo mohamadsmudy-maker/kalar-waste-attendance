@@ -67,7 +67,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                     'سکانەری QR ـی USB بەکاربهێنە (دەستی پێوە بنێ و QR ـەکە بخوێنەوە)، '
                     'یان کۆدی ژێر QR ـەکە بنووسە و Enter لێبدە.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14.5, height: 1.6),
+                    style: TextStyle(fontSize: AppText.md, height: 1.6),
                   ),
                   const SizedBox(height: 18),
                   TextField(
@@ -76,10 +76,10 @@ class _QrScanScreenState extends State<QrScanScreen> {
                     autofocus: true,
                     textDirection: TextDirection.ltr,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 1),
+                    style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w800, letterSpacing: 1),
                     decoration: InputDecoration(
                       hintText: 'KW-00123  /  KV:5',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                       prefixIcon: const Icon(Icons.keyboard_rounded),
                     ),
                     onSubmitted: _submitCode,
@@ -95,7 +95,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                     Text(
                       widget.wrongHint ?? 'ئەم کۆدە هی کارتی چوونەژوورەوە نییە.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Color(0xFFC62828), fontWeight: FontWeight.w700),
+                      style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ],
@@ -153,7 +153,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                               ? 'کامێرا کار ناکات. بە ژمارە و پاسۆرد بچۆ ژوورەوە.'
                               : 'کامێرا کار ناکات. بە ناو بگەڕێ.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontSize: 16),
+                      style: const TextStyle(color: Colors.white, fontSize: AppText.lg),
                     ),
                   ),
                 ),
@@ -166,7 +166,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                 height: 250,
                 decoration: BoxDecoration(
                   border: Border.all(color: _wrong ? Colors.orangeAccent : Colors.white, width: 3),
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
                 ),
               ),
             ),
@@ -178,14 +178,14 @@ class _QrScanScreenState extends State<QrScanScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: .65),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
                 child: Text(
                   _wrong
                       ? widget.wrongHint ?? 'ئەمە QR ی کارتی چوونەژوورەوە نییە. QR ـەکەی سەر کارتەکەت بخەرە ناو چوارچێوەکە.'
                       : widget.hint ?? 'QR ـەکەی سەر کارتەکەت بخەرە ناو چوارچێوەکە.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w700),
+                  style: const TextStyle(color: Colors.white, fontSize: AppText.lg, fontWeight: FontWeight.w700),
                 ),
               ),
             ),

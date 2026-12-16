@@ -144,7 +144,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             Expanded(
               child: Center(
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text('مانگی $ym', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                  Text('مانگی $ym', style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900)),
                   if (s?.closed ?? false) ...[
                     const SizedBox(width: 6),
                     Icon(Icons.lock_rounded, size: 18, color: AppColors.muted),
@@ -177,7 +177,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       key: const ValueKey('home-todo'),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         boxShadow: AppColors.softShadow,
       ),
       clipBehavior: Clip.antiAlias,
@@ -188,7 +188,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
             child: Text(
               items.isEmpty ? 'پێویستی بە کارە' : 'پێویستی بە کارە (${items.fold(0, (a, m) => a + m.$3)})',
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5),
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg),
             ),
           ),
           if (items.isEmpty)
@@ -211,9 +211,9 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-                    decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(20)),
+                    decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
                     child: Text('$n',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                   ),
                   const SizedBox(width: 4),
                   Icon(Icons.chevron_left_rounded, color: AppColors.muted),
@@ -244,26 +244,26 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
       decoration: BoxDecoration(
         color: AppColors.soft(Color(0xFFFFF4EC)),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: const Color(0xFFF7C9A6)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const Icon(Icons.notifications_active_rounded, color: AppColors.hiVis, size: 20),
           const SizedBox(width: 8),
-          const Expanded(child: Text('ئاگادارییەکان', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
+          const Expanded(child: Text('ئاگادارییەکان', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg))),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-            decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
             child: Text('${widget.alerts.length}',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12.5)),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
           ),
         ]),
         const SizedBox(height: 4),
         for (final (title, items) in groups)
           InkWell(
             key: ValueKey('alert-group-$title'),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             onTap: items.length == 1 && items.first.isEmpty ? null : () => _alertSheet(title, items),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
@@ -275,12 +275,12 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                     items.length == 1 && items.first.isNotEmpty ? '$title: ${items.first}' : title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                    style: const TextStyle(fontSize: AppText.md, fontWeight: FontWeight.w700),
                   ),
                 ),
                 if (items.length > 1)
                   Text('${items.length}',
-                      style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.hiVis, fontSize: 15)),
+                      style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.hiVis, fontSize: AppText.lg)),
                 if (!(items.length == 1 && items.first.isEmpty))
                   Icon(Icons.chevron_left_rounded, color: AppColors.muted, size: 20),
               ]),
@@ -298,7 +298,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .7),
             child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(18, 0, 18, 16), children: [
-              Text('$title (${items.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              Text('$title (${items.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
               const SizedBox(height: 8),
               for (final t in items)
                 Padding(
@@ -378,7 +378,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
-          appBar: AppBar(title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+          appBar: AppBar(title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg))),
           body: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 900),
@@ -436,7 +436,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       : Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
           child: Text(t,
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: AppColors.muted)),
+              style: TextStyle(fontSize: AppText.md, fontWeight: FontWeight.w900, color: AppColors.muted)),
         );
 
   /// کارتەکانی مینیو: هەموو بەشەکان بە یەک دەستلێدان، بە گرووپ
@@ -452,7 +452,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             padding: const EdgeInsets.fromLTRB(6, 12, 6, 4),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               boxShadow: AppColors.softShadow,
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -529,18 +529,18 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
               Text('ئامادەنەبوونی ئەم مانگە',
                   maxLines: 1, style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
               Text('${s.absent} لە ${s.present + s.absent} شەفت',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
               if (diff != null) ...[
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: c.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: c.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(AppRadius.md)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(same ? Icons.trending_flat_rounded : better ? Icons.trending_down_rounded : Icons.trending_up_rounded,
                         size: 16, color: c),
                     const SizedBox(width: 4),
                     Text(same ? 'وەک مانگی پێشوو' : 'مانگی پێشوو ${pct(p)}',
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: c)),
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, color: c)),
                   ]),
                 ),
               ],
@@ -585,7 +585,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
           Text('تیمەکان و چاودێرەکانیان', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 2),
           Text('ڕێژەی ئامادەنەبوون، بەراورد بە مانگی پێشوو',
-              style: TextStyle(fontSize: 12, color: AppColors.muted)),
+              style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
           const SizedBox(height: 8),
           if (teams.isEmpty) attEmptyView(Icons.bar_chart_rounded, 'هیچ ئامادەنەبوونێک بۆ ئەم مانگە نەنێردراوە'),
           for (final t in teams) _teamRow(t, maxRate),
@@ -610,7 +610,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             child: Text.rich(TextSpan(children: [
               TextSpan(text: t.name, style: const TextStyle(fontWeight: FontWeight.w800)),
               if (t.supervisors.isNotEmpty)
-                TextSpan(text: '  •  ${t.supervisors}', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                TextSpan(text: '  •  ${t.supervisors}', style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
             ])),
           ),
           Text(pct(t.rate), style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -618,7 +618,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
           SizedBox(
             width: 92,
             child: Text('پێشوو ${pct(t.prevRate)}',
-                textAlign: TextAlign.end, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                textAlign: TextAlign.end, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
           ),
         ]),
         const SizedBox(height: 6),
@@ -644,7 +644,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             child: Row(children: [
               Icon(icon, size: 16, color: AppColors.hiVis),
               const SizedBox(width: 6),
-              Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600))),
+              Expanded(child: Text(text, style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w600))),
             ]),
           ),
       ]),
@@ -669,7 +669,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('ئامادەنەبوونی ڕۆژانە', style: Theme.of(context).textTheme.titleMedium),
           Text('زۆرترین: ${peak.$1.day}/${peak.$1.month} — ${peak.$2} ئامادەنەبوون',
-              style: TextStyle(fontSize: 12, color: AppColors.muted)),
+              style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
           const SizedBox(height: 12),
           SizedBox(
             height: 96,
@@ -690,7 +690,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                         ),
                         const SizedBox(height: 4),
                         Text(day.day % 5 == 0 || day.day == 1 ? '${day.day}' : '',
-                            style: TextStyle(fontSize: 10, color: AppColors.muted)),
+                            style: TextStyle(fontSize: AppText.tiny, color: AppColors.muted)),
                       ]),
                     ),
                   ),
@@ -715,7 +715,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
   Widget _topRow(int rank, (int, String, String, int) w, {VoidCallback? after}) {
     final (id, name, team, absent) = w;
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       onTap: () {
         after?.call();
         _openWorker(id, name, team);
@@ -732,7 +732,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
               shape: BoxShape.circle,
             ),
             child: Text('$rank',
-                style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.absent, fontSize: 13)),
+                style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.absent, fontSize: AppText.sm)),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -740,12 +740,12 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
               Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
               Text(_teamName(team),
                   maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                  style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
             ]),
           ),
-          Text('$absent', style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.absent, fontSize: 17)),
+          Text('$absent', style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.absent, fontSize: AppText.xl)),
           const SizedBox(width: 4),
-          Text('شەفت', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          Text('شەفت', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
         ]),
       ),
     );
@@ -781,7 +781,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                     child: ConstrainedBox(
                       constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .75),
                       child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(14, 0, 14, 16), children: [
-                        const Text('زۆرترین ئامادەنەبوون', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                        const Text('زۆرترین ئامادەنەبوون', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                         const SizedBox(height: 6),
                         for (var i = 0; i < list.length; i++)
                           _topRow(i + 1, list[i], after: () => Navigator.of(ctx).pop()),
@@ -810,7 +810,7 @@ class _MenuIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: onTap,
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Badge(
@@ -820,7 +820,7 @@ class _MenuIcon extends StatelessWidget {
             child: Container(
               width: 50,
               height: 50,
-              decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.lg)),
               child: Icon(icon, color: AppColors.deepText, size: 25),
             ),
           ),
@@ -829,7 +829,7 @@ class _MenuIcon extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.ink)),
+              style: TextStyle(fontSize: AppText.sm, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.ink)),
         ]),
       );
 }
@@ -882,7 +882,7 @@ class _MenuCardState extends State<_MenuCard> {
         transform: Matrix4.translationValues(0, _hover ? -3 : 0, 0),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           border: Border.all(color: _hover ? tint.withValues(alpha: 0.45) : const Color(0x00FFFFFF), width: 1.5),
           boxShadow: _hover
               ? [BoxShadow(color: tint.withValues(alpha: 0.22), blurRadius: 26, offset: const Offset(0, 12))]
@@ -891,7 +891,7 @@ class _MenuCardState extends State<_MenuCard> {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             onTap: widget.onTap,
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -903,7 +903,7 @@ class _MenuCardState extends State<_MenuCard> {
                     height: 50,
                     decoration: BoxDecoration(
                       color: _hover ? tint : tint.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
                     child: Icon(widget.icon, color: _hover ? Colors.white : tint, size: 26),
                   ),
@@ -911,9 +911,9 @@ class _MenuCardState extends State<_MenuCard> {
                   if (widget.badge > 0)
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                      decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(20)),
+                      decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
                       child: Text('${widget.badge}',
-                          style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                          style: const TextStyle(color: Colors.white, fontSize: AppText.sm, fontWeight: FontWeight.w800)),
                     )
                   else
                     AnimatedContainer(
@@ -929,12 +929,12 @@ class _MenuCardState extends State<_MenuCard> {
                 Text(widget.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                    style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800, color: AppColors.ink)),
                 if (widget.about.isNotEmpty)
                   Text(widget.about,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                      style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
               ]),
             ),
           ),
@@ -1006,7 +1006,7 @@ class _HeroBanner extends StatelessWidget {
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${kuGreeting(now)} • ${kuLongDate(now, year: true)}',
-                  style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 14)),
+                  style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.md)),
               const SizedBox(height: 6),
               Text(headline,
                   style: TextStyle(
@@ -1017,7 +1017,7 @@ class _HeroBanner extends StatelessWidget {
                       height: 1.25)),
               if (note != null) ...[
                 const SizedBox(height: 4),
-                Text(note, style: const TextStyle(color: AppColors.goldSoft, fontSize: 13.5, fontWeight: FontWeight.w700)),
+                Text(note, style: const TextStyle(color: AppColors.goldSoft, fontSize: AppText.md, fontWeight: FontWeight.w700)),
               ],
               if (error && subs == null)
                 TextButton.icon(
@@ -1053,15 +1053,15 @@ class _Kpi extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
         decoration: BoxDecoration(
           color: const Color(0x1FFFFFFF),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: const Color(0x33FFFFFF)),
         ),
         child: Column(children: [
           Icon(icon, color: const Color(0xCCFFFFFF), size: 20),
           const SizedBox(height: 4),
-          Text(value, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900, height: 1.2)),
+          Text(value, style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900, height: 1.2)),
           Text(short ?? label, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12)),
+              style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm)),
         ]),
       );
 
@@ -1074,23 +1074,23 @@ class _Kpi extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         decoration: BoxDecoration(
           color: const Color(0x1FFFFFFF),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: const Color(0x33FFFFFF)),
         ),
         child: Row(children: [
           Container(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(AppRadius.md)),
             child: Icon(icon, color: Colors.white, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               Text(value,
-                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, height: 1.2)),
+                  style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900, height: 1.2)),
               Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12.5)),
+                  style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm)),
             ]),
           ),
         ]),
@@ -1119,9 +1119,9 @@ class _StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
@@ -1130,16 +1130,16 @@ class _StatTile extends StatelessWidget {
                 Container(
                   width: 40,
                   height: 40,
-                  decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
                   child: Icon(icon, color: color, size: 22),
                 ),
                 const Spacer(),
                 if (badge > 0)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.md)),
                     child: Text('$badge',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                   )
                 else
                   Icon(Icons.chevron_left_rounded, color: AppColors.muted),
@@ -1148,14 +1148,14 @@ class _StatTile extends StatelessWidget {
               Text(title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md)),
               Text(value,
                   maxLines: 1,
-                  style: TextStyle(fontFamily: AppTheme.display, fontWeight: FontWeight.w800, fontSize: 22, color: color)),
+                  style: TextStyle(fontFamily: AppTheme.display, fontWeight: FontWeight.w800, fontSize: AppText.h2, color: color)),
               Text(sub,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: AppColors.muted, height: 1.3)),
+                  style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, height: 1.3)),
             ]),
           ),
         ),
