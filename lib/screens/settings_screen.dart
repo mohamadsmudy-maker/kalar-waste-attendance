@@ -15,6 +15,7 @@ import '../theme.dart';
 import 'attendance_widgets.dart';
 import 'help_screen.dart';
 import 'tracking_screen.dart' show MapStyle, mapStyle, loadMapStyle, setMapStyle, mapStyleIcon;
+import '../widgets/app_sheet.dart';
 
 enum SettingsRole { worker, supervisor, admin }
 
@@ -49,7 +50,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       backgroundColor: AppColors.paper,
       appBar: AppBar(title: const Text('ڕێکخستنەکان')),
-      body: ListenableBuilder(
+      body: WideBody(maxWidth: 820, child: ListenableBuilder(
         listenable: Listenable.merge([
           AppSettings.look,
           AppSettings.supervisorReminders,
@@ -95,7 +96,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 

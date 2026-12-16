@@ -8,6 +8,7 @@ import '../../services/attendance_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/att_alert.dart';
+import '../../widgets/app_sheet.dart';
 
 class AccountRequestsScreen extends StatefulWidget {
   const AccountRequestsScreen({super.key, required this.teams});
@@ -268,7 +269,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
           ),
           actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: 'نوێکردنەوە')],
         ),
-        body: RefreshIndicator(
+        body: WideBody(maxWidth: 980, child: RefreshIndicator(
           onRefresh: _load,
           child: LayoutBuilder(
             builder: (context, c) {
@@ -333,7 +334,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
               );
             },
           ),
-        ),
+        )),
       ),
     );
   }

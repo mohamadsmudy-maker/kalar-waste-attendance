@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../widgets/app_sheet.dart';
 
 class SheetAction {
   const SheetAction(this.value, this.icon, this.title, {this.subtitle, this._color});
@@ -42,7 +43,7 @@ Future<String?> showActionSheet(BuildContext context,
     for (final s in sections)
       if (s.actions.isNotEmpty) s,
   ];
-  return showModalBottomSheet<String>(
+  return showAppSheet<String>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -63,11 +64,12 @@ Future<String?> showActionSheet(BuildContext context,
             mainAxisSize: MainAxisSize.min,
             children: [
               const SizedBox(height: 10),
-              Container(
-                width: 42,
-                height: 5,
-                decoration: BoxDecoration(color: AppColors.outlineStrong, borderRadius: BorderRadius.circular(3)),
-              ),
+              if (!AppSheetScope.isDialog(ctx))
+                Container(
+                  width: 42,
+                  height: 5,
+                  decoration: BoxDecoration(color: AppColors.outlineStrong, borderRadius: BorderRadius.circular(3)),
+                ),
               Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 6), child: header),
               Flexible(
                 child: ListView(

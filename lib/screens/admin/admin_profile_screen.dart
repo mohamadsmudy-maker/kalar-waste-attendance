@@ -8,6 +8,7 @@ import '../../services/auth_service.dart';
 import '../../theme.dart';
 import '../../widgets/att_alert.dart';
 import 'admin_security.dart';
+import '../../widgets/app_sheet.dart';
 
 class AdminProfileScreen extends StatefulWidget {
   const AdminProfileScreen({super.key, this.name = '', this.phone = '', this.appBuild = 0, this.onSignOut});
@@ -67,7 +68,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
     final initial = _name.trim().isEmpty ? '؟' : _name.trim().characters.first;
     return Scaffold(
       appBar: AppBar(title: const Text('پرۆفایلەکەم')),
-      body: ListView(
+      body: WideBody(maxWidth: 980, child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
         children: [
           Center(
@@ -169,7 +170,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
             ),
           ],
         ],
-      ),
+      )),
     );
   }
 }
@@ -280,7 +281,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('گۆڕینی پاسۆرد')),
-    body: ListView(
+    body: WideBody(maxWidth: 980, child: ListView(
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 32),
       children: [
         _field(_current, 'پاسۆردی ئێستا', 'pw-current'),
@@ -319,6 +320,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           label: const Text('گۆڕینی پاسۆرد'),
         ),
       ],
-    ),
+    )),
   );
 }

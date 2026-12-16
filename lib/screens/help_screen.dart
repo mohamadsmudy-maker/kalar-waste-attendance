@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../widgets/app_sheet.dart';
 
 enum HelpRole { worker, driver, supervisor, store, workshop, admin }
 
@@ -253,7 +254,7 @@ class _HelpScreenState extends State<HelpScreen> {
     final faqs = (helpFaqs[_role] ?? const <HelpFaq>[]).where((f) => _match(f.q) || _match(f.a)).toList();
     return Scaffold(
       backgroundColor: AppColors.paper,
-      body: CustomScrollView(slivers: [
+      body: WideBody(maxWidth: 820, child: CustomScrollView(slivers: [
         SliverAppBar(
           pinned: true,
           // بە گەورەکردنی نووسین (Accessibility) سەرپەڕەکەش گەورە دەبێت
@@ -336,7 +337,7 @@ class _HelpScreenState extends State<HelpScreen> {
             ),
           ),
         ),
-      ]),
+      ])),
     );
   }
 

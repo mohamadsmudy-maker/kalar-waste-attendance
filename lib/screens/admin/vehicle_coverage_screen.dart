@@ -16,6 +16,7 @@ import '../../services/street_coverage.dart';
 import '../../services/vehicle_zones.dart';
 import '../attendance_widgets.dart';
 import '../tracking_screen.dart' show kalarCenter, mapWithNotice, osmTiles, pickMapStyle, mapStyle, mapStyleIcon, MapStyle;
+import '../../widgets/app_sheet.dart';
 
 Color get _ink => AppColors.fg(Color(0xFF1B2030));
 const _panel = Color(0xFF232838);
@@ -293,7 +294,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
             : mark
                 ? ('بە دەست دیاری کراوە کە ڕۆیشتووە', _mint)
                 : ('نەڕۆیشتووە', _red);
-    final action = await showModalBottomSheet<String>(
+    final action = await showAppSheet<String>(
       context: context,
       backgroundColor: _panel,
       showDragHandle: true,

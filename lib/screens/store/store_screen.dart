@@ -18,6 +18,7 @@ import 'store_lots_screen.dart';
 import 'store_report_screen.dart';
 import 'store_widgets.dart';
 import '../../widgets/att_alert.dart';
+import '../../widgets/app_sheet.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _bg => AppColors.wash;
@@ -130,7 +131,7 @@ class _StoreScreenState extends State<StoreScreen> {
   Future<void> _receive([StoreItem? item]) async {
     final items = (_items ?? const <StoreItem>[]).where((i) => i.active).toList();
     if (items.isEmpty) return;
-    final ok = await showModalBottomSheet<bool>(
+    final ok = await showAppSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -194,7 +195,7 @@ class _StoreScreenState extends State<StoreScreen> {
   }
 
   Future<void> _keepers() async {
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
@@ -203,7 +204,7 @@ class _StoreScreenState extends State<StoreScreen> {
   }
 
   Future<void> _itemEdit([StoreItem? it]) async {
-    final ok = await showModalBottomSheet<bool>(
+    final ok = await showAppSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -320,7 +321,7 @@ class _StoreScreenState extends State<StoreScreen> {
   }
 
   void _itemMenu(StoreItem it) async {
-    final v = await showModalBottomSheet<String>(
+    final v = await showAppSheet<String>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -2515,7 +2516,7 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
   }
 
   Future<void> _pickPhoto() async {
-    final src = await showModalBottomSheet<ImageSource>(
+    final src = await showAppSheet<ImageSource>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [

@@ -9,6 +9,7 @@ import '../../services/server_clock.dart';
 import '../../theme.dart';
 import '../../widgets/fine_evidence.dart';
 import '../attendance_widgets.dart';
+import '../../widgets/app_sheet.dart';
 
 Color get _ink => AppColors.fg(Color(0xFF14231E));
 Color get _bg => AppColors.wash;
@@ -225,7 +226,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
         ],
       ),
     );
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,

@@ -17,6 +17,7 @@ import 'readiness_screen.dart';
 import '../store/store_screen.dart';
 import '../workshop/workshop_screen.dart';
 import '../worker_profile_screen.dart';
+import '../../widgets/app_sheet.dart';
 
 class SummaryTab extends StatefulWidget {
   const SummaryTab({
@@ -540,7 +541,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
 
   /// لیستی ئەو تیم و شەفتانەی ئامادەبوونیان نەناردووە
   void _notSubmittedSheet(List<String> teams) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -721,7 +722,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                   TextButton(
                     key: const ValueKey('week-absent-all'),
                     style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                    onPressed: () => showModalBottomSheet<void>(
+                    onPressed: () => showAppSheet<void>(
                       context: context,
                       showDragHandle: true,
                       isScrollControlled: true,

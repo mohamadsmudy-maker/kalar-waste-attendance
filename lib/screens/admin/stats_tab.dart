@@ -11,6 +11,7 @@ import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
 import 'dashboard_screen.dart';
+import '../../widgets/app_sheet.dart';
 
 class StatsTab extends StatefulWidget {
   const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const [], this.menuGrid = true, this.groups = const [], this.onOpen, this.notSubmitted, this.todayLoader});
@@ -290,7 +291,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     );
   }
 
-  void _alertSheet(String title, List<String> items) => showModalBottomSheet<void>(
+  void _alertSheet(String title, List<String> items) => showAppSheet<void>(
         context: context,
         showDragHandle: true,
         isScrollControlled: true,
@@ -773,7 +774,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             if (list.length > 3)
               TextButton(
                 key: const ValueKey('top-absent-all'),
-                onPressed: () => showModalBottomSheet<void>(
+                onPressed: () => showAppSheet<void>(
                   context: context,
                   showDragHandle: true,
                   isScrollControlled: true,

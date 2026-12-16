@@ -9,6 +9,7 @@ import '../../services/server_clock.dart';
 import '../../services/staff_tools.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart' show attStickyList;
+import '../../widgets/app_sheet.dart';
 
 Color get _ink => AppColors.fg(Color(0xFF14231E));
 const _gold = Color(0xFFB8901F);
@@ -239,7 +240,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
             ],
           ),
         );
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,

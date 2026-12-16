@@ -14,6 +14,7 @@ import '../../services/mfa_service.dart';
 import '../../theme.dart';
 import '../../widgets/identity_qr.dart' show QrImage;
 import '../attendance_widgets.dart';
+import '../../widgets/app_sheet.dart';
 
 /// خانەی کۆدی ٦ ژمارەیی
 class _CodeField extends StatelessWidget {
@@ -250,7 +251,7 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(title: const Text('پاراستنی دوو هەنگاو (2FA)')),
-        body: _loading
+        body: WideBody(maxWidth: 980, child: _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(
                 padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
@@ -344,7 +345,7 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                     style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                   ),
                 ],
-              ),
+              )),
       ),
     );
   }

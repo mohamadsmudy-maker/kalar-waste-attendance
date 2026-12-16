@@ -2,6 +2,7 @@ import 'package:barcode/barcode.dart';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'app_sheet.dart';
 
 /// QR ـی ناسنامەی کارمەند: «KW:123». هەمان کۆدی سەر باجی چاپکراوە.
 /// تەنها ناسنامەیە (بۆ مەخزەن و وەرشە)؛ بۆ چوونەژوورەوە بەکار نایەت.
@@ -98,7 +99,7 @@ class IdentityQrTile extends StatelessWidget {
 
 /// QR ـی ناسنامە بە گەورەیی (بۆ ئەوەی مەخزەندار بە ئاسانی سکانی بکات)
 Future<void> showIdentityQr(BuildContext context, {required int workerId, required String name, String sub = ''}) =>
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

@@ -10,6 +10,7 @@ import '../services/attendance_pdf_service.dart';
 import '../services/attendance_service.dart';
 import '../theme.dart';
 import 'attendance_widgets.dart';
+import '../widgets/app_sheet.dart';
 
 /// ناوی ڕۆژەکانی هەفتە، لە شەممەوە
 const weekDays = ['شەممە', 'یەکشەممە', 'دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی'];
@@ -140,7 +141,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
             ),
           ],
         ),
-        body: RefreshIndicator(
+        body: WideBody(maxWidth: 980, child: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
             padding: const EdgeInsets.all(14),
@@ -196,7 +197,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
                 for (final sh in shifts) _calendar(sh, days.where((d) => d.shift == sh).toList()),
             ],
           ),
-        ),
+        )),
       ),
     );
   }

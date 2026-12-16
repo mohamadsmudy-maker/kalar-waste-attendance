@@ -9,6 +9,7 @@ import '../../services/missing_streets.dart';
 import '../../services/ops_service.dart';
 import '../../services/vehicle_zones.dart';
 import '../attendance_widgets.dart';
+import '../../widgets/app_sheet.dart';
 
 Color get _ink => AppColors.fg(Color(0xFF1B2030));
 const _panel = Color(0xFF232838);
@@ -88,11 +89,11 @@ class _CoverageHistoryScreenState extends State<CoverageHistoryScreen> {
         title: Text('مێژووی داپۆشین • ${widget.shiftName}',
             style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
       ),
-      body: _busy
+      body: WideBody(maxWidth: 980, child: _busy
           ? const Center(child: CircularProgressIndicator(color: _green))
           : _error
               ? Theme(data: ThemeData.dark(), child: attErrorView('بار نەکرا', _load))
-              : _body(_h!),
+              : _body(_h!)),
     );
   }
 

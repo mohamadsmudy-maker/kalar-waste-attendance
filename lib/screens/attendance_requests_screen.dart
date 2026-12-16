@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../services/attendance_service.dart';
 import '../theme.dart';
 import 'attendance_widgets.dart';
+import '../widgets/app_sheet.dart';
 
 class AttendanceRequestsScreen extends StatefulWidget {
   const AttendanceRequestsScreen({super.key, required this.team, required this.shifts, this.loader});
@@ -85,7 +86,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
           icon: const Icon(Icons.person_add_alt_1_rounded),
           label: const Text('کرێکاری نوێ'),
         ),
-        body: RefreshIndicator(
+        body: WideBody(maxWidth: 980, child: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 96),
@@ -130,7 +131,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
               ],
             ],
           ),
-        ),
+        )),
       ),
     );
   }

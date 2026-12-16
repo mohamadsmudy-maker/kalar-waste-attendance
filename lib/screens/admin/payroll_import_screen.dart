@@ -9,6 +9,7 @@ import '../../services/xlsx_reader.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/att_alert.dart';
+import '../../widgets/app_sheet.dart';
 
 /// 📥 هاوردەکردنی لیستی مووچەی مانگێک لە Excel ـی کۆمپانیا.
 /// فایلەکە دەخوێندرێتەوە، هەر ناوێک بە کرێکارێکی سیستەم دەبەسترێتەوە، و دوای پەسەندکردن
@@ -190,7 +191,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
     return Scaffold(
       appBar: AppBar(
           title: Text(widget.compareOnly ? 'بەراوردی مووچە لەگەڵ سیستەم' : 'زیادکردنی لیستی مووچە لە Excel')),
-      body: AbsorbPointer(
+      body: WideBody(maxWidth: 980, child: AbsorbPointer(
         absorbing: _busy,
         child: ListView(
           padding: const EdgeInsets.all(14),
@@ -236,7 +237,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
             const SizedBox(height: 24),
           ],
         ),
-      ),
+      )),
     );
   }
 

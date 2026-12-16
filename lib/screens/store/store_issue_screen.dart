@@ -13,6 +13,7 @@ import '../attendance_widgets.dart';
 import '../qr_scan_screen.dart';
 import 'store_lots_screen.dart';
 import 'store_screen.dart' show storeError, storeInput;
+import '../../widgets/app_sheet.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _bg => AppColors.wash;
@@ -305,7 +306,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     }
   }
 
-  Future<String?> _done(List<(_Line, IssueResult)> lines, StoreTarget to) => showModalBottomSheet<String>(
+  Future<String?> _done(List<(_Line, IssueResult)> lines, StoreTarget to) => showAppSheet<String>(
     context: context,
     isDismissible: false,
     enableDrag: false,

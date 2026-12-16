@@ -8,6 +8,7 @@ import '../../services/error_reporter.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/att_alert.dart';
+import '../../widgets/app_sheet.dart';
 
 class AppErrorsScreen extends StatefulWidget {
   const AppErrorsScreen({super.key, this.preview});
@@ -88,7 +89,7 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
               IconButton(tooltip: 'پاککردنەوە', onPressed: _clear, icon: const Icon(Icons.delete_sweep_rounded)),
           ],
         ),
-        body: _error
+        body: WideBody(maxWidth: 980, child: _error
             ? attErrorView('نەتوانرا بار بکرێت', _load)
             : list == null
             ? const Center(child: CircularProgressIndicator())
@@ -175,7 +176,7 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
                       ),
                   ],
                 ),
-              ),
+              )),
       ),
     );
   }

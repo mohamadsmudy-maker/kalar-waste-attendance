@@ -15,6 +15,7 @@ import '../store/store_screen.dart' show StoreSheet, storeError;
 import 'repair_form_screen.dart';
 import 'vehicle_stats_screen.dart';
 import '../../widgets/att_alert.dart';
+import '../../widgets/app_sheet.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _bg => AppColors.wash;
@@ -217,7 +218,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
     }
   }
 
-  void _staff() => showModalBottomSheet<void>(
+  void _staff() => showAppSheet<void>(
     context: context,
     useSafeArea: true,
     backgroundColor: Colors.transparent,

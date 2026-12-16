@@ -18,6 +18,7 @@ import '../theme.dart';
 import 'attendance_widgets.dart';
 import 'tracking_screen.dart' show NeighborhoodLayer, kalarCenter, mapWithNotice, osmTiles;
 import '../widgets/att_alert.dart';
+import '../widgets/app_sheet.dart';
 
 const _pointBlue = Color(0xFF1565C0);
 
@@ -574,7 +575,7 @@ class _AttendancePointsScreenState extends State<AttendancePointsScreen> {
   }
 
   Future<void> _add() async {
-    final w = await showModalBottomSheet<AttWorker>(
+    final w = await showAppSheet<AttWorker>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -826,7 +827,7 @@ Future<bool> ensureInsideAttendancePoint(BuildContext context, Position? pos) as
 }
 
 Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Position? pos, String message) =>
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,

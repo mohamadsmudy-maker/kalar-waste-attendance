@@ -9,6 +9,7 @@ import '../../services/attendance_service.dart';
 import '../../services/staff_tools.dart';
 import '../attendance_widgets.dart';
 import '../worker_profile_screen.dart';
+import '../../widgets/app_sheet.dart';
 
 class ExpiringDocsScreen extends StatefulWidget {
   const ExpiringDocsScreen({super.key, this.teams = const [], this.shifts = const [], this.loader});
@@ -71,7 +72,7 @@ class _ExpiringDocsScreenState extends State<ExpiringDocsScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(title: const Text('بەسەرچوونی بەڵگەنامە')),
-        body: RefreshIndicator(
+        body: WideBody(maxWidth: 980, child: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),
@@ -118,7 +119,7 @@ class _ExpiringDocsScreenState extends State<ExpiringDocsScreen> {
                 ),
             ],
           ),
-        ),
+        )),
       ),
     );
   }
@@ -205,7 +206,7 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(title: const Text('ڕاپۆرتی چاودێران')),
-        body: RefreshIndicator(
+        body: WideBody(maxWidth: 980, child: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 30),
@@ -245,7 +246,7 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
                 for (final r in rows) _card(r),
             ],
           ),
-        ),
+        )),
       ),
     );
   }

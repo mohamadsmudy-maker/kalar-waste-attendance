@@ -20,6 +20,7 @@ import 'vehicle_coverage_screen.dart';
 import '../../services/neighborhood_service.dart';
 import '../../services/vehicle_zones.dart';
 import '../../widgets/att_alert.dart';
+import '../../widgets/app_sheet.dart';
 
 String _money(num v) => AttendanceService.money(v);
 String _num(num v) => v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(1);
@@ -1520,7 +1521,7 @@ class _VehicleDialogState extends State<_VehicleDialog> {
   };
 
   Future<void> _pickDriver() async {
-    final r = await showModalBottomSheet<int>(
+    final r = await showAppSheet<int>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

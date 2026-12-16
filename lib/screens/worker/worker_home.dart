@@ -45,6 +45,7 @@ import '../worker_profile_screen.dart';
 import 'my_fines_screen.dart';
 import 'my_items_screen.dart';
 import '../../widgets/att_alert.dart';
+import '../../widgets/app_sheet.dart';
 
 class WorkerHome extends StatefulWidget {
   const WorkerHome({super.key, required this.me, this.onRefresh});
@@ -226,7 +227,7 @@ class _WorkerHomeState extends State<WorkerHome> {
 }
 
 /// 📞 لیستی چاودێرەکانی تیمەکەم بە دوگمەی پەیوەندی
-Future<void> showSupervisorContacts(BuildContext context) => showModalBottomSheet<void>(
+Future<void> showSupervisorContacts(BuildContext context) => showAppSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => Directionality(
@@ -897,7 +898,7 @@ class DutyPanelState extends State<DutyPanel> {
     }
 
     // جێهێشتنی کار پێش کات: هۆکار + پاسۆرد
-    final leave = await showModalBottomSheet<(String, String)>(
+    final leave = await showAppSheet<(String, String)>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 
 import '../services/attendance_service.dart';
 import 'attendance_widgets.dart';
+import '../widgets/app_sheet.dart';
 
 typedef RemoveSender = Future<String> Function(String reason);
 
@@ -22,7 +23,7 @@ Future<bool> showRemoveRequestSheet(
   String subtitle = '',
   required RemoveSender send,
 }) async {
-  final r = await showModalBottomSheet<bool>(
+  final r = await showAppSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

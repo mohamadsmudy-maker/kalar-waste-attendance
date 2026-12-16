@@ -49,6 +49,7 @@ import '../services/offline_cache.dart';
 import '../theme.dart';
 import '../widgets/identity_qr.dart';
 import '../widgets/att_alert.dart';
+import '../widgets/app_sheet.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({
@@ -918,7 +919,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 _presence(w) == AppPresence.notCame))
           w,
     ];
-    final picked = await showModalBottomSheet<(AvailableWorker, int?, String)>(
+    final picked = await showAppSheet<(AvailableWorker, int?, String)>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

@@ -20,6 +20,7 @@ import '../attendance_widgets.dart';
 import '../tracking_screen.dart' show kalarCenter, mapWithNotice, osmTiles;
 import 'coverage_history_screen.dart';
 import 'vehicle_coverage_screen.dart';
+import '../../widgets/app_sheet.dart';
 
 Color get _ink => AppColors.fg(Color(0xFF1B2030));
 const _panel = Color(0xFF232838);
@@ -304,7 +305,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
 
   // ── پەنجەرەی گەڕەک ──
   Future<void> _hoodWindow(HoodMissing h) async {
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       backgroundColor: _panel,
       isScrollControlled: true,

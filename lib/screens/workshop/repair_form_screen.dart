@@ -14,6 +14,7 @@ import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../store/store_screen.dart' show storeInput, storeError;
 import 'workshop_screen.dart' show kindIcon, kindColor, wsDate;
+import '../../widgets/app_sheet.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _bg => AppColors.wash;
@@ -163,7 +164,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
       for (final it in _store)
         if (!it.fuel) it,
     ];
-    final it = await showModalBottomSheet<WsStoreItem>(
+    final it = await showAppSheet<WsStoreItem>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

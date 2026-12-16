@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets/att_alert.dart';
 import 'attendance_widgets.dart';
 import 'qr_scan_screen.dart';
+import '../widgets/app_sheet.dart';
 
 bool payQrOk(String v) => RegExp(r'^\s*KW[:\-]0*\d{1,12}\s*$', caseSensitive: false).hasMatch(v);
 
@@ -267,7 +268,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
               ),
           ],
         ),
-        body: RefreshIndicator(
+        body: WideBody(maxWidth: 980, child: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -427,7 +428,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
                 for (final p in shown) _row(p),
             ],
           ),
-        ),
+        )),
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../theme.dart';
 import '../attendance_widgets.dart';
+import '../../widgets/app_sheet.dart';
 
 class ReadyItem {
   const ReadyItem(this.key, this.count, this.names);
@@ -188,7 +189,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(title: const Text('ئامادەبوونی خستنەکار', style: TextStyle(fontWeight: FontWeight.w900))),
-        body: _items == null
+        body: WideBody(maxWidth: 980, child: _items == null
             ? (_error != null
                 ? Center(child: Text(friendlyError(_error!), textAlign: TextAlign.center))
                 : const Center(child: CircularProgressIndicator()))
@@ -216,7 +217,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
                     ],
                   ],
                 ),
-              ),
+              )),
       ),
     );
   }

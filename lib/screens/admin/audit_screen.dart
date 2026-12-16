@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../services/attendance_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
+import '../../widgets/app_sheet.dart';
 
 /// گروپەکانی فلتەر ← ناوی خشتەکان
 const auditGroups = {
@@ -151,7 +152,7 @@ class _AuditScreenState extends State<AuditScreen> {
           foregroundColor: Colors.white,
           title: Text(widget.title ?? 'تۆماری گۆڕانکارییەکان', style: const TextStyle(fontWeight: FontWeight.w900)),
         ),
-        body: RefreshIndicator(
+        body: WideBody(maxWidth: 980, child: RefreshIndicator(
           onRefresh: () => _load(reset: true),
           child: Align(
             alignment: Alignment.topCenter,
@@ -230,7 +231,7 @@ class _AuditScreenState extends State<AuditScreen> {
               ),
             ),
           ),
-        ),
+        )),
       ),
     );
   }

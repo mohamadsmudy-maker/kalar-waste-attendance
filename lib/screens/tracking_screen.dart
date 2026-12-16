@@ -22,6 +22,7 @@ import 'admin/team_area_screen.dart';
 import 'attendance_widgets.dart';
 import 'face_review_screen.dart';
 import '../widgets/att_alert.dart';
+import '../widgets/app_sheet.dart';
 
 /// 🤖 نمرەی ڕووخسار لە خوار سنوورەکەیە؟
 bool _lowFace(double? score) => FaceMatch.suspicious(score, FeatureService.current.value.faceMatchMin);
@@ -891,7 +892,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
     } catch (_) {}
   }
 
-  void _personSheet(BuildContext ctx, DutyOverview i) => showModalBottomSheet<void>(
+  void _personSheet(BuildContext ctx, DutyOverview i) => showAppSheet<void>(
         context: ctx,
         showDragHandle: true,
         backgroundColor: AppColors.wash,

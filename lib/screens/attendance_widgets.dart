@@ -12,6 +12,7 @@ import '../services/attendance_service.dart';
 import '../services/fine_doc_pdf.dart';
 import '../services/duty_service.dart' show WorkerShift;
 import '../widgets/att_alert.dart';
+import '../widgets/app_sheet.dart';
 
 const attGreen = Color(0xFF14563C); // سەوزی شارەوانی (بۆ «ئامادە» یش)
 const attRed = Color(0xFFC23B30); // ڕێژەی جیاوازی ≥ 4.5 لەسەر سپی
@@ -227,7 +228,8 @@ class AttSheetFrame extends StatelessWidget {
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Center(
+            if (!AppSheetScope.isDialog(context))
+              Center(
               child: Container(
                 margin: const EdgeInsets.only(top: 10),
                 width: 42,
@@ -301,7 +303,7 @@ Widget attSheetButton({required String label, required IconData icon, required C
     );
 
 /// پەنجەرەی خوارەوە بە پانی سنووردار (بۆ کۆمپیوتەر)
-Future<T?> showAttSheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
+Future<T?> showAttSheet<T>(BuildContext context, WidgetBuilder builder) => showAppSheet<T>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -328,7 +330,8 @@ Future<T?> attPickSheet<T>(
           child: SafeArea(
             top: false,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Center(
+              if (!AppSheetScope.isDialog(c))
+                Center(
                 child: Container(
                     width: 40, height: 4, decoration: BoxDecoration(color: AttSheetFrame.line, borderRadius: BorderRadius.circular(4))),
               ),
@@ -479,7 +482,7 @@ Future<bool?> showAdjustmentDialog(
   bool admin = false,
   Future<List<FineReason>> Function()? reasonsLoader,
 }) {
-  return showModalBottomSheet<bool>(
+  return showAppSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -930,7 +933,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
           label: 'شەفت',
           value: shiftName,
           onTap: () async {
-            final v = await showModalBottomSheet<String>(
+            final v = await showAppSheet<String>(
               context: context,
               builder: (ctx) => Directionality(
                 textDirection: TextDirection.rtl,
@@ -1633,7 +1636,7 @@ Future<LeaveForm?> showLeaveForm(BuildContext context,
     List<AttShift> shifts = const [],
     bool pastAllowed = false,
     String? workerName}) {
-  return showModalBottomSheet<LeaveForm>(
+  return showAppSheet<LeaveForm>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -1892,7 +1895,8 @@ class _LeaveDialogState extends State<_LeaveDialog> {
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Center(
+            if (!AppSheetScope.isDialog(context))
+              Center(
               child: Container(
                 margin: const EdgeInsets.only(top: 10),
                 width: 42,

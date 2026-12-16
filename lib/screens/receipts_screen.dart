@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../services/receipt_service.dart';
 import '../theme.dart';
 import 'attendance_widgets.dart';
+import '../widgets/app_sheet.dart';
 
 String _ago(DateTime t) {
   final now = DateTime.now();
@@ -175,7 +176,7 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> {
       child: Scaffold(
         backgroundColor: AppColors.paper,
         appBar: AppBar(title: const Text('وەرگرتنەکانم')),
-        body: RefreshIndicator(
+        body: WideBody(maxWidth: 980, child: RefreshIndicator(
           onRefresh: _load,
           child: l == null
               ? ListView(children: [
@@ -230,7 +231,7 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> {
                     ),
                   ],
                 ),
-        ),
+        )),
       ),
     );
   }
@@ -426,7 +427,7 @@ class DenialsScreen extends StatelessWidget {
     child: Scaffold(
       backgroundColor: AppColors.paper,
       appBar: AppBar(title: const Text('وەرگرتنە ڕەتکراوەکان')),
-      body: ListView(
+      body: WideBody(maxWidth: 980, child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
         children: [
           Text(
@@ -462,7 +463,7 @@ class DenialsScreen extends StatelessWidget {
               ),
             ),
         ],
-      ),
+      )),
     ),
   );
 }

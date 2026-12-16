@@ -17,6 +17,7 @@ import '../worker_profile_screen.dart' show WorkerProfileScreen, ProfileMode, sh
 import '../workshop/vehicle_stats_screen.dart';
 import 'vehicles_tab.dart' show VehicleScreen, showVehicleEditor;
 import '../../widgets/att_alert.dart';
+import '../../widgets/app_sheet.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _gold => AppColors.gold;
@@ -112,7 +113,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
   }
 
   Future<void> _docMenu(VehicleDoc d) async {
-    final a = await showModalBottomSheet<String>(
+    final a = await showAppSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(

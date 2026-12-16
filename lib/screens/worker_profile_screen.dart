@@ -28,6 +28,7 @@ import '../services/pay_history.dart';
 import 'worker_month_screen.dart';
 import '../widgets/identity_qr.dart';
 import '../widgets/att_alert.dart';
+import '../widgets/app_sheet.dart';
 
 enum ProfileMode { admin, supervisor, self }
 
@@ -282,7 +283,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
 
   /// وێنە لە کامێرا یان گەلەری
   Future<XFile?> _pickImage({required bool document, String? title}) async {
-    final source = await showModalBottomSheet<ImageSource>(
+    final source = await showAppSheet<ImageSource>(
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
