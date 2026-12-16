@@ -555,21 +555,38 @@ class _StoreScreenState extends State<StoreScreen> {
                   onPressed: _keepers,
                   icon: const Icon(Icons.manage_accounts_rounded),
                 ),
-              PopupMenuButton<String>(
-                onSelected: (v) => switch (v) {
-                  'item' => _itemEdit(),
-                  'stickers' => _stickers(),
-                  'counts' => _openCounts(),
-                  'fuel' => _openFuelAlerts(),
-                  _ => _load(),
-                },
-                itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'item', child: Text('کەرەستەی نوێ')),
-                  const PopupMenuItem(value: 'counts', child: Text('مێژووی ژماردنەکان')),
-                  if (widget.admin) const PopupMenuItem(value: 'fuel', child: Text('گازی نائاسایی')),
-                  const PopupMenuItem(value: 'stickers', child: Text('ستیکەری QR بۆ ئۆتۆمبێلەکان (PDF)')),
-                  const PopupMenuItem(value: 'reload', child: Text('نوێکردنەوە')),
-                ],
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 10),
+                child: PopupMenuButton<String>(
+                  key: const Key('store-more'),
+                  tooltip: 'ئامرازەکانی تر',
+                  position: PopupMenuPosition.under,
+                  onSelected: _runTool,
+                  itemBuilder: (_) => [
+                    for (final t in _tools())
+                      PopupMenuItem(
+                        value: t.$1,
+                        child: Row(children: [
+                          Icon(t.$2, color: _deep, size: 22),
+                          const SizedBox(width: 12),
+                          Text(t.$3, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        ]),
+                      ),
+                  ],
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      border: Border.all(color: Colors.white24),
+                    ),
+                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.apps_rounded, color: Colors.white, size: 20),
+                      SizedBox(width: 6),
+                      Text('ئامرازەکان', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
+                ),
               ),
             ],
             bottom: TabBar(
@@ -774,7 +791,7 @@ class _StoreScreenState extends State<StoreScreen> {
                           width: 380,
                           child: ListView(
                             padding: const EdgeInsetsDirectional.fromSTEB(28, 20, 0, 28),
-                            children: [_actionsPanel(), const SizedBox(height: 16), _needsPanel(), _recent(8)],
+                            children: [_actionsPanel(), const SizedBox(height: 16), _toolsPanel(), const SizedBox(height: 16), _needsPanel(), _recent(8)],
                           ),
                         ),
                       ],
@@ -1038,6 +1055,52 @@ class _StoreScreenState extends State<StoreScreen> {
         ...children,
       ],
     ),
+  );
+
+  /// ئامرازەکانی تر: هەم لە دوگمەی «ئامرازەکان» ی سەرەوە، هەم لە پانێڵی شاشەی پان
+  List<(String, IconData, String)> _tools() => [
+    ('item', Icons.add_box_rounded, 'کەرەستەی نوێ'),
+    ('counts', Icons.fact_check_rounded, 'مێژووی ژماردنەکان'),
+    if (widget.admin) ('fuel', Icons.local_gas_station_rounded, 'گازی نائاسایی'),
+    ('stickers', Icons.qr_code_2_rounded, 'ستیکەری QR بۆ ئۆتۆمبێلەکان (PDF)'),
+    ('reload', Icons.refresh_rounded, 'نوێکردنەوە'),
+  ];
+
+  void _runTool(String v) => switch (v) {
+    'item' => _itemEdit(),
+    'stickers' => _stickers(),
+    'counts' => _openCounts(),
+    'fuel' => _openFuelAlerts(),
+    _ => _load(),
+  };
+
+  /// ئامرازەکان وەک دوگمەی دیار لە شاشەی پان (نەک لە لیستێکی شاراوەدا)
+  Widget _toolsPanel() => _panel(
+    title: 'ئامرازەکان',
+    children: [
+      for (final t in _tools().where((t) => t.$1 != 'item'))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Material(
+            color: AppColors.wash,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            child: InkWell(
+              key: Key('store-tool-${t.$1}'),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              onTap: () => _runTool(t.$1),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                child: Row(children: [
+                  Icon(t.$2, color: _deep, size: 22),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(t.$3, style: const TextStyle(fontWeight: FontWeight.w700))),
+                  Icon(Icons.chevron_left_rounded, color: _muted),
+                ]),
+              ),
+            ),
+          ),
+        ),
+    ],
   );
 
   /// کارە خێراکان (تەنها لە شاشەی پان)

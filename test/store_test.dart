@@ -317,4 +317,17 @@ void main() {
     expect(find.text('بێ سکان'), findsOneWidget);
     expect(find.byKey(const Key('issue-rescan')), findsOneWidget);
   });
+
+  testWidgets('tools are visible on desktop and in the labelled «ئامرازەکان» button', (t) async {
+    await t.binding.setSurfaceSize(const Size(1600, 1000));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(MaterialApp(home: StoreScreen(preview: (_items, const [], const []))));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('store-tool-counts')), findsOneWidget);
+    expect(find.byKey(const Key('store-tool-stickers')), findsOneWidget);
+    expect(find.text('ئامرازەکان'), findsWidgets);
+    await t.tap(find.byKey(const Key('store-more')));
+    await t.pumpAndSettle();
+    expect(find.text('مێژووی ژماردنەکان'), findsNWidgets(2));
+  });
 }
