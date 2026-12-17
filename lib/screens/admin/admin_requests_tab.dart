@@ -381,3 +381,95 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
     );
   }
 }
+
+// ═══════════════════════════════════════════════════════════════════
+// «داواکاری»: داواکاری، مۆڵەت و سکاڵا لە یەک شوێن
+// ═══════════════════════════════════════════════════════════════════
+class _InboxTab extends StatelessWidget {
+  const _InboxTab({required this.sub, required this.counts, required this.children});
+
+  /// کام بەش کراوەیە (٠ داواکاری، ١ مۆڵەت، ٢ سکاڵا)
+  final ValueNotifier<int> sub;
+
+  /// ژمارەی چاوەڕوانەکان: داواکاری، مۆڵەت، سکاڵای کراوە
+  final (int, int, int) counts;
+  final List<Widget> children;
+
+  static const _parts = <(IconData, String)>[
+    (Icons.inbox_rounded, 'داواکاری'),
+    (Icons.event_busy_rounded, 'مۆڵەت'),
+    (Icons.campaign_rounded, 'سکاڵا'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: sub,
+        builder: (context, at, _) {
+          final n = [counts.$1, counts.$2, counts.$3];
+          return Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 620),
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
+                      border: Border.all(color: AppColors.line),
+                    ),
+                    child: Row(children: [
+                      for (final (i, (icon, label)) in _parts.indexed)
+                        Expanded(
+                          child: Semantics(
+                            selected: at == i,
+                            button: true,
+                            child: Material(
+                              color: at == i ? AppColors.brand : Colors.transparent,
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
+                              child: InkWell(
+                                key: Key('inbox-$i'),
+                                borderRadius: BorderRadius.circular(AppRadius.lg),
+                                onTap: () => sub.value = i,
+                                child: SizedBox(
+                                  height: 44,
+                                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                    Icon(icon, size: 19, color: at == i ? Colors.white : AppColors.muted),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                              color: at == i ? Colors.white : AppColors.ink)),
+                                    ),
+                                    if (n[i] > 0) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                                        decoration: BoxDecoration(
+                                            color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
+                                        child: Text('${n[i]}',
+                                            style: const TextStyle(
+                                                color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
+                                      ),
+                                    ],
+                                  ]),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(child: IndexedStack(index: at, children: children)),
+          ]);
+        },
+      );
+}

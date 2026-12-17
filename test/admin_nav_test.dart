@@ -164,6 +164,32 @@ void main() {
     expect(find.text('کرێکار 40'), findsWidgets);
     await t.binding.setSurfaceSize(null);
   });
+
+  testWidgets('requests, leaves and complaints live in one «داواکاری» section', (t) async {
+    await pump(t);
+    final grid = find.byKey(const ValueKey('home-grid'));
+    expect(find.descendant(of: grid, matching: find.text('داواکاری')), findsOneWidget);
+    expect(find.descendant(of: grid, matching: find.text('مۆڵەت')), findsNothing);
+    expect(find.descendant(of: grid, matching: find.text('سکاڵاکان')), findsNothing);
+
+    await t.ensureVisible(find.descendant(of: grid, matching: find.text('داواکاری')));
+    await t.pump();
+    await t.tap(find.descendant(of: grid, matching: find.text('داواکاری')));
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    for (final i in [0, 1, 2]) {
+      expect(find.byKey(Key('inbox-$i')), findsOneWidget);
+    }
+    await t.tap(find.byKey(const Key('inbox-2')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('سکاڵای نوێ'), findsOneWidget);
+    await t.tap(find.byKey(const Key('inbox-1')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('سکاڵای نوێ'), findsNothing);
+    expect(t.takeException(), isNull);
+    await t.binding.setSurfaceSize(null);
+  });
 }
 
 final _d = DateTime(2026, 12, 9);

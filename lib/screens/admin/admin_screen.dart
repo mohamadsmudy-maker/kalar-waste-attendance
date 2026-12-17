@@ -114,13 +114,13 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   void _openKey(String key) {
     switch (key) {
       case 'requests' || 'overtime':
-        _tabs?.animateTo(1);
+        _goTab(1);
       case 'leaves':
-        _tabs?.animateTo(2);
+        _goTab(2);
       case 'not_submitted':
         _tabs?.animateTo(4);
       case 'complaints':
-        _tabs?.animateTo(6);
+        _goTab(6);
       case 'repairs':
         _tabs?.animateTo(7);
       case 'faces':
@@ -187,6 +187,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   void dispose() {
     AdminAlerts.tapped.removeListener(_onAlertTap);
     AdminAlerts.stopPolling();
+    _inboxSub.dispose();
     super.dispose();
   }
 
@@ -215,10 +216,28 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     }
   }
 
+  /// داواکاری، مۆڵەت و سکاڵا لە یەک بەشدان («داواکاری»)؛ ئەمە تابی ناوەوەیە
+  final _inboxSub = ValueNotifier<int>(0);
+
+  /// تابێک دەکاتەوە؛ مۆڵەت (٢) و سکاڵا (٦) دەچنە ناو «داواکاری»
+  void _goTab(int t) {
+    switch (t) {
+      case 1:
+        _inboxSub.value = 0;
+      case 2:
+        _inboxSub.value = 1;
+        t = 1;
+      case 6:
+        _inboxSub.value = 2;
+        t = 1;
+    }
+    _tabs?.animateTo(t);
+  }
+
   /// بەشەکانی پانێڵ: ئایکۆن، ناو، ژمارەی چاوەڕوان
   List<(IconData, String, int)> get _sections => [
     (Icons.insights_rounded, 'ئامار', 0),
-    (Icons.inbox_rounded, 'داواکاری', _pending),
+    (Icons.inbox_rounded, 'داواکاری', _pending + _pendingLeaves + _openComplaints),
     (Icons.event_busy_rounded, 'مۆڵەت', _pendingLeaves),
     (Icons.groups_rounded, 'کارمەندان', 0),
     (Icons.today_rounded, 'ڕۆژانە', 0),
@@ -240,7 +259,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   /// گرووپی بەشەکان، بۆ ئەوەی هەر شتێک بە ئاسانی بدۆزرێتەوە و تێکەڵ نەبن
   /// ڕیز: کاری ڕۆژانە ← کارمەندان ← مووچە ← ئۆتۆمبێل ← ڕێکخستنی سیستەم
   static const _groups = <(String, List<int>)>[
-    ('کاری ڕۆژانە', [4, 1, 2, 6]),
+    ('کاری ڕۆژانە', [4, 1]),
     ('کارمەندان', [3, 8]),
     ('مووچە و ڕاپۆرت', [5, _reports]),
     ('ئۆتۆمبێل و مەخزەن', [7, _store, _workshop]),
@@ -261,7 +280,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
             _ => ReportsHubScreen(
                 teams: _teams ?? const [],
                 shifts: _shifts,
-                onTab: (t) => _tabs?.index = t,
+                onTab: _goTab,
               ),
           }));
 
@@ -289,15 +308,24 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           onOpen: _openExtra,
           menu: [
         for (final (i, (icon, label, n)) in _sections.indexed)
-          if (i != 0 && i != _summary) (icon, label, n, i),
+          if (i != 0 && i != _summary && i != 2 && i != 6) (icon, label, n, i),
         ..._extras,
       ]),
-      _RequestsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
-      LeavesTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
+      _InboxTab(
+        sub: _inboxSub,
+        counts: (_pending, _pendingLeaves, _openComplaints),
+        children: [
+          _RequestsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
+          LeavesTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
+          ComplaintsTab(teams: teams, onChanged: _loadBase),
+        ],
+      ),
+      // مۆڵەت و سکاڵا لە ناو «داواکاری» ن (_goTab)
+      const SizedBox.shrink(),
       _WorkersTab(teams: teams, shifts: _shifts),
       _DailyTab(teams: teams, shifts: _shifts),
       _ReportTab(teams: teams, shifts: _shifts),
-      ComplaintsTab(teams: teams, onChanged: _loadBase),
+      const SizedBox.shrink(),
       VehiclesTab(shifts: _shifts),
       _UsersTab(teams: teams, shifts: _shifts),
       _SettingsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
@@ -481,7 +509,8 @@ class _AdminSidebar extends StatelessWidget {
     final used = {for (final (_, ids) in groups) ...ids};
     return [
       for (var i = 0; i < sections.length; i++)
-        if (!used.contains(i)) tab(i),
+        // ٢ و ٦ (مۆڵەت، سکاڵا) لە ناو «داواکاری» ن
+        if (!used.contains(i) && i != 2 && i != 6) tab(i),
       for (final (title, ids) in groups) ...[
         Padding(
           padding: const EdgeInsets.fromLTRB(22, 10, 22, 2),
