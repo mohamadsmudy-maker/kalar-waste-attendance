@@ -366,7 +366,7 @@ Future<T?> attPickSheet<T>(
                                 Text(o.$3!, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                             ]),
                           ),
-                          Icon(Icons.chevron_left_rounded, color: accent),
+                          Icon(Icons.chevron_right_rounded, color: accent),
                         ]),
                       ),
                     ),

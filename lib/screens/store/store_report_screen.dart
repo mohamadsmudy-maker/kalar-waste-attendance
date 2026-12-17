@@ -202,7 +202,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
           const SizedBox(height: 10),
           Row(
             children: [
-              _navBtn(Icons.chevron_right_rounded, 'پێشوو', () => _go(_range.shift(-1)), const Key('period-prev')),
+              _navBtn(Icons.chevron_left_rounded, 'پێشوو', () => _go(_range.shift(-1)), const Key('period-prev')),
               Expanded(
                 child: Text(
                   _range.label,
@@ -211,7 +211,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                   style: const TextStyle(color: Colors.white, fontSize: AppText.lg, fontWeight: FontWeight.w900),
                 ),
               ),
-              _navBtn(Icons.chevron_left_rounded, 'دواتر', canNext ? () => _go(_range.shift(1)) : null, const Key('period-next')),
+              _navBtn(Icons.chevron_right_rounded, 'دواتر', canNext ? () => _go(_range.shift(1)) : null, const Key('period-next')),
             ],
           ),
         ],
@@ -1117,7 +1117,7 @@ class _Rank extends StatelessWidget {
                   const SizedBox(width: 4),
                   Padding(
                     padding: EdgeInsets.only(top: 4),
-                    child: Icon(Icons.chevron_left_rounded, color: _muted, size: 20),
+                    child: Icon(Icons.chevron_right_rounded, color: _muted, size: 20),
                   ),
                 ],
               ],

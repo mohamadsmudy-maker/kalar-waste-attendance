@@ -326,7 +326,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
           ),
           Row(
             children: [
-              IconButton(tooltip: 'پێشوو', onPressed: () => _step(-1), icon: const Icon(Icons.chevron_right_rounded)),
+              IconButton(tooltip: 'پێشوو', onPressed: () => _step(-1), icon: const Icon(Icons.chevron_left_rounded)),
               Expanded(
                 child: Text(
                   _periodName,
@@ -337,7 +337,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
               IconButton(
                 tooltip: 'دواتر',
                 onPressed: _canNext ? () => _step(1) : null,
-                icon: const Icon(Icons.chevron_left_rounded),
+                icon: const Icon(Icons.chevron_right_rounded),
               ),
             ],
           ),

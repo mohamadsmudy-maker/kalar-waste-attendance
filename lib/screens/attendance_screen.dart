@@ -3048,7 +3048,7 @@ class _SubstituteSheetState extends State<_SubstituteSheet> {
                           if (!w.hasPhone) 'بێ مۆبایل',
                         ].join(' • '),
                       ),
-                      trailing: const Icon(Icons.chevron_left_rounded),
+                      trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () =>
                           Navigator.pop(context, (w, _replaces, _note.text)),
                     ),

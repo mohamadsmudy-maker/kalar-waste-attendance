@@ -617,7 +617,7 @@ LayoutBuilder(builder: (context, c) {
               border: Border.all(color: AppColors.line),
             ),
             child: Row(children: [
-              IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_right_rounded)),
+              IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
               Expanded(
                 child: Center(
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -628,7 +628,7 @@ LayoutBuilder(builder: (context, c) {
                   ]),
                 ),
               ),
-              IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_left_rounded)),
+              IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
             ]),
           ),
           const SizedBox(height: 10),
@@ -773,19 +773,19 @@ LayoutBuilder(builder: (context, c) {
                   if (adj.isNotEmpty)
                     _fileTile('adj', Icons.gavel_rounded, attRed, 'لێبڕین و ئیزافییەکان',
                         '${adj.length} تۆمار${pending > 0 ? ' • $pending چاوەڕوان' : ''}', _openAdjPage,
-                        trailing: Icons.chevron_left_rounded),
+                        trailing: Icons.chevron_right_rounded),
                   _fileTile('supervisors', Icons.assignment_ind_rounded, AppColors.brandDeep, 'ڕاپۆرتی چاودێران',
                       'ناردنی لیست، ئامادەنەبوون و لێبڕین', () {
                     Navigator.of(context)
                         .push(MaterialPageRoute(builder: (_) => SupervisorReportScreen(initialMonth: _month)));
-                  }, trailing: Icons.chevron_left_rounded),
+                  }, trailing: Icons.chevron_right_rounded),
                   _fileTile('docs', Icons.folder_copy_rounded, attBlue, 'بەڵگەنامەی کارمەندان',
                       'کارتی نیشتمانی، دەنگدان… بە کۆمەڵ', () => runBulkDocsPdf(context, widget.teams), badge: 'PDF'),
                   _fileTile('expiry', Icons.event_busy_rounded, attOrange, 'بەسەرچوونی بەڵگەنامە',
                       'ئەوانەی بەسەرچوون یان نزیکن', () {
                     Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => ExpiringDocsScreen(teams: widget.teams, shifts: widget.shifts)));
-                  }, trailing: Icons.chevron_left_rounded),
+                  }, trailing: Icons.chevron_right_rounded),
                 ]),
               ];
               return Wrap(spacing: gap, runSpacing: gap, children: [

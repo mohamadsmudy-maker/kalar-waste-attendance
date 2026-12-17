@@ -463,10 +463,10 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
   List<_G> _groups(Map<String, dynamic> v) => [
         _G(Icons.build_rounded, 'ئامرازەکان', [
                   _tool(Icons.bug_report_rounded, 'هەڵەکانی ئەپ',
-                      'ئەو هەڵانەی لەسەر مۆبایلی کرێکار و چاودێران ڕوویانداوە', const Icon(Icons.chevron_left_rounded),
+                      'ئەو هەڵانەی لەسەر مۆبایلی کرێکار و چاودێران ڕوویانداوە', const Icon(Icons.chevron_right_rounded),
                       () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppErrorsScreen()))),
                   _tool(Icons.history_rounded, 'تۆماری گۆڕانکارییەکان',
-                      'کێ، کەی، چی گۆڕی: ئامادەنەبوون، پارە، کرێکاران، ڕێکخستن', const Icon(Icons.chevron_left_rounded),
+                      'کێ، کەی، چی گۆڕی: ئامادەنەبوون، پارە، کرێکاران، ڕێکخستن', const Icon(Icons.chevron_right_rounded),
                       () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AuditScreen()))),
                   _tool(
                       Icons.backup_rounded,
@@ -494,7 +494,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   }),
                   _tool(Icons.help_outline_rounded, 'یارمەتی ناو ئەپ',
                       'ئەوەی کرێکار، شۆفێر، چاودێر، مەخزەن و وەرشە لە بەشی یارمەتیدا دەیبینن',
-                      const Icon(Icons.chevron_left_rounded),
+                      const Icon(Icons.chevron_right_rounded),
                       () => Navigator.of(context).push(MaterialPageRoute(
                           builder: (_) => const HelpScreen(role: HelpRole.admin)))),
                 ], keys: const []),
@@ -561,7 +561,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                     leading: Icon(Icons.map_rounded, color: AppColors.fg(Color(0xFF1565C0))),
                     title: const Text('شوێنەکان لەسەر نەخشە', style: TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: const Text('دانان و گۆڕینی شوێنی هەر کەسێک', style: TextStyle(fontSize: AppText.sm)),
-                    trailing: const Icon(Icons.chevron_left_rounded),
+                    trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => Navigator.of(context)
                         .push(MaterialPageRoute(builder: (_) => const AttendancePointsScreen())),
                   )),
@@ -624,7 +624,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       'دەسڕێتەوە؛ وێنەی سەرەکی و ئەو سێلفییانەی نیشانە کراون («ئەمە ئەو نییە») دەمێننەوە.')),
                   _tool(Icons.cleaning_services_rounded, 'ئێستا پاکی بکەرەوە',
                       _dirty ? 'سەرەتا گۆڕانکارییەکان پاشەکەوت بکە' : 'سڕینەوەی سێلفییە کۆنەکان بەبێ چاوەڕوانی',
-                      _cleaning ? _spin : const Icon(Icons.chevron_left_rounded), _cleaning || _dirty ? null : _cleanNow),
+                      _cleaning ? _spin : const Icon(Icons.chevron_right_rounded), _cleaning || _dirty ? null : _cleanNow),
                 ], keys: const []),
         _G(Icons.lock_person_rounded, 'ئەکاونت', [
                   _switch('signup', 'دروستکردنی ئەکاونتی نوێ', 'دوگمەی «دروستکردنی ئەکاونت» لە شاشەی چوونەژوورەوە',
@@ -677,7 +677,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   decoration: BoxDecoration(color: col, shape: BoxShape.circle),
                 ),
               const SizedBox(width: 4),
-              Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.muted),
+              Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.muted),
             ]),
             const SizedBox(height: 16),
             Text(g.title,

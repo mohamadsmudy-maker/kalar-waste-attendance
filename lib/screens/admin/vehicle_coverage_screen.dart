@@ -538,7 +538,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       onPressed: () => Navigator.maybePop(context),
-                      icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+                      icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

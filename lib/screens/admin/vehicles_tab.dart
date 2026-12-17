@@ -169,7 +169,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                 border: Border.all(color: AppColors.line),
               ),
               child: Row(children: [
-                IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_right_rounded)),
+                IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
                 Expanded(
                   child: Center(
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -179,7 +179,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                     ]),
                   ),
                 ),
-                IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_left_rounded)),
+                IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
               ]),
             ),
             const SizedBox(height: 10),
@@ -330,7 +330,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                         Text(sub, style: const TextStyle(color: Colors.white70, fontSize: AppText.sm)),
                       ]),
                     ),
-                    const Icon(Icons.chevron_left_rounded, color: Colors.white70),
+                    const Icon(Icons.chevron_right_rounded, color: Colors.white70),
                   ]),
                 ),
               ),
@@ -472,7 +472,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                   ),
               ]),
             ),
-            Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+            Icon(Icons.chevron_right_rounded, color: AppColors.muted),
           ]),
         ),
       ),
@@ -595,7 +595,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
               ),
             const Padding(
               padding: EdgeInsets.only(top: 10),
-              child: Icon(Icons.chevron_left_rounded, color: Color(0xFFB9C0D4)),
+              child: Icon(Icons.chevron_right_rounded, color: Color(0xFFB9C0D4)),
             ),
           ]),
         ),
@@ -1617,7 +1617,7 @@ class _VehicleDialogState extends State<_VehicleDialog> {
                         style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                   ]),
                 ),
-                Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+                Icon(Icons.chevron_right_rounded, color: AppColors.muted),
               ]),
             ),
           ),

@@ -245,7 +245,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                     ),
                     title: Text(_name.isEmpty ? 'ئەدمین' : _name, style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text('پرۆفایلەکەم${appBuild > 0 ? ' • وەشانی $appBuild' : ''}'),
-                    trailing: const Icon(Icons.chevron_left_rounded),
+                    trailing: const Icon(Icons.chevron_right_rounded),
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   ListTile(
@@ -254,7 +254,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                     leading: Icon(Icons.settings_rounded, color: AppColors.brand),
                     title: const Text('ڕێکخستنەکان', style: TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: const Text('فۆنت، قەبارەی نووسین، نەخشە، ئاگادارکردنەوە'),
-                    trailing: const Icon(Icons.chevron_left_rounded),
+                    trailing: const Icon(Icons.chevron_right_rounded),
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   ListTile(
@@ -595,7 +595,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                                 Expanded(
                                   child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.md)),
                                 ),
-                                Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+                                Icon(Icons.chevron_right_rounded, color: AppColors.muted),
                               ]),
                             ),
                           ),

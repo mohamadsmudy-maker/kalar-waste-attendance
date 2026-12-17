@@ -301,13 +301,13 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
             height: 48,
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppRadius.lg), border: Border.all(color: AppColors.line)),
             child: Row(children: [
-              IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_right_rounded)),
+              IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
               Expanded(
                 child: Text('مانگی ${m.month} / ${m.year}',
                     textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
               ),
               IconButton(
-                  onPressed: canNext ? () => _shiftMonth(1) : null, icon: const Icon(Icons.chevron_left_rounded)),
+                  onPressed: canNext ? () => _shiftMonth(1) : null, icon: const Icon(Icons.chevron_right_rounded)),
             ]),
           ),
           if (p.month == null)

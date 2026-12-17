@@ -137,7 +137,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                 leading: Icon(Icons.lock_reset_rounded, color: AppColors.brand),
                 title: const Text('گۆڕینی پاسۆرد', style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: const Text('پاسۆردی ئێستا و پاسۆردی نوێ دەنووسیت'),
-                trailing: const Icon(Icons.chevron_left_rounded),
+                trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () =>
                     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChangePasswordScreen())),
               ),
@@ -146,7 +146,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                 leading: Icon(Icons.shield_rounded, color: AppColors.brand),
                 title: const Text('پاراستنی دوو هەنگاو (2FA)', style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: const Text('کۆدی Google Authenticator لە پاڵ پاسۆرد'),
-                trailing: const Icon(Icons.chevron_left_rounded),
+                trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MfaSettingsScreen())),
               ),
             ],

@@ -141,7 +141,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             const SizedBox(height: 10),
           ],
           Row(children: [
-            IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_right_rounded)),
+            IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
             Expanded(
               child: Center(
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -153,7 +153,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                 ]),
               ),
             ),
-            IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_left_rounded)),
+            IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
           ]),
           if (_error)
             attErrorView('ئامار بار نەکرا. ئایا فایلی SQL ـی نوێ لە Supabase جێبەجێ کراوە؟', _load)
@@ -164,7 +164,8 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             const SizedBox(height: 10),
             if (widget.menu.isEmpty) ...[_pending(s), const SizedBox(height: 10)],
             // 🧭 ئاماری وردتر: هەر بەشێک پەڕەیەکی جیا (لیستی درێژ لێرە نییە)
-            _statTiles(s),
+            // مانگی بەتاڵ: کارتەکانی «—» هیچ ناڵێن، تەنها پەیامەکە بەسە
+            if (s.present + s.absent > 0) _statTiles(s),
           ],
         ],
       ),
@@ -198,29 +199,41 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
               title: Text('هیچ شتێک چاوەڕوانت نییە', style: TextStyle(fontWeight: FontWeight.w700)),
             )
           else
-            for (final (i, (icon, label, n, index)) in items.indexed) ...[
-              if (i > 0) const Divider(height: 1, indent: 60, endIndent: 16),
-              ListTile(
-                key: ValueKey('todo-$label'),
-                minTileHeight: 52,
-                onTap: () => _openMenu(context, index),
-                leading: CircleAvatar(
-                  backgroundColor: AppColors.mint,
-                  child: Icon(icon, color: AppColors.deepText, size: 21),
-                ),
-                title: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-                    decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
-                    child: Text('$n',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final (icon, label, n, index) in items)
+                  Material(
+                    color: AppColors.wash,
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                    child: InkWell(
+                      key: ValueKey('todo-$label'),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
+                      onTap: () => _openMenu(context, index),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 8, 6),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(icon, color: AppColors.deepText, size: 19),
+                            const SizedBox(width: 7),
+                            Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                              decoration: BoxDecoration(
+                                  color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
+                              child: Text('$n',
+                                  style: const TextStyle(
+                                      color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 4),
-                  Icon(Icons.chevron_left_rounded, color: AppColors.muted),
-                ]),
-              ),
-            ],
+              ]),
+            ),
           const SizedBox(height: 6),
         ]),
       ),
@@ -283,7 +296,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                   Text('${items.length}',
                       style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.hiVis, fontSize: AppText.lg)),
                 if (!(items.length == 1 && items.first.isEmpty))
-                  Icon(Icons.chevron_left_rounded, color: AppColors.muted, size: 20),
+                  Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 20),
               ]),
             ),
           ),
@@ -488,14 +501,15 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         _groupTitle(title),
                         Row(children: [
-                          for (final (icon, label, badge, index) in items)
+                          for (final (icon, label, _, index) in items)
                             Expanded(
                               child: SizedBox(
                                 height: 88,
                                 child: _MenuIcon(
                                   icon: icon,
                                   label: label,
-                                  badge: badge,
+                                  // ژمارەکان لە «پێویستی بە کارە» دیارن؛ لێرە دووبارە ناکرێنەوە
+                                  badge: 0,
                                   onTap: () => _openMenu(context, index),
                                 ),
                               ),
@@ -955,7 +969,7 @@ class _MenuCardState extends State<_MenuCard> {
                       height: 30,
                       decoration: BoxDecoration(
                           color: _hover ? tint.withValues(alpha: 0.12) : AppColors.wash, shape: BoxShape.circle),
-                      child: Icon(Icons.arrow_back_rounded, size: 17, color: _hover ? tint : AppColors.muted),
+                      child: Icon(Icons.arrow_forward_rounded, size: 17, color: _hover ? tint : AppColors.muted),
                     ),
                 ]),
                 const Spacer(),
@@ -1175,7 +1189,7 @@ class _StatTile extends StatelessWidget {
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                   )
                 else
-                  Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+                  Icon(Icons.chevron_right_rounded, color: AppColors.muted),
               ]),
               const SizedBox(height: 10),
               Text(title,

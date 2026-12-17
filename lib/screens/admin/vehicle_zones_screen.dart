@@ -339,7 +339,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
                             child: Row(children: [
                               IconButton(
                                 onPressed: () => Navigator.maybePop(context),
-                                icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+                                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
                               ),
                               const Icon(Icons.local_shipping_rounded, color: Color(0xFF7FD8B0)),
                               const SizedBox(width: 8),

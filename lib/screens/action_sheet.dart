@@ -261,7 +261,7 @@ class _ActionRow extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_left_rounded, color: AppColors.outlineStrong),
+            Icon(Icons.chevron_right_rounded, color: AppColors.outlineStrong),
           ],
         ),
       ),

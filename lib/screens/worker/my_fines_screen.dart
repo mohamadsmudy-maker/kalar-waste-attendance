@@ -111,7 +111,7 @@ class MyFinesTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+                Icon(Icons.chevron_right_rounded, color: AppColors.muted),
               ],
             ),
           ),
@@ -347,7 +347,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
       IconButton.filledTonal(
         tooltip: 'مانگی پێشوو',
         onPressed: _loading ? null : () => _go(-1),
-        icon: const Icon(Icons.chevron_right_rounded),
+        icon: const Icon(Icons.chevron_left_rounded),
       ),
       Expanded(
         child: Column(
@@ -364,7 +364,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
         key: const Key('fines-next'),
         tooltip: 'مانگی دواتر',
         onPressed: _isCurrent || _loading ? null : () => _go(1),
-        icon: const Icon(Icons.chevron_left_rounded),
+        icon: const Icon(Icons.chevron_right_rounded),
       ),
     ],
   );
@@ -701,7 +701,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                     style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: off ? AppColors.muted : c),
                   )
                 else
-                  Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+                  Icon(Icons.chevron_right_rounded, color: AppColors.muted),
               ],
             ),
           ),

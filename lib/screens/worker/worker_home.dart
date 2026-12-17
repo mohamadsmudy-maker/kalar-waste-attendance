@@ -1914,7 +1914,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
               trailing: ValueListenableBuilder<int>(
                 valueListenable: ReceiptService.pending,
                 builder: (_, n, _) => n == 0
-                    ? const Icon(Icons.chevron_left_rounded)
+                    ? const Icon(Icons.chevron_right_rounded)
                     : CircleAvatar(radius: 13, backgroundColor: attRed,
                         child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: AppText.sm, fontWeight: FontWeight.w800))),
               ),
@@ -2045,7 +2045,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                   child: Icon(icon, size: 20, color: color),
                 ),
                 const Spacer(),
-                Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.muted),
+                Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.muted),
               ]),
               const SizedBox(height: 14),
               Text(title,
@@ -2251,7 +2251,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                     ]),
                   ]),
                 ),
-                const Icon(Icons.chevron_left_rounded, color: Color(0x99FFFFFF)),
+                const Icon(Icons.chevron_right_rounded, color: Color(0x99FFFFFF)),
               ]),
             ),
           ),
@@ -2314,7 +2314,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
 
   // ── ③ مانگ ──────────────────────────────────────────────────────
   Widget _monthBar(bool isCurrent) => Row(children: [
-        _roundBtn(Icons.chevron_right_rounded, 'مانگی پێشوو', () {
+        _roundBtn(Icons.chevron_left_rounded, 'مانگی پێشوو', () {
           setState(() => _month = DateTime(_month.year, _month.month - 1));
           _load();
         }),
@@ -2326,7 +2326,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                 style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
           ]),
         ),
-        _roundBtn(Icons.chevron_left_rounded, 'مانگی دواتر', isCurrent
+        _roundBtn(Icons.chevron_right_rounded, 'مانگی دواتر', isCurrent
             ? null
             : () {
                 setState(() => _month = DateTime(_month.year, _month.month + 1));

@@ -124,14 +124,14 @@ class _HolidaysCardState extends State<HolidaysCard> {
                   setState(() => _year--);
                   _load();
                 },
-                icon: const Icon(Icons.chevron_right_rounded)),
+                icon: const Icon(Icons.chevron_left_rounded)),
             Text('$_year', style: const TextStyle(fontWeight: FontWeight.w800)),
             IconButton(
                 onPressed: () {
                   setState(() => _year++);
                   _load();
                 },
-                icon: const Icon(Icons.chevron_left_rounded)),
+                icon: const Icon(Icons.chevron_right_rounded)),
           ]),
           Text(
             'هەینی خۆکارانە پشووە. لە ڕۆژی پشوودا نەهاتن ئامادەنەبوون نییە، و هاتن = ڕۆژێکی ئیزافی. '

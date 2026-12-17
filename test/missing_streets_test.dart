@@ -111,7 +111,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(find.text('🎉 هیچ کۆڵانێکی هەڵنەگیراو نەماوە'), findsOneWidget);
 
-    await t.tap(find.byIcon(Icons.arrow_forward_rounded).last);
+    await t.tap(find.byIcon(Icons.arrow_back_rounded).last);
     await t.pumpAndSettle();
     expect((t.widget(find.byKey(const Key('ms-count'))) as Text).data, '0 کۆڵان هەڵنەگیراوە');
   });

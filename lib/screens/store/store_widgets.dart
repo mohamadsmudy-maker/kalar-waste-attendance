@@ -413,7 +413,7 @@ class StoreStockPreview extends StatelessWidget {
           box('ئێستا', item.onHand),
           Column(
             children: [
-              Icon(Icons.arrow_back_rounded, color: color),
+              Icon(Icons.arrow_forward_rounded, color: color),
               if (delta != 0)
                 Text(
                   '${delta > 0 ? '+' : '−'}${storeQty(delta.abs())}',

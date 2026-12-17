@@ -2009,7 +2009,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                 style: TextStyle(fontWeight: FontWeight.w800, color: value == null ? attGreen : AppColors.ink),
               ),
               const SizedBox(width: 4),
-              Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+              Icon(Icons.chevron_right_rounded, color: AppColors.muted),
             ],
           ),
         ),

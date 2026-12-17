@@ -520,7 +520,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
           IconButton(
             tooltip: 'ڕۆژی پێشوو',
             onPressed: () => _shiftDay(-1),
-            icon: const Icon(Icons.chevron_right_rounded),
+            icon: const Icon(Icons.chevron_left_rounded),
           ),
           Expanded(
             child: InkWell(
@@ -548,7 +548,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
           IconButton(
             tooltip: 'ڕۆژی دواتر',
             onPressed: _isToday ? null : () => _shiftDay(1),
-            icon: const Icon(Icons.chevron_left_rounded),
+            icon: const Icon(Icons.chevron_right_rounded),
           ),
         ]),
       );

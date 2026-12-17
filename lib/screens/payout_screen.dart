@@ -280,7 +280,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
                     key: const Key('pay-prev'),
                     tooltip: 'مانگی پێشوو',
                     onPressed: () => _shift(-1),
-                    icon: const Icon(Icons.chevron_right_rounded),
+                    icon: const Icon(Icons.chevron_left_rounded),
                   ),
                   Expanded(
                     child: Text(
@@ -294,7 +294,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
                     key: const Key('pay-next'),
                     tooltip: 'مانگی دواتر',
                     onPressed: canNext ? () => _shift(1) : null,
-                    icon: const Icon(Icons.chevron_left_rounded),
+                    icon: const Icon(Icons.chevron_right_rounded),
                   ),
                 ],
               ),

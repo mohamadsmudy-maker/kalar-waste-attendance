@@ -49,7 +49,7 @@ void main() {
     expect(find.text('زوو ڕۆیشت 1'), findsOneWidget);
     expect(find.text('30'), findsOneWidget, reason: 'all days of November');
 
-    await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
     await tester.pumpAndSettle();
     expect(find.text('مانگی 10'), findsOneWidget);
     expect(asked.last, DateTime(2026, 10));

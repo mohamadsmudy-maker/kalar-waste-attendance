@@ -336,7 +336,7 @@ class _DailyHero extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          nav(Icons.chevron_right_rounded, onPrev),
+          nav(Icons.chevron_left_rounded, onPrev),
           Expanded(
             child: InkWell(
               borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -361,7 +361,7 @@ class _DailyHero extends StatelessWidget {
               ),
             ),
           ),
-          nav(Icons.chevron_left_rounded, onNext),
+          nav(Icons.chevron_right_rounded, onNext),
         ]),
         const SizedBox(height: 14),
         // پێشکەوتنی ناردنی لیستەکان
@@ -529,7 +529,7 @@ class _DailyTeamCard extends StatelessWidget {
                     style: TextStyle(color: accent, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
               ]),
             ),
-            Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.muted),
+            Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.muted),
           ]),
           if (sent && r.total > 0) ...[
             const SizedBox(height: 7),

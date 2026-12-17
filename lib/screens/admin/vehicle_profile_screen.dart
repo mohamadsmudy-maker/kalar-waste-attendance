@@ -451,7 +451,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
                 onPressed: () => launchUrl(Uri.parse('tel:${v.driverPhone}')),
                 icon: Icon(Icons.call_rounded, color: AppColors.present),
               ),
-            Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+            Icon(Icons.chevron_right_rounded, color: AppColors.muted),
           ]),
         ),
       ),

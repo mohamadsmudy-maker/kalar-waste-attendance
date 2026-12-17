@@ -587,7 +587,7 @@ class _WorkersHero extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                   ),
-                  Icon(Icons.chevron_left_rounded, color: Colors.white70),
+                  Icon(Icons.chevron_right_rounded, color: Colors.white70),
                 ]),
               ),
             ),

@@ -154,7 +154,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
                   border: Border.all(color: AppColors.line),
                 ),
                 child: Row(children: [
-                  IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_right_rounded)),
+                  IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
                   Expanded(
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Icon(Icons.calendar_month_rounded, size: 20, color: AppColors.brand),
@@ -165,7 +165,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
                       ]),
                     ]),
                   ),
-                  IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_left_rounded)),
+                  IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
                 ]),
               ),
               const SizedBox(height: 10),

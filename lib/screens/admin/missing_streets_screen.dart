@@ -515,7 +515,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
           IconButton(
-            icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
             onPressed: () => Navigator.maybePop(context),
           ),
           const Expanded(
@@ -998,7 +998,7 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
               borderRadius: BorderRadius.circular(AppRadius.lg),
               child: Row(children: [
                 IconButton(
-                  icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+                  icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
                   onPressed: () => Navigator.maybePop(context),
                 ),
                 Expanded(

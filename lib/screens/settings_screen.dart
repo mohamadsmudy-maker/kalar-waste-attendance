@@ -513,7 +513,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               leading: Icon(Icons.help_outline_rounded, color: AppColors.leave),
               title: const Text('یارمەتی', style: TextStyle(fontWeight: FontWeight.w700)),
               subtitle: const Text('چۆن ئەپەکە بەکاربهێنم'),
-              trailing: const Icon(Icons.chevron_left_rounded),
+              trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => HelpScreen(role: widget.helpRoles.first, roles: widget.helpRoles),

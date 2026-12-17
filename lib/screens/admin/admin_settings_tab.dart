@@ -335,7 +335,7 @@ class _SettingsTabState extends State<_SettingsTab> {
                   child: Icon(icon, size: 21, color: color),
                 ),
                 const Spacer(),
-                Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.muted),
+                Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.muted),
               ]),
               const SizedBox(height: 16),
               Text(title,

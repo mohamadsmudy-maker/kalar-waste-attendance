@@ -140,7 +140,7 @@ class _ReadinessCardState extends State<ReadinessCard> {
                   ),
                 ]),
               ),
-              Icon(Icons.chevron_left_rounded, color: color),
+              Icon(Icons.chevron_right_rounded, color: color),
             ]),
           ),
         ),
