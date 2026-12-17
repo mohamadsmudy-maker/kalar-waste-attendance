@@ -101,7 +101,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
   bool get _bulk => widget.teams != null;
 
   bool get _ready =>
-      _kinds.isNotEmpty && (_bulk ? (_scope != 'team' || _team != null) : _owners.isNotEmpty);
+      _kinds.isNotEmpty && (_bulk || _owners.isNotEmpty);
 
   Widget _step(String n, String t, {Widget? trailing}) => Padding(
         padding: const EdgeInsets.only(bottom: 10, top: 4),
@@ -175,11 +175,10 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
     final teams = widget.teams ?? const <AttTeam>[];
     const scopes = [
       ('all', 'هەموو کارمەندان', Icons.groups_rounded),
-      ('worker', 'تەنها کرێکاران', Icons.cleaning_services_rounded),
+      ('worker', 'کرێکاران', Icons.cleaning_services_rounded),
       ('driver', 'شۆفێران', Icons.local_shipping_rounded),
       ('supervisor', 'چاودێران', Icons.assignment_ind_rounded),
       ('staff', 'ستاف', Icons.work_rounded),
-      ('team', 'تیمێک', Icons.diversity_3_rounded),
     ];
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -254,18 +253,23 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                   if (_bulk) ...[
                     _step('2', 'بۆ کێ؟'),
                     LayoutBuilder(builder: (context, c) {
-                      final w = (c.maxWidth - 14) / 3;
+                      // ٣ لە ڕیزی یەکەم، ئەوانی تر هەموو پانییەکە پڕ دەکەنەوە
+                      final rest = scopes.length - 3;
+                      double w(int i) => i < 3 ? (c.maxWidth - 14) / 3 : (c.maxWidth - 7 * (rest - 1)) / rest;
                       return Wrap(spacing: 7, runSpacing: 7, children: [
-                        for (final (k, label, icon) in scopes)
+                        for (final (i, (k, label, icon)) in scopes.indexed)
                           SizedBox(
-                            width: w,
+                            width: w(i),
                             child: Material(
                               key: ValueKey('scope-$k'),
                               color: _scope == k ? attGreen : AppColors.wash,
                               borderRadius: BorderRadius.circular(AppRadius.lg),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(AppRadius.lg),
-                                onTap: () => setState(() => _scope = k),
+                                onTap: () => setState(() {
+                                  _scope = k;
+                                  if (k != 'worker') _team = null;
+                                }),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                                   child: Column(children: [
@@ -285,9 +289,12 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                           ),
                       ]);
                     }),
-                    if (_scope == 'team') ...[
+                    // کرێکاران: هەموویان یان تەنها تیمێک (چاودێر و شۆفێر دوگمەی خۆیان هەیە)
+                    if (_scope == 'worker' && teams.length > 1) ...[
                       const SizedBox(height: 10),
                       Wrap(spacing: 7, runSpacing: 7, children: [
+                        _pill('هەموو تیمەکان', _team == null, () => setState(() => _team = null),
+                            icon: Icons.select_all_rounded, key: const ValueKey('team-all')),
                         for (final t in teams)
                           _pill(t.name, _team == t.key, () => setState(() => _team = t.key),
                               icon: Icons.groups_rounded, key: ValueKey('team-${t.key}')),
@@ -378,12 +385,17 @@ Future<void> runBulkDocsPdf(BuildContext context, List<AttTeam> teams) async {
   // ژمارەی کارمەندان کە ئەو جۆرەیان هەیە
   final kinds = docKinds([for (final x in mine) x.$2],
       count: (k) => mine.where((x) => docBaseTitle(x.$2.title) == k).map((x) => x.$1).toSet().length);
-  final choice = await showDocPrintPicker(context, kinds: kinds, teams: teams);
+  // تەنها ئەو تیمانەی کرێکاریان تێدایە (تیمی چاودێران/شۆفێران دووبارە نابنەوە)
+  final workerTeams = [
+    for (final t in teams)
+      if (workers.any((w) => w.team == t.key && w.job == 'worker')) t,
+  ];
+  final choice = await showDocPrintPicker(context, kinds: kinds, teams: workerTeams);
   if (choice == null || !context.mounted) return;
 
   bool inScope(AttWorker w) => switch (choice.scope) {
-        'team' => w.team == choice.team,
         'all' => true,
+        'worker' => w.job == 'worker' && (choice.team == null || w.team == choice.team),
         _ => w.job == choice.scope,
       };
   final byWorker = <int, List<WorkerDocument>>{};

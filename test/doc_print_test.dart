@@ -57,16 +57,15 @@ void main() {
     await t.tap(find.byKey(const ValueKey('scope-worker')));
     await t.pumpAndSettle();
     expect(find.text('دروستکردنی PDF • 2 جۆر'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('scope-team')));
-    await t.pumpAndSettle();
-    expect(t.widget<FilledButton>(find.byKey(const ValueKey('doc-print-go'))).onPressed, isNull,
-        reason: 'a team must be picked');
+    // «تیمێک» نییە: تیم لە ژێر «کرێکاران» دا هەڵدەبژێردرێت
+    expect(find.byKey(const ValueKey('scope-team')), findsNothing);
+    expect(find.byKey(const ValueKey('team-all')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('team-market')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('doc-print-go')));
     await t.pumpAndSettle();
     expect(got!.kinds, {'کارتی نیشتمانی', 'کارتی دەنگدان'});
-    expect(got!.scope, 'team');
+    expect(got!.scope, 'worker');
     expect(got!.team, 'market');
     expect(got!.family, isFalse);
     expect(t.takeException(), isNull);
