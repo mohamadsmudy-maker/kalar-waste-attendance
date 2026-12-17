@@ -617,7 +617,7 @@ LayoutBuilder(builder: (context, c) {
               border: Border.all(color: AppColors.line),
             ),
             child: Row(children: [
-              IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
+              IconButton(tooltip: 'پێشوو', onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
               Expanded(
                 child: Center(
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -628,7 +628,7 @@ LayoutBuilder(builder: (context, c) {
                   ]),
                 ),
               ),
-              IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
+              IconButton(tooltip: 'دواتر', onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
             ]),
           ),
           const SizedBox(height: 10),

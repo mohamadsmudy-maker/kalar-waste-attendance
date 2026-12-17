@@ -1635,7 +1635,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffixIcon: _query.isEmpty
                             ? null
-                            : IconButton(
+                            : IconButton(tooltip: 'داخستن', 
                                 icon: const Icon(Icons.close_rounded),
                                 onPressed: () => setState(() {
                                   _query = '';

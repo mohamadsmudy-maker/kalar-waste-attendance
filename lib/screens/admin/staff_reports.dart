@@ -213,7 +213,7 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
             children: [
               Row(
                 children: [
-                  IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded)),
+                  IconButton(tooltip: 'پێشوو', onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded)),
                   Expanded(
                     child: Text(
                       'مانگی ${_month.year}/${_month.month}${isCurrent ? ' (تا ئێستا)' : ''}',
@@ -221,7 +221,7 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
                       style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900),
                     ),
                   ),
-                  IconButton(
+                  IconButton(tooltip: 'دواتر', 
                     onPressed: isCurrent ? null : () => _shift(1),
                     icon: const Icon(Icons.chevron_right_rounded),
                   ),

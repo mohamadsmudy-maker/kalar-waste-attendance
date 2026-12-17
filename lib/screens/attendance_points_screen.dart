@@ -851,7 +851,7 @@ Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Posi
                   child: Text('لە شوێنی ناردن نیت',
                       key: Key('point-blocked'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
                 ),
-                IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
+                IconButton(tooltip: 'داخستن', onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
               ]),
               const SizedBox(height: 10),
               Text(message, style: const TextStyle(fontSize: AppText.md, height: 1.5)),

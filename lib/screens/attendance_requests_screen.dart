@@ -77,7 +77,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
           foregroundColor: Colors.white,
           centerTitle: true,
           title: Text('داواکارییەکان — ${widget.team.name}', style: const TextStyle(fontWeight: FontWeight.w900)),
-          actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
+          actions: [IconButton(tooltip: 'نوێکردنەوە', onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
         ),
         floatingActionButton: FloatingActionButton.extended(
           backgroundColor: attGreen,

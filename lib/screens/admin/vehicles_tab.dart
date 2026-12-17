@@ -169,7 +169,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                 border: Border.all(color: AppColors.line),
               ),
               child: Row(children: [
-                IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
+                IconButton(tooltip: 'پێشوو', onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
                 Expanded(
                   child: Center(
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -179,7 +179,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                     ]),
                   ),
                 ),
-                IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
+                IconButton(tooltip: 'دواتر', onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
               ]),
             ),
             const SizedBox(height: 10),

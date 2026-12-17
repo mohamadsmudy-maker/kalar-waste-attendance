@@ -514,7 +514,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
-          IconButton(
+          IconButton(tooltip: 'گەڕانەوە', 
             icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
             onPressed: () => Navigator.maybePop(context),
           ),
@@ -997,7 +997,7 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
               color: _panel.withValues(alpha: .95),
               borderRadius: BorderRadius.circular(AppRadius.lg),
               child: Row(children: [
-                IconButton(
+                IconButton(tooltip: 'گەڕانەوە', 
                   icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
                   onPressed: () => Navigator.maybePop(context),
                 ),
@@ -1050,7 +1050,7 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
       ),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          IconButton.filledTonal(
+          IconButton.filledTonal(tooltip: 'پێشوو', 
             key: const Key('msm-prev'),
             onPressed: _list.length > 1 ? () => _go(-1) : null,
             icon: const Icon(Icons.chevron_left_rounded),
@@ -1065,7 +1065,7 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
                   textAlign: TextAlign.center, style: const TextStyle(color: _red, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
             ]),
           ),
-          IconButton.filledTonal(
+          IconButton.filledTonal(tooltip: 'دواتر', 
             key: const Key('msm-next'),
             onPressed: _list.length > 1 ? () => _go(1) : null,
             icon: const Icon(Icons.chevron_right_rounded),

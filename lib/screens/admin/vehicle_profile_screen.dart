@@ -687,7 +687,7 @@ class _DocDialogState extends State<_DocDialog> {
                   PositionedDirectional(
                     top: 6,
                     end: 6,
-                    child: IconButton.filled(
+                    child: IconButton.filled(tooltip: 'داخستن', 
                       onPressed: () => setState(() => _photo = null),
                       icon: const Icon(Icons.close_rounded),
                     ),

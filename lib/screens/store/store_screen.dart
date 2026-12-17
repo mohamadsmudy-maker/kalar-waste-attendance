@@ -568,10 +568,13 @@ class _StoreScreenState extends State<StoreScreen> {
                       borderRadius: BorderRadius.circular(AppRadius.lg),
                       border: Border.all(color: Colors.white24),
                     ),
-                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.apps_rounded, color: Colors.white, size: 20),
-                      SizedBox(width: 6),
-                      Text('ئامرازەکان', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                    // شاشەی پان: ئامرازەکان لە پانێڵی لای ڕاستیش دیارن، بۆیە لێرە تەنها ئایکۆنە
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.apps_rounded, color: Colors.white, size: 20),
+                      if (MediaQuery.sizeOf(context).width < _wideAt) ...[
+                        const SizedBox(width: 6),
+                        const Text('ئامرازەکان', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                      ],
                     ]),
                   ),
                 ),

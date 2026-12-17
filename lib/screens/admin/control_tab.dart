@@ -255,7 +255,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
       contentPadding: const EdgeInsetsDirectional.only(start: 72, end: 4),
       title: Text(title, style: const TextStyle(fontSize: AppText.md)),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        IconButton(
+        IconButton(tooltip: 'کەمکردنەوە', 
           onPressed: !enabled || v <= min ? null : () => _set(key, (v - step).clamp(min, max)),
           icon: const Icon(Icons.remove_circle_outline_rounded),
         ),
@@ -263,7 +263,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
           width: 64,
           child: Text('$v $unit', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900)),
         ),
-        IconButton(
+        IconButton(tooltip: 'زیادکردن', 
           onPressed: !enabled || v >= max ? null : () => _set(key, (v + step).clamp(min, max)),
           icon: const Icon(Icons.add_circle_outline_rounded),
         ),

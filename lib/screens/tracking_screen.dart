@@ -975,7 +975,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                               prefixIcon: const Icon(Icons.search_rounded, color: attGreen),
                               suffixIcon: _query.isEmpty
                                   ? null
-                                  : IconButton(
+                                  : IconButton(tooltip: 'داخستن', 
                                       icon: const Icon(Icons.close_rounded),
                                       onPressed: () {
                                         _search.clear();
@@ -2011,7 +2011,7 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                           padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
                           child: Column(children: [
                             Row(children: [
-                              IconButton.filled(
+                              IconButton.filled(tooltip: 'ڕاگرتن', 
                                 onPressed: pts.length < 2 ? null : _togglePlay,
                                 icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
                               ),

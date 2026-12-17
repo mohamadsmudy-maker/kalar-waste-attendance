@@ -296,6 +296,7 @@ class _DailyHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final pct = total == 0 ? 0.0 : sent / total;
     Widget nav(IconData icon, VoidCallback? onTap) => IconButton.filledTonal(
+          tooltip: icon == Icons.chevron_left_rounded ? 'ڕۆژی پێشوو' : 'ڕۆژی دواتر',
           style: IconButton.styleFrom(
             backgroundColor: Colors.white.withValues(alpha: .16),
             foregroundColor: Colors.white,

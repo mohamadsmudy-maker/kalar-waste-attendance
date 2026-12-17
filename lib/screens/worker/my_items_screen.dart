@@ -508,7 +508,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
             prefixIcon: const Icon(Icons.search_rounded),
             suffixIcon: _search.text.isEmpty
                 ? null
-                : IconButton(
+                : IconButton(tooltip: 'داخستن', 
                     icon: const Icon(Icons.close_rounded),
                     onPressed: () => setState(() => _search.clear()),
                   ),

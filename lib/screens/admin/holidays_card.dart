@@ -119,14 +119,14 @@ class _HolidaysCardState extends State<HolidaysCard> {
             const Icon(Icons.event_available_rounded, color: attBlue),
             const SizedBox(width: 8),
             const Expanded(child: Text('پشووە فەرمییەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),
-            IconButton(
+            IconButton(tooltip: 'پێشوو', 
                 onPressed: () {
                   setState(() => _year--);
                   _load();
                 },
                 icon: const Icon(Icons.chevron_left_rounded)),
             Text('$_year', style: const TextStyle(fontWeight: FontWeight.w800)),
-            IconButton(
+            IconButton(tooltip: 'دواتر', 
                 onPressed: () {
                   setState(() => _year++);
                   _load();

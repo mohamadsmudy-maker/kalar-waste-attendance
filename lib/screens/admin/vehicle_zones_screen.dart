@@ -337,7 +337,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
                               boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))],
                             ),
                             child: Row(children: [
-                              IconButton(
+                              IconButton(tooltip: 'گەڕانەوە', 
                                 onPressed: () => Navigator.maybePop(context),
                                 icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
                               ),

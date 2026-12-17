@@ -136,7 +136,7 @@ class _ExchangeRateCardState extends State<ExchangeRateCard> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   title: Text('${_ym(m)}:  ١\$ = ${AttendanceService.money(r)} دینار'),
-                  trailing: IconButton(icon: const Icon(Icons.edit_rounded), onPressed: () => _edit(m)),
+                  trailing: IconButton(tooltip: 'دەستکاری', icon: const Icon(Icons.edit_rounded), onPressed: () => _edit(m)),
                 ),
             Align(
               alignment: AlignmentDirectional.centerStart,

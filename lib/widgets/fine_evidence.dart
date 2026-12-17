@@ -108,7 +108,7 @@ class _FinePhotoState extends State<_FinePhoto> {
             PositionedDirectional(
               top: 6,
               end: 6,
-              child: IconButton.filledTonal(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded)),
+              child: IconButton.filledTonal(tooltip: 'داخستن', onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded)),
             ),
           ]),
         ),

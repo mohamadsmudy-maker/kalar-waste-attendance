@@ -1030,7 +1030,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         Row(
           children: [
             if (!it.fuel)
-              IconButton.filledTonal(onPressed: _busy ? null : () => bump(-1), icon: const Icon(Icons.remove_rounded)),
+              IconButton.filledTonal(tooltip: 'کەمکردنەوە', onPressed: _busy ? null : () => bump(-1), icon: const Icon(Icons.remove_rounded)),
             const SizedBox(width: 8),
             Expanded(
               child: TextField(
@@ -1049,7 +1049,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
             ),
             const SizedBox(width: 8),
             if (!it.fuel)
-              IconButton.filledTonal(onPressed: _busy ? null : () => bump(1), icon: const Icon(Icons.add_rounded)),
+              IconButton.filledTonal(tooltip: 'زیادکردن', onPressed: _busy ? null : () => bump(1), icon: const Icon(Icons.add_rounded)),
           ],
         ),
         if (quick.isNotEmpty) ...[

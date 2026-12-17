@@ -533,7 +533,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
             prefixIcon: const Icon(Icons.search_rounded),
             suffixIcon: _search.text.isEmpty
                 ? null
-                : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(_search.clear)),
+                : IconButton(tooltip: 'داخستن', icon: const Icon(Icons.close_rounded), onPressed: () => setState(_search.clear)),
             filled: true,
             fillColor: AppColors.surface,
             contentPadding: const EdgeInsets.symmetric(vertical: 12),

@@ -964,7 +964,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                             Expanded(flex: 2, child: _miniField(l, 'ناونیشان')),
                                             const SizedBox(width: 6),
                                             Expanded(flex: 3, child: _miniField(v, 'زانیاری')),
-                                            IconButton(
+                                            IconButton(tooltip: 'کەمکردنەوە', 
                                               onPressed: () {
                                                 setState(() => _extra.removeAt(i));
                                                 _changed();
@@ -1788,11 +1788,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                 Row(children: [
                   const Text('ژمارە'),
                   const Spacer(),
-                  IconButton(
+                  IconButton(tooltip: 'کەمکردنەوە', 
                       onPressed: qty <= 1 ? null : () => set(() => qty--),
                       icon: const Icon(Icons.remove_circle_outline_rounded)),
                   Text('$qty', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-                  IconButton(
+                  IconButton(tooltip: 'زیادکردن', 
                       onPressed: qty >= 100 ? null : () => set(() => qty++),
                       icon: const Icon(Icons.add_circle_outline_rounded)),
                 ]),

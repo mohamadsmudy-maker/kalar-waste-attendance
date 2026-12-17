@@ -141,7 +141,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             const SizedBox(height: 10),
           ],
           Row(children: [
-            IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
+            IconButton(tooltip: 'پێشوو', onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
             Expanded(
               child: Center(
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -153,7 +153,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                 ]),
               ),
             ),
-            IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
+            IconButton(tooltip: 'دواتر', onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
           ]),
           if (_error)
             attErrorView('ئامار بار نەکرا. ئایا فایلی SQL ـی نوێ لە Supabase جێبەجێ کراوە؟', _load)
