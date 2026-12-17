@@ -409,12 +409,16 @@ class _SubTabsState extends State<_SubTabs> {
         builder: (context, at, _) {
           _seen.add(at);
           final compact = MediaQuery.sizeOf(context).width < 420 && widget.parts.length > 2;
+          // زیاتر لە ٣ بەش: ڕیزێکی ڕاکێشراو (ناوەکان کورت نابنەوە)
+          final many = widget.parts.length > 3;
           return Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: ConstrainedBox(
+                child: many
+                    ? _scroller(at)
+                    : ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: 220.0 * widget.parts.length),
                   child: Container(
                     padding: const EdgeInsets.all(4),
@@ -480,5 +484,57 @@ class _SubTabsState extends State<_SubTabs> {
             ),
           ]);
         },
+      );
+
+  /// دوگمەکان وەک ڕیزێکی ڕاکێشراو، هەر یەکە بە قەبارەی ناوەکەی خۆی
+  Widget _scroller(int at) => SizedBox(
+        height: 46,
+        // هەموو دوگمەکان دروست دەکرێن (کەمن)، بۆیە ڕیزێکی ئاسایی ڕاکێشراو
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (i, (icon, label, n)) in widget.parts.indexed)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: Semantics(
+                  selected: at == i,
+                  button: true,
+                  child: Material(
+                    color: at == i ? AppColors.brand : AppColors.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
+                      side: BorderSide(color: at == i ? AppColors.brand : AppColors.line),
+                    ),
+                    child: InkWell(
+                      key: Key('sub-$label'),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
+                      onTap: () => widget.sub.value = i,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(icon, size: 19, color: at == i ? Colors.white : AppColors.muted),
+                          const SizedBox(width: 6),
+                          Text(label,
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w800, color: at == i ? Colors.white : AppColors.ink)),
+                          if (n > 0) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                              decoration: BoxDecoration(
+                                  color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
+                              child: Text('$n',
+                                  style: const TextStyle(
+                                      color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
+                            ),
+                          ],
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ),
       );
 }

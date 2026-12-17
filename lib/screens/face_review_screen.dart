@@ -252,7 +252,10 @@ Future<void> showPairCompare(BuildContext context, List<PairCheck> pair) {
 }
 
 class FaceReviewScreen extends StatefulWidget {
-  const FaceReviewScreen({super.key, this.teams = const [], this.isAdmin = false, this.loader});
+  const FaceReviewScreen({super.key, this.teams = const [], this.isAdmin = false, this.loader, this.embedded = false});
+
+  /// لە ناو بەشی «داواکاری» ی پانێڵ: بێ شریتی سەرەوە
+  final bool embedded;
 
   /// بۆ تاقیکردنەوە
   final Future<List<PendingFace>> Function()? loader;
@@ -413,11 +416,12 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: AppColors.paper,
+        backgroundColor: widget.embedded ? Colors.transparent : AppColors.paper,
         body: RefreshIndicator(
           onRefresh: _load,
           child: CustomScrollView(
             slivers: [
+              if (!widget.embedded)
               SliverAppBar(
                 pinned: true,
                 backgroundColor: const Color(0xFF0B3326),

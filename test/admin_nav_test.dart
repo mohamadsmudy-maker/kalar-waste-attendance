@@ -182,12 +182,17 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    for (final i in [0, 1, 2]) {
-      expect(find.byKey(Key('sub-${['داواکاری', 'مۆڵەت', 'سکاڵا'][i]}')), findsOneWidget);
+    // هەموو داواکارییەکان لێرەن: کرێکار، مۆڵەت، سکاڵا، ئەکاونت، وێنە و گۆڕینی سەیارە
+    for (final l in ['داواکاری', 'مۆڵەت', 'سکاڵا', 'ئەکاونت', 'وێنەی سەرەکی', 'گۆڕینی سەیارە']) {
+      expect(find.byKey(Key('sub-$l')), findsOneWidget);
     }
+    await t.ensureVisible(find.byKey(const Key('sub-سکاڵا')));
+    await t.pump();
     await t.tap(find.byKey(const Key('sub-سکاڵا')));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('سکاڵای نوێ'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('sub-مۆڵەت')));
+    await t.pump();
     await t.tap(find.byKey(const Key('sub-مۆڵەت')));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('سکاڵای نوێ'), findsNothing);

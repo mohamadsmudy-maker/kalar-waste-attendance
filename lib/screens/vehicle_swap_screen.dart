@@ -670,7 +670,10 @@ class _TimeChoice extends StatelessWidget {
 // 🛡️ چاودێر / ئەدمین: لیستی داواکان
 // ═══════════════════════════════════════════════════════════════════
 class VehicleSwapsScreen extends StatefulWidget {
-  const VehicleSwapsScreen({super.key});
+  const VehicleSwapsScreen({super.key, this.embedded = false});
+
+  /// لە ناو بەشی «داواکاری» ی پانێڵ: بێ شریتی سەرەوە
+  final bool embedded;
 
   @override
   State<VehicleSwapsScreen> createState() => _VehicleSwapsScreenState();
@@ -796,13 +799,14 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: AppColors.paper,
-        appBar: AppBar(
+        backgroundColor: widget.embedded ? Colors.transparent : AppColors.paper,
+        appBar: widget.embedded ? null : AppBar(
           title: const Text('گۆڕینی سەیارە'),
           actions: [IconButton(tooltip: 'نوێکردنەوە', onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
         ),
         floatingActionButton: FloatingActionButton.extended(
           key: const Key('swap-record'),
+          heroTag: 'swap-record',
           backgroundColor: _swapPurple,
           foregroundColor: Colors.white,
           onPressed: _record,
