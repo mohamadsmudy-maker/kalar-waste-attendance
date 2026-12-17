@@ -303,12 +303,20 @@ class StoreMove {
 
 /// وەرگر: کرێکار یان ئۆتۆمبێل
 class StoreTarget {
-  const StoreTarget.worker(this.id, this.name, {this.sub = ''}) : vehicle = false;
-  const StoreTarget.vehicle(this.id, this.name, {this.sub = ''}) : vehicle = true;
+  const StoreTarget.worker(this.id, this.name, {this.sub = '', this.job = ''}) : vehicle = false;
+  const StoreTarget.vehicle(this.id, this.name, {this.sub = ''})
+      : vehicle = true,
+        job = '';
 
   final int id;
   final String name, sub;
   final bool vehicle;
+
+  /// کاری کەسەکە (worker/driver/supervisor/...)؛ بۆ ئۆتۆمبێل بەتاڵە
+  final String job;
+
+  /// چاودێر: دەکرێت کەرەستەی لەسەر تۆمار بکرێت بۆ دابەشکردن بەسەر کرێکاران
+  bool get supervisor => !vehicle && job == 'supervisor';
 }
 
 /// هۆکارەکانی گۆڕینەوەی کەرەستەی کۆن
@@ -580,6 +588,7 @@ class StoreService {
               _n(r['id']).toInt(),
               '${r['name']}',
               sub: [if (title.isNotEmpty) title, if (team.isNotEmpty) team].join(' • '),
+              job: '${r['job'] ?? ''}',
             );
     }
     return switch (st) {
@@ -598,6 +607,7 @@ class StoreService {
           _n((m as Map)['id']).toInt(),
           '${m['name']}',
           sub: [if ('${m['title'] ?? ''}'.isNotEmpty) '${m['title']}', '${m['team'] ?? ''}'].join(' • '),
+          job: '${m['job'] ?? ''}',
         ),
     ];
   }

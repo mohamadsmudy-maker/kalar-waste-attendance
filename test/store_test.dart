@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/store/store_issue_screen.dart';
 import 'package:kalar_waste_attendance/screens/store/store_screen.dart';
+import 'package:kalar_waste_attendance/services/store_lot_service.dart';
 import 'package:kalar_waste_attendance/services/store_service.dart';
 
 const _items = [
@@ -329,5 +330,44 @@ void main() {
     await t.tap(find.byKey(const Key('store-more')));
     await t.pumpAndSettle();
     expect(find.text('مێژووی ژماردنەکان'), findsNWidgets(2));
+  });
+
+  testWidgets('giving to a supervisor asks: for himself or to hand out (lot on his account)', (t) async {
+    final lots = <(int, int, int)>[];
+    var issued = 0;
+    final old = LotApi.create;
+    LotApi.create = (item, holder, qty, note) async {
+      lots.add((item, holder, qty));
+      return {'status': 'ok', 'id': 1};
+    };
+    addTearDown(() => LotApi.create = old);
+    await t.pumpWidget(
+      MaterialApp(
+        home: Navigator(
+          onGenerateRoute: (_) => MaterialPageRoute(
+            builder: (_) => StoreIssueScreen(
+              items: _items,
+              target: const StoreTarget.worker(2, 'دلێر', job: 'supervisor'),
+              send: (i, q, to, n, rep, why) async {
+                issued++;
+                return const IssueResult('ok', onHand: 5);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('گسک'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('issue-qty')), '3');
+    await t.pump();
+    await t.tap(find.byKey(const Key('issue-send')));
+    await t.pumpAndSettle();
+    expect(find.text('بۆ دابەشکردن بەسەر کرێکاران'), findsOneWidget);
+    await t.tap(find.byKey(const Key('use-lot')));
+    await t.pumpAndSettle();
+    expect(lots, [(2, 2, 3)]);
+    expect(issued, 0);
   });
 }

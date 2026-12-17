@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart' show AttendanceService;
+import '../../services/store_lot_service.dart' show LotApi;
 import '../../services/store_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
@@ -236,6 +237,20 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     if (_item != null && !_addCurrent()) return;
     if (_cart.isEmpty) return;
     FocusScope.of(context).unfocus();
+    // چاودێر: بۆ خۆیەتی یان بۆ دابەشکردن بەسەر کرێکارەکانی؟
+    if (to.supervisor && _cart.any(_lotable)) {
+      final how = await _askUse(to);
+      if (how == null || !mounted) return;
+      if (how == 'lot') {
+        final made = await _makeLots(to);
+        if (!mounted || made == 0) return;
+        if (_cart.isEmpty) {
+          attSnack(context, '$made جۆر کەرەستە لەسەر ${to.name} تۆمار کرا بۆ دابەشکردن');
+          Navigator.of(context).pop(true);
+          return;
+        }
+      }
+    }
     setState(() {
       _busy = true;
       _err = null;
@@ -305,6 +320,89 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         Navigator.of(context).pop(true);
     }
   }
+
+  /// تەنها کەرەستەی ئاسایی (نەک گاز، نەک گۆڕینەوە، بڕی تەواو) دەکرێت بۆ دابەشکردن بدرێت
+  bool _lotable(_Line l) => l.item.kind == 'item' && l.replace == null && l.qty == l.qty.roundToDouble() && l.qty >= 1;
+
+  /// کەرەستەکان وەک «لۆت» لەسەر چاودێر تۆمار دەکرێن؛ ئەوانەی تر لە لیستدا دەمێننەوە
+  Future<int> _makeLots(StoreTarget to) async {
+    setState(() {
+      _busy = true;
+      _err = null;
+    });
+    var made = 0;
+    try {
+      for (final l in [..._cart.where(_lotable)]) {
+        final r = await LotApi.create(l.item.id, to.id, l.qty.toInt(), l.note);
+        if (!mounted) return made;
+        final st = '${r['status']}';
+        if (st != 'ok') {
+          setState(() => _err = '${l.item.name}: ${st == 'short' ? 'ئەوەندە لە مەخزەندا نییە' : StoreService.message(st)}');
+          break;
+        }
+        _changed = true;
+        made++;
+        setState(() => _cart.remove(l));
+      }
+    } catch (e) {
+      if (mounted) setState(() => _err = friendlyError(e, 'نەنێردرا، ئینتەرنێت بپشکنە و دووبارە هەوڵ بدەرەوە'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    return made;
+  }
+
+  Future<String?> _askUse(StoreTarget to) => showAppSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.surface,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+    builder: (ctx) {
+      Widget opt(String key, IconData icon, String title, String sub, Color c) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          color: c.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            key: Key('use-$key'),
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => Navigator.of(ctx).pop(key),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(children: [
+                CircleAvatar(radius: 24, backgroundColor: c, child: Icon(icon, color: Colors.white)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    const SizedBox(height: 2),
+                    Text(sub, style: TextStyle(color: _muted, fontSize: 13, height: 1.5)),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+      return Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('${to.name} چاودێرە', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              const SizedBox(height: 4),
+              Text('ئەم کەرەستانە بۆ کێن؟', style: TextStyle(color: _muted)),
+              const SizedBox(height: 16),
+              opt('lot', Icons.groups_rounded, 'بۆ دابەشکردن بەسەر کرێکاران',
+                  'لەسەر چاودێر تۆمار دەکرێت و ئەو بە سکانی QR ـی کرێکارەکان دابەشی دەکات', _deep),
+              opt('self', Icons.person_rounded, 'بۆ خۆی', 'دەچێتە سەر ئەکاونتی خۆی وەک کەرەستەی کەسی', _gold),
+            ]),
+          ),
+        ),
+      );
+    },
+  );
 
   Future<String?> _done(List<(_Line, IssueResult)> lines, StoreTarget to) => showAppSheet<String>(
     context: context,
