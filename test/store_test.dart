@@ -370,4 +370,15 @@ void main() {
     expect(lots, [(2, 2, 3)]);
     expect(issued, 0);
   });
+
+  testWidgets('history shows a hand-out lot given to a supervisor', (t) async {
+    final m = StoreMove.fromMap({
+      'id': -2, 'at': '2026-12-17T12:26:18Z', 'kind': 'lot', 'item': 'حاوێ', 'unit': 'دانە', 'qty': 11,
+      'worker_id': 2, 'worker': 'دلێر', 'note': 'بۆ دابەشکردن بەسەر کرێکاران', 'by_name': 'ڕزگار',
+    });
+    expect(m.returnable, isFalse);
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: MoveTile(m: m))));
+    expect(find.text('حاوێ  •  درا بە دلێر بۆ دابەشکردن'), findsOneWidget);
+    expect(find.text('−11'), findsOneWidget);
+  });
 }

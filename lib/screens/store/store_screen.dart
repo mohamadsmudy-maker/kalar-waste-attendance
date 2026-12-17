@@ -812,7 +812,7 @@ class _StoreScreenState extends State<StoreScreen> {
     final needs = items.where(_needs).length;
     final never = items.where((i) => _never(i) && !i.fuel).length;
     final outs = (_moves ?? const <StoreMove>[])
-        .where((m) => m.kind == 'out' && m.at.year == now.year && m.at.month == now.month)
+        .where((m) => (m.kind == 'out' || m.kind == 'lot') && m.at.year == now.year && m.at.month == now.month)
         .length;
     num value = 0;
     for (final i in items) {
@@ -1982,6 +1982,7 @@ class MoveTile extends StatelessWidget {
       'in' => (Icons.move_to_inbox_rounded, AppColors.present, '+', 'هات بۆ مەخزەن'),
       'return' => (Icons.assignment_return_rounded, attBlue, '+', 'گەڕایەوە لە ${m.worker ?? ''}'),
       'adjust' => (Icons.fact_check_rounded, _muted, m.qty > 0 ? '+' : '', 'ژماردن'),
+      'lot' => (Icons.groups_rounded, _fuelC, '−', 'درا بە ${m.worker ?? ''} بۆ دابەشکردن'),
       _ => (
         m.vehicleId != null ? Icons.local_shipping_rounded : Icons.person_rounded,
         _fuelC,
@@ -2021,7 +2022,7 @@ class MoveTile extends StatelessWidget {
                     if (m.odometer != null) '${storeQty(m.odometer!)} کم',
                     if (m.cost != null) '${storeQty(m.cost!)} دینار',
                     if (m.by.isNotEmpty) m.by,
-                    if (m.note.isNotEmpty) m.note,
+                    if (m.note.isNotEmpty && m.kind != 'lot') m.note,
                     if (m.returned) 'گەڕاوەتەوە',
                   ].join('  •  '),
                   style: TextStyle(fontSize: AppText.xs, color: _muted),

@@ -797,7 +797,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
               final taken = g.fold<int>(0, (s, l) => s + l.taken);
               final given = g.fold<int>(0, (s, l) => s + l.given);
               final left = g.fold<int>(0, (s, l) => s + (l.open ? l.remaining : 0));
-              final back = g.fold<int>(0, (s, l) => s + l.back + (l.returned ?? 0));
+              final back = g.fold<int>(0, (s, l) => s + (l.returned ?? l.back));
               return _Rank(
                 key: Key('supervisor-${g.first.holder}'),
                 rank: i + 1,
