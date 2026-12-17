@@ -499,6 +499,9 @@ class VehicleScreen extends StatefulWidget {
 class _VehicleScreenState extends State<VehicleScreen> {
   List<VehicleLog>? _logs;
   List<VehicleRepair> _repairs = const [];
+
+  /// گازی ئەم مانگە لە مەخزەن (ڕاستەقینە)؛ تۆماری ڕۆژانە بەتەنها بەس نییە
+  num _storeFuel = 0;
   bool _error = false;
   List<VehicleZone> _zones = const [];
   List<AttShift> _zShifts = const [];
@@ -623,6 +626,8 @@ class _VehicleScreenState extends State<VehicleScreen> {
           _repairs = r[1] as List<VehicleRepair>;
         });
       }
+      final f = await VehicleService.storeFuelMonth(widget.vehicle.id).catchError((Object _) => 0 as num);
+      if (mounted) setState(() => _storeFuel = f);
     } catch (e) {
       debugPrint('⚠️ vehicle: $e');
       if (mounted) setState(() => _error = true);
@@ -790,7 +795,8 @@ class _VehicleScreenState extends State<VehicleScreen> {
     final now = DateTime.now();
     final month = (logs ?? const <VehicleLog>[]).where((l) => l.date.year == now.year && l.date.month == now.month);
     final mTrips = month.fold<int>(0, (a, l) => a + l.trips);
-    final mLiters = month.fold<num>(0, (a, l) => a + l.fuelLiters);
+    final logLiters = month.fold<num>(0, (a, l) => a + l.fuelLiters);
+    final mLiters = _storeFuel > logLiters ? _storeFuel : logLiters;
     final open = _repairs.where((r) => !r.done).length;
     final body = RefreshIndicator(
       onRefresh: _load,
