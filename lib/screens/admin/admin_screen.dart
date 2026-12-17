@@ -34,6 +34,7 @@ import '../../services/auth_service.dart';
 import '../../services/duty_service.dart';
 import '../../services/ops_service.dart';
 import '../../services/badge_pdf.dart';
+import 'home_dashboard.dart';
 import 'staff_reports.dart';
 import '../attendance_screen.dart';
 import 'dashboard_screen.dart';
@@ -54,6 +55,7 @@ import 'stats_tab.dart';
 import 'summary_tab.dart';
 import '../../widgets/identity_qr.dart';
 import '../../widgets/fine_evidence.dart';
+import '../store/store_report_screen.dart';
 import '../store/store_screen.dart';
 import '../store/store_lots_screen.dart';
 import '../vehicle_swap_screen.dart';
@@ -296,6 +298,27 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
             _ => const WorkshopScreen(admin: true),
           }));
 
+  /// کلیک لەسەر کارتێکی داشبۆرد
+  void _openDash(String key) {
+    final nav = Navigator.of(context);
+    switch (key) {
+      case 'pay':
+        _goTab(5);
+      case 'store':
+        nav.push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true)));
+      case 'fuel':
+        nav.push(MaterialPageRoute(builder: (_) => const StoreReportScreen()));
+      case 'workshop':
+        nav.push(MaterialPageRoute(builder: (_) => const WorkshopScreen(admin: true)));
+      case 'vehicles':
+        _goTab(7);
+      case 'docs':
+        nav.push(MaterialPageRoute(builder: (_) => ExpiringDocsScreen(teams: _teams ?? const [], shifts: _shifts)));
+      case 'complaints':
+        _goTab(6);
+    }
+  }
+
   void _openFaces() => Navigator.of(context)
       .push(MaterialPageRoute(builder: (_) => FaceReviewScreen(teams: _teams ?? const [], isAdmin: true)));
 
@@ -318,6 +341,13 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           menuGrid: MediaQuery.sizeOf(context).width < 1000,
           groups: _groups,
           onOpen: _openExtra,
+          dashboard: (m) => HomeDashboard(
+            month: m,
+            loaders: widget.preview == null ? const HomeDashLoaders() : HomeDashLoaders.empty(),
+            openComplaints: _openComplaints,
+            openRepairs: _alerts?.counts['repairs'] ?? 0,
+            onOpen: _openDash,
+          ),
           menu: [
         for (final (i, (icon, label, n)) in _sections.indexed)
           if (i != 0 && i != _summary && !_hidden.contains(i)) (icon, label, n, i),

@@ -14,7 +14,7 @@ import 'dashboard_screen.dart';
 import '../../widgets/app_sheet.dart';
 
 class StatsTab extends StatefulWidget {
-  const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const [], this.menuGrid = true, this.groups = const [], this.onOpen, this.notSubmitted, this.todayLoader});
+  const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const [], this.menuGrid = true, this.groups = const [], this.onOpen, this.notSubmitted, this.todayLoader, this.dashboard});
 
   /// false = کارتەکانی مینیو پیشان مەدە (کۆمپیوتەر: لیستی لای ڕاست هەیە)
   final bool menuGrid;
@@ -42,6 +42,9 @@ class StatsTab extends StatefulWidget {
 
   /// بۆ تاقیکردنەوە: لیستە نێردراوەکانی ئەمڕۆ
   final Future<List<AttSubmission>> Function()? todayLoader;
+
+  /// 📊 داشبۆردی مانگ (مووچە، مەخزەن، گاز، وەرشە…) بۆ مانگی هەڵبژێردراو
+  final Widget Function(DateTime month)? dashboard;
 
   @override
   State<StatsTab> createState() => _StatsTabState();
@@ -155,6 +158,10 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             ),
             IconButton(tooltip: 'دواتر', onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
           ]),
+          if (widget.dashboard != null) ...[
+            widget.dashboard!(_month),
+            const SizedBox(height: 14),
+          ],
           if (_error)
             attErrorView('ئامار بار نەکرا. ئایا فایلی SQL ـی نوێ لە Supabase جێبەجێ کراوە؟', _load)
           else if (s == null)
