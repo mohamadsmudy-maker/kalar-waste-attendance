@@ -110,14 +110,18 @@ void main() {
 
   testWidgets('home menu is grouped and has store + workshop', (t) async {
     await pump(t);
-    for (final g in ['کاری ڕۆژانە', 'کارمەندان', 'مووچە و ڕاپۆرت', 'ئۆتۆمبێل و مەخزەن', 'سیستەم']) {
+    for (final g in ['کاری ڕۆژانە', 'ئۆتۆمبێل و مەخزەن', 'سیستەم']) {
       await t.scrollUntilVisible(find.text(g).first, 150, scrollable: find.byType(Scrollable).first);
       expect(find.text(g), findsWidgets);
     }
     expect(find.text('مەخزەن'), findsOneWidget);
-    expect(find.text('ڕاپۆرتەکان'), findsOneWidget);
     expect(find.text('وەرشە'), findsOneWidget);
-    expect(find.text('ئەکاونتەکان'), findsOneWidget);
+    // ئەکاونت، ڕاپۆرتەکان و کۆنترۆڵ لە ناو کارمەندان، ڕاپۆرت و ڕێکخستنن
+    for (final l in ['ڕاپۆرت', 'کارمەندان', 'ڕێکخستن']) {
+      expect(find.text(l), findsWidgets);
+    }
+    expect(find.text('ئەکاونتەکان'), findsNothing);
+    expect(find.text('کۆنترۆڵ'), findsNothing);
     await t.binding.setSurfaceSize(null);
   });
 
@@ -179,12 +183,12 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
     for (final i in [0, 1, 2]) {
-      expect(find.byKey(Key('inbox-$i')), findsOneWidget);
+      expect(find.byKey(Key('sub-${['داواکاری', 'مۆڵەت', 'سکاڵا'][i]}')), findsOneWidget);
     }
-    await t.tap(find.byKey(const Key('inbox-2')));
+    await t.tap(find.byKey(const Key('sub-سکاڵا')));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('سکاڵای نوێ'), findsOneWidget);
-    await t.tap(find.byKey(const Key('inbox-1')));
+    await t.tap(find.byKey(const Key('sub-مۆڵەت')));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('سکاڵای نوێ'), findsNothing);
     expect(t.takeException(), isNull);

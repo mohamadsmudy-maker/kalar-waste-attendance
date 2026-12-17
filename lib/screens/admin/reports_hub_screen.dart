@@ -46,6 +46,7 @@ class ReportsHubScreen extends StatefulWidget {
     this.teams = const [],
     this.shifts = const [],
     this.onTab,
+    this.embedded = false,
     this.initial = HubSection.overview,
     this.month,
     this.payroll,
@@ -64,6 +65,9 @@ class ReportsHubScreen extends StatefulWidget {
 
   /// کردنەوەی بەشێکی پانێڵی ئەدمین (بۆ نموونە ئەکاونتەکان بۆ باج و کارتی QR)
   final void Function(int tab)? onTab;
+
+  /// لە ناو بەشی «ڕاپۆرت» ی پانێڵ: بێ دوگمەی گەڕانەوە و بێ ناونیشانی دووبارە
+  final bool embedded;
   final HubSection initial;
   final DateTime? month;
 
@@ -267,7 +271,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
   void _tab(int i) {
     final f = widget.onTab;
     if (f == null) return;
-    Navigator.of(context).pop();
+    if (!widget.embedded) Navigator.of(context).pop();
     f(i);
   }
 
@@ -436,8 +440,14 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
         appBar: AppBar(
           backgroundColor: _deep,
           foregroundColor: Colors.white,
-          titleSpacing: 0,
-          title: const Column(
+          automaticallyImplyLeading: !widget.embedded,
+          primary: !widget.embedded,
+          toolbarHeight: widget.embedded ? 48 : null,
+          titleSpacing: widget.embedded ? 16 : 0,
+          title: widget.embedded
+              ? const Text('چارت، لیست، باج، QR و بەڵگەنامە',
+                  style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: Colors.white70))
+              : const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('ڕاپۆرتەکان', style: TextStyle(fontWeight: FontWeight.w900)),

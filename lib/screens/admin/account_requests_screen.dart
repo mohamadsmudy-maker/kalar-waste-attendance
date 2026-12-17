@@ -11,9 +11,15 @@ import '../../widgets/att_alert.dart';
 import '../../widgets/app_sheet.dart';
 
 class AccountRequestsScreen extends StatefulWidget {
-  const AccountRequestsScreen({super.key, required this.teams});
+  const AccountRequestsScreen({super.key, required this.teams, this.embedded = false, this.onChanged});
 
   final List<AttTeam> teams;
+
+  /// لە ناو بەشی «کارمەندان» ی پانێڵ: بێ شریتی سەرەوە
+  final bool embedded;
+
+  /// دوای هەر نوێکردنەوەیەک (بۆ ژمارەی سەر بەشەکە)
+  final VoidCallback? onChanged;
 
   @override
   State<AccountRequestsScreen> createState() => _AccountRequestsScreenState();
@@ -40,6 +46,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
         _devices = d;
         _error = null;
       });
+      widget.onChanged?.call();
     } catch (e) {
       if (mounted) setState(() => _error = friendlyError(e, 'لیستەکە نەهات'));
     }
@@ -253,8 +260,8 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: AppColors.paper,
-        appBar: AppBar(
+        backgroundColor: widget.embedded ? Colors.transparent : AppColors.paper,
+        appBar: widget.embedded ? null : AppBar(
           backgroundColor: const Color(0xFF0B3A24),
           foregroundColor: Colors.white,
           title: const Column(

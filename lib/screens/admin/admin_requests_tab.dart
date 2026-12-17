@@ -383,36 +383,39 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// «داواکاری»: داواکاری، مۆڵەت و سکاڵا لە یەک شوێن
+// بەشێک بە چەند بەشی ناوەوە (داواکاری، کارمەندان، ڕاپۆرت، ڕێکخستن)
 // ═══════════════════════════════════════════════════════════════════
-class _InboxTab extends StatelessWidget {
-  const _InboxTab({required this.sub, required this.counts, required this.children});
+class _SubTabs extends StatefulWidget {
+  const _SubTabs({required this.sub, required this.parts, required this.children});
 
-  /// کام بەش کراوەیە (٠ داواکاری، ١ مۆڵەت، ٢ سکاڵا)
+  /// کام بەشی ناوەوە کراوەیە
   final ValueNotifier<int> sub;
 
-  /// ژمارەی چاوەڕوانەکان: داواکاری، مۆڵەت، سکاڵای کراوە
-  final (int, int, int) counts;
+  /// ئایکۆن، ناو، ژمارەی چاوەڕوان
+  final List<(IconData, String, int)> parts;
   final List<Widget> children;
 
-  static const _parts = <(IconData, String)>[
-    (Icons.inbox_rounded, 'داواکاری'),
-    (Icons.event_busy_rounded, 'مۆڵەت'),
-    (Icons.campaign_rounded, 'سکاڵا'),
-  ];
+  @override
+  State<_SubTabs> createState() => _SubTabsState();
+}
+
+class _SubTabsState extends State<_SubTabs> {
+  /// تەنها ئەو بەشانە دروست دەکرێن کە کراونەتەوە (بارکردنی بێهودە نییە)
+  final _seen = <int>{};
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
-        valueListenable: sub,
+        valueListenable: widget.sub,
         builder: (context, at, _) {
-          final n = [counts.$1, counts.$2, counts.$3];
+          _seen.add(at);
+          final compact = MediaQuery.sizeOf(context).width < 420 && widget.parts.length > 2;
           return Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 620),
+                  constraints: BoxConstraints(maxWidth: 220.0 * widget.parts.length),
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
@@ -421,7 +424,7 @@ class _InboxTab extends StatelessWidget {
                       border: Border.all(color: AppColors.line),
                     ),
                     child: Row(children: [
-                      for (final (i, (icon, label)) in _parts.indexed)
+                      for (final (i, (icon, label, n)) in widget.parts.indexed)
                         Expanded(
                           child: Semantics(
                             selected: at == i,
@@ -430,14 +433,16 @@ class _InboxTab extends StatelessWidget {
                               color: at == i ? AppColors.brand : Colors.transparent,
                               borderRadius: BorderRadius.circular(AppRadius.lg),
                               child: InkWell(
-                                key: Key('inbox-$i'),
+                                key: Key('sub-$label'),
                                 borderRadius: BorderRadius.circular(AppRadius.lg),
-                                onTap: () => sub.value = i,
+                                onTap: () => widget.sub.value = i,
                                 child: SizedBox(
                                   height: 44,
                                   child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                    Icon(icon, size: 19, color: at == i ? Colors.white : AppColors.muted),
-                                    const SizedBox(width: 6),
+                                    if (!compact) ...[
+                                      Icon(icon, size: 19, color: at == i ? Colors.white : AppColors.muted),
+                                      const SizedBox(width: 6),
+                                    ],
                                     Flexible(
                                       child: Text(label,
                                           maxLines: 1,
@@ -446,13 +451,13 @@ class _InboxTab extends StatelessWidget {
                                               fontWeight: FontWeight.w800,
                                               color: at == i ? Colors.white : AppColors.ink)),
                                     ),
-                                    if (n[i] > 0) ...[
-                                      const SizedBox(width: 6),
+                                    if (n > 0) ...[
+                                      const SizedBox(width: 5),
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                                         decoration: BoxDecoration(
                                             color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
-                                        child: Text('${n[i]}',
+                                        child: Text('$n',
                                             style: const TextStyle(
                                                 color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                                       ),
@@ -468,7 +473,11 @@ class _InboxTab extends StatelessWidget {
                 ),
               ),
             ),
-            Expanded(child: IndexedStack(index: at, children: children)),
+            Expanded(
+              child: IndexedStack(index: at, children: [
+                for (final (i, c) in widget.children.indexed) _seen.contains(i) ? c : const SizedBox.shrink(),
+              ]),
+            ),
           ]);
         },
       );
