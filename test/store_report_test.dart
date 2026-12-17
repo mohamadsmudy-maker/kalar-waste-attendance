@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/store/store_report_screen.dart';
+import 'package:kalar_waste_attendance/services/store_lot_service.dart';
 import 'package:kalar_waste_attendance/services/store_report.dart';
 import 'package:kalar_waste_attendance/services/store_service.dart';
 import 'package:kalar_waste_attendance/services/xlsx_writer.dart';
@@ -102,8 +103,23 @@ void main() {
       return sample(r);
     };
     addTearDown(() => StoreReportScreen.loader = null);
+    StoreReportScreen.lotsLoader = () async => [
+          StoreLot(id: 1, itemId: 3, item: 'هێلەک', holder: 2, holderName: 'دلێر', qty: 10, given: 1, remaining: 9, at: DateTime.now()),
+        ];
+    addTearDown(() => StoreReportScreen.lotsLoader = null);
 
     await t.pumpWidget(const MaterialApp(home: StoreReportScreen()));
+    await t.pumpAndSettle();
+
+    // چاودێر: ١٠ وەرگرت، ١ دابەش کرد، ٩ لای ماوە
+    await t.ensureVisible(find.byKey(const Key('list-supervisors')));
+    await t.tap(find.byKey(const Key('list-supervisors')));
+    await t.pumpAndSettle();
+    expect(find.text('دلێر'), findsOneWidget);
+    expect(find.text('دابەشی کرد: 1 • لای ماوە: 9'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('list-workers')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('list-workers')));
     await t.pumpAndSettle();
 
     expect(find.text('180,000'), findsOneWidget);

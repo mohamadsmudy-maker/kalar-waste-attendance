@@ -11,6 +11,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../services/file_export.dart';
+import '../../services/store_lot_service.dart' show LotApi, StoreLot;
 import '../../services/store_report.dart';
 import '../../services/store_service.dart';
 import '../../theme.dart';
@@ -30,7 +31,7 @@ List<Color> get _palette => [
   Color(0xFF7A55C7), Color(0xFF1F9AA6), Color(0xFFE0651C), Color(0xFF6C8A2E),
 ];
 
-enum _List { workers, teams, vehicles, drivers, workshop }
+enum _List { workers, supervisors, teams, vehicles, drivers, workshop }
 
 class StoreReportScreen extends StatefulWidget {
   const StoreReportScreen({super.key, this.initial});
@@ -38,6 +39,10 @@ class StoreReportScreen extends StatefulWidget {
   /// بۆ تاقیکردنەوە
   @visibleForTesting
   static Future<StoreReport> Function(ReportRange r)? loader;
+
+  /// کەرەستەی دراو بە چاودێران بۆ دابەشکردن (لۆتەکان)
+  @visibleForTesting
+  static Future<List<StoreLot>> Function()? lotsLoader;
 
   final ReportSpan? initial;
 
@@ -48,6 +53,7 @@ class StoreReportScreen extends StatefulWidget {
 class _StoreReportScreenState extends State<StoreReportScreen> {
   late ReportRange _range = ReportRange.of(widget.initial ?? ReportSpan.month, DateTime.now());
   StoreReport? _r;
+  List<StoreLot> _lots = const [];
   Object? _error;
   int _seq = 0;
 
@@ -71,9 +77,17 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
     });
     try {
       final r = await (StoreReportScreen.loader ?? StoreReportService.load)(_range);
+      List<StoreLot> lots;
+      try {
+        lots = await (StoreReportScreen.lotsLoader ?? () => LotApi.list(days: 365))();
+      } catch (e) {
+        debugPrint('⚠️ store report lots: $e');
+        lots = const [];
+      }
       if (!mounted || seq != _seq) return;
       setState(() {
         _r = r;
+        _lots = lots;
         if (_item != null && !r.items.any((i) => i.id == _item)) _item = null;
       });
     } catch (e) {
@@ -699,6 +713,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
     final sel = _sel;
     final tabs = [
       (_List.workers, 'کرێکاران', Icons.person_rounded, r.workers.length),
+      (_List.supervisors, 'چاودێران', Icons.supervisor_account_rounded, {for (final l in _lotsIn) l.holder}.length),
       (_List.teams, 'تیمەکان', Icons.groups_rounded, {for (final w in r.workers) w.team}.length),
       (_List.vehicles, 'ئۆتۆمبێل', Icons.local_shipping_rounded, r.vehicles.length),
       (_List.drivers, 'شۆفێران', Icons.badge_rounded, r.drivers.length),
@@ -740,6 +755,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
           const SizedBox(height: 12),
           switch (_list) {
             _List.workers => _workers(r),
+            _List.supervisors => _supervisors(),
             _List.teams => _teamsList(r),
             _List.vehicles => _vehicles(r),
             _List.drivers => _drivers(r),
@@ -747,6 +763,63 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
           },
         ],
       ),
+    );
+  }
+
+  /// ئەو لۆتانەی لەم ماوەیەدا دراون، یان هێشتا شتیان لای چاودێر ماوە
+  List<StoreLot> get _lotsIn {
+    final end = _range.to.add(const Duration(days: 1));
+    return [
+      for (final l in _lots)
+        if ((_item == null || l.itemId == _item) &&
+            ((l.at != null && !l.at!.isBefore(_range.from) && l.at!.isBefore(end)) || (l.open && l.remaining > 0)))
+          l,
+    ];
+  }
+
+  Widget _supervisors() {
+    final by = <int, List<StoreLot>>{};
+    for (final l in _lotsIn) {
+      if (_q.isEmpty || l.holderName.contains(_q)) by.putIfAbsent(l.holder, () => []).add(l);
+    }
+    final rows = by.values.toList()
+      ..sort((a, b) => b.fold<int>(0, (s, l) => s + l.taken).compareTo(a.fold<int>(0, (s, l) => s + l.taken)));
+    final top = rows.fold<int>(0, (m, g) => math.max(m, g.fold<int>(0, (s, l) => s + l.taken)));
+    return Column(
+      children: [
+        if (by.length > 6) _search(),
+        if (rows.isEmpty)
+          const _Empty('هیچ کەرەستەیەک بۆ دابەشکردن نەدراوە بە چاودێران')
+        else
+          for (var i = 0; i < rows.length; i++)
+            () {
+              final g = rows[i];
+              final taken = g.fold<int>(0, (s, l) => s + l.taken);
+              final given = g.fold<int>(0, (s, l) => s + l.given);
+              final left = g.fold<int>(0, (s, l) => s + (l.open ? l.remaining : 0));
+              final back = g.fold<int>(0, (s, l) => s + l.back + (l.returned ?? 0));
+              return _Rank(
+                key: Key('supervisor-${g.first.holder}'),
+                rank: i + 1,
+                title: g.first.holderName,
+                sub: [
+                  'دابەشی کرد: $given',
+                  'لای ماوە: $left',
+                  if (back > 0) 'گەڕایەوە: $back',
+                ].join(' • '),
+                value: '$taken دانە',
+                share: top <= 0 ? 0 : taken / top,
+                color: left > 0 ? AppColors.gold : AppColors.brand,
+                chips: [
+                  for (final l in g)
+                    _ChipData(
+                      '${l.item} ×${l.taken} (درا ${l.given}${l.open && l.remaining > 0 ? ' • ماوە ${l.remaining}' : ''})',
+                      _colorOf(l.itemId),
+                    ),
+                ],
+              );
+            }(),
+      ],
     );
   }
 
