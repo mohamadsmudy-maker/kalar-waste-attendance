@@ -2,12 +2,14 @@
 //
 // 🔔 ئاگادارکردنەوەی کرێکار: کاتێک چاودێر ئامادەنەبوونی دەدات (بۆ نموونە «زوو ڕۆیشتەوە»)
 // یان لێبڕینی دەکات، کرێکار ئاگادارییەک لەسەر مۆبایلەکەی وەردەگرێت و لە ئەپەکەدا
-// لیستی ئەو ڕۆژانە دەبینێت. تا ئەپەکە کراوە بێت هەر ١٥ خولەک جارێک دەپشکنێت.
+// لیستی ئەو ڕۆژانە دەبینێت. تا ئەپەکە کراوە بێت هەر خولەکێک جارێک دەپشکنێت، و هەر کاتێک
+// ئەپەکە دەگەڕێتەوە سەر شاشە (پێویست ناکات دابخرێت و بکرێتەوە).
 import 'app_settings.dart';
 import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -27,19 +29,26 @@ class WorkerNotices {
   static final _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
   static Timer? _timer;
+  static AppLifecycleListener? _life;
+  static bool _busy = false;
 
   static void start() {
     _timer?.cancel();
     unawaited(refresh());
-    _timer = Timer.periodic(const Duration(minutes: 15), (_) => refresh());
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) => refresh());
+    _life ??= AppLifecycleListener(onResume: () => unawaited(refresh()));
   }
 
   static void stop() {
     _timer?.cancel();
     _timer = null;
+    _life?.dispose();
+    _life = null;
   }
 
   static Future<void> refresh() async {
+    if (_busy) return;
+    _busy = true;
     try {
       final list = await loader();
       current.value = list;
@@ -47,6 +56,8 @@ class WorkerNotices {
     } catch (e) {
       debugPrint('⚠️ worker notices: $e');
       current.value ??= const [];
+    } finally {
+      _busy = false;
     }
   }
 

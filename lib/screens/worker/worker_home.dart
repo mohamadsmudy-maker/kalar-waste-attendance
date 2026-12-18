@@ -1080,7 +1080,11 @@ class DutyPanelState extends State<DutyPanel> {
                 ),
               Expanded(child: Text(shifts[i].name, style: const TextStyle(fontWeight: FontWeight.w800))),
               if (note(shifts[i]) case final n?)
-                Text(n, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.brand, fontSize: AppText.sm)),
+                Flexible(
+                  child: Text(n,
+                      textAlign: TextAlign.end,
+                      style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.brand, fontSize: AppText.sm)),
+                ),
             ]),
             const SizedBox(height: 8),
             if (shifts[i].start.isEmpty && shifts[i].end.isEmpty)

@@ -38,6 +38,7 @@ import 'store/store_screen.dart';
 import 'workshop/workshop_screen.dart';
 import '../services/store_service.dart';
 import '../services/push_service.dart';
+import '../services/worker_notices.dart';
 import '../services/workshop_service.dart';
 import 'attendance_points_screen.dart' show ensureInsideAttendancePoint;
 import 'attendance_widgets.dart';
@@ -173,8 +174,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   bool get _pastDay => widget.date != null;
 
+  /// ئەم شاشەیە پشکنینی ئاگادارکردنەوەکانی دەستپێکرد (تەنها شاشەی سەرەکیی چاودێر)
+  bool _notices = false;
+
   @override
   void dispose() {
+    if (_notices) WorkerNotices.stop();
     OfflineQueue.lastResult.removeListener(_onQueuedSent);
     _live?.cancel();
     _search.dispose();
@@ -215,6 +220,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       });
       // ئاگادارکردنەوەی Firebase: کەرەستەی مەخزەن بۆ خۆی؛ بەرپرسی وەرشە: کێشەی نوێ و گۆڕینی زەیت
       unawaited(PushService.start());
+      // 🔔 کەرەستەی دراو بە خۆی (یان بۆ دابەشکردن)، ئامادەنەبوون و لێبڕین: هەر خولەکێک دەپشکنرێت
+      if (!_pastDay) {
+        _notices = true;
+        WorkerNotices.start();
+      }
     }
     OfflineQueue.lastResult.addListener(_onQueuedSent);
     unawaited(OfflineQueue.flush());

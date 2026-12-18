@@ -693,7 +693,8 @@ class _StoreScreenState extends State<StoreScreen> {
   static const _wideAt = 1100.0;
 
   /// کەرەستەیەک کە هاتبوو و ئێستا کەمە یان نەماوە
-  static bool _needs(StoreItem i) => i.active && i.inQty > 0 && i.low;
+  /// کەم بووە، نەماوە یان هێشتا نەهاتووە ← پێویستی بە هاتنە
+  static bool _needs(StoreItem i) => i.active && i.low;
 
   /// هێشتا هیچی بۆ نەهاتووە
   static bool _never(StoreItem i) => i.active && i.inQty <= 0 && i.onHand <= 0;
