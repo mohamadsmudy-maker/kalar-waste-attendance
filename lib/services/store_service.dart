@@ -197,11 +197,18 @@ class StoreVehicle {
     this.fuelMonth = 0,
     this.lastFuelAt,
     this.lastFuel,
+    this.fuelQuota,
   });
 
   final int id;
   final String name;
   final String? plate, driver;
+
+  /// گازی پێویستی مانگانە (لیتر)، null ← دیاری نەکراوە
+  final num? fuelQuota;
+
+  /// ماوەی ئەم مانگە لە گازی پێویست (نێگەتیڤ ← زیاتر دراوە)
+  num? get fuelLeft => fuelQuota == null ? null : fuelQuota! - fuelMonth;
   final int? odometer;
   final bool baseSet;
   final num kmMonth, fuelMonth;
@@ -225,6 +232,7 @@ class StoreVehicle {
     fuelMonth: _n(m['fuel_month']),
     lastFuelAt: _t(m['last_fuel_at']),
     lastFuel: m['last_fuel'] == null ? null : _n(m['last_fuel']),
+    fuelQuota: m['fuel_quota'] == null ? null : _n(m['fuel_quota']),
   );
 }
 
@@ -420,6 +428,16 @@ class StoreService {
     final r = await _db.rpc('store_vehicles') as List;
     return [for (final m in r) StoreVehicle.fromMap(m as Map)];
   }
+
+  /// گازی پێویستی مانگانە: {ئۆتۆمبێل: لیتر}، null/0 ← لابردن. → ژمارەی گۆڕاوەکان
+  static Future<String> Function(Map<int, num?> quotas) setFuelQuotas = (quotas) async => '${await _db.rpc(
+        'store_set_fuel_quotas',
+        params: {
+          'p_list': [
+            for (final e in quotas.entries) {'id': e.key, 'qty': e.value},
+          ],
+        },
+      )}';
 
   static Future<List<StoreMove>> history({int? item, int? worker, int? vehicle, int limit = 150}) async {
     final r = await _db.rpc(

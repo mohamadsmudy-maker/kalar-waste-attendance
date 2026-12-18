@@ -251,6 +251,24 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         }
       }
     }
+    // گازی ئۆتۆمبێل: ئەگەر لە پێویستی مانگانە تێپەڕێت، ئاگادار بکەرەوە
+    if (to.vehicle) {
+      final v = widget.vehicles.where((x) => x.id == to.id).firstOrNull;
+      final fuel = _cart.where((l) => l.item.fuel).fold<num>(0, (a, l) => a + l.qty);
+      if (v?.fuelQuota case final q? when fuel > 0 && v!.fuelMonth + fuel > q) {
+        final go = await attConfirm(
+          context,
+          title: 'زیاتر لە گازی پێویستی مانگ',
+          message: '${v.name} لە مانگێکدا ${storeQty(q)} لیتری پێویستە. '
+              'ئەم مانگە ${storeQty(v.fuelMonth)} لیتری وەرگرتووە؛ '
+              'بەم ${storeQty(fuel)} لیترە دەبێتە ${storeQty(v.fuelMonth + fuel)} '
+              '(${storeQty(v.fuelMonth + fuel - q)} لیتر زیاتر). هەر بیدەیت؟',
+          action: 'بەڵێ، بیدە',
+          danger: false,
+        );
+        if (!go || !mounted) return;
+      }
+    }
     setState(() {
       _busy = true;
       _err = null;

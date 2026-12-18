@@ -134,13 +134,57 @@ class LedgerRow {
   };
 }
 
+/// گازی ئۆتۆمبێلێک لە ماوەکەدا
+class VehicleFuel {
+  const VehicleFuel({
+    required this.name,
+    this.plate,
+    this.driver,
+    this.quota,
+    this.months = 1,
+    this.need,
+    this.given = 0,
+    this.times = 0,
+    this.cost = 0,
+  });
+
+  factory VehicleFuel.fromMap(Map m) => VehicleFuel(
+        name: '${m['name'] ?? ''}',
+        plate: m['plate'] as String?,
+        driver: m['driver'] as String?,
+        quota: m['quota'] == null ? null : _n(m['quota']),
+        months: _n(m['months']).toInt(),
+        need: m['need'] == null ? null : _n(m['need']),
+        given: _n(m['given']),
+        times: _n(m['times']).toInt(),
+        cost: _n(m['cost']),
+      );
+
+  final String name;
+  final String? plate, driver;
+
+  /// پێویستی مانگانە؛ need = quota × ژمارەی مانگەکانی ماوەکە
+  final num? quota, need;
+  final int months, times;
+  final num given, cost;
+
+  /// ماوە (نێگەتیڤ ← زیاتر دراوە)
+  num? get left => need == null ? null : need! - given;
+}
+
 class StoreLedger {
   const StoreLedger({
     this.from,
     required this.to,
     this.items = const [],
     this.rows = const [],
+    this.fuel = const [],
   });
+
+  /// گازی هەر ئۆتۆمبێلێک (پێویست / دراو)
+  final List<VehicleFuel> fuel;
+
+  StoreLedger withFuel(List<VehicleFuel> f) => StoreLedger(from: from, to: to, items: items, rows: rows, fuel: f);
 
   factory StoreLedger.fromMap(Map m) => StoreLedger(
     from: m['from'] == null ? null : DateTime.tryParse('${m['from']}'),
@@ -152,6 +196,10 @@ class StoreLedger {
     rows: [
       for (final r in (m['rows'] as List? ?? const []))
         LedgerRow.fromMap(r as Map),
+    ],
+    fuel: [
+      for (final f in (m['fuel'] as List? ?? const []))
+        VehicleFuel.fromMap(f as Map),
     ],
   );
 
@@ -195,7 +243,11 @@ class StoreLedger {
     );
     final m = r as Map;
     if (m['status'] != 'ok') throw Exception('${m['status']}');
-    return StoreLedger.fromMap(m);
+    final f = await Supabase.instance.client.rpc(
+      'store_fuel_by_vehicle',
+      params: {'p_from': d(from), 'p_to': d(to)},
+    ) as List;
+    return StoreLedger.fromMap(m).withFuel([for (final x in f) VehicleFuel.fromMap(x as Map)]);
   };
 
   static Future<StoreLedger> load(DateTime? from, DateTime? to) =>
@@ -397,6 +449,53 @@ class StoreLedgerPdf {
           ],
         );
 
+    final fuelRows = [for (final f in l.fuel) if (f.quota != null || f.given > 0) f];
+    final fuelNeed = fuelRows.fold<num>(0, (a, f) => a + (f.need ?? 0));
+    final fuelGiven = fuelRows.fold<num>(0, (a, f) => a + f.given);
+    final fuelTable = pw.Table(
+      border: pw.TableBorder.all(color: line, width: .5),
+      // خشتەی pdf چەپ بۆ ڕاستە؛ ستوونەکان پێچەوانە دەکرێنەوە تا «ئۆتۆمبێل» لە لای ڕاست بێت
+      columnWidths: const {
+        6: pw.FlexColumnWidth(1.1),
+        5: pw.FlexColumnWidth(2.2),
+        4: pw.FlexColumnWidth(1.2),
+        3: pw.FlexColumnWidth(1.2),
+        2: pw.FlexColumnWidth(.8),
+        1: pw.FlexColumnWidth(1.3),
+        0: pw.FlexColumnWidth(1.6),
+      },
+      children: [
+        pw.TableRow(
+          repeat: true,
+          children: [
+            head('ئۆتۆمبێل'),
+            head('شۆفێر'),
+            head('پێویست'),
+            head('دراو'),
+            head('جار'),
+            head('ماوە'),
+            head('ئەنجام'),
+          ].reversed.toList(),
+        ),
+        for (final f in fuelRows)
+          pw.TableRow(
+            children: [
+              cell(f.name, bold: true),
+              cell(f.driver ?? '—'),
+              cell(f.need == null ? 'دیاری نەکراوە' : q(f.need!), color: f.need == null ? muted : null),
+              cell(q(f.given), bold: true),
+              cell('${f.times}'),
+              cell(f.left == null ? '—' : q(f.left! < 0 ? 0 : f.left!)),
+              f.left == null
+                  ? cell('—', color: muted)
+                  : f.left! < 0
+                      ? cell('${q(-f.left!)} زیاتر', color: badFg, bold: true, bg: badBg)
+                      : cell('لە سنووردایە', color: okFg, bold: true, bg: okBg),
+            ].reversed.toList(),
+          ),
+      ],
+    );
+
     num sumIn = 0, sumOut = 0;
     for (final i in l.items) {
       sumIn += i.inAll;
@@ -531,6 +630,14 @@ class StoreLedgerPdf {
                 style: const pw.TextStyle(fontSize: 8.5, color: muted),
               ),
             ),
+          if (fuelRows.isNotEmpty) ...[
+            title(
+              'گازی ئۆتۆمبێلەکان (${fuelRows.length})',
+              'پێویست = گازی پێویستی مانگانەی ئۆتۆمبێلەکە × ژمارەی مانگەکانی ئەم ماوەیە. '
+                  'کۆی پێویست ${q(fuelNeed)} لیتر • کۆی دراو ${q(fuelGiven)} لیتر',
+            ),
+            fuelTable,
+          ],
           title(
             'مێژووی هاتن (${inRows.length})',
             'هەموو ئەوەی هاتە ناو مەخزەن: کڕین، گەڕانەوە لە کرێکار و چاودێر',

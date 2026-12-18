@@ -107,6 +107,7 @@ const readOnlyRpcs = <String>{
   'shift_team',
   'store_avg_price',
   'store_counts',
+  'store_fuel_by_vehicle',
   'store_held',
   'store_history',
   'store_keepers',

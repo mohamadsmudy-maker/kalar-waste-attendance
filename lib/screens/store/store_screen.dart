@@ -14,6 +14,7 @@ import '../attendance_widgets.dart';
 import '../worker_profile_screen.dart' show WorkerProfileScreen, ProfileMode;
 import '../../services/store_report.dart' show ReportSpan, kuMonths;
 import '../../services/store_ledger.dart';
+import 'fuel_quota_screen.dart';
 import 'store_issue_screen.dart';
 import 'store_lots_screen.dart';
 import 'store_report_screen.dart';
@@ -1288,7 +1289,47 @@ class _StoreScreenState extends State<StoreScreen> {
                   ),
                 ]),
               )
-            : _vehicleCard(list[j - 1], fuel),
+            : j == 1
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _quotaButton(list),
+                      const SizedBox(height: 12),
+                      _vehicleCard(list[0], fuel),
+                    ],
+                  )
+                : _vehicleCard(list[j - 1], fuel),
+      ),
+    );
+  }
+
+  Widget _quotaButton(List<StoreVehicle> list) {
+    final set = list.where((v) => v.fuelQuota != null).toList();
+    final need = set.fold<num>(0, (a, v) => a + v.fuelQuota!);
+    final over = set.where((v) => v.fuelLeft! < 0).length;
+    return OutlinedButton.icon(
+      key: const Key('fuel-quota'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.deepText,
+        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 14),
+        side: BorderSide(color: _line),
+        backgroundColor: AppColors.surface,
+        alignment: AlignmentDirectional.centerStart,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+      ),
+      onPressed: () async {
+        final ok = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(builder: (_) => FuelQuotaScreen(vehicles: list)),
+        );
+        if (ok == true) _load();
+      },
+      icon: Icon(Icons.tune_rounded, color: _fuelC),
+      label: Text(
+        set.isEmpty
+            ? 'گازی پێویستی مانگانەی هەر ئۆتۆمبێلێک دیاری بکە'
+            : 'گازی پێویستی مانگانە: ${storeQty(need)} لیتر بۆ ${set.length} ئۆتۆمبێل'
+                '${over > 0 ? ' • $over زیاتری وەرگرتووە' : ''}',
+        style: const TextStyle(fontWeight: FontWeight.w800),
       ),
     );
   }
@@ -1908,6 +1949,49 @@ class _ItemTile extends StatelessWidget {
   }
 }
 
+/// گازی ئەم مانگە بەراورد بە پێویستی مانگانە
+class _QuotaBar extends StatelessWidget {
+  const _QuotaBar({required this.given, required this.quota});
+  final num given, quota;
+
+  @override
+  Widget build(BuildContext context) {
+    final over = given > quota;
+    final c = over ? attRed : (quota > 0 && given / quota >= .85 ? _gold : AppColors.present);
+    final left = quota - given;
+    return Column(
+      key: const Key('fuel-quota-bar'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'پێویستی مانگ: ${storeQty(given)} لە ${storeQty(quota)} لیتر',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm),
+              ),
+            ),
+            Text(
+              over ? '${storeQty(-left)} لیتر زیاتر' : 'ماوە ${storeQty(left)}',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, color: c),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            minHeight: 7,
+            value: quota <= 0 ? 1 : (given / quota).clamp(0, 1).toDouble(),
+            backgroundColor: AppColors.wash,
+            color: c,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _VehicleCard extends StatelessWidget {
   const _VehicleCard({required this.v, required this.onFuel, required this.onKm, required this.onHistory});
   final StoreVehicle v;
@@ -2014,6 +2098,10 @@ class _VehicleCard extends StatelessWidget {
               stat('بۆ هەر ١٠٠ کم', p100 == null ? '—' : '${p100.toStringAsFixed(1)} لیتر'),
             ],
           ),
+          if (v.fuelQuota case final q?) ...[
+            const SizedBox(height: 12),
+            _QuotaBar(given: v.fuelMonth, quota: q),
+          ],
           if (v.lastFuelAt != null) ...[
             const SizedBox(height: 8),
             Text(
