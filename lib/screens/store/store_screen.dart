@@ -12,7 +12,8 @@ import '../../services/store_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../worker_profile_screen.dart' show WorkerProfileScreen, ProfileMode;
-import '../../services/store_report.dart' show ReportSpan;
+import '../../services/store_report.dart' show ReportSpan, kuMonths;
+import '../../services/store_ledger.dart';
 import 'store_issue_screen.dart';
 import 'store_lots_screen.dart';
 import 'store_report_screen.dart';
@@ -1308,6 +1309,53 @@ class _StoreScreenState extends State<StoreScreen> {
         ),
       );
 
+  // ── PDFی دەفتەری مەخزەن ──
+  bool _ledgerBusy = false;
+
+  Future<void> _ledgerPdf() async {
+    final now = DateTime.now();
+    DateTime m(int back) => DateTime(now.year, now.month - back, 1);
+    String name(DateTime d) => '${kuMonths[d.month - 1]} ${d.year}';
+    final pick = await attPickSheet<int>(
+      context,
+      title: 'PDFی هاتن و دان',
+      icon: Icons.picture_as_pdf_rounded,
+      options: [
+        (0, name(m(0)), 'ئەم مانگە تا ئەمڕۆ'),
+        (1, name(m(1)), 'مانگی پێشوو'),
+        (2, name(m(2)), null),
+        (3, name(m(3)), null),
+        (100, 'ساڵی ${now.year}', null),
+        (-1, 'هەموو مێژوو', 'لە یەکەم ڕۆژەوە تا ئێستا'),
+      ],
+    );
+    if (pick == null || !mounted) return;
+    DateTime? from, to;
+    if (pick == 100) {
+      from = DateTime(now.year, 1, 1);
+      to = DateTime(now.year, 12, 31);
+    } else if (pick >= 0) {
+      from = m(pick);
+      to = DateTime(from.year, from.month + 1, 0);
+    }
+    setState(() => _ledgerBusy = true);
+    try {
+      final l = await StoreLedger.load(from, to);
+      await StoreLedgerPdf.share(l);
+      if (mounted) {
+        attSnack(
+          context,
+          l.allOk ? 'PDF ئامادەیە • هاتن و دان ڕێکن ✅' : 'PDF ئامادەیە • ${l.items.where((i) => !i.ok).length} کاڵا جیاوازی هەیە',
+          ok: l.allOk,
+        );
+      }
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
+    } finally {
+      if (mounted) setState(() => _ledgerBusy = false);
+    }
+  }
+
   // ── مێژوو ──
   Widget _historyTab() {
     final list = _moves!;
@@ -1323,20 +1371,44 @@ class _StoreScreenState extends State<StoreScreen> {
         itemBuilder: (_, i) => i == 0
             ? Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.deepText,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    side: BorderSide(color: _line),
-                    backgroundColor: AppColors.surface,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-                  ),
-                  onPressed: _reports,
-                  icon: const Icon(Icons.insights_rounded),
-                  label: const Text(
-                    'ڕاپۆرت بە هەفتە، مانگ و ساڵ: کێ چی بردووە',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.deepText,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        side: BorderSide(color: _line),
+                        backgroundColor: AppColors.surface,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+                      ),
+                      onPressed: _reports,
+                      icon: const Icon(Icons.insights_rounded),
+                      label: const Text(
+                        'ڕاپۆرت بە هەفتە، مانگ و ساڵ: کێ چی بردووە',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      key: const Key('ledger-pdf'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.deepText,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        side: BorderSide(color: _line),
+                        backgroundColor: AppColors.surface,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+                      ),
+                      onPressed: _ledgerBusy ? null : _ledgerPdf,
+                      icon: _ledgerBusy
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.picture_as_pdf_rounded),
+                      label: const Text(
+                        'PDFی هاتن و دان + بەراورد',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
                 ),
               )
             : MoveTile(

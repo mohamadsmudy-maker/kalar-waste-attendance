@@ -111,6 +111,7 @@ const readOnlyRpcs = <String>{
   'store_history',
   'store_keepers',
   'store_last_given',
+  'store_ledger',
   'store_lookup',
   'store_lot_given',
   'store_lot_holders',
