@@ -122,6 +122,9 @@ void main() {
     await t.tap(find.byKey(const Key('list-workers')));
     await t.pumpAndSettle();
 
+    // کەرەستەکان: هێلەک ٣ بە کرێکار + ٩ لای چاودێر = ١٢
+    expect(find.text('12 دانە'), findsOneWidget);
+    expect(find.textContaining('لای 1 چاودێر بۆ دابەشکردن: 9'), findsOneWidget);
     expect(find.text('180,000'), findsOneWidget);
     expect(find.text('20٪ زیاتر لە مانگی پێشوو'), findsOneWidget); // 180k لە بەرامبەر 150k
     expect(find.byKey(const Key('report-chart')), findsOneWidget);

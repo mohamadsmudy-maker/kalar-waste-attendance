@@ -619,13 +619,32 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
 
   // ───────────────────────── کەرەستەکان ─────────────────────────
 
+  /// ئەوەی ئێستا لای چاودێرە بۆ دابەشکردن (هێشتا نەدراوە بە کرێکار)، بۆ هەر کاڵایەک
+  Map<int, ({num qty, int holders})> get _heldByItem {
+    final end = _range.to.add(const Duration(days: 1));
+    final qty = <int, num>{};
+    final who = <int, Set<int>>{};
+    for (final l in _lots) {
+      if (!l.open || l.remaining <= 0) continue;
+      final inRange = l.at != null && !l.at!.isBefore(_range.from) && l.at!.isBefore(end);
+      final now = DateTime.now();
+      final current = !end.isBefore(DateTime(now.year, now.month, now.day));
+      if (!inRange && !current) continue;
+      qty[l.itemId] = (qty[l.itemId] ?? 0) + l.remaining;
+      (who[l.itemId] ??= {}).add(l.holder);
+    }
+    return {for (final e in qty.entries) e.key: (qty: e.value, holders: who[e.key]!.length)};
+  }
+
   Widget _itemsCard(StoreReport r) {
-    final list = r.items.where((i) => i.given > 0 || i.received > 0 || i.returned > 0).toList()
+    final held = _heldByItem;
+    num out(RItem i) => i.given + (held[i.id]?.qty ?? 0);
+    final list = r.items.where((i) => out(i) > 0 || i.received > 0 || i.returned > 0).toList()
       ..sort((a, b) {
         final c = b.value.compareTo(a.value);
-        return c != 0 ? c : b.given.compareTo(a.given);
+        return c != 0 ? c : out(b).compareTo(out(a));
       });
-    final maxGiven = r.items.fold<num>(0, (a, i) => math.max(a, i.fuel ? 0 : i.given));
+    final maxGiven = r.items.fold<num>(0, (a, i) => math.max(a, i.fuel ? 0 : out(i)));
     return _card(
       key: const Key('report-items'),
       title: 'کەرەستەکان',
@@ -667,7 +686,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                                       ),
                                     ),
                                     Text(
-                                      '${storeQty(i.given)} ${i.unit}',
+                                      '${storeQty(out(i))} ${i.unit}',
                                       style: TextStyle(fontWeight: FontWeight.w900, color: _colorOf(i.id)),
                                     ),
                                   ],
@@ -677,7 +696,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                                   borderRadius: BorderRadius.circular(4),
                                   child: LinearProgressIndicator(
                                     minHeight: 6,
-                                    value: i.fuel || maxGiven <= 0 ? (i.given > 0 ? 1 : 0) : (i.given / maxGiven).toDouble(),
+                                    value: i.fuel || maxGiven <= 0 ? (out(i) > 0 ? 1 : 0) : (out(i) / maxGiven).toDouble(),
                                     backgroundColor: AppColors.wash,
                                     color: _colorOf(i.id),
                                   ),
@@ -686,6 +705,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
                                 Text(
                                   [
                                     if (i.people > 0) '${i.people} کەس',
+                                    if (held[i.id] case final h?) 'لای ${h.holders} چاودێر بۆ دابەشکردن: ${storeQty(h.qty)}',
                                     if (i.vehicles > 0) '${i.vehicles} ئۆتۆمبێل',
                                     if (i.replaced > 0) 'لە جیاتی شکاو/ون: ${storeQty(i.replaced)}',
                                     if (i.returned > 0) 'گەڕاوە: ${storeQty(i.returned)}',
