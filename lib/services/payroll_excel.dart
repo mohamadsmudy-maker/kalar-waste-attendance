@@ -174,6 +174,32 @@ const payrollColumns = [
 ];
 const _widths = [5.0, 28.0, 17.0, 14.0, 11.0, 13.0, 8.0, 11.0, 10.0, 10.0, 10.0, 34.0, 14.0, 14.0];
 
+/// تێبینی بۆ خانەی Excel: ڕوونکردنەوە ئۆتۆماتیکییەکانی هاوردەکردن (کە لەگەڵ «لیستی مووچەی مانگی …» و
+/// «ڕاستکردنەوەی خڕکردنەوە» تۆمار کراون) لێرە نانووسرێن، وەک لیستی کۆمپانیا. تێبینی دەستی و دۆلار دەمێنن.
+String payrollNoteForSheet(String notes) {
+  if (notes.isEmpty) return notes;
+  final parts = <String>[];
+  var depth = 0;
+  var cur = StringBuffer();
+  for (var i = 0; i < notes.length; i++) {
+    final ch = notes[i];
+    if (ch == '(') depth++;
+    if (ch == ')' && depth > 0) depth--;
+    if (depth == 0 && ch == '،') {
+      parts.add(cur.toString());
+      cur = StringBuffer();
+      continue;
+    }
+    cur.write(ch);
+  }
+  parts.add(cur.toString());
+  bool auto(String x) => x.contains('لیستی مووچەی مانگی') || x.contains('ڕاستکردنەوەی خڕکردنەوە');
+  return [
+    for (final x in parts)
+      if (x.trim().isNotEmpty && !auto(x)) x.trim(),
+  ].join('، ');
+}
+
 String monthLabel(DateTime m) => '${m.month} / ${m.year}';
 
 /// [paid]: ئەو کرێکارانەی مووچەیان بە سکانی QR وەرگرتووە ← ✓ی سەوز لە خانەی ئیمزا
@@ -214,7 +240,7 @@ Uint8List buildPayrollXlsx(List<PayrollRow> rows, DateTime month,
         XCell(r.overtimeDays == 0 ? null : r.overtimeDays),
         XCell(r.deductions == 0 ? null : r.deductions, XStyle.money),
         XCell(r.overtimeMoney == 0 ? null : r.overtimeMoney, XStyle.money),
-        XCell(r.notes, XStyle.wrap),
+        XCell(payrollNoteForSheet(r.notes), XStyle.wrap),
         XCell(r.net, XStyle.money),
         paid.contains(r.workerId) ? const XCell('✓', XStyle.present) : const XCell(null),
       ]);
