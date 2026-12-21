@@ -496,8 +496,8 @@ class Phase1Panel extends StatelessWidget {
               border: Border.all(color: AppColors.line),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Row(children: [
-                Icon(Icons.schedule_rounded, color: attBlue, size: 20),
+              Row(children: [
+                Icon(Icons.schedule_rounded, color: AppColors.brand, size: 20),
                 SizedBox(width: 8),
                 Text('کاتی کارکردنت', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
               ]),
@@ -1004,13 +1004,21 @@ class DutyPanelState extends State<DutyPanel> {
             else if (_duty.lastSentAt != null)
               _info(Icons.cloud_done_rounded, attGreen, 'هەموو شوێنەکان نێردران (${attTime(_duty.lastSentAt!)})'),
             const SizedBox(height: 16),
-            Text(
-              on
-                  ? 'ئەپەکە دامەخە و GPS مەکوژێنەوە. دەتوانیت مۆبایلەکە قفڵ بکەیت.'
-                  : 'کاتێک گەیشتیتە شوێنی کارەکەت دوگمە پرتەقاڵییەکە دابگرە.'
-                      '${f.checkinSelfie ? '\nکامێرا دەکرێتەوە: وێنەیەکی ڕووخساری خۆت بگرە.' : ''}',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: AppText.lg, height: 1.6, fontWeight: FontWeight.w600, color: AppColors.ink),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              decoration: BoxDecoration(
+                color: AppColors.brand.withValues(alpha: .06),
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: Column(children: [
+                if (on) ...[
+                  _info(Icons.phone_android_rounded, AppColors.brand, 'ئەپەکە دامەخە و GPS مەکوژێنەوە.'),
+                  _info(Icons.lock_outline_rounded, AppColors.brand, 'دەتوانیت مۆبایلەکە قفڵ بکەیت.'),
+                ] else ...[
+                  _info(Icons.place_outlined, AppColors.brand, 'کە گەیشتیتە شوێنی کار، دوگمە پرتەقاڵییەکە دابگرە.'),
+                  if (f.checkinSelfie) _info(Icons.photo_camera_outlined, AppColors.brand, 'پاشان وێنەیەکی ڕووخسارت بگرە.'),
+                ],
+              ]),
             ),
           ],
         );
@@ -1042,7 +1050,7 @@ class DutyPanelState extends State<DutyPanel> {
       }
       if (on || a == null || b == null) return null;
       if (nowMin < a) return 'دەست پێدەکات دوای ${attDuration(Duration(minutes: a - nowMin))}';
-      if (a <= b && nowMin > b) return 'کاتی کاری ئەمڕۆ تەواو بووە';
+      if (a <= b && nowMin > b) return 'ئەمڕۆ تەواو بوو';
       if (s.key == current?.key) return 'ئێستا کاتی کارە';
       return null;
     }
@@ -1081,9 +1089,15 @@ class DutyPanelState extends State<DutyPanel> {
               Expanded(child: Text(shifts[i].name, style: const TextStyle(fontWeight: FontWeight.w800))),
               if (note(shifts[i]) case final n?)
                 Flexible(
-                  child: Text(n,
-                      textAlign: TextAlign.end,
-                      style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.brand, fontSize: AppText.sm)),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                        color: AppColors.brand.withValues(alpha: .08), borderRadius: BorderRadius.circular(99)),
+                    child: Text(n,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.brand, fontSize: AppText.sm)),
+                  ),
                 ),
             ]),
             const SizedBox(height: 8),
@@ -1103,10 +1117,17 @@ class DutyPanelState extends State<DutyPanel> {
     );
   }
 
-  Widget _timeBox(String label, String hhmm) => Column(children: [
-        Text(label, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700)),
-        Text(attPretty(hhmm), style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: AppColors.ink)),
-      ]);
+  Widget _timeBox(String label, String hhmm) => ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 96),
+        child: Column(children: [
+          Text(label, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(attPretty(hhmm),
+                style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: AppColors.ink)),
+          ),
+        ]),
+      );
 
   Widget _info(IconData icon, Color color, String text) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),

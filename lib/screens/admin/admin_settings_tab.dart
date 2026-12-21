@@ -388,7 +388,7 @@ class _SettingsTabState extends State<_SettingsTab> {
       final cols = w >= 700 ? 3 : 2;
       final tw = (w - (cols - 1) * 10) / cols;
       return Align(
-        alignment: Alignment.topCenter,
+        alignment: AlignmentDirectional.topStart,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 880),
           child: ListView(

@@ -127,12 +127,16 @@ Future<bool> attConfirm(BuildContext context,
     builder: (ctx) => Directionality(
       textDirection: TextDirection.rtl,
       child: AttAlert(
-        icon: Icon(danger ? Icons.delete_outline_rounded : Icons.help_outline_rounded,
-            color: danger ? attRed : attGreen, size: 32),
-        title: Text(title, textAlign: TextAlign.center),
-        content: message.isEmpty ? null : Text(message, textAlign: TextAlign.center),
+        icon: Icon(
+            danger
+                ? (RegExp('سڕ|لاببە|لابردن').hasMatch(action) ? Icons.delete_outline_rounded : Icons.warning_amber_rounded)
+                : Icons.help_outline_rounded,
+            color: danger ? attRed : attGreen,
+            size: 32),
+        title: Text(title),
+        content: message.isEmpty ? null : Text(message),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('پاشگەزبوونەوە')),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: danger ? attRed : attGreen),
             onPressed: () => Navigator.pop(ctx, true),
