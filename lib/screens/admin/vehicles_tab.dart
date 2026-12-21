@@ -751,7 +751,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
             const SizedBox(height: 4),
             Wrap(spacing: 6, runSpacing: 6, children: [
               _Stat(Icons.alt_route_rounded, '${l.trips} گەشت', AppColors.brand),
-              _Stat(Icons.local_gas_station_rounded, '${_num(l.fuelLiters)} لیتر', AppColors.fuel),
+              if (l.fuelLiters > 0) _Stat(Icons.local_gas_station_rounded, '${_num(l.fuelLiters)} لیتر', AppColors.fuel),
               if (l.fuelCost > 0) _Stat(Icons.payments_outlined, '${_money(l.fuelCost)} د.', const Color(0xFF6A5ACD)),
               if (l.odometer != null) _Stat(Icons.speed_rounded, '${l.odometer} کم', attBlue),
             ]),
@@ -795,8 +795,8 @@ class _VehicleScreenState extends State<VehicleScreen> {
     final now = DateTime.now();
     final month = (logs ?? const <VehicleLog>[]).where((l) => l.date.year == now.year && l.date.month == now.month);
     final mTrips = month.fold<int>(0, (a, l) => a + l.trips);
-    final logLiters = month.fold<num>(0, (a, l) => a + l.fuelLiters);
-    final mLiters = _storeFuel > logLiters ? _storeFuel : logLiters;
+    // گاز تەنها لە مەخزەنەوە تۆمار دەکرێت (بە سکانی QR)
+    final mLiters = _storeFuel;
     final open = _repairs.where((r) => !r.done).length;
     final body = RefreshIndicator(
       onRefresh: _load,
@@ -820,9 +820,9 @@ class _VehicleScreenState extends State<VehicleScreen> {
                   Expanded(
                     child: _ActionTile(
                       key: const Key('vlog-add'),
-                      icon: Icons.local_gas_station_rounded,
+                      icon: Icons.alt_route_rounded,
                       title: 'تۆماری ئەمڕۆ',
-                      sub: 'گەشت، سووتەمەنی، عەداد',
+                      sub: 'گەشت و عەداد',
                       color: AppColors.brand,
                       filled: true,
                       onTap: _addLog,
@@ -869,9 +869,9 @@ class _VehicleScreenState extends State<VehicleScreen> {
                   const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
                 else if (logs != null && logs.isEmpty)
                   _EmptyCard(
-                    icon: Icons.local_gas_station_outlined,
+                    icon: Icons.alt_route_rounded,
                     text: 'هێشتا هیچ تۆمارێک نییە',
-                    sub: '«تۆماری ئەمڕۆ» دابگرە بۆ نووسینی گەشت و سووتەمەنی.',
+                    sub: '«تۆماری ئەمڕۆ» دابگرە بۆ نووسینی گەشت و عەداد.',
                   )
                 else
                   for (final l in logs ?? const <VehicleLog>[]) _logCard(l),
@@ -916,8 +916,6 @@ class _LogDialog extends StatefulWidget {
 
 class _LogDialogState extends State<_LogDialog> {
   final _trips = TextEditingController();
-  final _liters = TextEditingController();
-  final _cost = TextEditingController();
   final _odo = TextEditingController();
   final _note = TextEditingController();
   DateTime _date = DateTime.now();
@@ -934,8 +932,8 @@ class _LogDialogState extends State<_LogDialog> {
         date: _date,
         shift: _shift,
         trips: _p(_trips).toInt(),
-        fuelLiters: _p(_liters),
-        fuelCost: _p(_cost),
+        fuelLiters: 0,
+        fuelCost: 0,
         odometer: _odo.text.trim().isEmpty ? null : _p(_odo).toInt(),
         note: _note.text,
       );
@@ -957,9 +955,9 @@ class _LogDialogState extends State<_LogDialog> {
     bool sameDay(DateTime d) => d.year == _date.year && d.month == _date.month && d.day == _date.day;
     return AttSheetFrame(
       title: 'تۆماری ${widget.vehicle.name}',
-      subtitle: 'گەشت، سووتەمەنی و عەدادی ڕۆژێک',
+      subtitle: 'گەشت و عەدادی ڕۆژێک • گاز لە مەخزەن تۆمار دەکرێت',
       accent: AppColors.brand,
-      icon: Icons.local_gas_station_rounded,
+      icon: Icons.alt_route_rounded,
       button: attSheetButton(
         key: const Key('vlog-save'),
         label: 'تۆمارکردن',
@@ -991,17 +989,6 @@ class _LogDialogState extends State<_LogDialog> {
         AttSheetFrame.label('کار'),
         VNumField(controller: _trips, label: 'ژمارەی گەشت', hint: 'چوون بۆ زبڵدان', icon: Icons.alt_route_rounded, suffix: 'گەشت',
             decimal: false, quick: const [1, 2, 3, 4]),
-        AttSheetFrame.label('سووتەمەنی'),
-        Row(children: [
-          Expanded(
-            child: VNumField(
-                controller: _liters, label: 'لیتر', icon: Icons.local_gas_station_rounded, suffix: 'ل', color: AppColors.fuel),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: VNumField(controller: _cost, label: 'نرخ', icon: Icons.payments_outlined, suffix: 'د.', color: const Color(0xFF6A5ACD)),
-          ),
-        ]),
         const SizedBox(height: 10),
         VNumField(controller: _odo, label: 'عەداد (کیلۆمەتر)', hint: 'ئارەزوومەندانە', icon: Icons.speed_rounded, suffix: 'کم',
             decimal: false, color: attBlue),
