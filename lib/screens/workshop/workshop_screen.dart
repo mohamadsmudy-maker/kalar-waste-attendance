@@ -16,7 +16,9 @@ import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../qr_scan_screen.dart';
 import '../store/store_screen.dart' show StoreSheet, storeError;
+import '../../services/repair_request_service.dart';
 import 'repair_form_screen.dart';
+import 'repair_requests_screen.dart';
 import 'vehicle_stats_screen.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/app_sheet.dart';
@@ -72,6 +74,7 @@ class WorkshopScreen extends StatefulWidget {
 
 class _WorkshopScreenState extends State<WorkshopScreen> {
   List<WorkshopVehicle>? _vehicles;
+  int _pendingReq = 0;
   List<RepeatRepair> _repeats = const [];
   bool _error = false;
   final _search = TextEditingController();
@@ -190,6 +193,12 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
       }
     } catch (_) {
       if (mounted) setState(() => _error = true);
+    }
+    try {
+      final q = await RepairRequestService.list();
+      if (mounted) setState(() => _pendingReq = q.where((r) => r.pending).length);
+    } catch (e) {
+      debugPrint('⚠️ repair requests count: $e');
     }
     try {
       final r = await WorkshopService.repeats(days: 30);
@@ -322,6 +331,11 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
     builder: (_) => const _StaffSheet(),
   );
 
+  Future<void> _requests() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RepairRequestsScreen()));
+    if (mounted) await _load();
+  }
+
   void _report() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkshopReportScreen()));
 
   @override
@@ -378,6 +392,14 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
                             const SizedBox(height: 12),
                             Row(
                               children: [
+                                _quick(
+                                  Icons.move_to_inbox_rounded,
+                                  _pendingReq > 0 ? 'داواکاری ($_pendingReq)' : 'داواکاری',
+                                  _pendingReq > 0 ? attRed : const Color(0xFF6A5ACD),
+                                  _requests,
+                                  key: const Key('ws-q-requests'),
+                                ),
+                                const SizedBox(width: 8),
                                 _quick(Icons.insights_rounded, 'ڕاپۆرتی تێچوو', AppColors.brand, _report, key: const Key('ws-q-report')),
                                 const SizedBox(width: 8),
                                 _quick(Icons.qr_code_2_rounded, 'ستیکەری QR', const Color(0xFF6A4FB3), _stickers, key: const Key('ws-q-stickers')),

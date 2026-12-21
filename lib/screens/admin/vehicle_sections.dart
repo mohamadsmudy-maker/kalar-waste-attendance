@@ -278,7 +278,7 @@ class _VehicleRepairsPage extends StatefulWidget {
 }
 
 class _VehicleRepairsPageState extends State<_VehicleRepairsPage> {
-  List<VehicleRepair>? _repairs;
+  List<RepairRequest>? _repairs;
   bool _error = false;
 
   @override
@@ -290,7 +290,7 @@ class _VehicleRepairsPageState extends State<_VehicleRepairsPage> {
   Future<void> _load() async {
     setState(() => _error = false);
     try {
-      final r = await VehicleService.repairs(vehicleId: widget.vehicle.id);
+      final r = await RepairRequestService.list(vehicle: widget.vehicle.id);
       if (mounted) setState(() => _repairs = r);
     } catch (e) {
       debugPrint('⚠️ vehicle repairs: $e');
@@ -298,16 +298,17 @@ class _VehicleRepairsPageState extends State<_VehicleRepairsPage> {
     }
   }
 
+  /// شۆفێر کێشەکە دەنێرێت بۆ وەرشە
   Future<void> _addRepair() async {
-    final r = await showAttSheet<(String, num?)>(context, (_) => _RepairSheet(vehicle: widget.vehicle));
+    final r = await showAttSheet<(String, bool)>(context, (_) => _RepairSheet(vehicle: widget.vehicle));
     if (r == null) return;
     await _run(
-      () => VehicleService.addRepair(vehicleId: widget.vehicle.id, description: r.$1, cost: r.$2),
-      'تۆمار کرا ✅',
+      () => RepairRequestService.send(vehicleId: widget.vehicle.id, description: r.$1, urgent: r.$2),
+      'نێردرا بۆ وەرشە ✅ — کاتێک بیبینن ئاگادار دەکرێیتەوە',
     );
   }
 
-  Future<void> _closeRepair(VehicleRepair r) async {
+  Future<void> _closeRepair(RepairRequest r) async {
     final cost = await showAttSheet<num?>(context, (_) => _CloseRepairSheet(repair: r));
     if (cost == null) return;
     await _run(() => VehicleService.closeRepair(r.id, cost: cost < 0 ? null : cost), 'تەواو ✅');
@@ -324,67 +325,10 @@ class _VehicleRepairsPageState extends State<_VehicleRepairsPage> {
     }
   }
 
-  Widget _repairCard(VehicleRepair r) {
-    final col = r.done ? AppColors.present : AppColors.hiVis;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: r.done ? AppColors.line : col.withValues(alpha: .45)),
-      ),
-      child: IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Container(
-            width: 5,
-            decoration: BoxDecoration(
-              color: col,
-              borderRadius: const BorderRadiusDirectional.horizontal(start: Radius.circular(AppRadius.lg)),
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(
-                    child: Text(r.description, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
-                  ),
-                  _Pill(r.done ? 'چاککراوە' : 'کراوە', col),
-                ]),
-                const SizedBox(height: 6),
-                Wrap(spacing: 12, runSpacing: 4, children: [
-                  _Meta(Icons.event_rounded, '${r.date.day}/${r.date.month}/${r.date.year}'),
-                  if (r.by.isNotEmpty) _Meta(Icons.person_outline_rounded, r.by),
-                  if (r.cost != null) _Meta(Icons.payments_outlined, '${_money(r.cost!)} د.'),
-                ]),
-                if (!r.done && widget.isAdmin) ...[
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: FilledButton.tonalIcon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.present.withValues(alpha: .12),
-                        foregroundColor: AppColors.present,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: () => _closeRepair(r),
-                      icon: const Icon(Icons.check_rounded, size: 18),
-                      label: const Text('چاککرایەوە', style: TextStyle(fontWeight: FontWeight.w800)),
-                    ),
-                  ),
-                ],
-              ]),
-            ),
-          ),
-        ]),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final list = _repairs;
+    final waiting = list?.where((r) => r.pending).length ?? 0;
     return _SecPage(
       title: 'چاککردنەوە',
       subtitle: widget.vehicle.name,
@@ -393,8 +337,8 @@ class _VehicleRepairsPageState extends State<_VehicleRepairsPage> {
         backgroundColor: AppColors.hiVis,
         foregroundColor: Colors.white,
         onPressed: _addRepair,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('کێشەی نوێ', style: TextStyle(fontWeight: FontWeight.w900)),
+        icon: const Icon(Icons.send_rounded),
+        label: const Text('کێشە بنێرە بۆ وەرشە', style: TextStyle(fontWeight: FontWeight.w900)),
       ),
       child: RefreshIndicator(
         onRefresh: _load,
@@ -406,10 +350,34 @@ class _VehicleRepairsPageState extends State<_VehicleRepairsPage> {
             else if (list == null)
               const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
             else if (list.isEmpty)
-              const _EmptyCard(icon: Icons.build_circle_rounded, text: 'هیچ چاککردنەوەیەک نییە', sub: 'کێشەی نوێ لەگەڵ تێچوو لێرە تۆمار دەکرێت.')
+              const _EmptyCard(
+                icon: Icons.build_circle_rounded,
+                text: 'هیچ داواکارییەک نییە',
+                sub: 'کێشەی ئۆتۆمبێلەکە بنێرە بۆ وەرشە؛ دەبینرێت، قبوڵ یان ڕەت دەکرێتەوە و هەموو شتێک لێرە دەمێنێتەوە.',
+              )
             else ...[
-              _VTitle(Icons.build_circle_rounded, 'چاککردنەوەکان', '${list.length}'),
-              for (final r in list) _repairCard(r),
+              _VTitle(Icons.build_circle_rounded, 'داواکاری و چاککردنەوەکان', waiting > 0 ? '$waiting چاوەڕێ' : '${list.length}'),
+              for (final r in list)
+                RepairRequestCard(
+                  key: Key('vrepair-${r.id}'),
+                  r: r,
+                  onTap: () => showRepairTimeline(context, r),
+                  actions: !r.done && !r.rejected && widget.isAdmin && r.reqState == 'accepted'
+                      ? Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: FilledButton.tonalIcon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.present.withValues(alpha: .12),
+                              foregroundColor: AppColors.present,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            onPressed: () => _closeRepair(r),
+                            icon: const Icon(Icons.check_rounded, size: 18),
+                            label: const Text('چاککرایەوە', style: TextStyle(fontWeight: FontWeight.w800)),
+                          ),
+                        )
+                      : null,
+                ),
             ],
           ],
         ),

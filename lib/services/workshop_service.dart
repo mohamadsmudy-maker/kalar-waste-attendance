@@ -366,7 +366,8 @@ class WorkshopService {
 
   static Future<List<Repair>> history({int? vehicle, int limit = 200}) async {
     final r = await _db.rpc('workshop_history', params: {'p_vehicle': vehicle, 'p_limit': limit}) as List;
-    return [for (final m in r) Repair.fromMap(m as Map)];
+    // داواکارییە ڕەتکراوەکان لە سندوقی داواکاری دەمێننەوە، نەک لە مێژووی چاککردنەوە
+    return [for (final m in r) if ((m as Map)['status'] != 'rejected') Repair.fromMap(m)];
   }
 
   /// ١٢ مانگی ساڵێک بۆ ئۆتۆمبێلێک

@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
 import '../../services/ops_service.dart';
+import '../../services/repair_request_service.dart';
+import '../workshop/repair_requests_screen.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../store/store_screen.dart';
@@ -560,7 +562,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
     final mTrips = month.fold<int>(0, (a, l) => a + l.trips);
     // گاز تەنها لە مەخزەنەوە تۆمار دەکرێت (بە سکانی QR)
     final mLiters = _storeFuel;
-    final open = _repairs.where((r) => !r.done).length;
+    final open = _repairs.where((r) => !r.done && !r.rejected).length;
     void go(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page)).then((_) => _load());
     final body = RefreshIndicator(
       onRefresh: _load,
@@ -679,7 +681,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
   }
 }
 
-/// 🔧 کێشە / چاککردنەوەی نوێ → (وەسف، تێچوو)
+/// 🔧 کێشەی ئۆتۆمبێل بنێرە بۆ وەرشە → (وەسف، بەپەلە؟)
 class _RepairSheet extends StatefulWidget {
   const _RepairSheet({required this.vehicle});
 
@@ -691,7 +693,7 @@ class _RepairSheet extends StatefulWidget {
 
 class _RepairSheetState extends State<_RepairSheet> {
   final _desc = TextEditingController();
-  final _cost = TextEditingController();
+  bool _urgent = false;
   static const _quick = [
     ('تایە', Icons.tire_repair_rounded),
     ('بریک', Icons.do_not_step_rounded),
@@ -705,7 +707,6 @@ class _RepairSheetState extends State<_RepairSheet> {
   @override
   void dispose() {
     _desc.dispose();
-    _cost.dispose();
     super.dispose();
   }
 
@@ -713,17 +714,17 @@ class _RepairSheetState extends State<_RepairSheet> {
   Widget build(BuildContext context) {
     final ok = _desc.text.trim().length >= 2;
     return AttSheetFrame(
-      title: 'کێشە / چاککردنەوە',
+      title: 'کێشە بنێرە بۆ وەرشە',
       subtitle: widget.vehicle.name,
       accent: AppColors.hiVis,
       icon: Icons.build_rounded,
       button: attSheetButton(
         key: const Key('vrepair-save'),
-        label: ok ? 'تۆمارکردن' : 'بنووسە چی خراپ بووە',
-        icon: Icons.check_rounded,
+        label: ok ? 'ناردن بۆ وەرشە' : 'بنووسە چی خراپ بووە',
+        icon: Icons.send_rounded,
         color: AppColors.hiVis,
         onPressed: ok
-            ? () => Navigator.pop(context, (_desc.text.trim(), num.tryParse(_cost.text.replaceAll(',', '').trim())))
+            ? () => Navigator.pop(context, (_desc.text.trim(), _urgent))
             : null,
       ),
       children: [
@@ -754,10 +755,17 @@ class _RepairSheetState extends State<_RepairSheet> {
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
           ),
         ),
-        AttSheetFrame.label('تێچوو', trailing: Text('ئەگەر دەزانرێت', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted))),
-        VNumField(controller: _cost, label: 'دینار', icon: Icons.payments_outlined, suffix: 'د.', color: const Color(0xFF6A5ACD)),
-        const SizedBox(height: 12),
-        AttSheetFrame.info('دواتر لە وەرشە کاتێک چاک کرایەوە، تێچووی کۆتایی دەنووسرێت.'),
+        const SizedBox(height: 6),
+        SwitchListTile(
+          key: const Key('vrepair-urgent'),
+          contentPadding: EdgeInsets.zero,
+          value: _urgent,
+          activeThumbColor: attRed,
+          onChanged: (v) => setState(() => _urgent = v),
+          title: const Text('بەپەلە — ئۆتۆمبێلەکە ناجووڵێت', style: TextStyle(fontWeight: FontWeight.w800)),
+        ),
+        const SizedBox(height: 6),
+        AttSheetFrame.info('وەرشە ئاگادار دەکرێتەوە. کاتێک بیبینێت، قبوڵی بکات یان ڕەتی بکاتەوە (بە هۆکەی)، تۆ و ئەدمین ئاگادار دەکرێنەوە و هەموو شتێک لێرە دەمێنێتەوە.'),
       ],
     );
   }
@@ -767,7 +775,7 @@ class _RepairSheetState extends State<_RepairSheet> {
 class _CloseRepairSheet extends StatefulWidget {
   const _CloseRepairSheet({required this.repair});
 
-  final VehicleRepair repair;
+  final RepairRequest repair;
 
   @override
   State<_CloseRepairSheet> createState() => _CloseRepairSheetState();

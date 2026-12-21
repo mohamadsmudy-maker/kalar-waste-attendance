@@ -626,6 +626,7 @@ class VehicleRepair {
     required this.description,
     this.cost,
     this.done = false,
+    this.rejected = false,
     this.by = '',
   });
 
@@ -635,6 +636,9 @@ class VehicleRepair {
   final String description;
   final num? cost;
   final bool done;
+
+  /// وەرشە داواکارییەکەی ڕەتکردەوە
+  final bool rejected;
   final String by;
 
   factory VehicleRepair.fromMap(Map<String, dynamic> m) => VehicleRepair(
@@ -644,6 +648,7 @@ class VehicleRepair {
         description: '${m['description']}',
         cost: m['cost'] == null ? null : _n(m['cost']),
         done: m['status'] == 'done',
+        rejected: m['status'] == 'rejected',
         by: '${m['created_by_name'] ?? ''}',
       );
 }
