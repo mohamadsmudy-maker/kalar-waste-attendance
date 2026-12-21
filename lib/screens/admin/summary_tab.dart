@@ -667,7 +667,6 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
             '${w.deductionCount} لێبڕین • ${AttendanceService.money(w.deductions)}', attRed),
       if (w.overtimeCount > 0) fact(Icons.add_circle_outline_rounded, '${w.overtimeCount} ئیزافی', attGreen),
       if (w.leaves > 0) fact(Icons.event_busy_rounded, '${w.leaves} مۆڵەت', attBlue),
-      if (w.complaints > 0) fact(Icons.campaign_rounded, '${w.complaints} سکاڵا', attOrange),
     ];
     return Container(
       decoration: _card,

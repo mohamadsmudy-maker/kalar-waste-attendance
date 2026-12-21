@@ -182,20 +182,11 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    // هەموو داواکارییەکان لێرەن: کرێکار، مۆڵەت، سکاڵا، ئەکاونت، وێنە و گۆڕینی سەیارە
-    for (final l in ['داواکاری', 'مۆڵەت', 'سکاڵا', 'ئەکاونت', 'وێنەی سەرەکی', 'گۆڕینی سەیارە']) {
+    // هەموو داواکارییەکان لێرەن: کرێکار، مۆڵەت، ئەکاونت، وێنە و گۆڕینی سەیارە (سکاڵا لابراوە)
+    for (final l in ['داواکاری', 'مۆڵەت', 'ئەکاونت', 'وێنەی سەرەکی', 'گۆڕینی سەیارە']) {
       expect(find.byKey(Key('sub-$l')), findsOneWidget);
     }
-    await t.ensureVisible(find.byKey(const Key('sub-سکاڵا')));
-    await t.pump();
-    await t.tap(find.byKey(const Key('sub-سکاڵا')));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('سکاڵای نوێ'), findsOneWidget);
-    await t.ensureVisible(find.byKey(const Key('sub-مۆڵەت')));
-    await t.pump();
-    await t.tap(find.byKey(const Key('sub-مۆڵەت')));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('سکاڵای نوێ'), findsNothing);
+    expect(find.byKey(const Key('sub-سکاڵا')), findsNothing);
     expect(t.takeException(), isNull);
     await t.binding.setSurfaceSize(null);
   });

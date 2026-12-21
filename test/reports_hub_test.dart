@@ -142,7 +142,7 @@ void main() {
   testWidgets('every section opens without overflow (phone and desktop)', (t) async {
     for (final size in const [Size(400, 900), Size(1400, 900)]) {
       await _open(t, size);
-      for (final s in HubSection.values) {
+      for (final s in hubSections) {
         await _section(t, s);
         await t.pumpAndSettle();
         expect(find.byKey(Key('hub-page-${s.name}')), findsOneWidget, reason: '$s $size');
@@ -204,10 +204,7 @@ void main() {
     await _section(t, HubSection.teams);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('hub-teams-table')), findsOneWidget);
-    await _section(t, HubSection.complaints);
-    await t.pumpAndSettle();
-    // سکاڵای ئاب لە ماوەکەدا نییە
-    expect(find.descendant(of: find.byKey(const Key('hub-kpi-open')), matching: find.text('2')), findsOneWidget);
+    expect(find.byKey(const Key('hub-sec-complaints')), findsNothing);
     await _section(t, HubSection.coverage);
     await t.pumpAndSettle();
     expect(find.descendant(of: find.byKey(const Key('hub-kpi-cov')), matching: find.text('90٪')), findsOneWidget);

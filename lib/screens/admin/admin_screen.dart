@@ -44,7 +44,6 @@ import '../tracking_screen.dart';
 import 'account_requests_screen.dart';
 import 'admin_profile_screen.dart';
 import '../action_sheet.dart';
-import 'complaints_tab.dart';
 import 'control_tab.dart';
 import 'exchange_rate_card.dart';
 import 'fine_reasons_card.dart';
@@ -93,7 +92,6 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   bool _error = false;
   int _pending = 0;
   int _pendingLeaves = 0;
-  int _openComplaints = 0;
   AdminAlerts? _alerts;
   TabController? _tabs;
 
@@ -164,7 +162,6 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       _shifts = p.$2;
       _pending = 3;
       _pendingLeaves = 1;
-      _openComplaints = 2;
     } else {
       _loadBase();
       // سێلفییە کۆنەکان ڕۆژی جارێک دەسڕدرێنەوە (Supabase بێبەرامبەر ١ گیگابایتە)
@@ -214,7 +211,6 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _shifts = r[1] as List<AttShift>;
         _pending = r[2] as int;
         _pendingLeaves = r[3] as int;
-        _openComplaints = r[4] as int;
       });
     } catch (e) {
       debugPrint('⚠️ admin attendance: $e');
@@ -223,11 +219,11 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   }
 
   /// هەندێک بەش لە ناو بەشێکی گەورەتردان (دوگمەی سەرەوە):
-  /// داواکاری = داواکاری + مۆڵەت + سکاڵا، کارمەندان = کارمەندان + ئەکاونت + داواکاری ئەکاونت،
+  /// داواکاری = داواکاری + مۆڵەت + ئەکاونت + وێنە + گۆڕینی سەیارە، کارمەندان = کارمەندان + ئەکاونت + داواکاری ئەکاونت،
   /// ڕاپۆرت = مووچەی مانگ + ڕاپۆرتەکان، ڕێکخستن = ڕێکخستنی کار + کۆنترۆڵ
   static const _accountRequests = -4, _faces = -5, _swaps = -6;
   static const _inside = <int, (int, int)>{
-    1: (1, 0), 2: (1, 1), 6: (1, 2), _accountRequests: (1, 3), _faces: (1, 4), _swaps: (1, 5),
+    1: (1, 0), 2: (1, 1), 6: (1, 0), _accountRequests: (1, 2), _faces: (1, 3), _swaps: (1, 4),
     3: (3, 0), 8: (3, 1),
     5: (5, 0), _reports: (5, 1),
     9: (9, 0), 10: (9, 1),
@@ -256,12 +252,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   /// بەشەکانی پانێڵ: ئایکۆن، ناو، ژمارەی چاوەڕوان
   List<(IconData, String, int)> get _sections => [
     (Icons.insights_rounded, 'ئامار', 0),
-    (Icons.inbox_rounded, 'داواکاری', _pending + _pendingLeaves + _openComplaints + _accountAsks + _facesWaiting + _swapsWaiting),
+    (Icons.inbox_rounded, 'داواکاری', _pending + _pendingLeaves + _accountAsks + _facesWaiting + _swapsWaiting),
     (Icons.event_busy_rounded, 'مۆڵەت', _pendingLeaves),
     (Icons.groups_rounded, 'کارمەندان', 0),
     (Icons.today_rounded, 'ڕۆژانە', 0),
     (Icons.payments_rounded, 'ڕاپۆرت', 0),
-    (Icons.campaign_rounded, 'سکاڵاکان', _openComplaints),
+    (Icons.campaign_rounded, 'سکاڵاکان', 0), // شاراوە: سکاڵا لابراوە
     (Icons.local_shipping_rounded, 'سەیارەکان', 0),
     (Icons.manage_accounts_rounded, 'ئەکاونتەکان', 0),
     (Icons.tune_rounded, 'ڕێکخستن', 0),
@@ -316,8 +312,6 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _goTab(7);
       case 'docs':
         nav.push(MaterialPageRoute(builder: (_) => ExpiringDocsScreen(teams: _teams ?? const [], shifts: _shifts)));
-      case 'complaints':
-        _goTab(6);
     }
   }
 
@@ -346,7 +340,6 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           dashboard: (m) => HomeDashboard(
             month: m,
             loaders: widget.preview == null ? const HomeDashLoaders() : HomeDashLoaders.empty(),
-            openComplaints: _openComplaints,
             openRepairs: _alerts?.counts['repairs'] ?? 0,
             onOpen: _openDash,
           ),
@@ -360,7 +353,6 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         parts: [
           (Icons.inbox_rounded, 'داواکاری', _pending),
           (Icons.event_busy_rounded, 'مۆڵەت', _pendingLeaves),
-          (Icons.campaign_rounded, 'سکاڵا', _openComplaints),
           (Icons.how_to_reg_rounded, 'ئەکاونت', _accountAsks),
           (Icons.face_retouching_natural_rounded, 'وێنەی سەرەکی', _facesWaiting),
           (Icons.swap_horiz_rounded, 'گۆڕینی سەیارە', _swapsWaiting),
@@ -368,7 +360,6 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         children: [
           _RequestsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
           LeavesTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
-          ComplaintsTab(teams: teams, onChanged: _loadBase),
           AccountRequestsScreen(teams: teams, embedded: true, onChanged: _reloadAlerts),
           FaceReviewScreen(teams: teams, isAdmin: true, embedded: true),
           const VehicleSwapsScreen(embedded: true),
@@ -449,9 +440,9 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     );
   }
 
-  /// مۆبایل: بەشە سەرەکییەکان لە خوارەوە (ئامار، ڕۆژانە، کرێکاران، ڕاپۆرت، کورتەی ئەمڕۆ).
+  /// مۆبایل: بەشە سەرەکییەکان لە خوارەوە (ئامار، ڕۆژانە، داواکاری، کارمەندان، کورتەی ئەمڕۆ).
   /// بەشەکانی تر لە «ئامار» ەوە دەکرێنەوە و دوگمەی گەڕانەوەیان هەیە.
-  static const _primary = [0, 4, 3, 5, _summary];
+  static const _primary = [0, 4, 1, 3, _summary];
 
   Widget _narrow() => Builder(
     builder: (context) {

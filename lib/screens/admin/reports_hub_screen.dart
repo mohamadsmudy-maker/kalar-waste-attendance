@@ -40,6 +40,9 @@ enum HubSection {
   cards,
 }
 
+/// ئەو بەشانەی نیشان دەدرێن (سکاڵای هاووڵاتیان لابراوە)
+final hubSections = [for (final s in HubSection.values) if (s != HubSection.complaints) s];
+
 /// 📊 ڕاپۆرتەکان: یەک شوێن بۆ هەموو ڕاپۆرت، چارت، لیست، باج، QR و بەڵگەنامەکان.
 /// ژمارە و چارتەکان لێرەن؛ ڕاپۆرتە وردەکان بە یەک کلیک دەکرێنەوە.
 class ReportsHubScreen extends StatefulWidget {
@@ -630,7 +633,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
       children: [
-        for (final s in HubSection.values)
+        for (final s in hubSections)
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 8),
             child: _pill(
@@ -657,7 +660,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final s in HubSection.values)
+        for (final s in hubSections)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Material(
@@ -755,7 +758,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       : Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: AttSheetFrame.info(
-            'ئەم بەشە مانگانەیە: ${_mName(_month)}. ماوەی دڵخواز بۆ مەخزەن، گاز، سکاڵا و کۆڵانە.',
+            'ئەم بەشە مانگانەیە: ${_mName(_month)}. ماوەی دڵخواز بۆ مەخزەن، گاز و کۆڵانە.',
             icon: Icons.info_outline_rounded,
           ),
         );
@@ -766,7 +769,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     final docs = _docs.data ?? const <ExpiringDoc>[];
     final expired = docs.where((d) => d.expired).length;
     final cars = _cars.data ?? const <VehicleInfo>[];
-    final open = _compIn.where((c) => c.open).length;
     final cov = _cov.data;
     return [
       if (expired > 0) '$expired بەڵگەنامەی کارمەندان بەسەرچووە',
@@ -776,7 +778,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
         '${cars.where((c) => c.docsWarning).length} ئۆتۆمبێل کێشەی بەڵگەنامەی هەیە',
       if (cars.any((c) => c.licenseWarning))
         '${cars.where((c) => c.licenseWarning).length} ئۆتۆمبێل شۆفێر یان مۆڵەتی نییە',
-      if (open > 0) '$open سکاڵا هێشتا چارەسەر نەکراوە',
       if (cov != null && cov.days.isNotEmpty && cov.percent < 90)
         'پاککردنەوەی کۆڵانەکان ${cov.percent.round()}٪ ـە',
     ];
@@ -793,8 +794,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     final soon = (docs?.length ?? 0) - expired;
     final carDocs = cars?.where((c) => c.docsWarning).length ?? 0;
     final carLic = cars?.where((c) => c.licenseWarning).length ?? 0;
-    final comp = _compIn;
-    final open = comp.where((c) => c.open).length;
     final cov = _cov.data;
     return [
       _kpis([
@@ -847,15 +846,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
             label: 'لە ماوەی پێشوو',
           ),
           onTap: () => _go(HubSection.store),
-        ),
-        _Kpi(
-          key: const Key('hub-kpi-complaints'),
-          icon: Icons.campaign_rounded,
-          color: open > 0 ? attRed : AppColors.present,
-          label: 'سکاڵا',
-          value: _l(_comp, () => '${comp.length}'),
-          sub: _l(_comp, () => '$open چارەسەر نەکراوە'),
-          onTap: () => _go(HubSection.complaints),
         ),
         _Kpi(
           key: const Key('hub-kpi-coverage'),
@@ -915,17 +905,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
               carLic > 0 ? AppColors.warn : AppColors.present,
               () => _go(HubSection.vehicles),
             ),
-            _attention(
-              Icons.campaign_rounded,
-              'سکاڵای چارەسەرنەکراو',
-              _comp.busy
-                  ? '…'
-                  : open == 0
-                  ? 'هیچ نییە'
-                  : '$open سکاڵا',
-              open > 0 ? attRed : AppColors.present,
-              () => _go(HubSection.complaints),
-            ),
           ],
         ),
       ),
@@ -953,7 +932,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
         _tile(
           Icons.compare_arrows_rounded,
           'بەراوردی تیمەکان',
-          'ئامادەبوون، کەرەستە و سکاڵا',
+          'ئامادەبوون، مووچە و کەرەستە',
           () => _go(HubSection.teams),
         ),
         _tile(
@@ -1317,7 +1296,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
             'ئیزافی',
             'مووچە',
             'کەرەستە',
-            'سکاڵا',
           ],
           [
             for (final t in rows)
@@ -1331,7 +1309,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                 t.overtime,
                 t.salary,
                 t.store,
-                t.complaints,
               ],
           ],
         ),
@@ -1358,7 +1335,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                     DataColumn(label: Text('لێبڕین', style: h), numeric: true),
                     DataColumn(label: Text('ئیزافی', style: h), numeric: true),
                     DataColumn(label: Text('کەرەستە', style: h), numeric: true),
-                    DataColumn(label: Text('سکاڵا', style: h), numeric: true),
                   ],
                   rows: [
                     for (final t in rows)
@@ -1391,7 +1367,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                           DataCell(Text(_money(t.deductions))),
                           DataCell(Text(_money(t.overtime))),
                           DataCell(Text(_money(t.store))),
-                          DataCell(Text('${t.complaints}')),
                         ],
                       ),
                   ],
@@ -2316,7 +2291,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     final m = _pay[_month]?.data;
     final w = m?.job('worker');
     final st = _store.data;
-    final comp = _compIn;
     final cov = _cov.data;
     final rows = _now;
     final absent = [...rows.where((r) => r.daysAbsent > 0)]
@@ -2348,11 +2322,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           '${st?.moves ?? 0} جار',
         ),
         HubPdfKpi(
-          'سکاڵا',
-          '${comp.length}',
-          '${comp.where((c) => c.open).length} چارەسەر نەکراوە',
-        ),
-        HubPdfKpi(
           'پاککردنەوەی کۆڵان',
           cov == null || cov.days.isEmpty ? '—' : '${cov.percent.round()}٪',
         ),
@@ -2376,7 +2345,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
             'غیاب',
             'مۆڵەت',
             'لێبڕین',
-            'سکاڵا',
           ],
           [
             for (final t in teams)
@@ -2387,7 +2355,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                 '${t.absent}',
                 '${t.leave}',
                 _num(t.deductions),
-                '${t.complaints}',
               ],
           ],
         ),

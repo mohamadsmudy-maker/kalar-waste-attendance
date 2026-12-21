@@ -115,7 +115,7 @@ void main() {
     expect(find.text('3 چاککردنەوە • 4 ڕۆژ وەستان'), findsOneWidget);
     expect(find.text('2 چالاک'), findsOneWidget);
     expect(find.text('1 بەسەرچووە'), findsOneWidget);
-    expect(find.text('2 کراوە'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dash-complaints')), findsNothing);
 
     for (final k in [
       'pay',
@@ -124,7 +124,6 @@ void main() {
       'workshop',
       'vehicles',
       'docs',
-      'complaints',
     ]) {
       await t.tap(find.byKey(ValueKey('dash-$k')));
     }
@@ -135,7 +134,6 @@ void main() {
       'workshop',
       'vehicles',
       'docs',
-      'complaints',
     ]);
     expect(t.takeException(), isNull);
   });

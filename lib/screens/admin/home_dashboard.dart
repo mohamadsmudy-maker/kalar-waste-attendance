@@ -463,20 +463,6 @@ class _HomeDashboardState extends State<HomeDashboard> {
         alert: expired > 0,
         onTap: () => widget.onOpen('docs'),
       ),
-      _DashCard(
-        key: const ValueKey('dash-complaints'),
-        icon: Icons.campaign_rounded,
-        color: widget.openComplaints > 0 ? AppColors.danger : AppColors.present,
-        label: 'سکاڵا',
-        value: widget.openComplaints == 0
-            ? 'هیچ نییە'
-            : '${widget.openComplaints} کراوە',
-        sub: widget.openComplaints == 0
-            ? 'هەموو سکاڵاکان چارەسەر کراون'
-            : 'چاوەڕێی چارەسەرن',
-        alert: widget.openComplaints > 0,
-        onTap: () => widget.onOpen('complaints'),
-      ),
     ];
   }
 }
