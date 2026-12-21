@@ -1670,7 +1670,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     )
                   else if (_phase2 && !_autoMode)
                     Text(
-                      'لەسەر ناوی ئەوانە بدە کە ئامادەنەبوون. ئەوانی تر ئامادە تۆمار دەکرێن.',
+                      'لەسەر ناوی نەهاتووەکان بدە؛ ئەوانی تر ئامادە دەبن.',
                       style: TextStyle(
                         color: AppColors.muted,
                         fontSize: AppText.sm,
@@ -2161,17 +2161,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 ),
               ],
             ),
-          )
-        else
-          _hint(
-            Icons.palette_outlined,
-            'ڕەنگ: بەپێی دوگمەی «دەستپێکردنی کار»ی ئەپ. ✓/✗: نیشانەی تۆ.',
           ),
         if (mismatches > 0) ...[
           const SizedBox(height: 6),
           _hint(
             Icons.warning_amber_rounded,
-            '$mismatches کەس ناکۆکن — دووبارە بیانپشکنە.',
+            '$mismatches کەس ناکۆکن — بیانپشکنە.',
             color: attOrange,
           ),
         ] else if (!_autoMode) ...[
@@ -2350,15 +2345,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     ? attRed
                     : (!_dirty && _missed ? AppColors.muted : attGreen)));
     final mismatch = _mismatch(w);
-    final appText = !_phase2 && p != AppPresence.leave
-        ? null
-        : switch (p) {
-            AppPresence.came =>
-              'هات — لە ${attClock(w.startedAt!)} دوگمەی کاری داگرت',
-            AppPresence.notCame => 'دوگمەی کاری دانەگرتووە',
-            AppPresence.leave => 'مۆڵەتی هەیە — ئامادەنەبوون نییە',
-            AppPresence.noPhone => 'بێ مۆبایل — بە چاوی خۆت بیپشکنە',
-          };
     final auto = _auto(w);
     // 📱 خاوەن مۆبایل کە هێشتا دوگمەی کاری دانەگرتووە: چاوەڕێ (نە ئامادە، نە ئامادەنەبوو)
     final waiting = auto && !absent && w.startedAt == null;
@@ -2393,13 +2379,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: mismatch
-            ? const BorderSide(color: attOrange, width: 2)
-            : BorderSide.none,
+        side: BorderSide(color: mismatch ? attOrange.withValues(alpha: .55) : AppColors.line),
       ),
       child: Container(
         decoration: BoxDecoration(
-          border: BorderDirectional(start: BorderSide(color: color, width: 4)),
+          border: BorderDirectional(start: BorderSide(color: mismatch ? attOrange : color, width: 4)),
         ),
         child: ListTile(
           contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 4, 4, 4),
@@ -2474,90 +2458,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ),
           dense: plain,
           visualDensity: plain ? VisualDensity.compact : null,
-          subtitle: plain
-              ? null
-              : Text.rich(
-                  TextSpan(
-                    children: [
-                      if (w.isBorrowed)
-                        TextSpan(
-                          text:
-                              'لە «${w.borrowedFrom}» ـەوە${w.replacesName == null ? '' : ' — لە شوێنی ${w.replacesName}'}\n',
-                          style: const TextStyle(
-                            color: attBlue,
-                            fontWeight: FontWeight.w800,
-                            fontSize: AppText.sm,
-                          ),
-                        ),
-                      if (autoText != null)
-                        TextSpan(
-                          text: autoText,
-                          style: TextStyle(
-                            color: absent
-                                ? attRed
-                                : (waiting ? attOrange : attGreen),
-                            fontWeight: FontWeight.w800,
-                            fontSize: AppText.sm,
-                          ),
-                        )
-                      else if (appText != null)
-                        TextSpan(
-                          text: appText,
-                          style: TextStyle(
-                            color: color,
-                            fontWeight: FontWeight.w700,
-                            fontSize: AppText.sm,
-                          ),
-                        ),
-                      if (!w.onLeave && !auto)
-                        TextSpan(
-                          text:
-                              '${appText == null ? '' : '\n'}نیشانەی تۆ: ${absent ? (_restDay != null ? 'نەهات (پشوو)' : 'ئامادەنەبوون') : (_invert ? 'هات — ئیزافی' : 'ئامادە')}',
-                          style: TextStyle(
-                            color: absent ? attRed : attGreen,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      if (absent && w.absentNote != null)
-                        TextSpan(
-                          text: '\n🚪 ${w.absentNote}',
-                          style: const TextStyle(
-                            fontSize: AppText.sm,
-                            color: attRed,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      if (mismatch)
-                        const TextSpan(
-                          text: '   ⚠️ ناکۆکە، دڵنیابەرەوە',
-                          style: TextStyle(
-                            color: attOrange,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      if (w.endedEarlyAt != null)
-                        TextSpan(
-                          text:
-                              '\n🚪 لە ${attClock(w.endedEarlyAt!)} ڕۆیشت — ${endReasons[w.endReason] ?? ''}',
-                          style: const TextStyle(
-                            fontSize: AppText.sm,
-                            color: attOrange,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-          // تەنها کاتێک دوو دێڕ یان زیاتر هەبێت (ڕیزی مۆڵەت بەتاڵی زیادەی تێدا نەبێت)
-          isThreeLine:
-              [
-                w.isBorrowed,
-                appText != null || autoText != null,
-                !w.onLeave && !auto,
-                absent && w.absentNote != null,
-                w.endedEarlyAt != null,
-              ].where((b) => b).length >=
-              2,
+          subtitle: plain ? null : _tileInfo(w, absent, p, mismatch, auto, autoText, waiting),
           trailing: IconButton(
             tooltip: 'کردارەکان',
             style: IconButton.styleFrom(foregroundColor: AppColors.muted),
@@ -2566,6 +2467,61 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// 🏷️ زانیاری کورتی ڕیزی کرێکار: چیپی بچووک لە جیاتی چەند دێڕ دەق
+  Widget _tileInfo(AttRosterEntry w, bool absent, AppPresence p, bool mismatch, bool auto, String? autoText, bool waiting) {
+    final chips = <(String, Color, IconData)>[
+      if (autoText != null)
+        (autoText, absent ? attRed : (waiting ? attOrange : attGreen), waiting ? Icons.hourglass_empty_rounded : Icons.touch_app_rounded)
+      else if (_phase2 || p == AppPresence.leave)
+        switch (p) {
+          AppPresence.came => ('هات — ${attClock(w.startedAt!)}', attGreen, Icons.touch_app_rounded),
+          AppPresence.notCame => ('دوگمەی کاری نەداوە', attRed, Icons.phonelink_erase_rounded),
+          AppPresence.leave => ('مۆڵەت', attBlue, Icons.event_busy_rounded),
+          AppPresence.noPhone => ('بێ مۆبایل', AppColors.muted, Icons.phone_disabled_rounded),
+        },
+      if (!w.onLeave && !auto && absent)
+        (_restDay != null ? 'نەهات (پشوو)' : 'ئامادەنەبوو', attRed, Icons.close_rounded),
+      if (!w.onLeave && !auto && !absent && _invert) ('هات — ئیزافی', attGreen, Icons.add_task_rounded),
+      if (mismatch) ('ناکۆکە', attOrange, Icons.warning_amber_rounded),
+    ];
+    final lines = <(String, Color)>[
+      if (w.isBorrowed)
+        ('لە «${w.borrowedFrom}» ـەوە${w.replacesName == null ? '' : ' — لە شوێنی ${w.replacesName}'}', attBlue),
+      if (absent && w.absentNote != null) ('🚪 ${w.absentNote}', attRed),
+      if (w.endedEarlyAt != null) ('🚪 لە ${attClock(w.endedEarlyAt!)} ڕۆیشت — ${endReasons[w.endReason] ?? ''}', attOrange),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 6, runSpacing: 4, children: [
+          for (final (t, c, i) in chips)
+            Container(
+              padding: const EdgeInsets.fromLTRB(8, 2, 8, 3),
+              decoration: BoxDecoration(
+                color: c.withValues(alpha: .1),
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(i, size: 13, color: c),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(t,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c, fontSize: AppText.sm, fontWeight: FontWeight.w800)),
+                ),
+              ]),
+            ),
+        ]),
+        for (final (t, c) in lines)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text(t, style: TextStyle(color: c, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
+          ),
+      ]),
     );
   }
 
