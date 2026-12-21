@@ -53,6 +53,8 @@ Color kindColor(String k) => switch (k) {
   _ => _steel,
 };
 
+enum _WsFilter { all, shop, open, oil }
+
 class WorkshopScreen extends StatefulWidget {
   const WorkshopScreen({super.key, this.admin = false, this.preview, this.previewRepeats = const []});
 
@@ -72,11 +74,102 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
   List<WorkshopVehicle>? _vehicles;
   List<RepeatRepair> _repeats = const [];
   bool _error = false;
+  final _search = TextEditingController();
+  _WsFilter _filter = _WsFilter.all;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  static bool _oilDue(WorkshopVehicle v) => v.oilLeft != null && v.oilLeft! <= 500;
+
+  bool _match(WorkshopVehicle v, _WsFilter f) => switch (f) {
+    _WsFilter.all => true,
+    _WsFilter.shop => v.inShop,
+    _WsFilter.open => v.openCount > 0,
+    _WsFilter.oil => _oilDue(v),
+  };
+
+  /// ئەوانەی گرنگترن لە سەرەوە: وەستاو ← کێشە ← زەیت ← ناو
+  List<WorkshopVehicle> _visible(List<WorkshopVehicle> all) {
+    final q = _search.text.trim().toLowerCase();
+    int rank(WorkshopVehicle v) => v.inShop ? 0 : v.openCount > 0 ? 1 : _oilDue(v) ? 2 : 3;
+    return [
+      for (final v in all)
+        if (_match(v, _filter) &&
+            (q.isEmpty || '${v.name} ${v.plate ?? ''} ${v.driver ?? ''} ${vehicleCode(v.id)}'.toLowerCase().contains(q)))
+          v,
+    ]..sort((a, b) => rank(a).compareTo(rank(b)));
+  }
+
+  Widget _quick(IconData icon, String label, Color c, VoidCallback onTap, {Key? key}) => Expanded(
+    child: Material(
+      key: key,
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: _line),
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
+                child: Icon(icon, color: c, size: 22),
+              ),
+              const SizedBox(height: 6),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm)),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _kpi(IconData icon, String label, int n, Color c, _WsFilter f) {
+    final on = _filter == f;
+    return Expanded(
+      child: Material(
+        color: on ? c.withValues(alpha: .12) : AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: InkWell(
+          key: Key('ws-kpi-${f.name}'),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: () => setState(() => _filter = on ? _WsFilter.all : f),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: on ? c : _line, width: on ? 1.4 : 1),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, color: n > 0 ? c : _muted, size: 20),
+                const SizedBox(height: 4),
+                Text('$n', style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: n > 0 ? c : _muted)),
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppText.xs, color: _muted)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _load() async {
@@ -234,6 +327,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
   @override
   Widget build(BuildContext context) {
     final list = _vehicles;
+    final shown = list == null ? const <WorkshopVehicle>[] : _visible(list);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -281,8 +375,77 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
                           children: [
                             if (widget.admin) const DenialsBanner(src: 'repair'),
                             _Hero(list: list),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                _quick(Icons.insights_rounded, 'ڕاپۆرتی تێچوو', AppColors.brand, _report, key: const Key('ws-q-report')),
+                                const SizedBox(width: 8),
+                                _quick(Icons.qr_code_2_rounded, 'ستیکەری QR', const Color(0xFF6A4FB3), _stickers, key: const Key('ws-q-stickers')),
+                                const SizedBox(width: 8),
+                                _quick(Icons.refresh_rounded, 'نوێکردنەوە', attBlue, _load, key: const Key('ws-q-reload')),
+                                if (widget.admin) ...[
+                                  const SizedBox(width: 8),
+                                  _quick(Icons.manage_accounts_rounded, 'بەرپرسان', _amber, _staff, key: const Key('ws-q-staff')),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                _kpi(Icons.build_circle_rounded, 'وەستاو', list.where((v) => v.inShop).length, attRed, _WsFilter.shop),
+                                const SizedBox(width: 8),
+                                _kpi(Icons.report_problem_rounded, 'کێشەی کراوە', list.fold<int>(0, (a, v) => a + v.openCount), _amber, _WsFilter.open),
+                                const SizedBox(width: 8),
+                                _kpi(Icons.oil_barrel_rounded, 'پێویستی زەیت', list.where(_oilDue).length, const Color(0xFFB8860B), _WsFilter.oil),
+                              ],
+                            ),
                             const SizedBox(height: 16),
                             if (_repeats.isNotEmpty) ...[_repeatCard(list), const SizedBox(height: 16)],
+                            TextField(
+                              key: const Key('ws-search'),
+                              controller: _search,
+                              onChanged: (_) => setState(() {}),
+                              decoration: InputDecoration(
+                                hintText: 'گەڕان: ناو، ژمارە، تابلۆ یان شۆفێر',
+                                prefixIcon: const Icon(Icons.search_rounded),
+                                suffixIcon: _search.text.isEmpty
+                                    ? null
+                                    : IconButton(
+                                        icon: const Icon(Icons.close_rounded),
+                                        onPressed: () => setState(_search.clear),
+                                      ),
+                                filled: true,
+                                fillColor: AppColors.surface,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                                  borderSide: BorderSide(color: _line),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                                  borderSide: BorderSide(color: _line),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Text('ئۆتۆمبێلەکان', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
+                                const SizedBox(width: 8),
+                                Text(
+                                  shown.length == list.length ? '${list.length}' : '${shown.length} لە ${list.length}',
+                                  style: TextStyle(color: _muted, fontSize: AppText.sm),
+                                ),
+                                const Spacer(),
+                                if (_filter != _WsFilter.all)
+                                  TextButton.icon(
+                                    key: const Key('ws-clear-filter'),
+                                    onPressed: () => setState(() => _filter = _WsFilter.all),
+                                    icon: const Icon(Icons.filter_alt_off_rounded, size: 18),
+                                    label: const Text('هەموو'),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
                             if (list.isEmpty)
                               Padding(
                                 padding: EdgeInsets.all(30),
@@ -291,8 +454,14 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
                                   textAlign: TextAlign.center,
                                   style: TextStyle(color: _muted),
                                 ),
+                              )
+                            else if (shown.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.all(30),
+                                child: Text('هیچ ئۆتۆمبێلێک لەگەڵ ئەم گەڕان و فلتەرە ناگونجێت.',
+                                    textAlign: TextAlign.center, style: TextStyle(color: _muted)),
                               ),
-                            for (final v in list) ...[
+                            for (final v in shown) ...[
                               _VehicleTile(v: v, onTap: () => _open(v)),
                               const SizedBox(height: 10),
                             ],

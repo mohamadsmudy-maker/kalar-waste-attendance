@@ -288,4 +288,28 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('ئازار 2026'), findsWidgets, reason: 'a bar opens that month');
   });
+
+  testWidgets('workshop: filter chips and search narrow the vehicle list', (t) async {
+    t.view.physicalSize = const Size(900, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    const a = WorkshopVehicle(id: 1, name: 'کۆمپاکتەری 225', openCount: 1);
+    const b = WorkshopVehicle(id: 2, name: 'لۆدەری 7');
+    await t.pumpWidget(MaterialApp(home: WorkshopScreen(preview: ([a, b], const []))));
+    await t.pumpAndSettle();
+    expect(find.text('کۆمپاکتەری 225'), findsOneWidget);
+    expect(find.text('لۆدەری 7'), findsOneWidget);
+    await t.tap(find.byKey(const Key('ws-kpi-open')));
+    await t.pumpAndSettle();
+    expect(find.text('کۆمپاکتەری 225'), findsOneWidget);
+    expect(find.text('لۆدەری 7'), findsNothing);
+    await t.tap(find.byKey(const Key('ws-clear-filter')));
+    await t.enterText(find.byKey(const Key('ws-search')), 'لۆدەر');
+    await t.pumpAndSettle();
+    expect(find.text('کۆمپاکتەری 225'), findsNothing);
+    expect(find.text('لۆدەری 7'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('ws-search')), 'zzz');
+    await t.pumpAndSettle();
+    expect(find.textContaining('ناگونجێت'), findsOneWidget);
+  });
 }
