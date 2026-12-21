@@ -1,19 +1,14 @@
-// lib/screens/admin/account_requests_screen.dart
-//
 // 👤 داواکاریی ئەکاونت: بەشێکی جیا بۆ ئەو کەسانەی ئەکاونتیان دروست کردووە و چاوەڕێی پەسەندکردنن.
 //   • ئەگەر ژمارەی مۆبایلەکە هی کرێکارێک بێت ← پەسەندکردن بە یەک دەستلێدان
 //   • ڕۆڵی تر (چاودێر/ئەدمین/کرێکارێکی تر) یان ڕەتکردنەوە
-//   • مۆبایلی نوێ: ڕێگەدان یان ڕەتکردنەوە
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../services/account_requests.dart';
 import '../../services/attendance_service.dart';
 import '../../theme.dart';
-import '../../widgets/app_sheet.dart';
-import '../../widgets/att_alert.dart';
 import '../attendance_widgets.dart';
+import '../../widgets/att_alert.dart';
+import '../../widgets/app_sheet.dart';
 
 class AccountRequestsScreen extends StatefulWidget {
   const AccountRequestsScreen({super.key, required this.teams, this.embedded = false, this.onChanged});
@@ -23,7 +18,7 @@ class AccountRequestsScreen extends StatefulWidget {
   /// لە ناو بەشی «کارمەندان» ی پانێڵ: بێ شریتی سەرەوە
   final bool embedded;
 
-  /// دوای هەر گۆڕانێک (بارکردن، پەسەندکردن، ڕەتکردنەوە) بۆ نوێکردنەوەی ژمارەی سەر بەشەکە
+  /// دوای هەر نوێکردنەوەیەک (بۆ ژمارەی سەر بەشەکە)
   final VoidCallback? onChanged;
 
   @override
@@ -34,16 +29,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
   List<AccountRequest>? _items;
   List<DeviceRequest> _devices = const [];
   String? _error;
-
-  /// کارتە سەرقاڵەکان. کلیل پێشگری هەیە (`acc:` / `dev:`)، چونکە هەردوو جۆر
-  /// ناسنامەی بەکارهێنەری Supabase ن و یەک کەس دەکرێت لە هەردوو لیستدا بێت.
   final _busy = <String>{};
-
-  /// ژمارەی دوایین بارکردن: وەڵامێکی کۆن کە دواتر گەیشت لیستی نوێ ناسڕێتەوە
-  int _loadSeq = 0;
-
-  static String _accKey(String id) => 'acc:$id';
-  static String _devKey(String id) => 'dev:$id';
 
   @override
   void initState() {
@@ -51,34 +37,18 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
     _load();
   }
 
-  /// `(a, b).wait` هەڵەکە لە ناو ParallelWaitError دەپێچێتەوە؛ هۆکاری ڕاستەقینە دەردەهێنرێت
-  /// بۆ ئەوەی friendlyError پەیامی دروست پیشان بدات (بۆ نموونە «ئینتەرنێت نییە»).
-  static Object _cause(Object e) => switch (e) {
-    ParallelWaitError(errors: (AsyncError(:final error), _)) => error,
-    ParallelWaitError(errors: (_, AsyncError(:final error))) => error,
-    _ => e,
-  };
-
   Future<void> _load() async {
-    final seq = ++_loadSeq;
     try {
-      final (items, devices) = await (AccountRequest.load(), DeviceRequest.load()).wait;
-      if (!mounted || seq != _loadSeq) return;
+      final (l, d) = await (AccountRequest.load(), DeviceRequest.load()).wait;
+      if (!mounted) return;
       setState(() {
-        _items = items;
-        _devices = devices;
+        _items = l;
+        _devices = d;
         _error = null;
       });
       widget.onChanged?.call();
     } catch (e) {
-      if (!mounted || seq != _loadSeq) return;
-      final message = friendlyError(_cause(e), 'لیستەکە نەهات');
-      // لیستێک پێشتر هەیە: لەبری سڕینەوەی تەنها ئاگادار دەکرێتەوە
-      if (_items != null) {
-        attSnack(context, message, ok: false);
-      } else {
-        setState(() => _error = message);
-      }
+      if (mounted) setState(() => _error = friendlyError(e, 'لیستەکە نەهات'));
     }
   }
 
@@ -92,29 +62,25 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
   }
 
   Future<void> _run(AccountRequest r, Future<String> Function() action, String done) async {
-    final key = _accKey(r.id);
-    if (_busy.contains(key)) return;
-    setState(() => _busy.add(key));
+    setState(() => _busy.add(r.id));
     try {
       final res = await action();
       if (!mounted) return;
       if (res == 'ok') {
         attSnack(context, done);
         setState(() => _items = _items?.where((x) => x.id != r.id).toList());
-        // 🔔 ژمارەی سەر بەشەکە یەکسەر نوێ دەبێتەوە، نەک دوای ٥ خولەکی polling
-        widget.onChanged?.call();
       } else {
         attSnack(
           context,
           res == 'not_found' ? 'ئەم داواکارییە پێشتر یەکلایی کراوەتەوە' : AttendanceService.message(res),
           ok: false,
         );
-        unawaited(_load());
+        _load();
       }
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e), ok: false);
     } finally {
-      if (mounted) setState(() => _busy.remove(key));
+      if (mounted) setState(() => _busy.remove(r.id));
     }
   }
 
@@ -152,14 +118,10 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
 
   /// دیاریکردنی ڕۆڵ بە دەست: کرێکار (هەڵبژاردن لە لیست)، چاودێر (تیمەکان) یان ئەدمین
   Future<void> _chooseRole(AccountRequest r) async {
-    var workers = const <AttWorker>[];
-    var workersFailed = false;
+    List<AttWorker> workers = const [];
     try {
       workers = (await AttendanceService.workers()).where((w) => w.active).toList();
-    } catch (e) {
-      debugPrint('⚠️ account request workers: $e');
-      workersFailed = true;
-    }
+    } catch (_) {}
     if (!mounted) return;
     var role = 'worker';
     int? workerId = r.workerId;
@@ -170,119 +132,97 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: StatefulBuilder(
-          builder: (ctx, set) {
-            // دوگمەی پەسەندکردن تەنها کاتێک چالاکە کە هەڵبژاردنەکە تەواوە
-            final canApprove = switch (role) {
-              'supervisor' => teams.isNotEmpty,
-              'worker' => workerId != null,
-              _ => true,
-            };
-            return AttAlert(
-              title: Text(r.name.isEmpty ? r.phone : r.name),
-              content: SizedBox(
-                width: 360,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SegmentedButton<String>(
-                        showSelectedIcon: false,
-                        segments: const [
-                          ButtonSegment(value: 'worker', label: Text('کرێکار'), icon: Icon(Icons.engineering_rounded)),
-                          ButtonSegment(value: 'supervisor', label: Text('چاودێر'), icon: Icon(Icons.badge_rounded)),
-                          ButtonSegment(
-                            value: 'admin',
-                            label: Text('ئەدمین'),
-                            icon: Icon(Icons.admin_panel_settings_rounded),
-                          ),
-                        ],
-                        selected: {role},
-                        onSelectionChanged: (s) => set(() {
-                          role = s.first;
-                          workerId = role == 'worker' ? r.workerId : null;
-                        }),
-                      ),
-                      const SizedBox(height: 12),
-                      if (role == 'admin')
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: attRed.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                          ),
-                          child: const Text(
-                            '⚠️ ئەدمین دەسەڵاتی تەواوی هەیە: مووچە، کرێکاران و هەموو ڕێکخستنەکان.',
-                            style: TextStyle(color: attRed, fontWeight: FontWeight.w700),
-                          ),
+          builder: (ctx, set) => AttAlert(
+            title: Text(r.name.isEmpty ? r.phone : r.name),
+            content: SizedBox(
+              width: 360,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: 'worker', label: Text('کرێکار'), icon: Icon(Icons.engineering_rounded)),
+                        ButtonSegment(value: 'supervisor', label: Text('چاودێر'), icon: Icon(Icons.badge_rounded)),
+                        ButtonSegment(
+                          value: 'admin',
+                          label: Text('ئەدمین'),
+                          icon: Icon(Icons.admin_panel_settings_rounded),
                         ),
-                      if (role == 'supervisor') ...[
-                        const Text('چاودێری کام تیمە؟', style: TextStyle(fontWeight: FontWeight.w800)),
-                        for (final t in widget.teams)
-                          CheckboxListTile(
-                            contentPadding: EdgeInsets.zero,
-                            dense: true,
-                            value: teams.contains(t.key),
-                            title: Text(t.name),
-                            onChanged: (v) => set(() => v == true ? teams.add(t.key) : teams.remove(t.key)),
-                          ),
                       ],
-                      if (role == 'worker') ...[
-                        const Text('کام کرێکارە؟', style: TextStyle(fontWeight: FontWeight.w800)),
-                        if (workersFailed)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 12),
-                            child: Text(
-                              'لیستی کرێکاران نەهات. پەنجەرەکە دابخە و دووبارە هەوڵ بدەرەوە، یان ڕۆڵێکی تر هەڵبژێرە.',
-                              style: TextStyle(color: attRed, fontWeight: FontWeight.w700),
-                            ),
-                          )
-                        else ...[
-                          TextField(
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              prefixIcon: Icon(Icons.search_rounded),
-                              hintText: 'گەڕان بە ناو',
-                            ),
-                            onChanged: (v) => set(() => query = v.trim()),
-                          ),
-                          SizedBox(
-                            height: 240,
-                            child: ListView(
-                              children: [
-                                for (final w in workers.where(
-                                  (w) =>
-                                      !w.isSupervisor && (query.isEmpty || w.name.contains(query) || w.id == workerId),
-                                ))
-                                  ListTile(
-                                    dense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                    selected: w.id == workerId,
-                                    leading: Icon(
-                                      w.id == workerId ? Icons.check_circle_rounded : Icons.person_outline_rounded,
-                                    ),
-                                    title: Text(w.name),
-                                    subtitle: Text('${w.jobName} • ${_teamName(w.team)}'),
-                                    onTap: () => set(() => workerId = w.id),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
+                      selected: {role},
+                      onSelectionChanged: (s) => set(() {
+                        role = s.first;
+                        workerId = role == 'worker' ? r.workerId : null;
+                      }),
+                    ),
+                    const SizedBox(height: 12),
+                    if (role == 'admin')
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: attRed.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                        child: const Text(
+                          '⚠️ ئەدمین دەسەڵاتی تەواوی هەیە: مووچە، کرێکاران و هەموو ڕێکخستنەکان.',
+                          style: TextStyle(color: attRed, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    if (role == 'supervisor') ...[
+                      const Text('چاودێری کام تیمە؟', style: TextStyle(fontWeight: FontWeight.w800)),
+                      for (final t in widget.teams)
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          value: teams.contains(t.key),
+                          title: Text(t.name),
+                          onChanged: (v) => set(() => v == true ? teams.add(t.key) : teams.remove(t.key)),
+                        ),
                     ],
-                  ),
+                    if (role == 'worker') ...[
+                      const Text('کام کرێکارە؟', style: TextStyle(fontWeight: FontWeight.w800)),
+                      TextField(
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          prefixIcon: Icon(Icons.search_rounded),
+                          hintText: 'گەڕان بە ناو',
+                        ),
+                        onChanged: (v) => set(() => query = v.trim()),
+                      ),
+                      SizedBox(
+                        height: 240,
+                        child: ListView(
+                          children: [
+                            for (final w in workers.where(
+                              (w) => !w.isSupervisor && (query.isEmpty || w.name.contains(query) || w.id == workerId),
+                            ))
+                              ListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                selected: w.id == workerId,
+                                leading: Icon(
+                                  w.id == workerId ? Icons.check_circle_rounded : Icons.person_outline_rounded,
+                                ),
+                                title: Text(w.name),
+                                subtitle: Text('${w.jobName} • ${_teamName(w.team)}'),
+                                onTap: () => set(() => workerId = w.id),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('پاشگەزبوونەوە')),
-                FilledButton(
-                  onPressed: canApprove ? () => Navigator.pop(ctx, true) : null,
-                  child: const Text('پەسەندکردن'),
-                ),
-              ],
-            );
-          },
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('پاشگەزبوونەوە')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('پەسەندکردن')),
+            ],
+          ),
         ),
       ),
     );
@@ -321,94 +261,87 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: widget.embedded ? Colors.transparent : AppColors.paper,
-        appBar: widget.embedded
-            ? null
-            : AppBar(
-                backgroundColor: const Color(0xFF0B3A24),
-                foregroundColor: Colors.white,
-                title: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        appBar: widget.embedded ? null : AppBar(
+          backgroundColor: const Color(0xFF0B3A24),
+          foregroundColor: Colors.white,
+          title: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('داواکاریی ئەکاونت', style: TextStyle(fontWeight: FontWeight.w800)),
+              Text(
+                'ئەو کەسانەی ئەکاونتیان دروست کردووە و چاوەڕێی تۆن',
+                style: TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF)),
+              ),
+            ],
+          ),
+          actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: 'نوێکردنەوە')],
+        ),
+        body: WideBody(maxWidth: 980, child: RefreshIndicator(
+          onRefresh: _load,
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final side = c.maxWidth > 760 ? (c.maxWidth - 720) / 2 : 14.0;
+              if (_error != null && items == null) {
+                return ListView(
+                  padding: EdgeInsets.fromLTRB(side, 40, side, 40),
                   children: [
-                    Text('داواکاریی ئەکاونت', style: TextStyle(fontWeight: FontWeight.w800)),
-                    Text(
-                      'ئەو کەسانەی ئەکاونتیان دروست کردووە و چاوەڕێی تۆن',
-                      style: TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF)),
+                    Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.muted),
+                    const SizedBox(height: 10),
+                    Text(_error!, textAlign: TextAlign.center),
+                    const SizedBox(height: 10),
+                    Center(
+                      child: FilledButton(onPressed: _load, child: const Text('دووبارە هەوڵ بدەرەوە')),
                     ),
                   ],
-                ),
-                actions: [
-                  IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: 'نوێکردنەوە'),
-                ],
-              ),
-        body: WideBody(
-          maxWidth: 980,
-          child: RefreshIndicator(
-            onRefresh: _load,
-            child: LayoutBuilder(
-              builder: (context, c) {
-                final side = c.maxWidth > 760 ? (c.maxWidth - 720) / 2 : 14.0;
-                if (_error != null && items == null) {
-                  return ListView(
-                    padding: EdgeInsets.fromLTRB(side, 40, side, 40),
-                    children: [
-                      Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.muted),
-                      const SizedBox(height: 10),
-                      Text(_error!, textAlign: TextAlign.center),
-                      const SizedBox(height: 10),
-                      Center(
-                        child: FilledButton(onPressed: _load, child: const Text('دووبارە هەوڵ بدەرەوە')),
-                      ),
-                    ],
-                  );
-                }
-                if (items == null) return const Center(child: CircularProgressIndicator());
-                if (items.isEmpty && _devices.isEmpty) {
-                  return ListView(
-                    padding: EdgeInsets.fromLTRB(side, 60, side, 40),
-                    children: [
-                      Container(
-                        width: 84,
-                        height: 84,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: attGreen.withValues(alpha: 0.1), shape: BoxShape.circle),
-                        child: const Icon(Icons.how_to_reg_rounded, size: 42, color: attGreen),
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'هیچ داواکارییەک نییە',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w800),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'کاتێک کرێکارێک ئەکاونت دروست دەکات یان داوای ڕێگەپێدانی مۆبایلی نوێ دەکات، لێرە دەردەکەوێت و ئاگادار دەکرێیتەوە.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: AppColors.muted),
-                      ),
-                    ],
-                  );
-                }
-                final matched = items.where((r) => r.matched && !r.workerTaken).length;
+                );
+              }
+              if (items == null) return const Center(child: CircularProgressIndicator());
+              if (items.isEmpty && _devices.isEmpty) {
                 return ListView(
-                  padding: EdgeInsets.fromLTRB(side, 14, side, 30),
+                  padding: EdgeInsets.fromLTRB(side, 60, side, 40),
                   children: [
-                    if (_devices.isNotEmpty) ...[
-                      _section(Icons.phonelink_setup_rounded, 'مۆبایلی نوێ', _devices.length),
-                      for (final d in _devices) ...[_deviceCard(d), const SizedBox(height: 12)],
-                      const SizedBox(height: 8),
-                    ],
-                    if (items.isNotEmpty) ...[
-                      if (_devices.isNotEmpty) _section(Icons.person_add_alt_1_rounded, 'ئەکاونتی نوێ', items.length),
-                      _header(items.length, matched),
-                      const SizedBox(height: 14),
-                      for (final r in items) ...[_card(r), const SizedBox(height: 12)],
-                    ],
+                    Container(
+                      width: 84,
+                      height: 84,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: attGreen.withValues(alpha: 0.1), shape: BoxShape.circle),
+                      child: const Icon(Icons.how_to_reg_rounded, size: 42, color: attGreen),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'هیچ داواکارییەک نییە',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'کاتێک کرێکارێک ئەکاونت دروست دەکات یان داوای ڕێگەپێدانی مۆبایلی نوێ دەکات، لێرە دەردەکەوێت و ئاگادار دەکرێیتەوە.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.muted),
+                    ),
                   ],
                 );
-              },
-            ),
+              }
+              final matched = items.where((r) => r.matched && !r.workerTaken).length;
+              return ListView(
+                padding: EdgeInsets.fromLTRB(side, 14, side, 30),
+                children: [
+                  if (_devices.isNotEmpty) ...[
+                    _section(Icons.phonelink_setup_rounded, 'مۆبایلی نوێ', _devices.length),
+                    for (final d in _devices) ...[_deviceCard(d), const SizedBox(height: 12)],
+                    const SizedBox(height: 8),
+                  ],
+                  if (items.isNotEmpty) ...[
+                    if (_devices.isNotEmpty) _section(Icons.person_add_alt_1_rounded, 'ئەکاونتی نوێ', items.length),
+                    _header(items.length, matched),
+                    const SizedBox(height: 14),
+                    for (final r in items) ...[_card(r), const SizedBox(height: 12)],
+                  ],
+                ],
+              );
+            },
           ),
-        ),
+        )),
       ),
     );
   }
@@ -434,24 +367,21 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
   );
 
   Future<void> _runDevice(DeviceRequest d, Future<String> Function() action, String done) async {
-    final key = _devKey(d.id);
-    if (_busy.contains(key)) return;
-    setState(() => _busy.add(key));
+    setState(() => _busy.add(d.id));
     try {
       final res = await action();
       if (!mounted) return;
       if (res == 'ok') {
         attSnack(context, done);
         setState(() => _devices = _devices.where((x) => x.id != d.id).toList());
-        widget.onChanged?.call();
       } else {
         attSnack(context, AttendanceService.message(res), ok: false);
-        unawaited(_load());
+        _load();
       }
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e), ok: false);
     } finally {
-      if (mounted) setState(() => _busy.remove(key));
+      if (mounted) setState(() => _busy.remove(d.id));
     }
   }
 
@@ -478,7 +408,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
   }
 
   Widget _deviceCard(DeviceRequest d) {
-    final busy = _busy.contains(_devKey(d.id));
+    final busy = _busy.contains(d.id);
     final title = (d.workerName ?? '').isNotEmpty ? d.workerName! : (d.name.isEmpty ? d.phone : d.name);
     return Container(
       key: ValueKey('dev-${d.id}'),
@@ -522,10 +452,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: attBlue.withValues(alpha: 0.07),
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            ),
+            decoration: BoxDecoration(color: attBlue.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(AppRadius.md)),
             child: Text(
               'داوای کردووە لەسەر مۆبایلێکی نوێ بچێتە ژوورەوە'
               '${d.boundAt == null ? '' : '. مۆبایلی پێشووی لە ${AttendanceService.dmy(d.boundAt!)} بەسترابوو'}.',
@@ -607,10 +534,9 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
   );
 
   Widget _card(AccountRequest r) {
-    final busy = _busy.contains(_accKey(r.id));
+    final busy = _busy.contains(r.id);
     final canQuick = r.matched && !r.workerTaken;
-    final name = r.name.trim();
-    final initial = name.isEmpty ? '؟' : name.characters.first;
+    final initial = r.name.isEmpty ? '؟' : r.name.characters.first;
     return Container(
       key: ValueKey('req-${r.id}'),
       decoration: BoxDecoration(
@@ -638,7 +564,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      name.isEmpty ? 'بێ ناو' : name,
+                      r.name.isEmpty ? 'بێ ناو' : r.name,
                       style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 2),
@@ -646,7 +572,11 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                       children: [
                         Icon(Icons.phone_rounded, size: 14, color: AppColors.muted),
                         const SizedBox(width: 4),
-                        Text(r.phone, textDirection: TextDirection.ltr, style: TextStyle(color: AppColors.muted)),
+                        Text(
+                          r.phone,
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(color: AppColors.muted),
+                        ),
                       ],
                     ),
                   ],
@@ -733,7 +663,10 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(color: c, fontWeight: FontWeight.w800)),
+                Text(
+                  title,
+                  style: TextStyle(color: c, fontWeight: FontWeight.w800),
+                ),
                 const SizedBox(height: 2),
                 Text(sub, style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
               ],
