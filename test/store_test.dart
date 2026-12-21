@@ -100,9 +100,9 @@ void main() {
     expect(find.text('دانی هەمووی (2 شت)'), findsOneWidget);
     await t.tap(find.byKey(const Key('issue-send')));
     await t.pumpAndSettle();
-    expect(sent.length, 2);
-    expect(sent.first, (2, 2));
-    expect(find.text('2 شت درا بە ئەحمەد'), findsOneWidget);
+    // گاز بێ سکانی QR نادرێت: هیچ نانێردرێت
+    expect(sent, isEmpty);
+    expect(find.textContaining('گاز تەنها بە سکانی QR دەدرێت'), findsOneWidget);
   });
 
   testWidgets('shows when the item was last given and swaps a broken one', (t) async {

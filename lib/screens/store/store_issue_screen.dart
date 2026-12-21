@@ -236,6 +236,11 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     if (to == null) return;
     if (_item != null && !_addCurrent()) return;
     if (_cart.isEmpty) return;
+    // ⛽ گاز تەنها بە سکانی QR دەدرێت (باجی شۆفێر یان ستیکەری ئۆتۆمبێل)
+    if (!_scanned && _cart.any((l) => l.item.fuel)) {
+      setState(() => _err = 'گاز تەنها بە سکانی QR دەدرێت: باجی شۆفێر یان ستیکەری ئۆتۆمبێل سکان بکە.');
+      return;
+    }
     FocusScope.of(context).unfocus();
     // چاودێر: بۆ خۆیەتی یان بۆ دابەشکردن بەسەر کرێکارەکانی؟
     if (to.supervisor && _cart.any(_lotable)) {
@@ -784,7 +789,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         ),
       ),
       const SizedBox(height: 10),
-      if (!_manual)
+      if (!_manual && widget.item?.fuel != true)
         Align(
           child: TextButton.icon(
             key: const Key('issue-manual'),

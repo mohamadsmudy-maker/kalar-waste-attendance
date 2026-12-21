@@ -1246,7 +1246,6 @@ class _StoreScreenState extends State<StoreScreen> {
   // ── ئۆتۆمبێل ──
   Widget _vehicleTab() {
     final list = _vehicles!;
-    final fuel = _items!.where((i) => i.fuel && i.active).firstOrNull;
     if (list.isEmpty) {
       return Center(
         child: Padding(
@@ -1323,10 +1322,10 @@ class _StoreScreenState extends State<StoreScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      _vehicleCard(list[0], fuel),
+                      _vehicleCard(list[0]),
                     ],
                   )
-                : _vehicleCard(list[j - 1], fuel),
+                : _vehicleCard(list[j - 1]),
       ),
     );
   }
@@ -1362,11 +1361,8 @@ class _StoreScreenState extends State<StoreScreen> {
     );
   }
 
-  Widget _vehicleCard(StoreVehicle v, StoreItem? fuel) => _VehicleCard(
+  Widget _vehicleCard(StoreVehicle v) => _VehicleCard(
         v: v,
-        onFuel: fuel == null
-            ? null
-            : () => _issue(to: StoreTarget.vehicle(v.id, v.name, sub: v.plate ?? ''), item: fuel),
         onKm: () => _odometer(v),
         onHistory: () => Navigator.of(context).push(
           MaterialPageRoute(
@@ -2038,9 +2034,8 @@ class _QuotaBar extends StatelessWidget {
 }
 
 class _VehicleCard extends StatelessWidget {
-  const _VehicleCard({required this.v, required this.onFuel, required this.onKm, required this.onHistory});
+  const _VehicleCard({required this.v, required this.onKm, required this.onHistory});
   final StoreVehicle v;
-  final VoidCallback? onFuel;
   final VoidCallback onKm, onHistory;
 
   @override
@@ -2154,19 +2149,6 @@ class _VehicleCard extends StatelessWidget {
               style: TextStyle(fontSize: AppText.sm, color: _muted),
             ),
           ],
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 46,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: _fuelC,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-              ),
-              onPressed: onFuel,
-              icon: const Icon(Icons.local_gas_station_rounded),
-              label: const Text('گاز بدە', style: TextStyle(fontWeight: FontWeight.w800)),
-            ),
-          ),
         ],
       ),
     );
