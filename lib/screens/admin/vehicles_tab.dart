@@ -587,6 +587,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
                   _VCmd(
                     key: const Key('vcmd-qr'),
                     icon: Icons.qr_code_2_rounded,
+                    leading: QrImage(vehicleQrData(v.id), size: 44),
                     title: 'QRی سەیارە',
                     sub: 'بۆ گاز و وەرشە نیشانی بدە',
                     badge: vehicleCode(v.id),
@@ -901,12 +902,6 @@ class _VehicleHero extends StatelessWidget {
                 style: const TextStyle(color: Colors.white70, fontSize: AppText.sm),
               ),
             ]),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.xl)),
-            child: Text(vehicleCode(v.id),
-                style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w900, letterSpacing: .5)),
           ),
         ]),
         if (v.driverName != null) ...[

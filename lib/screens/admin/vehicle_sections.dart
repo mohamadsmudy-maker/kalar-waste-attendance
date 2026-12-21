@@ -50,8 +50,11 @@ class _VCmd extends StatelessWidget {
     required this.color,
     required this.onTap,
     this.badge,
+    this.leading,
   });
 
+  /// جێگرەوەی ئایکۆن (بۆ نموونە QRی ڕاستەقینە)
+  final Widget? leading;
   final IconData icon;
   final String title;
   final String sub;
@@ -76,10 +79,15 @@ class _VCmd extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(AppRadius.lg)),
-                  child: Icon(icon, color: color),
+                  width: 48,
+                  height: 48,
+                  padding: leading == null ? null : const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: leading == null ? color.withValues(alpha: .13) : Colors.white,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    border: leading == null ? null : Border.all(color: color.withValues(alpha: .35)),
+                  ),
+                  child: leading ?? Icon(icon, color: color),
                 ),
                 const Spacer(),
                 if (badge != null) _Pill(badge!, color),
