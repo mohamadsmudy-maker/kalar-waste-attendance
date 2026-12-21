@@ -6,6 +6,10 @@ import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
 import '../../services/file_export.dart';
+import '../../services/hub_pdf.dart';
+import '../../services/ops_reports.dart';
+import '../../services/store_report.dart' show ReportRange, ReportSpan;
+import '../reports/report_kit.dart';
 import '../../services/store_service.dart';
 import '../../services/workshop_service.dart';
 import '../../theme.dart';
@@ -1355,26 +1359,26 @@ class _RepairCardState extends State<RepairCard> {
 // 📊 ڕاپۆرتی تێچوو
 // ═══════════════════════════════════════════════════════════════════
 class WorkshopReportScreen extends StatefulWidget {
-  const WorkshopReportScreen({super.key});
+  const WorkshopReportScreen({super.key, this.initial, this.preview});
+  final ReportRange? initial;
+
+  /// بۆ تاقیکردنەوە: تێچووی ئۆتۆمبێلەکان و چاکردنەوەکان بەبێ سێرڤەر
+  final (List<VehicleCost>, List<Repair>)? preview;
 
   @override
   State<WorkshopReportScreen> createState() => _WorkshopReportScreenState();
 }
 
+enum _WsTab { vehicles, kinds, shops, repairs }
+
 class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
-  int _range = 0; // 0 ئەم مانگە، 1 مانگی پێشوو، 2 ئەمساڵ
+  late ReportRange _range = widget.initial ?? ReportRange.of(ReportSpan.month, DateTime.now());
+  WorkshopReport? _r;
   List<VehicleCost>? _rows;
   List<Repair>? _all;
-  bool _error = false;
-
-  (DateTime, DateTime) get _span {
-    final n = DateTime.now();
-    return switch (_range) {
-      1 => (DateTime(n.year, n.month - 1), DateTime(n.year, n.month, 0)),
-      2 => (DateTime(n.year), DateTime(n.year, 12, 31)),
-      _ => (DateTime(n.year, n.month), DateTime(n.year, n.month + 1, 0)),
-    };
-  }
+  Object? _error;
+  _WsTab _tab = _WsTab.vehicles;
+  int _seq = 0;
 
   @override
   void initState() {
@@ -1382,153 +1386,371 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
     _load();
   }
 
-  /// [keep]: دوای گەڕانەوە لە پەڕەیەک لیستەکە نامێنێتە بەتاڵ (شوێنی سکڕۆڵ دەمێنێت)
-  Future<void> _load({bool keep = false}) async {
-    if (!keep) setState(() => _rows = null);
+  Future<void> _load() async {
+    final my = ++_seq;
+    setState(() => _error = null);
     try {
-      final (a, b) = _span;
-      final r = await Future.wait([WorkshopService.summary(a, b), WorkshopService.history(limit: 1000)]);
-      if (!mounted) return;
+      final a = _range.from, b = _range.to;
+      final r = await Future.wait([
+        WorkshopReport.loader(_range),
+        if (widget.preview case final p?) Future.value(p.$1) else WorkshopService.summary(a, b),
+        if (widget.preview case final p?) Future.value(p.$2) else WorkshopService.history(limit: 1000),
+      ]);
+      if (!mounted || my != _seq) return;
       setState(() {
-        _rows = r[0] as List<VehicleCost>;
+        _r = r[0] as WorkshopReport;
+        _rows = r[1] as List<VehicleCost>;
         _all = [
-          for (final x in r[1] as List<Repair>)
+          for (final x in r[2] as List<Repair>)
             if (!x.open && !x.date.isBefore(a) && !x.date.isAfter(b)) x,
         ];
-        _error = false;
       });
-    } catch (_) {
-      if (mounted) setState(() => _error = true);
+    } catch (e) {
+      if (mounted && my == _seq) setState(() => _error = e);
+    }
+  }
+
+  void _go(ReportRange r) {
+    setState(() {
+      _range = r;
+      _r = null;
+    });
+    _load();
+  }
+
+  num get _fuelCost => (_rows ?? const <VehicleCost>[]).fold<num>(0, (a, r) => a + r.fuelCost);
+
+  Future<void> _pdf() async {
+    final r = _r;
+    final rows = _rows ?? const <VehicleCost>[];
+    if (r == null) return;
+    try {
+      final bytes = await HubPdf.build(
+        heading: 'ڕاپۆرتی وەرشە',
+        period: _range.label,
+        kpis: [
+          HubPdfKpi('تێچووی چاکردنەوە', '${money(r.cost)} د.', reportDelta(r.cost, r.prevCost, _range.prevLabel).text),
+          HubPdfKpi('چاکردنەوە', '${r.repairs}', '${r.vehicleCount} ئۆتۆمبێل'),
+          HubPdfKpi('پارچە', '${money(r.parts)} د.'),
+          HubPdfKpi('کرێی وەستا', '${money(r.labor)} د.'),
+          if (_fuelCost > 0) HubPdfKpi('تێچووی گاز', '${money(_fuelCost)} د.'),
+          HubPdfKpi('کراوە', '${r.open}', r.openOld > 0 ? '${r.openOld} زیاتر لە ٧ ڕۆژ' : ''),
+        ],
+        attention: [
+          if (r.openOld > 0) '${r.openOld} چاکردنەوە زیاتر لە ٧ ڕۆژە کراوەیە و تەواو نەکراوە',
+          for (final v in rows)
+            if (v.repeats > 0) '${v.vehicle}: ${v.repeats} چاکردنەوەی دووبارە لەم ماوەیەدا',
+          for (final v in rows)
+            if (v.downDays >= 3) '${v.vehicle}: ${v.downDays} ڕۆژ وەستاو بووە',
+        ],
+        tables: [
+          HubPdfTable(
+            'تێچوو بەپێی ئۆتۆمبێل',
+            const ['ئۆتۆمبێل', 'چاکردنەوە', 'پارچە', 'وەستا', 'گاز', 'کۆ', 'ڕۆژی وەستاو'],
+            [
+              for (final v in rows)
+                [
+                  v.vehicle,
+                  '${v.repairs}',
+                  money(v.parts),
+                  money(v.labor),
+                  v.fuelLiters > 0 ? '${storeQty(v.fuelLiters)} ل = ${money(v.fuelCost)}' : '—',
+                  money(v.all),
+                  v.downDays > 0 ? '${v.downDays}' : '—',
+                ],
+            ],
+          ),
+          HubPdfTable(
+            'بەپێی جۆری کار',
+            const ['جۆر', 'ژمارە', 'تێچوو'],
+            [for (final k in r.kinds) [repairKinds[k.kind] ?? k.kind, '${k.n}', money(k.cost)]],
+          ),
+          HubPdfTable(
+            'بەپێی شوێنی چاکردنەوە',
+            const ['شوێن', 'ژمارە', 'تێچوو'],
+            [for (final s in r.shops) [s.shop, '${s.n}', money(s.cost)]],
+          ),
+          HubPdfTable(
+            'هەموو چاکردنەوەکان',
+            const ['ڕێکەوت', 'ئۆتۆمبێل', 'جۆر', 'کار', 'تێچوو'],
+            [
+              for (final x in _all ?? const <Repair>[])
+                [wsDate(x.date), x.vehicle, repairKinds[x.kind] ?? x.kind, x.work.isEmpty ? x.problem : x.work, money(x.cost)],
+            ],
+          ),
+        ],
+      );
+      await exportFile(bytes, 'ڕاپۆرتی-وەرشە-${ReportRange.iso(_range.from)}.pdf',
+          mime: 'application/pdf', subject: 'ڕاپۆرتی وەرشە');
+    } catch (e) {
+      if (mounted) {
+        attSnack(context, friendlyError(e, 'PDF دروست نەکرا'), ok: false);
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final rows = _rows;
-    final total = rows?.fold<num>(0, (a, r) => a + r.total) ?? 0;
-    final parts = rows?.fold<num>(0, (a, r) => a + r.parts) ?? 0;
-    final labor = rows?.fold<num>(0, (a, r) => a + r.labor) ?? 0;
-    final fuel = rows?.fold<num>(0, (a, r) => a + r.fuelCost) ?? 0;
-    final top = rows == null || rows.isEmpty ? 1 : rows.map((r) => r.all).reduce((a, b) => a > b ? a : b);
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: _bg,
-        appBar: AppBar(
-          backgroundColor: _deep,
-          foregroundColor: Colors.white,
-          title: const Text('ڕاپۆرتی تێچووی وەرشە', style: TextStyle(fontWeight: FontWeight.w900)),
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          backgroundColor: _bg,
+          appBar: AppBar(
+            backgroundColor: _deep,
+            foregroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('ڕاپۆرتی وەرشە', style: TextStyle(fontWeight: FontWeight.w900)),
+                Text(
+                  'تێچووی چاکردنەوە و گازی هەر ئۆتۆمبێلێک',
+                  style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: AppText.sm),
+                ),
+              ],
+            ),
+            actions: [
+              IconButton(
+                key: const Key('ws-pdf'),
+                tooltip: 'PDF',
+                onPressed: _r == null ? null : _pdf,
+                icon: const Icon(Icons.picture_as_pdf_rounded),
+              ),
+              IconButton(tooltip: 'نوێکردنەوە', onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
+            ],
+          ),
+          body: Column(
+            children: [
+              ReportPeriodBar(range: _range, onChange: _go),
+              Expanded(child: _body()),
+            ],
+          ),
         ),
-        body: _error
-            ? attErrorView('نەتوانرا بار بکرێت', _load)
-            : ListView(
-                padding: const EdgeInsets.all(14),
-                children: [
-                  Center(
-                    child: SegmentedButton<int>(
-                      segments: const [
-                        ButtonSegment(value: 0, label: Text('ئەم مانگە')),
-                        ButtonSegment(value: 1, label: Text('مانگی پێشوو')),
-                        ButtonSegment(value: 2, label: Text('ئەمساڵ')),
+      );
+
+  Widget _body() {
+    final r = _r;
+    if (r == null && _error != null) return attErrorView(friendlyError(_error!, 'نەتوانرا بار بکرێت'), _load);
+    if (r == null) return const Center(child: CircularProgressIndicator());
+    return ReportLayout(
+      onRefresh: _load,
+      left: [
+        _hero(r),
+        _split(r),
+        if (r.open > 0) _openCard(r),
+        ReportCard(
+          key: const Key('ws-chart'),
+          title: _range.span == ReportSpan.year ? 'تێچوو مانگ بە مانگ' : 'تێچوو ڕۆژ بە ڕۆژ',
+          icon: Icons.bar_chart_rounded,
+          child: ReportBars(
+            range: _range,
+            unit: 'دینار',
+            color: _steel,
+            points: [for (final s in r.series) ReportPoint(s.d, s.cost)],
+          ),
+        ),
+      ],
+      right: [_lists(r)],
+    );
+  }
+
+  Widget _hero(WorkshopReport r) => ReportHero(
+        key: const Key('ws-hero'),
+        label: 'تێچووی چاکردنەوەی ئۆتۆمبێلەکان',
+        value: money(r.cost),
+        unit: 'دینار',
+        delta: reportDelta(r.cost, r.prevCost, _range.prevLabel),
+        minis: [
+          (Icons.build_rounded, '${r.repairs}', 'چاکردنەوە'),
+          (Icons.local_shipping_rounded, '${r.vehicleCount}', 'ئۆتۆمبێل'),
+          (Icons.pending_actions_rounded, '${r.open}', 'کراوە'),
+          (Icons.local_gas_station_rounded, _fuelCost > 0 ? money(_fuelCost) : '—', 'گاز (د.)'),
+        ],
+        note: r.prevRepairs > 0 || r.repairs > 0
+            ? '${_range.prevLabel}: ${r.prevRepairs} چاکردنەوە بە ${money(r.prevCost)} دینار'
+            : null,
+      );
+
+  /// پارچە / وەستا / تر وەک شریتێکی دابەشکراو
+  Widget _split(WorkshopReport r) {
+    final parts = [
+      ('پارچە', r.parts, _steel),
+      ('کرێی وەستا', r.labor, _gold),
+      ('تر', r.other, _muted),
+    ].where((x) => x.$2 > 0).toList();
+    final total = parts.fold<num>(0, (a, x) => a + x.$2);
+    return ReportCard(
+      key: const Key('ws-split'),
+      title: 'تێچوو بۆ چی ڕۆیشتووە',
+      icon: Icons.pie_chart_outline_rounded,
+      child: total <= 0
+          ? const ReportEmpty('لەم ماوەیەدا هیچ چاکردنەوەیەک تەواو نەکراوە')
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: SizedBox(
+                    height: 14,
+                    child: Row(
+                      children: [
+                        for (final x in parts)
+                          Expanded(flex: (x.$2 / total * 1000).round().clamp(1, 1000), child: Container(color: x.$3)),
                       ],
-                      selected: {_range},
-                      onSelectionChanged: (s) {
-                        _range = s.first;
-                        _load();
-                      },
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  if (rows == null)
-                    const Padding(
-                      padding: EdgeInsets.all(40),
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  else ...[
-                    Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(color: _deep, borderRadius: BorderRadius.circular(AppRadius.xl)),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('کۆی تێچوو (چاکردنەوە + گاز)', style: TextStyle(color: Colors.white70)),
-                          Text(
-                            '${money(total + fuel)} دینار',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontFamily: AppTheme.display,
-                              fontSize: AppText.h1,
-                              fontWeight: FontWeight.w800,
-                            ),
+                ),
+                const SizedBox(height: 10),
+                for (final x in parts)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(color: x.$3, borderRadius: BorderRadius.circular(3)),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(x.$1, style: const TextStyle(fontWeight: FontWeight.w700))),
+                        Text('${money(x.$2)} د', style: const TextStyle(fontWeight: FontWeight.w900)),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 44,
+                          child: Text(
+                            '${(x.$2 / total * 100).round()}٪',
+                            textAlign: TextAlign.end,
+                            style: TextStyle(color: _muted, fontSize: AppText.sm),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'پارچە: ${money(parts)}   •   کرێی وەستا: ${money(labor)}   •   گاز: ${money(fuel)}',
-                            style: TextStyle(color: _gold, fontWeight: FontWeight.w700),
-                          ),
-                        ],
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+
+  Widget _openCard(WorkshopReport r) => Container(
+        key: const Key('ws-open'),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: (r.openOld > 0 ? attRed : _amber).withValues(alpha: .08),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: (r.openOld > 0 ? attRed : _amber).withValues(alpha: .35)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.pending_actions_rounded, color: r.openOld > 0 ? attRed : _amber),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                r.openOld > 0
+                    ? '${r.open} چاکردنەوە کراوەیە؛ ${r.openOld} یان زیاتر لە ٧ ڕۆژە تەواو نەکراون'
+                    : '${r.open} چاکردنەوە ئێستا کراوەیە و چاوەڕێی تەواوبوونە',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _lists(WorkshopReport r) {
+    final rows = _rows ?? const <VehicleCost>[];
+    final all = _all ?? const <Repair>[];
+    final tabs = [
+      (_WsTab.vehicles, 'ئۆتۆمبێل', Icons.local_shipping_rounded, rows.length),
+      (_WsTab.kinds, 'جۆری کار', Icons.category_rounded, r.kinds.length),
+      (_WsTab.shops, 'شوێن', Icons.store_mall_directory_rounded, r.shops.length),
+      (_WsTab.repairs, 'هەمووی', Icons.list_alt_rounded, all.length),
+    ];
+    final top = rows.fold<num>(0, (a, v) => v.all > a ? v.all : a);
+    final kTop = r.kinds.fold<num>(0, (a, k) => k.cost > a ? k.cost : a);
+    final sTop = r.shops.fold<num>(0, (a, k) => k.cost > a ? k.cost : a);
+    final Widget body = switch (_tab) {
+      _WsTab.vehicles => rows.isEmpty
+          ? const ReportEmpty('لەم ماوەیەدا هیچ چاکردنەوە و گازێک نییە')
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < rows.length; i++)
+                  ReportRank(
+                    key: Key('ws-vehicle-${rows[i].vehicleId}'),
+                    rank: i + 1,
+                    title: rows[i].vehicle,
+                    sub: [
+                      '${rows[i].repairs} چاکردنەوە',
+                      if (rows[i].fuelLiters > 0) 'گاز ${storeQty(rows[i].fuelLiters)} لیتر',
+                      if (rows[i].perKm != null) '${money(rows[i].perKm!)} د/کم',
+                    ].join(' • '),
+                    value: '${money(rows[i].all)} د',
+                    share: top <= 0 ? 0 : (rows[i].all / top).toDouble(),
+                    color: _steel,
+                    chips: [
+                      if (rows[i].parts > 0) ('پارچە ${money(rows[i].parts)}', _steel),
+                      if (rows[i].labor > 0) ('وەستا ${money(rows[i].labor)}', AppColors.warn),
+                      if (rows[i].downDays > 0) ('${rows[i].downDays} ڕۆژ وەستاو', attRed),
+                      if (rows[i].repeats > 0) ('${rows[i].repeats} دووبارە', attRed),
+                    ],
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => VehicleRepairsScreen(
+                          vehicle: WorkshopVehicle(id: rows[i].vehicleId, name: rows[i].vehicle),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    if (rows.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.all(30),
-                        child: Text('لەم ماوەیەدا هیچ چاکردنەوە و گازێک نییە', textAlign: TextAlign.center),
-                      ),
-                    for (final r in rows)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                          border: Border.all(color: _line),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(r.vehicle, style: const TextStyle(fontWeight: FontWeight.w900)),
-                                ),
-                                Text('${money(r.all)} د', style: const TextStyle(fontWeight: FontWeight.w900)),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: LinearProgressIndicator(
-                                value: top <= 0 ? 0 : (r.all / top).toDouble(),
-                                minHeight: 8,
-                                backgroundColor: AppColors.wash,
-                                color: AppColors.brand,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              [
-                                '${r.repairs} چاکردنەوە',
-                                'پارچە ${money(r.parts)}',
-                                'وەستا ${money(r.labor)}',
-                                if (r.fuelLiters > 0) 'گاز ${storeQty(r.fuelLiters)} لیتر = ${money(r.fuelCost)}',
-                                if (r.perKm != null) '${money(r.perKm!)} د بۆ هەر کم',
-                                if (r.downDays > 0) '${r.downDays} ڕۆژ وەستاو',
-                                if (r.repeats > 0) '${r.repeats} چاکردنەوەی دووبارە',
-                              ].join('  •  '),
-                              style: TextStyle(fontSize: AppText.sm, color: _muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                    if ((_all ?? const []).isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      _Title('هەموو چاکردنەوەکان', Icons.list_alt_rounded, _deep),
-                      for (final r in _all!) RepairCard(r: r, showVehicle: true),
-                    ],
-                  ],
-                ],
-              ),
+                  ),
+              ],
+            ),
+      _WsTab.kinds => r.kinds.isEmpty
+          ? const ReportEmpty('هیچ چاکردنەوەیەک نییە')
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < r.kinds.length; i++)
+                  ReportRank(
+                    rank: i + 1,
+                    title: repairKinds[r.kinds[i].kind] ?? r.kinds[i].kind,
+                    sub: '${r.kinds[i].n} جار',
+                    value: '${money(r.kinds[i].cost)} د',
+                    share: kTop <= 0 ? 0 : (r.kinds[i].cost / kTop).toDouble(),
+                    color: _steel,
+                  ),
+              ],
+            ),
+      _WsTab.shops => r.shops.isEmpty
+          ? const ReportEmpty('شوێنی چاکردنەوە تۆمار نەکراوە')
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < r.shops.length; i++)
+                  ReportRank(
+                    rank: i + 1,
+                    title: r.shops[i].shop,
+                    sub: '${r.shops[i].n} چاکردنەوە',
+                    value: '${money(r.shops[i].cost)} د',
+                    share: sTop <= 0 ? 0 : (r.shops[i].cost / sTop).toDouble(),
+                    color: _gold,
+                  ),
+              ],
+            ),
+      _WsTab.repairs => all.isEmpty
+          ? const ReportEmpty('هیچ چاکردنەوەیەک نییە')
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (final x in all) RepairCard(r: x, showVehicle: true)],
+            ),
+    };
+    return ReportCard(
+      key: const Key('ws-lists'),
+      title: 'وردەکاری',
+      icon: Icons.list_alt_rounded,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ReportTabs<_WsTab>(tabs: tabs, value: _tab, onChanged: (t) => setState(() => _tab = t)),
+          const SizedBox(height: 10),
+          body,
+        ],
       ),
     );
   }

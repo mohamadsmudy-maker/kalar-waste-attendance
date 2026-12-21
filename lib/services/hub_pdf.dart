@@ -30,12 +30,13 @@ class HubPdf {
   static Future<Uint8List> build({
     required String period,
     required List<HubPdfKpi> kpis,
+    String heading = 'ڕاپۆرتی بەڕێوەبەر',
     List<String> attention = const [],
     List<HubPdfTable> tables = const [],
   }) async {
     final theme = await kurdishPdfTheme();
     final logo = await pdfLogo();
-    final doc = pw.Document(theme: theme, title: 'ڕاپۆرتی بەڕێوەبەر — $period');
+    final doc = pw.Document(theme: theme, title: '$heading — $period');
     final now = DateTime.now();
     const deep = PdfPalette.deep,
         muted = PdfPalette.muted,
@@ -93,9 +94,10 @@ class HubPdf {
       ),
     );
 
+    // خشتەی pdf هەمیشە چەپ بۆ ڕاستە: ستوونەکان پێچەوانە دەکرێنەوە تا یەکەم ستوون لە لای ڕاست بێت
     pw.Widget table(HubPdfTable t) => pw.TableHelper.fromTextArray(
-      headers: t.head,
-      data: t.rows,
+      headers: t.head.reversed.toList(),
+      data: [for (final r in t.rows) r.reversed.toList()],
       border: pw.TableBorder.all(color: line, width: .5),
       headerDecoration: const pw.BoxDecoration(color: mint),
       headerStyle: pw.TextStyle(
@@ -129,7 +131,7 @@ class HubPdf {
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Text(
-                      'ڕاپۆرتی بەڕێوەبەر — $period',
+                      '$heading — $period',
                       style: pw.TextStyle(
                         fontSize: 15,
                         fontWeight: pw.FontWeight.bold,

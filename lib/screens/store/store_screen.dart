@@ -14,6 +14,7 @@ import '../attendance_widgets.dart';
 import '../worker_profile_screen.dart' show WorkerProfileScreen, ProfileMode;
 import '../../services/store_report.dart' show ReportSpan, kuMonths;
 import '../../services/store_ledger.dart';
+import '../reports/fuel_report_screen.dart';
 import 'fuel_quota_screen.dart';
 import 'store_issue_screen.dart';
 import 'store_lots_screen.dart';
@@ -1294,6 +1295,26 @@ class _StoreScreenState extends State<StoreScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _quotaButton(list),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        key: const Key('fuel-report'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.deepText,
+                          padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 14),
+                          side: BorderSide(color: _line),
+                          backgroundColor: AppColors.surface,
+                          alignment: AlignmentDirectional.centerStart,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+                        ),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const FuelReportScreen()),
+                        ),
+                        icon: Icon(Icons.insights_rounded, color: _fuelC),
+                        label: const Text(
+                          'ڕاپۆرتی گاز: هەر ئۆتۆمبێل و شۆفێرێک، بەراورد و PDF',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       _vehicleCard(list[0], fuel),
                     ],

@@ -16,6 +16,9 @@ import '../../services/store_report.dart';
 import '../../services/store_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
+import '../../services/store_ledger.dart';
+import '../reports/fuel_report_screen.dart';
+import '../workshop/workshop_screen.dart' show WorkshopReportScreen;
 import 'store_screen.dart' show StoreHistoryPage, storeItemIcon;
 
 Color get _deep => AppColors.brandDeep;
@@ -104,6 +107,27 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
     _load();
   }
 
+  bool _ledgerBusy = false;
+
+  Future<void> _ledger() async {
+    setState(() => _ledgerBusy = true);
+    try {
+      final l = await StoreLedger.load(_range.from, _range.to);
+      await StoreLedgerPdf.share(l);
+      if (mounted) {
+        attSnack(
+          context,
+          l.allOk ? 'PDF ئامادەیە • هاتن و دان ڕێکن' : 'PDF ئامادەیە • ${l.items.where((i) => !i.ok).length} کاڵا جیاوازی هەیە',
+          ok: l.allOk,
+        );
+      }
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
+    } finally {
+      if (mounted) setState(() => _ledgerBusy = false);
+    }
+  }
+
   Future<void> _excel() async {
     final r = _r;
     if (r == null) return;
@@ -153,6 +177,26 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
               tooltip: 'Excel',
               onPressed: _r == null ? null : _excel,
               icon: const Icon(Icons.table_view_rounded),
+            ),
+            IconButton(
+              key: const Key('report-ledger'),
+              tooltip: 'PDFی هاتن و دان + بەراورد',
+              onPressed: _ledgerBusy ? null : _ledger,
+              icon: _ledgerBusy
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Icon(Icons.picture_as_pdf_rounded),
+            ),
+            PopupMenuButton<int>(
+              key: const Key('report-more'),
+              tooltip: 'ڕاپۆرتی تر',
+              icon: const Icon(Icons.more_vert_rounded),
+              onSelected: (v) => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => v == 0 ? FuelReportScreen(initial: _range) : WorkshopReportScreen(initial: _range),
+              )),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 0, child: ListTile(leading: Icon(Icons.local_gas_station_rounded), title: Text('ڕاپۆرتی گاز'))),
+                PopupMenuItem(value: 1, child: ListTile(leading: Icon(Icons.build_rounded), title: Text('ڕاپۆرتی وەرشە'))),
+              ],
             ),
             IconButton(tooltip: 'نوێکردنەوە', onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
           ],

@@ -17,7 +17,9 @@ import '../../services/xlsx_writer.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../payout_screen.dart';
+import '../reports/fuel_report_screen.dart';
 import '../store/store_lots_screen.dart';
+import '../workshop/workshop_screen.dart' show WorkshopReportScreen;
 import '../store/store_report_screen.dart';
 import '../vehicle_swap_screen.dart';
 import 'audit_screen.dart';
@@ -1863,10 +1865,16 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           () => _push(const VehicleSwapsScreen()),
         ),
         _tile(
-          Icons.insights_rounded,
-          'گاز و وەرشە بە چارت',
-          'ڕاپۆرتی ئەمساڵ',
-          () => _push(const StoreReportScreen(initial: ReportSpan.year)),
+          Icons.local_gas_station_rounded,
+          'ڕاپۆرتی گاز',
+          'هەر ئۆتۆمبێل و شۆفێرێک، گازی پێویست و بەراورد',
+          () => _push(const FuelReportScreen()),
+        ),
+        _tile(
+          Icons.build_circle_rounded,
+          'ڕاپۆرتی وەرشە',
+          'تێچوو، پارچە، وەستا و چاکردنەوەی کراوە',
+          () => _push(const WorkshopReportScreen()),
         ),
       ]),
     ];
