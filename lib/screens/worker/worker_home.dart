@@ -40,6 +40,8 @@ import '../../theme.dart';
 import '../../widgets/identity_qr.dart';
 import '../face_capture_screen.dart';
 import '../store/store_screen.dart';
+import '../workshop/workshop_screen.dart';
+import '../../services/workshop_service.dart';
 import '../../services/store_service.dart';
 import '../worker_profile_screen.dart';
 import 'my_fines_screen.dart';
@@ -67,6 +69,9 @@ class WorkerHome extends StatefulWidget {
   /// بۆ تاقیکردنەوە: ئایا بەرپرسی مەخزەنە؟
   @visibleForTesting
   static Future<bool> Function()? storeKeeperCheck;
+
+  /// بۆ تاقیکردنەوە: ئایا بەرپرسی وەرشەیە؟
+  static Future<bool> Function()? workshopCheck;
   @visibleForTesting
   static Future<bool> Function()? payerCheck;
 
@@ -80,6 +85,7 @@ class _WorkerHomeState extends State<WorkerHome> {
 
   /// ستافی ئیدارە کە ئەدمین کردوویەتی بە بەرپرسی مەخزەن
   bool _storeKeeper = false;
+  bool _workshop = false;
   bool _payer = false;
 
   @override
@@ -90,6 +96,7 @@ class _WorkerHomeState extends State<WorkerHome> {
     DutyService.instance.restore();
     _loadVehicle();
     _loadStoreKeeper();
+    _loadWorkshop();
     _loadPayer();
     // 🔔 ئامادەنەبوون و لێبڕینی نوێ ← ئاگادارکردنەوە
     WorkerNotices.start();
@@ -106,6 +113,11 @@ class _WorkerHomeState extends State<WorkerHome> {
   Future<void> _loadStoreKeeper() async {
     final v = await (WorkerHome.storeKeeperCheck ?? StoreService.canUse)();
     if (mounted && v) setState(() => _storeKeeper = true);
+  }
+
+  Future<void> _loadWorkshop() async {
+    final v = await (WorkerHome.workshopCheck ?? WorkshopService.canUse)();
+    if (mounted && v) setState(() => _workshop = true);
   }
 
   Future<void> _loadPayer() async {
@@ -142,6 +154,13 @@ class _WorkerHomeState extends State<WorkerHome> {
                   tooltip: 'دانی مووچە',
                   icon: const Icon(Icons.payments_rounded),
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PayoutScreen())),
+                ),
+              if (_workshop)
+                IconButton(
+                  key: const Key('worker-workshop'),
+                  tooltip: 'وەرشە',
+                  icon: const Icon(Icons.car_repair_rounded),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkshopScreen())),
                 ),
               if (_storeKeeper)
                 IconButton(

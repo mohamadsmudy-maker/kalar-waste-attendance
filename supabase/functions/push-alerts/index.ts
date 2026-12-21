@@ -227,7 +227,7 @@ Deno.serve(async (req: Request) => {
       // تەنها تۆکنی ئەدمین، بەرپرسانی وەرشە و مەخزەندارانی ئێستا
       const { data: rows } = await db.from("push_tokens").select("token, user_id, off_groups");
       const { data: people } = await db.from("profiles").select("id, role, workshop, store_keeper")
-        .or("role.eq.admin,and(role.eq.supervisor,workshop.eq.true),and(role.eq.supervisor,store_keeper.eq.true)");
+        .or("role.eq.admin,and(role.in.(supervisor,worker),workshop.eq.true),and(role.in.(supervisor,worker),store_keeper.eq.true)");
       const who = new Map((people ?? []).map((p) => [p.id, p]));
       for (const r of rows ?? []) {
         const p = who.get(r.user_id);

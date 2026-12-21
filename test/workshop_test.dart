@@ -354,4 +354,16 @@ void main() {
     expect(find.byKey(const Key('ws-rej-20')), findsOneWidget);
     expect(find.textContaining('پێویستە ببرێتە دەرەوە'), findsOneWidget);
   });
+
+  test('بەرپرسی وەرشە: ستافی ئیدارە، بێ ئەکاونت و دەرەوەی ئیدارە', () {
+    final a = WorkshopStaff.fromMap({'id': 'u1', 'worker_id': 5, 'name': 'ئاراز', 'title': 'ژمێریار', 'workshop': true, 'staff': true});
+    expect(a.hasAccount, isTrue);
+    expect(a.on, isTrue);
+    expect(a.title, 'ژمێریار');
+    final b = WorkshopStaff.fromMap({'id': null, 'worker_id': 6, 'name': 'دلێر', 'workshop': false, 'staff': true});
+    expect(b.hasAccount, isFalse);
+    expect(b.on, isFalse);
+    final c = WorkshopStaff.fromMap({'id': 'u3', 'name': 'چاودێر', 'workshop': true, 'staff': false});
+    expect(c.staff, isFalse);
+  });
 }

@@ -348,6 +348,31 @@ class SaveResult {
   bool get queued => status == 'queued';
 }
 
+/// 👷 کەسێک کە دەتوانرێت بکرێت بە بەرپرسی وەرشە (ستافی ئیدارە، یان کەسێکی تر کە ئێستا بەرپرسە)
+class WorkshopStaff {
+  const WorkshopStaff({this.profileId, this.workerId, required this.name, this.title = '', this.on = false, this.staff = true});
+
+  factory WorkshopStaff.fromMap(Map m) => WorkshopStaff(
+    profileId: m['id'] == null ? null : '${m['id']}',
+    workerId: m['worker_id'] == null ? null : _n(m['worker_id']).toInt(),
+    name: _s(m['name']),
+    title: _s(m['title']),
+    on: m['workshop'] == true,
+    staff: m['staff'] != false,
+  );
+
+  /// null ← ئەکاونتی ئەپی نییە
+  final String? profileId;
+  final int? workerId;
+  final String name, title;
+  final bool on;
+
+  /// false ← کەسێکی دەرەوەی ئیدارە کە پێشتر بەرپرس کراوە
+  final bool staff;
+
+  bool get hasAccount => profileId != null;
+}
+
 class WorkshopService {
   WorkshopService._();
 
@@ -518,9 +543,10 @@ class WorkshopService {
 
   static Future<String> delete(int id) async => '${await _db.rpc('workshop_delete', params: {'p_id': id})}';
 
-  static Future<List<(String, String, bool)>> staff() async {
+  /// بەرپرسی وەرشە دەبێت لە ستافی ئیدارە هەڵبژێردرێت (هەروەک بەرپرسی مەخزەن)
+  static Future<List<WorkshopStaff>> staff() async {
     final r = await _db.rpc('workshop_staff') as List;
-    return [for (final m in r) ('${(m as Map)['id']}', '${m['name']}', m['workshop'] == true)];
+    return [for (final m in r) WorkshopStaff.fromMap(m as Map)];
   }
 
   static Future<String> setStaff(String profile, bool on) async =>

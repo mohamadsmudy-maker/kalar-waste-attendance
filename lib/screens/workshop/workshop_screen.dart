@@ -2071,7 +2071,7 @@ class _StaffSheet extends StatefulWidget {
 }
 
 class _StaffSheetState extends State<_StaffSheet> {
-  List<(String, String, bool)>? _list;
+  List<WorkshopStaff>? _list;
   String? _err;
 
   @override
@@ -2092,11 +2092,11 @@ class _StaffSheetState extends State<_StaffSheet> {
   @override
   Widget build(BuildContext context) => StoreSheet(
     title: 'بەرپرسانی وەرشە',
-    subtitle: 'کێ دەتوانێت چاکردنەوەی ئۆتۆمبێل تۆمار بکات',
+    subtitle: 'ستافی ئیدارە: کێ دەتوانێت چاکردنەوە تۆمار بکات',
     icon: Icons.engineering_rounded,
     children: [
       Text(
-        'ئەو چاودێرانەی لێرە هەڵیاندەبژێریت دەتوانن چاکردنەوەی ئۆتۆمبێل تۆمار بکەن و مێژووەکەی ببینن.',
+        'ئەو کەسانەی لە ستافی ئیدارە لێرە هەڵیاندەبژێریت، لە ئەپەکەیان دوگمەی «وەرشە» دەبینن: داواکاری شۆفێر دەبینن، قبوڵ یان ڕەتی دەکەنەوە، چاکردنەوە تۆمار دەکەن و مێژووەکە دەبینن.',
         style: TextStyle(color: _muted, height: 1.5),
       ),
       const SizedBox(height: 8),
@@ -2106,21 +2106,30 @@ class _StaffSheetState extends State<_StaffSheet> {
           padding: EdgeInsets.all(20),
           child: Center(child: CircularProgressIndicator()),
         ),
-      for (final (id, name, on) in _list ?? const <(String, String, bool)>[])
+      for (final s in _list ?? const <WorkshopStaff>[])
         SwitchListTile(
+          key: Key('ws-staff-${s.profileId ?? s.workerId}'),
           contentPadding: EdgeInsets.zero,
-          title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-          value: on,
-          onChanged: (v) async {
-            final r = await WorkshopService.setStaff(id, v);
-            if (r == 'ok') {
-              _load();
-            } else if (mounted) {
-              setState(() => _err = WorkshopService.message(r));
-            }
-          },
+          title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(
+            !s.hasAccount
+                ? 'ئەکاونتی ئەپی نییە — سەرەتا ئەکاونتی بۆ دروست بکە'
+                : [if (s.title.isNotEmpty) s.title, if (!s.staff) 'دەرەوەی ئیدارە'].join(' • '),
+            style: TextStyle(color: s.hasAccount ? _muted : attRed, fontSize: AppText.sm),
+          ),
+          value: s.on,
+          onChanged: s.hasAccount
+              ? (v) async {
+                  final r = await WorkshopService.setStaff(s.profileId!, v);
+                  if (r == 'ok') {
+                    _load();
+                  } else if (mounted) {
+                    setState(() => _err = WorkshopService.message(r));
+                  }
+                }
+              : null,
         ),
-      if (_list != null && _list!.isEmpty) Text('هیچ چاودێرێک نییە', style: TextStyle(color: _muted)),
+      if (_list != null && _list!.isEmpty) Text('هیچ کەسێک لە ستافی ئیدارە نییە', style: TextStyle(color: _muted)),
     ],
   );
 }

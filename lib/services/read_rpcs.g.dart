@@ -101,6 +101,8 @@ const readOnlyRpcs = <String>{
   'receipt_recipients',
   'receipt_state',
   'receipt_vehicle_driver',
+  'repair_reason_label',
+  'repair_requests',
   'report_rows',
   'rest_day',
   'roster',
