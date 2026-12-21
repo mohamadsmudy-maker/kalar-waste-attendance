@@ -634,11 +634,6 @@ class _VehicleScreenState extends State<VehicleScreen> {
     }
   }
 
-  Future<void> _addLog() async {
-    final ok = await showAttSheet<bool>(context, (_) => _LogDialog(vehicle: widget.vehicle, shifts: widget.shifts));
-    if (ok == true) await _load();
-  }
-
   Future<void> _addRepair() async {
     final r = await showAttSheet<(String, num?)>(context, (_) => _RepairSheet(vehicle: widget.vehicle));
     if (r == null) return;
@@ -819,18 +814,6 @@ class _VehicleScreenState extends State<VehicleScreen> {
                 Row(children: [
                   Expanded(
                     child: _ActionTile(
-                      key: const Key('vlog-add'),
-                      icon: Icons.alt_route_rounded,
-                      title: 'تۆماری ئەمڕۆ',
-                      sub: 'گەشت و عەداد',
-                      color: AppColors.brand,
-                      filled: true,
-                      onTap: _addLog,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _ActionTile(
                       key: const Key('vrepair-add'),
                       icon: Icons.build_rounded,
                       title: 'کێشە / چاککردنەوە',
@@ -871,7 +854,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
                   _EmptyCard(
                     icon: Icons.alt_route_rounded,
                     text: 'هێشتا هیچ تۆمارێک نییە',
-                    sub: '«تۆماری ئەمڕۆ» دابگرە بۆ نووسینی گەشت و عەداد.',
+                    sub: 'گەشت و عەداد لێرە دەردەکەون.',
                   )
                 else
                   for (final l in logs ?? const <VehicleLog>[]) _logCard(l),
@@ -900,112 +883,6 @@ class _VehicleScreenState extends State<VehicleScreen> {
         ),
         body: body,
       ),
-    );
-  }
-}
-
-class _LogDialog extends StatefulWidget {
-  const _LogDialog({required this.vehicle, required this.shifts});
-
-  final Vehicle vehicle;
-  final List<AttShift> shifts;
-
-  @override
-  State<_LogDialog> createState() => _LogDialogState();
-}
-
-class _LogDialogState extends State<_LogDialog> {
-  final _trips = TextEditingController();
-  final _odo = TextEditingController();
-  final _note = TextEditingController();
-  DateTime _date = DateTime.now();
-  String? _shift;
-  bool _saving = false;
-
-  num _p(TextEditingController c) => num.tryParse(c.text.replaceAll(',', '').trim()) ?? 0;
-
-  Future<void> _save() async {
-    setState(() => _saving = true);
-    try {
-      await VehicleService.addLog(
-        vehicleId: widget.vehicle.id,
-        date: _date,
-        shift: _shift,
-        trips: _p(_trips).toInt(),
-        fuelLiters: 0,
-        fuelCost: 0,
-        odometer: _odo.text.trim().isEmpty ? null : _p(_odo).toInt(),
-        note: _note.text,
-      );
-      if (mounted) {
-        attSnack(context, 'تۆمار کرا ✅');
-        Navigator.pop(context, true);
-      }
-    } catch (e) {
-      debugPrint('⚠️ vehicle log: $e');
-      if (mounted) attSnack(context, friendlyError(e, 'تۆمار نەکرا'), ok: false);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final today = DateTime.now();
-    bool sameDay(DateTime d) => d.year == _date.year && d.month == _date.month && d.day == _date.day;
-    return AttSheetFrame(
-      title: 'تۆماری ${widget.vehicle.name}',
-      subtitle: 'گەشت و عەدادی ڕۆژێک • گاز لە مەخزەن تۆمار دەکرێت',
-      accent: AppColors.brand,
-      icon: Icons.alt_route_rounded,
-      button: attSheetButton(
-        key: const Key('vlog-save'),
-        label: 'تۆمارکردن',
-        icon: Icons.check_rounded,
-        color: AppColors.brand,
-        onPressed: _saving ? null : _save,
-      ),
-      children: [
-        AttSheetFrame.label('ڕۆژ'),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (var d = 0; d <= 3; d++)
-            ChoiceChip(
-              label: Text(d == 0 ? 'ئەمڕۆ' : d == 1 ? 'دوێنێ' : '$d ڕۆژ پێش'),
-              selected: sameDay(today.subtract(Duration(days: d))),
-              onSelected: (_) => setState(() => _date = today.subtract(Duration(days: d))),
-            ),
-        ]),
-        if (widget.shifts.isNotEmpty) ...[
-          AttSheetFrame.label('شەفت', trailing: Text('ئارەزوومەندانە', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted))),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final sh in widget.shifts)
-              ChoiceChip(
-                label: Text(sh.name),
-                selected: _shift == sh.key,
-                onSelected: (on) => setState(() => _shift = on ? sh.key : null),
-              ),
-          ]),
-        ],
-        AttSheetFrame.label('کار'),
-        VNumField(controller: _trips, label: 'ژمارەی گەشت', hint: 'چوون بۆ زبڵدان', icon: Icons.alt_route_rounded, suffix: 'گەشت',
-            decimal: false, quick: const [1, 2, 3, 4]),
-        const SizedBox(height: 10),
-        VNumField(controller: _odo, label: 'عەداد (کیلۆمەتر)', hint: 'ئارەزوومەندانە', icon: Icons.speed_rounded, suffix: 'کم',
-            decimal: false, color: attBlue),
-        AttSheetFrame.label('تێبینی'),
-        TextField(
-          controller: _note,
-          maxLength: 300,
-          minLines: 1,
-          maxLines: 3,
-          decoration: InputDecoration(
-            hintText: 'هەر شتێکی تر…',
-            filled: true,
-            fillColor: AttSheetFrame.soft,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
-          ),
-        ),
-      ],
     );
   }
 }
