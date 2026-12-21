@@ -892,11 +892,22 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
     );
   }
 
+  /// کردنەوەی داواکاری وەک پەڕەی تەواو؛ لەوێ قبوڵ / ڕەت / چاکی بکە
+  Future<void> _openReq(Repair r, RepairRequest q) async {
+    final res = await openRepairRequest(context, q, canDecide: q.pending, canFix: r.open);
+    if (!mounted) return;
+    if (res == 'fix') {
+      await _new(r);
+    } else if (res == 'changed') {
+      await _loadRequests();
+    }
+  }
+
   /// کارتی کێشەی ڕاپۆرتکراو: دۆخ + قبوڵ / ڕەتکردنەوە / چاکی بکە
   Widget _requestCard(Repair r, RepairRequest q) => RepairRequestCard(
     key: Key('ws-req-${r.id}'),
     r: q,
-    onTap: () => showRepairTimeline(context, q),
+    onTap: () => _openReq(r, q),
     actions: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (q.pending)
         Padding(
@@ -1206,7 +1217,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
                               const SizedBox(height: 18),
                               _Title('داواکاری ڕەتکراوە (${rejected.length})', Icons.block_rounded, attRed),
                               for (final q in rejected)
-                                RepairRequestCard(key: Key('ws-rej-${q.id}'), r: q, onTap: () => showRepairTimeline(context, q)),
+                                RepairRequestCard(key: Key('ws-rej-${q.id}'), r: q, onTap: () => openRepairRequest(context, q)),
                             ],
                             const SizedBox(height: 18),
                             _Title('مێژووی چاکردنەوە (${done.length})', Icons.history_rounded, _deep),

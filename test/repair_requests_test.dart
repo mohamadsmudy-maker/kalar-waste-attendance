@@ -90,4 +90,48 @@ void main() {
     expect(find.text('وەرشە بینی'), findsOneWidget);
     expect(find.text('وەرشە قبوڵی کرد'), findsOneWidget);
   });
+
+  testWidgets('پەڕەی تەواو: زانیاری، مێژوو و بڕیار', (t) async {
+    final r = RepairRequest.fromMap({
+      ..._row(2, 'seen', desc: 'کارەبا، پاتری، زەیت و ماتۆڕ'),
+      'seen_at': '2026-12-21T09:00:00Z',
+      'seen_by': 'وەرشە',
+      'events': [
+        {'at': '2026-12-21T08:00:00Z', 'kind': 'created', 'by': 'شۆفێر', 'note': 'x'},
+        {'at': '2026-12-21T09:00:00Z', 'kind': 'seen', 'by': 'وەرشە'},
+      ],
+    });
+    String? result;
+    await _pump(
+      t,
+      Builder(
+        builder: (c) => TextButton(
+          onPressed: () async => result = await openRepairRequest(c, r, canDecide: true, canFix: true),
+          child: const Text('go'),
+        ),
+      ),
+    );
+    await t.tap(find.text('go'));
+    await t.pumpAndSettle();
+    expect(find.text('کارەبا، پاتری، زەیت و ماتۆڕ'), findsOneWidget);
+    expect(find.text('وردەکاری'), findsOneWidget);
+    expect(find.text('وەرشە بینی'), findsWidgets);
+    expect(find.byKey(const Key('rqp-accept')), findsOneWidget);
+    expect(find.byKey(const Key('rqp-reject')), findsOneWidget);
+    await t.tap(find.byKey(const Key('rqp-fix')));
+    await t.pumpAndSettle();
+    expect(result, 'fix');
+  });
+
+  testWidgets('پەڕەی تەواو: شۆفێر دوگمەی بڕیاری نییە', (t) async {
+    final r = RepairRequest.fromMap(_row(3, 'accepted'));
+    await _pump(t, RepairRequestPage(r: r));
+    expect(find.byKey(const Key('rqp-accept')), findsNothing);
+    expect(find.byKey(const Key('rqp-fix')), findsNothing);
+  });
+
+  test('RepairRequest: وێنەی کێشە', () {
+    expect(RepairRequest.fromMap({..._row(1, 'new'), 'problem_photo': 'u/1.jpg'}).photo, 'u/1.jpg');
+    expect(RepairRequest.fromMap(_row(1, 'new')).photo, isNull);
+  });
 }

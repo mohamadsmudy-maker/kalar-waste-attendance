@@ -4,7 +4,10 @@
 //   ئەدمین: زیادکردن/گۆڕینی سەیارە و شۆفێر، تەواوکردنی چاککردنەوە و تێچوو.
 //   چاودێر: تۆماری ڕۆژانە بۆ هەموو سەیارەکان. شۆفێر: تەنها سەیارەکەی خۆی.
 import '../vehicle_swap_screen.dart';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../services/attendance_service.dart';
 import '../../services/ops_service.dart';
@@ -682,7 +685,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
   }
 }
 
-/// 🔧 کێشەی ئۆتۆمبێل بنێرە بۆ وەرشە → (وەسف، بەپەلە؟)
+/// 🔧 کێشەی ئۆتۆمبێل بنێرە بۆ وەرشە → (وەسف، بەپەلە؟، وێنە)
 class _RepairSheet extends StatefulWidget {
   const _RepairSheet({required this.vehicle});
 
@@ -695,6 +698,7 @@ class _RepairSheet extends StatefulWidget {
 class _RepairSheetState extends State<_RepairSheet> {
   final _desc = TextEditingController();
   bool _urgent = false;
+  Uint8List? _photo;
   static const _quick = [
     ('تایە', Icons.tire_repair_rounded),
     ('بریک', Icons.do_not_step_rounded),
@@ -711,6 +715,17 @@ class _RepairSheetState extends State<_RepairSheet> {
     super.dispose();
   }
 
+  Future<void> _pick(ImageSource src) async {
+    try {
+      final x = await ImagePicker().pickImage(source: src, maxWidth: 1600, imageQuality: 72);
+      if (x == null) return;
+      final b = await x.readAsBytes();
+      if (mounted) setState(() => _photo = b);
+    } catch (e) {
+      if (mounted) attSnack(context, 'وێنە نەگیرا', ok: false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ok = _desc.text.trim().length >= 2;
@@ -725,7 +740,7 @@ class _RepairSheetState extends State<_RepairSheet> {
         icon: Icons.send_rounded,
         color: AppColors.hiVis,
         onPressed: ok
-            ? () => Navigator.pop(context, (_desc.text.trim(), _urgent))
+            ? () => Navigator.pop(context, (_desc.text.trim(), _urgent, _photo))
             : null,
       ),
       children: [
@@ -756,6 +771,45 @@ class _RepairSheetState extends State<_RepairSheet> {
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
           ),
         ),
+        const SizedBox(height: 10),
+        AttSheetFrame.label('وێنەی کێشە', trailing: Text('ئارەزوومەندانە', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted))),
+        if (_photo != null)
+          Stack(children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              child: Image.memory(_photo!, height: 160, width: double.infinity, fit: BoxFit.cover),
+            ),
+            PositionedDirectional(
+              top: 6,
+              end: 6,
+              child: IconButton.filled(
+                key: const Key('vrepair-photo-clear'),
+                style: IconButton.styleFrom(backgroundColor: Colors.black54, foregroundColor: Colors.white),
+                onPressed: () => setState(() => _photo = null),
+                icon: const Icon(Icons.close_rounded, size: 18),
+              ),
+            ),
+          ])
+        else
+          Row(children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('vrepair-photo-cam'),
+                onPressed: () => _pick(ImageSource.camera),
+                icon: const Icon(Icons.photo_camera_rounded, size: 18),
+                label: const Text('کامێرا', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('vrepair-photo-gal'),
+                onPressed: () => _pick(ImageSource.gallery),
+                icon: const Icon(Icons.photo_library_rounded, size: 18),
+                label: const Text('گالەری', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ]),
         const SizedBox(height: 6),
         SwitchListTile(
           key: const Key('vrepair-urgent'),

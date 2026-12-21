@@ -2,6 +2,8 @@
 //
 // 🔧 داواکاری چاککردنەوە: شۆفێر دەینێرێت ← وەرشە دەیبینێت ← قبوڵ / ڕەتکردنەوە (بە هۆ) ← چاککردنەوە.
 // هەموو هەنگاوێک لە مێژوودا دەمێنێتەوە. (RPCی repair_requests / repair_mark_seen / repair_decide)
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
@@ -53,6 +55,7 @@ class RepairRequest {
     this.doneAt,
     this.doneBy = '',
     this.events = const [],
+    this.photo,
   });
 
   final int id, vehicleId;
@@ -66,6 +69,9 @@ class RepairRequest {
   final num? cost;
   final String? rejectReason;
   final List<RepairEvent> events;
+
+  /// وێنەی کێشە کە شۆفێر ناردوویەتی (ڕێڕەو لە storage)
+  final String? photo;
 
   bool get done => status == 'done';
   bool get rejected => status == 'rejected';
@@ -115,6 +121,7 @@ class RepairRequest {
     events: [
       for (final e in (m['events'] is List ? m['events'] as List : const [])) RepairEvent.fromMap(e as Map),
     ],
+    photo: _s(m['problem_photo']).isEmpty ? null : _s(m['problem_photo']),
   );
 }
 
@@ -130,12 +137,38 @@ class RepairRequestService {
   static Future<List<RepairRequest>> list({int? vehicle}) => loader(vehicle: vehicle);
 
   /// شۆفێر: داواکاری بنێرە بۆ وەرشە
-  static Future<void> send({required int vehicleId, required String description, bool urgent = false}) =>
-      _db.from('vehicle_repairs').insert({
-        'vehicle_id': vehicleId,
-        'description': description.trim(),
-        'urgent': urgent,
-      });
+  static Future<void> send({
+    required int vehicleId,
+    required String description,
+    bool urgent = false,
+    Uint8List? photo,
+  }) async {
+    final path = photo == null ? null : await uploadPhoto(photo);
+    await _db.from('vehicle_repairs').insert({
+      'vehicle_id': vehicleId,
+      'description': description.trim(),
+      'urgent': urgent,
+      'problem_photo': ?path,
+    });
+  }
+
+  /// وێنەی کێشە ← `user-id/کات.jpg` (هەر کەس تەنها لە فۆڵدەری خۆی دەنووسێت)
+  static Future<String> uploadPhoto(Uint8List bytes) async {
+    final uid = _db.auth.currentUser?.id ?? 'anon';
+    final path = '$uid/${DateTime.now().millisecondsSinceEpoch}_${bytes.length}.jpg';
+    await _db.storage
+        .from('repair-req')
+        .uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+    return path;
+  }
+
+  static Future<String?> photoUrl(String path) async {
+    try {
+      return await _db.storage.from('repair-req').createSignedUrl(path, 3600);
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// وەرشە: بینیم (تەنها یەکەم جار دەنووسرێت)
   static Future<void> markSeen(int id) => _db.rpc('repair_mark_seen', params: {'p_id': id});

@@ -308,10 +308,10 @@ class _VehicleRepairsPageState extends State<_VehicleRepairsPage> {
 
   /// شۆفێر کێشەکە دەنێرێت بۆ وەرشە
   Future<void> _addRepair() async {
-    final r = await showAttSheet<(String, bool)>(context, (_) => _RepairSheet(vehicle: widget.vehicle));
+    final r = await showAttSheet<(String, bool, Uint8List?)>(context, (_) => _RepairSheet(vehicle: widget.vehicle));
     if (r == null) return;
     await _run(
-      () => RepairRequestService.send(vehicleId: widget.vehicle.id, description: r.$1, urgent: r.$2),
+      () => RepairRequestService.send(vehicleId: widget.vehicle.id, description: r.$1, urgent: r.$2, photo: r.$3),
       'نێردرا بۆ وەرشە ✅ — کاتێک بیبینن ئاگادار دەکرێیتەوە',
     );
   }
@@ -369,7 +369,7 @@ class _VehicleRepairsPageState extends State<_VehicleRepairsPage> {
                 RepairRequestCard(
                   key: Key('vrepair-${r.id}'),
                   r: r,
-                  onTap: () => showRepairTimeline(context, r),
+                  onTap: () => openRepairRequest(context, r),
                   actions: !r.done && !r.rejected && widget.isAdmin && r.reqState == 'accepted'
                       ? Align(
                           alignment: AlignmentDirectional.centerEnd,
