@@ -693,6 +693,37 @@ class VehicleMonth {
       );
 }
 
+/// ⛽ یەک جار وەرگرتنی سووتەمەنی (لە مەخزەنەوە)
+class VehicleFuelFill {
+  const VehicleFuelFill({
+    required this.id,
+    required this.date,
+    required this.liters,
+    this.odometer,
+    this.worker = '',
+    this.by = '',
+    this.note = '',
+  });
+
+  final int id;
+  final DateTime date;
+  final num liters;
+  final int? odometer;
+  final String worker;
+  final String by;
+  final String note;
+
+  factory VehicleFuelFill.fromMap(Map<String, dynamic> m) => VehicleFuelFill(
+        id: _n(m['id']).toInt(),
+        date: DateTime.parse('${m['work_date']}'),
+        liters: _n(m['qty']),
+        odometer: m['odometer'] == null ? null : _n(m['odometer']).toInt(),
+        worker: '${m['worker_name'] ?? ''}',
+        by: '${m['by_name'] ?? ''}',
+        note: '${m['note'] ?? ''}',
+      );
+}
+
 class VehicleService {
   VehicleService._();
 
@@ -829,6 +860,12 @@ class VehicleService {
     final r = await _db.rpc('vehicle_store_fuel_month', params: {'p_vehicle': vehicleId});
     return r is num ? r : num.tryParse('${r ?? 0}') ?? 0;
   }
+
+  /// ⛽ مێژووی وەرگرتنی سووتەمەنی (نوێترین یەکەم)
+  static Future<List<VehicleFuelFill>> Function(int vehicleId) fuelLoader = (vehicleId) async {
+    final rows = await _db.rpc('vehicle_fuel_history', params: {'p_vehicle': vehicleId, 'p_limit': 100}) as List;
+    return [for (final r in rows) VehicleFuelFill.fromMap(Map<String, dynamic>.from(r as Map))];
+  };
 
   static Future<List<VehicleLog>> logs(int vehicleId, {int limit = 60}) async {
     final rows = await _db

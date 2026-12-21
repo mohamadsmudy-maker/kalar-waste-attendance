@@ -139,6 +139,7 @@ const readOnlyRpcs = <String>{
   'vehicle_day_km',
   'vehicle_down_days',
   'vehicle_fuel',
+  'vehicle_fuel_history',
   'vehicle_month',
   'vehicle_odometer',
   'vehicle_overview',
