@@ -21,6 +21,9 @@ import '../../services/neighborhood_service.dart';
 import '../../services/vehicle_zones.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/app_sheet.dart';
+import '../../widgets/identity_qr.dart' show QrImage;
+import '../../services/receipt_service.dart';
+import '../receipts_screen.dart';
 
 part 'vehicle_sections.dart';
 
@@ -519,6 +522,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
     super.initState();
     _load();
     _loadZones();
+    if (!widget.isAdmin) ReceiptService.refresh();
   }
 
   Future<void> _load() async {
@@ -574,6 +578,15 @@ class _VehicleScreenState extends State<VehicleScreen> {
                 if (_error) attErrorView('بار نەکرا', _load),
                 _VCmdGrid(children: [
                   _VCmd(
+                    key: const Key('vcmd-qr'),
+                    icon: Icons.qr_code_2_rounded,
+                    title: 'QRی سەیارە',
+                    sub: 'بۆ گاز و وەرشە نیشانی بدە',
+                    badge: vehicleCode(v.id),
+                    color: const Color(0xFF1F6F54),
+                    onTap: () => showVehicleQr(context, v),
+                  ),
+                  _VCmd(
                     key: const Key('vcmd-fuel'),
                     icon: Icons.local_gas_station_rounded,
                     title: 'سووتەمەنی',
@@ -607,6 +620,21 @@ class _VehicleScreenState extends State<VehicleScreen> {
                     color: const Color(0xFF4B3F8F),
                     onTap: () => go(_VehicleSwapPage(vehicle: v, isAdmin: widget.isAdmin)),
                   ),
+                  if (!widget.isAdmin)
+                    ValueListenableBuilder<int>(
+                      valueListenable: ReceiptService.pending,
+                      builder: (_, n, _) => _VCmd(
+                        key: const Key('vcmd-receipts'),
+                        icon: Icons.mark_email_read_rounded,
+                        title: 'پشتڕاستکردنەوە',
+                        sub: 'گاز و چاکردنەوە: بەڵێ / نا',
+                        badge: n > 0 ? '$n چاوەڕێ' : null,
+                        color: n > 0 ? attRed : AppColors.warn,
+                        onTap: () => Navigator.of(context)
+                            .push(MaterialPageRoute(builder: (_) => const ReceiptsScreen()))
+                            .then((_) => ReceiptService.refresh()),
+                      ),
+                    ),
                   _VCmd(
                     key: const Key('vcmd-logs'),
                     icon: Icons.receipt_long_rounded,

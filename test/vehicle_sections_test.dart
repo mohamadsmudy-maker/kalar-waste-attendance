@@ -36,4 +36,17 @@ void main() {
     await _pump(t, const VehicleFuelPage(vehicle: _v));
     expect(find.text('هێشتا سووتەمەنی وەرنەگیراوە'), findsOneWidget);
   });
+
+  testWidgets('QRی سەیارە: کۆدی ستیکەر و نامەی پشتڕاستکردنەوە', (t) async {
+    expect(vehicleQrData(30), 'KV:30');
+    await _pump(
+      t,
+      Builder(builder: (c) => TextButton(onPressed: () => showVehicleQr(c, const Vehicle(id: 30, name: 'کابیسە 215')), child: const Text('go'))),
+    );
+    await t.tap(find.text('go'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('vehicle-qr-sheet')), findsOneWidget);
+    expect(find.text('KV-0030'), findsOneWidget);
+    expect(find.textContaining('بەڵێ وەرمگرت'), findsOneWidget);
+  });
 }
