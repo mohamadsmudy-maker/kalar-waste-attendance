@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/admin/vehicle_drivers_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/vehicles_tab.dart';
 import 'package:kalar_waste_attendance/services/ops_service.dart';
 import 'package:kalar_waste_attendance/theme.dart';
@@ -48,5 +49,26 @@ void main() {
     expect(find.byKey(const Key('vehicle-qr-sheet')), findsOneWidget);
     expect(find.text('KV-0030'), findsOneWidget);
     expect(find.textContaining('بەڵێ وەرمگرت'), findsOneWidget);
+  });
+
+  testWidgets('شۆفێر و کۆد: لیست، بێ شۆفێر و گەڕان', (t) async {
+    final old = VehicleDriversScreen.loader;
+    addTearDown(() => VehicleDriversScreen.loader = old);
+    VehicleDriversScreen.loader = () async => const [
+          VehicleInfo(id: 30, name: 'کابیسە 215', plate: '111', driverName: 'شاهاب'),
+          VehicleInfo(id: 18, name: 'کابیسە 202'),
+        ];
+    await _pump(t, const VehicleDriversScreen());
+    expect(find.text('KV-0030'), findsOneWidget);
+    expect(find.text('KV-0018'), findsOneWidget);
+    expect(find.text('شۆفێر دیاری نەکراوە'), findsOneWidget);
+    await t.tap(find.byKey(const Key('vd-with')));
+    await t.pumpAndSettle();
+    expect(find.text('KV-0018'), findsNothing);
+    await t.tap(find.byKey(const Key('vd-with')));
+    await t.enterText(find.byKey(const Key('vd-search')), '0018');
+    await t.pumpAndSettle();
+    expect(find.text('KV-0030'), findsNothing);
+    expect(find.text('KV-0018'), findsOneWidget);
   });
 }

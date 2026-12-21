@@ -42,7 +42,10 @@ String _ago(DateTime? t) {
 String storeDate(DateTime t) => '${t.year}/${t.month}/${t.day} ${attTime(t)}';
 
 class StoreScreen extends StatefulWidget {
-  const StoreScreen({super.key, this.admin = false, this.preview, this.previewFuel = const []});
+  const StoreScreen({super.key, this.admin = false, this.preview, this.previewFuel = const [], this.initialTab = 0});
+
+  /// 0 = کەرەستە، 1 = گازی ئۆتۆمبێل، 2 = مێژوو
+  final int initialTab;
 
   /// بۆ تاقیکردنەوە و وێنە: گازی نائاسایی
   final List<FuelAlert> previewFuel;
@@ -517,6 +520,7 @@ class _StoreScreenState extends State<StoreScreen> {
       textDirection: TextDirection.rtl,
       child: DefaultTabController(
         length: 3,
+        initialIndex: widget.initialTab.clamp(0, 2),
         child: Scaffold(
           backgroundColor: _bg,
           appBar: AppBar(

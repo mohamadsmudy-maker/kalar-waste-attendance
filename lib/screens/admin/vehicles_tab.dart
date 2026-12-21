@@ -13,6 +13,7 @@ import '../attendance_widgets.dart';
 import '../store/store_screen.dart';
 import '../workshop/vehicle_stats_screen.dart' show vehicleCode;
 import '../workshop/workshop_screen.dart';
+import 'vehicle_drivers_screen.dart';
 import 'vehicle_profile_screen.dart';
 import 'vehicle_zones_screen.dart';
 import 'missing_streets_screen.dart';
@@ -298,8 +299,12 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
   /// مەخزەن، وەرشە و زیادکردن بە لیست — کارتی بچووک لە جیاتی ڕیزی گەورە
   Widget _sections() {
     final items = [
-      (Icons.warehouse_rounded, AppColors.brandDeep, 'مەخزەن', 'گاز و کەرەستە',
+      (Icons.local_gas_station_rounded, const Color(0xFF8A5A0B), 'گاز', 'دان بە QR، مێژوو و کیلۆمەتر',
+          () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true, initialTab: 1)))),
+      (Icons.warehouse_rounded, AppColors.brandDeep, 'مەخزەن', 'کەرەستە و هاتن و دان',
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true)))),
+      (Icons.badge_rounded, const Color(0xFF1F6F54), 'شۆفێر و کۆد', 'لیستی شۆفێر و کۆدی سەیارەکە',
+          () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VehicleDriversScreen()))),
       (Icons.car_repair_rounded, const Color(0xFF2F4A5C), 'وەرشە', 'چاکردنەوەی ئۆتۆمبێل',
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkshopScreen(admin: true)))),
       (Icons.playlist_add_rounded, const Color(0xFF6B4E16), 'زیادکردن بە لیست', 'کۆپی لە Excel', _bulk),
