@@ -270,6 +270,7 @@ class _SettingsTabState extends State<_SettingsTab> {
         child: SafeArea(
           top: false,
           child: Center(
+            heightFactor: 1,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 880),
               child: FilledButton.icon(
