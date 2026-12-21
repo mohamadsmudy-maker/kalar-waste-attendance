@@ -39,73 +39,95 @@ class AttAlert extends StatelessWidget {
     final accent = _accent(context);
     final acts = actions ?? const [];
     final wide = MediaQuery.sizeOf(context).width > 600;
+    final simple = content is Text;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Dialog(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        insetPadding: EdgeInsets.symmetric(horizontal: wide ? 40 : 18, vertical: 24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+        insetPadding: EdgeInsets.symmetric(horizontal: wide ? 40 : 20, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
         clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 500),
+          constraints: const BoxConstraints(maxWidth: 480),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ── سەرپەڕە: هێڵی ڕەنگ + ئایکۆن + ناونیشان ──
-              Container(height: 5, color: accent),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.lg)),
+              // ── سەرپەڕە: ڕەنگی نەرم + ئایکۆنی گەورە لەناو هالەدا ──
+              Container(
+                height: 108,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [accent.withValues(alpha: .20), accent.withValues(alpha: .04)],
+                  ),
+                ),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: .55, end: 1),
+                  duration: const Duration(milliseconds: 420),
+                  curve: Curves.easeOutBack,
+                  builder: (context, t, child) => Transform.scale(scale: t, child: child),
+                  child: Container(
+                    width: 84,
+                    height: 84,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: accent.withValues(alpha: .14)),
+                    child: Container(
+                      width: 62,
+                      height: 62,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color.lerp(accent, Colors.white, .18)!, accent],
+                        ),
+                        boxShadow: [BoxShadow(color: accent.withValues(alpha: .45), blurRadius: 16, offset: const Offset(0, 6))],
+                      ),
                       child: IconTheme(
-                        data: IconThemeData(color: accent, size: 25),
-                        child: icon is Icon ? Icon((icon as Icon).icon, color: accent, size: 25) : (icon ?? Icon(_defaultIcon)),
+                        data: const IconThemeData(color: Colors.white, size: 30),
+                        child: icon is Icon ? Icon((icon as Icon).icon, color: Colors.white, size: 30) : (icon ?? Icon(_defaultIcon)),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DefaultTextStyle.merge(
-                        style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: AppColors.ink, height: 1.35),
-                        textAlign: TextAlign.start,
-                        child: title ?? const SizedBox(),
-                      ),
-                    ),
-                  ],
+                  ),
+                ),
+              ),
+              // ── ناونیشان ──
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 6, 24, 0),
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(fontSize: AppText.xl + 1, fontWeight: FontWeight.w900, color: AppColors.ink, height: 1.35),
+                  textAlign: TextAlign.center,
+                  child: title ?? const SizedBox(),
                 ),
               ),
               // ── ناوەڕۆک ──
               if (content != null)
                 Flexible(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(22, 14, 22, 4),
+                    padding: const EdgeInsets.fromLTRB(24, 10, 24, 2),
                     child: DefaultTextStyle.merge(
-                      style: TextStyle(fontSize: AppText.md, height: 1.65, color: AppColors.fg(Color(0xFF374151))),
+                      style: TextStyle(fontSize: AppText.md, height: 1.7, color: AppColors.fg(const Color(0xFF4B5563))),
+                      textAlign: simple ? TextAlign.center : TextAlign.start,
                       child: content!,
                     ),
                   ),
                 ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               // ── دوگمەکان ──
               if (acts.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.wash,
-                    border: Border(top: BorderSide(color: AppColors.line)),
-                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                   child: acts.length <= 2
                       ? Row(
                           children: [
                             for (var k = 0; k < acts.length; k++) ...[
                               if (k > 0) const SizedBox(width: 10),
-                              Expanded(child: _ActionBox(danger: _danger, child: acts[k])),
+                              Expanded(flex: acts.length == 2 && k == 1 ? 6 : 5, child: _ActionBox(accent: accent, child: acts[k])),
                             ],
                           ],
                         )
@@ -113,7 +135,7 @@ class AttAlert extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             for (var k = acts.length - 1; k >= 0; k--) ...[
-                              _ActionBox(danger: _danger, child: acts[k]),
+                              _ActionBox(accent: accent, child: acts[k]),
                               if (k > 0) const SizedBox(height: 8),
                             ],
                           ],
@@ -127,36 +149,40 @@ class AttAlert extends StatelessWidget {
   }
 }
 
-/// دوگمەکان بەرزییەکی یەکسان و پانی تەواویان هەیە
+/// دوگمەکان بەرزییەکی یەکسان و پانی تەواویان هەیە؛ دوگمەی سەرەکی بە ڕەنگی هۆشدارییەکە
 class _ActionBox extends StatelessWidget {
-  const _ActionBox({required this.child, this.danger = false});
+  const _ActionBox({required this.child, required this.accent});
 
   final Widget child;
-  final bool danger;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
     const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)));
-    const size = WidgetStatePropertyAll(Size(64, 48));
+    const size = WidgetStatePropertyAll(Size(64, 50));
     final text = WidgetStatePropertyAll(TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800, fontFamily: AppTheme.body));
+    final theme = Theme.of(context);
     return Theme(
-      data: Theme.of(context).copyWith(
+      data: theme.copyWith(
         textButtonTheme: TextButtonThemeData(
           style: ButtonStyle(
             minimumSize: size,
             shape: WidgetStatePropertyAll(shape),
             textStyle: text,
             foregroundColor: WidgetStatePropertyAll(AppColors.ink),
-            backgroundColor: WidgetStatePropertyAll(Colors.white),
-            side: WidgetStatePropertyAll(BorderSide(color: AppColors.line)),
+            backgroundColor: WidgetStatePropertyAll(AppColors.wash),
+            side: const WidgetStatePropertyAll(BorderSide.none),
           ),
         ),
         filledButtonTheme: FilledButtonThemeData(
-          style: ButtonStyle(
+          style: (theme.filledButtonTheme.style ?? const ButtonStyle()).merge(ButtonStyle(
             minimumSize: size,
             shape: WidgetStatePropertyAll(shape),
             textStyle: text,
-          ).merge(Theme.of(context).filledButtonTheme.style),
+            backgroundColor: WidgetStatePropertyAll(accent),
+            foregroundColor: const WidgetStatePropertyAll(Colors.white),
+            elevation: const WidgetStatePropertyAll(0),
+          )),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: ButtonStyle(minimumSize: size, shape: WidgetStatePropertyAll(shape), textStyle: text),

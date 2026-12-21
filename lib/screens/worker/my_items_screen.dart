@@ -8,7 +8,7 @@ import '../../services/attendance_service.dart';
 import '../../services/server_clock.dart';
 import '../../services/staff_tools.dart';
 import '../../theme.dart';
-import '../attendance_widgets.dart' show attStickyList;
+import '../attendance_widgets.dart' show attSnack, attStickyList;
 import '../../widgets/app_sheet.dart';
 
 Color get _ink => AppColors.fg(Color(0xFF14231E));
@@ -186,7 +186,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
       if (mounted) setState(() => _all = r);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نەتوانرا نوێ بکرێتەوە')));
+        attSnack(context, 'نەتوانرا نوێ بکرێتەوە', ok: false);
       }
     }
   }

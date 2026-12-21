@@ -3,6 +3,7 @@
 // 📦 دانی کەرەستە بە کۆمەڵ لە ڕێگەی چاودێرەوە
 //   • مەخزەندار (keeper): «دانی نوێ بە چاودێر» ← کەرەستە + ژمارە + چاودێر؛ لیستی هەموو بەشەکان؛ داخستن
 //   • چاودێر: «کەرەستەی لای من» ← سکانی QR ـی کرێکار یەکە یەکە (سکانەر خۆکار دووبارە دەکرێتەوە)
+import '../../widgets/att_alert.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/offline_cache.dart' show isNetworkError;
@@ -863,7 +864,8 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
       builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
         final v = int.tryParse(qc.text.trim()) ?? 0;
         final ok = v > 0 && v <= max;
-        return AlertDialog(
+        return AttAlert(
+          icon: const Icon(Icons.assignment_return_rounded, color: Color(0xFF14563C)),
           title: Text('چەند ${l.unit} ${l.item} هێنایەوە؟'),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('لای ${l.holderName}: $max ${l.unit}', style: TextStyle(color: _muted)),

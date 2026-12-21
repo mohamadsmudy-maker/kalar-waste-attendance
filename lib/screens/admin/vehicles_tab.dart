@@ -1055,20 +1055,6 @@ class _Pill extends StatelessWidget {
       );
 }
 
-class _Meta extends StatelessWidget {
-  const _Meta(this.icon, this.text);
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 15, color: AppColors.muted),
-        const SizedBox(width: 3),
-        Text(text, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
-      ]);
-}
-
 class _Stat extends StatelessWidget {
   const _Stat(this.icon, this.text, this.color);
 

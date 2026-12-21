@@ -1854,14 +1854,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
       _Day.future => 'ئەم ڕۆژە هێشتا نەهاتووە',
     };
     final (_, _, label) = _look(s);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: _ink,
-        content: Text('${_weekDays[date.weekday - 1]} ${AttendanceService.dmy(date)} — $label\n$reason',
-            style: TextStyle(color: s == _Day.future ? Colors.white70 : Colors.white, height: 1.5)),
-      ));
+    attSnack(context, '${_weekDays[date.weekday - 1]} ${AttendanceService.dmy(date)} — $label\n$reason', kind: AttToast.info);
   }
 
   // ── ژمارەکانی مانگ (بۆ کارتی سەرەکی و پەڕە جیاکان) ───────────────

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
 import '../../services/auth_service.dart';
+import '../attendance_widgets.dart' show attSnack;
 import '../../theme.dart';
 import '../../widgets/att_alert.dart';
 import 'admin_security.dart';
@@ -25,9 +26,7 @@ class AdminProfileScreen extends StatefulWidget {
 class _AdminProfileScreenState extends State<AdminProfileScreen> {
   late String _name = widget.name;
 
-  void _toast(String m) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(m)));
+  void _toast(String m) => attSnack(context, m);
 
   Future<void> _rename() async {
     final c = TextEditingController(text: _name);
@@ -248,9 +247,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (r == 'ok') {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('پاسۆردەکەت گۆڕدرا. جاری داهاتوو بە پاسۆردە نوێیەکە وەرە ژوورەوە.')));
+      attSnack(context, 'پاسۆردەکەت گۆڕدرا. جاری داهاتوو بە پاسۆردە نوێیەکە وەرە ژوورەوە.');
       Navigator.of(context).pop(true);
       return;
     }

@@ -3,6 +3,7 @@
 // 🔄 گۆڕینی سەیارە
 //   • شۆفێر: «سەیارەکەم لەکار کەوتووە» ← سەیارەیەکی تر هەڵدەبژێرێت (ناو، کۆد یان QR) و کاتی دەرچوون
 //   • چاودێری تیمەکەی / ئەدمین: پەسەند یان ڕەت دەکاتەوە، یان خۆی بۆ شۆفێرێک تۆماری دەکات
+import '../widgets/att_alert.dart';
 import 'package:flutter/material.dart';
 
 import '../services/vehicle_swap_service.dart';
@@ -731,7 +732,8 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
         context: context,
         builder: (ctx) => Directionality(
           textDirection: TextDirection.rtl,
-          child: AlertDialog(
+          child: AttAlert(
+            icon: const Icon(Icons.block_rounded),
             title: Text('ڕەتکردنەوەی داوای ${s.driver}'),
             content: TextField(
               key: const Key('swap-reject-note'),

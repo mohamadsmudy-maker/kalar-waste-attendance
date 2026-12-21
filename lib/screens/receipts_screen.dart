@@ -1,6 +1,7 @@
 // پشتڕاستکردنەوەی وەرگرتن: ئەو شتانەی بە ناوی منەوە (یان سەیارەکەم) تۆمار کراون
 // بەڵێ وەرمگرت / نا، من وەرم نەگرتووە
 
+import '../widgets/att_alert.dart';
 import 'package:flutter/material.dart';
 
 import '../services/receipt_service.dart';
@@ -132,7 +133,8 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
+          icon: const Icon(Icons.report_gmailerrorred_rounded, color: attRed),
           title: const Text('وەرت نەگرتووە؟'),
           content: Column(
             mainAxisSize: MainAxisSize.min,

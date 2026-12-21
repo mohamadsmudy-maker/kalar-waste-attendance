@@ -19,37 +19,93 @@ const attRed = Color(0xFFC23B30); // ڕێژەی جیاوازی ≥ 4.5 لەسە�
 const attOrange = Color(0xFFE0651C); // پرتەقاڵی جلی کرێکاران
 const attBlue = Color(0xFF2D6BCF);
 
-void attSnack(BuildContext context, String msg, {bool ok = true}) {
+/// جۆری پەیامی کورت (toast)
+enum AttToast { ok, error, info, warn }
+
+/// 💬 پەیامی کورتی خوارەوە: هێڵی ڕەنگ، ئایکۆن، دوگمەی کار. بە لایەکدا دەخزێت.
+/// [ok] = false → هەڵە؛ [kind] ئەگەر دانرا لەسەر [ok] زاڵە.
+void attSnack(BuildContext context, String msg,
+    {bool ok = true, AttToast? kind, String? actionLabel, VoidCallback? onAction}) {
+  final k = kind ?? (ok ? AttToast.ok : AttToast.error);
+  final (Color c, IconData ic) = switch (k) {
+    AttToast.ok => (const Color(0xFF34C77B), Icons.check_rounded),
+    AttToast.error => (const Color(0xFFFF6B6B), Icons.error_outline_rounded),
+    AttToast.info => (const Color(0xFF6BA4FF), Icons.info_outline_rounded),
+    AttToast.warn => (const Color(0xFFFFB84D), Icons.warning_amber_rounded),
+  };
   final wide = MediaQuery.sizeOf(context).width > 700;
+  final dur = Duration(milliseconds: k == AttToast.ok ? 2800 : (actionLabel != null ? 5000 : 4500));
   final m = ScaffoldMessenger.of(context);
   m.hideCurrentSnackBar();
   m.showSnackBar(SnackBar(
     behavior: SnackBarBehavior.floating,
-    width: wide ? 460 : null,
-    elevation: 6,
-    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-    duration: Duration(milliseconds: ok ? 2800 : 4500),
-    backgroundColor: const Color(0xFF16231D),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+    width: wide ? 480 : null,
+    margin: wide ? null : const EdgeInsets.fromLTRB(14, 0, 14, 16),
+    elevation: 0,
+    padding: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    dismissDirection: DismissDirection.horizontal,
+    duration: dur,
+    backgroundColor: Colors.transparent,
     content: Directionality(
       textDirection: TextDirection.rtl,
-      child: Row(children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: (ok ? const Color(0xFF34C77B) : const Color(0xFFFF5A5A)).withValues(alpha: .18),
-            borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFF16231D),
+          borderRadius: BorderRadius.circular(AppRadius.xl - 2),
+          border: Border.all(color: c.withValues(alpha: .35)),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: .28), blurRadius: 22, offset: const Offset(0, 8)),
+            BoxShadow(color: c.withValues(alpha: .16), blurRadius: 18),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+            child: Row(children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [c.withValues(alpha: .32), c.withValues(alpha: .12)],
+                  ),
+                  borderRadius: BorderRadius.circular(AppRadius.md + 1),
+                ),
+                child: Icon(ic, size: 22, color: c),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(msg,
+                    style: const TextStyle(color: Colors.white, fontSize: AppText.md, fontWeight: FontWeight.w700, height: 1.5)),
+              ),
+              if (actionLabel != null) ...[
+                const SizedBox(width: 8),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: c,
+                    backgroundColor: c.withValues(alpha: .14),
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+                    textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md),
+                  ),
+                  onPressed: () {
+                    m.hideCurrentSnackBar();
+                    onAction?.call();
+                  },
+                  child: Text(actionLabel),
+                ),
+              ],
+            ]),
           ),
-          child: Icon(ok ? Icons.check_rounded : Icons.error_outline_rounded,
-              size: 20, color: ok ? const Color(0xFF34C77B) : const Color(0xFFFF6B6B)),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(msg,
-              style: const TextStyle(color: Colors.white, fontSize: AppText.md, fontWeight: FontWeight.w700, height: 1.45)),
-        ),
-      ]),
+          // هێڵی ڕەنگی جۆری پەیامەکە
+          Container(height: 3, color: c.withValues(alpha: .75)),
+        ]),
+      ),
     ),
   ));
 }
@@ -205,11 +261,15 @@ class AttSheetFrame extends StatelessWidget {
       );
 
   static Widget info(String text, {Color color = attBlue, IconData icon = Icons.info_outline_rounded}) => Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(AppRadius.md)),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .08),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: color.withValues(alpha: .22)),
+        ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: 8),
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: 10),
           Expanded(child: Text(text, style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, height: 1.45))),
         ]),
       );
@@ -225,31 +285,50 @@ class AttSheetFrame extends StatelessWidget {
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .94),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
           ),
+          clipBehavior: Clip.antiAlias,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // ── سەرپەڕە: ڕەنگی نەرمی ئەکسێنت + دەستگرە + ئایکۆن ──
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [accent.withValues(alpha: .13), accent.withValues(alpha: 0)],
+                ),
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
             if (!AppSheetScope.isDialog(context))
               Center(
               child: Container(
                 margin: const EdgeInsets.only(top: 10),
-                width: 42,
+                width: 46,
                 height: 5,
-                decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(3)),
+                decoration: BoxDecoration(color: AppColors.outlineStrong, borderRadius: BorderRadius.circular(3)),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 10, 4),
+              padding: const EdgeInsets.fromLTRB(10, 14, 18, 6),
               child: Row(children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 52,
+                  height: 52,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: accent.withValues(alpha: .12), shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color.lerp(accent, Colors.white, .16)!, accent],
+                    ),
+                    boxShadow: [BoxShadow(color: accent.withValues(alpha: .35), blurRadius: 14, offset: const Offset(0, 5))],
+                  ),
                   child: icon != null
-                      ? Icon(icon, color: accent)
-                      : Text(initials, style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: accent)),
+                      ? Icon(icon, color: Colors.white, size: 26)
+                      : Text(initials, style: const TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: Colors.white)),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(title,
@@ -264,9 +343,12 @@ class AttSheetFrame extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'داخستن',
+                  style: IconButton.styleFrom(backgroundColor: AppColors.wash, foregroundColor: AppColors.muted),
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.close_rounded),
                 ),
+              ]),
+            ),
               ]),
             ),
             Flexible(
@@ -277,8 +359,12 @@ class AttSheetFrame extends StatelessWidget {
             ),
             Container(
               padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.wash))),
-              child: SafeArea(top: false, child: SizedBox(height: 54, child: button)),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                border: Border(top: BorderSide(color: AppColors.line)),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .05), blurRadius: 14, offset: const Offset(0, -4))],
+              ),
+              child: SafeArea(top: false, child: SizedBox(height: 56, child: button)),
             ),
           ]),
         ),
@@ -295,7 +381,8 @@ Widget attSheetButton({required String label, required IconData icon, required C
         backgroundColor: color,
         disabledBackgroundColor: AppColors.line,
         disabledForegroundColor: AppColors.muted,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg + 2)),
       ),
       onPressed: onPressed,
       icon: Icon(icon),
@@ -325,7 +412,15 @@ Future<T?> attPickSheet<T>(
       (c) => Directionality(
         textDirection: TextDirection.rtl,
         child: Container(
-          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.center,
+              colors: [accent.withValues(alpha: .12), AppColors.surface],
+            ),
+          ),
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
           child: SafeArea(
             top: false,
@@ -333,28 +428,39 @@ Future<T?> attPickSheet<T>(
               if (!AppSheetScope.isDialog(c))
                 Center(
                 child: Container(
-                    width: 40, height: 4, decoration: BoxDecoration(color: AttSheetFrame.line, borderRadius: BorderRadius.circular(4))),
+                    width: 46, height: 5, decoration: BoxDecoration(color: AppColors.outlineStrong, borderRadius: BorderRadius.circular(4))),
               ),
               const SizedBox(height: 14),
               Row(children: [
                 Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)),
-                  child: Icon(icon, color: accent),
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color.lerp(accent, Colors.white, .16)!, accent],
+                    ),
+                    boxShadow: [BoxShadow(color: accent.withValues(alpha: .35), blurRadius: 12, offset: const Offset(0, 4))],
+                  ),
+                  child: Icon(icon, color: Colors.white, size: 25),
                 ),
                 const SizedBox(width: 12),
-                Text(title, style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900)),
+                Expanded(child: Text(title, style: const TextStyle(fontSize: AppText.xl + 1, fontWeight: FontWeight.w900))),
               ]),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               for (final o in options)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(bottom: 9),
                   child: Material(
-                    color: AttSheetFrame.soft,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    color: AppColors.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.lg + 2),
+                      side: BorderSide(color: AppColors.line, width: 1.2),
+                    ),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg + 2)),
                       onTap: () => Navigator.pop(c, o.$1),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -366,7 +472,12 @@ Future<T?> attPickSheet<T>(
                                 Text(o.$3!, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                             ]),
                           ),
-                          Icon(Icons.chevron_right_rounded, color: accent),
+                          Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(color: accent.withValues(alpha: .12), shape: BoxShape.circle),
+                            child: Icon(Icons.chevron_right_rounded, color: accent, size: 22),
+                          ),
                         ]),
                       ),
                     ),

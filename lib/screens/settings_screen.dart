@@ -2,6 +2,7 @@
 //
 // ⚙️ ڕێکخستنەکان: فۆنت، قەبارەی نووسین، نەخشە، ئاگادارکردنەوە، داتای ئۆفلاین و دەربارە.
 // هەموو شتێک تەنها لەسەر ئەم ئامێرە پاشەکەوت دەکرێت.
+import '../widgets/att_alert.dart';
 import 'package:flutter/material.dart';
 
 import '../services/admin_tools.dart' show AdminAlerts, appBuild;
@@ -470,7 +471,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _clearCache() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AttAlert(
+        icon: Icon(Icons.delete_sweep_rounded, color: AppColors.danger),
         title: const Text('داتای هەڵگیراو بسڕدرێتەوە؟'),
         content: const Text(
           'ئەپەکە دووبارە زانیارییەکان لە سێرڤەر وەردەگرێتەوە. تا ئەو کاتە، بێ ئینتەرنێت ئەو لاپەڕانە بەتاڵ دەبن.',
