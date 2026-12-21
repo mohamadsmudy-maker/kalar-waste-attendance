@@ -278,25 +278,27 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   static const _summary = 11;
 
   /// بەشەکانی دەرەوەی تابەکان (پەڕەی جیا دەکەنەوە)
-  static const _store = -1, _workshop = -2, _reports = -3;
+  static const _store = -1, _workshop = -2, _reports = -3, _gas = -4;
 
   /// گرووپی بەشەکان، بۆ ئەوەی هەر شتێک بە ئاسانی بدۆزرێتەوە و تێکەڵ نەبن
   /// ڕیز: کاری ڕۆژانە ← کارمەندان ← مووچە ← ئۆتۆمبێل ← ڕێکخستنی سیستەم
   static const _groups = <(String, List<int>)>[
     ('کاری ڕۆژانە', [4, 1, 3, 5]),
-    ('ئۆتۆمبێل و مەخزەن', [7, _store, _workshop]),
+    ('ئۆتۆمبێل و مەخزەن', [7, _store, _gas, _workshop]),
     ('سیستەم', [9]),
   ];
 
   /// بەشەکانی دەرەوەی تابەکان
   static const _extras = <(IconData, String, int, int)>[
     (Icons.warehouse_rounded, 'مەخزەن', 0, _store),
+    (Icons.local_gas_station_rounded, 'گاز', 0, _gas),
     (Icons.car_repair_rounded, 'وەرشە', 0, _workshop),
   ];
 
   void _openExtra(int i) => Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => switch (i) {
             _store => const StoreScreen(admin: true),
+            _gas => const StoreScreen(admin: true, fuelOnly: true),
             _ => const WorkshopScreen(admin: true),
           }));
 

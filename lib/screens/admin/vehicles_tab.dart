@@ -302,7 +302,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
   Widget _sections() {
     final items = [
       (Icons.local_gas_station_rounded, const Color(0xFF8A5A0B), 'گاز', 'دان بە QR، مێژوو و کیلۆمەتر',
-          () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true, initialTab: 1)))),
+          () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true, fuelOnly: true)))),
       (Icons.warehouse_rounded, AppColors.brandDeep, 'مەخزەن', 'کەرەستە و هاتن و دان',
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true)))),
       (Icons.badge_rounded, const Color(0xFF1F6F54), 'شۆفێر و کۆد', 'لیستی شۆفێر و کۆدی سەیارەکە',

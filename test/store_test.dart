@@ -213,11 +213,15 @@ void main() {
     expect(find.textContaining('420', findRichText: true), findsNothing);
     expect(find.text('نەماوە'), findsOneWidget);
     expect(find.text('هێشتا نەهاتووە'), findsOneWidget);
-    await t.tap(find.text('گازی ئۆتۆمبێل'));
+    expect(find.text('گازی ئۆتۆمبێل'), findsNothing); // تابی گاز لە مەخزەن نەماوە
+    expect(find.byKey(const Key('store-open-gas')), findsOneWidget);
+    await t.tap(find.byKey(const Key('store-open-gas')));
     await t.pumpAndSettle();
-    expect(find.textContaining('420', findRichText: true), findsOneWidget);
+    expect(find.textContaining('420', findRichText: true), findsWidgets);
     expect(find.textContaining('120,010', findRichText: true), findsOneWidget);
     expect(find.text('20.0 لیتر'), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
     await t.tap(find.text('مێژوو'));
     await t.pumpAndSettle();
     expect(find.textContaining('درا بە ئەحمەد'), findsOneWidget);

@@ -42,10 +42,20 @@ String _ago(DateTime? t) {
 String storeDate(DateTime t) => '${t.year}/${t.month}/${t.day} ${attTime(t)}';
 
 class StoreScreen extends StatefulWidget {
-  const StoreScreen({super.key, this.admin = false, this.preview, this.previewFuel = const [], this.initialTab = 0});
+  const StoreScreen({
+    super.key,
+    this.admin = false,
+    this.preview,
+    this.previewFuel = const [],
+    this.initialTab = 0,
+    this.fuelOnly = false,
+  });
 
-  /// 0 = کەرەستە، 1 = گازی ئۆتۆمبێل، 2 = مێژوو
+  /// 0 = کەرەستە (یان گاز)، 1 = مێژوو
   final int initialTab;
+
+  /// true = پەڕەی «گاز» (جیا لە مەخزەن): تەنها گازی ئۆتۆمبێل و مێژووی گاز
+  final bool fuelOnly;
 
   /// بۆ تاقیکردنەوە و وێنە: گازی نائاسایی
   final List<FuelAlert> previewFuel;
@@ -519,8 +529,8 @@ class _StoreScreenState extends State<StoreScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: DefaultTabController(
-        length: 3,
-        initialIndex: widget.initialTab.clamp(0, 2),
+        length: 2,
+        initialIndex: widget.initialTab.clamp(0, 1),
         child: Scaffold(
           backgroundColor: _bg,
           appBar: AppBar(
@@ -530,14 +540,30 @@ class _StoreScreenState extends State<StoreScreen> {
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('مەخزەن', style: TextStyle(fontWeight: FontWeight.w900)),
+                Text(widget.fuelOnly ? 'گاز' : 'مەخزەن', style: const TextStyle(fontWeight: FontWeight.w900)),
                 Text(
-                  'گاز، کەرەستە و ئۆتۆمبێلەکان',
+                  widget.fuelOnly ? 'گازی ئۆتۆمبێلەکان' : 'کەرەستە و ئامرازەکان',
                   style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: AppText.sm),
                 ),
               ],
             ),
             actions: [
+              if (!widget.fuelOnly)
+                IconButton(
+                  key: const Key('store-open-gas'),
+                  tooltip: 'گاز',
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => StoreScreen(
+                        admin: widget.admin,
+                        fuelOnly: true,
+                        preview: widget.preview,
+                        previewFuel: widget.previewFuel,
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(Icons.local_gas_station_rounded),
+                ),
               IconButton(
                 key: const Key('store-reports'),
                 tooltip: 'ڕاپۆرت و چارت',
@@ -594,9 +620,8 @@ class _StoreScreenState extends State<StoreScreen> {
               unselectedLabelColor: Colors.white60,
               labelStyle: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md),
               tabs: [
-                Tab(text: 'کەرەستە'),
-                Tab(text: 'گازی ئۆتۆمبێل'),
-                Tab(text: 'مێژوو'),
+                Tab(text: widget.fuelOnly ? 'گازی ئۆتۆمبێل' : 'کەرەستە'),
+                const Tab(text: 'مێژوو'),
               ],
             ),
           ),
@@ -606,7 +631,7 @@ class _StoreScreenState extends State<StoreScreen> {
               ? const Center(child: CircularProgressIndicator())
               : Column(children: [
                   const DenialsBanner(src: 'store'),
-                  Expanded(child: TabBarView(children: [_stockTab(), _vehicleTab(), _historyTab()])),
+                  Expanded(child: TabBarView(children: [widget.fuelOnly ? _vehicleTab() : _stockTab(), _historyTab()])),
                 ]),
           bottomNavigationBar: _items == null || MediaQuery.sizeOf(context).width >= _wideAt
               ? null
@@ -704,8 +729,8 @@ class _StoreScreenState extends State<StoreScreen> {
   /// جوڵەی گاز (سووتەمەنی) — لە کەرەستە جیا دەکرێتەوە
   bool _isFuelMove(StoreMove m) => (_items ?? const <StoreItem>[]).any((i) => i.fuel && i.name == m.item);
 
-  /// مێژوو: false = کەرەستە، true = گاز
-  bool _histFuel = false;
+  /// مێژوو: false = کەرەستە (مەخزەن)، true = گاز (پەڕەی گاز)
+  bool get _histFuel => widget.fuelOnly;
 
   static bool _needs(StoreItem i) => i.active && i.low;
 
@@ -1239,7 +1264,7 @@ class _StoreScreenState extends State<StoreScreen> {
         title: 'دوایین جوڵەکان',
         trailing: list.isEmpty
             ? null
-            : TextButton(onPressed: () => DefaultTabController.of(ctx).animateTo(2), child: const Text('هەمووی')),
+            : TextButton(onPressed: () => DefaultTabController.of(ctx).animateTo(1), child: const Text('هەمووی')),
         children: list.isEmpty
             ? [Text('هێشتا هیچ جوڵەیەک نییە', style: TextStyle(color: _muted))]
             : [for (final m in list) MoveTile(m: m, compact: true)],
@@ -1438,17 +1463,6 @@ class _StoreScreenState extends State<StoreScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SegmentedButton<bool>(
-                      key: const Key('hist-kind'),
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(value: false, icon: Icon(Icons.inventory_2_rounded), label: Text('کەرەستە')),
-                        ButtonSegment(value: true, icon: Icon(Icons.local_gas_station_rounded), label: Text('گاز')),
-                      ],
-                      selected: {_histFuel},
-                      onSelectionChanged: (v) => setState(() => _histFuel = v.first),
-                    ),
-                    const SizedBox(height: 8),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.deepText,
