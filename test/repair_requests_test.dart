@@ -47,17 +47,17 @@ void main() {
   testWidgets('سندوقی داواکاری: چاوەڕێ + فلتەر', (t) async {
     RepairRequestService.loader = ({int? vehicle}) async => [
           RepairRequest.fromMap(_row(1, 'new', desc: 'تایە تەقیوە')),
-          RepairRequest.fromMap(_row(2, 'accepted', desc: 'بریک')),
-          RepairRequest.fromMap(_row(3, 'rejected', status: 'rejected', desc: 'ماتۆڕ')),
+          RepairRequest.fromMap(_row(2, 'accepted', desc: 'دەرگا')),
+          RepairRequest.fromMap(_row(3, 'rejected', status: 'rejected', desc: 'شوشە')),
         ];
     await _pump(t, const RepairRequestsScreen());
     expect(find.text('تایە تەقیوە'), findsOneWidget);
-    expect(find.text('بریک'), findsNothing); // لە «چاوەڕێ» نییە
+    expect(find.text('دەرگا'), findsNothing); // لە «چاوەڕێ» نییە
     expect(find.byKey(const Key('rq-accept-1')), findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('rq-f-rejected')));
     await t.tap(find.byKey(const Key('rq-f-rejected')));
     await t.pump();
-    expect(find.text('ماتۆڕ'), findsOneWidget);
+    expect(find.text('شوشە'), findsOneWidget);
     expect(find.textContaining('ئەشیا دەست ناکەوێت'), findsOneWidget);
     expect(find.byKey(const Key('rq-accept-3')), findsNothing);
   });
