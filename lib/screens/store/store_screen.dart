@@ -697,6 +697,12 @@ class _StoreScreenState extends State<StoreScreen> {
 
   /// کەرەستەیەک کە هاتبوو و ئێستا کەمە یان نەماوە
   /// کەم بووە، نەماوە یان هێشتا نەهاتووە ← پێویستی بە هاتنە
+  /// جوڵەی گاز (سووتەمەنی) — لە کەرەستە جیا دەکرێتەوە
+  bool _isFuelMove(StoreMove m) => (_items ?? const <StoreItem>[]).any((i) => i.fuel && i.name == m.item);
+
+  /// مێژوو: false = کەرەستە، true = گاز
+  bool _histFuel = false;
+
   static bool _needs(StoreItem i) => i.active && i.low;
 
   /// هێشتا هیچی بۆ نەهاتووە
@@ -704,8 +710,7 @@ class _StoreScreenState extends State<StoreScreen> {
 
   Widget _stockTab() {
     final items = _items!;
-    final fuel = items.where((i) => i.fuel && i.active).toList();
-    final rest = items.where((i) => !i.fuel || !i.active).toList()
+    final rest = items.where((i) => !i.fuel).toList()
       ..sort((a, b) {
         int rank(StoreItem i) => !i.active
             ? 3
@@ -725,17 +730,6 @@ class _StoreScreenState extends State<StoreScreen> {
           const SizedBox(height: 12),
           _reportBanner(),
           const SizedBox(height: 16),
-          if (_fuelAlerts.isNotEmpty) ...[_fuelAlertCard(), const SizedBox(height: 16)],
-          for (final f in fuel) ...[
-            _FuelHero(
-              item: f,
-              wide: c.maxWidth >= 760,
-              onTap: () => _itemMenu(f),
-              onGive: () => _issue(item: f),
-              onReceive: () => _receive(f),
-            ),
-            const SizedBox(height: 16),
-          ],
           if (empty) ...[_emptyStore(), const SizedBox(height: 16)],
           _sectionTitle('کەرەستەکان', '${rest.where((i) => i.active).length} جۆر'),
           const SizedBox(height: 10),
@@ -816,7 +810,7 @@ class _StoreScreenState extends State<StoreScreen> {
     final needs = items.where(_needs).length;
     final never = items.where((i) => _never(i) && !i.fuel).length;
     final outs = (_moves ?? const <StoreMove>[])
-        .where((m) => (m.kind == 'out' || m.kind == 'lot') && m.at.year == now.year && m.at.month == now.month)
+        .where((m) => (m.kind == 'out' || m.kind == 'lot') && !_isFuelMove(m) && m.at.year == now.year && m.at.month == now.month)
         .length;
     num value = 0;
     for (final i in items) {
@@ -1235,7 +1229,7 @@ class _StoreScreenState extends State<StoreScreen> {
 
   /// دوایین جوڵەکان
   Widget _recent(int n) {
-    final list = (_moves ?? const <StoreMove>[]).take(n).toList();
+    final list = (_moves ?? const <StoreMove>[]).where((m) => !_isFuelMove(m)).take(n).toList();
     return Builder(
       builder: (ctx) => _panel(
         title: 'دوایین جوڵەکان',
@@ -1294,6 +1288,19 @@ class _StoreScreenState extends State<StoreScreen> {
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (_fuelAlerts.isNotEmpty) ...[_fuelAlertCard(), const SizedBox(height: 12)],
+                      for (final f in _items!.where((i) => i.fuel && i.active)) ...[
+                        LayoutBuilder(
+                          builder: (_, c) => _FuelHero(
+                            item: f,
+                            wide: c.maxWidth >= 760,
+                            onTap: () => _itemMenu(f),
+                            onGive: () => _issue(item: f),
+                            onReceive: () => _receive(f),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       _quotaButton(list),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
@@ -1420,22 +1427,28 @@ class _StoreScreenState extends State<StoreScreen> {
 
   // ── مێژوو ──
   Widget _historyTab() {
-    final list = _moves!;
-    if (list.isEmpty) {
-      return Center(
-        child: Text('هێشتا هیچ جوڵەیەک نییە. بە «هاتن» کەرەستە داخلی مەخزەن بکە.', style: TextStyle(color: _muted)),
-      );
-    }
+    final list = [for (final m in _moves!) if (_isFuelMove(m) == _histFuel) m];
     return _wrap(
       ListView.builder(
         padding: const EdgeInsets.only(top: 10, bottom: 24),
-        itemCount: list.length + 1,
+        itemCount: list.length + (list.isEmpty ? 2 : 1),
         itemBuilder: (_, i) => i == 0
             ? Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    SegmentedButton<bool>(
+                      key: const Key('hist-kind'),
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: false, icon: Icon(Icons.inventory_2_rounded), label: Text('کەرەستە')),
+                        ButtonSegment(value: true, icon: Icon(Icons.local_gas_station_rounded), label: Text('گاز')),
+                      ],
+                      selected: {_histFuel},
+                      onSelectionChanged: (v) => setState(() => _histFuel = v.first),
+                    ),
+                    const SizedBox(height: 8),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.deepText,
@@ -1473,10 +1486,21 @@ class _StoreScreenState extends State<StoreScreen> {
                   ],
                 ),
               )
-            : MoveTile(
-                m: list[i - 1],
-                onReturn: list[i - 1].returnable ? () => _giveBack(list[i - 1]) : null,
-              ),
+            : list.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(30),
+                    child: Text(
+                      _histFuel
+                          ? 'هێشتا گاز نەدراوە.'
+                          : 'هێشتا هیچ جوڵەیەک نییە. بە «هاتن» کەرەستە داخلی مەخزەن بکە.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: _muted),
+                    ),
+                  )
+                : MoveTile(
+                    m: list[i - 1],
+                    onReturn: list[i - 1].returnable ? () => _giveBack(list[i - 1]) : null,
+                  ),
       ),
     );
   }
@@ -1675,7 +1699,7 @@ class _FuelHero extends StatelessWidget {
           backgroundColor: _gold,
           foregroundColor: const Color(0xFF1B1405),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          padding: EdgeInsets.symmetric(horizontal: wide ? 18 : 10, vertical: 14),
         ),
         onPressed: onGive,
         icon: const Icon(Icons.local_gas_station_rounded, size: 20),
@@ -1686,7 +1710,7 @@ class _FuelHero extends StatelessWidget {
           foregroundColor: Colors.white,
           side: const BorderSide(color: Colors.white38),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          padding: EdgeInsets.symmetric(horizontal: wide ? 18 : 10, vertical: 14),
         ),
         onPressed: onReceive,
         icon: const Icon(Icons.move_to_inbox_rounded, size: 20),

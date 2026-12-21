@@ -209,11 +209,13 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    expect(find.textContaining('420', findRichText: true), findsOneWidget);
+    // گاز لە تابی کەرەستە نییە، تەنها لە تابی گازی ئۆتۆمبێل
+    expect(find.textContaining('420', findRichText: true), findsNothing);
     expect(find.text('نەماوە'), findsOneWidget);
     expect(find.text('هێشتا نەهاتووە'), findsOneWidget);
     await t.tap(find.text('گازی ئۆتۆمبێل'));
     await t.pumpAndSettle();
+    expect(find.textContaining('420', findRichText: true), findsOneWidget);
     expect(find.textContaining('120,010', findRichText: true), findsOneWidget);
     expect(find.text('20.0 لیتر'), findsOneWidget);
     await t.tap(find.text('مێژوو'));
