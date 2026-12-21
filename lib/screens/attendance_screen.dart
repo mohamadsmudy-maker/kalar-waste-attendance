@@ -448,53 +448,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     });
   }
 
-  /// شریتی ئامادەنەبووەکان: کێ نیشانە کراوە، و بە ✕ لادەبرێت
-  Widget _absentBar(List<AttRosterEntry> all) {
-    // ڕۆژی پشوو بە ئیزافی: نیشانەکان «هات»ن، نەک ئامادەنەبوون
-    if (_invert) return const SizedBox.shrink();
-    final marked = [
-      for (final r in _active(all))
-        if (_absent.contains(r.workerId) && !r.onLeave) r,
-    ];
-    if (marked.isEmpty) return const SizedBox.shrink();
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-      decoration: BoxDecoration(
-        color: AppColors.soft(Color(0xFFFFF1EF)),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'ئامادەنەبووەکان (${marked.length})',
-            style: const TextStyle(color: attRed, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final r in marked)
-                InputChip(
-                  label: Text(
-                    r.name,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  backgroundColor: AppColors.surface,
-                  side: BorderSide(color: attRed.withValues(alpha: .35)),
-                  deleteIconColor: attRed,
-                  onDeleted: () => _toggle(r),
-                  visualDensity: VisualDensity.compact,
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _send() async {
     final team = _team, shift = _shift, all = _roster;
     if (team == null || shift == null || all == null || all.isEmpty) return;
@@ -1679,7 +1632,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
               sliver: SliverList.list(
                 children: [
-                  _absentBar(roster),
                   _lentBanner(roster),
                   _summary(roster),
                   if (_canAssign && !_closed)

@@ -131,8 +131,8 @@ void main() {
     await tester.pump();
     expect(find.bySemanticsLabel('ئامادەنەبوون 1'), findsOneWidget);
     expect(find.text('ناردن  •  1 ئامادەنەبوون لە 4'), findsOneWidget);
-    // شریتی ئامادەنەبووەکان لە سەرەوە
-    expect(find.text('ئامادەنەبووەکان (1)'), findsOneWidget);
+    // شریتی ئامادەنەبووەکان لابراوە (دووبارەکردنەوەی لیستەکە بوو)
+    expect(find.textContaining('ئامادەنەبووەکان ('), findsNothing);
     await tester.ensureVisible(find.byKey(const ValueKey('stat-absent')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('stat-absent')));
