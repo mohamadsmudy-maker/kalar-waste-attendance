@@ -5,8 +5,10 @@
 import 'package:flutter/material.dart';
 
 import '../../services/repair_request_service.dart';
+import '../../services/repair_stats.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
+import 'repair_stats_screen.dart';
 
 String _two(int v) => v.toString().padLeft(2, '0');
 String _when(DateTime d) => '${d.year}/${_two(d.month)}/${_two(d.day)}  ${_two(d.hour)}:${_two(d.minute)}';
@@ -533,6 +535,9 @@ class _RepairRequestsScreenState extends State<RepairRequestsScreen> {
   List<RepairRequest>? _all;
   bool _error = false;
   _Rq _f = _Rq.pending;
+
+  /// فلتەری جۆری کێشە (null = هەموو)
+  String? _tag;
   final _search = TextEditingController();
 
   @override
@@ -622,6 +627,7 @@ class _RepairRequestsScreenState extends State<RepairRequestsScreen> {
         : [
             for (final r in all)
               if (_match(r, _f) &&
+                  (_tag == null || repairIssueOf(r.description).contains(_tag)) &&
                   (q.isEmpty || '${r.vehicle} ${r.plate} ${r.driver} ${r.description}'.toLowerCase().contains(q)))
                 r,
           ];
@@ -631,7 +637,15 @@ class _RepairRequestsScreenState extends State<RepairRequestsScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('داواکاری چاککردنەوە', style: TextStyle(fontWeight: FontWeight.w900)),
-          actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
+          actions: [
+            IconButton(
+              key: const Key('rq-stats'),
+              tooltip: 'ئامار و چارت',
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RepairStatsScreen())),
+              icon: const Icon(Icons.insights_rounded),
+            ),
+            IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
+          ],
         ),
         body: Center(
           child: ConstrainedBox(
@@ -661,6 +675,23 @@ class _RepairRequestsScreenState extends State<RepairRequestsScreen> {
                   _tab(_Rq.done, 'چاککراو', n(_Rq.done), AppColors.present),
                   _tab(_Rq.rejected, 'ڕەتکراو', n(_Rq.rejected), attRed),
                   _tab(_Rq.all, 'هەموو', n(_Rq.all), AppColors.brand),
+                ]),
+              ),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+                child: Row(children: [
+                  for (final t in [null, ...repairIssueTags, repairIssueOther])
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 6),
+                      child: FilterChip(
+                        key: Key('rq-t-${t ?? 'all'}'),
+                        visualDensity: VisualDensity.compact,
+                        selected: _tag == t,
+                        label: Text(t ?? 'هەموو جۆر', style: const TextStyle(fontWeight: FontWeight.w700)),
+                        onSelected: (_) => setState(() => _tag = t),
+                      ),
+                    ),
                 ]),
               ),
               Expanded(
