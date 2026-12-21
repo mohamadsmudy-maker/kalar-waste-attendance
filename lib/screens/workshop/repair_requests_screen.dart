@@ -273,6 +273,10 @@ class _RejectSheetState extends State<_RejectSheet> {
   );
 }
 
+/// ⛔ هۆی ڕەتکردنەوە بپرسە → (کۆد، تێبینی)
+Future<(String, String)?> askRepairRejectReason(BuildContext context, RepairRequest r) =>
+    showAttSheet<(String, String)>(context, (_) => _RejectSheet(r: r));
+
 /// 📥 سندوقی داواکاری — وەرشە و ئەدمین
 class RepairRequestsScreen extends StatefulWidget {
   const RepairRequestsScreen({super.key, this.vehicle});

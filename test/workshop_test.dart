@@ -4,6 +4,7 @@ import 'package:kalar_waste_attendance/screens/workshop/repair_form_screen.dart'
 import 'package:kalar_waste_attendance/screens/workshop/vehicle_stats_screen.dart';
 import 'package:kalar_waste_attendance/screens/workshop/workshop_screen.dart';
 import 'package:kalar_waste_attendance/services/error_reporter.dart';
+import 'package:kalar_waste_attendance/services/repair_request_service.dart';
 import 'package:kalar_waste_attendance/services/workshop_service.dart';
 
 const _v = WorkshopVehicle(
@@ -311,5 +312,46 @@ void main() {
     await t.enterText(find.byKey(const Key('ws-search')), 'zzz');
     await t.pumpAndSettle();
     expect(find.textContaining('ناگونجێت'), findsOneWidget);
+  });
+
+  testWidgets('workshop vehicle page: driver request can be accepted, rejected, and rejected ones are listed apart', (t) async {
+    t.view.physicalSize = const Size(900, 2600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final old = RepairRequestService.loader;
+    addTearDown(() => RepairRequestService.loader = old);
+    RepairRequestService.loader = ({int? vehicle}) async => [
+          RepairRequest(
+            id: 9,
+            vehicleId: 1,
+            vehicle: 'کۆمپاکتەری 225',
+            date: DateTime(2026, 12, 9),
+            status: 'open',
+            reqState: 'seen',
+            description: 'برێک دەنگ دەدات',
+            createdAt: DateTime(2026, 12, 9, 8),
+            seenAt: DateTime(2026, 12, 9, 9),
+            seenBy: 'وەرشە',
+          ),
+          RepairRequest(
+            id: 20,
+            vehicleId: 1,
+            vehicle: 'کۆمپاکتەری 225',
+            date: DateTime(2026, 12, 8),
+            status: 'rejected',
+            reqState: 'rejected',
+            description: 'ماتۆڕ',
+            createdAt: DateTime(2026, 12, 8, 8),
+            rejectReason: 'outside',
+          ),
+        ];
+    await t.pumpWidget(MaterialApp(home: VehicleRepairsScreen(vehicle: _v, preview: _repairs)));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('ws-req-accept-9')), findsOneWidget);
+    expect(find.byKey(const Key('ws-req-reject-9')), findsOneWidget);
+    expect(find.byKey(const Key('ws-req-fix-9')), findsOneWidget);
+    expect(find.textContaining('وەرشە بینی'), findsWidgets);
+    expect(find.byKey(const Key('ws-rej-20')), findsOneWidget);
+    expect(find.textContaining('پێویستە ببرێتە دەرەوە'), findsOneWidget);
   });
 }
