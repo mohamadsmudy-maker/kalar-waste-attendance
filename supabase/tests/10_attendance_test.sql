@@ -1789,6 +1789,11 @@ select t.check((select count(*) from my_equipment()) = 0, 'others see nothing of
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(not has_function_privilege('authenticated', 'public.worker_item_pushes(timestamptz)', 'execute'),
                'item pushes are for the server only');
+-- هەر فەنکشنێک کە push-alerts بانگی دەکات دەبێت service_role بتوانێت بیخوێنێتەوە
+select t.check(has_function_privilege('service_role', f, 'execute'), 'push-alerts may call ' || f)
+  from unnest(array['public.admin_alerts_data()', 'public.weekly_report_data(date)',
+                    'public.monthly_report_data(date)', 'public.workshop_alerts_data()',
+                    'public.worker_item_pushes(timestamptz)', 'public.push_outbox_take()']) f;
 reset role;
 select t.check((select count(*) from worker_item_pushes(now() - interval '1 hour')
                  where user_id = '00000000-0000-0000-0000-000000000005' and title = 'کەرەستەت پێدرا') = 1,
