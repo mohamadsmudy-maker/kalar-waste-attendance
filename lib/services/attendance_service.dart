@@ -909,6 +909,10 @@ class AttReportRow {
     this.deductions = 0,
     this.overtime = 0,
     this.net = 0,
+    this.workTitle,
+    this.rate,
+    this.paidDays,
+    this.movedDays = 0,
   });
 
   final int workerId;
@@ -916,7 +920,22 @@ class AttReportRow {
   final String team;
   final String shift;
   final bool active;
+
+  /// بەشی مووچەی ئەم ڕیزە (ڕیزی ئیشی شەفت: پارەی ئەو ڕۆژانە)
   final num salary;
+
+  /// ناونیشانی ئیشی شەفت؛ null = ڕیزی بنەڕەتی
+  final String? workTitle;
+
+  /// مووچەی مانگانەی تەواو (بۆ مووچەی ڕۆژێک)
+  final num? rate;
+  final int? paidDays;
+
+  /// ڕۆژانی ڕیزی بنەڕەتی کە لە شوێنی تر حساب کراون
+  final int movedDays;
+
+  bool get isShiftWork => workTitle != null;
+  num get monthlyRate => rate ?? salary;
   final int daysPresent;
   final int daysAbsent;
 
@@ -941,6 +960,10 @@ class AttReportRow {
     deductions: (m['deductions'] as num?) ?? 0,
     overtime: (m['overtime'] as num?) ?? 0,
     net: (m['net'] as num?) ?? 0,
+    workTitle: m['work_title'] as String?,
+    rate: m['rate'] as num?,
+    paidDays: (m['paid_days'] as num?)?.toInt(),
+    movedDays: (m['moved_days'] as num?)?.toInt() ?? 0,
   );
 }
 

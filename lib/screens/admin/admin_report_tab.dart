@@ -668,7 +668,7 @@ LayoutBuilder(builder: (context, c) {
                 Text('${AttendanceService.money(sum((r) => r.net))}\u00A0د.',
                     style: TextStyle(
                         fontFamily: AppTheme.display, color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, height: 1.3)),
-                Text('${rows.length} کرێکار • مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠',
+                Text('${{for (final r in rows) r.workerId}.length} کرێکار • مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠',
                     style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: AppText.sm)),
                 const SizedBox(height: 14),
                 LayoutBuilder(builder: (ctx, bc) {

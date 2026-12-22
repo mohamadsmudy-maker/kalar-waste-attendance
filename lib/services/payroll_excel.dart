@@ -68,6 +68,41 @@ class PayrollRow {
   final num net;
   final String notes;
 
+  /// هەموو ڕیزەکانی کەسێک لە مانگێکدا (دوو شەفت، ئیشی شەفت…) وەک یەک. ناو و ناونیشان
+  /// لە ڕیزی سەرەکییەوە (زۆرترین پارە)؛ ڕۆژی کار = زۆرترین کۆی ڕۆژەکانی یەک شەفت.
+  static PayrollRow? combine(List<PayrollRow> rows) {
+    if (rows.length <= 1) return rows.firstOrNull;
+    final byShift = <String, int>{};
+    for (final r in rows) {
+      byShift[r.shift] = (byShift[r.shift] ?? 0) + r.workDays;
+    }
+    num sum(num Function(PayrollRow) f) => rows.fold<num>(0, (a, r) => a + f(r));
+    final first = rows.reduce((a, b) => b.net > a.net ? b : a);
+    return PayrollRow(
+      workerId: first.workerId,
+      name: first.name,
+      job: first.job,
+      shift: first.shift,
+      title: first.title,
+      foreignWorker: first.foreignWorker,
+      phone: first.phone,
+      team: first.team,
+      monthlySalary: first.monthlySalary,
+      daysAbsent: sum((r) => r.daysAbsent).toInt(),
+      daysLeave: sum((r) => r.daysLeave).toInt(),
+      workDays: byShift.values.fold(0, (a, b) => a > b ? a : b),
+      daily: first.daily,
+      overtimeDays: sum((r) => r.overtimeDays),
+      overtime: sum((r) => r.overtime),
+      deductions: sum((r) => r.deductions),
+      net: sum((r) => r.net),
+      notes: [for (final r in rows) if (r.notes.isNotEmpty) r.notes].join('، '),
+      food: sum((r) => r.food),
+      overtimeMoney: sum((r) => r.overtimeMoney),
+      payrollGroup: first.payrollGroup,
+    );
+  }
+
   factory PayrollRow.fromMap(Map<String, dynamic> m) => PayrollRow(
     workerId: (m['worker_id'] as num).toInt(),
     name: '${m['name'] ?? ''}',

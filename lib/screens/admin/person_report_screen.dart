@@ -66,7 +66,8 @@ class _PersonReportScreenState extends State<PersonReportScreen> {
           for (final (i, m) in ms.indexed)
             (
               m,
-              rows[i].where((r) => r.workerId == widget.workerId).firstOrNull,
+              // دوو شەفت و ئیشی شەفت ڕیزی جیایان هەیە: هەموویان کۆ دەکرێنەوە
+              PayrollRow.combine([for (final r in rows[i]) if (r.workerId == widget.workerId) r]),
             ),
         ],
       );

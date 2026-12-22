@@ -34,7 +34,8 @@ class AttendancePdfService {
           '${i + 1}',
           rows[i].name,
           teamName(rows[i].team),
-          shiftName(rows[i].shift),
+          // ڕیزی ئیشی شەفت: ناونیشانی کارەکەشی
+          rows[i].isShiftWork ? '${shiftName(rows[i].shift)} • ${rows[i].workTitle}' : shiftName(rows[i].shift),
           m(rows[i].salary),
           '${rows[i].daysPresent}',
           '${rows[i].daysAbsent}',

@@ -1867,9 +1867,11 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
 
   // ── ژمارەکانی مانگ (بۆ کارتی سەرەکی و پەڕە جیاکان) ───────────────
   int get _span => _isCurrent ? (ServerClock.now().day - 1).clamp(0, 30) : 30;
-  int _paidDays(AttReportRow r) => (_span - r.daysAbsent).clamp(0, _span);
-  num _dayPay(AttReportRow r) => r.salary / 30;
-  num _basePay(AttReportRow r) => (_dayPay(r) * _paidDays(r)).round();
+  // ڕیزی ئیشی شەفت ڕۆژەکانی خۆی هەیە؛ ڕۆژە گوازراوەکان لە ڕیزی بنەڕەتی دەرهاتوون
+  int _paidDays(AttReportRow r) =>
+      r.isShiftWork ? (r.paidDays ?? r.daysPresent) : (_span - r.daysAbsent - r.movedDays).clamp(0, _span);
+  num _dayPay(AttReportRow r) => r.monthlyRate / 30;
+  num _basePay(AttReportRow r) => r.isShiftWork ? r.salary : (_dayPay(r) * _paidDays(r)).round();
   // خەرجیی خواردن یان هەر زیادەیەکی تر کە لە net ـدایە
   num _extra(AttReportRow r) => r.net - (r.salary - r.absenceDeduction - r.deductions + r.overtime);
   num _earned(AttReportRow r) => _basePay(r) + r.overtime - r.deductions + _extra(r);
@@ -2183,16 +2185,29 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     return _section(
       icon: Icons.receipt_long_rounded,
       color: AppColors.brand,
-      title: rows.length > 1 ? 'وردەکاری — ${_shiftName(r.shift)}' : 'وردەکاری مووچە',
-      children: _isCurrent
+      title: r.isShiftWork
+          ? '${_shiftName(r.shift)} — ${r.workTitle}'
+          : (rows.length > 1 ? 'وردەکاری — ${_shiftName(r.shift)}' : 'وردەکاری مووچە'),
+      // ئیشی شەفت: تەنها ڕۆژە تۆمارکراوەکانی خۆی
+      children: r.isShiftWork
           ? [
-              _line('مووچەی مانگانە', '${m(r.salary)} د.'),
+              _line('مووچەی مانگانەی ئەم کارە', '${m(r.monthlyRate)} د.'),
+              _line('ڕۆژانی کار', '${_paidDays(r)}'),
+              if (r.overtime > 0) _line('ئیزافی کار', '+${m(r.overtime)} د.', color: attGreen),
+              if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)} د.', color: attRed),
+              _total2('کۆ', '${m(r.net)} د.'),
+              _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠'),
+            ]
+          : _isCurrent
+          ? [
+              _line('مووچەی مانگانە', '${m(r.monthlyRate)} د.'),
               _line('مووچەی ڕۆژێک', '${m(_dayPay(r).round())} د.'),
               _line('ڕۆژانی ئامادەبوون', '${r.daysPresent}'),
               _line('ڕۆژانی بە پارە تا ئەمڕۆ', '${_paidDays(r)} لە $_span',
                   hint: 'ئامادەبوون + هەینی و پشووی فەرمی + مۆڵەت'),
               _line('پارەی ئەو ڕۆژانە', '${m(_basePay(r))} د.'),
               if (r.daysAbsent > 0) _line('ڕۆژانی بێ پارە', '${r.daysAbsent}', color: attRed),
+              if (r.movedDays > 0) _line('ڕۆژانی شوێنی تر (بە جیا)', '${r.movedDays}'),
               if (r.overtime > 0) _line('ئیزافی کار', '+${m(r.overtime)} د.', color: attGreen),
               if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)} د.', color: attRed),
               if (_extra(r) != 0) _line('خەرجیی تر', '${_extra(r) > 0 ? '+' : '−'}${m(_extra(r).abs())} د.'),
@@ -2200,10 +2215,11 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
               _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠. ڕۆژەکانی داهاتوو دوای تێپەڕبوونیان زیاد دەبن.'),
             ]
           : [
-              _line('مووچەی مانگانە', '${m(r.salary)} د.'),
+              _line('مووچەی مانگانە', '${m(r.monthlyRate)} د.'),
               _line('ڕۆژانی ئامادەبوون', '${r.daysPresent}'),
               _line('ڕۆژانی ئامادەنەبوون', '${r.daysAbsent}', color: r.daysAbsent > 0 ? attRed : null),
               if (r.daysLeave > 0) _line('ڕۆژانی مۆڵەت (نابڕدرێت)', '${r.daysLeave}', color: attBlue),
+              if (r.movedDays > 0) _line('ڕۆژانی شوێنی تر (بە جیا)', '${r.movedDays}'),
               if (r.absenceDeduction > 0) _line('لێبڕینی ئامادەنەبوون', '−${m(r.absenceDeduction)} د.', color: attRed),
               if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)} د.', color: attRed),
               if (r.overtime > 0) _line('ئیزافی کار', '+${m(r.overtime)} د.', color: attGreen),
