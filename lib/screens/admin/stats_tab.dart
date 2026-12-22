@@ -11,6 +11,7 @@ import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
 import 'dashboard_screen.dart';
+import '../../widgets/even_grid.dart';
 
 class StatsTab extends StatefulWidget {
   const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const [], this.menuGrid = true, this.groups = const [], this.onOpen, this.notSubmitted, this.todayLoader, this.dashboard});
@@ -373,12 +374,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StatsDashboardScreen())),
       ),
     ];
-    return LayoutBuilder(builder: (context, c) {
-      final cols = c.maxWidth >= 900 ? 4 : 2;
-      const gap = 10.0;
-      final w = (c.maxWidth - gap * (cols - 1)) / cols;
-      return Wrap(spacing: gap, runSpacing: gap, children: [for (final t in tiles) SizedBox(width: w, child: t)]);
-    });
+    return EvenGrid(cols: (w) => w >= 900 ? 4 : 2, children: tiles);
   }
 
   /// پەڕەیەکی تەواو بۆ بەشێکی ئامار (بە هەمان زانیاریی مانگ)
@@ -581,10 +577,10 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                   decoration: BoxDecoration(color: c.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(AppRadius.md)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(same ? Icons.trending_flat_rounded : better ? Icons.trending_down_rounded : Icons.trending_up_rounded,
-                        size: 16, color: c),
+                        size: 16, color: AppColors.fg(c)),
                     const SizedBox(width: 4),
                     Text(same ? 'وەک مانگی پێشوو' : 'مانگی پێشوو ${pct(p)}',
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, color: c)),
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, color: AppColors.fg(c))),
                   ]),
                 ),
               ],
@@ -963,7 +959,7 @@ class _MenuCardState extends State<_MenuCard> {
                       height: 30,
                       decoration: BoxDecoration(
                           color: _hover ? tint.withValues(alpha: 0.12) : AppColors.wash, shape: BoxShape.circle),
-                      child: Icon(Icons.arrow_forward_rounded, size: 17, color: _hover ? tint : AppColors.muted),
+                      child: Icon(Icons.arrow_forward_rounded, size: 17, color: AppColors.fg(_hover ? tint : AppColors.muted)),
                     ),
                 ]),
                 const Spacer(),
@@ -1172,7 +1168,7 @@ class _StatTile extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
-                  child: Icon(icon, color: color, size: 22),
+                  child: Icon(icon, color: AppColors.fg(color), size: 22),
                 ),
                 const Spacer(),
                 if (badge > 0)
@@ -1192,7 +1188,7 @@ class _StatTile extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md)),
               Text(value,
                   maxLines: 1,
-                  style: TextStyle(fontFamily: AppTheme.display, fontWeight: FontWeight.w800, fontSize: AppText.h2, color: color)),
+                  style: TextStyle(fontFamily: AppTheme.display, fontWeight: FontWeight.w800, fontSize: AppText.h2, color: AppColors.fg(color))),
               Text(sub,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,

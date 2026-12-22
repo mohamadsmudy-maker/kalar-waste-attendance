@@ -363,7 +363,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                 const SizedBox(height: 14),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.brandDeep,
+                    backgroundColor: AppColors.brand,
                     minimumSize: const Size.fromHeight(48),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                   ),
@@ -671,9 +671,6 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
       child: Scaffold(
         backgroundColor: _bg,
         appBar: AppBar(
-          backgroundColor: AppColors.brandDeep,
-          foregroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
           title: const Text('کەرەستەکانم', style: TextStyle(fontWeight: FontWeight.w900)),
         ),
         body: WideBody(maxWidth: 760, child: RefreshIndicator(

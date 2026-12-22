@@ -424,10 +424,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
             slivers: [
               if (!widget.embedded)
               SliverAppBar(
-                pinned: true,
-                backgroundColor: const Color(0xFF0B3326),
-                foregroundColor: Colors.white,
-                centerTitle: true,
+                pinned: true,  
                 title: const Text('خۆناساندن', style: TextStyle(fontWeight: FontWeight.w900)),
                 actions: [IconButton(onPressed: _load, tooltip: 'نوێکردنەوە', icon: const Icon(Icons.refresh_rounded))],
               ),

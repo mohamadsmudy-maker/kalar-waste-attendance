@@ -148,8 +148,6 @@ class _AuditScreenState extends State<AuditScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: attGreen,
-          foregroundColor: Colors.white,
           title: Text(widget.title ?? 'تۆماری گۆڕانکارییەکان', style: const TextStyle(fontWeight: FontWeight.w900)),
         ),
         body: WideBody(maxWidth: 980, child: RefreshIndicator(

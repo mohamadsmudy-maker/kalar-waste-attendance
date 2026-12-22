@@ -196,11 +196,12 @@ class AppTheme {
       visualDensity: VisualDensity.standard,
       splashFactory: InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.dark ? const Color(0xFF14231C) : AppColors.brand,
+        backgroundColor: AppColors.dark ? const Color(0xFF14231C) : AppColors.brandDeep,
         foregroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: true,
+        // یەک سەرپەڕە بۆ هەموو ئەپەکە: سەوزی تۆخ، ناونیشان لە سەرەتاوە
+        centerTitle: false,
         titleTextStyle: kufi(18.5, FontWeight.w800).copyWith(color: Colors.white),
         iconTheme: const IconThemeData(color: Colors.white),
         actionsIconTheme: const IconThemeData(color: Colors.white),
@@ -242,11 +243,11 @@ class AppTheme {
           textStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w700),
         ),
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.gold,
-        foregroundColor: AppColors.emblemDeep,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: AppColors.brand,
+        foregroundColor: Colors.white,
         elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg))),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg))),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,

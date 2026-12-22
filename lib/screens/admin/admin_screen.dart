@@ -67,6 +67,7 @@ import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
 import '../worker_profile_screen.dart';
 import '../../widgets/att_alert.dart';
+import '../../widgets/even_grid.dart';
 
 part 'admin_requests_tab.dart';
 part 'admin_workers_tab.dart';
@@ -461,7 +462,6 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
             },
             child: Scaffold(
             appBar: AppBar(
-              centerTitle: false,
               toolbarHeight: 66,
               titleSpacing: home ? 16 : 0,
               leading: home

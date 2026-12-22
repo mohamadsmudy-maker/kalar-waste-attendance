@@ -471,7 +471,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
               FilledButton(
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(50),
-                  backgroundColor: _deep,
+                  backgroundColor: AppColors.brand,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                 ),
                 onPressed: () => Navigator.pop(ctx, 'same'),
@@ -504,8 +504,6 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         child: Scaffold(
           backgroundColor: _bg,
           appBar: AppBar(
-            backgroundColor: _deep,
-            foregroundColor: Colors.white,
             title: const Text('دانی کەرەستە', style: TextStyle(fontWeight: FontWeight.w900)),
             leading: BackButton(onPressed: _busy ? null : () => Navigator.of(context).pop(_changed)),
           ),
@@ -572,7 +570,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                     child: FilledButton(
                       key: const Key('issue-send'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: _deep,
+                        backgroundColor: AppColors.brand,
                         disabledBackgroundColor: _deep.withValues(alpha: .35),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                       ),
@@ -657,7 +655,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
           children: [
             CircleAvatar(
               radius: 12,
-              backgroundColor: _deep,
+              backgroundColor: AppColors.brand,
               child: Text(
                 '$n',
                 style: TextStyle(color: _gold, fontSize: AppText.sm, fontWeight: FontWeight.w800),
@@ -701,7 +699,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.md)),
-                child: Icon(icon, size: 19, color: color),
+                child: Icon(icon, size: 19, color: AppColors.fg(color)),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -728,7 +726,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         child: FilledButton(
           key: const Key('issue-scan'),
           style: FilledButton.styleFrom(
-            backgroundColor: _deep,
+            backgroundColor: AppColors.brand,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
           ),
           onPressed: _scanning ? null : _scan,

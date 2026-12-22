@@ -120,8 +120,6 @@ class _FuelQuotaScreenState extends State<FuelQuotaScreen> {
       child: Scaffold(
         backgroundColor: AppColors.wash,
         appBar: AppBar(
-          backgroundColor: AppColors.brandDeep,
-          foregroundColor: Colors.white,
           title: const Text('گازی پێویستی مانگانە'),
         ),
         body: Center(
@@ -169,7 +167,7 @@ class _FuelQuotaScreenState extends State<FuelQuotaScreen> {
                           FilledButton(
                             key: const Key('quota-fill'),
                             style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.brandDeep,
+                              backgroundColor: AppColors.brand,
                               minimumSize: const Size(0, 46),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(

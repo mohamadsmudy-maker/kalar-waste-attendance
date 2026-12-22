@@ -15,7 +15,6 @@ import '../attendance_widgets.dart';
 import '../store/store_screen.dart' show storeInput, storeError;
 import 'workshop_screen.dart' show kindIcon, kindColor, wsDate;
 
-Color get _deep => AppColors.brandDeep;
 Color get _bg => AppColors.wash;
 Color get _line => AppColors.line;
 Color get _muted => AppColors.muted;
@@ -359,9 +358,6 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
         child: Scaffold(
           backgroundColor: _bg,
           appBar: AppBar(
-            backgroundColor: _deep,
-            foregroundColor: Colors.white,
-            surfaceTintColor: Colors.transparent,
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -603,7 +599,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                     child: FilledButton.icon(
                       key: const Key('repair-save'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: _deep,
+                        backgroundColor: AppColors.brand,
                         padding: const EdgeInsets.symmetric(horizontal: 26),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                       ),

@@ -10,6 +10,7 @@ import '../../services/staff_tools.dart';
 import '../../services/store_report.dart';
 import '../../services/workshop_service.dart';
 import '../../theme.dart';
+import '../../widgets/even_grid.dart';
 
 /// سەرچاوەکانی داتا (بۆ تاقیکردنەوە و پێشبینین دەگۆڕدرێن)
 class HomeDashLoaders {
@@ -127,22 +128,12 @@ class _HomeDashboardState extends State<HomeDashboard> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
-      final cols = c.maxWidth >= 900 ? 3 : 2;
-      final gap = 10.0;
-      final w = (c.maxWidth - gap * (cols - 1)) / cols;
-      final cards = _cards();
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _payHero(c.maxWidth),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: gap,
-            runSpacing: gap,
-            children: [
-              for (final card in cards) SizedBox(width: w, child: card),
-            ],
-          ),
+          EvenGrid(cols: (w) => w >= 900 ? 3 : 2, children: _cards()),
         ],
       );
     },
@@ -270,7 +261,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                     ),
                   )
                 else ...[
-                  FittedBox(
+                  if (people > 0) FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
@@ -284,6 +275,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                       ),
                     ),
                   ),
+                  // مانگی بەتاڵ: چوار خانەی «0» هیچ ناڵێن
                   Text(
                     people == 0
                         ? 'هێشتا هیچ ڕیزێکی مووچە نییە'
@@ -293,8 +285,8 @@ class _HomeDashboardState extends State<HomeDashboard> {
                       fontSize: AppText.sm,
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  LayoutBuilder(
+                  if (people > 0) const SizedBox(height: 14),
+                  if (people > 0) LayoutBuilder(
                     builder: (ctx, bc) {
                       final w = (bc.maxWidth - (cols - 1) * 8) / cols;
                       return Wrap(
@@ -516,7 +508,7 @@ class _DashCard extends StatelessWidget {
                     color: color.withValues(alpha: .13),
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  child: Icon(icon, color: color, size: 20),
+                  child: Icon(icon, color: AppColors.fg(color), size: 20),
                 ),
                 const SizedBox(width: 10),
                 Expanded(

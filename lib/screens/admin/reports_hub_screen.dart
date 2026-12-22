@@ -27,6 +27,7 @@ import 'dashboard_screen.dart';
 import 'missing_streets_screen.dart';
 import 'person_report_screen.dart';
 import 'staff_reports.dart';
+import '../../widgets/even_grid.dart';
 
 /// بەشەکانی پەیجی ڕاپۆرتەکان
 enum HubSection {
@@ -443,8 +444,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       child: Scaffold(
         backgroundColor: AppColors.wash,
         appBar: AppBar(
-          backgroundColor: _deep,
-          foregroundColor: Colors.white,
           automaticallyImplyLeading: !widget.embedded,
           primary: !widget.embedded,
           toolbarHeight: widget.embedded ? 48 : null,
@@ -2425,7 +2424,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           (
             kuMonths[m.month - 1],
             loads[i].data?.salary ?? 0,
-            i == months.length - 1 ? _deep : AppColors.brand,
+            i == months.length - 1 ? AppColors.deepText : AppColors.brand,
           ),
       ],
       format: _money,
@@ -2434,17 +2433,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
 
   Widget _kpis(List<Widget> k) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpace.md),
-    child: LayoutBuilder(
-      builder: (_, box) {
-        final cols = box.maxWidth >= 820 ? 4 : 2;
-        final w = (box.maxWidth - (cols - 1) * 12) / cols;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [for (final x in k) SizedBox(width: w, child: x)],
-        );
-      },
-    ),
+    child: EvenGrid(cols: (w) => w >= 820 ? 5 : 2, gap: 12, children: k),
   );
 
   Widget _two(Widget a, Widget b) => LayoutBuilder(
@@ -2482,7 +2471,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       children: [
         Row(
           children: [
-            Icon(icon, color: _deep, size: 20),
+            Icon(icon, color: AppColors.fg(_deep), size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -2527,20 +2516,13 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
 
   Widget _tiles(List<Widget> t) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpace.md),
-    child: LayoutBuilder(
-      builder: (_, box) {
-        final cols = box.maxWidth >= 820
-            ? 3
-            : box.maxWidth >= 520
-            ? 2
-            : 1;
-        final w = (box.maxWidth - (cols - 1) * 10) / cols;
-        return Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [for (final x in t) SizedBox(width: w, child: x)],
-        );
-      },
+    child: EvenGrid(
+      cols: (w) => w >= 820
+          ? 3
+          : w >= 520
+          ? 2
+          : 1,
+      children: t,
     ),
   );
 
@@ -2571,7 +2553,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                 color: AppColors.mint,
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-              child: Icon(icon, color: _deep),
+              child: Icon(icon, color: AppColors.fg(_deep)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -2618,7 +2600,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           CircleAvatar(
             radius: 18,
             backgroundColor: color.withValues(alpha: .14),
-            child: Icon(icon, color: color, size: 20),
+            child: Icon(icon, color: AppColors.fg(color), size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -2632,7 +2614,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                 Text(
                   status,
                   style: TextStyle(
-                    color: color,
+                    color: AppColors.fg(color),
                     fontWeight: FontWeight.w800,
                     fontSize: AppText.sm,
                   ),
@@ -2651,7 +2633,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
       children: [
-        Icon(icon, color: color, size: 20),
+        Icon(icon, color: AppColors.fg(color), size: 20),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -2660,7 +2642,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
               Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
               Text(
                 sub,
-                style: TextStyle(color: color, fontSize: AppText.sm),
+                style: TextStyle(color: AppColors.fg(color), fontSize: AppText.sm),
               ),
             ],
           ),
@@ -2689,7 +2671,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
             backgroundColor: AppColors.wash,
             child: Text(
               name.trim().isEmpty ? '?' : name.trim().characters.first,
-              style: TextStyle(color: _deep, fontWeight: FontWeight.w900),
+              style: TextStyle(color: AppColors.fg(_deep), fontWeight: FontWeight.w900),
             ),
           ),
           const SizedBox(width: 10),
@@ -2718,7 +2700,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           const SizedBox(width: 8),
           Text(
             value,
-            style: TextStyle(color: color, fontWeight: FontWeight.w900),
+            style: TextStyle(color: AppColors.fg(color), fontWeight: FontWeight.w900),
           ),
         ],
       ),
@@ -2796,12 +2778,12 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
 
   Widget _err(Object e) => Row(
     children: [
-      Icon(Icons.cloud_off_rounded, color: attRed),
+      Icon(Icons.cloud_off_rounded, color: AppColors.fg(attRed)),
       const SizedBox(width: 8),
       Expanded(
         child: Text(
           friendlyError(e, 'نەتوانرا بار بکرێت'),
-          style: TextStyle(color: attRed),
+          style: TextStyle(color: AppColors.fg(attRed)),
         ),
       ),
     ],
@@ -2911,7 +2893,7 @@ class _Kpi extends StatelessWidget {
                     color: color.withValues(alpha: .13),
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  child: Icon(icon, color: color, size: 20),
+                  child: Icon(icon, color: AppColors.fg(color), size: 20),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -3035,6 +3017,7 @@ class _Bars extends StatelessWidget {
                               ? 0
                               : (b.$2 / top).clamp(0.02, 1).toDouble(),
                           child: Container(
+                            constraints: const BoxConstraints(maxWidth: 44),
                             decoration: BoxDecoration(
                               color: b.$3,
                               borderRadius: const BorderRadius.vertical(

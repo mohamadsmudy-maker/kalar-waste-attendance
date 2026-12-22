@@ -119,8 +119,6 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: attGreen,
-          foregroundColor: Colors.white,
           title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(widget.name, style: const TextStyle(fontWeight: FontWeight.w900)),
             if (widget.teamName.isNotEmpty)

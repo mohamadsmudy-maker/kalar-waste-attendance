@@ -371,10 +371,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
       child: Scaffold(
         backgroundColor: AppColors.wash,
         appBar: AppBar(
-          backgroundColor: attGreen,
-          foregroundColor: Colors.white,
-          centerTitle: true,
-          title: Column(mainAxisSize: MainAxisSize.min, children: [
+          title: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('شوێنی کرێکاران', style: TextStyle(fontWeight: FontWeight.w900)),
             Text(
               '${_team?.name ?? 'هەموو تیمەکان'} • ${_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date)}',
@@ -1871,8 +1868,6 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: attGreen,
-          foregroundColor: Colors.white,
           title: Text('${widget.name} — ${AttendanceService.dmy(widget.date)}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg)),
           actions: [

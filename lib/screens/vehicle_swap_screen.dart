@@ -808,8 +808,6 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
         floatingActionButton: FloatingActionButton.extended(
           key: const Key('swap-record'),
           heroTag: 'swap-record',
-          backgroundColor: _swapPurple,
-          foregroundColor: Colors.white,
           onPressed: _record,
           icon: const Icon(Icons.add_rounded),
           label: const Text('تۆمارکردن بۆ شۆفێر', style: TextStyle(fontWeight: FontWeight.w900)),

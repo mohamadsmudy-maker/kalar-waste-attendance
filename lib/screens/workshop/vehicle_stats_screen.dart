@@ -404,7 +404,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
               ),
               child: Text(
                 '${_pct(c.all, p.all)} لە $_prevName (${money(p.all)})',
-                style: TextStyle(color: up ? attRed : AppColors.present, fontWeight: FontWeight.w800, fontSize: AppText.sm),
+                style: TextStyle(color: AppColors.fg(up ? attRed : AppColors.present), fontWeight: FontWeight.w800, fontSize: AppText.sm),
               ),
             ),
           ],
@@ -903,9 +903,6 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
       child: Scaffold(
         backgroundColor: _bg,
         appBar: AppBar(
-          backgroundColor: _deep,
-          foregroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
           title: const Text('ئامار و بەراورد', style: TextStyle(fontWeight: FontWeight.w900)),
         ),
         body: _error && c == null

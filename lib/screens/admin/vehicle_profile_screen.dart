@@ -202,8 +202,6 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
         child: Scaffold(
           backgroundColor: AppColors.paper,
           appBar: AppBar(
-            backgroundColor: _deep,
-            foregroundColor: Colors.white,
             leading: BackButton(onPressed: () => Navigator.pop(context, _changed)),
             title: Text(_v.name, style: const TextStyle(fontWeight: FontWeight.w900)),
             actions: [
@@ -804,8 +802,6 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
       child: Scaffold(
         backgroundColor: AppColors.paper,
         appBar: AppBar(
-          backgroundColor: _deep,
-          foregroundColor: Colors.white,
           title: const Text('زیادکردنی سەیارە بە لیست', style: TextStyle(fontWeight: FontWeight.w900)),
         ),
         bottomNavigationBar: drafts == null || good == 0

@@ -529,11 +529,6 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         child: Scaffold(
           backgroundColor: _bg,
           appBar: AppBar(
-            backgroundColor: _deep,
-            foregroundColor: Colors.white,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            centerTitle: true,
             title: Text(
               switch (_job) {
                 'supervisor' => 'پرۆفایلی چاودێر',

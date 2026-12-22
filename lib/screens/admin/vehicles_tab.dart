@@ -351,7 +351,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
             width: 36,
             height: 36,
             decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(AppRadius.md)),
-            child: Icon(icon, size: 19, color: color),
+            child: Icon(icon, size: 19, color: AppColors.fg(color)),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -573,7 +573,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
                         padding: const EdgeInsets.only(top: 2),
                         child: Text.rich(
                           TextSpan(children: [
-                            TextSpan(text: '${sn(s)}: ', style: TextStyle(color: c, fontWeight: FontWeight.w900)),
+                            TextSpan(text: '${sn(s)}: ', style: TextStyle(color: AppColors.fg(c), fontWeight: FontWeight.w900)),
                             TextSpan(text: [for (final z in _zones) if (z.shift == s.key) z.hood].join('، ')),
                           ]),
                           style: const TextStyle(color: Color(0xFFB9C0D4), fontSize: AppText.sm, height: 1.4),
@@ -1169,7 +1169,7 @@ class VNumField extends StatelessWidget {
           decoration: InputDecoration(
             labelText: label,
             hintText: hint,
-            prefixIcon: Icon(icon, color: color),
+            prefixIcon: Icon(icon, color: AppColors.fg(color)),
             suffixText: suffix,
             filled: true,
             fillColor: color.withValues(alpha: .06),
@@ -1182,7 +1182,7 @@ class VNumField extends StatelessWidget {
           Wrap(spacing: 6, children: [
             for (final q in quick)
               ActionChip(
-                label: Text('$q', style: TextStyle(fontWeight: FontWeight.w800, color: color)),
+                label: Text('$q', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.fg(color))),
                 onPressed: () => controller.text = '$q',
               ),
           ]),
@@ -1384,7 +1384,7 @@ class _Pill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
         decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.xl)),
-        child: Text(text, style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: color)),
+        child: Text(text, style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.fg(color))),
       );
 }
 
@@ -1414,9 +1414,9 @@ class _Stat extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(AppRadius.md)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 15, color: color),
+          Icon(icon, size: 15, color: AppColors.fg(color)),
           const SizedBox(width: 4),
-          Text(text, style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: color)),
+          Text(text, style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.fg(color))),
         ]),
       );
 }

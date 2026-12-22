@@ -169,9 +169,6 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
         },
         child: Scaffold(
           appBar: AppBar(
-            backgroundColor: attGreen,
-            foregroundColor: Colors.white,
-            centerTitle: true,
             title: const Text('ناوچەی کاری تیمەکان', style: TextStyle(fontWeight: FontWeight.w900)),
           ),
           body: _error

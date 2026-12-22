@@ -23,6 +23,7 @@ import 'app_errors_screen.dart';
 import 'audit_screen.dart';
 import '../../theme.dart';
 import '../../widgets/att_alert.dart';
+import '../../widgets/even_grid.dart';
 
 class ControlTab extends StatefulWidget {
   const ControlTab({super.key});
@@ -396,7 +397,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   contentPadding: EdgeInsets.zero,
                   title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(t.selfAttendance ? 'قۆناغی ٢ — کرێکار خۆی' : 'قۆناغی ١ — چاودێر',
-                      style: TextStyle(fontSize: AppText.sm, color: t.selfAttendance ? attGreen : AppColors.muted)),
+                      style: TextStyle(fontSize: AppText.sm, color: AppColors.fg(t.selfAttendance ? attGreen : AppColors.muted))),
                   value: t.selfAttendance,
                   onChanged: _teamBusy.contains(t.key) ? null : (v) => _setTeamPhase(t, v),
                 ),
@@ -706,8 +707,6 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
               floatingActionButton: _dirty
                   ? FloatingActionButton.extended(
                       heroTag: 'control-save-page',
-                      backgroundColor: attGreen,
-                      foregroundColor: Colors.white,
                       onPressed: _saving ? null : _save,
                       icon: _saving
                           ? const SizedBox(
@@ -746,8 +745,6 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
       floatingActionButton: _dirty
           ? FloatingActionButton.extended(
               heroTag: 'control-save',
-              backgroundColor: attGreen,
-              foregroundColor: Colors.white,
               onPressed: _saving ? null : _save,
               icon: _saving
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
@@ -794,14 +791,9 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
 
                 const SizedBox(height: 12),
                 // 🧩 بەشەکان وەک کارت؛ هەر یەکە پەڕەیەکی جیا دەکاتەوە
-                LayoutBuilder(builder: (context, c) {
-                  final gs = _groups(v);
-                  final cols = c.maxWidth >= 760 ? 3 : 2;
-                  final w = (c.maxWidth - (cols - 1) * 10) / cols;
-                  return Wrap(spacing: 10, runSpacing: 10, children: [
-                    for (final (i, g) in gs.indexed) SizedBox(width: w, child: _groupTile(g, i)),
-                  ]);
-                }),
+                EvenGrid(cols: (w) => w >= 760 ? 3 : 2, children: [
+                  for (final (i, g) in _groups(v).indexed) _groupTile(g, i),
+                ]),
               ],
             ),
           ),

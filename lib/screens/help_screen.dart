@@ -262,7 +262,6 @@ class _HelpScreenState extends State<HelpScreen> {
           backgroundColor: AppColors.emblemDeep,
           foregroundColor: Colors.white,
           title: const Text('یارمەتی'),
-          centerTitle: true,
           flexibleSpace: FlexibleSpaceBar(
             collapseMode: CollapseMode.pin,
             background: Container(

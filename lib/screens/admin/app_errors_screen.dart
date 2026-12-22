@@ -81,8 +81,6 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
       child: Scaffold(
         backgroundColor: AppColors.wash,
         appBar: AppBar(
-          backgroundColor: AppColors.brandDeep,
-          foregroundColor: Colors.white,
           title: const Text('هەڵەکانی ئەپ', style: TextStyle(fontWeight: FontWeight.w900)),
           actions: [
             if ((list ?? const []).isNotEmpty)

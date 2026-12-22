@@ -179,8 +179,6 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
           floatingActionButton: widget.keeper
               ? FloatingActionButton.extended(
                   key: const Key('lot-new'),
-                  backgroundColor: _deep,
-                  foregroundColor: Colors.white,
                   onPressed: _newLot,
                   icon: const Icon(Icons.group_add_rounded),
                   label: const Text('دانی نوێ بە چاودێر', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -330,7 +328,7 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
                 child: FilledButton.icon(
                   key: Key('lot-scan-${l.id}'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: _deep,
+                    backgroundColor: AppColors.brand,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                   ),
                   onPressed: () => _scanLoop(l),
@@ -347,14 +345,14 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
 
   Widget _stat(String label, String v, Color c) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: TextStyle(color: _muted, fontSize: AppText.xs)),
-        Text(v, style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: AppText.h2)),
+        Text(v, style: TextStyle(color: AppColors.fg(c), fontWeight: FontWeight.w900, fontSize: AppText.h2)),
       ]);
 }
 
 Widget _pill(String t, Color c) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.xl)),
-      child: Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
+      child: Text(t, style: TextStyle(color: AppColors.fg(c), fontWeight: FontWeight.w800, fontSize: AppText.sm)),
     );
 
 // ═══════════════════════════════════════════════════════════════════
@@ -515,7 +513,7 @@ class _NewLotSheetState extends State<NewLotSheet> {
                 backgroundColor: on ? _gold : AppColors.wash,
                 child: on
                     ? const Icon(Icons.check_rounded, color: Color(0xFF1B1405))
-                    : Text(initial, style: TextStyle(color: _deep, fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+                    : Text(initial, style: TextStyle(color: AppColors.fg(_deep), fontWeight: FontWeight.w900, fontSize: AppText.lg)),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -584,7 +582,7 @@ class _NewLotSheetState extends State<NewLotSheet> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(storeItemIcon(it.name), size: 20, color: _deep),
+          Icon(storeItemIcon(it.name), size: 20, color: AppColors.fg(_deep)),
           const SizedBox(width: 6),
           Expanded(child: Text(it.name, style: const TextStyle(fontWeight: FontWeight.w900))),
           IconButton(
@@ -663,7 +661,7 @@ class _NewLotSheetState extends State<NewLotSheet> {
             done: itemsDone,
             trailing: n == 0
                 ? Text('دەتوانیت چەندێک هەڵبژێریت', style: TextStyle(color: _muted, fontSize: AppText.sm))
-                : Text('$n هەڵبژێردرا', style: TextStyle(color: _deep, fontWeight: FontWeight.w800))),
+                : Text('$n هەڵبژێردرا', style: TextStyle(color: AppColors.fg(_deep), fontWeight: FontWeight.w800))),
         StoreItemGrid(
           keyPrefix: 'lot-item',
           items: _items,
@@ -1068,7 +1066,7 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
                       key: Key('lot-undo-${x.moveId}'),
                       tooltip: 'هەڵوەشاندنەوە',
                       onPressed: () => _undo(x),
-                      icon: const Icon(Icons.undo_rounded, color: attRed),
+                      icon: Icon(Icons.undo_rounded, color: AppColors.fg(attRed)),
                     ),
                 ]),
               ),
@@ -1081,7 +1079,7 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: c.withValues(alpha: .08), borderRadius: BorderRadius.circular(AppRadius.lg)),
         child: Column(children: [
-          Text(v, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.h2, color: c)),
+          Text(v, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.h2, color: AppColors.fg(c))),
           Text(label, style: TextStyle(color: _muted, fontSize: AppText.sm)),
         ]),
       );

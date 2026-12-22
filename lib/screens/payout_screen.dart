@@ -254,9 +254,6 @@ class _PayoutScreenState extends State<PayoutScreen> {
       child: Scaffold(
         backgroundColor: AppColors.paper,
         appBar: AppBar(
-          backgroundColor: attGreen,
-          foregroundColor: Colors.white,
-          centerTitle: true,
           title: const Text('دانی مووچە', style: TextStyle(fontWeight: FontWeight.w900)),
           actions: [
             if (widget.admin)

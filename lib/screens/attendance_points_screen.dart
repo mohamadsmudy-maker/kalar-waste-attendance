@@ -596,8 +596,6 @@ class _AttendancePointsScreenState extends State<AttendancePointsScreen> {
       appBar: AppBar(title: const Text('شوێنی ناردنی ئامادەبوون')),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('points-add'),
-        backgroundColor: _pointBlue,
-        foregroundColor: Colors.white,
         onPressed: _add,
         icon: const Icon(Icons.add_location_alt_rounded),
         label: const Text('زیادکردن', style: TextStyle(fontWeight: FontWeight.w900)),

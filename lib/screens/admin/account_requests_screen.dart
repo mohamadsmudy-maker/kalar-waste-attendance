@@ -262,8 +262,6 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
       child: Scaffold(
         backgroundColor: widget.embedded ? Colors.transparent : AppColors.paper,
         appBar: widget.embedded ? null : AppBar(
-          backgroundColor: const Color(0xFF0B3A24),
-          foregroundColor: Colors.white,
           title: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

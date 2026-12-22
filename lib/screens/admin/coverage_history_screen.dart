@@ -84,8 +84,7 @@ class _CoverageHistoryScreenState extends State<CoverageHistoryScreen> {
     return Scaffold(
       backgroundColor: _ink,
       appBar: AppBar(
-        backgroundColor: _panel,
-        foregroundColor: Colors.white,
+        backgroundColor: _panel, 
         title: Text('مێژووی داپۆشین • ${widget.shiftName}',
             style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
       ),
