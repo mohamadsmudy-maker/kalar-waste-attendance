@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:kalar_waste_attendance/screens/attendance_points_screen.dart';
+import 'package:kalar_waste_attendance/screens/places/place_editor.dart';
 import 'package:kalar_waste_attendance/services/attendance_point_service.dart';
 import 'package:kalar_waste_attendance/services/features.dart';
 
@@ -90,7 +91,7 @@ void main() {
     FeatureService.current.value = const Features({'attendance_point': true});
     addTearDown(() => FeatureService.current.value = const Features());
 
-    await tester.pumpWidget(const MaterialApp(home: AttendancePointPicker(workerId: 1, name: 'ئەحمەد', job: 'supervisor')));
+    await tester.pumpWidget(const MaterialApp(home: PlaceEditorScreen(people: [PlacePerson(id: 1, name: 'ئەحمەد', job: 'supervisor')])));
     await tester.pump();
     expect(find.text('ئەحمەد'), findsOneWidget);
     expect(find.textContaining('دەست لە نەخشە بدە'), findsOneWidget);
@@ -116,11 +117,11 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(
-        home: AttendancePointPicker(workerId: 1, name: 'ئەحمەد', initial: point)));
+        home: PlaceEditorScreen(people: [PlacePerson(id: 1, name: 'ئەحمەد')], initial: point)));
     await tester.pump();
     expect(find.text('100 مەتر'), findsOneWidget);
     expect(find.byKey(const Key('point-clear')), findsOneWidget);
-    expect(find.textContaining('لە کۆنترۆڵ کوژاوەیە'), findsOneWidget);
+    expect(find.textContaining('سنووردارکردن بە شوێنی کارکردن کوژاوەیە'), findsOneWidget);
     FilledButton save() => tester.widget<FilledButton>(find.ancestor(
         of: find.text('پاشەکەوتکردن'), matching: find.byWidgetPredicate((w) => w is FilledButton)));
     expect(save().onPressed, isNull, reason: 'nothing changed yet');

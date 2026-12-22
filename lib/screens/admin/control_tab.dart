@@ -18,7 +18,7 @@ import '../../services/guides_pdf.dart';
 import '../../services/file_export.dart';
 import '../../services/ops_service.dart';
 import '../attendance_widgets.dart';
-import '../attendance_points_screen.dart';
+import '../places/work_places_screen.dart';
 import 'app_errors_screen.dart';
 import 'audit_screen.dart';
 import '../../theme.dart';
@@ -551,8 +551,8 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       enabled: v['detailed_tracking'] == true)),
                   _Sub(_hint('GPSی مۆبایل کاتێک کەسەکە وەستاوە ±٥–٢٠ مەتر دەلەرزێت. ژمارەی بچووک (وەک ٤) واتە زۆربەی '
                       'وەستانەکان وەک جووڵە دەژمێردرێن. بۆ ئەنجامی ڕاست ١٥–٢٥ م باشترە.')),
-                  _switch('attendance_point', 'شوێنی ناردنی ئامادەبوون',
-                      'بۆ هەر کەسێک بەجیا لەسەر نەخشە شوێن و تیرەیەک دیاری دەکەیت. ئەو کەسە تەنها لە ناو ئەو بازنەیەوە '
+                  _switch('attendance_point', 'تەنها لە شوێنی خۆیەوە ئامادەبوون',
+                      'بۆ هەر کەسێک لەسەر نەخشە شوێنی کارکردن (بازنە یان هێڵ) دیاری دەکەیت. ئەو کەسە تەنها لەوێوە '
                           'دەتوانێت ئامادەبوون بنێرێت: چاودێر (لیست و ئامادەبوونی خۆی) و کرێکار (دەستپێکردنی کار). '
                           'ئەوانەی شوێنیان بۆ دانەنراوە سنووردار نین.',
                       Icons.share_location_rounded),
@@ -560,11 +560,11 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                     key: const Key('open-attendance-points'),
                     contentPadding: const EdgeInsetsDirectional.only(start: 72, end: 8),
                     leading: Icon(Icons.map_rounded, color: AppColors.fg(Color(0xFF1565C0))),
-                    title: const Text('شوێنەکان لەسەر نەخشە', style: TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: const Text('دانان و گۆڕینی شوێنی هەر کەسێک', style: TextStyle(fontSize: AppText.sm)),
+                    title: const Text('شوێنی کارکردنی کارمەندان', style: TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: const Text('بازنە یان هێڵ، بۆ یەک یان چەند کەس پێکەوە', style: TextStyle(fontSize: AppText.sm)),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => Navigator.of(context)
-                        .push(MaterialPageRoute(builder: (_) => const AttendancePointsScreen())),
+                        .push(MaterialPageRoute(builder: (_) => const WorkPlacesScreen())),
                   )),
                 ], keys: const ['location_tracking', 'detailed_tracking', 'attendance_point']),
         _G(Icons.notifications_active_rounded, 'پشکنینەکان', hint: 'دڵنیابوون لەوەی کرێکار لە سەر کارە', [

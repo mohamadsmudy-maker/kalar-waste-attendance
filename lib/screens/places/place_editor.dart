@@ -1,0 +1,921 @@
+// lib/screens/places/place_editor.dart
+//
+// 🗺 دانانی شوێنی کارکردن لەسەر نەخشە: بازنە (خاڵ و تیرە) یان هێڵ بەسەر کۆڵانەکاندا،
+// بۆ یەک کەس یان چەند کەسێک پێکەوە.
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../../services/attendance_point_service.dart';
+import '../../services/attendance_service.dart';
+import '../../services/features.dart';
+import '../../services/place_geometry.dart';
+import '../../services/street_coverage.dart';
+import '../../services/team_areas.dart';
+import '../../theme.dart';
+import '../../widgets/att_alert.dart';
+import '../attendance_widgets.dart';
+import '../tracking_screen.dart' show MapStyleButton, NeighborhoodLayer, kalarCenter, mapWithNotice, osmTiles;
+import 'place_layers.dart';
+
+/// ڕادیۆسی بازنە و دووری لە هێڵ: ژمارە خێراکان (مەتر)
+const _quickRadii = [50, 100, 200, 300, 500, 1000];
+const _quickBuffers = [15, 25, 40, 60, 100];
+
+/// کەسێک کە شوێنی بۆ دادەنرێت
+class PlacePerson {
+  const PlacePerson({required this.id, required this.name, this.job = '', this.team = ''});
+
+  PlacePerson.of(AttWorker w) : this(id: w.id, name: w.name, job: w.job, team: w.team);
+
+  final int id;
+  final String name;
+  final String job;
+  final String team;
+}
+
+/// دوایین شوێنی ناسراوی کەسەکە (ئەمڕۆ)
+typedef LastSeen = ({LatLng point, DateTime? at});
+
+class PlaceEditorScreen extends StatefulWidget {
+  const PlaceEditorScreen({
+    super.key,
+    required this.people,
+    this.initial,
+    this.others = const [],
+    this.lastSeenLoader,
+    this.areaLoader,
+    this.streetsLoader,
+  });
+
+  final List<PlacePerson> people;
+  final AttendancePoint? initial;
+
+  /// شوێنی کەسانی تر (بە کاڵی؛ دەستلێدان لە ناوەکە = هەمان شوێن)
+  final List<AttendancePoint> others;
+
+  final Future<LastSeen?> Function()? lastSeenLoader;
+  final Future<List<LatLng>> Function()? areaLoader;
+
+  /// بۆ تاقیکردنەوە؛ بنەڕەت: کۆڵانەکانی OpenStreetMap
+  final Future<List<Street>> Function()? streetsLoader;
+
+  /// دەیکاتەوە؛ true = گۆڕانکاری کرا
+  static Future<bool> open(BuildContext context, List<PlacePerson> people, {List<AttendancePoint>? places}) async {
+    var all = places;
+    if (all == null) {
+      try {
+        all = await AttendancePointService.list();
+      } catch (e) {
+        debugPrint('⚠️ work places: $e');
+        all = const [];
+      }
+    }
+    if (!context.mounted) return false;
+    final ids = {for (final p in people) p.id};
+    final one = people.length == 1 ? people.first : null;
+    final saved = one == null ? null : all.where((p) => p.workerId == one.id).firstOrNull;
+    final r = await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => PlaceEditorScreen(
+        people: people,
+        initial: saved,
+        others: all!.where((p) => one == null ? !ids.contains(p.workerId) : p.workerId != one.id).toList(),
+        lastSeenLoader: one == null || one.team.isEmpty
+            ? null
+            : () async {
+                final rows = await AttendanceService.dutyOverview(one.team, DateTime.now());
+                final m = rows.where((r) => r.workerId == one.id && r.lastLat != null).firstOrNull;
+                return m == null ? null : (point: LatLng(m.lastLat!, m.lastLng!), at: m.lastAt);
+              },
+        areaLoader: one == null || one.team.isEmpty
+            ? null
+            : () async =>
+                (await TeamAreas.list()).where((a) => a.team == one.team).firstOrNull?.points ?? const <LatLng>[],
+      ),
+    ));
+    return r == true;
+  }
+
+  @override
+  State<PlaceEditorScreen> createState() => _PlaceEditorScreenState();
+}
+
+/// بارودۆخی هێڵ بۆ «گەڕانەوە»
+typedef _Step = ({List<List<LatLng>> lines, StreetSnap? end, bool fresh});
+
+class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
+  final _map = MapController();
+  late final TextEditingController _label = TextEditingController(text: widget.initial?.label ?? '');
+
+  late PlaceShape _shape;
+  LatLng? _center;
+  late int _radius;
+  late int _buffer;
+  final _lines = <List<LatLng>>[];
+  final _history = <_Step>[];
+  StreetSnap? _end; // کۆتایی هێڵی ئێستا، بۆ ڕۆیشتن بەدوای کۆڵانەکەدا
+  bool _newLine = true; // دەستلێدانی داهاتوو بەشێکی نوێ دەست پێ دەکات
+  bool _snap = true;
+
+  StreetGraph? _graph;
+  String? _streetsError;
+  bool _streetsBusy = false;
+
+  LastSeen? _seen;
+  List<LatLng> _area = const [];
+  Position? _me;
+  bool _locating = false;
+  bool _saving = false;
+  bool _moved = false; // بەکارهێنەر خۆی نەخشەکەی جووڵاندووە
+
+  bool get _multi => widget.people.length > 1;
+  bool get _isLine => _shape == PlaceShape.line;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.initial;
+    // کرێکارانی سەر جادە بەزۆری بە درێژایی کۆڵان کار دەکەن ← بنەڕەت هێڵ
+    _shape = p?.shape ??
+        (widget.people.every((w) => w.job == 'worker' && w.team == 'street') ? PlaceShape.line : PlaceShape.circle);
+    if (p != null && !p.isLine) _center = p.center;
+    _radius = p != null && !p.isLine ? p.radius : 150;
+    _buffer = p?.buffer ?? 30;
+    if (p != null && p.isLine) _lines.addAll([for (final l in p.path) [...l]]);
+    if (_isLine) unawaited(_loadStreets());
+    _loadContext();
+  }
+
+  Future<void> _loadContext() async {
+    try {
+      final seen = await widget.lastSeenLoader?.call();
+      if (mounted && seen != null) {
+        setState(() => _seen = seen);
+        _goTo(() => _map.move(seen.point, 16.5));
+      }
+    } catch (e) {
+      debugPrint('⚠️ last seen: $e');
+    }
+    try {
+      final area = await widget.areaLoader?.call();
+      if (mounted && area != null) {
+        setState(() => _area = area);
+        if (_seen == null && area.length >= 3) {
+          _goTo(() => _map.fitCamera(CameraFit.coordinates(coordinates: area, padding: const EdgeInsets.all(40))));
+        }
+      }
+    } catch (e) {
+      debugPrint('⚠️ team area: $e');
+    }
+  }
+
+  /// تەنها کاتێک هێشتا هیچ دانەنراوە و بەکارهێنەر نەخشەی نەجووڵاندووە
+  void _goTo(VoidCallback move) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _moved || widget.initial != null || _center != null || _lines.isNotEmpty) return;
+      move();
+    });
+  }
+
+  Future<void> _loadStreets() async {
+    if (_graph != null || _streetsBusy) return;
+    _streetsBusy = true;
+    _streetsError = null;
+    if (mounted) setState(() {});
+    try {
+      final s = await (widget.streetsLoader ?? StreetService.load)();
+      _graph = StreetGraph(s);
+    } catch (e) {
+      debugPrint('⚠️ streets: $e');
+      _streetsError = 'کۆڵانەکان دانەبەزین (ئینتەرنێت؟) — دەتوانیت هێڵ بە دەست بکێشیت';
+    }
+    _streetsBusy = false;
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _label.dispose();
+    super.dispose();
+  }
+
+  // ── دانان ──
+
+  void _tap(LatLng p) {
+    if (_isLine) {
+      _addPoint(p);
+    } else {
+      setState(() => _center = p);
+    }
+  }
+
+  /// مەترەکانی نزیکەی ٢٤ پیکسڵ لەم زووم ـەدا: پەنجە لە دوورەوە ورد نییە
+  double get _snapMeters => (24 * 156543 * math.cos(kalarCenter.latitude * math.pi / 180) / math.pow(2, _map.camera.zoom))
+      .clamp(15, 60)
+      .toDouble();
+
+  _Step _state() => (lines: [for (final l in _lines) [...l]], end: _end, fresh: _newLine);
+
+  void _addPoint(LatLng p) {
+    final snap = _snap ? _graph?.snap(p, maxMeters: _snapMeters) : null;
+    final pt = snap?.point ?? p;
+    setState(() {
+      _history.add(_state());
+      if (_newLine || _lines.isEmpty) {
+        _lines.add([pt]);
+      } else {
+        final line = _lines.last;
+        final route = snap != null && _end != null ? _graph!.route(_end!, snap) : null;
+        if (route != null) {
+          line.addAll(route.skip(1));
+        } else if (metersBetween(line.last, pt) > 2) {
+          line.add(pt);
+        }
+      }
+      _end = snap;
+      _newLine = false;
+    });
+  }
+
+  void _undo() {
+    if (_history.isEmpty) return;
+    final s = _history.removeLast();
+    setState(() {
+      _lines
+        ..clear()
+        ..addAll(s.lines);
+      _end = s.end;
+      _newLine = s.fresh;
+    });
+  }
+
+  void _removeLine(int i) => setState(() {
+        _history.add(_state());
+        _lines.removeAt(i);
+        _end = null;
+        _newLine = true;
+      });
+
+  void _startNewLine() => setState(() {
+        _history.add(_state());
+        _newLine = true;
+        _end = null;
+      });
+
+  void _resetLines() => setState(() {
+        _history.add(_state());
+        _lines.clear();
+        _newLine = true;
+        _end = null;
+      });
+
+  void _setShape(PlaceShape s) {
+    setState(() => _shape = s);
+    if (s == PlaceShape.line) unawaited(_loadStreets());
+  }
+
+  /// هەمان شوێنی کەسێکی تر
+  void _copy(AttendancePoint o) {
+    setState(() {
+      _history.add(_state());
+      _shape = o.isLine ? PlaceShape.line : PlaceShape.circle;
+      if (o.isLine) {
+        _lines
+          ..clear()
+          ..addAll([for (final l in o.path) [...l]]);
+        _buffer = o.buffer;
+        _end = null;
+        _newLine = true;
+      } else {
+        _center = o.center;
+        _radius = o.radius;
+      }
+      if (_label.text.trim().isEmpty) _label.text = o.label;
+    });
+    attSnack(context, 'هەمان شوێنی ${o.name.isEmpty ? o.label : o.name} دانرا');
+    if (o.isLine) unawaited(_loadStreets());
+  }
+
+  // ── بەها ──
+
+  List<List<LatLng>> get _validLines => [for (final l in _lines) if (l.length >= 2) l];
+
+  /// ئەو شوێنەی ئێستا دیاری کراوە (null = هێشتا تەواو نییە)
+  AttendancePoint? get _place {
+    final label = _label.text.trim();
+    if (!_isLine) {
+      final c = _center;
+      return c == null ? null : AttendancePoint(lat: c.latitude, lng: c.longitude, radius: _radius, label: label);
+    }
+    final lines = _validLines;
+    if (lines.isEmpty) return null;
+    final pts = [for (final l in lines) ...l];
+    return AttendancePoint(
+      lat: pts.fold(0.0, (a, p) => a + p.latitude) / pts.length,
+      lng: pts.fold(0.0, (a, p) => a + p.longitude) / pts.length,
+      radius: _radius,
+      label: label,
+      shape: PlaceShape.line,
+      path: lines,
+      buffer: _buffer,
+    );
+  }
+
+  bool get _dirty {
+    final p = _place;
+    if (p == null) return false;
+    final i = widget.initial;
+    if (i == null || _multi) return true;
+    if (p.shape != i.shape || p.label != i.label) return true;
+    if (p.isLine) {
+      return p.buffer != i.buffer ||
+          '${AttendancePoint.encodePath(p.path)}' != '${AttendancePoint.encodePath(i.path)}';
+    }
+    return p.lat != i.lat || p.lng != i.lng || p.radius != i.radius;
+  }
+
+  // ── نەخشە ──
+
+  void _fit() {
+    final pts = _place?.outline ?? [for (final l in _lines) ...l];
+    if (pts.isEmpty) return;
+    if (pts.length == 1) {
+      _map.move(pts.first, 17);
+    } else {
+      _map.fitCamera(CameraFit.coordinates(coordinates: pts, padding: const EdgeInsets.all(56), maxZoom: 17.5));
+    }
+  }
+
+  Future<void> _myLocation() async {
+    setState(() => _locating = true);
+    final pos = await AttendancePointService.here();
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      _me = pos;
+    });
+    if (pos == null) {
+      attSnack(context, 'شوێنەکەت نەدۆزرایەوە — GPS و مۆڵەتی شوێن بپشکنە', ok: false);
+      return;
+    }
+    final here = LatLng(pos.latitude, pos.longitude);
+    _map.move(here, math.max(_map.camera.zoom, 17));
+    _tap(here);
+    attSnack(context, 'شوێنی ئێستات دانرا (وردی ±${pos.accuracy.round()} م)', ok: pos.accuracy <= 50);
+  }
+
+  // ── پاشەکەوت ──
+
+  Future<void> _save() async {
+    final p = _place;
+    if (p == null) return;
+    setState(() => _saving = true);
+    try {
+      final r = await AttendancePointService.savePlace([for (final w in widget.people) w.id], p);
+      if (!mounted) return;
+      if (r == 'ok') {
+        attSnack(
+            context,
+            _multi
+                ? 'شوێنی کارکردن بۆ ${widget.people.length} کەس پاشەکەوت کرا ✅'
+                : 'شوێنی کارکردنی ${widget.people.first.name} پاشەکەوت کرا ✅');
+        Navigator.pop(context, true);
+      } else {
+        attSnack(context, AttendanceService.message(r), ok: false);
+      }
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _clear() async {
+    final name = widget.people.first.name;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AttAlert(
+        title: const Text('لابردنی شوێن'),
+        content: Text('$name لە هەر شوێنێکەوە دەتوانێت ئامادەبوون بنێرێت. دڵنیایت؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.absent),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('لابردن'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _saving = true);
+    try {
+      final r = await AttendancePointService.clearMany([widget.people.first.id]);
+      if (!mounted) return;
+      attSnack(context, r == 'ok' ? 'شوێنەکە لابرا' : AttendanceService.message(r), ok: r == 'ok');
+      if (r == 'ok') Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'لانەبرا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  // ═════════════════════════════════════════════════════════════════════
+  // UI
+  // ═════════════════════════════════════════════════════════════════════
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: LayoutBuilder(builder: (context, cs) {
+          if (cs.maxWidth >= 900) {
+            return Row(children: [
+              SizedBox(width: 400, child: _sidePanel()),
+              Expanded(child: _mapArea(header: false)),
+            ]);
+          }
+          return Column(children: [
+            Expanded(child: _mapArea(header: true)),
+            _bottomPanel(cs.maxHeight),
+          ]);
+        }),
+      );
+
+  Widget _mapArea({required bool header}) => Stack(children: [
+        Positioned.fill(child: mapWithNotice(_mapView(), styleButton: false)),
+        if (header)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                child: Column(children: [_headerCard(), const SizedBox(height: 8), _hint()]),
+              ),
+            ),
+          )
+        else
+          PositionedDirectional(top: 12, start: 12, end: 64, child: _hint()),
+        PositionedDirectional(
+          end: 12,
+          bottom: 14,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const MapStyleButton(),
+            const SizedBox(height: 8),
+            _MapButton(
+              icon: _locating ? null : Icons.my_location_rounded,
+              tooltip: 'شوێنی ئێستام',
+              onTap: _locating ? null : _myLocation,
+            ),
+            const SizedBox(height: 8),
+            _MapButton(icon: Icons.center_focus_strong_rounded, tooltip: 'نیشاندانی شوێنەکە', onTap: _fit),
+            if (_isLine) ...[
+              const SizedBox(height: 8),
+              _MapButton(
+                key: const Key('place-undo'),
+                icon: Icons.undo_rounded,
+                tooltip: 'گەڕانەوە',
+                onTap: _history.isEmpty ? null : _undo,
+              ),
+            ],
+          ]),
+        ),
+      ]);
+
+  Widget _mapView() {
+    final cur = _place;
+    final area = _area;
+    return FlutterMap(
+      mapController: _map,
+      options: MapOptions(
+        initialCameraFit: widget.initial == null
+            ? null
+            : CameraFit.coordinates(
+                coordinates: widget.initial!.outline, padding: const EdgeInsets.all(56), maxZoom: 17),
+        initialCenter: widget.initial?.center ?? kalarCenter,
+        initialZoom: 15,
+        onTap: (_, p) {
+          _moved = true;
+          _tap(p);
+        },
+        onPositionChanged: (_, hasGesture) {
+          if (hasGesture) _moved = true;
+        },
+      ),
+      children: [
+        osmTiles(),
+        const NeighborhoodLayer(tappable: false),
+        if (area.length >= 3)
+          PolygonLayer(polygons: [
+            Polygon(
+              points: area,
+              color: Colors.transparent,
+              borderColor: AppColors.brand,
+              borderStrokeWidth: 2,
+              pattern: StrokePattern.dashed(segments: const [10, 6]),
+            ),
+          ]),
+        ...placeLayers([
+          for (final o in widget.others) PlaceDraw(o, Colors.blueGrey),
+          if (cur != null) PlaceDraw(cur, placeBlue, strong: true),
+        ]),
+        MarkerLayer(markers: [
+          for (final o in widget.others)
+            Marker(
+              point: placeLabelPoint(o),
+              width: 120,
+              height: 26,
+              child: GestureDetector(onTap: () => _copy(o), child: PlaceTag(o.label.isEmpty ? o.name : o.label, Colors.blueGrey, faded: true)),
+            ),
+          if (_seen != null)
+            Marker(
+              point: _seen!.point,
+              width: 170,
+              height: 60,
+              alignment: Alignment.topCenter,
+              child: IgnorePointer(
+                // دەقی گەورە: بچووک دەبێتەوە، نابڕدرێت
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.bottomCenter,
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    PlaceTag(_seen!.at == null ? 'دوایین شوێن' : 'دوایین شوێن ${attTime(_seen!.at!)}', AppColors.present),
+                    Icon(Icons.person_pin_circle_rounded, size: 22, color: AppColors.present),
+                  ]),
+                ),
+              ),
+            ),
+          if (_me != null)
+            Marker(
+              point: LatLng(_me!.latitude, _me!.longitude),
+              width: 22,
+              height: 22,
+              child: const _Dot(Color(0xFF2E7DF6), 22),
+            ),
+          if (_isLine)
+            for (final l in _lines)
+              for (final e in {l.first, l.last})
+                Marker(point: e, width: 16, height: 16, child: const IgnorePointer(child: _Dot(placeBlue, 16)))
+          else if (_center != null)
+            Marker(
+              point: _center!,
+              width: 44,
+              height: 52,
+              alignment: Alignment.topCenter,
+              child: const IgnorePointer(
+                child: Icon(Icons.location_on_rounded,
+                    size: 48, color: placeBlue, shadows: [Shadow(color: Colors.black38, blurRadius: 6)]),
+              ),
+            ),
+        ]),
+      ],
+    );
+  }
+
+  Widget _headerCard({bool flat = false}) {
+    final one = _multi ? null : widget.people.first;
+    final names = widget.people.map((p) => p.name).join('، ');
+    final content = Padding(
+      padding: const EdgeInsets.fromLTRB(4, 6, 12, 10),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          IconButton(
+            tooltip: 'گەڕانەوە',
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => Navigator.pop(context, false),
+          ),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(one?.name ?? '${widget.people.length} کەس',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+              Text(
+                one == null ? names : [if (jobNames[one.job] != null) jobNames[one.job]!, 'شوێنی کارکردن'].join(' • '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
+              ),
+            ]),
+          ),
+          Icon(_multi ? Icons.groups_rounded : Icons.share_location_rounded, color: AppColors.fg(placeBlue)),
+        ]),
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 8),
+          child: SegmentedButton<PlaceShape>(
+            key: const Key('place-shape'),
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: PlaceShape.circle, icon: Icon(Icons.radio_button_checked_rounded), label: Text('بازنە')),
+              ButtonSegment(value: PlaceShape.line, icon: Icon(Icons.timeline_rounded), label: Text('هێڵ')),
+            ],
+            selected: {_shape},
+            onSelectionChanged: (s) => _setShape(s.first),
+          ),
+        ),
+      ]),
+    );
+    if (flat) return content;
+    return Material(
+      color: AppColors.surface,
+      elevation: 3,
+      shadowColor: Colors.black26,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: content,
+    );
+  }
+
+  /// ئاگاداری سەر نەخشە: سویچ کوژاوە، کۆڵانەکان، یان چۆن دابنرێت
+  Widget _hint() {
+    final on = FeatureService.current.value.attendancePoint;
+    final (IconData, Color, String)? h = !on && widget.initial != null
+        ? (
+            Icons.toggle_off_rounded,
+            Colors.deepOrange,
+            'سنووردارکردن بە شوێنی کارکردن کوژاوەیە؛ شوێنەکە پاشەکەوت دەکرێت بەڵام تا هەڵی نەکەیت کار ناکات.'
+          )
+        : _isLine && _streetsBusy
+            ? (Icons.downloading_rounded, placeBlue, 'کۆڵانەکان بار دەکرێن…')
+            : _isLine && _streetsError != null
+                ? (Icons.wifi_off_rounded, Colors.deepOrange, _streetsError!)
+                : _place != null && !(_isLine && !_newLine && _lines.isNotEmpty && _lines.last.length < 2)
+                    ? null
+                    : _isLine
+                        ? (
+                            Icons.touch_app_rounded,
+                            placeBlue,
+                            _lines.isEmpty || _newLine
+                                ? 'دەست لە نەخشە بدە لە سەرەتای کۆڵانەکە.'
+                                : 'ئێستا دەست لە کۆتاییەکەی بدە؛ هێڵەکە بەدوای کۆڵانەکەدا دەڕوات.'
+                          )
+                        : (Icons.touch_app_rounded, placeBlue, 'دەست لە نەخشە بدە بۆ دانانی ناوەندی بازنەکە.');
+    if (h == null) return const SizedBox.shrink();
+    final (icon, color, text) = h;
+    return Material(
+      color: AppColors.surface,
+      elevation: 2,
+      shadowColor: Colors.black12,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+        child: Row(children: [
+          Icon(icon, color: AppColors.fg(color), size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+              child: Text(text,
+                  style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: AppColors.fg(color)))),
+        ]),
+      ),
+    );
+  }
+
+  Widget _bottomPanel(double height) => Material(
+        color: AppColors.surface,
+        elevation: 12,
+        shadowColor: Colors.black38,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Center(
+                child: Container(
+                    width: 38, height: 4, decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(4))),
+              ),
+              const SizedBox(height: 6),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: math.max(120, height * .34)),
+                child: SingleChildScrollView(child: _controls()),
+              ),
+              const SizedBox(height: 10),
+              _actions(),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _sidePanel() => Material(
+        color: AppColors.surface,
+        elevation: 6,
+        child: SafeArea(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _headerCard(flat: true),
+            const Divider(height: 1),
+            Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [_controls()])),
+            Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: _actions()),
+          ]),
+        ),
+      );
+
+  Widget _valueHeader(IconData icon, String title, String value, Key key) => Row(children: [
+        Icon(icon, color: AppColors.fg(placeBlue), size: 20),
+        const SizedBox(width: 8),
+        Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(color: placeBlue.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.xl)),
+          child: Text(value, key: key, style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.fg(placeBlue))),
+        ),
+      ]);
+
+  Widget _chips(List<int> values, int current, void Function(int) pick) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (final r in values)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: ChoiceChip(
+                label: Text(r >= 1000 ? '${r ~/ 1000} کم' : '$r م'),
+                selected: current == r,
+                selectedColor: placeBlue.withValues(alpha: .16),
+                labelStyle: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+                checkmarkColor: AppColors.ink,
+                onSelected: (_) => pick(r),
+              ),
+            ),
+        ]),
+      );
+
+  Widget _controls() {
+    final lines = _validLines;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (!_isLine) ...[
+        _valueHeader(Icons.radio_button_checked_rounded, 'تیرەی بازنە', '$_radius مەتر', const Key('point-radius')),
+        Slider(
+          value: _radius.toDouble().clamp(20, 1000),
+          min: 20,
+          max: 1000,
+          divisions: 98,
+          activeColor: placeBlue,
+          onChanged: (v) => setState(() => _radius = (v / 10).round() * 10),
+        ),
+        _chips(_quickRadii, _radius, (r) {
+          setState(() => _radius = r);
+          if (_center != null) _fit();
+        }),
+      ] else ...[
+        _valueHeader(Icons.timeline_rounded, 'دووری لە هێڵ', '$_buffer مەتر', const Key('place-buffer')),
+        Slider(
+          value: _buffer.toDouble().clamp(10, 150),
+          min: 10,
+          max: 150,
+          divisions: 28,
+          activeColor: placeBlue,
+          onChanged: (v) => setState(() => _buffer = (v / 5).round() * 5),
+        ),
+        _chips(_quickBuffers, _buffer, (b) => setState(() => _buffer = b)),
+        const SizedBox(height: 4),
+        Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          FilterChip(
+            key: const Key('place-snap'),
+            label: const Text('لەکاندن بە کۆڵان'),
+            selected: _snap,
+            onSelected: (v) => setState(() {
+              _snap = v;
+              _end = null;
+            }),
+          ),
+          TextButton.icon(
+            key: const Key('place-new-line'),
+            onPressed: _newLine || _lines.isEmpty ? null : _startNewLine,
+            icon: const Icon(Icons.add_road_rounded),
+            label: const Text('بەشی نوێ'),
+          ),
+          TextButton.icon(
+            key: const Key('place-reset'),
+            onPressed: _lines.isEmpty ? null : _resetLines,
+            icon: const Icon(Icons.delete_sweep_rounded),
+            label: const Text('سڕینەوە'),
+          ),
+        ]),
+        if (lines.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            'درێژی ${AttendancePointService.formatMeters(pathLength(lines))} • ${lines.length} بەش',
+            key: const Key('place-length'),
+            style: const TextStyle(fontWeight: FontWeight.w900),
+          ),
+        ],
+        // هەر بەشێک بە جیا دەسڕدرێتەوە
+        if (lines.length > 1) ...[
+          const SizedBox(height: 6),
+          Wrap(spacing: 6, runSpacing: 4, children: [
+            for (var i = 0; i < _lines.length; i++)
+              if (_lines[i].length >= 2)
+                InputChip(
+                  label: Text('بەشی ${i + 1} • ${AttendancePointService.formatMeters(pathLength([_lines[i]]))}'),
+                  onDeleted: () => _removeLine(i),
+                  deleteButtonTooltipMessage: 'سڕینەوەی ئەم بەشە',
+                ),
+          ]),
+        ],
+      ],
+      const SizedBox(height: 10),
+      TextField(
+        controller: _label,
+        maxLength: 80,
+        onChanged: (_) => setState(() {}),
+        decoration: const InputDecoration(
+          labelText: 'ناوی شوێن (ئارەزوومەندانە)',
+          hintText: 'بۆ نموونە: کۆڵانی مامۆستایان، بازاڕی سەرەکی',
+          prefixIcon: Icon(Icons.label_outline_rounded),
+          isDense: true,
+          counterText: '',
+        ),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        _place == null
+            ? 'هێشتا شوێن دانەنراوە'
+            : '${_multi ? 'ئەم ${widget.people.length} کەسە' : 'ئەم کەسە'} تەنها '
+                '${_isLine ? 'لە $_buffer مەتری ئەم هێڵەوە' : 'لە ناو ئەم بازنەیەوە'} دەتوانن ئامادەبوون بنێرن '
+                '(وردی GPS تا ٥٠ مەتر لێخۆشبوونی هەیە).',
+        style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
+      ),
+    ]);
+  }
+
+  Widget _actions() => Row(children: [
+        if (widget.initial != null && !_multi) ...[
+          OutlinedButton.icon(
+            key: const Key('point-clear'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.absent,
+              side: BorderSide(color: AppColors.absent),
+              minimumSize: const Size(0, 52),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+            ),
+            onPressed: _saving ? null : _clear,
+            icon: const Icon(Icons.location_off_rounded),
+            label: const Text('لابردن'),
+          ),
+          const SizedBox(width: 10),
+        ],
+        Expanded(
+          child: FilledButton.icon(
+            key: const Key('point-save'),
+            style: FilledButton.styleFrom(
+              backgroundColor: placeBlue,
+              minimumSize: const Size(0, 52),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+            ),
+            onPressed: _saving || !_dirty ? null : _save,
+            icon: _saving
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Icon(Icons.check_rounded),
+            label: Text(widget.initial == null ? 'دانانی شوێن' : 'پاشەکەوتکردن',
+                style: const TextStyle(fontWeight: FontWeight.w900)),
+          ),
+        ),
+      ]);
+}
+
+class _MapButton extends StatelessWidget {
+  const _MapButton({super.key, required this.icon, required this.tooltip, this.onTap});
+
+  final IconData? icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: AppColors.surface,
+        elevation: 4,
+        shadowColor: Colors.black26,
+        shape: const CircleBorder(),
+        child: IconButton(
+          tooltip: tooltip,
+          onPressed: onTap,
+          icon: icon == null
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : Icon(icon, color: onTap == null ? AppColors.muted : AppColors.fg(placeBlue)),
+        ),
+      );
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot(this.color, this.size);
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2.5),
+          boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)],
+        ),
+      );
+}

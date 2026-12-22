@@ -182,8 +182,8 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
               color: attBlue),
           SheetAction('qr', Icons.qr_code_2_rounded, 'QR ـی ناسنامە',
               subtitle: 'بۆ مەخزەن: پیشاندان یان چاپکردنی باج', color: AppColors.fuel),
-          const SheetAction('point', Icons.share_location_rounded, 'شوێنی ناردنی ئامادەبوون',
-              subtitle: 'لەسەر نەخشە: تەنها لەو شوێنەوە دەتوانێت بنێرێت', color: Color(0xFF1565C0)),
+          const SheetAction('point', Icons.share_location_rounded, 'شوێنی کارکردن',
+              subtitle: 'لەسەر نەخشە: بازنە یان هێڵ بەسەر کۆڵانەکاندا', color: Color(0xFF1565C0)),
         ]),
         SheetSection('دەستکاری', [
           SheetAction('edit', Icons.edit_note_rounded, 'دەستکاری / مووچە',
@@ -218,7 +218,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
       case 'qr':
         await showIdentityQr(context, workerId: w.id, name: w.name, sub: w.jobName);
       case 'point':
-        await AttendancePointPicker.open(context, workerId: w.id, name: w.name, job: w.job);
+        await PlaceEditorScreen.open(context, [PlacePerson.of(w)]);
     }
   }
 

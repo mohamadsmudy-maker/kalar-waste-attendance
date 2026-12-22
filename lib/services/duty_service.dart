@@ -28,6 +28,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'best_fix.dart';
 import 'device_id.dart';
 import 'features.dart';
 import 'server_clock.dart';
@@ -134,6 +135,7 @@ class DutyService extends ChangeNotifier {
   bool _flushing = false;
   bool _restored = false;
   bool _needFix = false;
+  bool _improving = false; // چاوەڕێی خوێندنەوەیەکی وردترە
 
   /// ناوی سێلفی ئەم دەوامە لە Storage (بۆ ڕووداوی start)
   String? _photo;
@@ -679,17 +681,41 @@ class DutyService extends ChangeNotifier {
     }
     final now = ServerClock.now();
     final last = _lastPointAt ?? _startedAt!;
+    if (_improving) return;
     // ئەگەر لە کاتی دەستپێکردن GPS ئامادە نەبوو، یەکەم شوێن یەکسەر دەنێردرێت
     if (!_needFix && now.difference(last) < interval - const Duration(minutes: 1)) return;
     _needFix = false;
+    // GPSی ساختە وەک خۆی دەنێردرێت، تا نیشانە بکرێت
+    if (pos.accuracy > vagueFixMeters && !pos.isMocked) {
+      unawaited(_sendImproved(pos, now));
+      return;
+    }
     _enqueue('track', pos, now).then((_) => flush());
+  }
+
+  /// لەمە ناڕوونتر (مەتر) وەک شوێنی کەسەکە نانێردرێت پێش ئەوەی باشترێک تاقی بکرێتەوە
+  static const vagueFixMeters = 60.0;
+
+  Future<void> _sendImproved(Position first, DateTime at) async {
+    _improving = true;
+    try {
+      final session = _session;
+      final next = await _currentPosition(timeout: const Duration(seconds: 15));
+      if (!active || _session != session) return;
+      final best = next != null && !next.isMocked && next.accuracy < first.accuracy ? next : first;
+      await _enqueue('track', best, at);
+      unawaited(flush());
+    } finally {
+      _improving = false;
+    }
   }
 
   static Future<Position?> _currentPosition({Duration timeout = const Duration(seconds: 25)}) async {
     try {
-      return await Geolocator.getCurrentPosition(
-        locationSettings: LocationSettings(accuracy: LocationAccuracy.high, timeLimit: timeout),
-      );
+      return await bestFix(
+          (limit) => Geolocator.getCurrentPosition(
+              locationSettings: LocationSettings(accuracy: LocationAccuracy.high, timeLimit: limit)),
+          timeout: timeout);
     } catch (e) {
       debugPrint('⚠️ current position: $e');
       // دوایین شوێنی ناسراو تەنها ئەگەر تازە بێت (٢ خولەک)؛ شوێنی کۆن هەرگیز وەک شوێنی ئێستا نانێردرێت

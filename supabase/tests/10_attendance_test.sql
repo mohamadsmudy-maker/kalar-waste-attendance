@@ -2166,6 +2166,59 @@ select t.as_user('00000000-0000-0000-0000-000000000002');
 select t.check(submit_attendance('street', 'morning', '{}', null, 34.70, 45.40) = 'ok', '…then any place is fine again');
 select t.check(my_attendance_point() is null, '…and no point is shown');
 reset role;
+update app_settings set value = value || '{"attendance_point": true}' where key = 'features';
+set role authenticated;
+
+-- ── 📍 هێڵی کارکردن و دانانی بە کۆمەڵ ──
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(save_work_place(array[600]::bigint[], 'circle', 34.63, 45.32, 100) = 'forbidden', 'supervisor cannot set a work place');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(save_work_place(array[600]::bigint[], 'square', 34.63, 45.32, 100) = 'invalid', 'unknown shape');
+select t.check(save_work_place(array[600]::bigint[], 'line', p_path => '[[[34.63,45.32]]]', p_buffer => 30) = 'invalid',
+               'a line needs two points');
+select t.check(save_work_place(array[600]::bigint[], 'line', p_path => '[[[34.63,45.32],["x",45.33]]]', p_buffer => 30) = 'invalid',
+               'bad coordinates');
+select t.check(save_work_place(array[600]::bigint[], 'line', p_path => '[[[34.63,45.32],[34.63,45.33]]]', p_buffer => 5) = 'invalid',
+               'buffer too small');
+select t.check(save_work_place(array[600, 99999]::bigint[], 'circle', 34.63, 45.32, 100) = 'invalid', 'unknown worker');
+-- دوو کۆڵان: یەکەم ڕۆژهەڵات-ڕۆژئاوا (~٩١٦ م) و دووەم بەشێکی تر
+select t.check(save_work_place(array[600, 1, 1]::bigint[], 'line',
+                 p_path => '[[[34.63,45.32],[34.63,45.33]],[[34.64,45.32],[34.641,45.32]]]',
+                 p_buffer => 30, p_label => ' کۆڵانی مامۆستایان ') = 'ok', 'admin draws a line for two people');
+select t.check((select count(*) from attendance_points_list() where worker_id in (600, 1) and shape = 'line'
+                  and buffer = 30 and label = 'کۆڵانی مامۆستایان' and radius >= 500) = 2,
+               '…stored once each, with an enclosing radius for older apps');
+reset role;
+select t.check(abs(path_distance_m('[[[34.63,45.32],[34.63,45.33]]]', 34.63045, 45.325) - 49.8) < 1,
+               'distance to the middle of a segment');
+select t.check(abs(path_distance_m('[[[34.63,45.32],[34.63,45.33]]]', 34.63, 45.331) - 91.6) < 1,
+               'past the end: distance to the end point');
+select t.check(path_distance_m('[[[34.63,45.32],[34.63,45.33]],[[34.64,45.32],[34.641,45.32]]]', 34.6405, 45.32) < 1,
+               'the second street counts too');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(my_attendance_point() ->> 'shape' = 'line' and jsonb_array_length(my_attendance_point() -> 'path') = 2,
+               'own line is visible');
+select t.check(submit_my_attendance('morning', true, 34.6302, 45.327, 5) = 'ok', '~22 m from the line: accepted');
+select t.check(submit_my_attendance('morning', true, 34.6308, 45.327, 5) = 'out_of_point', '~89 m from the line: refused');
+select t.check(submit_my_attendance('morning', true, 34.6306, 45.327, 40) = 'ok', '…but GPS accuracy (≤ 50 m) is allowed for');
+select t.check(submit_my_attendance('morning', true, 34.635, 45.325, 500) = 'out_of_point', '…a 500 m accuracy is not an excuse');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(set_attendance_point(600, 34.63, 45.32, 150) = 'ok', 'an older app sets a circle over a line');
+select t.check((select shape = 'circle' and path is null and buffer is null from attendance_points_list() where worker_id = 600),
+               '…the line is gone');
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.check(clear_work_places(array[600]::bigint[]) = 'forbidden', 'only the admin clears places');
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(clear_work_places(array[600, 1]::bigint[]) = 'ok', 'clear several at once');
+select t.check((select count(*) from attendance_points_list() where worker_id in (600, 1)) = 0, '…both are gone');
+reset role;
+select t.check(not has_function_privilege('anon',
+                 'public.save_work_place(bigint[],text,double precision,double precision,integer,jsonb,integer,text)', 'execute')
+               and not has_function_privilege('anon', 'public.clear_work_places(bigint[])', 'execute')
+               and not has_function_privilege('anon', 'public.attendance_points_list()', 'execute')
+               and not has_function_privilege('authenticated', 'public.path_distance_m(jsonb,double precision,double precision)', 'execute'),
+               'work place functions are locked down');
 update app_settings set value = value || '{"attendance_point": false, "absence_deadline": true}' where key = 'features';
 set role authenticated;
 

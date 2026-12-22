@@ -17,7 +17,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../attendance_points_screen.dart';
+import '../places/place_editor.dart';
+import '../places/work_places_screen.dart';
 import '../../services/payout_service.dart';
 import '../payout_screen.dart';
 import '../../services/attendance_pdf_service.dart';
@@ -278,12 +279,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   static const _summary = 11;
 
   /// بەشەکانی دەرەوەی تابەکان (پەڕەی جیا دەکەنەوە)
-  static const _store = -1, _workshop = -2, _reports = -3, _gas = -4;
+  static const _store = -1, _workshop = -2, _reports = -3, _gas = -4, _places = -5;
 
   /// گرووپی بەشەکان، بۆ ئەوەی هەر شتێک بە ئاسانی بدۆزرێتەوە و تێکەڵ نەبن
   /// ڕیز: کاری ڕۆژانە ← کارمەندان ← مووچە ← ئۆتۆمبێل ← ڕێکخستنی سیستەم
   static const _groups = <(String, List<int>)>[
-    ('کاری ڕۆژانە', [4, 1, 3, 5]),
+    ('کاری ڕۆژانە', [4, 1, 3, _places, 5]),
     ('ئۆتۆمبێل و مەخزەن', [7, _store, _gas, _workshop]),
     ('سیستەم', [9]),
   ];
@@ -293,12 +294,14 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     (Icons.warehouse_rounded, 'مەخزەن', 0, _store),
     (Icons.local_gas_station_rounded, 'گاز', 0, _gas),
     (Icons.car_repair_rounded, 'وەرشە', 0, _workshop),
+    (Icons.share_location_rounded, 'شوێنی کارکردن', 0, _places),
   ];
 
   void _openExtra(int i) => Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => switch (i) {
             _store => const StoreScreen(admin: true),
             _gas => const StoreScreen(admin: true, fuelOnly: true),
+            _places => const WorkPlacesScreen(),
             _ => const WorkshopScreen(admin: true),
           }));
 

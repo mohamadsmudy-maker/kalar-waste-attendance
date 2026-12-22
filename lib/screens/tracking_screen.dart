@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/neighborhood_service.dart';
+import '../services/attendance_point_service.dart';
 import '../services/attendance_service.dart';
 import '../theme.dart';
 import '../services/face_match.dart';
@@ -21,6 +22,9 @@ import '../services/track_timeline.dart';
 import 'admin/team_area_screen.dart';
 import 'attendance_widgets.dart';
 import 'face_review_screen.dart';
+import 'places/place_editor.dart';
+import 'places/place_layers.dart';
+import 'places/work_places_screen.dart';
 import '../widgets/att_alert.dart';
 import '../widgets/app_window.dart';
 
@@ -207,7 +211,8 @@ Widget mapWithNotice(Widget map, {bool styleButton = true}) => SizedBox.expand(c
     ]));
 
 class TrackingScreen extends StatefulWidget {
-  const TrackingScreen({super.key, required this.teams, this.overviewLoader, this.isAdmin = false, this.areaLoader});
+  const TrackingScreen(
+      {super.key, required this.teams, this.overviewLoader, this.isAdmin = false, this.areaLoader, this.placeLoader});
 
   final List<AttTeam> teams;
 
@@ -219,6 +224,9 @@ class TrackingScreen extends StatefulWidget {
 
   /// بۆ تاقیکردنەوە: لەبری Supabase (ئاگادارییەکان بەتاڵ دەبن)
   final Future<List<DutyOverview>> Function(String team, DateTime date)? overviewLoader;
+
+  /// بۆ تاقیکردنەوە: شوێنەکانی کارکردن
+  final Future<List<AttendancePoint>> Function()? placeLoader;
 
   @override
   State<TrackingScreen> createState() => _TrackingScreenState();
@@ -253,6 +261,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
   List<FaceFlag> _flags = const [];
   List<TeamArea> _areas = const [];
   List<OutsideItem> _outside = const [];
+
+  /// 📍 شوێنی کارکردنی هەر کەسێک (سەرپەرشتیار)
+  Map<int, AttendancePoint> _places = const {};
 
   /// 🏘️ سنووری گەڕەکەکانی کەلار
   List<Neighborhood> _hoods = const [];
@@ -315,6 +326,11 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 : Future.wait([TeamAreas.list(), TeamAreas.outside(_date)])
                     .then((l) => (l[0] as List<TeamArea>, l[1] as List<OutsideItem>))
                     .catchError((Object _) => (<TeamArea>[], <OutsideItem>[])),
+        widget.placeLoader != null
+            ? widget.placeLoader!()
+            : !widget.isAdmin || test
+                ? Future.value(<AttendancePoint>[])
+                : AttendancePointService.list().catchError((Object _) => <AttendancePoint>[]),
       ]);
       if (mounted) {
         setState(() {
@@ -331,6 +347,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
           final (areas, outside) = r[8] as (List<TeamArea>, List<OutsideItem>);
           _areas = areas.where((a) => _inTeam(a.team)).toList();
           _outside = outside.where((o) => _inTeam(o.team)).toList();
+          _places = {for (final p in r[9] as List<AttendancePoint>) p.workerId: p};
         });
       }
     } catch (e) {
@@ -387,6 +404,15 @@ class _TrackingScreenState extends State<TrackingScreen> {
                   _load();
                 },
                 icon: const Icon(Icons.pentagon_outlined),
+              ),
+            if (widget.isAdmin)
+              IconButton(
+                tooltip: 'شوێنی کارکردن',
+                onPressed: () async {
+                  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkPlacesScreen()));
+                  if (mounted) _load();
+                },
+                icon: const Icon(Icons.share_location_rounded),
               ),
             IconButton(tooltip: 'نوێکردنەوە', onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
           ],
@@ -707,6 +733,10 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     borderStrokeWidth: 2,
                   ),
             ]),
+          ...placeLayers([
+            for (final i in _items ?? const <DutyOverview>[])
+              if (_places[i.workerId] case final p?) PlaceDraw(p, _teamColor(i.team)),
+          ]),
           MarkerLayer(markers: [
             for (final i in withPos)
               Marker(
@@ -1207,6 +1237,14 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     Wrap(spacing: 12, runSpacing: 4, children: [
                       info(Icons.place_outlined,
                           '${i.points} شوێن${i.lastAt == null ? '' : ' • دوایین ${attTime(i.lastAt!)}'}'),
+                      // وردی GPS: تا ٣٠ مەتر لێخۆشبوون
+                      if ((_places[i.workerId], i.lastLat, i.lastLng) case (final place?, final lat?, final lng?))
+                        place.contains(lat, lng, accuracy: 30)
+                            ? info(Icons.where_to_vote_rounded, 'لە شوێنی کارە', c: attGreen)
+                            : info(
+                                Icons.wrong_location_rounded,
+                                'دەرەوەی شوێنی کار • ${AttendancePointService.formatMeters(place.distanceTo(lat, lng) - place.reach)}',
+                                c: attRed),
                       if (NeighborhoodService.nameAt(i.lastLat, i.lastLng) case final hood?)
                         info(Icons.holiday_village_outlined, hood, c: attBlue),
                       if (battery != null)
@@ -1239,6 +1277,19 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     style: IconButton.styleFrom(backgroundColor: attOrange.withValues(alpha: .12)),
                     icon: Icon(Icons.my_location_rounded, color: attOrange, size: 21),
                     onPressed: () => showLocateDialog(context, i.workerId, i.name),
+                  ),
+                if (widget.isAdmin)
+                  IconButton(
+                    key: ValueKey('set-place-${i.workerId}'),
+                    tooltip: 'شوێنی کارکردن',
+                    icon: Icon(_places.containsKey(i.workerId) ? Icons.share_location_rounded : Icons.add_location_alt_outlined,
+                        color: AppColors.fg(placeBlue), size: 21),
+                    onPressed: () async {
+                      final changed = await PlaceEditorScreen.open(
+                          context, [PlacePerson(id: i.workerId, name: i.name, job: i.job, team: i.team)],
+                          places: widget.placeLoader != null || widget.overviewLoader != null ? _places.values.toList() : null);
+                      if (changed && mounted) _load();
+                    },
                   ),
                 if (i.points > 0)
                   Padding(
