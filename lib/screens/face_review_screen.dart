@@ -177,7 +177,8 @@ Future<void> showPairCompare(BuildContext context, List<PairCheck> pair) {
     builder: (ctx) => Directionality(
       textDirection: TextDirection.rtl,
       child: AttAlert(
-        title: Text('👥 ${pair.first.minutes} خولەک پێکەوە بوون'),
+        icon: const Icon(Icons.groups_rounded),
+        title: Text('${pair.first.minutes} خولەک پێکەوە بوون'),
         content: SizedBox(
           width: 420,
           child: SingleChildScrollView(

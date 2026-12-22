@@ -283,33 +283,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
 
   /// وێنە لە کامێرا یان گەلەری
   Future<XFile?> _pickImage({required bool document, String? title}) async {
-    final source = await showAppSheet<ImageSource>(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: Wrap(
-            children: [
-              if (title != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-                  child: Text(title, style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
-                ),
-              ListTile(
-                leading: const Icon(Icons.photo_camera_rounded),
-                title: const Text('کامێرا'),
-                onTap: () => Navigator.pop(ctx, ImageSource.camera),
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library_rounded),
-                title: const Text('گەلەری'),
-                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final source = await attPickImageSource(context, title: title ?? 'وێنە زیاد بکە');
     if (source == null) return null;
     try {
       return await ImagePicker().pickImage(
@@ -2465,38 +2439,12 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
           constraints: const BoxConstraints(maxWidth: 580),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             // سەرپەڕە
-            Container(
-              padding: const EdgeInsets.fromLTRB(18, 18, 10, 18),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: [Color(0xFF1A6046), Color(0xFF0B3326)],
-                ),
-              ),
-              child: Row(children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(15)),
-                  child: const Icon(Icons.note_add_rounded, color: Colors.white, size: 26),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('بەڵگەنامەی نوێ',
-                        style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: Colors.white)),
-                    SizedBox(height: 2),
-                    Text('خاوەن و جۆر هەڵبژێرە، پاشان وێنەکەی بگرە',
-                        style: TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF))),
-                  ]),
-                ),
-                IconButton(
-                  tooltip: 'داخستن',
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: Colors.white),
-                ),
-              ]),
+            const AttSheetHeader(
+              title: 'بەڵگەنامەی نوێ',
+              subtitle: 'خاوەن و جۆر هەڵبژێرە، پاشان وێنەکەی بگرە',
+              accent: attGreen,
+              icon: Icons.note_add_rounded,
+              handle: false,
             ),
             Flexible(
               child: SingleChildScrollView(

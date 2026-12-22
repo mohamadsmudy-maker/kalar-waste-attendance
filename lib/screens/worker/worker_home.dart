@@ -227,23 +227,21 @@ class _WorkerHomeState extends State<WorkerHome> {
 }
 
 /// 📞 لیستی چاودێرەکانی تیمەکەم بە دوگمەی پەیوەندی
-Future<void> showSupervisorContacts(BuildContext context) => showAppSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: FutureBuilder<List<(String, String)>>(
+Future<void> showSupervisorContacts(BuildContext context) => showAttSheet<void>(
+      context,
+      (ctx) => AttSheetFrame(
+        title: 'پەیوەندی بە چاودێرەکەم',
+        subtitle: 'ئەگەر ئامادەنەبوونێکی هەڵە یان کێشەیەکت هەیە',
+        accent: attGreen,
+        icon: Icons.support_agent_rounded,
+        children: [FutureBuilder<List<(String, String)>>(
           future: TodayCard.supervisorsLoader(),
           builder: (ctx, snap) {
             if (snap.connectionState != ConnectionState.done) {
               return const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
             }
             final list = snap.data ?? const [];
-            return ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
-              const Text('پەیوەندی بە چاودێرەکەم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-              const SizedBox(height: 4),
-              const Text('ئەگەر ئامادەنەبوونێکی هەڵە یان کێشەیەکت هەیە', style: TextStyle(fontSize: AppText.md)),
-              const SizedBox(height: 10),
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (snap.hasError || list.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(12),
@@ -292,7 +290,7 @@ Future<void> showSupervisorContacts(BuildContext context) => showAppSheet<void>(
                 ),
             ]);
           },
-        ),
+        )],
       ),
     );
 
@@ -1241,48 +1239,20 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
           ),
           child: SafeArea(
             top: false,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const AttSheetHeader(
+                title: 'کار بەجێدێڵیت؟',
+                subtitle: 'کاتی کارەکەت هێشتا تەواو نەبووە',
+                accent: attOrange,
+                icon: Icons.logout_rounded,
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 42,
-                      height: 5,
-                      decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(3)),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  // ── سەر ──
-                  Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(color: attOrange.withValues(alpha: .13), shape: BoxShape.circle),
-                        child: const Icon(Icons.logout_rounded, color: attOrange, size: 26),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'کار بەجێدێڵیت؟',
-                              style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: _ink),
-                            ),
-                            Text(
-                              'کاتی کارەکەت هێشتا تەواو نەبووە',
-                              style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
                   // ── کاتی ماوە ──
                   Container(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -1512,7 +1482,9 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                   ),
                 ],
               ),
-            ),
+                ),
+              ),
+            ]),
           ),
         ),
       ),
@@ -1856,14 +1828,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
       _Day.future => 'ئەم ڕۆژە هێشتا نەهاتووە',
     };
     final (_, _, label) = _look(s);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: _ink,
-        content: Text('${_weekDays[date.weekday - 1]} ${AttendanceService.dmy(date)} — $label\n$reason',
-            style: TextStyle(color: s == _Day.future ? Colors.white70 : Colors.white, height: 1.5)),
-      ));
+    attSnack(context, '${_weekDays[date.weekday - 1]} ${AttendanceService.dmy(date)}: $label\n$reason', icon: Icons.event_note_rounded);
   }
 
   // ── ژمارەکانی مانگ (بۆ کارتی سەرەکی و پەڕە جیاکان) ───────────────

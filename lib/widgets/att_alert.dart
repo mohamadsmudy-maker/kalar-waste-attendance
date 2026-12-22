@@ -18,21 +18,54 @@ class AttAlert extends StatelessWidget {
     return t is Text ? (t.data ?? '') : '';
   }
 
-  bool get _danger => RegExp('سڕینەوە|ڕەتکردنەوە|لابردن|هەڵوەشاندنەوە|ساختە|پاککردنەوە').hasMatch(_titleText);
+  bool get _danger => RegExp('سڕ|ڕەتکردنەوە|لابردن|لاببر|هەڵوەشاندنەوە|ساختە|پاککردنەوە').hasMatch(_titleText);
 
   Color _accent(BuildContext context) {
     final i = icon;
     if (i is Icon && i.color != null) return i.color!;
-    if (_danger) return AppColors.danger;
-    if (_titleText.contains('؟')) return const Color(0xFFE08A00);
+    if (_danger) return const Color(0xFFC0392B);
+    if (_titleText.contains('؟') || _titleText.contains('نەکراو')) return AppColors.warn;
     return AppColors.brand;
   }
 
-  IconData get _defaultIcon => _danger
-      ? Icons.delete_outline_rounded
-      : _titleText.contains('؟')
-      ? Icons.help_outline_rounded
-      : Icons.info_outline_rounded;
+  /// ئایکۆنی گونجاو بەپێی ناونیشان: یەکەم وشەی دۆزراوە
+  static const _icons = <(String, IconData)>[
+    ('ساختە', Icons.gpp_maybe_rounded),
+    ('سڕ|لابردن|لاببر|پاککردنەوە', Icons.delete_outline_rounded),
+    ('ڕەتکردنەوە', Icons.block_rounded),
+    ('هەڵوەشاندنەوە', Icons.undo_rounded),
+    ('پاشەکەوت نەکرا', Icons.save_outlined),
+    ('نەنێردرا', Icons.outbox_rounded),
+    ('ناردن', Icons.send_rounded),
+    ('چوونەدەرەوە|کۆتایی کار', Icons.logout_rounded),
+    ('وەرت نەگرتووە', Icons.report_gmailerrorred_rounded),
+    ('پاسۆرد', Icons.password_rounded),
+    ('کارتی نوێ|باج', Icons.badge_outlined),
+    ('مۆبایل', Icons.phone_android_rounded),
+    ('ئەکاونت', Icons.manage_accounts_rounded),
+    ('وێنە', Icons.photo_camera_outlined),
+    ('دۆلار', Icons.currency_exchange_rounded),
+    ('پشوو', Icons.event_available_rounded),
+    ('هۆکار|لێبڕین', Icons.gavel_rounded),
+    ('کیلۆمەتر', Icons.speed_rounded),
+    ('ژماردن', Icons.fact_check_outlined),
+    ('هێنایەوە|مەخزەن', Icons.assignment_return_outlined),
+    ('جل', Icons.checkroom_rounded),
+    ('وەرشە', Icons.build_rounded),
+    ('سەیارە', Icons.local_shipping_rounded),
+    ('وەشان', Icons.system_update_rounded),
+    ('هەڵگیراو', Icons.cloud_upload_outlined),
+    ('ناو', Icons.edit_rounded),
+    ('؟', Icons.help_outline_rounded),
+  ];
+
+  IconData get _defaultIcon {
+    final t = _titleText;
+    for (final (k, i) in _icons) {
+      if (RegExp(k).hasMatch(t)) return i;
+    }
+    return Icons.info_outline_rounded;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,28 +86,34 @@ class AttAlert extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ── سەرپەڕە: هێڵی ڕەنگ + ئایکۆن + ناونیشان ──
-              Container(height: 5, color: accent),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
+              // ── سەرپەڕە: باکگراوندی کاڵی ڕەنگی کارەکە + ئایکۆنی پڕ + ناونیشان ──
+              Container(
+                color: accent.withValues(alpha: AppColors.dark ? .16 : .07),
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
                       width: 46,
                       height: 46,
-                      decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.lg)),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(AppRadius.lg)),
                       child: IconTheme(
-                        data: IconThemeData(color: accent, size: 25),
-                        child: icon is Icon ? Icon((icon as Icon).icon, color: accent, size: 25) : (icon ?? Icon(_defaultIcon)),
+                        data: const IconThemeData(color: Colors.white, size: 25),
+                        child: icon is Icon
+                            ? Icon((icon as Icon).icon, color: Colors.white, size: 25)
+                            : (icon ?? Icon(_defaultIcon)),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 14),
                     Expanded(
-                      child: DefaultTextStyle.merge(
-                        style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: AppColors.ink, height: 1.35),
-                        textAlign: TextAlign.start,
-                        child: title ?? const SizedBox(),
+                      child: Semantics(
+                        header: true,
+                        child: DefaultTextStyle.merge(
+                          style: TextStyle(
+                              fontSize: AppText.xl, fontWeight: FontWeight.w900, color: AppColors.ink, height: 1.35),
+                          textAlign: TextAlign.start,
+                          child: title ?? const SizedBox(),
+                        ),
                       ),
                     ),
                   ],
@@ -84,9 +123,9 @@ class AttAlert extends StatelessWidget {
               if (content != null)
                 Flexible(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(22, 14, 22, 4),
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 2),
                     child: DefaultTextStyle.merge(
-                      style: TextStyle(fontSize: AppText.md, height: 1.65, color: AppColors.fg(Color(0xFF374151))),
+                      style: TextStyle(fontSize: 15, height: 1.65, color: AppColors.fg(Color(0xFF374151))),
                       child: content!,
                     ),
                   ),
@@ -95,17 +134,17 @@ class AttAlert extends StatelessWidget {
               // ── دوگمەکان ──
               if (acts.isNotEmpty)
                 Container(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.wash,
-                    border: Border(top: BorderSide(color: AppColors.line)),
-                  ),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
                   child: acts.length <= 2
                       ? Row(
                           children: [
                             for (var k = 0; k < acts.length; k++) ...[
                               if (k > 0) const SizedBox(width: 10),
-                              Expanded(child: _ActionBox(danger: _danger, child: acts[k])),
+                              // کاری سەرەکی (دواهەمین) پانترە
+                              Expanded(
+                                flex: acts.length == 2 && k == 1 ? 6 : 5,
+                                child: _ActionBox(danger: _danger, child: acts[k]),
+                              ),
                             ],
                           ],
                         )
@@ -137,7 +176,7 @@ class _ActionBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)));
-    const size = WidgetStatePropertyAll(Size(64, 48));
+    const size = WidgetStatePropertyAll(Size(64, 50));
     final text = WidgetStatePropertyAll(TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800, fontFamily: AppTheme.body));
     return Theme(
       data: Theme.of(context).copyWith(
@@ -147,8 +186,7 @@ class _ActionBox extends StatelessWidget {
             shape: WidgetStatePropertyAll(shape),
             textStyle: text,
             foregroundColor: WidgetStatePropertyAll(AppColors.ink),
-            backgroundColor: WidgetStatePropertyAll(Colors.white),
-            side: WidgetStatePropertyAll(BorderSide(color: AppColors.line)),
+            backgroundColor: WidgetStatePropertyAll(AppColors.wash),
           ),
         ),
         filledButtonTheme: FilledButtonThemeData(
@@ -156,6 +194,10 @@ class _ActionBox extends StatelessWidget {
             minimumSize: size,
             shape: WidgetStatePropertyAll(shape),
             textStyle: text,
+            backgroundColor: danger
+                ? WidgetStateProperty.resolveWith(
+                    (st) => st.contains(WidgetState.disabled) ? AppColors.line : const Color(0xFFC0392B))
+                : null,
           ).merge(Theme.of(context).filledButtonTheme.style),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(

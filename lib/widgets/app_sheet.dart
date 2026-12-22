@@ -48,7 +48,8 @@ Future<T?> showAppSheet<T>({
       backgroundColor: backgroundColor,
       constraints: constraints,
       shape: shape,
-      showDragHandle: showDragHandle,
+      // پەنجەرەی شەفاف دەستگرەی خۆی هەیە؛ هی بابەتەکە (theme) دووبارەی دەکاتەوە
+      showDragHandle: showDragHandle ?? (backgroundColor == Colors.transparent ? false : null),
       isDismissible: isDismissible,
       enableDrag: enableDrag,
       barrierColor: barrierColor,

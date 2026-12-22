@@ -575,11 +575,9 @@ class _AttendancePointsScreenState extends State<AttendancePointsScreen> {
   }
 
   Future<void> _add() async {
-    final w = await showAppSheet<AttWorker>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _StaffPicker(taken: {for (final p in _points ?? const <AttendancePoint>[]) p.workerId}),
+    final w = await showAttSheet<AttWorker>(
+      context,
+      (_) => _StaffPicker(taken: {for (final p in _points ?? const <AttendancePoint>[]) p.workerId}),
     );
     if (w != null && mounted) await _open(w.id, w.name, w.job);
   }
@@ -746,13 +744,14 @@ class _StaffPickerState extends State<_StaffPicker> {
     final shown = (all ?? const <AttWorker>[])
         .where((w) => (_job == null || w.job == _job) && (q.isEmpty || w.name.contains(q) || w.phone.contains(q)))
         .toList();
-    return SizedBox(
-      height: MediaQuery.sizeOf(context).height * .8,
+    return attSheetBox(
+      context,
+      header: const AttSheetHeader(
+          title: 'بۆ کێ؟',
+          subtitle: 'کەسێک هەڵبژێرە بۆ دیاریکردنی شوێنەکەی',
+          accent: attBlue,
+          icon: Icons.person_pin_circle_rounded),
       child: Column(children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text('کێ؟', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
@@ -843,8 +842,8 @@ Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Posi
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(color: AppColors.absent.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.lg)),
-                  child: Icon(Icons.wrong_location_rounded, color: AppColors.absent),
+                  decoration: BoxDecoration(color: attRed, borderRadius: BorderRadius.circular(AppRadius.lg)),
+                  child: const Icon(Icons.wrong_location_rounded, color: Colors.white),
                 ),
                 const SizedBox(width: 12),
                 const Expanded(

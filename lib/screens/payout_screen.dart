@@ -534,31 +534,11 @@ class _PayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = target;
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return AttSheetFrame(
+          title: t.name,
+          subtitle: [t.title, t.team, 'KW-${t.id.toString().padLeft(5, '0')}'].where((x) => x.isNotEmpty).join('  •  '),
+          accent: t.paid ? attRed : attGreen,
           children: [
-            Text(
-              t.name,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: AppColors.ink),
-            ),
-            if (t.title.isNotEmpty || t.team.isNotEmpty)
-              Text(
-                [t.title, t.team].where((x) => x.isNotEmpty).join('  •  '),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted),
-              ),
-            Text(
-              'KW-${t.id.toString().padLeft(5, '0')}',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.muted, fontSize: AppText.sm),
-            ),
-            const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.lg)),
@@ -617,8 +597,6 @@ class _PayCard extends StatelessWidget {
               TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('پاشگەزبوونەوە')),
             ],
           ],
-        ),
-      ),
     );
   }
 
@@ -693,28 +671,14 @@ class _PayersSheetState extends State<_PayersSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => AttSheetFrame(
+        title: 'کێ مووچە دەدات؟',
+        subtitle: 'دیاریکردنی ستافی ئیدارە',
+        accent: attGreen,
+        icon: Icons.payments_rounded,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-            child: Text(
-              'کێ مووچە دەدات؟',
-              style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: AppColors.ink),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-            child: Text(
-              'ئەم کەسانە لە ئەپەکەیان دوگمەی «دانی مووچە» دەبینن و دەتوانن باج سکان بکەن.',
-              style: TextStyle(color: AppColors.muted),
-            ),
-          ),
+          AttSheetFrame.info('ئەم کەسانە لە ئەپەکەیان دوگمەی «دانی مووچە» دەبینن و دەتوانن باج سکان بکەن.'),
+          const SizedBox(height: 8),
           if (_err != null)
             attEmptyView(Icons.wifi_off_rounded, _err!)
           else if (_l == null)
@@ -723,11 +687,7 @@ class _PayersSheetState extends State<_PayersSheet> {
               child: Center(child: CircularProgressIndicator()),
             )
           else
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final m in _l!)
+            for (final m in _l!)
                     SwitchListTile(
                       key: Key('payer-${m['worker_id'] ?? m['id']}'),
                       value: m['payer'] == true,
@@ -735,12 +695,6 @@ class _PayersSheetState extends State<_PayersSheet> {
                       title: Text('${m['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
                       subtitle: Text(m['id'] == null ? 'ئەکاونتی نییە' : '${m['title'] ?? ''}'),
                     ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 12),
         ],
-      ),
-    ),
   );
 }

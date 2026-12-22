@@ -882,11 +882,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 _presence(w) == AppPresence.notCame))
           w,
     ];
-    final picked = await showAppSheet<(AvailableWorker, int?, String)>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => _SubstituteSheet(
+    final picked = await showAttSheet<(AvailableWorker, int?, String)>(
+      context,
+      (_) => _SubstituteSheet(
         teamName: team.name,
         shiftName: _shiftName(shift),
         missing: missing,
@@ -2867,25 +2865,21 @@ class _SubstituteSheetState extends State<_SubstituteSheet> {
           expand: false,
           initialChildSize: 0.85,
           maxChildSize: 0.95,
-          builder: (context, scroll) => ListView(
+          builder: (context, scroll) => Material(
+            color: AppColors.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            clipBehavior: Clip.antiAlias,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              AttSheetHeader(
+                title: 'جێگرەوە بۆ ${widget.teamName}',
+                subtitle: '${widget.shiftName} — تەنها بۆ ئەمڕۆ. موچەی خۆی وەردەگرێت و سبەی دەگەڕێتەوە بۆ تیمی خۆی.',
+                accent: attBlue,
+                icon: Icons.swap_horiz_rounded,
+              ),
+              Expanded(child: ListView(
             controller: scroll,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
-              Text(
-                'جێگرەوە بۆ ${widget.teamName}',
-                style: const TextStyle(
-                  fontSize: AppText.xl,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              Text(
-                '${widget.shiftName} — تەنها بۆ ئەمڕۆ. موچەی خۆی وەردەگرێت و سبەی دەگەڕێتەوە بۆ تیمی خۆی.',
-                style: TextStyle(
-                  fontSize: AppText.sm,
-                  color: Theme.of(context).hintColor,
-                ),
-              ),
-              const SizedBox(height: 12),
               if (widget.missing.isNotEmpty) ...[
                 const Text(
                   'لە شوێنی کێ؟',
@@ -2972,6 +2966,8 @@ class _SubstituteSheetState extends State<_SubstituteSheet> {
                     ),
                   ),
             ],
+              )),
+            ]),
           ),
         ),
       ),

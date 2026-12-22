@@ -7,6 +7,7 @@ import '../services/receipt_service.dart';
 import '../theme.dart';
 import 'attendance_widgets.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/att_alert.dart';
 
 String _ago(DateTime t) {
   final now = DateTime.now();
@@ -132,7 +133,7 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: AttAlert(
           title: const Text('وەرت نەگرتووە؟'),
           content: Column(
             mainAxisSize: MainAxisSize.min,

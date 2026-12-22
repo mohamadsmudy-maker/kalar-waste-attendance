@@ -2,7 +2,7 @@ import 'package:barcode/barcode.dart';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
-import 'app_sheet.dart';
+import '../screens/attendance_widgets.dart';
 
 /// QR ـی ناسنامەی کارمەند: «KW:123». هەمان کۆدی سەر باجی چاپکراوە.
 /// تەنها ناسنامەیە (بۆ مەخزەن و وەرشە)؛ بۆ چوونەژوورەوە بەکار نایەت.
@@ -99,42 +99,31 @@ class IdentityQrTile extends StatelessWidget {
 
 /// QR ـی ناسنامە بە گەورەیی (بۆ ئەوەی مەخزەندار بە ئاسانی سکانی بکات)
 Future<void> showIdentityQr(BuildContext context, {required int workerId, required String name, String sub = ''}) =>
-    showAppSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: AppColors.surface,
-      builder: (c) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(name,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w800)),
-              if (sub.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(sub, textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
-                ),
-              const SizedBox(height: 16),
+    showAttSheet<void>(
+      context,
+      (c) => AttSheetFrame(
+        title: name,
+        subtitle: sub.isEmpty ? 'کۆدی ناسنامە' : sub,
+        accent: attGreen,
+        icon: Icons.qr_code_2_rounded,
+        children: [
               LayoutBuilder(
                 builder: (context, b) {
                   final s = (b.maxWidth - 40).clamp(160.0, 300.0);
-                  return Container(
+                  return Center(child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(AppRadius.xl),
                       border: Border.all(color: AppColors.gold, width: 2),
                     ),
                     child: QrImage(identityCode(workerId), size: s),
-                  );
+                  ));
                 },
               ),
               const SizedBox(height: 12),
               Text(identityNumber(workerId),
+                  textAlign: TextAlign.center,
                   textDirection: TextDirection.ltr,
                   style: TextStyle(
                       fontSize: AppText.h2, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: AppColors.brand)),
@@ -154,8 +143,6 @@ Future<void> showIdentityQr(BuildContext context, {required int workerId, requir
                   ),
                 ]),
               ),
-            ]),
-          ),
-        ),
+        ],
       ),
     );

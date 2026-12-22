@@ -11,6 +11,7 @@ import '../theme.dart';
 import 'attendance_widgets.dart';
 import 'qr_scan_screen.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/att_alert.dart';
 
 const _swapPurple = Color(0xFF4B3F8F);
 const _swapAmber = Color(0xFFC98A0B);
@@ -731,7 +732,7 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
         context: context,
         builder: (ctx) => Directionality(
           textDirection: TextDirection.rtl,
-          child: AlertDialog(
+          child: AttAlert(
             title: Text('ڕەتکردنەوەی داوای ${s.driver}'),
             content: TextField(
               key: const Key('swap-reject-note'),

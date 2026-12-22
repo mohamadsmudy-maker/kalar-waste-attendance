@@ -237,19 +237,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
       'clear' => '«${_streetName(si)}» گەڕایەوە بۆ ئاسایی',
       _ => '«${_streetName(si)}»: ${streetRuleKinds[action]}',
     };
-    final m = ScaffoldMessenger.of(context);
-    m.hideCurrentSnackBar();
-    m.showSnackBar(SnackBar(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: const Color(0xFF16231D),
-      duration: const Duration(seconds: 4),
-      content: Text(msg, style: const TextStyle(fontWeight: FontWeight.w700)),
-      action: SnackBarAction(
-        label: 'گەڕانەوە',
-        textColor: _green,
-        onPressed: () => _set(id, beforeRule, beforeMark),
-      ),
-    ));
+    attSnack(context, msg, actionLabel: 'گەڕانەوە', onAction: () => _set(id, beforeRule, beforeMark));
   }
 
   /// دانانی دۆخی کۆڵانێک (هەمیشەیی + ئەمڕۆ)؛ ئەگەر پاشەکەوت نەبوو دەگەڕێتەوە

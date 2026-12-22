@@ -13,6 +13,7 @@ import '../attendance_widgets.dart';
 import '../qr_scan_screen.dart';
 import 'store_screen.dart' show storeItemIcon;
 import 'store_widgets.dart';
+import '../../widgets/att_alert.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _gold => AppColors.gold;
@@ -863,7 +864,7 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
       builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
         final v = int.tryParse(qc.text.trim()) ?? 0;
         final ok = v > 0 && v <= max;
-        return AlertDialog(
+        return AttAlert(
           title: Text('چەند ${l.unit} ${l.item} هێنایەوە؟'),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('لای ${l.holderName}: $max ${l.unit}', style: TextStyle(color: _muted)),

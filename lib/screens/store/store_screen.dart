@@ -382,6 +382,7 @@ class _StoreScreenState extends State<StoreScreen> {
           textDirection: TextDirection.rtl,
           child: Align(
             alignment: Alignment.bottomCenter,
+            heightFactor: AppSheetScope.isDialog(ctx) ? 1 : null,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
               child: Container(
@@ -395,14 +396,16 @@ class _StoreScreenState extends State<StoreScreen> {
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
                     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(color: _line, borderRadius: BorderRadius.circular(4)),
+                      if (!AppSheetScope.isDialog(ctx)) ...[
+                        Center(
+                          child: Container(
+                            width: 42,
+                            height: 5,
+                            decoration: BoxDecoration(color: _line, borderRadius: BorderRadius.circular(3)),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
+                        const SizedBox(height: 12),
+                      ],
                       // سەری کەرەستەکە: ئایکۆن، ناو، ماوە
                       Container(
                         padding: const EdgeInsets.all(14),
@@ -2528,6 +2531,7 @@ class StoreSheet extends StatelessWidget {
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
         child: Align(
           alignment: Alignment.bottomCenter,
+          heightFactor: AppSheetScope.isDialog(context) ? 1 : null,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: MediaQuery.sizeOf(context).height * .94),
             child: Material(
@@ -2538,46 +2542,13 @@ class StoreSheet extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(
-                    child: Container(
-                      margin: const EdgeInsets.only(top: 10),
-                      width: 42,
-                      height: 5,
-                      decoration: BoxDecoration(color: _line, borderRadius: BorderRadius.circular(3)),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 10, 8, 6),
-                    child: Row(children: [
-                      if (icon != null) ...[
-                        Container(
-                          width: 46,
-                          height: 46,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.md)),
-                          child: Icon(icon, color: AppColors.brand),
-                        ),
-                        const SizedBox(width: 12),
-                      ],
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-                          if (subtitle != null)
-                            Text(subtitle!,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: _muted, fontWeight: FontWeight.w700, fontSize: AppText.sm)),
-                        ]),
-                      ),
-                      IconButton(
-                        tooltip: 'داخستن',
-                        onPressed: busy ? null : () => Navigator.maybePop(context),
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-                    ]),
+                  AttSheetHeader(
+                    title: title,
+                    subtitle: subtitle ?? '',
+                    accent: AppColors.brand,
+                    icon: icon ?? Icons.inventory_2_rounded,
+                    locked: busy,
+                    onClose: () => Navigator.maybePop(context),
                   ),
                   Flexible(
                     child: body ??
@@ -2702,23 +2673,7 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
   }
 
   Future<void> _pickPhoto() async {
-    final src = await showAppSheet<ImageSource>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: const Icon(Icons.photo_camera_rounded),
-            title: const Text('وێنەگرتنی وەسڵ'),
-            onTap: () => Navigator.pop(ctx, ImageSource.camera),
-          ),
-          ListTile(
-            leading: const Icon(Icons.photo_library_rounded),
-            title: const Text('لە گەلەری'),
-            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-          ),
-        ]),
-      ),
-    );
+    final src = await attPickImageSource(context, title: 'وێنەی وەسڵ');
     if (src == null) return;
     try {
       final x = await ImagePicker().pickImage(source: src, maxWidth: 1600, imageQuality: 72);

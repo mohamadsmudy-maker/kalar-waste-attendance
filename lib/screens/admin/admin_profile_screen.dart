@@ -9,6 +9,7 @@ import '../../theme.dart';
 import '../../widgets/att_alert.dart';
 import 'admin_security.dart';
 import '../../widgets/app_sheet.dart';
+import '../attendance_widgets.dart';
 
 class AdminProfileScreen extends StatefulWidget {
   const AdminProfileScreen({super.key, this.name = '', this.phone = '', this.appBuild = 0, this.onSignOut});
@@ -25,9 +26,7 @@ class AdminProfileScreen extends StatefulWidget {
 class _AdminProfileScreenState extends State<AdminProfileScreen> {
   late String _name = widget.name;
 
-  void _toast(String m) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(m)));
+  void _toast(String m, {bool ok = false}) => attSnack(context, m, ok: ok);
 
   Future<void> _rename() async {
     final c = TextEditingController(text: _name);
@@ -54,7 +53,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
       if (!mounted) return;
       if (r == 'ok') {
         setState(() => _name = name.trim().replaceAll(RegExp(r'\s+'), ' '));
-        _toast('ناوەکە گۆڕدرا');
+        _toast('ناوەکە گۆڕدرا', ok: true);
       } else {
         _toast(r == 'invalid' ? 'ناو دەبێت لە نێوان ٢ بۆ ٦٠ پیت بێت' : 'ڕێگەت پێنەدراوە');
       }
@@ -248,9 +247,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (r == 'ok') {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('پاسۆردەکەت گۆڕدرا. جاری داهاتوو بە پاسۆردە نوێیەکە وەرە ژوورەوە.')));
+      attSnack(context, 'پاسۆردەکەت گۆڕدرا. جاری داهاتوو بە پاسۆردە نوێیەکە وەرە ژوورەوە.');
       Navigator.of(context).pop(true);
       return;
     }

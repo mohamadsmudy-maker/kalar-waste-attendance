@@ -8,8 +8,8 @@ import '../../services/attendance_service.dart';
 import '../../services/server_clock.dart';
 import '../../services/staff_tools.dart';
 import '../../theme.dart';
-import '../attendance_widgets.dart' show attStickyList;
 import '../../widgets/app_sheet.dart';
+import '../attendance_widgets.dart';
 
 Color get _ink => AppColors.fg(Color(0xFF14231E));
 const _gold = Color(0xFFB8901F);
@@ -186,7 +186,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
       if (mounted) setState(() => _all = r);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نەتوانرا نوێ بکرێتەوە')));
+        attSnack(context, 'نەتوانرا نوێ بکرێتەوە', ok: false);
       }
     }
   }
@@ -250,7 +250,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
         child: SafeArea(
           child: SingleChildScrollView(
             key: const Key('item-sheet'),
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            padding: EdgeInsets.fromLTRB(20, AppSheetScope.isDialog(ctx) ? 20 : 4, 20, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -259,8 +259,8 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                     Container(
                       width: 62,
                       height: 62,
-                      decoration: BoxDecoration(color: _goldSoft, borderRadius: BorderRadius.circular(AppRadius.xl)),
-                      child: Icon(itemIcon(e.item), color: _gold, size: 32),
+                      decoration: BoxDecoration(color: _gold, borderRadius: BorderRadius.circular(AppRadius.xl)),
+                      child: Icon(itemIcon(e.item), color: Colors.white, size: 32),
                     ),
                     const SizedBox(width: 14),
                     Expanded(

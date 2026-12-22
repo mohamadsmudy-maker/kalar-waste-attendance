@@ -14,7 +14,6 @@ import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../store/store_screen.dart' show storeInput, storeError;
 import 'workshop_screen.dart' show kindIcon, kindColor, wsDate;
-import '../../widgets/app_sheet.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _bg => AppColors.wash;
@@ -164,43 +163,26 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
       for (final it in _store)
         if (!it.fuel) it,
     ];
-    final it = await showAppSheet<WsStoreItem>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * .7),
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                const ListTile(
-                  title: Text('پارچە لە مەخزەن', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-                  subtitle: Text('دوای تۆمارکردن لە مەخزەن کەم دەبێتەوە'),
-                ),
-                if (items.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text('مەخزەن هیچ کەرەستەیەکی تێدا نییە', textAlign: TextAlign.center),
-                  ),
-                for (final x in items)
-                  ListTile(
-                    key: Key('store-item-${x.id}'),
-                    enabled: x.onHand > 0,
-                    leading: const Icon(Icons.inventory_2_rounded),
-                    title: Text(x.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: Text(
-                      'ماوە: ${storeQty(x.onHand)} ${x.unit}'
-                      '${x.avgPrice == null ? '' : '  •  نرخ: ${_money(x.avgPrice!)} د'}',
-                    ),
-                    onTap: () => Navigator.pop(ctx, x),
-                  ),
-              ],
+    final it = await showAttSheet<WsStoreItem>(
+      context,
+      (ctx) => AttSheetFrame(
+        title: 'پارچە لە مەخزەن',
+        subtitle: 'دوای تۆمارکردن لە مەخزەن کەم دەبێتەوە',
+        accent: AppColors.brand,
+        icon: Icons.inventory_2_rounded,
+        children: [
+          if (items.isEmpty) attEmptyView(Icons.inventory_2_outlined, 'مەخزەن هیچ کەرەستەیەکی تێدا نییە'),
+          for (final x in items)
+            attSheetRow(
+              key: Key('store-item-${x.id}'),
+              icon: Icons.build_rounded,
+              title: x.name,
+              sub: 'ماوە: ${storeQty(x.onHand)} ${x.unit}'
+                  '${x.avgPrice == null ? '' : '  •  نرخ: ${_money(x.avgPrice!)} د'}',
+              color: AppColors.brand,
+              onTap: x.onHand > 0 ? () => Navigator.pop(ctx, x) : null,
             ),
-          ),
-        ),
+        ],
       ),
     );
     if (it == null || !mounted) return;

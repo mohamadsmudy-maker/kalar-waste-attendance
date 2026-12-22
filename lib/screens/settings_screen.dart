@@ -16,6 +16,7 @@ import 'attendance_widgets.dart';
 import 'help_screen.dart';
 import 'tracking_screen.dart' show MapStyle, mapStyle, loadMapStyle, setMapStyle, mapStyleIcon;
 import '../widgets/app_sheet.dart';
+import '../widgets/att_alert.dart';
 
 enum SettingsRole { worker, supervisor, admin }
 
@@ -470,7 +471,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _clearCache() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AttAlert(
         title: const Text('داتای هەڵگیراو بسڕدرێتەوە؟'),
         content: const Text(
           'ئەپەکە دووبارە زانیارییەکان لە سێرڤەر وەردەگرێتەوە. تا ئەو کاتە، بێ ئینتەرنێت ئەو لاپەڕانە بەتاڵ دەبن.',

@@ -2174,7 +2174,8 @@ class _LocateDialogState extends State<_LocateDialog> {
   Widget build(BuildContext context) {
     final r = _result;
     return AttAlert(
-      title: Text('📍 ${widget.name}'),
+      icon: const Icon(Icons.location_on_rounded),
+      title: Text(widget.name),
       content: SizedBox(
         width: 420,
         child: _error != null

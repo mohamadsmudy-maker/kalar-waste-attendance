@@ -17,7 +17,6 @@ import '../worker_profile_screen.dart' show WorkerProfileScreen, ProfileMode, sh
 import '../workshop/vehicle_stats_screen.dart';
 import 'vehicles_tab.dart' show VehicleScreen, showVehicleEditor;
 import '../../widgets/att_alert.dart';
-import '../../widgets/app_sheet.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _gold => AppColors.gold;
@@ -113,35 +112,30 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
   }
 
   Future<void> _docMenu(VehicleDoc d) async {
-    final a = await showAppSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(title: Text(d.title, style: const TextStyle(fontWeight: FontWeight.w900))),
+    final a = await showAttSheet<String>(
+      context,
+      (ctx) => AttSheetFrame(
+        title: d.title,
+        subtitle: 'بەڵگەنامەی ئۆتۆمبێل',
+        accent: AppColors.brand,
+        icon: Icons.description_rounded,
+        children: [
           if (d.path != null)
-            ListTile(
-              leading: const Icon(Icons.image_rounded),
-              title: const Text('بینینی وێنە'),
-              onTap: () => Navigator.pop(ctx, 'view'),
-            ),
-          ListTile(
-            leading: const Icon(Icons.event_rounded),
-            title: const Text('گۆڕینی کاتی بەسەرچوون'),
-            onTap: () => Navigator.pop(ctx, 'date'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.autorenew_rounded),
-            title: const Text('نوێکردنەوە (بەڵگەنامەی نوێ)'),
-            subtitle: const Text('کۆنەکە وەک مێژوو دەمێنێتەوە'),
-            onTap: () => Navigator.pop(ctx, 'renew'),
-          ),
-          ListTile(
-            leading: Icon(Icons.delete_outline_rounded, color: AppColors.absent),
-            title: Text('سڕینەوە', style: TextStyle(color: AppColors.absent)),
-            onTap: () => Navigator.pop(ctx, 'delete'),
-          ),
-        ]),
+            attSheetRow(icon: Icons.image_rounded, title: 'بینینی وێنە', onTap: () => Navigator.pop(ctx, 'view')),
+          attSheetRow(
+              icon: Icons.event_rounded,
+              title: 'گۆڕینی کاتی بەسەرچوون',
+              color: attBlue,
+              onTap: () => Navigator.pop(ctx, 'date')),
+          attSheetRow(
+              icon: Icons.autorenew_rounded,
+              title: 'نوێکردنەوە (بەڵگەنامەی نوێ)',
+              sub: 'کۆنەکە وەک مێژوو دەمێنێتەوە',
+              color: attOrange,
+              onTap: () => Navigator.pop(ctx, 'renew')),
+          attSheetRow(
+              icon: Icons.delete_outline_rounded, title: 'سڕینەوە', danger: true, onTap: () => Navigator.pop(ctx, 'delete')),
+        ],
       ),
     );
     if (!mounted || a == null) return;

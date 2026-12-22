@@ -236,7 +236,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
         child: SafeArea(
           child: SingleChildScrollView(
             key: const Key('fine-sheet'),
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            padding: EdgeInsets.fromLTRB(20, AppSheetScope.isDialog(ctx) ? 20 : 4, 20, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -246,10 +246,10 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                       width: 58,
                       height: 58,
                       decoration: BoxDecoration(
-                        color: c.withValues(alpha: .1),
+                        color: c,
                         borderRadius: BorderRadius.circular(AppRadius.lg),
                       ),
-                      child: Icon(a.isOvertime ? Icons.add_rounded : Icons.remove_rounded, color: c, size: 32),
+                      child: Icon(a.isOvertime ? Icons.add_rounded : Icons.remove_rounded, color: Colors.white, size: 32),
                     ),
                     const SizedBox(width: 14),
                     Expanded(

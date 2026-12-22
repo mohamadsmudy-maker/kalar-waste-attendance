@@ -113,7 +113,6 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
   @override
   Widget build(BuildContext context) {
     final insets = MediaQuery.viewInsetsOf(context).bottom;
-    final initials = widget.workerName.trim().isEmpty ? '?' : widget.workerName.trim().characters.first;
     return PopScope(
       canPop: !_sending,
       child: Directionality(
@@ -129,56 +128,13 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Center(
-                  child: Container(
-                    margin: const EdgeInsets.only(top: 10),
-                    width: 42,
-                    height: 5,
-                    decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(3)),
-                  ),
-                ),
-                // ── سەرپەڕە ──
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 12, 10, 4),
-                  child: Row(children: [
-                    Stack(clipBehavior: Clip.none, children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: attRed.withValues(alpha: .12), shape: BoxShape.circle),
-                        child: Text(initials,
-                            style: const TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: attRed)),
-                      ),
-                      Positioned(
-                        bottom: -2,
-                        right: -2,
-                        child: Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: const BoxDecoration(color: attRed, shape: BoxShape.circle),
-                          child: const Icon(Icons.remove_rounded, size: 12, color: Colors.white),
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(widget.workerName,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-                        Text(widget.subtitle.isEmpty ? 'داوای لابردن' : 'داوای لابردن • ${widget.subtitle}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: attRed, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
-                      ]),
-                    ),
-                    IconButton(
-                      tooltip: 'داخستن',
-                      onPressed: _sending ? null : () => Navigator.of(context).pop(false),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-                  ]),
+                AttSheetHeader(
+                  title: widget.workerName,
+                  subtitle: widget.subtitle.isEmpty ? 'داوای لابردن' : 'داوای لابردن • ${widget.subtitle}',
+                  accent: attRed,
+                  icon: Icons.person_remove_rounded,
+                  locked: _sending,
+                  onClose: () => Navigator.of(context).pop(false),
                 ),
                 // ── ناوەڕۆک ──
                 Flexible(

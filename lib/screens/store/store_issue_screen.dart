@@ -370,56 +370,32 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     return made;
   }
 
-  Future<String?> _askUse(StoreTarget to) => showAppSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-    builder: (ctx) {
-      Widget opt(String key, IconData icon, String title, String sub, Color c) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Material(
-          color: c.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(18),
-          child: InkWell(
-            key: Key('use-$key'),
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => Navigator.of(ctx).pop(key),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(children: [
-                CircleAvatar(radius: 24, backgroundColor: c, child: Icon(icon, color: Colors.white)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                    const SizedBox(height: 2),
-                    Text(sub, style: TextStyle(color: _muted, fontSize: 13, height: 1.5)),
-                  ]),
-                ),
-              ]),
-            ),
-          ),
+  Future<String?> _askUse(StoreTarget to) => showAttSheet<String>(
+    context,
+    (ctx) => AttSheetFrame(
+      title: '${to.name} چاودێرە',
+      subtitle: 'ئەم کەرەستانە بۆ کێن؟',
+      accent: AppColors.brand,
+      icon: Icons.assignment_ind_rounded,
+      children: [
+        attSheetRow(
+          key: const Key('use-lot'),
+          icon: Icons.groups_rounded,
+          title: 'بۆ دابەشکردن بەسەر کرێکاران',
+          sub: 'لەسەر چاودێر تۆمار دەکرێت و ئەو بە سکانی QR ـی کرێکارەکان دابەشی دەکات',
+          color: AppColors.brand,
+          onTap: () => Navigator.of(ctx).pop('lot'),
         ),
-      );
-      return Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('${to.name} چاودێرە', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-              const SizedBox(height: 4),
-              Text('ئەم کەرەستانە بۆ کێن؟', style: TextStyle(color: _muted)),
-              const SizedBox(height: 16),
-              opt('lot', Icons.groups_rounded, 'بۆ دابەشکردن بەسەر کرێکاران',
-                  'لەسەر چاودێر تۆمار دەکرێت و ئەو بە سکانی QR ـی کرێکارەکان دابەشی دەکات', _deep),
-              opt('self', Icons.person_rounded, 'بۆ خۆی', 'دەچێتە سەر ئەکاونتی خۆی وەک کەرەستەی کەسی', _gold),
-            ]),
-          ),
+        attSheetRow(
+          key: const Key('use-self'),
+          icon: Icons.person_rounded,
+          title: 'بۆ خۆی',
+          sub: 'دەچێتە سەر ئەکاونتی خۆی وەک کەرەستەی کەسی',
+          color: _gold,
+          onTap: () => Navigator.of(ctx).pop('self'),
         ),
-      );
-    },
+      ],
+    ),
   );
 
   Future<String?> _done(List<(_Line, IssueResult)> lines, StoreTarget to) => showAppSheet<String>(
@@ -427,6 +403,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     isDismissible: false,
     enableDrag: false,
     isScrollControlled: true,
+    showDragHandle: false,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
     builder: (ctx) => Directionality(
@@ -438,10 +415,13 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CircleAvatar(
-                radius: 30,
-                backgroundColor: AppColors.mint,
-                child: Icon(Icons.check_rounded, color: AppColors.brand, size: 36),
+              Center(
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(color: attGreen, borderRadius: BorderRadius.circular(AppRadius.xl)),
+                  child: const Icon(Icons.check_rounded, color: Colors.white, size: 38),
+                ),
               ),
               const SizedBox(height: 12),
               Text(
