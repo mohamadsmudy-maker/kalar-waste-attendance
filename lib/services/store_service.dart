@@ -2,7 +2,7 @@ import 'dart:math';
 // lib/services/store_service.dart
 //
 // 📦 مەخزەن: بڕی ماوە، هاتن، دان بە کرێکار/ئۆتۆمبێل (بە QR)، گەڕانەوە، کیلۆمەتری ئۆتۆمبێل.
-// تەنها ئەدمین و ئەو چاودێرانەی ئەدمین کردوونی بە «بەرپرسی مەخزەن».
+// تەنها سەرپەرشتیار و ئەو چاودێرانەی سەرپەرشتیار کردوونی بە «بەرپرسی مەخزەن».
 import 'dart:typed_data';
 
 import 'package:pdf/pdf.dart';
@@ -99,7 +99,7 @@ class StoreItem {
   );
 }
 
-/// گازی نائاسایی (تەنها ئەدمین دەیبینێت)
+/// گازی نائاسایی (تەنها سەرپەرشتیار دەیبینێت)
 class FuelAlert {
   const FuelAlert({
     required this.moveId,
@@ -565,7 +565,7 @@ class StoreService {
     return [for (final m in r) StoreCount.fromMap(m as Map)];
   }
 
-  /// گازی نائاسایی (تەنها ئەدمین)
+  /// گازی نائاسایی (تەنها سەرپەرشتیار)
   static Future<List<FuelAlert>> fuelAlerts(DateTime from, DateTime to) async {
     String d(DateTime x) => '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}';
     final r = await _db.rpc('fuel_anomalies', params: {'p_from': d(from), 'p_to': d(to)}) as List;

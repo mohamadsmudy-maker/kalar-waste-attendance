@@ -48,7 +48,7 @@ class PayoutScreen extends StatefulWidget {
 
   final DateTime? month;
 
-  /// ئەدمین: دەتوانێت پێدەرەکان دیاری بکات
+  /// سەرپەرشتیار: دەتوانێت پێدەرەکان دیاری بکات
   final bool admin;
 
   // بۆ تێست
@@ -457,7 +457,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
               ),
               const SizedBox(height: 2),
               Text(
-                'مانگی ${payMonthName(_month)} هێشتا دانەخراوە. دوای ئەوەی مانگ تەواو بوو و ئەدمین لیستی مووچەکەی داخست، سکانی QR کارا دەبێت.',
+                'مانگی ${payMonthName(_month)} هێشتا دانەخراوە. دوای ئەوەی مانگ تەواو بوو و سەرپەرشتیار لیستی مووچەکەی داخست، سکانی QR کارا دەبێت.',
                 style: TextStyle(color: AppColors.muted, height: 1.4),
               ),
             ],
@@ -621,7 +621,7 @@ class _PayCard extends StatelessWidget {
   );
 }
 
-/// ئەدمین: کێ دەتوانێت مووچە بدات (ستافی ئیدارە)
+/// سەرپەرشتیار: کێ دەتوانێت مووچە بدات (ستافی ئیدارە)
 class _PayersSheet extends StatefulWidget {
   const _PayersSheet();
 

@@ -33,7 +33,7 @@ String _ago(DateTime? t) {
 class StoreLotsScreen extends StatefulWidget {
   const StoreLotsScreen({super.key, this.keeper = false, this.items = const []});
 
-  /// true ← مەخزەندار/ئەدمین؛ false ← چاودێر (تەنها هی خۆی)
+  /// true ← مەخزەندار/سەرپەرشتیار؛ false ← چاودێر (تەنها هی خۆی)
   final bool keeper;
 
   /// کەرەستەکانی مەخزەن (بۆ «دانی نوێ»)
@@ -67,7 +67,7 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
   Future<void> _newLot() async {
     var items = widget.items;
     if (items.isEmpty) {
-      // لە لاپەڕەی سەرەکیی ئەدمینەوە کراوەتەوە: لیستی کەرەستەکان خۆی دەهێنێت
+      // لە لاپەڕەی سەرەکیی سەرپەرشتیارەوە کراوەتەوە: لیستی کەرەستەکان خۆی دەهێنێت
       try {
         items = await StoreService.stock();
       } catch (e) {

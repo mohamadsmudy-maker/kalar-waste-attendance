@@ -1,7 +1,7 @@
 // lib/services/mfa_service.dart
 //
-// 🔐 پاراستنی دوو هەنگاوی (2FA) بۆ ئەدمین: کۆدی ٦ ژمارەیی لە Google Authenticator.
-// سێرڤەر (is_admin) ئەدمینێک کە 2FA ـی چالاکە بێ کۆدەکە وەک ئەدمین ناناسێت.
+// 🔐 پاراستنی دوو هەنگاوی (2FA) بۆ سەرپەرشتیار: کۆدی ٦ ژمارەیی لە Google Authenticator.
+// سێرڤەر (is_admin) سەرپەرشتیارێک کە 2FA ـی چالاکە بێ کۆدەکە وەک سەرپەرشتیار ناناسێت.
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class MfaSetup {

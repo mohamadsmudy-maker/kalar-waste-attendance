@@ -1,6 +1,6 @@
 // lib/screens/admin/admin_profile_screen.dart
 //
-// 👤 پرۆفایلی ئەدمین: ناو، ژمارەی مۆبایل، وەشانی ئەپ، گۆڕینی ناو و گۆڕینی پاسۆرد.
+// 👤 پرۆفایلی سەرپەرشتیار: ناو، ژمارەی مۆبایل، وەشانی ئەپ، گۆڕینی ناو و گۆڕینی پاسۆرد.
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
@@ -87,13 +87,13 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            _name.isEmpty ? 'ئەدمین' : _name,
+            _name.isEmpty ? 'سەرپەرشتیار' : _name,
             textAlign: TextAlign.center,
             style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
           Text(
-            'ئەدمین',
+            'سەرپەرشتیار',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted),
           ),
@@ -293,7 +293,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         ),
         Text(
           'لانیکەم $minLength پیت یان ژمارە. پاسۆردێک هەڵبژێرە کە کەس نەیزانێت، '
-          'چونکە ئەدمین دەسەڵاتی هەموو سیستەمەکەی هەیە.',
+          'چونکە سەرپەرشتیار دەسەڵاتی هەموو سیستەمەکەی هەیە.',
           style: TextStyle(color: AppColors.muted, fontSize: AppText.sm, height: 1.6),
         ),
         if (_error != null) ...[

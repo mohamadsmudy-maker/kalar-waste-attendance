@@ -56,7 +56,7 @@ class VehicleCoverageScreen extends StatefulWidget {
   final Map<int, String>? rules;
   final Set<int>? marks;
 
-  /// تەنها ئەدمین دەستکاری دەکات
+  /// تەنها سەرپەرشتیار دەستکاری دەکات
   final bool isAdmin;
 
   @override

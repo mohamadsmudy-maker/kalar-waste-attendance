@@ -129,7 +129,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     try {
       final r = await FeatureService.save(v);
       if (!mounted) return;
-      attSnack(context, r == 'ok' ? 'پاشەکەوت کرا ✅ — بۆ هەمووان جێبەجێ دەبێت' : 'تەنها ئەدمین دەتوانێت', ok: r == 'ok');
+      attSnack(context, r == 'ok' ? 'پاشەکەوت کرا ✅ — بۆ هەمووان جێبەجێ دەبێت' : 'تەنها سەرپەرشتیار دەتوانێت', ok: r == 'ok');
       if (r == 'ok') setState(() => _dirty = false);
     } catch (e) {
       debugPrint('⚠️ save features: $e');
@@ -154,7 +154,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
 
   bool _publishing = false;
 
-  /// ئەدمین: APK ـی نوێ بار دەکات؛ هەموو مۆبایلەکان لە کاتی کردنەوەدا ئاگادار دەبن
+  /// سەرپەرشتیار: APK ـی نوێ بار دەکات؛ هەموو مۆبایلەکان لە کاتی کردنەوەدا ئاگادار دەبن
   Future<void> _publishApk() async {
     final file = await openFile(acceptedTypeGroups: const [
       XTypeGroup(label: 'APK', extensions: ['apk'], uniformTypeIdentifiers: ['com.android.package-archive']),
@@ -301,7 +301,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         setState(() => _values = {..._values!, 'self_attendance': phase2});
         attSnack(context, phase2 ? 'قۆناغی دووەم چالاک کرا ✅' : 'قۆناغی یەکەم چالاک کرا ✅');
       } else {
-        attSnack(context, 'تەنها ئەدمین دەتوانێت', ok: false);
+        attSnack(context, 'تەنها سەرپەرشتیار دەتوانێت', ok: false);
       }
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
@@ -340,7 +340,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         setState(() => _values = {..._values!, 'phone_auto_attendance': on});
         attSnack(context, on ? 'ئامادەبوونی خۆکار چالاک کرا ✅' : 'چاودێر دووبارە هەمووان دەنێرێت ✅');
       } else {
-        attSnack(context, 'تەنها ئەدمین دەتوانێت', ok: false);
+        attSnack(context, 'تەنها سەرپەرشتیار دەتوانێت', ok: false);
       }
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
@@ -531,7 +531,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   _Sub(_number('face_match_min', 'سنووری لێکچوون', '٪', 20, 95,
                       enabled: v['face_match'] == true, step: 5)),
                   _switch('block_mock_location', 'ڕێگری لە GPSی ساختە',
-                      'ئەگەر بەرنامەی Fake GPS لە مۆبایلەکەدا بێت کرێکار ناتوانێت دەست بە کار بکات؛ هەر هەوڵێک بۆ ئەدمین دەردەکەوێت',
+                      'ئەگەر بەرنامەی Fake GPS لە مۆبایلەکەدا بێت کرێکار ناتوانێت دەست بە کار بکات؛ هەر هەوڵێک بۆ سەرپەرشتیار دەردەکەوێت',
                       Icons.gps_off_rounded),
                 ], keys: const ['checkin_selfie', 'face_reference', 'liveness', 'face_match', 'block_mock_location']),
         _G(Icons.my_location_rounded, 'شوێن و ڕێڕەو', [
@@ -576,14 +576,14 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       enabled: v['random_checks'] == true)),
                   _switch('stationary_check', 'پشکنین بۆ مۆبایلی وەستاو',
                       'ئەگەر مۆبایل ماوەیەک لە یەک شوێن (٦٠ مەتر) نەجووڵا، داوای سێلفی دەکرێت. '
-                          'ئەگەر مۆبایلەکەی جێهێشتبێت، وەڵام نادرێتەوە و بۆ ئەدمین دەردەکەوێت.',
+                          'ئەگەر مۆبایلەکەی جێهێشتبێت، وەڵام نادرێتەوە و بۆ سەرپەرشتیار دەردەکەوێت.',
                       Icons.phone_android_rounded),
                   _Sub(_number('stationary_minutes', 'دوای چەند خولەک وەستان', 'خولەک', 10, 120,
                       enabled: v['stationary_check'] == true, step: 5)),
                 ], keys: const ['random_checks', 'stationary_check']),
         _G(Icons.person_rounded, 'ئەپی کرێکار: مۆڵەت و پارە', [
                   _switch('leave_requests', 'داوای مۆڵەت لە ئەپی کرێکار',
-                      'کرێکار خۆی داوای مۆڵەت دەکات؛ ئەدمین پەسەندی دەکات', Icons.event_busy_rounded),
+                      'کرێکار خۆی داوای مۆڵەت دەکات؛ سەرپەرشتیار پەسەندی دەکات', Icons.event_busy_rounded),
                   _switch('leave_password', 'پاسۆرد بۆ جێهێشتنی کار',
                       'کاتێک کرێکار پێش کات کار جێدەهێڵێت دەبێت پاسۆردەکەی بنووسێت', Icons.password_rounded),
                   _switch('worker_sees_money', 'کرێکار مووچەی خۆی دەبینێت',
@@ -596,7 +596,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       'ئەگەر کوژایەوە چاودێر هەر کاتێک دەتوانێت ئامادەنەبوون بنێرێت', Icons.lock_clock_rounded),
                   _switch('supervisor_requests', 'داوای زیادکردن و لابردنی کرێکار', 'چاودێر دەتوانێت داواکاری بنێرێت',
                       Icons.person_add_alt_1_rounded),
-                  _switch('supervisor_adjustments', 'چاودێر ئیزافی و لێبڕین تۆمار دەکات', 'ئەگەر کوژایەوە تەنها ئەدمین',
+                  _switch('supervisor_adjustments', 'چاودێر ئیزافی و لێبڕین تۆمار دەکات', 'ئەگەر کوژایەوە تەنها سەرپەرشتیار',
                       Icons.edit_note_rounded),
                   _switch('supervisor_tracking', 'ڕێڕەوی چاودێران',
                       'دوای ناردنی لیستی غیابات، شوێن و ڕێڕەوی چاودێر تا کۆتایی شەفت تۆمار دەکرێت. '
@@ -621,7 +621,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                 ], keys: const ['together_alerts', 'mismatch_alerts']),
         _G(Icons.photo_library_rounded, 'وێنەکان', [
                   _number('selfie_keep_days', 'سێلفی دوای چەند ڕۆژ بسڕدرێتەوە', 'ڕۆژ', 14, 365, step: 7),
-                  _Sub(_hint('Supabaseی بێبەرامبەر تەنها ١ گیگابایت شوێنی وێنەی هەیە. ئەپی ئەدمین ڕۆژانە سێلفییە کۆنەکان '
+                  _Sub(_hint('Supabaseی بێبەرامبەر تەنها ١ گیگابایت شوێنی وێنەی هەیە. ئەپی سەرپەرشتیار ڕۆژانە سێلفییە کۆنەکان '
                       'دەسڕێتەوە؛ وێنەی سەرەکی و ئەو سێلفییانەی نیشانە کراون («ئەمە ئەو نییە») دەمێننەوە.')),
                   _tool(Icons.cleaning_services_rounded, 'ئێستا پاکی بکەرەوە',
                       _dirty ? 'سەرەتا گۆڕانکارییەکان پاشەکەوت بکە' : 'سڕینەوەی سێلفییە کۆنەکان بەبێ چاوەڕوانی',

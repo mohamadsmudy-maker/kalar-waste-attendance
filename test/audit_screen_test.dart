@@ -13,9 +13,9 @@ void main() {
           asked.add(tables);
           return [
             AuditEntry(id: 2, at: DateTime(2026, 11, 24, 9, 5), tbl: 'attendance', action: 'update',
-                summary: 'کەریم — ئامادەبوون 2026-11-24 (شەفتی بەیانیان): ئامادەنەبوون ← ئامادە', actorName: 'ئەدمین'),
+                summary: 'کەریم — ئامادەبوون 2026-11-24 (شەفتی بەیانیان): ئامادەنەبوون ← ئامادە', actorName: 'سەرپەرشتیار'),
             AuditEntry(id: 1, at: DateTime(2026, 11, 23, 8, 0), tbl: 'worker_shifts', action: 'update',
-                summary: 'کەریم — شەفتی بەیانیان: مووچە: 300,000 ← 350,000', actorName: 'ئەدمین'),
+                summary: 'کەریم — شەفتی بەیانیان: مووچە: 300,000 ← 350,000', actorName: 'سەرپەرشتیار'),
           ];
         },
       ),

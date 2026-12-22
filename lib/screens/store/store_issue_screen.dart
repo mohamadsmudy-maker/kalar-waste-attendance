@@ -74,7 +74,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
   Timer? _debounce;
   bool _busy = false, _scanning = false;
 
-  /// وەرگر بە QR ناسرایەوە؟ ئەگەر نا، تۆمارەکە «بێ سکان» دەبێت و ئەدمین دەیبینێت
+  /// وەرگر بە QR ناسرایەوە؟ ئەگەر نا، تۆمارەکە «بێ سکان» دەبێت و سەرپەرشتیار دەیبینێت
   bool _scanned = false;
 
   /// گەڕان بە ناو تەنها کاتێک دەکرێتەوە کە QR نەبێت
@@ -795,7 +795,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'تەنها بۆ کەسێک کە مۆبایل و باجی نییە. ئەم دانە بە «بێ سکان» تۆمار دەکرێت و ئەدمین دەیبینێت.',
+                'تەنها بۆ کەسێک کە مۆبایل و باجی نییە. ئەم دانە بە «بێ سکان» تۆمار دەکرێت و سەرپەرشتیار دەیبینێت.',
                 style: TextStyle(fontSize: AppText.sm, color: AppColors.warn),
               ),
             ),

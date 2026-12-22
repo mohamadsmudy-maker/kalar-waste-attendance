@@ -1,6 +1,6 @@
 // test/admin_nav_test.dart
 //
-// 📱 پانێڵی ئەدمین لە مۆبایل: «ئەمڕۆ» لاپەڕەیەکە (نەک پەنجەرە)، و هەر بەشێک دوگمەی گەڕانەوەی هەیە.
+// 📱 پانێڵی سەرپەرشتیار لە مۆبایل: «ئەمڕۆ» لاپەڕەیەکە (نەک پەنجەرە)، و هەر بەشێک دوگمەی گەڕانەوەی هەیە.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/admin/admin_screen.dart';

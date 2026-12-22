@@ -1,6 +1,6 @@
 // lib/screens/admin/admin_daily_tab.dart
 //
-// تابی «ئامادەبوونی ڕۆژانە» ـی پانێڵی ئەدمین (بەشێکە لە admin_screen.dart).
+// تابی «ئامادەبوونی ڕۆژانە» ـی پانێڵی سەرپەرشتیار (بەشێکە لە admin_screen.dart).
 
 part of 'admin_screen.dart';
 

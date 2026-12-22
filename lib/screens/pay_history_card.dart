@@ -1,6 +1,6 @@
 // lib/screens/pay_history_card.dart
 //
-// 💰 مێژووی مووچە لە پرۆفایلی کرێکار (ئەدمین): هەر مانگێک ڕیزێک، دەستلێدان وردەکاری.
+// 💰 مێژووی مووچە لە پرۆفایلی کرێکار (سەرپەرشتیار): هەر مانگێک ڕیزێک، دەستلێدان وردەکاری.
 import 'package:flutter/material.dart';
 
 import '../services/attendance_service.dart';

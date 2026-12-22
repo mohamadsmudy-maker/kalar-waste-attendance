@@ -1,6 +1,6 @@
 // 👤 داواکاریی ئەکاونت: بەشێکی جیا بۆ ئەو کەسانەی ئەکاونتیان دروست کردووە و چاوەڕێی پەسەندکردنن.
 //   • ئەگەر ژمارەی مۆبایلەکە هی کرێکارێک بێت ← پەسەندکردن بە یەک دەستلێدان
-//   • ڕۆڵی تر (چاودێر/ئەدمین/کرێکارێکی تر) یان ڕەتکردنەوە
+//   • ڕۆڵی تر (چاودێر/سەرپەرشتیار/کرێکارێکی تر) یان ڕەتکردنەوە
 import 'package:flutter/material.dart';
 
 import '../../services/account_requests.dart';
@@ -116,7 +116,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
     if (ok == true) await _run(r, () => AccountRequest.reject(r.id), 'داواکارییەکە ڕەتکرایەوە');
   }
 
-  /// دیاریکردنی ڕۆڵ بە دەست: کرێکار (هەڵبژاردن لە لیست)، چاودێر (تیمەکان) یان ئەدمین
+  /// دیاریکردنی ڕۆڵ بە دەست: کرێکار (هەڵبژاردن لە لیست)، چاودێر (تیمەکان) یان سەرپەرشتیار
   Future<void> _chooseRole(AccountRequest r) async {
     List<AttWorker> workers = const [];
     try {
@@ -148,7 +148,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                         ButtonSegment(value: 'supervisor', label: Text('چاودێر'), icon: Icon(Icons.badge_rounded)),
                         ButtonSegment(
                           value: 'admin',
-                          label: Text('ئەدمین'),
+                          label: Text('سەرپەرشتیار'),
                           icon: Icon(Icons.admin_panel_settings_rounded),
                         ),
                       ],
@@ -167,7 +167,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                           borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                         child: const Text(
-                          '⚠️ ئەدمین دەسەڵاتی تەواوی هەیە: مووچە، کرێکاران و هەموو ڕێکخستنەکان.',
+                          '⚠️ سەرپەرشتیار دەسەڵاتی تەواوی هەیە: مووچە، کرێکاران و هەموو ڕێکخستنەکان.',
                           style: TextStyle(color: attRed, fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -236,7 +236,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
       return;
     }
     final label = switch (role) {
-      'admin' => 'ئەدمین',
+      'admin' => 'سەرپەرشتیار',
       'supervisor' => 'چاودێر',
       _ => 'کرێکار',
     };

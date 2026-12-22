@@ -1,6 +1,6 @@
 // lib/screens/admin/admin_workers_tab.dart
 //
-// تابی «کارمەندان» ـی پانێڵی ئەدمین (بەشێکە لە admin_screen.dart).
+// تابی «کارمەندان» ـی پانێڵی سەرپەرشتیار (بەشێکە لە admin_screen.dart).
 
 part of 'admin_screen.dart';
 

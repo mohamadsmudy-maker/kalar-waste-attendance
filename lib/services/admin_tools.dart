@@ -1,9 +1,9 @@
 // lib/services/admin_tools.dart
 //
-// 🧰 ئامرازەکانی ئەدمین:
+// 🧰 ئامرازەکانی سەرپەرشتیار:
 //   • 👥 ئەکاونت بۆ هەموو کرێکاران بە یەکجار + کارتی چاپکراو (ناو، ژمارە، پاسۆرد)
-//   • 📲 نوێکردنەوەی ئەپ: ئەدمین APK بار دەکات، ئەپەکان خۆیان ئاگادار دەبن
-//   • 🔔 ئاگادارییەکانی ئەدمین (داواکاری، GPSی ساختە، ئامادەنەبوونی نەنێردراو، ...)
+//   • 📲 نوێکردنەوەی ئەپ: سەرپەرشتیار APK بار دەکات، ئەپەکان خۆیان ئاگادار دەبن
+//   • 🔔 ئاگادارییەکانی سەرپەرشتیار (داواکاری، GPSی ساختە، ئامادەنەبوونی نەنێردراو، ...)
 //   • 🧾 پسوولەی مووچەی هەر کرێکارێک (PDF)
 import 'dart:async';
 import 'dart:io';
@@ -335,7 +335,7 @@ class UpdateService {
     return m == null ? null : int.tryParse(m[1]!);
   }
 
-  /// ئەدمین: بارکردنی APK و ناساندنی وەک دوایین وەشان (وەشانە کۆنەکان دەسڕدرێنەوە)
+  /// سەرپەرشتیار: بارکردنی APK و ناساندنی وەک دوایین وەشان (وەشانە کۆنەکان دەسڕدرێنەوە)
   static Future<String> publish(Uint8List bytes, int build, {String notes = ''}) async {
     final path = 'app-$build.apk';
     await _db.storage
@@ -363,9 +363,9 @@ class UpdateService {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// 🔔 ئاگادارییەکانی ئەدمین
+// 🔔 ئاگادارییەکانی سەرپەرشتیار
 // ═══════════════════════════════════════════════════════════════════
-/// 📊 کورتەی ٧ ڕۆژی ڕابردوو (ئەدمین)
+/// 📊 کورتەی ٧ ڕۆژی ڕابردوو (سەرپەرشتیار)
 class WeeklyReport {
   const WeeklyReport({
     required this.from,
@@ -537,7 +537,7 @@ class AdminAlerts {
   /// Firebase کار دەکات: سێرڤەر خۆی دەنێرێت، بۆیە ئاگادارکردنەوەی ناوخۆیی دووبارە ناکرێتەوە
   static bool remotePush = false;
 
-  /// دەستلێدانی ئاگادارکردنەوە → کلیلەکەی (ئەپی ئەدمین بەشی پەیوەندیدار دەکاتەوە)
+  /// دەستلێدانی ئاگادارکردنەوە → کلیلەکەی (ئەپی سەرپەرشتیار بەشی پەیوەندیدار دەکاتەوە)
   static final ValueNotifier<String?> tapped = ValueNotifier(null);
 
   /// جۆرە کوژێنراوەکان لەم مۆبایلە
@@ -551,7 +551,7 @@ class AdminAlerts {
     await p.setStringList(_kOff, off.toList());
   }
 
-  /// هەر ٣ خولەک جارێک دەپشکنێت (تا ئەپی ئەدمین کراوە بێت یان لە پشتەوە بێت)؛ تەنها شتی نوێ ئاگادار دەکاتەوە
+  /// هەر ٣ خولەک جارێک دەپشکنێت (تا ئەپی سەرپەرشتیار کراوە بێت یان لە پشتەوە بێت)؛ تەنها شتی نوێ ئاگادار دەکاتەوە
   static void startPolling(void Function(AdminAlerts) onUpdate) {
     _timer?.cancel();
     unawaited(_init());
@@ -593,7 +593,7 @@ class AdminAlerts {
       // (کاتێک ئەپ داخراوە) بە دەنگ و گرنگیی بەرز بێت
       await android?.createNotificationChannel(const AndroidNotificationChannel(
         'admin_alerts',
-        'ئاگادارییەکانی ئەدمین',
+        'ئاگادارییەکانی سەرپەرشتیار',
         importance: Importance.high,
       ));
       _ready = true;
@@ -642,7 +642,7 @@ class AdminAlerts {
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             'admin_alerts',
-            'ئاگادارییەکانی ئەدمین',
+            'ئاگادارییەکانی سەرپەرشتیار',
             importance: Importance.high,
             priority: Priority.high,
             styleInformation: BigTextStyleInformation(''),

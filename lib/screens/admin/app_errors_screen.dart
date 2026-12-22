@@ -1,6 +1,6 @@
 // lib/screens/admin/app_errors_screen.dart
 //
-// 🐞 هەڵەکانی ئەپ: ئەو هەڵانەی لەسەر مۆبایلی کرێکار و چاودێران ڕوویانداوە (تەنها ئەدمین).
+// 🐞 هەڵەکانی ئەپ: ئەو هەڵانەی لەسەر مۆبایلی کرێکار و چاودێران ڕوویانداوە (تەنها سەرپەرشتیار).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 

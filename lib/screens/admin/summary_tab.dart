@@ -1,6 +1,6 @@
 // lib/screens/admin/summary_tab.dart
 //
-// ☀️ کورتەی ئەمڕۆ (ئەدمین، مۆبایل): ئامادەبوونی ئەمڕۆ، ئەو شتانەی پێویستیان بە کارە،
+// ☀️ کورتەی ئەمڕۆ (سەرپەرشتیار، مۆبایل): ئامادەبوونی ئەمڕۆ، ئەو شتانەی پێویستیان بە کارە،
 // کورتەڕێکان و هەژمار (چوونەدەرەوە). لە جیاتی پەنجەرەی «زیاتر»، کە هەمان لیستی بەشەکانی سەرەکی بوو.
 import '../help_screen.dart';
 import '../settings_screen.dart';
@@ -45,7 +45,7 @@ class SummaryTab extends StatefulWidget {
   final VoidCallback? onMap;
   final VoidCallback onSignOut;
 
-  /// بۆ تاقیکردنەوە: ناوی ئەدمین و لیستە نێردراوەکانی ئەمڕۆ
+  /// بۆ تاقیکردنەوە: ناوی سەرپەرشتیار و لیستە نێردراوەکانی ئەمڕۆ
   final Future<(String, List<AttSubmission>)> Function()? loader;
 
   @override
@@ -242,7 +242,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                       backgroundColor: AppColors.mint,
                       child: Icon(Icons.admin_panel_settings_rounded, color: AppColors.brand),
                     ),
-                    title: Text(_name.isEmpty ? 'ئەدمین' : _name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    title: Text(_name.isEmpty ? 'سەرپەرشتیار' : _name, style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text('پرۆفایلەکەم${appBuild > 0 ? ' • وەشانی $appBuild' : ''}'),
                     trailing: const Icon(Icons.chevron_right_rounded),
                   ),

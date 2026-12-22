@@ -1,7 +1,7 @@
 // lib/screens/attendance_requests_screen.dart
 //
 // 📝 چاودێر: داواکاری زیادکردنی کرێکاری نوێ و بینینی دۆخی داواکارییەکانی
-// (زیادکردن/لابردن). ئەدمین پەسەندیان دەکات.
+// (زیادکردن/لابردن). سەرپەرشتیار پەسەندیان دەکات.
 
 import 'package:flutter/material.dart';
 
@@ -49,14 +49,14 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
       context,
       title: 'داوای زیادکردنی کرێکار',
       shifts: widget.shifts,
-      noteLabel: 'هۆکار / تێبینی بۆ ئەدمین',
+      noteLabel: 'هۆکار / تێبینی بۆ سەرپەرشتیار',
       action: 'ناردنی داواکاری',
     );
     if (f == null) return;
     try {
       final r = await AttendanceService.requestAdd(widget.team.key, f.name, f.phone, f.shifts, reason: f.note);
       if (!mounted) return;
-      attSnack(context, r == 'ok' ? 'داواکاری نێردرا بۆ ئەدمین' : AttendanceService.message(r), ok: r == 'ok');
+      attSnack(context, r == 'ok' ? 'داواکاری نێردرا بۆ سەرپەرشتیار' : AttendanceService.message(r), ok: r == 'ok');
       _load();
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e), ok: false);
@@ -97,7 +97,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
                     child: Text(
                       'زیادکردن: دوگمەی «کرێکاری نوێ» لە خوارەوە.\n'
                       'لابردن: لە لیستی ئامادەبوون لەسەر «•••»ی تەنیشت ناوەکە بدە و «داوای لابردن» هەڵبژێرە.\n'
-                      'هەموو داواکارییەک دوای پەسەندکردنی ئەدمین جێبەجێ دەبێت.',
+                      'هەموو داواکارییەک دوای پەسەندکردنی سەرپەرشتیار جێبەجێ دەبێت.',
                       style: TextStyle(fontSize: AppText.sm, height: 1.6),
                     ),
                   ),
@@ -112,7 +112,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
                 attEmptyView(Icons.inbox_rounded, 'هیچ داواکارییەک نییە')
               else ...[
                 for (final (title, group) in [
-                  ('چاوەڕوانی ئەدمین', items.where((r) => r.status == 'pending').toList()),
+                  ('چاوەڕوانی سەرپەرشتیار', items.where((r) => r.status == 'pending').toList()),
                   ('وەڵام دراوەتەوە', items.where((r) => r.status != 'pending').toList()),
                 ])
                   if (group.isNotEmpty) ...[
@@ -176,7 +176,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
                 margin: const EdgeInsets.only(top: 6),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(AppRadius.md)),
-                child: Text('وەڵامی ئەدمین: ${r.reviewNote}', style: const TextStyle(fontSize: AppText.sm)),
+                child: Text('وەڵامی سەرپەرشتیار: ${r.reviewNote}', style: const TextStyle(fontSize: AppText.sm)),
               ),
           ]),
         ),

@@ -392,7 +392,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'ئۆتۆمبێلەکە لە لیستەوە کرایەوە، بۆیە ئەم تۆمارە بە «بێ سکان» دەچێت و ئەدمین دەیبینێت. '
+                                'ئۆتۆمبێلەکە لە لیستەوە کرایەوە، بۆیە ئەم تۆمارە بە «بێ سکان» دەچێت و سەرپەرشتیار دەیبینێت. '
                                 'باشترە لە پەڕەی وەرشە «سکانی ئۆتۆمبێل» بکەیت.',
                                 style: TextStyle(fontSize: AppText.sm, color: AppColors.warn),
                               ),

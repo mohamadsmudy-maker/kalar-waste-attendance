@@ -1,13 +1,13 @@
 // lib/screens/worker_profile_screen.dart
 //
 // 🪪 پرۆفایلی کرێکار:
-//   • ئەدمین: وێنە، پیشە (کرێکار/شۆفێر)، مۆبایل، ڕۆژی دامەزراندن، شەفت و مووچە،
+//   • سەرپەرشتیار: وێنە، پیشە (کرێکار/شۆفێر)، مۆبایل، ڕۆژی دامەزراندن، شەفت و مووچە،
 //     زانیاری کەسی (کارتی نیشتمانی، لەدایکبوون، ناونیشان، کەسی پەیوەندی)،
 //     خانەی زیادە (هەر شتێکی تر)، و بەڵگەنامەکان (وێنەی کارتی نیشتمانی، ...).
 //   • چاودێر: تەنها وێنە، ناو، پیشە، مۆبایل و شەفت.
 //   • کرێکار خۆی: زانیارییەکانی کار دەبینێت بەڵام ناتوانێت بیگۆڕێت.
 //   • ژمارەی کارتی نیشتمانی، ڕۆژی دامەزراندن، ناونیشان، بەڵگەنامەکان و وێنەی بەراورد
-//     تەنها بۆ ئەدمینە؛ کرێکار خۆی تەنها ناو، مۆبایل و ڕۆژی لەدایکبوونی دەبینێت.
+//     تەنها بۆ سەرپەرشتیارە؛ کرێکار خۆی تەنها ناو، مۆبایل و ڕۆژی لەدایکبوونی دەبینێت.
 import '../theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -69,7 +69,7 @@ class WorkerProfileScreen extends StatefulWidget {
     this.initialTab = 0,
   });
 
-  /// تابی سەرەتا (ئەدمین): ٠ کار و مووچە، ١ زانیاری، ٢ بەڵگەنامە، ٣ ئەکاونت و QR
+  /// تابی سەرەتا (سەرپەرشتیار): ٠ کار و مووچە، ١ زانیاری، ٢ بەڵگەنامە، ٣ ئەکاونت و QR
   final int initialTab;
 
   /// بۆ تاقیکردنەوە: مێژووی مووچە
@@ -106,14 +106,14 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   bool _saving = false;
   bool _dirty = false;
 
-  /// تابی هەڵبژێردراو (ئەدمین): ٠ کار و مووچە، ١ زانیاری، ٢ بەڵگەنامە، ٣ ئەکاونت
+  /// تابی هەڵبژێردراو (سەرپەرشتیار): ٠ کار و مووچە، ١ زانیاری، ٢ بەڵگەنامە، ٣ ئەکاونت
   late int _tab = widget.initialTab;
 
-  /// ئەکاونتی ئەپ (تەنها ئەدمین): {login, role, device_bound}، null = نییە
+  /// ئەکاونتی ئەپ (تەنها سەرپەرشتیار): {login, role, device_bound}، null = نییە
   Map<String, dynamic>? _account;
   bool _accountLoaded = false;
 
-  // ئەدمین: خانەکان
+  // سەرپەرشتیار: خانەکان
   final _phone = TextEditingController();
   final _nationalId = TextEditingController();
   final _address = TextEditingController();
@@ -872,7 +872,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                           // ڕۆژژمێر لە سەرپەڕەدایە («ئامادەبوون»)؛ لێرە دووبارە ناکرێتەوە
                           if (_admin) _action(Icons.edit_rounded, 'گۆڕینی ناو، شەفت و مووچە', _editShifts, color: attBlue),
                         ]),
-                        // ── مووچە (تەنها ئەدمین) ──
+                        // ── مووچە (تەنها سەرپەرشتیار) ──
                         if (_admin)
                           _section('مووچە', Icons.payments_rounded, [
                             Padding(
@@ -919,7 +919,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                 const Text('هێشتا تۆمار نەکراوە — ئەگەر پێویستە، بە چاودێرەکەت بڵێ'),
                             ],
                           ]),
-                          // ── خانەی زیادە (تێبینی ئەدمین — کرێکار نایبینێت) ──
+                          // ── خانەی زیادە (تێبینی سەرپەرشتیار — کرێکار نایبینێت) ──
                           if (!_self)
                             _section('زانیاری زیاتر', Icons.playlist_add_rounded, [
                               if (_extra.isEmpty)
@@ -952,7 +952,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             ]),
                         if (_w != null) _equipmentSection(),
                       ] else if (_tab == 2) ...[
-                          // ── بەڵگەنامەکان (تەنها ئەدمین) ──
+                          // ── بەڵگەنامەکان (تەنها سەرپەرشتیار) ──
                           if (!_self)
                             _section('بەڵگەنامەکان', Icons.folder_shared_rounded, [
                               if (_admin) _docActions(),
@@ -1011,7 +1011,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                               ],
                             ]),
                       ] else ...[
-                        // ── ئەکاونتی ئەپ (تەنها ئەدمین) ──
+                        // ── ئەکاونتی ئەپ (تەنها سەرپەرشتیار) ──
                         if (_admin && _accountLoaded) _accountSection(w),
                         // ── QR ـی ناسنامە: بۆ مەخزەن و وەرشە ──
                         if (_admin)
@@ -1224,7 +1224,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     ),
   );
 
-  /// تابەکانی پرۆفایل (تەنها ئەدمین): لە سەرەوە دەمێننەوە کاتی سکرۆڵ
+  /// تابەکانی پرۆفایل (تەنها سەرپەرشتیار): لە سەرەوە دەمێننەوە کاتی سکرۆڵ
   Widget _tabBar(List<(IconData, String, int)> tabs) => Center(
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 720),
@@ -1461,7 +1461,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     return _section('ئەکاونتی ئەپ (چوونەژوورەوە)', Icons.key_rounded, [
       if (acc != null) ...[
         _line('چوونەژوورەوە بە', '${acc['login'] ?? ''}'),
-        _line('ڕۆڵ', acc['role'] == 'supervisor' ? 'چاودێر' : (acc['role'] == 'admin' ? 'ئەدمین' : 'کرێکار')),
+        _line('ڕۆڵ', acc['role'] == 'supervisor' ? 'چاودێر' : (acc['role'] == 'admin' ? 'سەرپەرشتیار' : 'کرێکار')),
         _line('مۆبایل', acc['device_bound'] == true ? 'بەستراوە بە مۆبایلەکەیەوە' : 'هێشتا نەچووەتە ژوورەوە'),
         if (acc['role'] == 'worker')
           _line('QR', acc['qr_at'] == null ? 'نییە' : 'هەیە (${AttendanceService.dmy(DateTime.parse('${acc['qr_at']}').toLocal())})'),

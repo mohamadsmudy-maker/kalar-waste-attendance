@@ -1,6 +1,6 @@
 // lib/screens/remove_request_sheet.dart
 //
-// 🚪 چاودێر: داوای لابردنی کرێکارێک لە لیست ← ئەدمین بڕیار دەدات.
+// 🚪 چاودێر: داوای لابردنی کرێکارێک لە لیست ← سەرپەرشتیار بڕیار دەدات.
 // پەنجەرەیەکی خوارەوە: هۆکاری ئامادە، تێبینی، ناردن لە ناو خۆیدا (بێ داخستنی خۆکار)،
 // و هەڵەکان لە ناو پەنجەرەکەدا نیشان دەدرێن.
 
@@ -163,7 +163,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                           counterText: '',
                           hintText: _other
                               ? 'بۆ نموونە: کاری لە شوێنێکی تر دۆزیوەتەوە'
-                              : 'هەر زانیارییەکی زیاتر بۆ ئەدمین',
+                              : 'هەر زانیارییەکی زیاتر بۆ سەرپەرشتیار',
                           alignLabelWithHint: true,
                           filled: true,
                           fillColor: _soft,
@@ -208,7 +208,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                                   child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
                                 )
                               : const Icon(Icons.send_rounded),
-                          label: const Text('ناردنی داواکاری بۆ ئەدمین',
+                          label: const Text('ناردنی داواکاری بۆ سەرپەرشتیار',
                               style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
                         ),
                       ),
@@ -233,7 +233,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
         SizedBox(width: 8),
         Expanded(
           child: Text(
-            'کرێکارەکە ڕاستەوخۆ لانابرێت. داواکارییەکە دەچێت بۆ ئەدمین، و تا پەسەندی نەکات لە لیستەکەتدا دەمێنێتەوە.',
+            'کرێکارەکە ڕاستەوخۆ لانابرێت. داواکارییەکە دەچێت بۆ سەرپەرشتیار، و تا پەسەندی نەکات لە لیستەکەتدا دەمێنێتەوە.',
             style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, height: 1.5),
           ),
         ),

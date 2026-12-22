@@ -1,6 +1,6 @@
 // lib/screens/attendance_widgets.dart
 //
-// بەشە هاوبەشەکانی شاشەکانی ئامادەنەبوون (چاودێر و ئەدمین).
+// بەشە هاوبەشەکانی شاشەکانی ئامادەنەبوون (چاودێر و سەرپەرشتیار).
 
 import '../theme.dart';
 import 'package:flutter/material.dart';
@@ -525,7 +525,7 @@ Future<T?> attPickSheet<T>(
       ),
     );
 
-/// ✏️ چاودێر: داوای چاککردنی هاتوو/نەهاتوو بۆ ئەدمین. → هۆکار، یان null
+/// ✏️ چاودێر: داوای چاککردنی هاتوو/نەهاتوو بۆ سەرپەرشتیار. → هۆکار، یان null
 /// [nowPresent]: نیشانەی ئێستا؛ داواکە پێچەوانەکەیەتی.
 Future<String?> showCorrectionDialog(BuildContext context, {required String name, required bool nowPresent}) {
   final c = TextEditingController();
@@ -562,14 +562,14 @@ Future<String?> showCorrectionDialog(BuildContext context, {required String name
           subtitle: 'داوای چاککردن',
           accent: attBlue,
           button: attSheetButton(
-            label: 'ناردن بۆ ئەدمین',
+            label: 'ناردن بۆ سەرپەرشتیار',
             icon: Icons.send_rounded,
             color: attBlue,
             onPressed: ok ? () => Navigator.pop(ctx, c.text.trim()) : null,
           ),
           children: [
             AttSheetFrame.info(
-                'کاتی ناردن تەواو بووە؛ گۆڕانکاری وەک پێشنیار دەچێت بۆ ئەدمین و دوای پەسەندکردن جێبەجێ دەبێت.'),
+                'کاتی ناردن تەواو بووە؛ گۆڕانکاری وەک پێشنیار دەچێت بۆ سەرپەرشتیار و دوای پەسەندکردن جێبەجێ دەبێت.'),
             AttSheetFrame.label('گۆڕانکاری'),
             Row(children: [
               Expanded(child: state('ئێستا', nowPresent, faded: true)),
@@ -617,7 +617,7 @@ Future<String?> showCorrectionDialog(BuildContext context, {required String name
 }
 
 /// تۆمارکردنی ئیزافی کار یان لێبڕین بۆ کرێکارێک. true = تۆمار کرا.
-/// لێبڕین: هۆکار لە لیستی ئەدمین هەڵدەبژێردرێت و بڕەکەی خۆکارانە دادەنرێت.
+/// لێبڕین: هۆکار لە لیستی سەرپەرشتیار هەڵدەبژێردرێت و بڕەکەی خۆکارانە دادەنرێت.
 /// [admin] نەبێت (چاودێر) بڕی هۆکارەکانی لیست ناگۆڕدرێت؛ «هۆکاری تر» ڕوونکردنەوەی دەوێت.
 Future<bool?> showAdjustmentDialog(
   BuildContext context, {
@@ -744,7 +744,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
   bool _byDays = true;
   bool get _days => !_deduction && _byDays;
 
-  /// بڕەکە دەستکاری دەکرێت؟ (ئیزافی، ئەدمین، یان «هۆکاری تر»)
+  /// بڕەکە دەستکاری دەکرێت؟ (ئیزافی، سەرپەرشتیار، یان «هۆکاری تر»)
   bool get _amountEditable => !_deduction || widget.admin || _reason == null;
 
   void _pickReason(FineReason? r) {
@@ -804,7 +804,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
         Navigator.pop(context, true);
         return;
       }
-      // لێبڕین: پێشنیاری چاپکردنی بەڵگەنامە (تەنها ئەدمین؛ چاودێر دوای ناردن وێنەکە نابینێتەوە)
+      // لێبڕین: پێشنیاری چاپکردنی بەڵگەنامە (تەنها سەرپەرشتیار؛ چاودێر دوای ناردن وێنەکە نابینێتەوە)
       if (_deduction && widget.admin) await _offerPrint(saved);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -1169,7 +1169,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
     final amount = num.tryParse(_amount.text.replaceAll(',', '').trim());
     final saveLabel = _deduction
         ? (amount != null && amount > 0 ? 'تۆمارکردنی لێبڕین • ${AttendanceService.money(amount)}' : 'تۆمارکردنی لێبڕین')
-        : (widget.admin ? 'تۆمارکردنی ئیزافی' : 'ناردنی ئیزافی بۆ ئەدمین');
+        : (widget.admin ? 'تۆمارکردنی ئیزافی' : 'ناردنی ئیزافی بۆ سەرپەرشتیار');
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Padding(
@@ -1227,7 +1227,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                           SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'ئیزافی پێشنیارە: دەچێت بۆ ئەدمین و تا پەسەندی نەکات لە مووچەدا هەژمار ناکرێت.',
+                              'ئیزافی پێشنیارە: دەچێت بۆ سەرپەرشتیار و تا پەسەندی نەکات لە مووچەدا هەژمار ناکرێت.',
                               style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700),
                             ),
                           ),
@@ -1304,7 +1304,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
 }
 
 /// فۆرمی کرێکار: ناو، مۆبایل و شەفتەکان. ئەگەر [withSalary] بێت مووچەی
-/// هەر شەفتێکیش دەپرسێت (ئەدمین). ئەنجام: null = پاشگەزبوونەوە.
+/// هەر شەفتێکیش دەپرسێت (سەرپەرشتیار). ئەنجام: null = پاشگەزبوونەوە.
 class AttWorkerForm {
   const AttWorkerForm({required this.name, required this.phone, required this.shifts, this.note = '', this.job});
 
@@ -1313,7 +1313,7 @@ class AttWorkerForm {
   final String note;
   final List<AttShiftSalary> shifts;
 
-  /// `worker` | `driver` | `supervisor` (تەنها لە فۆرمی ئەدمین)
+  /// `worker` | `driver` | `supervisor` (تەنها لە فۆرمی سەرپەرشتیار)
   final String? job;
 }
 
@@ -1550,7 +1550,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
             children: [
               AttSheetHeader(
                 title: widget.title,
-                subtitle: request ? 'دوای ناردن، ئەدمین پەسەندی دەکات' : 'ناو، پیشە، شەفت و مووچە',
+                subtitle: request ? 'دوای ناردن، سەرپەرشتیار پەسەندی دەکات' : 'ناو، پیشە، شەفت و مووچە',
                 accent: attGreen,
                 icon: widget.initial == null ? Icons.person_add_alt_1_rounded : Icons.edit_rounded,
                 handle: false,
@@ -1672,7 +1672,7 @@ Widget attRequestStatusChip(String status) {
   final (label, color) = switch (status) {
     'approved' => ('پەسەندکرا', attGreen),
     'rejected' => ('ڕەتکرایەوە', attRed),
-    _ => ('چاوەڕوانی ئەدمین', attOrange),
+    _ => ('چاوەڕوانی سەرپەرشتیار', attOrange),
   };
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -2014,7 +2014,7 @@ class _LeaveDialogState extends State<_LeaveDialog> {
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'داواکارییەکە دەچێت بۆ ئەدمین. دوای پەسەندکردن ئەو ڕۆژانە وەک مۆڵەت دەژمێردرێن.',
+                            'داواکارییەکە دەچێت بۆ سەرپەرشتیار. دوای پەسەندکردن ئەو ڕۆژانە وەک مۆڵەت دەژمێردرێن.',
                             style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -2058,7 +2058,7 @@ Widget leaveStatusChip(String status) {
     'approved' => ('پەسەندکرا', attGreen),
     'rejected' => ('ڕەتکرایەوە', attRed),
     'cancelled' => ('هەڵوەشێنرایەوە', AppColors.muted),
-    _ => ('چاوەڕوانی ئەدمین', attOrange),
+    _ => ('چاوەڕوانی سەرپەرشتیار', attOrange),
   };
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -2107,9 +2107,9 @@ Widget presenceLegend(Map<AppPresence, int> counts) {
 /// هەڵەی سێرڤەر بە کوردی (بۆ نموونە مانگی داخراو)؛ ئەگەرنا [fallback]
 String friendlyError(Object e, [String fallback = 'کارەکە نەکرا. کەمێکی تر دووبارە هەوڵ بدە.']) {
   final s = '$e';
-  if (s.contains('month_closed')) return 'ئەم مانگە داخراوە 🔒 — ئەدمین دەبێت سەرەتا لە «ڕاپۆرتی مانگ» بیکاتەوە';
+  if (s.contains('month_closed')) return 'ئەم مانگە داخراوە 🔒 — سەرپەرشتیار دەبێت سەرەتا لە «ڕاپۆرتی مانگ» بیکاتەوە';
   if (s.contains('row-level security') || s.contains('42501')) {
-    return 'ڕێگەت پێ نەدراوە بۆ ئەم کارە. ئەگەر پێویستە، داوا لە ئەدمین بکە.';
+    return 'ڕێگەت پێ نەدراوە بۆ ئەم کارە. ئەگەر پێویستە، داوا لە سەرپەرشتیار بکە.';
   }
   if (s.contains('SocketException') || s.contains('Failed host lookup') || s.contains('ClientException')) {
     return 'ئینتەرنێت نییە. پەیوەندییەکەت بپشکنە و دووبارە هەوڵ بدە.';

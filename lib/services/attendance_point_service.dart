@@ -70,7 +70,7 @@ class AttendancePointService {
     return AttendancePoint.fromMap(Map<String, dynamic>.from(r));
   }
 
-  /// خاڵی هەموو ستاف (تەنها ئەدمین)
+  /// خاڵی هەموو ستاف (تەنها سەرپەرشتیار)
   static Future<List<AttendancePoint>> list() async {
     final rows = await _db.rpc('attendance_points_list') as List;
     return [for (final r in rows) AttendancePoint.fromMap(Map<String, dynamic>.from(r as Map))];

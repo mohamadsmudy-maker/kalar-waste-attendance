@@ -1,5 +1,5 @@
 // پشتڕاستکردنەوەی وەرگرتن: کرێکار / شۆفێر (یان چاودێر بۆ ئەوانەی مۆبایلیان نییە)
-// دەڵێت «بەڵێ وەرمگرت» یان «نا». «نا» ئەدمین ئاگادار دەکاتەوە.
+// دەڵێت «بەڵێ وەرمگرت» یان «نا». «نا» سەرپەرشتیار ئاگادار دەکاتەوە.
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -70,7 +70,7 @@ class Receipt {
   );
 }
 
-/// تۆمارێکی ڕەتکراوە (بۆ ئەدمین)
+/// تۆمارێکی ڕەتکراوە (بۆ سەرپەرشتیار)
 class ReceiptDenial {
   const ReceiptDenial({
     required this.src,

@@ -2,7 +2,7 @@
 //
 // 🔄 گۆڕینی سەیارە
 //   • شۆفێر: «سەیارەکەم لەکار کەوتووە» ← سەیارەیەکی تر هەڵدەبژێرێت (ناو، کۆد یان QR) و کاتی دەرچوون
-//   • چاودێری تیمەکەی / ئەدمین: پەسەند یان ڕەت دەکاتەوە، یان خۆی بۆ شۆفێرێک تۆماری دەکات
+//   • چاودێری تیمەکەی / سەرپەرشتیار: پەسەند یان ڕەت دەکاتەوە، یان خۆی بۆ شۆفێرێک تۆماری دەکات
 import 'package:flutter/material.dart';
 
 import '../services/vehicle_swap_service.dart';
@@ -53,7 +53,7 @@ IconData swapStatusIcon(String s) => switch (s) {
 String _swapError(Object e) {
   final m = '$e';
   if (m.contains('same vehicle')) return 'ئەمە سەیارەی خۆتە — سەیارەیەکی تر هەڵبژێرە';
-  if (m.contains('no vehicle')) return 'هیچ سەیارەیەک بە ناوی تۆوە نییە — پەیوەندی بە ئەدمین بکە';
+  if (m.contains('no vehicle')) return 'هیچ سەیارەیەک بە ناوی تۆوە نییە — پەیوەندی بە سەرپەرشتیار بکە';
   if (m.contains('vehicle not found')) return 'ئەو سەیارەیە نەدۆزرایەوە یان ناچالاکە';
   if (m.contains('forbidden')) return 'ڕێگەت پێنەدراوە';
   return friendlyError(e, 'نەنێردرا — ئینتەرنێت بپشکنە');
@@ -331,7 +331,7 @@ Widget _chipC(IconData icon, String text, Color color) => Container(
 // ═══════════════════════════════════════════════════════════════════
 // 📝 پەنجەرەی داواکردن / تۆمارکردن
 // ═══════════════════════════════════════════════════════════════════
-/// [driverId] هەبێت ← چاودێر/ئەدمین بۆ شۆفێرێک تۆماری دەکات (یەکسەر پەسەندکراو)
+/// [driverId] هەبێت ← چاودێر/سەرپەرشتیار بۆ شۆفێرێک تۆماری دەکات (یەکسەر پەسەندکراو)
 Future<bool?> showSwapRequestSheet(BuildContext context, {int? excludeVehicle, int? driverId, String? driverName}) =>
     showAttSheet<bool>(
         context, (_) => SwapRequestSheet(excludeVehicle: excludeVehicle, driverId: driverId, driverName: driverName));
@@ -668,7 +668,7 @@ class _TimeChoice extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// 🛡️ چاودێر / ئەدمین: لیستی داواکان
+// 🛡️ چاودێر / سەرپەرشتیار: لیستی داواکان
 // ═══════════════════════════════════════════════════════════════════
 class VehicleSwapsScreen extends StatefulWidget {
   const VehicleSwapsScreen({super.key, this.embedded = false});

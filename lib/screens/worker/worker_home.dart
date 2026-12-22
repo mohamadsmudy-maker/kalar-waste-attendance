@@ -5,7 +5,7 @@
 //     دەنێردرێت؛ هەر ٢٠ خولەک جارێک دووبارە (بێ ئینتەرنێتیش هەڵدەگیرێت).
 //   • پشکنینی لەناکاو: ئاگادارییەک دێت و دەبێت لە ماوەیەکی دیاریکراودا سێلفی بگرێت.
 //   • ئەکاونتەکەم: مووچە، ڕۆژانی ئامادەنەبوون، لێبڕین و ئیزافی هەر مانگێک.
-// هەموو بەشێک بەپێی سویچەکانی ئەدمین (FeatureService) پیشان دەدرێت.
+// هەموو بەشێک بەپێی سویچەکانی سەرپەرشتیار (FeatureService) پیشان دەدرێت.
 import '../../services/receipt_service.dart';
 import '../../services/payout_service.dart';
 import '../payout_screen.dart';
@@ -75,10 +75,10 @@ class WorkerHome extends StatefulWidget {
 }
 
 class _WorkerHomeState extends State<WorkerHome> {
-  /// شۆفێر: ئەو سەیارەیەی ئەدمین پێی داوە (تابی «سەیارەکەم»)
+  /// شۆفێر: ئەو سەیارەیەی سەرپەرشتیار پێی داوە (تابی «سەیارەکەم»)
   Vehicle? _vehicle;
 
-  /// ستافی ئیدارە کە ئەدمین کردوویەتی بە بەرپرسی مەخزەن
+  /// ستافی ئیدارە کە سەرپەرشتیار کردوویەتی بە بەرپرسی مەخزەن
   bool _storeKeeper = false;
   bool _payer = false;
 
@@ -746,7 +746,7 @@ class DutyPanelState extends State<DutyPanel> {
       if (!await ensureInsideAttendancePoint(context, pos) || !mounted) return;
     }
 
-    // سێلفی (ئەگەر ئەدمین چالاکی کردبێت): تەنها کامێرای ڕاستەوخۆ، نەک گەلەری
+    // سێلفی (ئەگەر سەرپەرشتیار چالاکی کردبێت): تەنها کامێرای ڕاستەوخۆ، نەک گەلەری
     FaceCapture? photo;
     if (FeatureService.current.value.checkinSelfie) {
       photo = await _takeSelfie();
@@ -784,7 +784,7 @@ class DutyPanelState extends State<DutyPanel> {
             icon: Icon(Icons.gps_off_rounded, color: AppColors.fg(attRed), size: 40),
             title: const Text('GPSی ساختە دۆزرایەوە'),
             content: const Text('بەرنامەیەکی گۆڕینی شوێن (Fake GPS) لە مۆبایلەکەتدا کار دەکات. '
-                'بیکوژێنەوە یان بیسڕەوە، پاشان دووبارە هەوڵ بدەوە.\n\nئەم هەوڵە بۆ ئەدمین دەردەکەوێت.'),
+                'بیکوژێنەوە یان بیسڕەوە، پاشان دووبارە هەوڵ بدەوە.\n\nئەم هەوڵە بۆ سەرپەرشتیار دەردەکەوێت.'),
             actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('باشە'))],
           ),
         );
@@ -794,7 +794,7 @@ class DutyPanelState extends State<DutyPanel> {
     }
   }
 
-  /// 🤖 بەراوردی خۆکار بە وێنەی سەرەکی (تەنها بۆ ئەدمین دەردەکەوێت؛ هیچ ڕێگرییەک ناکات)
+  /// 🤖 بەراوردی خۆکار بە وێنەی سەرەکی (تەنها بۆ سەرپەرشتیار دەردەکەوێت؛ هیچ ڕێگرییەک ناکات)
   Future<double?> _faceScore(String path) =>
       FaceMatch.compare(workerId: widget.me.workerId, refPath: widget.me.workerFaceRef, selfiePath: path);
 

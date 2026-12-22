@@ -4,7 +4,7 @@
 //
 // چاودێر تیم و شەفت هەڵدەبژێرێت، تەنها لەسەر ناوی ئەوانەی ئامادەنەبوون دەدات و
 // دەینێرێت؛ هەموو ئەوانی تر «ئامادە» تۆمار دەکرێن. شەفتی بەیانیان دوای
-// کاتی دیاریکراو (٥:٣٠) لە سێرڤەرەوە دادەخرێت. ئەدمین ([adminMode]) هەر
+// کاتی دیاریکراو (٥:٣٠) لە سێرڤەرەوە دادەخرێت. سەرپەرشتیار ([adminMode]) هەر
 // ڕۆژێک و هەر کاتێک دەتوانێت ڕاستی بکاتەوە.
 //
 // 🔁 جێگرەوە: ئەگەر کرێکارێک نەهات (بۆ نموونە لە سەیارەی کابیسە)، چاودێر
@@ -89,7 +89,7 @@ class AttendanceScreen extends StatefulWidget {
   /// ئەگەر null بێت، تیمەکانی بەکارهێنەر بار دەکرێن
   final AttTeam? team;
 
-  /// تەنها ئەدمین: ڕۆژێکی تر جگە لە ئەمڕۆ
+  /// تەنها سەرپەرشتیار: ڕۆژێکی تر جگە لە ئەمڕۆ
   final DateTime? date;
   final String? shift;
   final bool adminMode;
@@ -334,10 +334,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     return s != null && !s.submitted && !s.open;
   }
 
-  /// چاودێر دوای کۆتا کات (یان ڕۆژێکی ڕابردوو): گۆڕین تەنها وەک داوای چاککردن بۆ ئەدمین
+  /// چاودێر دوای کۆتا کات (یان ڕۆژێکی ڕابردوو): گۆڕین تەنها وەک داوای چاککردن بۆ سەرپەرشتیار
   bool get _fixOnly => !widget.adminMode && (_closed || _pastDay);
 
-  /// ✏️ بە هەڵە هاتوو/نەهاتوو کراوە ← پێشنیار بۆ ئەدمین
+  /// ✏️ بە هەڵە هاتوو/نەهاتوو کراوە ← پێشنیار بۆ سەرپەرشتیار
   Future<void> _askCorrection(AttRosterEntry w) async {
     final shift = _shift;
     if (shift == null) return;
@@ -358,9 +358,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       );
       if (!mounted) return;
       attSnack(context, switch (r) {
-        'ok' => 'داوای چاککردن نێردرا بۆ ئەدمین ✅',
+        'ok' => 'داوای چاککردن نێردرا بۆ سەرپەرشتیار ✅',
         'duplicate' =>
-          'پێشتر داوای چاککردن بۆ ئەم کەسە نێردراوە؛ چاوەڕێی ئەدمین بە',
+          'پێشتر داوای چاککردن بۆ ئەم کەسە نێردراوە؛ چاوەڕێی سەرپەرشتیار بە',
         'closed' => 'ئەم مانگە داخراوە',
         'invalid' => 'تەنها بۆ ٧ ڕۆژی ڕابردوو دەکرێت',
         _ => AttendanceService.message(r),
@@ -422,7 +422,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       if (w.startedAt == null && w.absentNote == _autoAbsentNote) {
         attSnack(
           context,
-          '${w.name} دوگمەی دەستپێکردنی کاری دانەگرت؛ تەنها ئەدمین دەتوانێت بیگۆڕێت',
+          '${w.name} دوگمەی دەستپێکردنی کاری دانەگرت؛ تەنها سەرپەرشتیار دەتوانێت بیگۆڕێت',
           ok: false,
         );
         return;
@@ -643,7 +643,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             r == 'ok'
                 ? (widget.adminMode
                       ? 'مۆڵەت زیاد کرا ✅'
-                      : 'داواکاری نێردرا بۆ ئەدمین')
+                      : 'داواکاری نێردرا بۆ سەرپەرشتیار')
                 : AttendanceService.message(r),
             ok: r == 'ok' || r == 'queued',
           );
@@ -692,7 +692,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           attSnack(
             context,
             !widget.adminMode && action == 'overtime'
-                ? 'پێشنیارەکە نێردرا بۆ ئەدمین ✅'
+                ? 'پێشنیارەکە نێردرا بۆ سەرپەرشتیار ✅'
                 : 'تۆمار کرا ✅',
           );
         }
@@ -711,7 +711,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           send: (reason) =>
               AttendanceService.requestRemove(w.workerId, reason: reason),
         ).whenComplete(() => _modalOpen = false);
-        if (sent && mounted) attSnack(context, 'داواکاری نێردرا بۆ ئەدمین ✅');
+        if (sent && mounted) attSnack(context, 'داواکاری نێردرا بۆ سەرپەرشتیار ✅');
     }
   }
 
@@ -848,7 +848,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   DateTime get _day => widget.date ?? DateTime.now();
 
-  /// دەتوانرێت گواستنەوە بکرێت؟ (چاودێر: تەنها ئەمڕۆ؛ ئەدمین: هەر ڕۆژێک)
+  /// دەتوانرێت گواستنەوە بکرێت؟ (چاودێر: تەنها ئەمڕۆ؛ سەرپەرشتیار: هەر ڕۆژێک)
   bool get _canAssign => widget.adminMode || !_pastDay;
 
   Future<void> _afterAssign(String r, String okText) async {
@@ -1233,7 +1233,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ],
       ),
       sections: [
-        // نەخشە، سکاڵا، سەیارە و وێنەی سەرەکی تەنها بۆ ئەدمینن
+        // نەخشە، سکاڵا، سەیارە و وێنەی سەرەکی تەنها بۆ سەرپەرشتیارن
         SheetSection('تیمەکەم', [
           if (_team != null && _features.supervisorRequests)
             const SheetAction(
@@ -1808,7 +1808,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ? '${s.absentCount} ئامادەنەبوون لە ${s.totalCount} کەس'
         : (!s.open
               ? (widget.adminMode
-                    ? 'ئەدمین دەتوانێت بیگۆڕێت'
+                    ? 'سەرپەرشتیار دەتوانێت بیگۆڕێت'
                     : 'پەیوەندی بە بەڕێوەبەرەوە بکە')
               : 'لەسەر ناوی ئامادەنەبووەکان بدە، پاشان «ناردن»');
     Widget chip(IconData icon, String text) => Container(
@@ -1972,7 +1972,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             Icons.warning_amber_rounded,
             widget.adminMode
                 ? 'هیچ لیستێک بۆ ئەم شەفتە نەنێردراوە. ئەگەر دەزانیت کێ هات و کێ نەهات، نەهاتووەکان نیشانە بکە و «ناردن» دابگرە.'
-                : 'لیستی ئەم شەفتە نەنێردراوە و کاتی ناردن تەواو بووە. ئەم ڕۆژە بۆ کرێکاران وەک «تۆمار نەکراو» دەمێنێتەوە تا ئەدمین تۆماری بکات؛ پەیوەندی بە ئەدمینەوە بکە.',
+                : 'لیستی ئەم شەفتە نەنێردراوە و کاتی ناردن تەواو بووە. ئەم ڕۆژە بۆ کرێکاران وەک «تۆمار نەکراو» دەمێنێتەوە تا سەرپەرشتیار تۆماری بکات؛ پەیوەندی بە سەرپەرشتیارەوە بکە.',
           ),
         ],
       );
@@ -2575,7 +2575,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               'correction',
               Icons.edit_note_rounded,
               'داوای چاککردن',
-              subtitle: 'بە هەڵە نیشانە کراوە، بۆ ئەدمین دەچێت',
+              subtitle: 'بە هەڵە نیشانە کراوە، بۆ سەرپەرشتیار دەچێت',
               color: attBlue,
             ),
           if (_canAssign && w.isBorrowed && w.assignmentId != null)

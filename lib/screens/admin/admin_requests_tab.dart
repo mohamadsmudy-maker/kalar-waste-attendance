@@ -1,6 +1,6 @@
 // lib/screens/admin/admin_requests_tab.dart
 //
-// تابی «داواکارییەکان» ـی پانێڵی ئەدمین (بەشێکە لە admin_screen.dart).
+// تابی «داواکارییەکان» ـی پانێڵی سەرپەرشتیار (بەشێکە لە admin_screen.dart).
 
 part of 'admin_screen.dart';
 

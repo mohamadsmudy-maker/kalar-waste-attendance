@@ -1,6 +1,6 @@
 // lib/screens/admin/fine_reasons_card.dart
 //
-// ⚖️ ئەدمین: لیستی هۆکارەکانی لێبڕین و بڕی هەر یەکێک. چاودێر تەنها لەم لیستە
+// ⚖️ سەرپەرشتیار: لیستی هۆکارەکانی لێبڕین و بڕی هەر یەکێک. چاودێر تەنها لەم لیستە
 // هەڵدەبژێرێت و بڕەکە ناگۆڕێت (سێرڤەر دەیپشکنێت).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

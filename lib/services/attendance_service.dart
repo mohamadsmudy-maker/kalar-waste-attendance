@@ -3,7 +3,7 @@
 // 🧹 ئامادەبوونی کرێکارانی ژینگەپارێزی کەلار (supabase/migrations/20261122000000_attendance.sql)
 //
 // چاودێر: لیستی کرێکارانی تیمی خۆی دەبینێت، ئامادەنەبوونەکان نیشانە دەکات و دەینێرێت.
-// ئەدمین: پەسەندکردنی داواکاری، مووچە، لێبڕین/ئیزافی و ڕاپۆرتی مانگانە.
+// سەرپەرشتیار: پەسەندکردنی داواکاری، مووچە، لێبڕین/ئیزافی و ڕاپۆرتی مانگانە.
 import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -470,7 +470,7 @@ class AttShiftSalary {
   Map<String, dynamic> toJson() => {'shift': shift, 'salary': salary};
 }
 
-/// کرێکار بە شەفت و مووچەکانییەوە (بۆ ئەدمین)
+/// کرێکار بە شەفت و مووچەکانییەوە (بۆ سەرپەرشتیار)
 class AttWorker {
   const AttWorker({
     required this.id,
@@ -570,7 +570,7 @@ const payModes = {
 /// پیشەکان
 const jobNames = {'worker': 'کرێکار', 'driver': 'شۆفێر', 'supervisor': 'چاودێر', 'staff': 'ستاف'};
 
-/// زانیاری هەستیاری کرێکار (تەنها ئەدمین و خودی کرێکار)
+/// زانیاری هەستیاری کرێکار (تەنها سەرپەرشتیار و خودی کرێکار)
 class WorkerPrivate {
   const WorkerPrivate({
     this.nationalId = '',
@@ -824,7 +824,7 @@ class AttAdjustment {
   final String team;
   bool get hasEvidence => photo != null || lat != null;
 
-  /// pending (ئیزافیی چاودێر، چاوەڕوانی ئەدمین) | approved | rejected
+  /// pending (ئیزافیی چاودێر، چاوەڕوانی سەرپەرشتیار) | approved | rejected
   final String status;
   bool get isPending => status == 'pending';
   bool get isRejected => status == 'rejected';
@@ -876,7 +876,7 @@ class AttAdjustment {
   }
 }
 
-/// هۆکارێکی لێبڕین و بڕەکەی (ئەدمین دیاری دەکات)
+/// هۆکارێکی لێبڕین و بڕەکەی (سەرپەرشتیار دیاری دەکات)
 class FineReason {
   const FineReason({required this.id, required this.title, required this.amount, this.active = true});
 
@@ -944,7 +944,7 @@ class AttReportRow {
   );
 }
 
-/// ناردنی تیمێک بۆ ڕۆژێک (بۆ پشکنینی ئەدمین)
+/// ناردنی تیمێک بۆ ڕۆژێک (بۆ پشکنینی سەرپەرشتیار)
 class AttSubmission {
   const AttSubmission({
     required this.team,
@@ -988,7 +988,7 @@ class AttSubmission {
   );
 }
 
-/// بەکارهێنەری ئەپ (چاودێر، ئەدمین، یان چاوەڕوانی ڕۆڵ)
+/// بەکارهێنەری ئەپ (چاودێر، سەرپەرشتیار، یان چاوەڕوانی ڕۆڵ)
 class AppUser {
   const AppUser({
     required this.id,
@@ -1478,11 +1478,11 @@ class PendingFace {
   /// worker | driver | staff | supervisor (بۆ گرووپکردن)
   final String job;
 
-  /// pending | approved | rejected | none (ئەدمین داوای وێنەی نوێی کردووە)
+  /// pending | approved | rejected | none (سەرپەرشتیار داوای وێنەی نوێی کردووە)
   final String status;
   final String? reviewedBy;
 
-  /// وێنەی پرۆفایل (کە ئەدمین گرتوویەتی) بۆ بەراورد
+  /// وێنەی پرۆفایل (کە سەرپەرشتیار گرتوویەتی) بۆ بەراورد
   final String? photo;
   final DateTime? submittedAt;
 
@@ -1642,7 +1642,7 @@ class AttendanceService {
     'not_found' => 'نەدۆزرایەوە',
     'already' => 'پێشتر بڕیاری لەسەر دراوە',
     'taken' => 'ئەم کرێکارە پێشتر ئەکاونتێکی پێوە بەستراوە',
-    'disabled' => 'ئەم بەشە لەلایەن ئەدمینەوە ناچالاک کراوە',
+    'disabled' => 'ئەم بەشە لەلایەن سەرپەرشتیارەوە ناچالاک کراوە',
     'overlap' => 'لەم ڕۆژانەدا پێشتر داوای مۆڵەت کراوە',
     'same_team' => 'ئەم کرێکارە هەر لەم تیمەیە',
     'on_leave' => 'ئەم کرێکارە ئەو ڕۆژە مۆڵەتی هەیە',
@@ -1688,7 +1688,7 @@ class AttendanceService {
     return [for (final r in rows) WorkerNotice.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
-  /// ئەو تیمانەی بەکارهێنەر چاودێرییان دەکات (ئەدمین: هەموو)
+  /// ئەو تیمانەی بەکارهێنەر چاودێرییان دەکات (سەرپەرشتیار: هەموو)
   static Future<List<AttTeam>> myTeams() async {
     try {
       final rows = await OfflineCache.fetch('my_teams', () => _db.rpc('my_teams')) as List;
@@ -1862,7 +1862,7 @@ class AttendanceService {
     return '$r';
   }
 
-  /// ✏️ چاودێر: داوای چاککردنی ئامادەبوون (بە هەڵە هاتوو/نەهاتوو کراوە) ← ئەدمین پەسەندی دەکات
+  /// ✏️ چاودێر: داوای چاککردنی ئامادەبوون (بە هەڵە هاتوو/نەهاتوو کراوە) ← سەرپەرشتیار پەسەندی دەکات
   /// → 'ok' | 'forbidden' | 'invalid' | 'closed' | 'duplicate' | 'same' | 'leave'
   static Future<String> requestCorrection({
     required int workerId,
@@ -1885,11 +1885,11 @@ class AttendanceService {
     return [for (final r in rows) AttCorrection.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
-  /// ئەدمین → 'ok' | 'forbidden' | 'not_found' | 'already' | 'closed'
+  /// سەرپەرشتیار → 'ok' | 'forbidden' | 'not_found' | 'already' | 'closed'
   static Future<String> reviewCorrection(int id, bool approve, {String note = ''}) async =>
       '${await _db.rpc('review_correction', params: {'p_id': id, 'p_approve': approve, 'p_note': note.trim()})}';
 
-  /// داواکارییەکان (چاودێر: هی تیمەکانی خۆی؛ ئەدمین: هەموو)
+  /// داواکارییەکان (چاودێر: هی تیمەکانی خۆی؛ سەرپەرشتیار: هەموو)
   static Future<List<AttRequest>> requests({bool pendingOnly = false, String? team}) async {
     var q = _db.from('worker_requests').select('*, workers(name)');
     if (pendingOnly) q = q.eq('status', 'pending');
@@ -1912,7 +1912,7 @@ class AttendanceService {
     double? lat,
     double? lng,
   }) async {
-    // 📷 بەڵگە: وێنە لە bucketی complaints (تەنها ئەدمین و چاودێر دەیبینن)
+    // 📷 بەڵگە: وێنە لە bucketی complaints (تەنها سەرپەرشتیار و چاودێر دەیبینن)
     final path = photo == null ? null : 'fines/$workerId/${DateTime.now().millisecondsSinceEpoch}.jpg';
     final insert = {
       'photo': ?path,
@@ -1961,7 +1961,7 @@ class AttendanceService {
 
   static Future<void> deleteFineReason(int id) => _db.from('fine_reasons').delete().eq('id', id);
 
-  /// 🧾 تۆماری گۆڕانکارییەکان (ئەدمین)، نوێترین سەرەتا، ١٠٠ دانە لە هەر جارێکدا
+  /// 🧾 تۆماری گۆڕانکارییەکان (سەرپەرشتیار)، نوێترین سەرەتا، ١٠٠ دانە لە هەر جارێکدا
   static Future<List<AuditEntry>> auditLog({int? workerId, List<String>? tables, DateTime? before}) async {
     var q = _db.from('audit_log').select('id, at, tbl, action, summary, actor_name, worker_id');
     if (workerId != null) q = q.eq('worker_id', workerId);
@@ -2025,7 +2025,7 @@ class AttendanceService {
     return r is Map ? AppUser.fromMap(Map<String, dynamic>.from(r)) : null;
   }
 
-  /// 👤 ئەدمین ناوی خۆی دەگۆڕێت → 'ok' | 'invalid' | 'forbidden'
+  /// 👤 سەرپەرشتیار ناوی خۆی دەگۆڕێت → 'ok' | 'invalid' | 'forbidden'
   static Future<String> setMyName(String name) async => '${await _db.rpc('set_my_name', params: {'p_name': name.trim()})}';
 
   static Future<List<AppUser>> users() async {
@@ -2049,8 +2049,8 @@ class AttendanceService {
   static Future<String> bindDevice(String deviceId) async =>
       '${await _db.rpc('bind_device', params: {'p_device': deviceId})}';
 
-  /// ئەدمین: ڕێگە بە مۆبایلی نوێ دەدات
-  /// 🔑 ئەدمین: پاسۆردی نوێ → 'ok' | 'forbidden' | 'invalid' | 'not_found'
+  /// سەرپەرشتیار: ڕێگە بە مۆبایلی نوێ دەدات
+  /// 🔑 سەرپەرشتیار: پاسۆردی نوێ → 'ok' | 'forbidden' | 'invalid' | 'not_found'
   static Future<String> setPassword(String userId, String password) async =>
       '${await _db.rpc('admin_set_password', params: {'p_user': userId, 'p_password': password})}';
 
@@ -2096,7 +2096,7 @@ class AttendanceService {
     ];
   }
 
-  /// 📷 وێنەی بەڵگەی لێبڕین (ئەدمین، یان کارمەند بۆ هی خۆی)
+  /// 📷 وێنەی بەڵگەی لێبڕین (سەرپەرشتیار، یان کارمەند بۆ هی خۆی)
   static Future<Uint8List> finePhoto(String path) => _db.storage.from('complaints').download(path);
 
   // ── شوێنی کرێکاران ────────────────────────────────────────────────
@@ -2194,7 +2194,7 @@ class AttendanceService {
 
   static Future<String> cancelLeave(int id) async => '${await _db.rpc('cancel_leave', params: {'p_id': id})}';
 
-  /// مۆڵەتەکان (کرێکار: هی خۆی؛ چاودێر: تیمەکەی؛ ئەدمین: هەموو)
+  /// مۆڵەتەکان (کرێکار: هی خۆی؛ چاودێر: تیمەکەی؛ سەرپەرشتیار: هەموو)
   static Future<List<Leave>> leaves({bool pendingOnly = false, int? workerId}) async {
     var q = _db.from('leaves').select('*, workers(name, team)');
     if (pendingOnly) q = q.eq('status', 'pending');
@@ -2253,7 +2253,7 @@ class AttendanceService {
   static final Map<String, (DateTime, Future<String?>)> _photoUrls = {};
 
   /// لینکەکان ١ کاتژمێر کار دەکەن؛ دوای ٥٠ خولەک لینکی نوێ وەردەگیرێت
-  /// (ئەپی ئەدمین لەسەر کۆمپیوتەر چەند کاتژمێر کراوە دەمێنێتەوە)
+  /// (ئەپی سەرپەرشتیار لەسەر کۆمپیوتەر چەند کاتژمێر کراوە دەمێنێتەوە)
   static Future<String?> _signed(
       Map<String, (DateTime, Future<String?>)> cache, String bucket, String path) {
     final hit = cache[path];
@@ -2278,7 +2278,7 @@ class AttendanceService {
     return [for (final r in rows) TrackPoint.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
-  // ── ئەدمین ───────────────────────────────────────────────────────
+  // ── سەرپەرشتیار ───────────────────────────────────────────────────────
 
   static Future<int> pendingCount() async {
     try {
@@ -2290,7 +2290,7 @@ class AttendanceService {
     }
   }
 
-  /// ئیزافییە پێشنیارکراوەکانی چاودێران (چاوەڕوانی ئەدمین)
+  /// ئیزافییە پێشنیارکراوەکانی چاودێران (چاوەڕوانی سەرپەرشتیار)
   static Future<List<AttAdjustment>> pendingOvertime() async {
     final rows = await _db
         .from('adjustments')
@@ -2327,7 +2327,7 @@ class AttendanceService {
       .update({'name': name.trim(), 'works_together': ?worksTogether, 'detailed_tracking': ?detailedTracking})
       .eq('key', key);
 
-  /// 🚦 قۆناغی ٢ بۆ یەک تیم (پایلۆت) — تەنها ئەدمین
+  /// 🚦 قۆناغی ٢ بۆ یەک تیم (پایلۆت) — تەنها سەرپەرشتیار
   static Future<void> setTeamPhase2(String key, bool on) =>
       _db.from('teams').update({'self_attendance': on}).eq('key', key);
 
@@ -2381,7 +2381,7 @@ class AttendanceService {
     return r == null ? null : WorkerPrivate.fromMap(r);
   }
 
-  /// کرێکار/چاودێر: تەنها ڕۆژی لەدایکبوونی خۆی (باقی زانیاری کەسی تەنها بۆ ئەدمینە)
+  /// کرێکار/چاودێر: تەنها ڕۆژی لەدایکبوونی خۆی (باقی زانیاری کەسی تەنها بۆ سەرپەرشتیارە)
   static Future<DateTime?> myBirthDate() async {
     final r = await _db.rpc('my_birth_date');
     return r == null ? null : DateTime.tryParse('$r');
@@ -2420,7 +2420,7 @@ class AttendanceService {
     return [for (final r in rows) WorkerDocument.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
-  /// هەموو بەڵگەنامەکانی هەموو کارمەندان (ئەدمین): (workerId, بەڵگەنامە)
+  /// هەموو بەڵگەنامەکانی هەموو کارمەندان (سەرپەرشتیار): (workerId, بەڵگەنامە)
   static Future<List<(int, WorkerDocument)>> allDocuments() async {
     final rows = await _db.from('worker_documents').select().order('created_at') as List;
     return [
@@ -2475,7 +2475,7 @@ class AttendanceService {
   /// لینکی کاتی بۆ وێنە یان بەڵگەنامەیەک
   static Future<String?> docUrl(String path) => _signed(_docUrls, _docsBucket, path);
 
-  /// زیادکردن یان دەستکاریی ڕاستەوخۆی ئەدمین
+  /// زیادکردن یان دەستکاریی ڕاستەوخۆی سەرپەرشتیار
   /// → ژمارەی (id) کەسەکە
   static Future<int> saveWorker({
     int? id,
@@ -2529,13 +2529,13 @@ class AttendanceService {
 
   static Future<void> deleteAdjustment(int id) => _db.from('adjustments').delete().eq('id', id);
 
-  /// لیستی مووچەی مانگ (ئەدمین) — بۆ Excel
+  /// لیستی مووچەی مانگ (سەرپەرشتیار) — بۆ Excel
   static Future<List<PayrollRow>> payroll(DateTime month) async {
     final rows = await _db.rpc('payroll', params: {'p_month': ymd(DateTime(month.year, month.month))}) as List;
     return [for (final r in rows) PayrollRow.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
-  /// 📊 چەند ڕۆژی هەر مانگێک ئامادەبوونی بۆ تۆمار کراوە (تەنها ئەدمین) → {یەکەمی مانگ: ڕۆژ}
+  /// 📊 چەند ڕۆژی هەر مانگێک ئامادەبوونی بۆ تۆمار کراوە (تەنها سەرپەرشتیار) → {یەکەمی مانگ: ڕۆژ}
   static Future<Map<DateTime, int>> attendanceCoverage(DateTime from, DateTime to) async {
     final rows = await _db.rpc('attendance_coverage', params: {'p_from': ymd(from), 'p_to': ymd(to)}) as List;
     return {

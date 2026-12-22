@@ -2,7 +2,7 @@
 //
 // 🎨 ڕووکاری ئەپ — «بەرەبەیانی شەقام»
 //   سەوزی شارەوانی بۆ ناسنامە، پرتەقاڵی جلی ڕەنگاوڕەنگی کرێکاران (hi-vis) تەنها بۆ
-//   گرنگترین کردار و ئاگاداری، ئاسفاڵتی تاریک بۆ لیستی لای ئەدمین.
+//   گرنگترین کردار و ئاگاداری، ئاسفاڵتی تاریک بۆ لیستی لای سەرپەرشتیار.
 //   فۆنت: Noto Kufi Arabic (سەردێڕ، وەک تابلۆی شەقام) + Vazirmatn (نووسین).
 import 'services/app_settings.dart';
 import 'package:flutter/material.dart';
@@ -48,7 +48,7 @@ class AppColors {
   /// پرتەقاڵی جلی کرێکاران — تەنها بۆ گرنگترین کردار
   static const hiVis = Color(0xFFF26B1D);
 
-  /// ئاسفاڵت — لیستی لای ئەدمین
+  /// ئاسفاڵت — لیستی لای سەرپەرشتیار
   static const asphalt = Color(0xFF0B3326);
   static const asphaltLine = Color(0xFF17463A);
 
@@ -391,7 +391,7 @@ class AppTheme {
 ///   • ئاسایی: زێڕینی ڕووت لەسەر باکگراوندی سەوزی تۆخ (چوونەژوورەوە، ڕێنمایی).
 ///   • [splash]: مەدالیای زێڕینی مێتاڵی — شاشەی کردنەوە.
 ///   • [white]: هێڵی سپی — نیشانەی ئاوی کاڵ لەسەر کارتە سەوزەکان.
-/// PDFـی سەر کاغەزی سپی لۆگۆی سەوز (logo_paper) بەکاردێنن، ئایکۆن و سەرپەڕەی ئەدمین AppLogo.
+/// PDFـی سەر کاغەزی سپی لۆگۆی سەوز (logo_paper) بەکاردێنن، ئایکۆن و سەرپەڕەی سەرپەرشتیار AppLogo.
 class AppEmblem extends StatelessWidget {
   const AppEmblem({super.key, this.size = 120, this.splash = false, this.white = false});
 

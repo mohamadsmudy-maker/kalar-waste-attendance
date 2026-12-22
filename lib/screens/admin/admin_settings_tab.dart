@@ -1,6 +1,6 @@
 // lib/screens/admin/admin_settings_tab.dart
 //
-// تابی «ڕێکخستن» ـی پانێڵی ئەدمین (بەشێکە لە admin_screen.dart).
+// تابی «ڕێکخستن» ـی پانێڵی سەرپەرشتیار (بەشێکە لە admin_screen.dart).
 
 part of 'admin_screen.dart';
 

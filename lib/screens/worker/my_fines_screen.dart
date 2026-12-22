@@ -284,8 +284,8 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                     ),
                     child: Text(
                       a.isPending
-                          ? 'چاوەڕوانی پەسەندکردنی ئەدمینە؛ هێشتا ناچێتە سەر مووچەکەت'
-                          : 'ئەدمین ڕەتی کردەوە؛ ناژمێردرێت',
+                          ? 'چاوەڕوانی پەسەندکردنی سەرپەرشتیارە؛ هێشتا ناچێتە سەر مووچەکەت'
+                          : 'سەرپەرشتیار ڕەتی کردەوە؛ ناژمێردرێت',
                       style: TextStyle(fontWeight: FontWeight.w800, color: a.isPending ? attOrange : AppColors.muted),
                     ),
                   ),

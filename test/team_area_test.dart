@@ -19,7 +19,7 @@ void main() {
         [34.61, 45.33],
         ['bad'],
       ],
-      'updated_by': 'ئەدمین',
+      'updated_by': 'سەرپەرشتیار',
     });
     expect(a.points, [const LatLng(34.62, 45.31), const LatLng(34.63, 45.32), const LatLng(34.61, 45.33)]);
     final o = OutsideItem.fromMap({
@@ -48,7 +48,7 @@ void main() {
               LatLng(34.62, 45.31),
               LatLng(34.63, 45.32),
               LatLng(34.61, 45.33),
-            ], updatedBy: 'ئەدمین'),
+            ], updatedBy: 'سەرپەرشتیار'),
           ],
           saver: (team, points) async {
             saved.add((team, points.length));
@@ -60,7 +60,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ناوچەی کاری تیمەکان'), findsOneWidget);
     expect(find.textContaining('3 خاڵ'), findsOneWidget);
-    expect(find.textContaining('دانرا لەلایەن ئەدمین'), findsOneWidget);
+    expect(find.textContaining('دانرا لەلایەن سەرپەرشتیار'), findsOneWidget);
 
     // undo makes it unsaved; fewer than 3 points cannot be saved
     await tester.tap(find.byTooltip('لابردنی دوایین خاڵ'));

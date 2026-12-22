@@ -69,7 +69,7 @@ class ReportsHubScreen extends StatefulWidget {
   final List<AttTeam> teams;
   final List<AttShift> shifts;
 
-  /// کردنەوەی بەشێکی پانێڵی ئەدمین (بۆ نموونە ئەکاونتەکان بۆ باج و کارتی QR)
+  /// کردنەوەی بەشێکی پانێڵی سەرپەرشتیار (بۆ نموونە ئەکاونتەکان بۆ باج و کارتی QR)
   final void Function(int tab)? onTab;
 
   /// لە ناو بەشی «ڕاپۆرت» ی پانێڵ: بێ دوگمەی گەڕانەوە و بێ ناونیشانی دووبارە
@@ -88,7 +88,7 @@ class ReportsHubScreen extends StatefulWidget {
   final Future<List<VehicleCost>> Function(ReportRange r)? workshop;
   final Future<List<RepeatRepair>> Function()? repeats;
 
-  /// ژمارەی تابەکانی پانێڵی ئەدمین
+  /// ژمارەی تابەکانی پانێڵی سەرپەرشتیار
   static const tabWorkers = 3,
       tabReport = 5,
       tabComplaints = 6,

@@ -62,7 +62,7 @@ class _StoreScreenState extends State<StoreScreen> {
   List<StoreMove>? _moves;
   bool _error = false;
 
-  /// گازی نائاسایی ٣٠ ڕۆژی ڕابردوو (تەنها ئەدمین)
+  /// گازی نائاسایی ٣٠ ڕۆژی ڕابردوو (تەنها سەرپەرشتیار)
   List<FuelAlert> _fuelAlerts = const [];
 
   @override
@@ -854,7 +854,7 @@ class _StoreScreenState extends State<StoreScreen> {
   }
 
   /// چوونە ناو ڕاپۆرت: هەفتە / مانگ / ساڵ
-  /// گازی نائاسایی (ئەدمین)
+  /// گازی نائاسایی (سەرپەرشتیار)
   Widget _fuelAlertCard() {
     final a = _fuelAlerts;
     return Material(
@@ -1258,7 +1258,7 @@ class _StoreScreenState extends State<StoreScreen> {
         child: Padding(
           padding: EdgeInsets.all(30),
           child: Text(
-            'هیچ ئۆتۆمبێلێک نییە. ئەدمین لە بەشی «سەیارەکان» زیادیان دەکات.',
+            'هیچ ئۆتۆمبێلێک نییە. سەرپەرشتیار لە بەشی «سەیارەکان» زیادیان دەکات.',
             textAlign: TextAlign.center,
             style: TextStyle(color: _muted),
           ),
@@ -2311,7 +2311,7 @@ class FuelAlertsPage extends StatelessWidget {
             child: Text(
               'ئەمانە بە خۆکاری دۆزراونەتەوە: گاز دوو جار لە یەک ڕۆژدا، گازی نوێ دوای کەمتر لە ٢٠ کم، '
               'یان مەسرەفێک کە زیاتر لە ٤٠٪ لە ئاستی ئاسایی هەمان ئۆتۆمبێل زیاترە. هەموویان مانای دزی نییە؛ '
-              'بەڵام شایەنی پرسیارن. ئەم لیستە تەنها ئەدمین دەیبینێت.',
+              'بەڵام شایەنی پرسیارن. ئەم لیستە تەنها سەرپەرشتیار دەیبینێت.',
               style: TextStyle(color: _muted, height: 1.6, fontSize: AppText.sm),
             ),
           ),
@@ -3128,7 +3128,7 @@ class _ItemSheetState extends State<_ItemSheet> {
   );
 }
 
-// ── ئەدمین: بەرپرسانی مەخزەن (لە لیستی ئیدارە) ──
+// ── سەرپەرشتیار: بەرپرسانی مەخزەن (لە لیستی ئیدارە) ──
 class _KeepersSheet extends StatefulWidget {
   const _KeepersSheet();
 

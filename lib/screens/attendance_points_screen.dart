@@ -1,7 +1,7 @@
 // lib/screens/attendance_points_screen.dart
 //
 // 📍 شوێنی ناردنی ئامادەبوون
-//   • AttendancePointPicker: ئەدمین لەسەر نەخشە خاڵ و تیرەی هەر کەسێک دیاری دەکات.
+//   • AttendancePointPicker: سەرپەرشتیار لەسەر نەخشە خاڵ و تیرەی هەر کەسێک دیاری دەکات.
 //   • AttendancePointsScreen: لیستی هەموو ئەو کەسانەی خاڵیان هەیە + زیادکردن.
 //   • showPointBlockedSheet: کاتێک کەسێک لە دەرەوەی بازنەکەیە، نەخشەیەکی بچووک پیشان دەدات.
 import 'dart:async';
@@ -536,7 +536,7 @@ class _Banner extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// 📋 لیستی هەموو شوێنەکان (ئەدمین)
+// 📋 لیستی هەموو شوێنەکان (سەرپەرشتیار)
 // ═══════════════════════════════════════════════════════════════════════
 
 class AttendancePointsScreen extends StatefulWidget {

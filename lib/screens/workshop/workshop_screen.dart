@@ -294,7 +294,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
                               Padding(
                                 padding: EdgeInsets.all(30),
                                 child: Text(
-                                  'هیچ ئۆتۆمبێلێک نییە. ئەدمین لە بەشی ئۆتۆمبێلەکان زیادی دەکات.',
+                                  'هیچ ئۆتۆمبێلێک نییە. سەرپەرشتیار لە بەشی ئۆتۆمبێلەکان زیادی دەکات.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(color: _muted),
                                 ),
@@ -1786,7 +1786,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
   }
 }
 
-// ── بەرپرسانی وەرشە (ئەدمین) ──
+// ── بەرپرسانی وەرشە (سەرپەرشتیار) ──
 class _StaffSheet extends StatefulWidget {
   const _StaffSheet();
 

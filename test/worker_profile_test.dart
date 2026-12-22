@@ -92,7 +92,7 @@ void main() {
     expect(find.text('ناونیشان'), findsNothing);
     expect(find.text('وێنەی سەرەکی (بۆ بەراورد)'), findsNothing);
     expect(find.byType(TextField), findsNothing);
-    // نایبینێت: بەڵگەنامەکان، تێبینییە زیادەکانی ئەدمین
+    // نایبینێت: بەڵگەنامەکان، تێبینییە زیادەکانی سەرپەرشتیار
     expect(find.text('بەڵگەنامەکان'), findsNothing);
     expect(find.text('بەڵگەنامەی نوێ'), findsNothing);
     expect(find.text('زانیاری زیاتر'), findsNothing);
