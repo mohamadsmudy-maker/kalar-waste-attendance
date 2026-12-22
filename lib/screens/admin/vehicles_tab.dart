@@ -14,6 +14,7 @@ import '../../services/ops_service.dart';
 import '../../services/repair_request_service.dart';
 import '../workshop/repair_requests_screen.dart';
 import '../../theme.dart';
+import '../../widgets/even_grid.dart';
 import '../attendance_widgets.dart';
 import '../store/store_screen.dart';
 import '../workshop/vehicle_stats_screen.dart' show vehicleCode;
@@ -206,7 +207,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                   _kpi(Icons.build_rounded, AppColors.absent, 'تێچووی چاککردنەوە', '${_money(total((r) => r.repairCost))} د.'),
                 ];
                 return Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final k in kpis) SizedBox(width: w, height: 68, child: k),
+                  for (final k in kpis) SizedBox(width: w, child: k),
                 ]);
               }),
               if (widget.isAdmin && infos.isNotEmpty) ...[
@@ -320,40 +321,83 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
       (Icons.car_crash_rounded, const Color(0xFF4B3F8F), 'گۆڕینی ئۆتۆمبێل', 'شۆفێر ئۆتۆمبێلێکی تر بەکاردێنێت',
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VehicleSwapsScreen()))),
     ];
+    // مۆبایل: تۆڕێکی بچووکی ئایکۆن (هەمان ستایلی پەڕەی سەرەکی)، بۆ ئەوەی لیستەکە لە یەکەم شاشەدا دیار بێت
     return LayoutBuilder(builder: (context, c) {
-      final cols = c.maxWidth >= 1150 ? 5 : (c.maxWidth >= 900 ? 3 : (c.maxWidth >= 420 ? 2 : 1));
-      final w = (c.maxWidth - 10 * (cols - 1)) / cols;
-      return Wrap(spacing: 10, runSpacing: 10, children: [
-        for (final (icon, color, title, sub, onTap) in items)
-          SizedBox(
-            width: w,
-            child: Material(
-              color: color,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              child: InkWell(
-                key: Key('vsec-$title'),
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                onTap: onTap,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  child: Row(children: [
-                    Icon(icon, color: AppColors.gold),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-                        Text(sub, style: const TextStyle(color: Colors.white70, fontSize: AppText.sm)),
-                      ]),
-                    ),
-                    const Icon(Icons.chevron_right_rounded, color: Colors.white70),
-                  ]),
+      if (c.maxWidth < 700) {
+        final cols = MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 2 : 4;
+        // ١٦ بۆشایی ناوەوە + ٢ چوارچێوە
+        final w = ((c.maxWidth - 18) / cols).floorToDouble();
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Wrap(runSpacing: 10, children: [
+            for (final (icon, color, title, _, onTap) in items)
+              SizedBox(
+                width: w,
+                child: InkWell(
+                  key: Key('vsec-$title'),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                    child: Column(children: [
+                      _sectionIcon(icon, color),
+                      const SizedBox(height: 6),
+                      Text(title,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: AppText.sm, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                    ]),
+                  ),
                 ),
+              ),
+          ]),
+        );
+      }
+      return EvenGrid(cols: (w) => w >= 900 ? 4 : 2, children: [
+        for (final (icon, color, title, sub, onTap) in items)
+          Material(
+            color: AppColors.surface,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.lg), side: BorderSide(color: AppColors.line)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: Key('vsec-$title'),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                child: Row(children: [
+                  _sectionIcon(icon, color),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
+                      Text(sub, style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
+                    ]),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                ]),
               ),
             ),
           ),
       ]);
     });
   }
+
+  Widget _sectionIcon(IconData icon, Color color) => Container(
+        width: 46,
+        height: 46,
+        decoration: BoxDecoration(
+          color: AppColors.fg(color).withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
+        child: Icon(icon, color: AppColors.fg(color), size: 23),
+      );
 
   Widget _kpi(IconData icon, Color color, String label, String value) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -477,12 +521,14 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                     child: Row(children: [
                       Icon(Icons.build_circle_rounded, size: 17, color: AppColors.hiVisText),
                       const SizedBox(width: 4),
-                      Text(
-                          [
-                            if (i?.stopped == true) 'وەستاوە لە وەرشە',
-                            if (r.openRepairs > 0) '${r.openRepairs} چاککردنەوەی کراوە',
-                          ].join(' • '),
-                          style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.hiVisText)),
+                      Flexible(
+                        child: Text(
+                            [
+                              if (i?.stopped == true) 'وەستاوە لە وەرشە',
+                              if (r.openRepairs > 0) '${r.openRepairs} چاککردنەوەی کراوە',
+                            ].join(' • '),
+                            style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.hiVisText)),
+                      ),
                     ]),
                   ),
               ]),

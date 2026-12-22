@@ -2273,7 +2273,7 @@ class AttKpiTile extends StatelessWidget {
         color: selected ? color.withValues(alpha: .12) : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(color: selected ? color : const Color(0x14000000), width: selected ? 1.6 : 1),
+          side: BorderSide(color: selected ? color : AppColors.line, width: selected ? 1.6 : 1),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -2283,12 +2283,17 @@ class AttKpiTile extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(icon, color: color, size: 22),
               const SizedBox(height: 4),
-              Text(count == null ? '—' : '$count',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.h2, color: color, height: 1.1)),
-              Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700)),
+              // ژمارەی گەورە بچووک دەبێتەوە، نەک دابەش بێت بەسەر دوو دێڕدا
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(count == null ? '—' : '$count',
+                    maxLines: 1,
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.h2, color: color, height: 1.1)),
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label, maxLines: 1, style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700)),
+              ),
             ]),
           ),
         ),

@@ -7,7 +7,7 @@ import '../../services/hub_pdf.dart';
 import '../../services/missing_streets.dart';
 import '../../services/ops_service.dart';
 import '../../services/payout_service.dart';
-import '../../services/people_reports.dart';
+import '../../services/people_reports.dart' hide jobNames;
 import '../../services/payroll_excel.dart';
 import '../../services/staff_list_excel.dart';
 import '../../services/staff_tools.dart';
@@ -542,7 +542,8 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
             ),
           ],
           bottom: PreferredSize(
-            preferredSize: Size.fromHeight(wide ? 56 : 108),
+            // لە دەقی گەورەدا شریتەکان بەرزتر دەبن بۆ ئەوەی نووسین نەبڕدرێت
+            preferredSize: Size.fromHeight((wide ? 56 : 108) + _extraBar(context) * (wide ? 1 : 2)),
             child: Column(children: [_monthBar(), if (!wide) _chips()]),
           ),
         ),
@@ -594,11 +595,14 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     ),
   );
 
+  /// زیادەی بەرزیی شریتەکان لە دەقی گەورەدا
+  double _extraBar(BuildContext context) => ((MediaQuery.textScalerOf(context).scale(1) - 1) * 20).clamp(0, 24).toDouble();
+
   Widget _monthBar() {
     final now = DateTime.now();
     final last = _month.year == now.year && _month.month == now.month;
     return SizedBox(
-      height: 52,
+      height: 52 + _extraBar(context),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -681,7 +685,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
   }
 
   Widget _chips() => SizedBox(
-    height: 52,
+    height: 52 + _extraBar(context),
     child: ListView(
       key: const Key('hub-chips'),
       scrollDirection: Axis.horizontal,
@@ -1087,7 +1091,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                 _personLine(
                   r.workerId,
                   r.name,
-                  '${r.title.isEmpty ? r.job : r.title} • ${_teamName(r.team)}',
+                  '${r.title.isEmpty ? jobNames[r.job] ?? r.job : r.title} • ${_teamName(r.team)}',
                   v(r),
                   c,
                 ),
@@ -2540,10 +2544,14 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     );
   }
 
-  Widget _kpis(List<Widget> k) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpace.md),
-    child: EvenGrid(cols: (w) => w >= 820 ? 5 : 2, gap: 12, children: k),
-  );
+  Widget _kpis(List<Widget> k) {
+    // دەقی زۆر گەورە: یەک کارت لە ڕیزێکدا، بۆ ئەوەی ژمارەکان نەبڕدرێن
+    final big = MediaQuery.textScalerOf(context).scale(1) > 1.5;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.md),
+      child: EvenGrid(cols: (w) => w >= 820 ? 5 : (big ? 1 : 2), gap: 12, children: k),
+    );
+  }
 
   Widget _two(Widget a, Widget b) => LayoutBuilder(
     builder: (_, box) {
@@ -2942,7 +2950,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
   static String _num(num v) => AttendanceService.money(v);
   static String _money(num v) => v.abs() >= 1e6
       ? '${(v / 1e6).toStringAsFixed(v.abs() >= 1e8 ? 0 : 1)} ملیۆن'
-      : '${AttendanceService.money(v)} د';
+      : '${AttendanceService.money(v)} د.';
 }
 
 /// کورتەی یەک تیم بۆ بەراورد
@@ -3030,12 +3038,12 @@ class _Kpi extends StatelessWidget {
                 fontWeight: FontWeight.w900,
                 color: AppColors.ink,
               ),
-              child: value,
+              child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: value),
             ),
             const SizedBox(height: 2),
             DefaultTextStyle.merge(
               style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
-              child: sub,
+              child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: sub),
             ),
             if (delta != null) ...[
               const SizedBox(height: 4),

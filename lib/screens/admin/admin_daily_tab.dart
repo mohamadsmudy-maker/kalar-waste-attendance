@@ -313,8 +313,11 @@ class _DailyHero extends StatelessWidget {
                 Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
                 const SizedBox(width: 5),
                 Flexible(
-                  child: Text(label,
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: AppText.xs)),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(label, maxLines: 1, style: const TextStyle(color: Colors.white70, fontSize: AppText.xs)),
+                  ),
                 ),
               ]),
               Text(loading ? '—' : '$v',

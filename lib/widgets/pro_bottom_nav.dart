@@ -93,8 +93,9 @@ class _ProBottomNavState extends State<ProBottomNav> with SingleTickerProviderSt
         widget.activeColor ?? (isDark ? const Color(0xFF3FBF7A) : const Color(0xFF14563C));
     // ڕەنگێکی جیاواز لە پاشبنەمای شاشە بۆ ئەوەی شریتەکە دیار بێت
     // ڕووناک: شریتی سپی + سێبەرێکی نەرم لە سەرەوە (بێ هێڵی تیژ)
-    final barColor = isDark ? const Color(0xFF1E2233) : Colors.white;
-    final barColorBottom = isDark ? const Color(0xFF171A27) : Colors.white;
+    // تاریک: سەوزی تۆخی هەمان کارتەکان (نەک مۆر)
+    final barColor = isDark ? const Color(0xFF18241F) : Colors.white;
+    final barColorBottom = isDark ? const Color(0xFF121B17) : Colors.white;
     final inactive = isDark ? const Color(0xFF8AA897) : const Color(0xFF6B8577);
 
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
@@ -168,7 +169,8 @@ class _ProBottomNavState extends State<ProBottomNav> with SingleTickerProviderSt
                   top: bump + 12 - outer / 2,
                   width: outer,
                   height: outer,
-                  child: Transform.scale(
+                  // خوێنەری شاشە: خانەی خوارەوە ناو و دۆخی هەیە، بازنەکە دووبارە ناکرێتەوە
+                  child: ExcludeSemantics(child: Transform.scale(
                     // کەمێک «باز» دەدات کاتێک دەگاتە بەشی نوێ
                     scale: 0.86 + 0.14 * Curves.easeOutBack.transform(_c.value),
                     child: GestureDetector(
@@ -243,7 +245,7 @@ class _ProBottomNavState extends State<ProBottomNav> with SingleTickerProviderSt
                         ),
                       ),
                     ),
-                  ),
+                  )),
                 ),
               ],
             );

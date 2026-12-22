@@ -142,6 +142,26 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
 
   void _redraw() => setState(() {});
 
+  /// شتێک نووسراوە یان هەڵبژێردراوە کە بە دەرچوون ون دەبێت؟
+  bool get _touched =>
+      _kind != 'repair' ||
+      [_work, _labor, _shop, _receipt, _odo, _next].any((c) => c.text.trim().isNotEmpty) ||
+      _photo != null ||
+      _rows.any((r) => !r.blank || r.store != null);
+
+  Future<void> _leave(Object? result) async {
+    if (_busy) return;
+    final nav = Navigator.of(context);
+    if (_touched &&
+        !await attConfirm(context,
+            title: 'تۆمار نەکراوە',
+            message: 'ئەوەی نووسیوتە هێشتا تۆمار نەکراوە و ون دەبێت.',
+            action: 'دەرچوون')) {
+      return;
+    }
+    nav.pop(result);
+  }
+
   @override
   void dispose() {
     for (final c in [_work, _labor, _shop, _receipt, _odo, _next]) {
@@ -198,7 +218,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                   ),
                   trailing: x.avgPrice == null
                       ? null
-                      : Text('${_money(x.avgPrice!)} د',
+                      : Text('${_money(x.avgPrice!)} د.',
                           style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: AppColors.deepText)),
                   onTap: () => Navigator.pop(ctx, x),
                 ),
@@ -377,7 +397,10 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: PopScope(
-        canPop: !_busy,
+        canPop: false,
+        onPopInvokedWithResult: (did, result) {
+          if (!did) _leave(result);
+        },
         child: Scaffold(
           backgroundColor: _bg,
           appBar: AppBar(
@@ -822,7 +845,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                                 ListTile(
                                   dense: true,
                                   title: Text(o, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                  trailing: (_names[o] ?? 0) > 0 ? Text('${_money(_names[o]!)} د') : null,
+                                  trailing: (_names[o] ?? 0) > 0 ? Text('${_money(_names[o]!)} د.') : null,
                                   onTap: () => onSel(o),
                                 ),
                             ],

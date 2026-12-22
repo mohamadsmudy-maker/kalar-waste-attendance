@@ -279,7 +279,11 @@ class AppTheme {
         backgroundColor: AppColors.surface,
         selectedColor: AppColors.brand,
         secondarySelectedColor: AppColors.brand,
-        labelStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontWeight: FontWeight.w600, color: AppColors.ink),
+        labelStyle: TextStyle(
+            fontFamily: body,
+            fontFamilyFallback: fallback,
+            fontWeight: FontWeight.w600,
+            color: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.ink)),
         secondaryLabelStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontWeight: FontWeight.w700, color: Colors.white),
         checkmarkColor: Colors.white,
         side: BorderSide(color: AppColors.line),

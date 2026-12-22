@@ -497,7 +497,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
               ),
               Text(
                 [
-                  if (p.amount != null) '${AttendanceService.money(p.amount!)} د',
+                  if (p.amount != null) '${AttendanceService.money(p.amount!)} د.',
                   _hm(p.at),
                   if (p.by.isNotEmpty) p.by,
                 ].join('  •  '),

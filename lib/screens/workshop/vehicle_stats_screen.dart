@@ -503,7 +503,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
                                     ),
                                   ),
                                   Text(
-                                    '${money(r.$4)} د',
+                                    '${money(r.$4)} د.',
                                     style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md),
                                   ),
                                 ],
@@ -722,7 +722,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
       'perKm' => x.perKm,
       _ => x.all,
     };
-    String fmt(num v) => _metric == 'fuel' ? '${v.toStringAsFixed(1)} ل' : '${money(v.round())} د';
+    String fmt(num v) => _metric == 'fuel' ? '${v.toStringAsFixed(1)} ل' : '${money(v.round())} د.';
     final list = [
       for (final x in fleet)
         if (value(x) != null) (x, value(x)!),

@@ -341,10 +341,10 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                 ),
               ),
             ),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm),
+            // یەک دێڕ: وشە لە ناوەڕاستدا ناشکێت
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label, maxLines: 1, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm)),
             ),
           ],
         ),

@@ -2879,6 +2879,8 @@ class _SubstituteSheetState extends State<_SubstituteSheet> {
                         label: Text(m.name),
                         selected: _replaces == m.workerId,
                         selectedColor: attRed.withValues(alpha: 0.2),
+                        labelStyle: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+                        checkmarkColor: AppColors.ink,
                         onSelected: (v) =>
                             setState(() => _replaces = v ? m.workerId : null),
                       ),

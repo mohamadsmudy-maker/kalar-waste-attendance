@@ -605,7 +605,15 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(child: _hero(w, jobIcon)),
-        if (_admin) SliverPersistentHeader(pinned: true, delegate: _TabsHeader(color: _bg, child: _tabBar(tabs))),
+        if (_admin)
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _TabsHeader(
+              color: _bg,
+              extent: 88 + (MediaQuery.textScalerOf(context).scale(AppText.xs) * 1.6 - 18).clamp(0, 40).toDouble(),
+              child: _tabBar(tabs),
+            ),
+          ),
         SliverToBoxAdapter(
           child: Center(
             child: ConstrainedBox(
@@ -1149,15 +1157,27 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             PositionedDirectional(
                               bottom: -2,
                               end: -2,
-                              child: Material(
-                                color: attOrange,
-                                shape: const CircleBorder(side: BorderSide(color: Colors.white, width: 2.5)),
-                                child: InkWell(
-                                  customBorder: const CircleBorder(),
+                              // ناوچەی دەست‌لێدان ٤٨×٤٨، بازنەی بینراو بچووک لە گۆشەکەدا
+                              child: Tooltip(
+                                message: 'گۆڕینی وێنە',
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
                                   onTap: _saving ? null : _changePhoto,
-                                  child: const Padding(
-                                    padding: EdgeInsets.all(6),
-                                    child: Icon(Icons.photo_camera_rounded, size: 14, color: Colors.white),
+                                  child: SizedBox(
+                                    width: 48,
+                                    height: 48,
+                                    child: Align(
+                                      alignment: AlignmentDirectional.bottomEnd,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(6),
+                                        decoration: BoxDecoration(
+                                          color: attOrange,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(color: Colors.white, width: 2.5),
+                                        ),
+                                        child: const Icon(Icons.photo_camera_rounded, size: 14, color: Colors.white),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1215,8 +1235,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                       borderRadius: BorderRadius.circular(AppRadius.lg),
                       border: Border.all(color: Colors.white.withValues(alpha: .12)),
                     ),
-                    child: Row(
-                      children: [
+                    child: _quickGrid(context, [
                         if (w.phone.isNotEmpty)
                           _quick(
                             Icons.call_rounded,
@@ -1236,8 +1255,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             ),
                           ),
                         if (_admin) _quick(Icons.tune_rounded, 'مووچە', _editShifts),
-                      ],
-                    ),
+                    ]),
                   ),
                 ],
               ),
@@ -1288,14 +1306,16 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             child: Icon(icon, size: 20, color: _tab == i ? Colors.white : AppColors.muted),
                           ),
                           const SizedBox(height: 3),
-                          Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: AppText.xs,
-                              fontWeight: FontWeight.w800,
-                              color: _tab == i ? Colors.white : AppColors.muted,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: AppText.xs,
+                                fontWeight: FontWeight.w800,
+                                color: _tab == i ? Colors.white : AppColors.muted,
+                              ),
                             ),
                           ),
                         ],
@@ -1384,6 +1404,15 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     ),
   );
 
+  /// کردارە خێراکان: لە دەقی گەورەدا دوو لە هەر دێڕێک، ئەگینا هەموو لە یەک دێڕ
+  Widget _quickGrid(BuildContext context, List<Widget> items) {
+    if (MediaQuery.textScalerOf(context).scale(1) <= 1.3 || items.length < 3) return Row(children: items);
+    return Column(children: [
+      for (var i = 0; i < items.length; i += 2)
+        Row(children: [items[i], if (i + 1 < items.length) items[i + 1] else const Spacer()]),
+    ]);
+  }
+
   Widget _quick(IconData icon, String label, VoidCallback onTap, {bool ltr = false}) => Expanded(
     child: InkWell(
       borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -1399,12 +1428,14 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               child: Icon(icon, color: attGreen, size: 20),
             ),
             const SizedBox(height: 5),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textDirection: ltr ? TextDirection.ltr : null,
-              style: const TextStyle(color: Colors.white, fontSize: AppText.xs, fontWeight: FontWeight.w700),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                textDirection: ltr ? TextDirection.ltr : null,
+                style: const TextStyle(color: Colors.white, fontSize: AppText.xs, fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),
@@ -2057,7 +2088,7 @@ class DocImage extends StatelessWidget {
           ? Icon(Icons.person_rounded, size: radius, color: AppColors.muted)
           : Text(
               String.fromCharCode(t.runes.first),
-              style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: radius * 0.85, height: 1.1),
+              style: TextStyle(color: AppColors.fg(c), fontWeight: FontWeight.w800, fontSize: radius * 0.85, height: 1.1),
             ),
     );
     if (p == null) return empty;
@@ -2627,15 +2658,16 @@ class _JobTile extends StatelessWidget {
 
 /// تابەکان لە سەرەوە دەمێننەوە کاتی سکرۆڵ
 class _TabsHeader extends SliverPersistentHeaderDelegate {
-  _TabsHeader({required this.child, required this.color});
+  _TabsHeader({required this.child, required this.color, required this.extent});
 
   final Widget child;
   final Color color;
+  final double extent;
 
   @override
-  double get minExtent => 88;
+  double get minExtent => extent;
   @override
-  double get maxExtent => 88;
+  double get maxExtent => extent;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>

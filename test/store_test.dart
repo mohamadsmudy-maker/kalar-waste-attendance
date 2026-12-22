@@ -105,6 +105,42 @@ void main() {
     expect(find.textContaining('گاز تەنها بە سکانی QR دەدرێت'), findsOneWidget);
   });
 
+  testWidgets('leaving the give screen with a filled basket asks first', (t) async {
+    await t.binding.setSurfaceSize(const Size(420, 1400));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) => TextButton(
+            onPressed: () => Navigator.of(c).push(MaterialPageRoute(
+              builder: (_) => StoreIssueScreen(items: _items, target: const StoreTarget.worker(5, 'ئەحمەد'), lastLoader: (i, to) async => const []),
+            )),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('گسک'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('issue-qty')), '2');
+    await t.pump();
+    await t.tap(find.byKey(const Key('issue-add')));
+    await t.pumpAndSettle();
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.text('لیستەکە نەدراوە'), findsOneWidget);
+    await t.tap(find.text('پاشگەزبوونەوە'));
+    await t.pumpAndSettle();
+    expect(find.byType(StoreIssueScreen), findsOneWidget, reason: 'stays on the screen');
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    await t.tap(find.text('دەرچوون'));
+    await t.pumpAndSettle();
+    expect(find.byType(StoreIssueScreen), findsNothing);
+  });
+
   testWidgets('shows when the item was last given and swaps a broken one', (t) async {
     await t.binding.setSurfaceSize(const Size(420, 1600));
     addTearDown(() => t.binding.setSurfaceSize(null));

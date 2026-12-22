@@ -118,6 +118,20 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     }
   }
 
+  /// دەرچوون: ئەگەر شتێک لە لیستی دان ماوە و نەدراوە، سەرەتا دەپرسێت
+  Future<void> _leave() async {
+    if (_busy) return;
+    final nav = Navigator.of(context);
+    if (_cart.isNotEmpty &&
+        !await attConfirm(context,
+            title: 'لیستەکە نەدراوە',
+            message: '${_cart.length} شت لە لیستی دان ماون. ئەگەر دەرچیت ون دەبن.',
+            action: 'دەرچوون')) {
+      return;
+    }
+    nav.pop(_changed);
+  }
+
   @override
   void dispose() {
     _qty.dispose();
@@ -486,15 +500,17 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_busy,
-      onPopInvokedWithResult: (did, _) {},
+      canPop: false,
+      onPopInvokedWithResult: (did, _) {
+        if (!did) _leave();
+      },
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
           backgroundColor: _bg,
           appBar: AppBar(
             title: const Text('دانی کەرەستە', style: TextStyle(fontWeight: FontWeight.w900)),
-            leading: BackButton(onPressed: _busy ? null : () => Navigator.of(context).pop(_changed)),
+            leading: BackButton(onPressed: _busy ? null : _leave),
           ),
           body: LayoutBuilder(
             builder: (context, c) {

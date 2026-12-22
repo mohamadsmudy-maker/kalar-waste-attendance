@@ -1143,8 +1143,10 @@ class _Kpi extends StatelessWidget {
           Icon(icon, color: const Color(0xCCFFFFFF), size: 20),
           const SizedBox(height: 4),
           Text(value, style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900, height: 1.2)),
-          Text(short ?? label, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(short ?? label, maxLines: 1, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm)),
+          ),
         ]),
       );
 

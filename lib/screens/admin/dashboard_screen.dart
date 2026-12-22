@@ -583,15 +583,18 @@ class _MonthStrip extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Text(
-                          label(months[i].month),
-                          maxLines: 1,
-                          overflow: TextOverflow.fade,
-                          softWrap: false,
-                          style: TextStyle(
-                            fontSize: AppText.xs,
-                            fontWeight: i == selected ? FontWeight.w800 : FontWeight.w600,
-                            color: i == selected ? Colors.white : Colors.white60,
+                        // ناوی مانگ لە دەقی گەورەدا بچووک دەبێتەوە، نەک ببڕدرێت
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label(months[i].month),
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(
+                              fontSize: AppText.xs,
+                              fontWeight: i == selected ? FontWeight.w800 : FontWeight.w600,
+                              color: i == selected ? Colors.white : Colors.white60,
+                            ),
                           ),
                         ),
                       ],
@@ -1211,15 +1214,17 @@ class _TrendCard extends StatelessWidget {
                                         ),
                                 ),
                                 const SizedBox(height: 6),
-                                Text(
-                                  label(months[i].month),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.fade,
-                                  softWrap: false,
-                                  style: TextStyle(
-                                    fontSize: AppText.xs,
-                                    fontWeight: i == selected ? FontWeight.w800 : FontWeight.w600,
-                                    color: i == selected ? AppColors.deepText : _muted,
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    label(months[i].month),
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: TextStyle(
+                                      fontSize: AppText.xs,
+                                      fontWeight: i == selected ? FontWeight.w800 : FontWeight.w600,
+                                      color: i == selected ? AppColors.deepText : _muted,
+                                    ),
                                   ),
                                 ),
                               ],

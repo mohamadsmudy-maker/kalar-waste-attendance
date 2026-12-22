@@ -78,6 +78,43 @@ void main() {
     expect(_v.oilLeft, 290);
   });
 
+  testWidgets('leaving a half-written repair form asks first; an empty one just closes', (t) async {
+    t.view.physicalSize = const Size(900, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (c) => TextButton(
+          onPressed: () => Navigator.of(c).push(MaterialPageRoute(
+            builder: (_) => RepairFormScreen(vehicle: _v, partNames: const {}, storeItems: const []),
+          )),
+          child: const Text('open'),
+        ),
+      ),
+    ));
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.byType(RepairFormScreen), findsNothing, reason: 'nothing typed yet');
+
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('repair-work')), 'گۆڕینی تایە');
+    await t.pump();
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.text('تۆمار نەکراوە'), findsOneWidget);
+    await t.tap(find.text('پاشگەزبوونەوە'));
+    await t.pumpAndSettle();
+    expect(find.byType(RepairFormScreen), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    await t.tap(find.text('دەرچوون'));
+    await t.pumpAndSettle();
+    expect(find.byType(RepairFormScreen), findsNothing);
+  });
+
   testWidgets('parts × price + labour add up and are sent', (t) async {
     RepairDraft? sent;
     await _form(

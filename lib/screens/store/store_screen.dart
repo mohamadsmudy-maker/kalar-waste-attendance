@@ -538,6 +538,8 @@ class _StoreScreenState extends State<StoreScreen> {
                       ),
                   ],
                   child: Container(
+                    // لانیکەم ٤٨×٤٨ بۆ ئەوەی بە پەنجە بە ئاسانی دابگیرێت
+                    constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: .12),
@@ -545,7 +547,7 @@ class _StoreScreenState extends State<StoreScreen> {
                       border: Border.all(color: Colors.white24),
                     ),
                     // شاشەی پان: ئامرازەکان لە پانێڵی لای ڕاستیش دیارن، بۆیە لێرە تەنها ئایکۆنە
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                       const Icon(Icons.apps_rounded, color: Colors.white, size: 20),
                       if (MediaQuery.sizeOf(context).width < _wideAt) ...[
                         const SizedBox(width: 6),
@@ -1865,11 +1867,12 @@ class _ItemTile extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
+                      // دوو دێڕ (بە هەمان بەرزیی ئایکۆنەکە)، بۆ ئەوەی ناوی درێژ نەبڕدرێت
                       child: Text(
                         item.name,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg),
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, height: 1.2),
                       ),
                     ),
                   ],
@@ -3087,7 +3090,7 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
             if (_linesCost > 0)
               Padding(
                 padding: const EdgeInsets.only(left: 8),
-                child: Text('${storeQty(_linesCost)} د',
+                child: Text('${storeQty(_linesCost)} د.',
                     style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.brand)),
               ),
           ]),
@@ -3098,7 +3101,7 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '${it.name}: ${storeQty(q)} ${it.unit}${cost == null ? '' : ' • ${storeQty(cost)} د'}',
+                  '${it.name}: ${storeQty(q)} ${it.unit}${cost == null ? '' : ' • ${storeQty(cost)} د.'}',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),

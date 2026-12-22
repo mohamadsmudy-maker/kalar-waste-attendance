@@ -729,8 +729,8 @@ class _VehicleTile extends StatelessWidget {
                       ])
                     : Row(
                         children: [
-                          _stat('ئەم مانگە', '${money(v.costMonth)} د'),
-                          _stat('ئەمساڵ', '${money(v.costYear)} د'),
+                          _stat('ئەم مانگە', '${money(v.costMonth)} د.'),
+                          _stat('ئەمساڵ', '${money(v.costYear)} د.'),
                           _stat('چاککردنەوە', '${v.countYear}'),
                         ],
                       ),
@@ -1407,8 +1407,8 @@ class _VehicleHead extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              stat('ئەم مانگە', '${money(v.costMonth)} د'),
-              stat('ئەمساڵ', '${money(v.costYear)} د'),
+              stat('ئەم مانگە', '${money(v.costMonth)} د.'),
+              stat('ئەمساڵ', '${money(v.costYear)} د.'),
               stat('چاککردنەوە', '${v.countYear}'),
             ],
           ),
@@ -1426,7 +1426,7 @@ class _VehicleHead extends StatelessWidget {
                   const Text('تێچووی تەواوی ئەم مانگە', style: TextStyle(color: Colors.white60, fontSize: AppText.xs)),
                   const SizedBox(height: 4),
                   Text(
-                    '${money(v.totalMonth)} د',
+                    '${money(v.totalMonth)} د.',
                     style: TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: AppText.xl),
                   ),
                   const SizedBox(height: 4),
@@ -1986,7 +1986,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
                         ),
                         const SizedBox(width: 8),
                         Expanded(child: Text(x.$1, style: const TextStyle(fontWeight: FontWeight.w700))),
-                        Text('${money(x.$2)} د', style: const TextStyle(fontWeight: FontWeight.w900)),
+                        Text('${money(x.$2)} د.', style: const TextStyle(fontWeight: FontWeight.w900)),
                         const SizedBox(width: 8),
                         SizedBox(
                           width: 44,
@@ -2056,7 +2056,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
                       if (rows[i].fuelLiters > 0) 'گاز ${storeQty(rows[i].fuelLiters)} لیتر',
                       if (rows[i].perKm != null) '${money(rows[i].perKm!)} د/کم',
                     ].join(' • '),
-                    value: '${money(rows[i].all)} د',
+                    value: '${money(rows[i].all)} د.',
                     share: top <= 0 ? 0 : (rows[i].all / top).toDouble(),
                     color: _steel,
                     chips: [
@@ -2085,7 +2085,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
                     rank: i + 1,
                     title: repairKinds[r.kinds[i].kind] ?? r.kinds[i].kind,
                     sub: '${r.kinds[i].n} جار',
-                    value: '${money(r.kinds[i].cost)} د',
+                    value: '${money(r.kinds[i].cost)} د.',
                     share: kTop <= 0 ? 0 : (r.kinds[i].cost / kTop).toDouble(),
                     color: _steel,
                   ),
@@ -2101,7 +2101,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
                     rank: i + 1,
                     title: r.shops[i].shop,
                     sub: '${r.shops[i].n} چاککردنەوە',
-                    value: '${money(r.shops[i].cost)} د',
+                    value: '${money(r.shops[i].cost)} د.',
                     share: sTop <= 0 ? 0 : (r.shops[i].cost / sTop).toDouble(),
                     color: _gold,
                   ),

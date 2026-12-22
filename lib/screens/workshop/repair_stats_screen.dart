@@ -76,7 +76,11 @@ class _RepairStatsScreenState extends State<RepairStatsScreen> {
           alignment: AlignmentDirectional.centerStart,
           child: Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl, color: c)),
         ),
-        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(label, maxLines: 1, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+        ),
       ]),
     ),
   );
@@ -94,7 +98,7 @@ class _RepairStatsScreenState extends State<RepairStatsScreen> {
         Icon(icon, size: 18, color: color),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: color)),
+          child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: color)),
         ),
       ]),
       const SizedBox(height: 10),
@@ -185,7 +189,7 @@ class _RepairStatsScreenState extends State<RepairStatsScreen> {
                           const SizedBox(width: 8),
                           _kpi('لە چاککردنەوەدا', '${st.accepted}', const Color(0xFF6A5ACD), Icons.build_rounded),
                           const SizedBox(width: 8),
-                          _kpi('کۆی تێچوو', '${_money(st.cost)} د', AppColors.ink, Icons.payments_rounded),
+                          _kpi('کۆی تێچوو', '${_money(st.cost)} د.', AppColors.ink, Icons.payments_rounded),
                         ]),
                         const SizedBox(height: 12),
                         _card('خێرایی وەرشە', Icons.speed_rounded, AppColors.brand, [
@@ -203,7 +207,7 @@ class _RepairStatsScreenState extends State<RepairStatsScreen> {
                           _card('نرخی چاککردنەوە بەپێی ئۆتۆمبێل', Icons.payments_rounded, AppColors.present, [
                             for (final v in st.byVehicleCost.take(8))
                               _bar(v.name, v.cost, st.byVehicleCost.first.cost, AppColors.present,
-                                  trailing: '${_money(v.cost)} د', onTap: () => _vehicle(v)),
+                                  trailing: '${_money(v.cost)} د.', onTap: () => _vehicle(v)),
                           ]),
                         _card('جۆری کێشە', Icons.category_rounded, const Color(0xFF6A5ACD), [
                           for (final e in (st.byTag.entries.toList()..sort((a, b) => b.value.compareTo(a.value))))

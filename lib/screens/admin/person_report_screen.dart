@@ -108,7 +108,7 @@ class _PersonReportScreenState extends State<PersonReportScreen> {
               Text(
                 last == null
                     ? 'ڕاپۆرتی ١٢ مانگ'
-                    : '${last.title.isEmpty ? last.job : last.title} • ڕاپۆرتی ١٢ مانگ',
+                    : '${last.title.isEmpty ? jobNames[last.job] ?? last.job : last.title} • ڕاپۆرتی ١٢ مانگ',
                 style: const TextStyle(
                   fontSize: AppText.xs,
                   color: Colors.white70,
@@ -172,17 +172,17 @@ class _PersonReportScreenState extends State<PersonReportScreen> {
                               ),
                               _stat(
                                 'لێبڕین',
-                                '${AttendanceService.money(sum((r) => r.deductions))} د',
+                                '${AttendanceService.money(sum((r) => r.deductions))} د.',
                                 attRed,
                               ),
                               _stat(
                                 'ئیزافی',
-                                '${AttendanceService.money(sum((r) => r.overtime))} د',
+                                '${AttendanceService.money(sum((r) => r.overtime))} د.',
                                 AppColors.brand,
                               ),
                               _stat(
                                 'کۆی مووچە',
-                                '${AttendanceService.money(sum((r) => r.net))} د',
+                                '${AttendanceService.money(sum((r) => r.net))} د.',
                                 AppColors.brandDeep,
                               ),
                             ],
@@ -217,12 +217,17 @@ class _PersonReportScreenState extends State<PersonReportScreen> {
           style: TextStyle(color: AppColors.muted, fontSize: AppText.sm),
         ),
         const SizedBox(height: 4),
-        Text(
-          value,
-          style: TextStyle(
-            color: color,
-            fontWeight: FontWeight.w900,
-            fontSize: AppText.lg,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            value,
+            maxLines: 1,
+            style: TextStyle(
+              color: AppColors.fg(color),
+              fontWeight: FontWeight.w900,
+              fontSize: AppText.lg,
+            ),
           ),
         ),
       ],
@@ -256,7 +261,7 @@ class _PersonReportScreenState extends State<PersonReportScreen> {
   Widget _chart(List<(DateTime, PayrollRow?)> months) => SizedBox(
     key: const Key('person-chart'),
     height: 150,
-    child: Row(
+    child: LayoutBuilder(builder: (_, box) => Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         for (final (m, r) in months)
@@ -299,7 +304,8 @@ class _PersonReportScreenState extends State<PersonReportScreen> {
                       height: 16,
                       child: FittedBox(
                         child: Text(
-                          kuMonths[m.month - 1],
+                          // ستوونی تەسک: ژمارەی مانگ (ناوەکە لە tooltip دایە)
+                          box.maxWidth / months.length < 48 ? '${m.month}' : kuMonths[m.month - 1],
                           style: TextStyle(
                             fontSize: AppText.xs,
                             color: AppColors.muted,
@@ -313,7 +319,7 @@ class _PersonReportScreenState extends State<PersonReportScreen> {
             ),
           ),
       ],
-    ),
+    )),
   );
 
   Widget _table(List<(DateTime, PayrollRow?)> months) {

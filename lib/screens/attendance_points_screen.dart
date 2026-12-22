@@ -397,6 +397,8 @@ class _AttendancePointPickerState extends State<AttendancePointPicker> {
                         label: Text(r >= 1000 ? '${r ~/ 1000} کم' : '$r م'),
                         selected: _radius == r,
                         selectedColor: _pointBlue.withValues(alpha: .16),
+                        labelStyle: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+                        checkmarkColor: AppColors.ink,
                         onSelected: (_) {
                           setState(() => _radius = r);
                           if (_center != null) _map.move(_center!, _zoomFor(r));

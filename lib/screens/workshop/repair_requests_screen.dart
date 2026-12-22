@@ -406,7 +406,7 @@ class _RepairRequestPageState extends State<RepairRequestPage> {
                               style: FilledButton.styleFrom(backgroundColor: AppColors.present, minimumSize: const Size.fromHeight(46)),
                               onPressed: _busy ? null : _accept,
                               icon: const Icon(Icons.thumb_up_alt_rounded, size: 18),
-                              label: const Text('قبوڵ', style: TextStyle(fontWeight: FontWeight.w900)),
+                              label: const _OneLine('قبوڵ', weight: FontWeight.w900),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -420,7 +420,7 @@ class _RepairRequestPageState extends State<RepairRequestPage> {
                               ),
                               onPressed: _busy ? null : _reject,
                               icon: const Icon(Icons.block_rounded, size: 18),
-                              label: const Text('ڕەتکردنەوە', style: TextStyle(fontWeight: FontWeight.w900)),
+                              label: const _OneLine('ڕەتکردنەوە', weight: FontWeight.w900),
                             ),
                           ),
                         ]),
@@ -606,13 +606,16 @@ class _RepairRequestsScreenState extends State<RepairRequestsScreen> {
 
   Widget _tab(_Rq f, String label, int n, Color c) {
     final on = _f == f;
+    // لەسەر پاشبنەمای کاڵ: تۆخ لە ڕووناکدا، کاڵ لە تاریکدا
+    final fg = AppColors.dark ? AppColors.fg(c) : AppColors.fill(c);
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 8),
       child: ChoiceChip(
         key: Key('rq-f-${f.name}'),
         selected: on,
         selectedColor: c.withValues(alpha: .18),
-        label: Text('$label  $n', style: TextStyle(fontWeight: FontWeight.w800, color: on ? c : AppColors.ink)),
+        checkmarkColor: fg,
+        label: Text('$label  $n', style: TextStyle(fontWeight: FontWeight.w800, color: on ? fg : AppColors.ink)),
         onSelected: (_) => setState(() => _f = f),
       ),
     );
@@ -721,7 +724,7 @@ class _RepairRequestsScreenState extends State<RepairRequestsScreen> {
                                                     style: FilledButton.styleFrom(backgroundColor: AppColors.present),
                                                     onPressed: () => _run(() => RepairRequestService.accept(r.id), 'قبوڵکرا و شۆفێر ئاگادار کرایەوە'),
                                                     icon: const Icon(Icons.check_rounded, size: 18),
-                                                    label: const Text('قبوڵ', style: TextStyle(fontWeight: FontWeight.w800)),
+                                                    label: const _OneLine('قبوڵ'),
                                                   ),
                                                 ),
                                                 const SizedBox(width: 8),
@@ -731,7 +734,7 @@ class _RepairRequestsScreenState extends State<RepairRequestsScreen> {
                                                     style: OutlinedButton.styleFrom(foregroundColor: attRed, side: BorderSide(color: attRed)),
                                                     onPressed: () => _reject(r),
                                                     icon: const Icon(Icons.block_rounded, size: 18),
-                                                    label: const Text('ڕەتکردنەوە', style: TextStyle(fontWeight: FontWeight.w800)),
+                                                    label: const _OneLine('ڕەتکردنەوە'),
                                                   ),
                                                 ),
                                               ])
@@ -747,4 +750,17 @@ class _RepairRequestsScreenState extends State<RepairRequestsScreen> {
       ),
     );
   }
+}
+
+/// نووسینی دوگمە لە یەک دێڕ: لە دەقی گەورەدا بچووک دەبێتەوە، ناشکێت
+class _OneLine extends StatelessWidget {
+  const _OneLine(this.text, {this.weight = FontWeight.w800});
+  final String text;
+  final FontWeight weight;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(text, maxLines: 1, softWrap: false, style: TextStyle(fontWeight: weight)),
+      );
 }

@@ -387,7 +387,8 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
                         ),
                       ),
                 FilterChip(
-                  avatar: Icon(_inactive ? Icons.visibility_rounded : Icons.visibility_off_rounded, size: 18),
+                  avatar: Icon(_inactive ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                      size: 18, color: _inactive ? Colors.white : null),
                   label: const Text('لابراوەکانیش'),
                   selected: _inactive,
                   showCheckmark: false,

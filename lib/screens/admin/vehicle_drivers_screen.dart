@@ -200,6 +200,13 @@ class _VehicleDriversScreenState extends State<VehicleDriversScreen> {
   Widget _row(VehicleInfo v) {
     final has = _has(v);
     final code = vehicleCode(v.id);
+    final bigText = MediaQuery.textScalerOf(context).scale(1) > 1.4;
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.xl)),
+      child: Text(code,
+          textDirection: TextDirection.ltr, style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .5, color: AppColors.brand)),
+    );
     return Container(
       key: Key('vd-row-${v.id}'),
       margin: const EdgeInsets.only(bottom: 8),
@@ -227,23 +234,19 @@ class _VehicleDriversScreenState extends State<VehicleDriversScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(has ? v.driverName! : 'شۆفێر دیاری نەکراوە',
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: has ? AppColors.ink : AppColors.muted)),
                 const SizedBox(height: 2),
                 Text([v.name, if (v.plate?.isNotEmpty ?? false) v.plate!].join(' • '),
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+                    maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                 if ((v.driverPhone ?? '').isNotEmpty)
                   Text(v.driverPhone!, textDirection: TextDirection.ltr, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+                // دەقی گەورە: کۆدەکە لە ژێر ناو، بۆ ئەوەی زانیارییەکان جێیان ببێتەوە
+                if (bigText) Padding(padding: const EdgeInsets.only(top: 6), child: chip),
               ]),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.xl)),
-              child: Text(code,
-                  textDirection: TextDirection.ltr,
-                  style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .5, color: AppColors.brand)),
-            ),
+            if (!bigText) chip,
             IconButton(
               tooltip: 'کۆپی کۆد',
               icon: Icon(Icons.copy_rounded, size: 20, color: AppColors.muted),

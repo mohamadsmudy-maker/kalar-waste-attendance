@@ -12,9 +12,9 @@
 import '../help_screen.dart';
 import '../settings_screen.dart';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../attendance_points_screen.dart';
@@ -50,6 +50,7 @@ import 'fine_reasons_card.dart';
 import 'holidays_card.dart';
 import 'leaves_tab.dart';
 import 'payroll_import_screen.dart';
+import 'quick_search.dart';
 import 'stats_tab.dart';
 import '../reports/people_report_screens.dart';
 import '../../services/store_report.dart' show ReportRange, ReportSpan;
@@ -301,6 +302,23 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
             _ => const WorkshopScreen(admin: true),
           }));
 
+  /// 🔎 گەڕانی خێرا: کارمەند، ئۆتۆمبێل و هەموو بەشەکان
+  void _search() => QuickSearch.show(
+        context,
+        teams: _teams ?? const [],
+        shifts: _shifts,
+        sections: [
+          // ٦ = سکاڵا (شاراوە)
+          for (final (i, (icon, label, _)) in _sections.indexed)
+            if (i != 6) (icon: icon, label: label, open: () => _goTab(i)),
+          (icon: Icons.assessment_rounded, label: 'ڕاپۆرتەکان', open: () => _goTab(_reports)),
+          (icon: Icons.how_to_reg_rounded, label: 'داواکاری ئەکاونت', open: () => _goTab(_accountRequests)),
+          (icon: Icons.face_retouching_natural_rounded, label: 'وێنەی سەرەکی', open: () => _goTab(_faces)),
+          (icon: Icons.swap_horiz_rounded, label: 'گۆڕینی ئۆتۆمبێل', open: () => _goTab(_swaps)),
+          for (final (icon, label, _, i) in _extras) (icon: icon, label: label, open: () => _openExtra(i)),
+        ],
+      );
+
   /// کلیک لەسەر کارتێکی داشبۆرد
   void _openDash(String key) {
     final nav = Navigator.of(context);
@@ -502,6 +520,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
               ),
               actions: [
                 IconButton(
+                  key: const Key('admin-search'),
+                  tooltip: 'گەڕانی خێرا',
+                  icon: const Icon(Icons.search_rounded),
+                  onPressed: _search,
+                ),
+                IconButton(
                   tooltip: 'پەسەندکردنی وێنەی سەرەکی',
                   icon: const Icon(Icons.face_retouching_natural_rounded),
                   onPressed: _openFaces,
@@ -551,7 +575,14 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   }
 
   /// کۆمپیوتەر: لیستی ئاسفاڵتی لای ڕاست + ناوەڕۆک
-  Widget _wide() => Scaffold(
+  Widget _wide() => CallbackShortcuts(
+    bindings: {
+      const SingleActivator(LogicalKeyboardKey.keyK, control: true): _search,
+      const SingleActivator(LogicalKeyboardKey.keyK, meta: true): _search,
+    },
+    child: Focus(
+      autofocus: true,
+      child: Scaffold(
     body: Row(children: [
       _AdminSidebar(
         sections: _sections,
@@ -565,7 +596,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       ),
       Expanded(
         child: Column(children: [
-          _AdminHeader(sections: _sections, onRefresh: _loadBase),
+          _AdminHeader(sections: _sections, onRefresh: _loadBase, onSearch: _search),
           Expanded(
             child: Align(
               alignment: AlignmentDirectional.topStart,
@@ -575,7 +606,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         ]),
       ),
     ]),
-  );
+  )));
 }
 
 /// لیستی لای سەرپەرشتیار: ئاسفاڵتی تاریک، بەشی هەڵبژێردراو هێڵێکی پرتەقاڵی وەک هێڵی شەقامی هەیە
@@ -837,10 +868,11 @@ class _SideItem extends StatelessWidget {
 
 /// سەرەوەی ناوەڕۆک لە کۆمپیوتەر: ناوی بەش + ڕۆژی ئەمڕۆ
 class _AdminHeader extends StatelessWidget {
-  const _AdminHeader({required this.sections, required this.onRefresh});
+  const _AdminHeader({required this.sections, required this.onRefresh, required this.onSearch});
 
   final List<(IconData, String, int)> sections;
   final VoidCallback onRefresh;
+  final VoidCallback onSearch;
 
 
   @override
@@ -859,6 +891,26 @@ class _AdminHeader extends StatelessWidget {
           Expanded(
             child: Text(sections[tabs.index].$2, style: Theme.of(context).textTheme.headlineSmall),
           ),
+          // دوگمەیەک وەک خانەی گەڕان (Ctrl+K)
+          OutlinedButton(
+            key: const Key('admin-search'),
+            onPressed: onSearch,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.muted,
+              backgroundColor: AppColors.surface,
+              side: BorderSide(color: AppColors.line),
+              minimumSize: const Size(260, 44),
+              alignment: AlignmentDirectional.centerStart,
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: const [
+              Icon(Icons.search_rounded, size: 20),
+              SizedBox(width: 8),
+              Text('گەڕان…'),
+              SizedBox(width: 60),
+              Text('Ctrl+K', textDirection: TextDirection.ltr, style: TextStyle(fontSize: AppText.xs)),
+            ]),
+          ),
+          const SizedBox(width: 16),
           Text(kuLongDate(now, year: true),
               style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColors.muted)),
           const SizedBox(width: 8),

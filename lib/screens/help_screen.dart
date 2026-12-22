@@ -361,11 +361,11 @@ class _HelpScreenState extends State<HelpScreen> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(r.icon, size: 18, color: r == _role ? AppColors.deepText : Colors.white),
+                      Icon(r.icon, size: 18, color: r == _role ? AppColors.brandDeep : Colors.white),
                       const SizedBox(width: 6),
                       Text(r.label,
                           style: TextStyle(
-                              color: r == _role ? AppColors.deepText : Colors.white,
+                              color: r == _role ? AppColors.brandDeep : Colors.white,
                               fontWeight: FontWeight.w800)),
                     ]),
                   ),
@@ -488,7 +488,7 @@ class HelpRoute extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     child: i == steps.length - 1 && steps.length > 1
-                        ? Icon(Icons.flag_rounded, size: 17, color: AppColors.deepText)
+                        ? const Icon(Icons.flag_rounded, size: 17, color: AppColors.brandDeep)
                         : Text('${i + 1}',
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                   ),

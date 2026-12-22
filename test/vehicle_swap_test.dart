@@ -85,6 +85,27 @@ void main() {
     expect(find.byKey(const Key('swap-mine-cancel')), findsNothing);
   });
 
+  testWidgets('driver: cancelling a request asks first', (t) async {
+    final cancelled = <int>[];
+    SwapApi.list = ({DateTime? date, int days = 1}) async => [swap(mine: true, canDecide: false)];
+    SwapApi.cancel = (id) async {
+      cancelled.add(id);
+      return 'ok';
+    };
+    await pumpApp(t, const Scaffold(body: SingleChildScrollView(child: MySwapCard(vehicleId: 1))));
+    await t.tap(find.byKey(const Key('swap-mine-cancel')));
+    await t.pumpAndSettle();
+    expect(find.text('داوای گۆڕینی ئۆتۆمبێل هەڵبوەشێنرێتەوە؟'), findsOneWidget);
+    await t.tap(find.text('پاشگەزبوونەوە'));
+    await t.pumpAndSettle();
+    expect(cancelled, isEmpty);
+    await t.tap(find.byKey(const Key('swap-mine-cancel')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('هەڵوەشاندنەوە').last);
+    await t.pumpAndSettle();
+    expect(cancelled, [1]);
+  });
+
   testWidgets('supervisor approves and rejects with a reason', (t) async {
     final decided = <(int, bool, String?)>[];
     var data = [swap(id: 1), swap(id: 2, startAt: null)];

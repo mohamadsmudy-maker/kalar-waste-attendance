@@ -103,7 +103,7 @@ class ReportPeriodBar extends StatelessWidget {
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   color: s == range.span
-                                      ? AppColors.deepText
+                                      ? AppColors.brandDeep
                                       : Colors.white70,
                                 ),
                               ),

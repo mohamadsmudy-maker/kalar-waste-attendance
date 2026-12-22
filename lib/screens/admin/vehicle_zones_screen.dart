@@ -681,6 +681,8 @@ class _ZoneEditorState extends State<_ZoneEditor> {
               label: Text('${s.name} (${_sel[s.key]?.length ?? 0})'),
               selected: _shift == s.key,
               selectedColor: c.withValues(alpha: .18),
+              labelStyle: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+              checkmarkColor: AppColors.ink,
               onSelected: (_) => setState(() => _shift = s.key),
             ),
         ]),
@@ -711,7 +713,8 @@ class _ZoneEditorState extends State<_ZoneEditor> {
               label: Text(n),
               selected: cur.contains(n),
               selectedColor: c.withValues(alpha: .2),
-              checkmarkColor: c,
+              labelStyle: TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink),
+              checkmarkColor: AppColors.ink,
               onSelected: (on) => setState(() {
                 _sel[_shift] ??= <String>{};
                 on ? _sel[_shift]!.add(n) : _sel[_shift]!.remove(n);

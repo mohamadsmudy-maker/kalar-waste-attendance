@@ -50,6 +50,10 @@ IconData swapStatusIcon(String s) => switch (s) {
       _ => Icons.hourglass_top_rounded,
     };
 
+/// هەڵوەشاندنەوە بە یەک دەست‌لێدان نەبێت
+Future<bool> _confirmCancel(BuildContext context) =>
+    attConfirm(context, title: 'داوای گۆڕینی ئۆتۆمبێل هەڵبوەشێنرێتەوە؟', action: 'هەڵوەشاندنەوە');
+
 String _swapError(Object e) {
   final m = '$e';
   if (m.contains('same vehicle')) return 'ئەمە ئۆتۆمبێلی خۆتە — ئۆتۆمبێلێکی تر هەڵبژێرە';
@@ -161,6 +165,7 @@ class _MySwapCardState extends State<MySwapCard> {
   }
 
   Future<void> _cancel(VehicleSwap s) async {
+    if (!await _confirmCancel(context) || !mounted) return;
     setState(() => _busy = true);
     try {
       final r = await SwapApi.cancel(s.id);
@@ -771,6 +776,7 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
   }
 
   Future<void> _cancel(VehicleSwap s) async {
+    if (!await _confirmCancel(context) || !mounted) return;
     setState(() => _busy.add(s.id));
     try {
       final r = await SwapApi.cancel(s.id);

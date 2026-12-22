@@ -214,62 +214,69 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
     return Container(
       color: _deep,
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: .08),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-            ),
-            child: Row(
-              children: [
-                for (final (s, t) in const [
-                  (ReportSpan.week, 'هەفتە'),
-                  (ReportSpan.month, 'مانگ'),
-                  (ReportSpan.year, 'ساڵ'),
-                ])
-                  Expanded(
-                    child: GestureDetector(
-                      key: Key('span-${s.name}'),
-                      onTap: s == _range.span ? null : () => _go(ReportRange.of(s, _anchor())),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        height: 38,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: s == _range.span ? _gold : Colors.transparent,
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                        child: Text(
-                          t,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: s == _range.span ? AppColors.deepText : Colors.white70,
+      // لە کۆمپیوتەر: هەڵبژاردنی ماوە لە ناوەڕاست، نەک بە پانایی هەموو شاشە
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .08),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                ),
+                child: Row(
+                  children: [
+                    for (final (s, t) in const [
+                      (ReportSpan.week, 'هەفتە'),
+                      (ReportSpan.month, 'مانگ'),
+                      (ReportSpan.year, 'ساڵ'),
+                    ])
+                      Expanded(
+                        child: GestureDetector(
+                          key: Key('span-${s.name}'),
+                          onTap: s == _range.span ? null : () => _go(ReportRange.of(s, _anchor())),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            height: 38,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: s == _range.span ? _gold : Colors.transparent,
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                            ),
+                            child: Text(
+                              t,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: s == _range.span ? AppColors.brandDeep : Colors.white70,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _navBtn(Icons.chevron_left_rounded, 'پێشوو', () => _go(_range.shift(-1)), const Key('period-prev')),
-              Expanded(
-                child: Text(
-                  _range.label,
-                  key: const Key('period-label'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white, fontSize: AppText.lg, fontWeight: FontWeight.w900),
+                  ],
                 ),
               ),
-              _navBtn(Icons.chevron_right_rounded, 'دواتر', canNext ? () => _go(_range.shift(1)) : null, const Key('period-next')),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  _navBtn(Icons.chevron_left_rounded, 'پێشوو', () => _go(_range.shift(-1)), const Key('period-prev')),
+                  Expanded(
+                    child: Text(
+                      _range.label,
+                      key: const Key('period-label'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontSize: AppText.lg, fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                  _navBtn(Icons.chevron_right_rounded, 'دواتر', canNext ? () => _go(_range.shift(1)) : null, const Key('period-next')),
+                ],
+              ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1394,7 +1401,7 @@ class _ReceiptsCardState extends State<ReceiptsCard> {
     final sub = [
       if (at != null) '${at.year}/${at.month}/${at.day}',
       if (f.by != null) f.by!,
-      if (cost > 0) '${storeQty(cost)} د',
+      if (cost > 0) '${storeQty(cost)} د.',
     ].join(' • ');
     return Container(
       key: Key('receipt-${f.id}'),
