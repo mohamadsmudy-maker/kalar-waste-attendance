@@ -183,6 +183,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Dialog(
+        constraints: const BoxConstraints(maxWidth: 580),
         backgroundColor: AppColors.surface,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),

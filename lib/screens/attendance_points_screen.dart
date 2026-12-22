@@ -18,7 +18,7 @@ import '../theme.dart';
 import 'attendance_widgets.dart';
 import 'tracking_screen.dart' show NeighborhoodLayer, kalarCenter, mapWithNotice, osmTiles;
 import '../widgets/att_alert.dart';
-import '../widgets/app_sheet.dart';
+import '../widgets/app_window.dart';
 
 const _pointBlue = Color(0xFF1565C0);
 
@@ -575,11 +575,9 @@ class _AttendancePointsScreenState extends State<AttendancePointsScreen> {
   }
 
   Future<void> _add() async {
-    final w = await showAppSheet<AttWorker>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _StaffPicker(taken: {for (final p in _points ?? const <AttendancePoint>[]) p.workerId}),
+    final w = await showAppWindow<AttWorker>(
+      context,
+      (_) => _StaffPicker(taken: {for (final p in _points ?? const <AttendancePoint>[]) p.workerId}),
     );
     if (w != null && mounted) await _open(w.id, w.name, w.job);
   }
@@ -746,13 +744,14 @@ class _StaffPickerState extends State<_StaffPicker> {
     final shown = (all ?? const <AttWorker>[])
         .where((w) => (_job == null || w.job == _job) && (q.isEmpty || w.name.contains(q) || w.phone.contains(q)))
         .toList();
-    return SizedBox(
-      height: MediaQuery.sizeOf(context).height * .8,
+    return AppWindow(
+      title: 'شوێنی ناردن بۆ کێ؟',
+      subtitle: 'کارمەندێک هەڵبژێرە',
+      icon: Icons.person_search_rounded,
+      body: SizedBox(
+      height: MediaQuery.sizeOf(context).height * .7,
       child: Column(children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text('کێ؟', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-        ),
+        const SizedBox(height: 4),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
@@ -799,7 +798,7 @@ class _StaffPickerState extends State<_StaffPicker> {
                   },
                 ),
         ),
-      ]),
+      ])),
     );
   }
 }
@@ -827,33 +826,18 @@ Future<bool> ensureInsideAttendancePoint(BuildContext context, Position? pos) as
 }
 
 Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Position? pos, String message) =>
-    showAppSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl))),
-      constraints: const BoxConstraints(maxWidth: 600),
-      builder: (ctx) {
+    showAppWindow<void>(
+      context,
+      (ctx) {
         final me = pos == null ? null : LatLng(pos.latitude, pos.longitude);
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: AppColors.absent.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.lg)),
-                  child: Icon(Icons.wrong_location_rounded, color: AppColors.absent),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text('لە شوێنی ناردن نیت',
-                      key: Key('point-blocked'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-                ),
-                IconButton(tooltip: 'داخستن', onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
-              ]),
-              const SizedBox(height: 10),
+        return AppWindow(
+          title: 'لە شوێنی ناردن نیت',
+          titleKey: const Key('point-blocked'),
+          subtitle: 'ئامادەبوون تەنها لەناو بازنەکەوە دەنێردرێت',
+          icon: Icons.wrong_location_rounded,
+          accent: AppColors.absent,
+          footer: appWindowButton(label: 'تێگەیشتم', onPressed: () => Navigator.pop(ctx)),
+          children: [
               Text(message, style: const TextStyle(fontSize: AppText.md, height: 1.5)),
               const SizedBox(height: 12),
               ClipRRect(
@@ -922,14 +906,7 @@ Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Posi
                 SizedBox(width: 4),
                 Text('تۆ', style: TextStyle(fontSize: AppText.sm)),
               ]),
-              const SizedBox(height: 12),
-              FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('تێگەیشتم'),
-              ),
-            ]),
-          ),
+          ],
         );
       },
     );

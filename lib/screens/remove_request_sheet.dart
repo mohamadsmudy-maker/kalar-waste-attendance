@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 
 import '../services/attendance_service.dart';
 import 'attendance_widgets.dart';
-import '../widgets/app_sheet.dart';
+import '../widgets/app_window.dart';
 
 typedef RemoveSender = Future<String> Function(String reason);
 
@@ -23,12 +23,9 @@ Future<bool> showRemoveRequestSheet(
   String subtitle = '',
   required RemoveSender send,
 }) async {
-  final r = await showAppSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
-    builder: (_) => RemoveRequestSheet(workerName: workerName, subtitle: subtitle, send: send),
+  final r = await showAppWindow<bool>(
+    context,
+    (_) => RemoveRequestSheet(workerName: workerName, subtitle: subtitle, send: send),
   );
   return r == true;
 }
@@ -112,79 +109,15 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final insets = MediaQuery.viewInsetsOf(context).bottom;
-    final initials = widget.workerName.trim().isEmpty ? '?' : widget.workerName.trim().characters.first;
-    return PopScope(
-      canPop: !_sending,
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: Padding(
-          padding: EdgeInsets.only(bottom: insets),
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              constraints: BoxConstraints(maxWidth: 600, maxHeight: MediaQuery.sizeOf(context).height * .94),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Center(
-                  child: Container(
-                    margin: const EdgeInsets.only(top: 10),
-                    width: 42,
-                    height: 5,
-                    decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(3)),
-                  ),
-                ),
-                // ── سەرپەڕە ──
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 12, 10, 4),
-                  child: Row(children: [
-                    Stack(clipBehavior: Clip.none, children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: attRed.withValues(alpha: .12), shape: BoxShape.circle),
-                        child: Text(initials,
-                            style: const TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: attRed)),
-                      ),
-                      Positioned(
-                        bottom: -2,
-                        right: -2,
-                        child: Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: const BoxDecoration(color: attRed, shape: BoxShape.circle),
-                          child: const Icon(Icons.remove_rounded, size: 12, color: Colors.white),
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(widget.workerName,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-                        Text(widget.subtitle.isEmpty ? 'داوای لابردن' : 'داوای لابردن • ${widget.subtitle}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: attRed, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
-                      ]),
-                    ),
-                    IconButton(
-                      tooltip: 'داخستن',
-                      onPressed: _sending ? null : () => Navigator.of(context).pop(false),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-                  ]),
-                ),
-                // ── ناوەڕۆک ──
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return AppWindow(
+      title: widget.workerName,
+      subtitle: widget.subtitle.isEmpty ? 'داوای لابردن' : 'داوای لابردن • ${widget.subtitle}',
+      icon: Icons.person_remove_rounded,
+      accent: attRed,
+      busy: _sending,
+      onClose: () => Navigator.of(context).pop(false),
+      footer: _footer(),
+      children: [
                       _infoBox(),
                       _label('هۆکار'),
                       LayoutBuilder(builder: (context, c) {
@@ -215,16 +148,11 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                         ),
                       ),
                       if (_error != null) ...[const SizedBox(height: 10), _errorBox(_error!)],
-                    ]),
-                  ),
-                ),
-                // ── دوگمە ──
-                Container(
-                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-                  decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.wash))),
-                  child: SafeArea(
-                    top: false,
-                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ],
+    );
+  }
+
+  Widget _footer() => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       if (!_ready && !_sending)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 6),
@@ -256,16 +184,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                               style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
                         ),
                       ),
-                    ]),
-                  ),
-                ),
-              ]),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+                    ]);
 
   Widget _infoBox() => Container(
     padding: const EdgeInsets.all(10),

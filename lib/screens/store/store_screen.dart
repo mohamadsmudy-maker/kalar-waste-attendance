@@ -22,6 +22,7 @@ import 'store_report_screen.dart';
 import 'store_widgets.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/app_sheet.dart';
+import '../../widgets/app_window.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _bg => AppColors.wash;
@@ -339,12 +340,10 @@ class _StoreScreenState extends State<StoreScreen> {
   }
 
   void _itemMenu(StoreItem it) async {
-    final v = await showAppSheet<String>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
+    final v = await showAppWindow<String>(
+      context,
+      maxWidth: 680,
+      (ctx) {
         final low = it.low;
         final c = it.onHand <= 0 ? AppColors.muted : (low ? attRed : attGreen);
         Widget act(String key, IconData icon, Color color, String title, String sub) => Material(
@@ -393,74 +392,24 @@ class _StoreScreenState extends State<StoreScreen> {
           if (it.buySuggestion != null) ('پێشنیاری کڕین', '${storeQty(it.buySuggestion!)} ${it.unit}'),
           if (it.lifeDays != null) ('ماوەی بەکارهێنان', '${it.lifeDays} ڕۆژ'),
         ];
-        return Directionality(
-          textDirection: TextDirection.rtl,
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: Container(
-                key: const Key('item-menu'),
-                decoration: BoxDecoration(
-                  color: AppColors.wash,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(color: _line, borderRadius: BorderRadius.circular(4)),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      // سەری کەرەستەکە: ئایکۆن، ناو، ماوە
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(colors: [Color(0xFF0F3B2A), Color(0xFF1B5E43)]),
-                          borderRadius: BorderRadius.circular(AppRadius.xl),
-                        ),
-                        child: Row(children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.lg)),
-                            child: Icon(_itemIcon(it), color: _gold, size: 26),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(it.name,
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-                              Text(
-                                  it.onHand <= 0
-                                      ? 'نەماوە'
-                                      : low
-                                          ? 'کەمە • کەمترین: ${storeQty(it.minQty)}'
-                                          : 'لە مەخزەندایە',
-                                  style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: AppText.sm)),
-                            ]),
-                          ),
-                          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                            Text(storeQty(it.onHand),
-                                style: TextStyle(
-                                    color: c == attRed ? const Color(0xFFFF9E94) : Colors.white,
-                                    fontFamily: AppTheme.display,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: AppText.h1)),
-                            Text('${it.unit} ماوە',
-                                style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: AppText.xs)),
-                          ]),
-                        ]),
-                      ),
+        return AppWindow(
+          key: const Key('item-menu'),
+          title: it.name,
+          subtitle: it.onHand <= 0
+              ? 'نەماوە'
+              : low
+                  ? 'کەمە • کەمترین: ${storeQty(it.minQty)}'
+                  : 'لە مەخزەندایە',
+          icon: _itemIcon(it),
+          accent: low || it.onHand <= 0 ? attRed : AppColors.brand,
+          trailing: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(storeQty(it.onHand),
+                style: TextStyle(
+                    color: c, fontFamily: AppTheme.display, fontWeight: FontWeight.w900, fontSize: AppText.h1, height: 1.1)),
+            Text('${it.unit} ماوە', style: TextStyle(color: _muted, fontSize: AppText.xs)),
+          ]),
+          children: [
                       if (facts.isNotEmpty) ...[
-                        const SizedBox(height: 10),
                         Row(children: [
                           for (final (i, f) in facts.indexed) ...[
                             if (i > 0) const SizedBox(width: 8),
@@ -493,12 +442,7 @@ class _StoreScreenState extends State<StoreScreen> {
                           for (final a in acts) SizedBox(width: w, child: a),
                         ]);
                       }),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          ],
         );
       },
     );

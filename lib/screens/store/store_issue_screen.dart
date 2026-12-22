@@ -14,7 +14,7 @@ import '../attendance_widgets.dart';
 import '../qr_scan_screen.dart';
 import 'store_lots_screen.dart';
 import 'store_screen.dart' show storeError, storeInput;
-import '../../widgets/app_sheet.dart';
+import '../../widgets/app_window.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _bg => AppColors.wash;
@@ -375,90 +375,76 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     return made;
   }
 
-  Future<String?> _askUse(StoreTarget to) => showAppSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-    builder: (ctx) {
-      Widget opt(String key, IconData icon, String title, String sub, Color c) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Material(
-          color: c.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(18),
-          child: InkWell(
-            key: Key('use-$key'),
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => Navigator.of(ctx).pop(key),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(children: [
-                CircleAvatar(radius: 24, backgroundColor: c, child: Icon(icon, color: Colors.white)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                    const SizedBox(height: 2),
-                    Text(sub, style: TextStyle(color: _muted, fontSize: 13, height: 1.5)),
-                  ]),
-                ),
-              ]),
-            ),
-          ),
+  Future<String?> _askUse(StoreTarget to) => showAppWindow<String>(
+    context,
+    maxWidth: 520,
+    (ctx) => AppWindow(
+      title: 'ئەم کەرەستانە بۆ کێن؟',
+      subtitle: '${to.name} چاودێرە',
+      icon: Icons.help_outline_rounded,
+      children: [
+        AppWindowAction(
+          key: const Key('use-lot'),
+          icon: Icons.groups_rounded,
+          color: _deep,
+          title: 'بۆ دابەشکردن بەسەر کرێکاران',
+          subtitle: 'لەسەر چاودێر تۆمار دەکرێت و ئەو بە سکانی کۆدی کرێکارەکان دابەشی دەکات',
+          onTap: () => Navigator.of(ctx).pop('lot'),
         ),
-      );
-      return Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('${to.name} چاودێرە', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-              const SizedBox(height: 4),
-              Text('ئەم کەرەستانە بۆ کێن؟', style: TextStyle(color: _muted)),
-              const SizedBox(height: 16),
-              opt('lot', Icons.groups_rounded, 'بۆ دابەشکردن بەسەر کرێکاران',
-                  'لەسەر چاودێر تۆمار دەکرێت و ئەو بە سکانی QR ـی کرێکارەکان دابەشی دەکات', _deep),
-              opt('self', Icons.person_rounded, 'بۆ خۆی', 'دەچێتە سەر ئەکاونتی خۆی وەک کەرەستەی کەسی', _gold),
-            ]),
-          ),
+        AppWindowAction(
+          key: const Key('use-self'),
+          icon: Icons.person_rounded,
+          color: _gold,
+          title: 'بۆ خۆی',
+          subtitle: 'دەچێتە سەر ئەکاونتی خۆی وەک کەرەستەی کەسی',
+          onTap: () => Navigator.of(ctx).pop('self'),
         ),
-      );
-    },
+      ],
+    ),
   );
 
-  Future<String?> _done(List<(_Line, IssueResult)> lines, StoreTarget to) => showAppSheet<String>(
-    context: context,
-    isDismissible: false,
-    enableDrag: false,
-    isScrollControlled: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-    builder: (ctx) => Directionality(
-      textDirection: TextDirection.rtl,
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              CircleAvatar(
-                radius: 30,
-                backgroundColor: AppColors.mint,
-                child: Icon(Icons.check_rounded, color: AppColors.brand, size: 36),
+  Future<String?> _done(List<(_Line, IssueResult)> lines, StoreTarget to) => showAppWindow<String>(
+    context,
+    dismissible: false,
+    (ctx) => AppWindow(
+      title: lines.length == 1 && lines.first.$1.replace == null
+          ? '${storeQty(lines.first.$1.qty)} ${lines.first.$1.item.unit} ${lines.first.$1.item.name} درا بە ${to.name}'
+          : lines.length == 1
+          ? '${lines.first.$1.item.name} ـی ${to.name} گۆڕدرایەوە'
+          : '${lines.length} شت درا بە ${to.name}',
+      subtitle: 'تۆمار کرا',
+      icon: Icons.check_rounded,
+      accent: attGreen,
+      onClose: () => Navigator.pop(ctx, 'close'),
+      footer: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        appWindowButton(
+          label: 'شتێکی تر بۆ ${to.name}',
+          color: _deep,
+          onPressed: () => Navigator.pop(ctx, 'same'),
+        ),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
               ),
-              const SizedBox(height: 12),
-              Text(
-                lines.length == 1 && lines.first.$1.replace == null
-                    ? '${storeQty(lines.first.$1.qty)} ${lines.first.$1.item.unit} ${lines.first.$1.item.name} درا بە ${to.name}'
-                    : lines.length == 1
-                    ? '${lines.first.$1.item.name} ـی ${to.name} گۆڕدرایەوە'
-                    : '${lines.length} شت درا بە ${to.name}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl),
-              ),
-              const SizedBox(height: 10),
+              onPressed: () => Navigator.pop(ctx, 'other'),
+              child: const Text('کەسێکی تر (QR)', maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: () => Navigator.pop(ctx, 'close'),
+              child: const Text('تەواو'),
+            ),
+          ),
+        ]),
+      ]),
+      children: [
               for (final (i, (l, r)) in lines.indexed)
                 Padding(
                   key: Key('done-line-$i'),
@@ -492,30 +478,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: _muted, height: 1.5),
               ),
-              const SizedBox(height: 18),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                  backgroundColor: _deep,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-                ),
-                onPressed: () => Navigator.pop(ctx, 'same'),
-                child: Text('شتێکی تر بۆ ${to.name}'),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-                ),
-                onPressed: () => Navigator.pop(ctx, 'other'),
-                child: const Text('کەسێکی تر (QR)'),
-              ),
-              TextButton(onPressed: () => Navigator.pop(ctx, 'close'), child: const Text('تەواو')),
-            ],
-          ),
-        ),
-      ),
+      ],
     ),
   );
 

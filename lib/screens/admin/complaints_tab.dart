@@ -14,6 +14,7 @@ import '../../services/ops_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/att_alert.dart';
+import '../../widgets/app_window.dart';
 
 class ComplaintsTab extends StatefulWidget {
   const ComplaintsTab({super.key, required this.teams, this.isAdmin = true, this.onChanged, this.preview});
@@ -326,13 +327,7 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
   Future<void> _showPhoto(String path) async {
     final url = await ComplaintService.photoUrl(path);
     if (!mounted || url == null) return;
-    await showDialog<void>(
-      context: context,
-      builder: (c) => Dialog(
-        clipBehavior: Clip.antiAlias,
-        child: InteractiveViewer(child: Image.network(url, fit: BoxFit.contain)),
-      ),
-    );
+    await showPhotoViewer(context, NetworkImage(url), title: 'وێنەی سکاڵا');
   }
 }
 

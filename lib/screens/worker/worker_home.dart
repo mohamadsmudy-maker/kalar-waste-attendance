@@ -48,6 +48,7 @@ import 'my_fines_screen.dart';
 import 'my_items_screen.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/app_sheet.dart';
+import '../../widgets/app_window.dart';
 
 class WorkerHome extends StatefulWidget {
   const WorkerHome({super.key, required this.me, this.onRefresh});
@@ -246,72 +247,82 @@ class _WorkerHomeState extends State<WorkerHome> {
 }
 
 /// 📞 لیستی چاودێرەکانی تیمەکەم بە دوگمەی پەیوەندی
-Future<void> showSupervisorContacts(BuildContext context) => showAppSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: FutureBuilder<List<(String, String)>>(
-          future: TodayCard.supervisorsLoader(),
-          builder: (ctx, snap) {
-            if (snap.connectionState != ConnectionState.done) {
-              return const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
-            }
-            final list = snap.data ?? const [];
-            return ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
-              const Text('پەیوەندی بە چاودێرەکەم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-              const SizedBox(height: 4),
-              const Text('ئەگەر ئامادەنەبوونێکی هەڵە یان کێشەیەکت هەیە', style: TextStyle(fontSize: AppText.md)),
-              const SizedBox(height: 10),
-              if (snap.hasError || list.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Text('ژمارەی چاودێرەکەت تۆمار نەکراوە — لە بەڕێوەبەرایەتی بپرسە', style: TextStyle(fontSize: AppText.lg)),
-                ),
-              for (final (name, phone) in list)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AppColors.mint.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: AppColors.line),
-                  ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Row(children: [
-                      const CircleAvatar(
-                          radius: 24, backgroundColor: attGreen, child: Icon(Icons.support_agent_rounded, color: Colors.white)),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-                          Text('چاودێری تیمەکەت', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
-                        ]),
+Future<void> showSupervisorContacts(BuildContext context) => showAppWindow<void>(
+      context,
+      (ctx) => AppWindow(
+        title: 'پەیوەندی بە چاودێرەکەم',
+        subtitle: 'ئەگەر ئامادەنەبوونێکی هەڵە یان کێشەیەکت هەیە',
+        icon: Icons.support_agent_rounded,
+        accent: attGreen,
+        children: [
+          FutureBuilder<List<(String, String)>>(
+            future: TodayCard.supervisorsLoader(),
+            builder: (ctx, snap) {
+              if (snap.connectionState != ConnectionState.done) {
+                return const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
+              }
+              final list = snap.data ?? const [];
+              if (snap.hasError || list.isEmpty) {
+                return const AppWindowNote('ژمارەی چاودێرەکەت تۆمار نەکراوە — لە بەڕێوەبەرایەتی بپرسە',
+                    icon: Icons.phone_disabled_rounded, color: attOrange);
+              }
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final (name, phone) in list)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
+                      border: Border.all(color: AppColors.line),
+                      boxShadow: AppColors.softShadow,
+                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Row(children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: AppColors.mint, shape: BoxShape.circle),
+                          child: Text(name.trim().isEmpty ? '?' : name.trim().characters.first,
+                              style: TextStyle(
+                                  fontSize: AppText.h2, fontWeight: FontWeight.w900, color: AppColors.deepText)),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+                            // ژمارە هەمیشە لە یەک دێڕدا و چەپ بۆ ڕاست
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(phone,
+                                  textDirection: TextDirection.ltr,
+                                  style: TextStyle(
+                                      fontSize: AppText.xl,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1,
+                                      color: AppColors.muted)),
+                            ),
+                          ]),
+                        ),
+                      ]),
+                      const SizedBox(height: 12),
+                      appWindowButton(
+                        label: 'پەیوەندی بکە',
+                        icon: Icons.call_rounded,
+                        color: attGreen,
+                        onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
                       ),
                     ]),
-                    const SizedBox(height: 10),
-                    // ژمارە هەمیشە لە یەک دێڕدا و چەپ بۆ ڕاست
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(phone,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
-                    ),
-                    const SizedBox(height: 10),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                      onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
-                      icon: const Icon(Icons.call_rounded),
-                      label: const Text('پەیوەندی بکە', style: TextStyle(fontSize: AppText.lg)),
-                    ),
-                  ]),
-                ),
-            ]);
-          },
-        ),
+                  ),
+              ]);
+            },
+          ),
+        ],
       ),
     );
 

@@ -2,7 +2,7 @@ import 'package:barcode/barcode.dart';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
-import 'app_sheet.dart';
+import 'app_window.dart';
 
 /// QR ـی ناسنامەی کارمەند: «KW:123». هەمان کۆدی سەر باجی چاپکراوە.
 /// تەنها ناسنامەیە (بۆ مەخزەن و وەرشە)؛ بۆ چوونەژوورەوە بەکار نایەت.
@@ -99,63 +99,65 @@ class IdentityQrTile extends StatelessWidget {
 
 /// QR ـی ناسنامە بە گەورەیی (بۆ ئەوەی مەخزەندار بە ئاسانی سکانی بکات)
 Future<void> showIdentityQr(BuildContext context, {required int workerId, required String name, String sub = ''}) =>
-    showAppSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: AppColors.surface,
-      builder: (c) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(name,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w800)),
-              if (sub.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(sub, textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
+    showQrWindow(
+      context,
+      title: name,
+      subtitle: sub,
+      icon: Icons.badge_rounded,
+      data: identityCode(workerId),
+      code: identityNumber(workerId),
+      note: 'ئەمە تەنها ناسنامەیە، بۆ ئەوەی مەخزەندار شتەکان لەسەر تۆ تۆمار بکات. '
+          'بۆ چوونەژوورەوە بەکار نایەت.',
+    );
+
+/// پەنجەرەی هاوبەشی QR (کرێکار و سەیارە)
+Future<void> showQrWindow(
+  BuildContext context, {
+  required String title,
+  required String data,
+  required String code,
+  required String note,
+  String? subtitle,
+  IconData icon = Icons.qr_code_2_rounded,
+  Key? contentKey,
+}) =>
+    showAppWindow<void>(
+      context,
+      maxWidth: 480,
+      (c) => AppWindow(
+        title: title,
+        subtitle: subtitle,
+        icon: icon,
+        contentKey: contentKey,
+        children: [
+          Center(
+            child: LayoutBuilder(builder: (context, b) {
+              final s = (b.maxWidth - 60).clamp(160.0, 280.0);
+              return Container(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
+                // هەمیشە سپی: لە دۆخی تاریکیشدا سکانەر دەیخوێنێتەوە
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: AppColors.gold, width: 2),
+                  boxShadow: AppColors.softShadow,
                 ),
-              const SizedBox(height: 16),
-              LayoutBuilder(
-                builder: (context, b) {
-                  final s = (b.maxWidth - 40).clamp(160.0, 300.0);
-                  return Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.xl),
-                      border: Border.all(color: AppColors.gold, width: 2),
-                    ),
-                    child: QrImage(identityCode(workerId), size: s),
-                  );
-                },
-              ),
-              const SizedBox(height: 12),
-              Text(identityNumber(workerId),
-                  textDirection: TextDirection.ltr,
-                  style: TextStyle(
-                      fontSize: AppText.h2, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: AppColors.brand)),
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.lg)),
-                child: Row(children: [
-                  Icon(Icons.info_outline_rounded, color: AppColors.brand, size: 20),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'ئەمە تەنها ناسنامەیە، بۆ ئەوەی مەخزەندار شتەکان لەسەر تۆ تۆمار بکات. '
-                      'بۆ چوونەژوورەوە بەکار نایەت.',
-                      style: TextStyle(fontSize: AppText.sm, height: 1.5),
-                    ),
-                  ),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  QrImage(data, size: s),
+                  const SizedBox(height: 12),
+                  Text(code,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(
+                          fontSize: AppText.h2,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.5,
+                          color: AppColors.brandDeep)),
                 ]),
-              ),
-            ]),
+              );
+            }),
           ),
-        ),
+          const SizedBox(height: 16),
+          AppWindowNote(note),
+        ],
       ),
     );

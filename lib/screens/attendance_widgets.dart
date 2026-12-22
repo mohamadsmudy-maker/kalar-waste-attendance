@@ -13,6 +13,7 @@ import '../services/fine_doc_pdf.dart';
 import '../services/duty_service.dart' show WorkerShift;
 import '../widgets/att_alert.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/app_window.dart';
 
 const attGreen = Color(0xFF14563C); // سەوزی شارەوانی (بۆ «ئامادە» یش)
 const attRed = Color(0xFFC23B30); // ڕێژەی جیاوازی ≥ 4.5 لەسەر سپی
@@ -1044,25 +1045,24 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
           label: 'شەفت',
           value: shiftName,
           onTap: () async {
-            final v = await showAppSheet<String>(
-              context: context,
-              builder: (ctx) => Directionality(
-                textDirection: TextDirection.rtl,
-                child: SafeArea(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const SizedBox(height: 8),
-                    for (final s in [null, ...widget.shifts])
-                      ListTile(
-                        leading: Icon(
-                          s?.key == _shift ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                          color: s?.key == _shift ? attGreen : AppColors.muted,
-                        ),
-                        title: Text(s?.name ?? 'دیاری نەکراو', style: const TextStyle(fontWeight: FontWeight.w800)),
-                        onTap: () => Navigator.pop(ctx, s?.key ?? ''),
-                      ),
-                    const SizedBox(height: 8),
-                  ]),
-                ),
+            final v = await showAppWindow<String>(
+              context,
+              maxWidth: 480,
+              (ctx) => AppWindow(
+                title: 'شەفت',
+                subtitle: 'بۆ کام شەفت تۆمار بکرێت؟',
+                icon: Icons.schedule_rounded,
+                accent: attGreen,
+                children: [
+                  for (final s in [null, ...widget.shifts])
+                    AppWindowAction(
+                      icon: s == null ? Icons.help_outline_rounded : Icons.schedule_rounded,
+                      color: s == null ? AppColors.muted : attGreen,
+                      selected: s?.key == _shift,
+                      title: s?.name ?? 'دیاری نەکراو',
+                      onTap: () => Navigator.pop(ctx, s?.key ?? ''),
+                    ),
+                ],
               ),
             );
             if (v != null) setState(() => _shift = v.isEmpty ? null : v);
@@ -1546,6 +1546,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Dialog(
+        constraints: const BoxConstraints(maxWidth: 540),
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),

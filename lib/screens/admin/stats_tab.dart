@@ -11,7 +11,7 @@ import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
 import 'dashboard_screen.dart';
-import '../../widgets/app_sheet.dart';
+import '../../widgets/app_window.dart';
 
 class StatsTab extends StatefulWidget {
   const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const [], this.menuGrid = true, this.groups = const [], this.onOpen, this.notSubmitted, this.todayLoader, this.dashboard});
@@ -311,27 +311,29 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     );
   }
 
-  void _alertSheet(String title, List<String> items) => showAppSheet<void>(
-        context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
-        builder: (ctx) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .7),
-            child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(18, 0, 18, 16), children: [
-              Text('$title (${items.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-              const SizedBox(height: 8),
-              for (final t in items)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(children: [
-                    const Icon(Icons.groups_rounded, size: 20, color: AppColors.hiVis),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700))),
-                  ]),
+  void _alertSheet(String title, List<String> items) => showAppWindow<void>(
+        context,
+        (ctx) => AppWindow(
+          title: title,
+          subtitle: '${items.length} دانە',
+          icon: Icons.notifications_active_rounded,
+          accent: AppColors.hiVis,
+          children: [
+            for (final t in items)
+              Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.hiVis.withValues(alpha: .07),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
-            ]),
-          ),
+                child: Row(children: [
+                  const Icon(Icons.groups_rounded, size: 20, color: AppColors.hiVis),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700))),
+                ]),
+              ),
+          ],
         ),
       );
 
@@ -827,20 +829,17 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             if (list.length > 3)
               TextButton(
                 key: const ValueKey('top-absent-all'),
-                onPressed: () => showAppSheet<void>(
-                  context: context,
-                  showDragHandle: true,
-                  isScrollControlled: true,
-                  builder: (ctx) => SafeArea(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .75),
-                      child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(14, 0, 14, 16), children: [
-                        const Text('زۆرترین ئامادەنەبوون', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-                        const SizedBox(height: 6),
-                        for (var i = 0; i < list.length; i++)
-                          _topRow(i + 1, list[i], after: () => Navigator.of(ctx).pop()),
-                      ]),
-                    ),
+                onPressed: () => showAppWindow<void>(
+                  context,
+                  (ctx) => AppWindow(
+                    title: 'زۆرترین ئامادەنەبوون',
+                    subtitle: '${list.length} کەس لەم مانگەدا',
+                    icon: Icons.person_off_rounded,
+                    accent: AppColors.absent,
+                    children: [
+                      for (var i = 0; i < list.length; i++)
+                        _topRow(i + 1, list[i], after: () => Navigator.of(ctx).pop()),
+                    ],
                   ),
                 ),
                 child: Text('هەمووی (${list.length})'),

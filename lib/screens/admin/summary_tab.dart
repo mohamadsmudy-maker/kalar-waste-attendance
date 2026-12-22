@@ -17,7 +17,7 @@ import 'readiness_screen.dart';
 import '../store/store_screen.dart';
 import '../workshop/workshop_screen.dart';
 import '../worker_profile_screen.dart';
-import '../../widgets/app_sheet.dart';
+import '../../widgets/app_window.dart';
 
 class SummaryTab extends StatefulWidget {
   const SummaryTab({
@@ -541,72 +541,25 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
 
   /// لیستی ئەو تیم و شەفتانەی ئامادەبوونیان نەناردووە
   void _notSubmittedSheet(List<String> teams) {
-    showAppSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: AppColors.surface,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * .75),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                child: Row(children: [
-                  const Icon(Icons.assignment_late_rounded, color: attOrange),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'ئامادەبوونی ئەمڕۆ نەنێردراوە (${teams.length})',
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg),
-                    ),
-                  ),
-                ]),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
-                child: Text('دەستی لێبدە بۆ کردنەوەی لیستی ئەو تیمە',
-                    style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
-              ),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  children: [
-                    for (final t in teams)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Material(
-                          color: AppColors.soft(Color(0xFFFDF5EF)),
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
-                            onTap: () {
-                              Navigator.pop(ctx);
-                              widget.onOpen('not_submitted');
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                              child: Row(children: [
-                                const Icon(Icons.groups_rounded, color: attOrange, size: 20),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.md)),
-                                ),
-                                Icon(Icons.chevron_right_rounded, color: AppColors.muted),
-                              ]),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ]),
-          ),
-        ),
+    showAppWindow<void>(
+      context,
+      (ctx) => AppWindow(
+        title: 'ئامادەبوونی ئەمڕۆ نەنێردراوە (${teams.length})',
+        subtitle: 'دەستی لێبدە بۆ کردنەوەی لیستی ئەو تیمە',
+        icon: Icons.assignment_late_rounded,
+        accent: attOrange,
+        children: [
+          for (final t in teams)
+            AppWindowAction(
+              icon: Icons.groups_rounded,
+              color: attOrange,
+              title: t,
+              onTap: () {
+                Navigator.pop(ctx);
+                widget.onOpen('not_submitted');
+              },
+            ),
+        ],
       ),
     );
   }
@@ -722,18 +675,17 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                   TextButton(
                     key: const ValueKey('week-absent-all'),
                     style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                    onPressed: () => showAppSheet<void>(
-                      context: context,
-                      showDragHandle: true,
-                      isScrollControlled: true,
-                      builder: (ctx) => SafeArea(
-                        child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(18, 0, 18, 16), children: [
-                          const Text('زۆرترین ئامادەنەبوونی هەفتە',
-                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-                          const SizedBox(height: 6),
+                    onPressed: () => showAppWindow<void>(
+                      context,
+                      (ctx) => AppWindow(
+                        title: 'زۆرترین ئامادەنەبوونی هەفتە',
+                        subtitle: '${w.topAbsent.length} کەس',
+                        icon: Icons.person_off_rounded,
+                        accent: attRed,
+                        children: [
                           for (var i = 0; i < w.topAbsent.length; i++)
                             absentRow(i + 1, w.topAbsent[i], before: () => Navigator.of(ctx).pop()),
-                        ]),
+                        ],
                       ),
                     ),
                     child: Text('هەمووی (${w.topAbsent.length})'),

@@ -53,7 +53,8 @@ Future<String?> showActionSheet(BuildContext context,
     builder: (ctx) => Directionality(
       textDirection: TextDirection.rtl,
       child: Container(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.88, maxWidth: 560),
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.88, maxWidth: 600),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: AppColors.paper,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -63,14 +64,39 @@ Future<String?> showActionSheet(BuildContext context,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(height: 10),
-              if (!AppSheetScope.isDialog(ctx))
-                Container(
-                  width: 42,
-                  height: 5,
-                  decoration: BoxDecoration(color: AppColors.outlineStrong, borderRadius: BorderRadius.circular(3)),
+              // سەرپەڕە: هەمان ڕەنگی نەرمی پەنجەرەکانی تر + دوگمەی داخستن
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [AppColors.mint, AppColors.paper],
+                  ),
                 ),
-              Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 6), child: header),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  if (!AppSheetScope.isDialog(ctx))
+                    Container(
+                      margin: const EdgeInsets.only(top: 10),
+                      width: 46,
+                      height: 5,
+                      decoration: BoxDecoration(color: AppColors.outlineStrong, borderRadius: BorderRadius.circular(3)),
+                    ),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(18, 14, 12, 8),
+                    child: Row(children: [
+                      Expanded(child: header),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        tooltip: 'داخستن',
+                        style: IconButton.styleFrom(
+                            backgroundColor: AppColors.surface, foregroundColor: AppColors.muted),
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ]),
+                  ),
+                ]),
+              ),
               Flexible(
                 child: ListView(
                   controller: controller,

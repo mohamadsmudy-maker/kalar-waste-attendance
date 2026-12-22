@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../screens/tracking_screen.dart' show osmTiles;
 import '../services/attendance_service.dart';
 import '../theme.dart';
+import 'app_window.dart';
 
 /// 📷📍 بەڵگەی لێبڕین: وێنە و شوێن (ئەگەر هەبن).
 /// [loadPhoto] بۆ تاقیکردنەوە؛ بە بنەڕەت لە Supabase.
@@ -98,21 +99,7 @@ class _FinePhoto extends StatefulWidget {
 class _FinePhotoState extends State<_FinePhoto> {
   late final Future<Uint8List> _bytes = widget.load(widget.path);
 
-  void _full(Uint8List b) => showDialog<void>(
-        context: context,
-        builder: (c) => Dialog(
-          insetPadding: const EdgeInsets.all(12),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(children: [
-            InteractiveViewer(maxScale: 5, child: Image.memory(b, fit: BoxFit.contain)),
-            PositionedDirectional(
-              top: 6,
-              end: 6,
-              child: IconButton.filledTonal(tooltip: 'داخستن', onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded)),
-            ),
-          ]),
-        ),
-      );
+  void _full(Uint8List b) => showPhotoViewer(context, MemoryImage(b), title: 'وێنەی بەڵگە');
 
   @override
   Widget build(BuildContext context) => ClipRRect(

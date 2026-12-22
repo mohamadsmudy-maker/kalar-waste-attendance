@@ -20,6 +20,7 @@ import '../../services/store_ledger.dart';
 import '../reports/fuel_report_screen.dart';
 import '../workshop/workshop_screen.dart' show WorkshopReportScreen;
 import 'store_screen.dart' show StoreHistoryPage, storeItemIcon;
+import '../../widgets/app_window.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _bg => AppColors.wash;
@@ -1322,23 +1323,7 @@ class _ReceiptsCardState extends State<ReceiptsCard> {
     final url = await StoreService.receiptUrl(path);
     if (!mounted) return;
     if (url == null) return attSnack(context, 'وێنەکە نەدۆزرایەوە', ok: false);
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        clipBehavior: Clip.antiAlias,
-        child: InteractiveViewer(
-          child: Image.network(
-            url,
-            fit: BoxFit.contain,
-            semanticLabel: 'وێنەی وەسڵ',
-            errorBuilder: (_, _, _) => const Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('وێنەکە بار نەبوو. ئینتەرنێت بپشکنە و دووبارە بیکەرەوە.', textAlign: TextAlign.center),
-            ),
-          ),
-        ),
-      ),
-    );
+    await showPhotoViewer(context, NetworkImage(url), title: 'وێنەی وەسڵ');
   }
 
   @override

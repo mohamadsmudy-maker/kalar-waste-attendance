@@ -10,6 +10,7 @@ import '../../services/staff_tools.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart' show attSnack, attStickyList;
 import '../../widgets/app_sheet.dart';
+import '../../widgets/app_window.dart';
 
 Color get _ink => AppColors.fg(Color(0xFF14231E));
 const _gold = Color(0xFFB8901F);
@@ -240,59 +241,24 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
             ],
           ),
         );
-    showAppSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: SingleChildScrollView(
-            key: const Key('item-sheet'),
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 62,
-                      height: 62,
-                      decoration: BoxDecoration(color: _goldSoft, borderRadius: BorderRadius.circular(AppRadius.xl)),
-                      child: Icon(itemIcon(e.item), color: _gold, size: 32),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(e.item, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.h2, color: _ink)),
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: stColor.withValues(alpha: .12),
-                              borderRadius: BorderRadius.circular(AppRadius.xl),
-                            ),
-                            child: Text(stText,
-                                style: TextStyle(color: stColor, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      children: [
-                        Text('${e.qty}',
-                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 30, color: AppColors.brand)),
-                        Text('بڕ', style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                const Divider(height: 1),
-                const SizedBox(height: 6),
+    showAppWindow<void>(
+      context,
+      (ctx) => AppWindow(
+        title: e.item,
+        subtitle: stText,
+        icon: itemIcon(e.item),
+        accent: _gold,
+        contentKey: const Key('item-sheet'),
+        trailing: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: stColor.withValues(alpha: .12),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
+          child: Text('× ${e.qty}', style: TextStyle(color: stColor, fontWeight: FontWeight.w900, fontSize: AppText.xl)),
+        ),
+        footer: appWindowButton(label: 'داخستن', onPressed: () => Navigator.pop(ctx)),
+        children: [
                 line(Icons.event_available_rounded, 'ڕێکەوتی وەرگرتن',
                     '${AttendanceService.dmy(e.givenOn)}  (${_ago(_today.difference(DateUtils.dateOnly(e.givenOn)).inDays)})'),
                 if (e.createdBy.isNotEmpty) line(Icons.person_rounded, 'دەری کرد', e.createdBy),
@@ -360,20 +326,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.brandDeep,
-                    minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-                  ),
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('داخستن', style: TextStyle(fontWeight: FontWeight.w800)),
-                ),
-              ],
-            ),
-          ),
-        ),
+        ],
       ),
     );
   }

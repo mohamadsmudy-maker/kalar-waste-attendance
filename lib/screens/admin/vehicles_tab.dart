@@ -26,10 +26,10 @@ import 'vehicle_coverage_screen.dart';
 import '../../services/neighborhood_service.dart';
 import '../../services/vehicle_zones.dart';
 import '../../widgets/att_alert.dart';
-import '../../widgets/app_sheet.dart';
-import '../../widgets/identity_qr.dart' show QrImage;
+import '../../widgets/identity_qr.dart' show QrImage, showQrWindow;
 import '../../services/receipt_service.dart';
 import '../receipts_screen.dart';
+import '../../widgets/app_window.dart';
 
 part 'vehicle_sections.dart';
 
@@ -1166,12 +1166,9 @@ class _VehicleDialogState extends State<_VehicleDialog> {
   };
 
   Future<void> _pickDriver() async {
-    final r = await showAppSheet<int>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 600),
-      builder: (_) => _DriverPicker(drivers: _drivers, selected: _driver),
+    final r = await showAppWindow<int>(
+      context,
+      (_) => _DriverPicker(drivers: _drivers, selected: _driver),
     );
     if (r != null) setState(() => _driver = r == 0 ? null : r);
   }
@@ -1336,13 +1333,15 @@ class _DriverPickerState extends State<_DriverPicker> {
     final q = _q.trim();
     final shown = widget.drivers.where((d) => q.isEmpty || d.name.contains(q) || d.phone.contains(q)).toList()
       ..sort((a, b) => a.name.compareTo(b.name));
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * .75,
+    return AppWindow(
+      title: 'شۆفێر هەڵبژێرە',
+      subtitle: '${widget.drivers.length} شۆفێر',
+      icon: Icons.airline_seat_recline_normal_rounded,
+      body: SizedBox(
+        height: MediaQuery.sizeOf(context).height * .7,
         child: Column(children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: TextField(
               autofocus: true,
               onChanged: (v) => setState(() => _q = v),

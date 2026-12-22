@@ -16,7 +16,7 @@ import '../../services/street_coverage.dart';
 import '../../services/vehicle_zones.dart';
 import '../attendance_widgets.dart';
 import '../tracking_screen.dart' show kalarCenter, mapWithNotice, osmTiles, pickMapStyle, mapStyle, mapStyleIcon, MapStyle;
-import '../../widgets/app_sheet.dart';
+import '../../widgets/app_window.dart';
 
 Color get _ink => AppColors.fg(Color(0xFF1B2030));
 const _panel = Color(0xFF232838);
@@ -282,33 +282,15 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
             : mark
                 ? ('بە دەست دیاری کراوە کە ڕۆیشتووە', _mint)
                 : ('نەڕۆیشتووە', _red);
-    final action = await showAppSheet<String>(
-      context: context,
-      backgroundColor: _panel,
-      showDragHandle: true,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(color: statusColor.withValues(alpha: .18), borderRadius: BorderRadius.circular(AppRadius.lg)),
-                child: Icon(Icons.signpost_rounded, color: statusColor),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(_streetName(si), style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
-                  Text([?hood, _km(_streetLen(si))].join(' • '),
-                      style: const TextStyle(color: _soft, fontSize: AppText.sm)),
-                ]),
-              ),
-            ]),
-            const SizedBox(height: 12),
+    final action = await showAppWindow<String>(
+      context,
+      (ctx) => AppWindow(
+        title: _streetName(si),
+        subtitle: [?hood, _km(_streetLen(si))].join(' • '),
+        icon: Icons.signpost_rounded,
+        accent: statusColor,
+        panel: _panel,
+        children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
@@ -354,8 +336,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
                 _sheetAction(ctx, 'clear', Icons.restart_alt_rounded, 'گەڕانەوە بۆ ئاسایی', _red, key: 'street-clear'),
               ],
             ],
-          ]),
-        ),
+        ],
       ),
     );
     if (action != null && mounted) await _apply(si, action);

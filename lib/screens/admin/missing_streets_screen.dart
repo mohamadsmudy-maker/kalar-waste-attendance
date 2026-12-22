@@ -20,7 +20,7 @@ import '../attendance_widgets.dart';
 import '../tracking_screen.dart' show kalarCenter, mapWithNotice, osmTiles;
 import 'coverage_history_screen.dart';
 import 'vehicle_coverage_screen.dart';
-import '../../widgets/app_sheet.dart';
+import '../../widgets/app_window.dart';
 
 Color get _ink => AppColors.fg(Color(0xFF1B2030));
 const _panel = Color(0xFF232838);
@@ -305,42 +305,21 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
 
   // ── پەنجەرەی گەڕەک ──
   Future<void> _hoodWindow(HoodMissing h) async {
-    await showAppSheet<void>(
-      context: context,
-      backgroundColor: _panel,
-      isScrollControlled: true,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 720),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: .86,
-        maxChildSize: .95,
-        minChildSize: .4,
-        builder: (ctx, sc) => StatefulBuilder(builder: (ctx, setSheet) {
-          final pc = _pctColor(h.percent);
-          return ListView(
+    final pc = _pctColor(h.percent);
+    await showAppWindow<void>(
+      context,
+      maxWidth: 720,
+      (ctx) => AppWindow(
+        title: 'گەڕەکی ${h.hood}',
+        subtitle: AttendanceService.dmy(_date),
+        icon: Icons.holiday_village_rounded,
+        accent: pc,
+        panel: _panel,
+        body: ListView(
             key: const Key('hood-window'),
-            controller: sc,
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(18, 6, 18, 24),
             children: [
-              Row(children: [
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(color: pc.withValues(alpha: .18), borderRadius: BorderRadius.circular(AppRadius.lg)),
-                  child: Icon(Icons.holiday_village_rounded, color: pc, size: 26),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('گەڕەکی ${h.hood}',
-                        style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900)),
-                    Text(AttendanceService.dmy(_date), style: const TextStyle(color: _soft, fontSize: AppText.sm)),
-                  ]),
-                ),
-              ]),
-              const SizedBox(height: 14),
               Row(children: [
                 _stat('${h.streets.length}', 'کۆڵان', _red),
                 const SizedBox(width: 8),
@@ -378,8 +357,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
                   _openMap(h.streets, focus: i, hoodNames: [h.hood]);
                 }),
             ],
-          );
-        }),
+        ),
       ),
     );
   }

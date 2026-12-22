@@ -10,6 +10,7 @@ import '../widgets/att_alert.dart';
 import 'attendance_widgets.dart';
 import 'qr_scan_screen.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/app_window.dart';
 
 bool payQrOk(String v) => RegExp(r'^\s*KW[:\-]0*\d{1,12}\s*$', caseSensitive: false).hasMatch(v);
 
@@ -693,54 +694,52 @@ class _PayersSheetState extends State<_PayersSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-            child: Text(
-              'کێ مووچە دەدات؟',
-              style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: AppColors.ink),
-            ),
+  Widget build(BuildContext context) {
+    final l = _l;
+    return AppWindow(
+      title: 'کێ مووچە دەدات؟',
+      subtitle: l == null ? null : '${l.where((m) => m['payer'] == true).length} کەس ڕێگەی پێدراوە',
+      icon: Icons.manage_accounts_rounded,
+      accent: attGreen,
+      children: [
+        const AppWindowNote('ئەم کەسانە لە ئەپەکەیان دوگمەی «دانی مووچە» دەبینن و دەتوانن باج سکان بکەن.'),
+        const SizedBox(height: 12),
+        if (_err != null)
+          attEmptyView(Icons.wifi_off_rounded, _err!)
+        else if (l == null)
+          const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+        else
+          for (final m in l) _row(m),
+      ],
+    );
+  }
+
+  Widget _row(Map m) {
+    final on = m['payer'] == true;
+    final name = '${m['name'] ?? ''}'.trim();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: on ? Color.alphaBlend(attGreen.withValues(alpha: .08), AppColors.surface) : AppColors.surface,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: on ? attGreen : AppColors.line, width: on ? 1.6 : 1.2),
+        ),
+        child: SwitchListTile(
+          key: Key('payer-${m['worker_id'] ?? m['id']}'),
+          value: on,
+          activeTrackColor: attGreen,
+          onChanged: (v) => _toggle(m, v),
+          secondary: CircleAvatar(
+            backgroundColor: AppColors.mint,
+            child: Text(name.isEmpty ? '?' : name.characters.first,
+                style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.deepText)),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-            child: Text(
-              'ئەم کەسانە لە ئەپەکەیان دوگمەی «دانی مووچە» دەبینن و دەتوانن باج سکان بکەن.',
-              style: TextStyle(color: AppColors.muted),
-            ),
-          ),
-          if (_err != null)
-            attEmptyView(Icons.wifi_off_rounded, _err!)
-          else if (_l == null)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final m in _l!)
-                    SwitchListTile(
-                      key: Key('payer-${m['worker_id'] ?? m['id']}'),
-                      value: m['payer'] == true,
-                      onChanged: (v) => _toggle(m, v),
-                      title: Text('${m['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                      subtitle: Text(m['id'] == null ? 'ئەکاونتی نییە' : '${m['title'] ?? ''}'),
-                    ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 12),
-        ],
+          title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text(m['id'] == null ? 'ئەکاونتی نییە' : '${m['title'] ?? ''}'),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

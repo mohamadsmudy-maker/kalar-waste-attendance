@@ -10,6 +10,7 @@ import '../../theme.dart';
 import '../../widgets/fine_evidence.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/app_sheet.dart';
+import '../../widgets/app_window.dart';
 
 Color get _ink => AppColors.fg(Color(0xFF14231E));
 Color get _bg => AppColors.wash;
@@ -226,73 +227,32 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
         ],
       ),
     );
-    showAppSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: SingleChildScrollView(
-            key: const Key('fine-sheet'),
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 58,
-                      height: 58,
-                      decoration: BoxDecoration(
-                        color: c.withValues(alpha: .1),
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                      child: Icon(a.isOvertime ? Icons.add_rounded : Icons.remove_rounded, color: c, size: 32),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            a.isOvertime ? 'ئیزافی' : 'لێبڕین',
-                            style: TextStyle(color: AppColors.muted, fontSize: AppText.sm),
-                          ),
-                          Text(
-                            _title(a),
-                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl, color: _ink),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (widget.money)
-                      Text(
-                        '${a.isOvertime ? '+' : '−'}${m(a.amount)}',
-                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.h2, color: c),
-                      ),
-                  ],
-                ),
+    showAppWindow<void>(
+      context,
+      (ctx) => AppWindow(
+        title: _title(a),
+        subtitle: a.isOvertime ? 'ئیزافی' : 'لێبڕین',
+        icon: a.isOvertime ? Icons.add_rounded : Icons.remove_rounded,
+        accent: c,
+        contentKey: const Key('fine-sheet'),
+        trailing: widget.money
+            ? Text(
+                '${a.isOvertime ? '+' : '−'}${m(a.amount)}',
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.h2, color: c),
+              )
+            : null,
+        footer: appWindowButton(label: 'داخستن', onPressed: () => Navigator.pop(ctx)),
+        children: [
                 if (a.isPending || a.isRejected) ...[
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: (a.isPending ? attOrange : AppColors.muted).withValues(alpha: .1),
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                    child: Text(
-                      a.isPending
-                          ? 'چاوەڕوانی پەسەندکردنی ئەدمینە؛ هێشتا ناچێتە سەر مووچەکەت'
-                          : 'ئەدمین ڕەتی کردەوە؛ ناژمێردرێت',
-                      style: TextStyle(fontWeight: FontWeight.w800, color: a.isPending ? attOrange : AppColors.muted),
-                    ),
+                  AppWindowNote(
+                    a.isPending
+                        ? 'چاوەڕوانی پەسەندکردنی ئەدمینە؛ هێشتا ناچێتە سەر مووچەکەت'
+                        : 'ئەدمین ڕەتی کردەوە؛ ناژمێردرێت',
+                    icon: a.isPending ? Icons.hourglass_top_rounded : Icons.block_rounded,
+                    color: a.isPending ? attOrange : AppColors.muted,
                   ),
+                  const SizedBox(height: 6),
                 ],
-                const SizedBox(height: 10),
-                const Divider(height: 1),
-                const SizedBox(height: 6),
                 line(Icons.event_rounded, 'ڕۆژ', '${_weekDays[a.date.weekday - 1]} ${AttendanceService.dmy(a.date)}'),
                 if (a.createdBy.isNotEmpty) line(Icons.person_rounded, 'تۆمارکەر', a.createdBy),
                 if (a.days != null && a.days! > 0) line(Icons.today_rounded, 'ڕۆژ (ئیزافی)', '${a.days}'),
@@ -322,20 +282,7 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 14),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.brandDeep,
-                    minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-                  ),
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('داخستن', style: TextStyle(fontWeight: FontWeight.w800)),
-                ),
-              ],
-            ),
-          ),
-        ),
+        ],
       ),
     );
   }

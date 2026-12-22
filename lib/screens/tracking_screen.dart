@@ -22,7 +22,7 @@ import 'admin/team_area_screen.dart';
 import 'attendance_widgets.dart';
 import 'face_review_screen.dart';
 import '../widgets/att_alert.dart';
-import '../widgets/app_sheet.dart';
+import '../widgets/app_window.dart';
 
 /// 🤖 نمرەی ڕووخسار لە خوار سنوورەکەیە؟
 bool _lowFace(double? score) => FaceMatch.suspicious(score, FeatureService.current.value.faceMatchMin);
@@ -892,12 +892,14 @@ class _TrackingScreenState extends State<TrackingScreen> {
     } catch (_) {}
   }
 
-  void _personSheet(BuildContext ctx, DutyOverview i) => showAppSheet<void>(
-        context: ctx,
-        showDragHandle: true,
-        backgroundColor: AppColors.wash,
-        builder: (_) => SafeArea(
-          child: Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: _personCard(i)),
+  void _personSheet(BuildContext ctx, DutyOverview i) => showAppWindow<void>(
+        ctx,
+        (_) => AppWindow(
+          title: i.name,
+          subtitle: 'زانیاری ئەمڕۆ لەسەر نەخشە',
+          icon: Icons.person_pin_circle_rounded,
+          accent: attGreen,
+          children: [_personCard(i)],
         ),
       );
 
@@ -1527,19 +1529,7 @@ class SelfieAvatar extends StatelessWidget {
           );
         }
         return GestureDetector(
-          onTap: onTap ?? () => showDialog<void>(
-            context: context,
-            builder: (ctx) => Dialog(
-              clipBehavior: Clip.antiAlias,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Image.network(url, fit: BoxFit.contain),
-                Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                ),
-              ]),
-            ),
-          ),
+          onTap: onTap ?? () => showPhotoViewer(context, NetworkImage(url), title: name),
           child: Stack(clipBehavior: Clip.none, children: [
             CircleAvatar(radius: radius, backgroundImage: NetworkImage(url)),
             if (warn)

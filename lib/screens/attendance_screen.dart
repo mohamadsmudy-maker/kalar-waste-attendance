@@ -51,6 +51,7 @@ import '../theme.dart';
 import '../widgets/identity_qr.dart';
 import '../widgets/att_alert.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/app_window.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({
@@ -882,11 +883,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 _presence(w) == AppPresence.notCame))
           w,
     ];
-    final picked = await showAppSheet<(AvailableWorker, int?, String)>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => _SubstituteSheet(
+    final picked = await showAppWindow<(AvailableWorker, int?, String)>(
+      context,
+      (_) => _SubstituteSheet(
         teamName: team.name,
         shiftName: _shiftName(shift),
         missing: missing,
@@ -2901,34 +2900,16 @@ class _SubstituteSheetState extends State<_SubstituteSheet> {
   Widget build(BuildContext context) {
     final q = _query.trim();
     final list = _list?.where((w) => q.isEmpty || w.name.contains(q)).toList();
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.85,
-          maxChildSize: 0.95,
-          builder: (context, scroll) => ListView(
-            controller: scroll,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+    return AppWindow(
+      title: 'جێگرەوە بۆ ${widget.teamName}',
+      subtitle: '${widget.shiftName} • تەنها بۆ ئەمڕۆ',
+      icon: Icons.swap_horiz_rounded,
+      accent: attGreen,
+      body: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
-              Text(
-                'جێگرەوە بۆ ${widget.teamName}',
-                style: const TextStyle(
-                  fontSize: AppText.xl,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              Text(
-                '${widget.shiftName} — تەنها بۆ ئەمڕۆ. موچەی خۆی وەردەگرێت و سبەی دەگەڕێتەوە بۆ تیمی خۆی.',
-                style: TextStyle(
-                  fontSize: AppText.sm,
-                  color: Theme.of(context).hintColor,
-                ),
-              ),
+              const AppWindowNote('مووچەی خۆی وەردەگرێت و سبەی دەگەڕێتەوە بۆ تیمی خۆی.'),
               const SizedBox(height: 12),
               if (widget.missing.isNotEmpty) ...[
                 const Text(
@@ -3016,8 +2997,6 @@ class _SubstituteSheetState extends State<_SubstituteSheet> {
                     ),
                   ),
             ],
-          ),
-        ),
       ),
     );
   }

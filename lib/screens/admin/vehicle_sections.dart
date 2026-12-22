@@ -710,58 +710,14 @@ class _VehicleSwapPage extends StatelessWidget {
 /// هەمان کۆدی ستیکەری چاپکراوی سەیارە: «KV:5»
 String vehicleQrData(int id) => 'KV:$id';
 
-Future<void> showVehicleQr(BuildContext context, Vehicle v) => showAppSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: AppColors.surface,
-      builder: (c) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: SingleChildScrollView(
-            key: const Key('vehicle-qr-sheet'),
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(v.name,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w800)),
-              if (v.plate?.isNotEmpty ?? false)
-                Text(v.plate!, style: TextStyle(color: AppColors.muted)),
-              const SizedBox(height: 16),
-              LayoutBuilder(builder: (context, b) {
-                final s = (b.maxWidth - 40).clamp(160.0, 300.0);
-                return Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
-                    border: Border.all(color: AppColors.gold, width: 2),
-                  ),
-                  child: QrImage(vehicleQrData(v.id), size: s),
-                );
-              }),
-              const SizedBox(height: 12),
-              Text(vehicleCode(v.id),
-                  textDirection: TextDirection.ltr,
-                  style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: AppColors.brand)),
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.lg)),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(Icons.mark_email_read_rounded, color: AppColors.brand, size: 20),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'ئەم QR ـە نیشانی مەخزەندار بدە بۆ وەرگرتنی گاز، یان وەرشە بۆ چاکردنەوە. '
-                      'دوای هەر تۆمارکردنێک نامەیەک بۆ تۆ دێت و دەبێت بە «بەڵێ وەرمگرت» یان «نا» وەڵامی بدەیتەوە.',
-                      style: TextStyle(fontSize: AppText.sm, height: 1.5),
-                    ),
-                  ),
-                ]),
-              ),
-            ]),
-          ),
-        ),
-      ),
+Future<void> showVehicleQr(BuildContext context, Vehicle v) => showQrWindow(
+      context,
+      title: v.name,
+      subtitle: v.plate,
+      icon: Icons.local_shipping_rounded,
+      contentKey: const Key('vehicle-qr-sheet'),
+      data: vehicleQrData(v.id),
+      code: vehicleCode(v.id),
+      note: 'ئەم کۆدە نیشانی مەخزەندار بدە بۆ وەرگرتنی گاز، یان وەرشە بۆ چاککردنەوە. '
+          'دوای هەر تۆمارکردنێک نامەیەک بۆ تۆ دێت و دەبێت بە «بەڵێ وەرمگرت» یان «نا» وەڵامی بدەیتەوە.',
     );

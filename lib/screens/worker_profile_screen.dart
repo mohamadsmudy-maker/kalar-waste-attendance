@@ -29,6 +29,7 @@ import 'worker_month_screen.dart';
 import '../widgets/identity_qr.dart';
 import '../widgets/att_alert.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/app_window.dart';
 
 enum ProfileMode { admin, supervisor, self }
 
@@ -283,31 +284,28 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
 
   /// وێنە لە کامێرا یان گەلەری
   Future<XFile?> _pickImage({required bool document, String? title}) async {
-    final source = await showAppSheet<ImageSource>(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: Wrap(
-            children: [
-              if (title != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-                  child: Text(title, style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
-                ),
-              ListTile(
-                leading: const Icon(Icons.photo_camera_rounded),
-                title: const Text('کامێرا'),
-                onTap: () => Navigator.pop(ctx, ImageSource.camera),
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library_rounded),
-                title: const Text('گەلەری'),
-                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-              ),
-            ],
+    final source = await showAppWindow<ImageSource>(
+      context,
+      maxWidth: 480,
+      (ctx) => AppWindow(
+        title: title ?? 'وێنە',
+        subtitle: 'وێنەکە لە کوێوە بێت؟',
+        icon: Icons.add_a_photo_rounded,
+        children: [
+          AppWindowAction(
+            icon: Icons.photo_camera_rounded,
+            title: 'کامێرا',
+            subtitle: 'ئێستا وێنەی بگرە',
+            onTap: () => Navigator.pop(ctx, ImageSource.camera),
           ),
-        ),
+          AppWindowAction(
+            icon: Icons.photo_library_rounded,
+            color: attBlue,
+            title: 'گەلەری',
+            subtitle: 'لە وێنەکانی ئامێرەکە هەڵبژێرە',
+            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+          ),
+        ],
       ),
     );
     if (source == null) return null;
@@ -2083,21 +2081,8 @@ class DocImage extends StatelessWidget {
 }
 
 /// پیشاندانی وێنە بە گەورەیی، بە توانای زووم
-void showImageViewer(BuildContext context, String url, String title) {
-  Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => Scaffold(
-        backgroundColor: Colors.black,
-        appBar: AppBar(
-          backgroundColor: Colors.black,
-          foregroundColor: Colors.white,
-          title: Text(title, textDirection: TextDirection.rtl),
-        ),
-        body: InteractiveViewer(maxScale: 5, child: Center(child: Image.network(url))),
-      ),
-    ),
-  );
-}
+void showImageViewer(BuildContext context, String url, String title) =>
+    showPhotoViewer(context, NetworkImage(url), title: title);
 
 /// ⏰ کاتی بەسەرچوون: سوور ئەگەر بەسەرچووە، پرتەقاڵی ئەگەر لە ٣٠ ڕۆژدا
 class _ExpiryChip extends StatelessWidget {
@@ -2457,6 +2442,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Dialog(
+        constraints: const BoxConstraints(maxWidth: 580),
         backgroundColor: AppColors.surface,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
