@@ -24,7 +24,7 @@ void main() {
             child: MinBox(
               height: 54,
               width: 480,
-              child: FilledButton(onPressed: () {}, child: const Text('ناردن بۆ ئەدمین ئێستا', style: TextStyle(fontSize: 18))),
+              child: FilledButton(onPressed: () {}, child: const Text('ناردن بۆ سەرپەرشتیار ئێستا', style: TextStyle(fontSize: 18))),
             ),
           ),
         ),

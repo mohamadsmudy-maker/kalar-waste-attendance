@@ -1,6 +1,6 @@
 // lib/screens/attendance_widgets.dart
 //
-// بەشە هاوبەشەکانی شاشەکانی ئامادەنەبوون (چاودێر و ئەدمین).
+// بەشە هاوبەشەکانی شاشەکانی ئامادەنەبوون (چاودێر و سەرپەرشتیار).
 
 import '../theme.dart';
 import 'package:flutter/material.dart';
@@ -27,10 +27,14 @@ Color get attBlue => Color(AppColors.dark ? 0xFF5B8FEE : 0xFF2D6BCF);
 enum AttToast { ok, error, info, warn }
 
 /// 💬 پەیامی کورتی خوارەوە: هێڵی ڕەنگ، ئایکۆن، دوگمەی کار. بە لایەکدا دەخزێت.
-/// [ok] = false → هەڵە؛ [kind] ئەگەر دانرا لەسەر [ok] زاڵە.
+/// [ok] = false → هەڵە؛ [kind] ئەگەر دانرا لەسەر [ok] زاڵە؛ تەنها [icon] = زانیاری (بێ لایەن).
 void attSnack(BuildContext context, String msg,
-    {bool ok = true, AttToast? kind, String? actionLabel, VoidCallback? onAction}) {
-  final k = kind ?? (ok ? AttToast.ok : AttToast.error);
+    {bool ok = true, AttToast? kind, IconData? icon, String? actionLabel, VoidCallback? onAction}) {
+  final k = kind ?? (!ok ? AttToast.error : (icon != null ? AttToast.info : AttToast.ok));
+  // نیشانەکە خۆی لە ئایکۆنەکەدایە؛ ئیمۆجی دووبارەی مەکە
+  final text = msg
+      .replaceAll(RegExp(r'^\s*[✅❌⚠]\uFE0F?\s*|\s*[✅❌⚠]\uFE0F?\s*$'), '')
+      .replaceAll(RegExp(r'\s*[✅❌⚠]\uFE0F?\s*'), '. ');
   final (Color c, IconData ic) = switch (k) {
     AttToast.ok => (const Color(0xFF34C77B), Icons.check_rounded),
     AttToast.error => (const Color(0xFFFF6B6B), Icons.error_outline_rounded),
@@ -38,7 +42,9 @@ void attSnack(BuildContext context, String msg,
     AttToast.warn => (const Color(0xFFFFB84D), Icons.warning_amber_rounded),
   };
   final wide = MediaQuery.sizeOf(context).width > 700;
-  final dur = Duration(milliseconds: k == AttToast.ok ? 2800 : (actionLabel != null ? 5000 : 4500));
+  // دەقی درێژ کاتی زیاتری دەوێت بۆ خوێندنەوە
+  final base = actionLabel != null ? 4200 : (k == AttToast.ok ? 2400 : 3800);
+  final dur = Duration(milliseconds: (base + text.length * 25).clamp(2800, 8000));
   final m = ScaffoldMessenger.of(context);
   m.hideCurrentSnackBar();
   m.showSnackBar(SnackBar(
@@ -79,11 +85,11 @@ void attSnack(BuildContext context, String msg,
                   ),
                   borderRadius: BorderRadius.circular(AppRadius.md + 1),
                 ),
-                child: Icon(ic, size: 22, color: c),
+                child: Icon(icon ?? ic, size: 22, color: c),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(msg,
+                child: Text(text,
                     style: const TextStyle(color: Colors.white, fontSize: AppText.md, fontWeight: FontWeight.w700, height: 1.5)),
               ),
               if (actionLabel != null) ...[
@@ -187,12 +193,16 @@ Future<bool> attConfirm(BuildContext context,
     builder: (ctx) => Directionality(
       textDirection: TextDirection.rtl,
       child: AttAlert(
-        icon: Icon(danger ? Icons.delete_outline_rounded : Icons.help_outline_rounded,
-            color: danger ? attRed : attGreen, size: 32),
-        title: Text(title, textAlign: TextAlign.center),
-        content: message.isEmpty ? null : Text(message, textAlign: TextAlign.center),
+        icon: Icon(
+            danger
+                ? (RegExp('سڕ|لاببە|لابردن').hasMatch(action) ? Icons.delete_outline_rounded : Icons.warning_amber_rounded)
+                : Icons.help_outline_rounded,
+            color: danger ? attRed : attGreen,
+            size: 32),
+        title: Text(title),
+        content: message.isEmpty ? null : Text(message),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('پاشگەزبوونەوە')),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: danger ? AppColors.fill(attRed) : AppColors.fill(attGreen)),
             onPressed: () => Navigator.pop(ctx, true),
@@ -239,8 +249,9 @@ class AttSheetFrame extends StatelessWidget {
     required this.subtitle,
     required this.accent,
     required this.children,
-    required this.button,
+    this.button,
     this.icon,
+    this.contentKey,
   });
 
   final String title;
@@ -248,7 +259,10 @@ class AttSheetFrame extends StatelessWidget {
   final Color accent;
   final IconData? icon;
   final List<Widget> children;
-  final Widget button;
+
+  /// null ← پەنجەرەی تەنها زانیاری: داخستن لە سەرپەڕەیە
+  final Widget? button;
+  final Key? contentKey;
 
   static Color get line => AppColors.line;
   static Color get soft => AppColors.wash;
@@ -282,7 +296,6 @@ class AttSheetFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initials = title.trim().isEmpty ? '?' : title.trim().characters.first;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Padding(
@@ -291,92 +304,121 @@ class AttSheetFrame extends StatelessWidget {
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .94),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            // ── سەرپەڕە: ڕەنگی نەرمی ئەکسێنت + دەستگرە + ئایکۆن ──
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [accent.withValues(alpha: .13), accent.withValues(alpha: 0)],
-                ),
-              ),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (!AppSheetScope.isDialog(context))
-              Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: 10),
-                width: 46,
-                height: 5,
-                decoration: BoxDecoration(color: AppColors.outlineStrong, borderRadius: BorderRadius.circular(3)),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 14, 18, 6),
-              child: Row(children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color.lerp(accent, Colors.white, .16)!, accent],
-                    ),
-                    boxShadow: [BoxShadow(color: accent.withValues(alpha: .35), blurRadius: 14, offset: const Offset(0, 5))],
-                  ),
-                  child: icon != null
-                      ? Icon(icon, color: Colors.white, size: 26)
-                      : Text(initials, style: const TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: Colors.white)),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-                    Text(subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: accent, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
-                  ]),
-                ),
-                IconButton(
-                  tooltip: 'داخستن',
-                  style: IconButton.styleFrom(backgroundColor: AppColors.wash, foregroundColor: AppColors.muted),
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ]),
-            ),
-              ]),
-            ),
+            AttSheetHeader(title: title, subtitle: subtitle, accent: accent, icon: icon),
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+                key: contentKey,
+                padding: EdgeInsets.fromLTRB(18, 6, 18, button == null ? 18 + MediaQuery.paddingOf(context).bottom : 12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border(top: BorderSide(color: AppColors.line)),
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .05), blurRadius: 14, offset: const Offset(0, -4))],
+            if (button != null)
+              Container(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(top: BorderSide(color: AppColors.line)),
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .05), blurRadius: 14, offset: const Offset(0, -4))],
+                ),
+                child: SafeArea(top: false, child: MinBox(height: 56, child: button!)),
               ),
-              child: SafeArea(top: false, child: SizedBox(height: 56, child: button)),
-            ),
           ]),
         ),
       ),
     );
   }
+}
+
+/// 🏷️ سەرپەڕەی هاوبەشی پەنجەرەکان: دەستگرە، ئایکۆنی پڕ، ناونیشان، داخستن.
+/// هەمان شێوەی سەرپەڕەی [AppWindow]
+class AttSheetHeader extends StatelessWidget {
+  const AttSheetHeader(
+      {super.key, required this.title, this.subtitle = '', required this.accent, this.icon, this.locked = false, this.onClose, this.handle = true});
+
+  final String title;
+  final String subtitle;
+  final Color accent;
+
+  /// null ← پیتی یەکەمی ناونیشان (بۆ ناوی کەس)
+  final IconData? icon;
+
+  /// لە کاتی ناردن: داخستن ناچالاکە
+  final bool locked;
+  final VoidCallback? onClose;
+
+  /// false لەناو Dialog ـی ناوەڕاست
+  final bool handle;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [accent.withValues(alpha: .13), accent.withValues(alpha: 0)],
+          ),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (handle && !AppSheetScope.isDialog(context))
+            Container(
+              margin: const EdgeInsets.only(top: 10),
+              width: 46,
+              height: 5,
+              decoration: BoxDecoration(color: AppColors.outlineStrong, borderRadius: BorderRadius.circular(3)),
+            ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(18, 14, 10, 8),
+            child: Row(children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 52,
+                height: 52,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color.lerp(accent, Colors.white, .16)!, accent],
+                  ),
+                  boxShadow: [BoxShadow(color: accent.withValues(alpha: .35), blurRadius: 14, offset: const Offset(0, 5))],
+                ),
+                child: icon != null
+                    ? Icon(icon, color: Colors.white, size: 26)
+                    : Text(title.trim().isEmpty ? '?' : title.trim().characters.first,
+                        style: const TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: Colors.white)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Semantics(
+                    header: true,
+                    child: Text(title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
+                  ),
+                  if (subtitle.isNotEmpty)
+                    Text(subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: AppColors.fg(accent), fontWeight: FontWeight.w800, fontSize: AppText.sm)),
+                ]),
+              ),
+              IconButton(
+                tooltip: 'داخستن',
+                style: IconButton.styleFrom(backgroundColor: AppColors.wash, foregroundColor: AppColors.muted),
+                onPressed: locked ? null : (onClose ?? () => Navigator.pop(context)),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ]),
+          ),
+        ]),
+      );
 }
 
 /// دوگمەی گەورەی خوارەوەی پەنجەرە
@@ -406,6 +448,108 @@ Future<T?> showAttSheet<T>(BuildContext context, WidgetBuilder builder) => showA
       builder: builder,
     );
 
+/// پەنجەرەی لیستی درێژ: سەرپەڕەی هاوبەش و لیستێکی خشاو بە بەرزییەکی جێگیر
+Widget attSheetBox(BuildContext context, {required AttSheetHeader header, required Widget child, double height = .8}) =>
+    Directionality(
+      textDirection: TextDirection.rtl,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * height),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              header,
+              const SizedBox(height: 8),
+              Expanded(child: SafeArea(top: false, child: child)),
+            ]),
+          ),
+        ),
+      ),
+    );
+
+/// ڕیزێکی کرداری پەنجەرە: هەمان شێوەی [AppWindowAction]
+Widget attSheetRow({
+  Key? key,
+  required IconData icon,
+  required String title,
+  String? sub,
+  Color? color,
+  bool danger = false,
+  Widget? trailing,
+  VoidCallback? onTap,
+}) {
+  final c = danger ? attRed : (color ?? attGreen);
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 9),
+    child: Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: AppColors.line, width: 1.2),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        child: Opacity(
+          opacity: onTap == null ? .5 : 1,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+                child: Icon(icon, color: AppColors.fg(c), size: 23),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title,
+                      style: TextStyle(
+                          fontSize: AppText.lg, fontWeight: FontWeight.w800, color: danger ? AppColors.fg(attRed) : null)),
+                  if (sub != null && sub.isNotEmpty)
+                    Text(sub, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, height: 1.45)),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              trailing ?? Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 22),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// 📷 وێنە لە کامێرا یان گەلەری
+Future<ImageSource?> attPickImageSource(BuildContext context, {String title = 'وێنە زیاد بکە'}) =>
+    showAttSheet<ImageSource>(
+      context,
+      (c) => AttSheetFrame(
+        title: title,
+        subtitle: 'وێنەکە لە کوێوە بێت؟',
+        accent: attGreen,
+        icon: Icons.add_a_photo_rounded,
+        children: [
+          attSheetRow(
+              icon: Icons.photo_camera_rounded,
+              title: 'کامێرا',
+              sub: 'ئێستا وێنەیەک بگرە',
+              onTap: () => Navigator.pop(c, ImageSource.camera)),
+          attSheetRow(
+              icon: Icons.photo_library_rounded,
+              title: 'گەلەری',
+              sub: 'وێنەیەکی پێشوو هەڵبژێرە',
+              color: attBlue,
+              onTap: () => Navigator.pop(c, ImageSource.gallery)),
+        ],
+      ),
+    );
+
 /// 📋 هەڵبژاردنێک لە لیستێکی کورت (شەفت، تیم…) بە پەڕەی خوارەوە
 Future<T?> attPickSheet<T>(
   BuildContext context, {
@@ -413,61 +557,41 @@ Future<T?> attPickSheet<T>(
   required List<(T, String, String?)> options,
   IconData icon = Icons.checklist_rounded,
   Color? accent,
-}) =>
-    showAttSheet<T>(
-      context,
-      (c) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.center,
-              colors: [(accent ?? attGreen).withValues(alpha: .12), AppColors.surface],
-            ),
-          ),
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
-          child: SafeArea(
-            top: false,
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (!AppSheetScope.isDialog(c))
-                Center(
-                child: Container(
-                    width: 46, height: 5, decoration: BoxDecoration(color: AppColors.outlineStrong, borderRadius: BorderRadius.circular(4))),
-              ),
-              const SizedBox(height: 14),
-              Row(children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color.lerp((accent ?? attGreen), Colors.white, .16)!, (accent ?? attGreen)],
-                    ),
-                    boxShadow: [BoxShadow(color: (accent ?? attGreen).withValues(alpha: .35), blurRadius: 12, offset: const Offset(0, 4))],
-                  ),
-                  child: Icon(icon, color: Colors.white, size: 25),
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(title, style: const TextStyle(fontSize: AppText.xl + 1, fontWeight: FontWeight.w900))),
-              ]),
-              const SizedBox(height: 16),
-              for (final o in options)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 9),
-                  child: Material(
+}) {
+  final a = accent ?? attGreen;
+  return showAttSheet<T>(
+    context,
+    (c) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: Container(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * .86),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
+          top: false,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            AttSheetHeader(title: title, accent: a, icon: icon),
+            // لیستی درێژ (زۆر تیم) دەخشێنرێت
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+                itemCount: options.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 9),
+                itemBuilder: (_, i) {
+                  final o = options[i];
+                  final shape = RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.lg + 2),
+                    side: BorderSide(color: AppColors.line, width: 1.2),
+                  );
+                  return Material(
                     color: AppColors.surface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.lg + 2),
-                      side: BorderSide(color: AppColors.line, width: 1.2),
-                    ),
+                    shape: shape,
                     child: InkWell(
-                      customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg + 2)),
+                      customBorder: shape,
                       onTap: () => Navigator.pop(c, o.$1),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -482,21 +606,24 @@ Future<T?> attPickSheet<T>(
                           Container(
                             width: 30,
                             height: 30,
-                            decoration: BoxDecoration(color: (accent ?? attGreen).withValues(alpha: .12), shape: BoxShape.circle),
-                            child: Icon(Icons.chevron_right_rounded, color: (accent ?? attGreen), size: 22),
+                            decoration: BoxDecoration(color: a.withValues(alpha: .12), shape: BoxShape.circle),
+                            child: Icon(Icons.chevron_right_rounded, color: AppColors.fg(a), size: 22),
                           ),
                         ]),
                       ),
                     ),
-                  ),
-                ),
-            ]),
-          ),
+                  );
+                },
+              ),
+            ),
+          ]),
         ),
       ),
-    );
+    ),
+  );
+}
 
-/// ✏️ چاودێر: داوای چاککردنی هاتوو/نەهاتوو بۆ ئەدمین. → هۆکار، یان null
+/// ✏️ چاودێر: داوای چاککردنی هاتوو/نەهاتوو بۆ سەرپەرشتیار. → هۆکار، یان null
 /// [nowPresent]: نیشانەی ئێستا؛ داواکە پێچەوانەکەیەتی.
 Future<String?> showCorrectionDialog(BuildContext context, {required String name, required bool nowPresent}) {
   final c = TextEditingController();
@@ -513,11 +640,11 @@ Future<String?> showCorrectionDialog(BuildContext context, {required String name
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(label, style: TextStyle(fontSize: AppText.xs, color: AppColors.muted, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
-        Icon(present ? Icons.check_circle_rounded : Icons.cancel_rounded, color: faded ? AppColors.muted : col, size: 28),
+        Icon(present ? Icons.check_circle_rounded : Icons.cancel_rounded, color: faded ? AppColors.muted : AppColors.fg(col), size: 28),
         Text(present ? 'هاتوو' : 'نەهاتوو',
             style: TextStyle(
                 fontWeight: FontWeight.w900,
-                color: faded ? AppColors.muted : col,
+                color: faded ? AppColors.muted : AppColors.fg(col),
                 decoration: faded ? TextDecoration.lineThrough : null)),
       ]),
     );
@@ -533,14 +660,14 @@ Future<String?> showCorrectionDialog(BuildContext context, {required String name
           subtitle: 'داوای چاککردن',
           accent: attBlue,
           button: attSheetButton(
-            label: 'ناردن بۆ ئەدمین',
+            label: 'ناردن بۆ سەرپەرشتیار',
             icon: Icons.send_rounded,
             color: attBlue,
             onPressed: ok ? () => Navigator.pop(ctx, c.text.trim()) : null,
           ),
           children: [
             AttSheetFrame.info(
-                'کاتی ناردن تەواو بووە؛ گۆڕانکاری وەک پێشنیار دەچێت بۆ ئەدمین و دوای پەسەندکردن جێبەجێ دەبێت.'),
+                'کاتی ناردن تەواو بووە؛ گۆڕانکاری وەک پێشنیار دەچێت بۆ سەرپەرشتیار و دوای پەسەندکردن جێبەجێ دەبێت.'),
             AttSheetFrame.label('گۆڕانکاری'),
             Row(children: [
               Expanded(child: state('ئێستا', nowPresent, faded: true)),
@@ -588,7 +715,7 @@ Future<String?> showCorrectionDialog(BuildContext context, {required String name
 }
 
 /// تۆمارکردنی ئیزافی کار یان لێبڕین بۆ کرێکارێک. true = تۆمار کرا.
-/// لێبڕین: هۆکار لە لیستی ئەدمین هەڵدەبژێردرێت و بڕەکەی خۆکارانە دادەنرێت.
+/// لێبڕین: هۆکار لە لیستی سەرپەرشتیار هەڵدەبژێردرێت و بڕەکەی خۆکارانە دادەنرێت.
 /// [admin] نەبێت (چاودێر) بڕی هۆکارەکانی لیست ناگۆڕدرێت؛ «هۆکاری تر» ڕوونکردنەوەی دەوێت.
 Future<bool?> showAdjustmentDialog(
   BuildContext context, {
@@ -715,7 +842,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
   bool _byDays = true;
   bool get _days => !_deduction && _byDays;
 
-  /// بڕەکە دەستکاری دەکرێت؟ (ئیزافی، ئەدمین، یان «هۆکاری تر»)
+  /// بڕەکە دەستکاری دەکرێت؟ (ئیزافی، سەرپەرشتیار، یان «هۆکاری تر»)
   bool get _amountEditable => !_deduction || widget.admin || _reason == null;
 
   void _pickReason(FineReason? r) {
@@ -775,7 +902,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
         Navigator.pop(context, true);
         return;
       }
-      // لێبڕین: پێشنیاری چاپکردنی بەڵگەنامە (تەنها ئەدمین؛ چاودێر دوای ناردن وێنەکە نابینێتەوە)
+      // لێبڕین: پێشنیاری چاپکردنی بەڵگەنامە (تەنها سەرپەرشتیار؛ چاودێر دوای ناردن وێنەکە نابینێتەوە)
       if (_deduction && widget.admin) await _offerPrint(saved);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -793,7 +920,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AttAlert(
-          title: const Text('تۆمار کرا ✅'),
+          title: const Text('تۆمار کرا'),
           content: const Text('بەڵگەنامەی لێبڕین (PDF) دروست بکەیت؟ دەتوانیت چاپی بکەیت و بیدەیت بە کرێکارەکە.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نا، سوپاس')),
@@ -861,7 +988,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                       color: on ? Colors.white.withValues(alpha: .2) : c.withValues(alpha: .1),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(icon, size: 22, color: on ? Colors.white : c),
+                    child: Icon(icon, size: 22, color: on ? Colors.white : AppColors.fg(c)),
                   ),
                   const SizedBox(height: 6),
                   Text(title,
@@ -1026,7 +1153,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
                 child: Row(children: [
-                  Icon(icon, size: 20, color: attGreen),
+                  Icon(icon, size: 20, color: AppColors.fg(attGreen)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1109,9 +1236,9 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
     Widget inner(IconData icon, String title, String sub, Color c) => Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 26, color: c),
+            Icon(icon, size: 26, color: AppColors.fg(c)),
             const SizedBox(height: 4),
-            Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: c)),
+            Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: AppColors.fg(c))),
             Text(sub, style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
           ],
         );
@@ -1149,10 +1276,9 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
   Widget build(BuildContext context) {
     final reasons = _reasons;
     final amount = num.tryParse(_amount.text.replaceAll(',', '').trim());
-    final initials = widget.workerName.trim().isEmpty ? '?' : widget.workerName.trim().characters.first;
     final saveLabel = _deduction
         ? (amount != null && amount > 0 ? 'تۆمارکردنی لێبڕین • ${AttendanceService.money(amount)}' : 'تۆمارکردنی لێبڕین')
-        : (widget.admin ? 'تۆمارکردنی ئیزافی' : 'ناردنی ئیزافی بۆ ئەدمین');
+        : (widget.admin ? 'تۆمارکردنی ئیزافی' : 'ناردنی ئیزافی بۆ سەرپەرشتیار');
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Padding(
@@ -1164,41 +1290,11 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            // ── سەرپەڕە ──
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: 10),
-                width: 42,
-                height: 5,
-                decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(3)),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 10, 4),
-              child: Row(children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 48,
-                  height: 48,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: _accent.withValues(alpha: .12), shape: BoxShape.circle),
-                  child: Text(initials, style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: _accent)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(widget.workerName,
-                        maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-                    Text(_deduction ? 'لێبڕین لە مووچە' : 'ئیزافی کار',
-                        style: TextStyle(color: _accent, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
-                  ]),
-                ),
-                IconButton(
-                  tooltip: 'داخستن',
-                  onPressed: _saving ? null : () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ]),
+            AttSheetHeader(
+              title: widget.workerName,
+              subtitle: _deduction ? 'لێبڕین لە مووچە' : 'ئیزافی کار',
+              accent: _accent,
+              locked: _saving,
             ),
             // ── ناوەڕۆک ──
             Flexible(
@@ -1240,7 +1336,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                           SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'ئیزافی پێشنیارە: دەچێت بۆ ئەدمین و تا پەسەندی نەکات لە مووچەدا هەژمار ناکرێت.',
+                              'ئیزافی پێشنیارە: دەچێت بۆ سەرپەرشتیار و تا پەسەندی نەکات لە مووچەدا هەژمار ناکرێت.',
                               style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700),
                             ),
                           ),
@@ -1317,7 +1413,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
 }
 
 /// فۆرمی کرێکار: ناو، مۆبایل و شەفتەکان. ئەگەر [withSalary] بێت مووچەی
-/// هەر شەفتێکیش دەپرسێت (ئەدمین). ئەنجام: null = پاشگەزبوونەوە.
+/// هەر شەفتێکیش دەپرسێت (سەرپەرشتیار). ئەنجام: null = پاشگەزبوونەوە.
 class AttWorkerForm {
   const AttWorkerForm({required this.name, required this.phone, required this.shifts, this.note = '', this.job});
 
@@ -1326,7 +1422,7 @@ class AttWorkerForm {
   final String note;
   final List<AttShiftSalary> shifts;
 
-  /// `worker` | `driver` | `supervisor` (تەنها لە فۆرمی ئەدمین)
+  /// `worker` | `driver` | `supervisor` (تەنها لە فۆرمی سەرپەرشتیار)
   final String? job;
 }
 
@@ -1423,7 +1519,6 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
         ));
   }
 
-  static const _deep = Color(0xFF0F3B2A);
   static const _gold = Color(0xFFD4A537);
   static Color get _line => AppColors.line;
   static Color get _soft => AppColors.wash;
@@ -1445,7 +1540,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
   Widget _label(IconData icon, String text) => Padding(
         padding: const EdgeInsets.only(bottom: 8, top: 4),
         child: Row(children: [
-          Icon(icon, size: 17, color: attGreen),
+          Icon(icon, size: 17, color: AppColors.fg(attGreen)),
           const SizedBox(width: 6),
           Text(text, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: AppColors.deepText)),
         ]),
@@ -1456,7 +1551,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
         counterText: '',
         filled: true,
         fillColor: _soft,
-        prefixIcon: Icon(icon, color: attGreen),
+        prefixIcon: Icon(icon, color: AppColors.fg(attGreen)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide(color: _line)),
         enabledBorder:
@@ -1487,7 +1582,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
                 color: on ? AppColors.fill(attGreen) : _soft,
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-              child: Icon(_shiftIcon(s), color: on ? _gold : attGreen, size: 22),
+              child: Icon(_shiftIcon(s), color: on ? _gold : AppColors.fg(attGreen), size: 22),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1563,51 +1658,12 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // سەرپەڕە
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: [Color(0xFF14563C), _deep],
-                  ),
-                ),
-                child: Row(children: [
-                  Container(
-                    width: 50,
-                    height: 50,
-                    decoration: BoxDecoration(
-                      color: _gold.withValues(alpha: .16),
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      border: Border.all(color: _gold.withValues(alpha: .5)),
-                    ),
-                    child: Icon(
-                      widget.initial == null ? Icons.person_add_alt_1_rounded : Icons.edit_rounded,
-                      color: _gold,
-                      size: 26,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(
-                        widget.title,
-                        style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        request ? 'دوای ناردن، ئەدمین پەسەندی دەکات' : 'ناو، پیشە، شەفت و مووچە',
-                        style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: AppText.sm),
-                      ),
-                    ]),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded, color: Colors.white70),
-                    tooltip: 'داخستن',
-                  ),
-                ]),
+              AttSheetHeader(
+                title: widget.title,
+                subtitle: request ? 'دوای ناردن، سەرپەرشتیار پەسەندی دەکات' : 'ناو، پیشە، شەفت و مووچە',
+                accent: attGreen,
+                icon: widget.initial == null ? Icons.person_add_alt_1_rounded : Icons.edit_rounded,
+                handle: false,
               ),
               Flexible(
                 child: SingleChildScrollView(
@@ -1640,7 +1696,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
                         Wrap(spacing: 8, runSpacing: 8, children: [
                           for (final e in jobNames.entries)
                             ChoiceChip(
-                              avatar: Icon(_jobIcon(e.key), size: 18, color: _job == e.key ? Colors.white : attGreen),
+                              avatar: Icon(_jobIcon(e.key), size: 18, color: _job == e.key ? Colors.white : AppColors.fg(attGreen)),
                               label: Text(e.value),
                               selected: _job == e.key,
                               showCheckmark: false,
@@ -1726,7 +1782,7 @@ Widget attRequestStatusChip(String status) {
   final (label, color) = switch (status) {
     'approved' => ('پەسەندکرا', attGreen),
     'rejected' => ('ڕەتکرایەوە', attRed),
-    _ => ('چاوەڕوانی ئەدمین', attOrange),
+    _ => ('چاوەڕوانی سەرپەرشتیار', attOrange),
   };
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -1874,7 +1930,7 @@ class _LeaveDialogState extends State<_LeaveDialog> {
                       color: on ? Colors.white.withValues(alpha: .2) : c.withValues(alpha: .1),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(icon, size: 22, color: on ? Colors.white : c),
+                    child: Icon(icon, size: 22, color: on ? Colors.white : AppColors.fg(c)),
                   ),
                   const SizedBox(height: 6),
                   Text(name,
@@ -1999,7 +2055,6 @@ class _LeaveDialogState extends State<_LeaveDialog> {
   @override
   Widget build(BuildContext context) {
     final name = widget.workerName?.trim() ?? '';
-    final initials = name.isEmpty ? null : name.characters.first;
     final past = _from.isBefore(_today);
     final saveLabel = widget.pastAllowed ? 'تۆمارکردنی مۆڵەت • $_days ڕۆژ' : 'ناردنی داواکاری • $_days ڕۆژ';
     return Directionality(
@@ -2013,46 +2068,11 @@ class _LeaveDialogState extends State<_LeaveDialog> {
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (!AppSheetScope.isDialog(context))
-              Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: 10),
-                width: 42,
-                height: 5,
-                decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(3)),
-              ),
-            ),
-            // ── سەرپەڕە ──
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 10, 4),
-              child: Row(children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 48,
-                  height: 48,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: _accent.withValues(alpha: .12), shape: BoxShape.circle),
-                  child: initials == null
-                      ? Icon(Icons.event_busy_rounded, color: _accent)
-                      : Text(initials, style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: _accent)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(name.isEmpty ? widget.title : name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-                    Text(name.isEmpty ? 'مۆڵەت' : (widget.pastAllowed ? 'زیادکردنی مۆڵەت' : 'داوای مۆڵەت'),
-                        style: TextStyle(color: _accent, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
-                  ]),
-                ),
-                IconButton(
-                  tooltip: 'داخستن',
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ]),
+            AttSheetHeader(
+              title: name.isEmpty ? widget.title : name,
+              subtitle: name.isEmpty ? 'مۆڵەت' : (widget.pastAllowed ? 'زیادکردنی مۆڵەت' : 'داوای مۆڵەت'),
+              accent: _accent,
+              icon: name.isEmpty ? Icons.event_busy_rounded : null,
             ),
             // ── ناوەڕۆک ──
             Flexible(
@@ -2104,7 +2124,7 @@ class _LeaveDialogState extends State<_LeaveDialog> {
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'داواکارییەکە دەچێت بۆ ئەدمین. دوای پەسەندکردن ئەو ڕۆژانە وەک مۆڵەت دەژمێردرێن.',
+                            'داواکارییەکە دەچێت بۆ سەرپەرشتیار. دوای پەسەندکردن ئەو ڕۆژانە وەک مۆڵەت دەژمێردرێن.',
                             style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -2148,7 +2168,7 @@ Widget leaveStatusChip(String status) {
     'approved' => ('پەسەندکرا', attGreen),
     'rejected' => ('ڕەتکرایەوە', attRed),
     'cancelled' => ('هەڵوەشێنرایەوە', AppColors.muted),
-    _ => ('چاوەڕوانی ئەدمین', attOrange),
+    _ => ('چاوەڕوانی سەرپەرشتیار', attOrange),
   };
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -2197,9 +2217,9 @@ Widget presenceLegend(Map<AppPresence, int> counts) {
 /// هەڵەی سێرڤەر بە کوردی (بۆ نموونە مانگی داخراو)؛ ئەگەرنا [fallback]
 String friendlyError(Object e, [String fallback = 'کارەکە نەکرا. کەمێکی تر دووبارە هەوڵ بدە.']) {
   final s = '$e';
-  if (s.contains('month_closed')) return 'ئەم مانگە داخراوە 🔒 — ئەدمین دەبێت سەرەتا لە «ڕاپۆرتی مانگ» بیکاتەوە';
+  if (s.contains('month_closed')) return 'ئەم مانگە داخراوە 🔒 — سەرپەرشتیار دەبێت سەرەتا لە «ڕاپۆرتی مانگ» بیکاتەوە';
   if (s.contains('row-level security') || s.contains('42501')) {
-    return 'ڕێگەت پێ نەدراوە بۆ ئەم کارە. ئەگەر پێویستە، داوا لە ئەدمین بکە.';
+    return 'ڕێگەت پێ نەدراوە بۆ ئەم کارە. ئەگەر پێویستە، داوا لە سەرپەرشتیار بکە.';
   }
   if (s.contains('SocketException') || s.contains('Failed host lookup') || s.contains('ClientException')) {
     return 'ئینتەرنێت نییە. پەیوەندییەکەت بپشکنە و دووبارە هەوڵ بدە.';

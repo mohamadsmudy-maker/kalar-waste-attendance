@@ -1,6 +1,6 @@
 // lib/services/staff_tools.dart
 //
-// 🧰 ئامرازەکانی ستاف (ئەدمین):
+// 🧰 ئامرازەکانی ستاف (سەرپەرشتیار):
 //   • جل و ئامێری دراو بە کرێکار
 //   • بەسەرچوونی بەڵگەنامەکان
 //   • ڕاپۆرتی چاودێران
@@ -46,7 +46,7 @@ class Equipment {
     createdBy: '${m['created_by'] ?? m['given_by'] ?? ''}',
   );
 
-  /// کارمەند: ئەو شتانەی خۆی کە لە مەخزەنەوە یان لەلایەن ئەدمینەوە پێی دراوە
+  /// کارمەند: ئەو شتانەی خۆی کە لە مەخزەنەوە یان لەلایەن سەرپەرشتیارەوە پێی دراوە
   static Future<List<Equipment>> mine() async {
     final rows = await _db.rpc('my_equipment') as List;
     return [for (final r in rows) fromMap(r as Map)];

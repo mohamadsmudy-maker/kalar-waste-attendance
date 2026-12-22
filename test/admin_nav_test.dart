@@ -1,6 +1,6 @@
 // test/admin_nav_test.dart
 //
-// 📱 پانێڵی ئەدمین لە مۆبایل: «ئەمڕۆ» لاپەڕەیەکە (نەک پەنجەرە)، و هەر بەشێک دوگمەی گەڕانەوەی هەیە.
+// 📱 پانێڵی سەرپەرشتیار لە مۆبایل: «ئەمڕۆ» لاپەڕەیەکە (نەک پەنجەرە)، و هەر بەشێک دوگمەی گەڕانەوەی هەیە.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/admin/admin_screen.dart';
@@ -182,20 +182,11 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    // هەموو داواکارییەکان لێرەن: کرێکار، مۆڵەت، سکاڵا، ئەکاونت، وێنە و گۆڕینی ئۆتۆمبێل
-    for (final l in ['داواکاری', 'مۆڵەت', 'سکاڵا', 'ئەکاونت', 'وێنەی سەرەکی', 'گۆڕینی ئۆتۆمبێل']) {
+    // هەموو داواکارییەکان لێرەن: کرێکار، مۆڵەت، ئەکاونت، وێنە و گۆڕینی ئۆتۆمبێل (سکاڵا لابراوە)
+    for (final l in ['داواکاری', 'مۆڵەت', 'ئەکاونت', 'وێنەی سەرەکی', 'گۆڕینی ئۆتۆمبێل']) {
       expect(find.byKey(Key('sub-$l')), findsOneWidget);
     }
-    await t.ensureVisible(find.byKey(const Key('sub-سکاڵا')));
-    await t.pump();
-    await t.tap(find.byKey(const Key('sub-سکاڵا')));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('سکاڵای نوێ'), findsOneWidget);
-    await t.ensureVisible(find.byKey(const Key('sub-مۆڵەت')));
-    await t.pump();
-    await t.tap(find.byKey(const Key('sub-مۆڵەت')));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('سکاڵای نوێ'), findsNothing);
+    expect(find.byKey(const Key('sub-سکاڵا')), findsNothing);
     expect(t.takeException(), isNull);
     await t.binding.setSurfaceSize(null);
   });

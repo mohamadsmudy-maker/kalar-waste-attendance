@@ -1,6 +1,6 @@
 // lib/screens/admin/admin_settings_tab.dart
 //
-// تابی «ڕێکخستن» ـی پانێڵی ئەدمین (بەشێکە لە admin_screen.dart).
+// تابی «ڕێکخستن» ـی پانێڵی سەرپەرشتیار (بەشێکە لە admin_screen.dart).
 
 part of 'admin_screen.dart';
 
@@ -133,7 +133,7 @@ class _SettingsTabState extends State<_SettingsTab> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.md)),
-            child: Icon(icon, color: color, size: 20),
+            child: Icon(icon, color: AppColors.fg(color), size: 20),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -168,7 +168,7 @@ class _SettingsTabState extends State<_SettingsTab> {
                         style: TextStyle(fontSize: AppText.sm)),
                     Text('• کۆتا کاتی ئامادەنەبوون: دوای ئەم کاتە چاودێر ناتوانێت ئامادەنەبوون بنێرێت یان بیگۆڕێت. '
                         'بەتاڵ (—) واتە تا کۆتایی ڕۆژ.',
-                        style: TextStyle(fontSize: AppText.sm, color: attRed)),
+                        style: TextStyle(fontSize: AppText.sm, color: AppColors.fg(attRed))),
                   ]),
                 ),
                 if (hours == null)
@@ -333,7 +333,7 @@ class _SettingsTabState extends State<_SettingsTab> {
                   height: 38,
                   decoration:
                       BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
-                  child: Icon(icon, size: 21, color: color),
+                  child: Icon(icon, size: 21, color: AppColors.fg(color)),
                 ),
                 const Spacer(),
                 Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.muted),
@@ -383,14 +383,10 @@ class _SettingsTabState extends State<_SettingsTab> {
       _tile('rate', Icons.currency_exchange_rounded, AppColors.warn, 'نرخی دۆلار', 'بۆ مووچەی بە دۆلار',
           () => _openPage('rate', 'نرخی دۆلار', () => const [ExchangeRateCard()])),
     ];
-    return LayoutBuilder(builder: (context, box) {
-      final w = box.maxWidth.clamp(0, 880).toDouble() - 28;
-      final cols = w >= 700 ? 3 : 2;
-      final tw = (w - (cols - 1) * 10) / cols;
       return Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 880),
+          constraints: const BoxConstraints(maxWidth: 1100),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
             children: [
@@ -411,13 +407,10 @@ class _SettingsTabState extends State<_SettingsTab> {
                   ),
                 ]),
               ),
-              Wrap(spacing: 10, runSpacing: 10, children: [
-                for (final t in tiles) SizedBox(width: tw, child: t),
-              ]),
+              EvenGrid(cols: (w) => w >= 700 ? 3 : 2, children: tiles),
             ],
           ),
         ),
       );
-    });
   }
 }

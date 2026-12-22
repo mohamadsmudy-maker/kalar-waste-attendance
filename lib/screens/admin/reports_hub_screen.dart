@@ -7,6 +7,7 @@ import '../../services/hub_pdf.dart';
 import '../../services/missing_streets.dart';
 import '../../services/ops_service.dart';
 import '../../services/payout_service.dart';
+import '../../services/people_reports.dart';
 import '../../services/payroll_excel.dart';
 import '../../services/staff_list_excel.dart';
 import '../../services/staff_tools.dart';
@@ -18,6 +19,7 @@ import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../payout_screen.dart';
 import '../reports/fuel_report_screen.dart';
+import '../reports/people_report_screens.dart';
 import '../store/store_lots_screen.dart';
 import '../workshop/workshop_screen.dart' show WorkshopReportScreen;
 import '../store/store_report_screen.dart';
@@ -27,6 +29,7 @@ import 'dashboard_screen.dart';
 import 'missing_streets_screen.dart';
 import 'person_report_screen.dart';
 import 'staff_reports.dart';
+import '../../widgets/even_grid.dart';
 
 /// بەشەکانی پەیجی ڕاپۆرتەکان
 enum HubSection {
@@ -39,6 +42,9 @@ enum HubSection {
   coverage,
   cards,
 }
+
+/// ئەو بەشانەی نیشان دەدرێن (سکاڵای هاووڵاتیان لابراوە)
+final hubSections = [for (final s in HubSection.values) if (s != HubSection.complaints) s];
 
 /// 📊 ڕاپۆرتەکان: یەک شوێن بۆ هەموو ڕاپۆرت، چارت، لیست، باج، QR و بەڵگەنامەکان.
 /// ژمارە و چارتەکان لێرەن؛ ڕاپۆرتە وردەکان بە یەک کلیک دەکرێنەوە.
@@ -60,12 +66,13 @@ class ReportsHubScreen extends StatefulWidget {
     this.paid,
     this.workshop,
     this.repeats,
+    this.attendance,
   });
 
   final List<AttTeam> teams;
   final List<AttShift> shifts;
 
-  /// کردنەوەی بەشێکی پانێڵی ئەدمین (بۆ نموونە ئەکاونتەکان بۆ باج و کارتی QR)
+  /// کردنەوەی بەشێکی پانێڵی سەرپەرشتیار (بۆ نموونە ئەکاونتەکان بۆ باج و کارتی QR)
   final void Function(int tab)? onTab;
 
   /// لە ناو بەشی «ڕاپۆرت» ی پانێڵ: بێ دوگمەی گەڕانەوە و بێ ناونیشانی دووبارە
@@ -83,8 +90,9 @@ class ReportsHubScreen extends StatefulWidget {
   final Future<Set<int>> Function(DateTime month)? paid;
   final Future<List<VehicleCost>> Function(ReportRange r)? workshop;
   final Future<List<RepeatRepair>> Function()? repeats;
+  final Future<AttendanceReport> Function(ReportRange r)? attendance;
 
-  /// ژمارەی تابەکانی پانێڵی ئەدمین
+  /// ژمارەی تابەکانی پانێڵی سەرپەرشتیار
   static const tabWorkers = 3,
       tabReport = 5,
       tabComplaints = 6,
@@ -118,6 +126,9 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
 
   final Map<DateTime, _Load<MonthSummary>> _pay = {};
   final Map<DateTime, List<PayrollRow>> _rows = {};
+
+  /// ئامادەبوونی ڕاستەقینە (لە تۆمارەکانەوە). لیستی مووچە «٣٠ − غیاب»ە، بۆ مانگی ناتەواو ڕاست نییە
+  final Map<DateTime, _Load<AttendanceReport>> _att = {};
   _Load<StoreReport> _store = _Load();
   _Load<List<ExpiringDoc>> _docs = _Load();
   _Load<List<VehicleInfo>> _cars = _Load();
@@ -176,6 +187,8 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
   void _loadMonth() {
     _payFor(_month);
     _payFor(_cmp);
+    _attFor(_month);
+    _attFor(_cmp);
     final r = _range;
     _store = _Load();
     _cov = _Load();
@@ -216,6 +229,19 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     return l;
   }
 
+  void _attFor(DateTime m) {
+    if (_att.containsKey(m)) return;
+    final l = _att[m] = _Load<AttendanceReport>();
+    _run(l, () => (widget.attendance ?? AttendanceReport.loader)(ReportRange.of(ReportSpan.month, m)));
+  }
+
+  /// ڕێژەی ئامادەبوونی پیشەیەک؛ ئەگەر تۆماری ڕۆژانە نەبوو، لە لیستی مووچەوە
+  double? _rate(DateTime m, String job) {
+    final a = _att[m];
+    if (a?.busy ?? false) return null;
+    return a?.data?.jobRate(job) ?? _pay[m]?.data?.job(job).rate;
+  }
+
   void _setMonth(int step) {
     final next = _add(_month, step);
     final now = DateTime.now();
@@ -242,7 +268,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     );
     if (r == null || !mounted) return;
     setState(() {
-      _custom = ReportRange(ReportSpan.month, r.start, r.end);
+      _custom = ReportRange(ReportSpan.custom, r.start, r.end);
       _loadMonth();
     });
   }
@@ -255,10 +281,12 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
   void _toggleYoy() => setState(() {
     _yoy = !_yoy;
     _payFor(_cmp);
+    _attFor(_cmp);
   });
 
   void _refresh() => setState(() {
     _pay.clear();
+    _att.clear();
     _rows.clear();
     _loadAll();
   });
@@ -304,6 +332,33 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _attReport() => _push(
+    AttendanceReportScreen(
+      initial: _range,
+      onPerson: _person,
+      onSupervisors: () => _push(SupervisorReportScreen(initialMonth: _month)),
+    ),
+  );
+
+  void _adjReport() => _push(AdjustReportScreen(initial: _range, onPerson: _person));
+
+  /// تێبینی: شەفتی بێ داتا لەم مانگەدا
+  Widget _noData() {
+    final n = _att[_month]?.data?.noData ?? 0;
+    if (n == 0) return const SizedBox.shrink();
+    return _card(
+      key: const Key('hub-nodata'),
+      title: '$n شەفت بێ داتایە لەم مانگەدا',
+      icon: Icons.help_outline_rounded,
+      trailing: TextButton(onPressed: _attReport, child: const Text('ببینە')),
+      child: Text(
+        'لیست نەنێردراوە و کەس لە ئەپ دەستی بە کار نەکردووە. لە ڕێژەی ئامادەبوون هەژمار ناکرێن، '
+        'بەڵام مووچەکە هێشتا وەک غیاب دەیانژمێرێت.',
+        style: TextStyle(color: AppColors.muted, fontSize: AppText.sm),
+      ),
+    );
   }
 
   Future<void> _staffExcel() => _work(
@@ -382,6 +437,10 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       final t = by[c.team ?? ''];
       if (t != null) t.complaints++;
     }
+    final att = _att[_month]?.data;
+    for (final t in by.values) {
+      t.realRate = att?.teamRate(t.key);
+    }
     final out = by.values.toList()
       ..sort((a, b) => (b.rate ?? 0).compareTo(a.rate ?? 0));
     return out;
@@ -440,7 +499,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       child: Scaffold(
         backgroundColor: AppColors.wash,
         appBar: AppBar(
-          foregroundColor: Colors.white,
           automaticallyImplyLeading: !widget.embedded,
           primary: !widget.embedded,
           toolbarHeight: widget.embedded ? 48 : null,
@@ -629,7 +687,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
       children: [
-        for (final s in HubSection.values)
+        for (final s in hubSections)
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 8),
             child: _pill(
@@ -656,7 +714,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final s in HubSection.values)
+        for (final s in hubSections)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Material(
@@ -754,7 +812,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       : Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: AttSheetFrame.info(
-            'ئەم بەشە مانگانەیە: ${_mName(_month)}. ماوەی دڵخواز بۆ مەخزەن، گاز، سکاڵا و کۆڵانە.',
+            'ئەم بەشە مانگانەیە: ${_mName(_month)}. ماوەی دڵخواز بۆ مەخزەن، گاز و کۆڵانە.',
             icon: Icons.info_outline_rounded,
           ),
         );
@@ -765,7 +823,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     final docs = _docs.data ?? const <ExpiringDoc>[];
     final expired = docs.where((d) => d.expired).length;
     final cars = _cars.data ?? const <VehicleInfo>[];
-    final open = _compIn.where((c) => c.open).length;
     final cov = _cov.data;
     return [
       if (expired > 0) '$expired بەڵگەنامەی کارمەندان بەسەرچووە',
@@ -775,7 +832,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
         '${cars.where((c) => c.docsWarning).length} ئۆتۆمبێل کێشەی بەڵگەنامەی هەیە',
       if (cars.any((c) => c.licenseWarning))
         '${cars.where((c) => c.licenseWarning).length} ئۆتۆمبێل شۆفێر یان مۆڵەتی نییە',
-      if (open > 0) '$open سکاڵا هێشتا چارەسەر نەکراوە',
       if (cov != null && cov.days.isNotEmpty && cov.percent < 90)
         'پاککردنەوەی کۆڵانەکان ${cov.percent.round()}٪ ـە',
     ];
@@ -792,8 +848,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     final soon = (docs?.length ?? 0) - expired;
     final carDocs = cars?.where((c) => c.docsWarning).length ?? 0;
     final carLic = cars?.where((c) => c.licenseWarning).length ?? 0;
-    final comp = _compIn;
-    final open = comp.where((c) => c.open).length;
     final cov = _cov.data;
     return [
       _kpis([
@@ -802,9 +856,9 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           icon: Icons.how_to_reg_rounded,
           color: AppColors.present,
           label: 'ئامادەبوونی کرێکاران',
-          value: _l(pay, () => _pct(w?.rate)),
+          value: _l(pay, () => _pct(_rate(_month, 'worker'))),
           sub: _l(pay, () => '${w?.count ?? 0} کرێکار'),
-          delta: _delta(w?.rate, prev?.job('worker').rate),
+          delta: _delta(_rate(_month, 'worker'), _rate(_cmp, 'worker')),
           onTap: () => _go(HubSection.people),
         ),
         _Kpi(
@@ -848,15 +902,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           onTap: () => _go(HubSection.store),
         ),
         _Kpi(
-          key: const Key('hub-kpi-complaints'),
-          icon: Icons.campaign_rounded,
-          color: open > 0 ? attRed : AppColors.present,
-          label: 'سکاڵا',
-          value: _l(_comp, () => '${comp.length}'),
-          sub: _l(_comp, () => '$open چارەسەر نەکراوە'),
-          onTap: () => _go(HubSection.complaints),
-        ),
-        _Kpi(
           key: const Key('hub-kpi-coverage'),
           icon: Icons.route_rounded,
           color: AppColors.brand,
@@ -869,6 +914,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           onTap: () => _go(HubSection.coverage),
         ),
       ]),
+      _noData(),
       _card(
         title: 'پێویستە ئاگادار بیت',
         icon: Icons.notifications_active_rounded,
@@ -914,17 +960,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
               carLic > 0 ? AppColors.warn : AppColors.present,
               () => _go(HubSection.vehicles),
             ),
-            _attention(
-              Icons.campaign_rounded,
-              'سکاڵای چارەسەرنەکراو',
-              _comp.busy
-                  ? '…'
-                  : open == 0
-                  ? 'هیچ نییە'
-                  : '$open سکاڵا',
-              open > 0 ? attRed : AppColors.present,
-              () => _go(HubSection.complaints),
-            ),
           ],
         ),
       ),
@@ -950,9 +985,28 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           key: const Key('hub-open-dashboard'),
         ),
         _tile(
+          Icons.how_to_reg_rounded,
+          'ڕاپۆرتی ئامادەبوون',
+          'ڕۆژ، تیم، کەس و بەکارهێنانی ئەپ',
+          _attReport,
+          key: const Key('hub-open-attendance'),
+        ),
+        _tile(
+          Icons.gavel_rounded,
+          'لێبڕین و ئیزافی',
+          'هۆکار، بڕ، کێ داویەتی',
+          _adjReport,
+        ),
+        _tile(
+          Icons.groups_rounded,
+          'ڕاپۆرتی کارمەندان',
+          'ژمارە، ئەکاونت و زانیاریی کەم',
+          () => _push(StaffReportScreen(onPerson: _person)),
+        ),
+        _tile(
           Icons.compare_arrows_rounded,
           'بەراوردی تیمەکان',
-          'ئامادەبوون، کەرەستە و سکاڵا',
+          'ئامادەبوون، مووچە و کەرەستە',
           () => _go(HubSection.teams),
         ),
         _tile(
@@ -984,7 +1038,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
   List<Widget> _people() {
     final pay = _pay[_month];
     final m = pay?.data;
-    final prev = _pay[_cmp]?.data;
     final rows = _now;
     final jobs = [
       ('worker', 'کرێکار', Icons.cleaning_services_rounded, AppColors.present),
@@ -1051,8 +1104,8 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
             color: color,
             label: label,
             value: _l(pay, () => '${m!.job(k).count}'),
-            sub: _l(pay, () => 'ئامادەبوون ${_pct(m!.job(k).rate)}'),
-            delta: _delta(m?.job(k).rate, prev?.job(k).rate),
+            sub: _l(pay, () => 'ئامادەبوون ${_pct(_rate(_month, k))}'),
+            delta: _delta(_rate(_month, k), _rate(_cmp, k)),
           ),
         _Kpi(
           icon: Icons.event_busy_rounded,
@@ -1236,6 +1289,33 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       _sectionTitle('ڕاپۆرت و فایل'),
       _tiles([
         _tile(
+          Icons.how_to_reg_rounded,
+          'ڕاپۆرتی ئامادەبوون',
+          'هەفتە، مانگ، ساڵ یان ماوەی دڵخواز',
+          _attReport,
+          key: const Key('hub-people-attendance'),
+        ),
+        _tile(
+          Icons.gavel_rounded,
+          'لێبڕین و ئیزافی',
+          'هۆکار، بڕ، کێ داویەتی',
+          _adjReport,
+          key: const Key('hub-people-adjust'),
+        ),
+        _tile(
+          Icons.groups_rounded,
+          'ڕاپۆرتی کارمەندان',
+          'ژمارە، ئەکاونت و زانیاریی کەم',
+          () => _push(StaffReportScreen(onPerson: _person)),
+          key: const Key('hub-people-staff'),
+        ),
+        _tile(
+          Icons.assignment_ind_rounded,
+          'ڕاپۆرتی چاودێران',
+          'ناردنی لیست لە کاتی خۆیدا',
+          () => _push(SupervisorReportScreen(initialMonth: _month)),
+        ),
+        _tile(
           Icons.insights_rounded,
           'داشبۆردی ئامار',
           'بەراوردی مانگەکان، PDF',
@@ -1316,7 +1396,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
             'ئیزافی',
             'مووچە',
             'کەرەستە',
-            'سکاڵا',
           ],
           [
             for (final t in rows)
@@ -1330,7 +1409,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                 t.overtime,
                 t.salary,
                 t.store,
-                t.complaints,
               ],
           ],
         ),
@@ -1357,7 +1435,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                     DataColumn(label: Text('لێبڕین', style: h), numeric: true),
                     DataColumn(label: Text('ئیزافی', style: h), numeric: true),
                     DataColumn(label: Text('کەرەستە', style: h), numeric: true),
-                    DataColumn(label: Text('سکاڵا', style: h), numeric: true),
                   ],
                   rows: [
                     for (final t in rows)
@@ -1390,7 +1467,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                           DataCell(Text(_money(t.deductions))),
                           DataCell(Text(_money(t.overtime))),
                           DataCell(Text(_money(t.store))),
-                          DataCell(Text('${t.complaints}')),
                         ],
                       ),
                   ],
@@ -1858,6 +1934,13 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           () => _tab(ReportsHubScreen.tabVehicles),
         ),
         _tile(
+          Icons.route_rounded,
+          'جووڵەی ئۆتۆمبێل',
+          'کیلۆمەتر، ڕۆژی کار و وەستان',
+          () => _push(FleetReportScreen(initial: _range)),
+          key: const Key('hub-fleet'),
+        ),
+        _tile(
           Icons.swap_horiz_rounded,
           'گۆڕینی ئۆتۆمبێل',
           'کێ ئۆتۆمبێلی گۆڕیوە و بۆچی',
@@ -2302,6 +2385,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       i < 40 &&
           [
             _pay[_month],
+            _att[_month],
             _store,
             _docs,
             _cars,
@@ -2315,7 +2399,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     final m = _pay[_month]?.data;
     final w = m?.job('worker');
     final st = _store.data;
-    final comp = _compIn;
     final cov = _cov.data;
     final rows = _now;
     final absent = [...rows.where((r) => r.daysAbsent > 0)]
@@ -2328,7 +2411,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       kpis: [
         HubPdfKpi(
           'ئامادەبوونی کرێکاران',
-          _pct(w?.rate),
+          _pct(_rate(_month, 'worker')),
           '${w?.count ?? 0} کرێکار',
         ),
         HubPdfKpi(
@@ -2345,11 +2428,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           'بەهای دانی مەخزەن',
           st == null ? '—' : _money(st.value),
           '${st?.moves ?? 0} جار',
-        ),
-        HubPdfKpi(
-          'سکاڵا',
-          '${comp.length}',
-          '${comp.where((c) => c.open).length} چارەسەر نەکراوە',
         ),
         HubPdfKpi(
           'پاککردنەوەی کۆڵان',
@@ -2375,7 +2453,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
             'غیاب',
             'مۆڵەت',
             'لێبڕین',
-            'سکاڵا',
           ],
           [
             for (final t in teams)
@@ -2386,7 +2463,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                 '${t.absent}',
                 '${t.leave}',
                 _num(t.deductions),
-                '${t.complaints}',
               ],
           ],
         ),
@@ -2457,7 +2533,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           (
             kuMonths[m.month - 1],
             loads[i].data?.salary ?? 0,
-            i == months.length - 1 ? _deep : AppColors.brand,
+            i == months.length - 1 ? AppColors.deepText : AppColors.brand,
           ),
       ],
       format: _money,
@@ -2466,17 +2542,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
 
   Widget _kpis(List<Widget> k) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpace.md),
-    child: LayoutBuilder(
-      builder: (_, box) {
-        final cols = box.maxWidth >= 820 ? 4 : 2;
-        final w = (box.maxWidth - (cols - 1) * 12) / cols;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [for (final x in k) SizedBox(width: w, child: x)],
-        );
-      },
-    ),
+    child: EvenGrid(cols: (w) => w >= 820 ? 5 : 2, gap: 12, children: k),
   );
 
   Widget _two(Widget a, Widget b) => LayoutBuilder(
@@ -2514,7 +2580,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       children: [
         Row(
           children: [
-            Icon(icon, color: _deep, size: 20),
+            Icon(icon, color: AppColors.fg(_deep), size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -2559,20 +2625,13 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
 
   Widget _tiles(List<Widget> t) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpace.md),
-    child: LayoutBuilder(
-      builder: (_, box) {
-        final cols = box.maxWidth >= 820
-            ? 3
-            : box.maxWidth >= 520
-            ? 2
-            : 1;
-        final w = (box.maxWidth - (cols - 1) * 10) / cols;
-        return Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [for (final x in t) SizedBox(width: w, child: x)],
-        );
-      },
+    child: EvenGrid(
+      cols: (w) => w >= 820
+          ? 3
+          : w >= 520
+          ? 2
+          : 1,
+      children: t,
     ),
   );
 
@@ -2603,7 +2662,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                 color: AppColors.mint,
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-              child: Icon(icon, color: _deep),
+              child: Icon(icon, color: AppColors.fg(_deep)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -2650,7 +2709,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           CircleAvatar(
             radius: 18,
             backgroundColor: color.withValues(alpha: .14),
-            child: Icon(icon, color: color, size: 20),
+            child: Icon(icon, color: AppColors.fg(color), size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -2664,7 +2723,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                 Text(
                   status,
                   style: TextStyle(
-                    color: color,
+                    color: AppColors.fg(color),
                     fontWeight: FontWeight.w800,
                     fontSize: AppText.sm,
                   ),
@@ -2683,7 +2742,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
       children: [
-        Icon(icon, color: color, size: 20),
+        Icon(icon, color: AppColors.fg(color), size: 20),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -2692,7 +2751,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
               Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
               Text(
                 sub,
-                style: TextStyle(color: color, fontSize: AppText.sm),
+                style: TextStyle(color: AppColors.fg(color), fontSize: AppText.sm),
               ),
             ],
           ),
@@ -2721,7 +2780,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
             backgroundColor: AppColors.wash,
             child: Text(
               name.trim().isEmpty ? '?' : name.trim().characters.first,
-              style: TextStyle(color: _deep, fontWeight: FontWeight.w900),
+              style: TextStyle(color: AppColors.fg(_deep), fontWeight: FontWeight.w900),
             ),
           ),
           const SizedBox(width: 10),
@@ -2750,7 +2809,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           const SizedBox(width: 8),
           Text(
             value,
-            style: TextStyle(color: color, fontWeight: FontWeight.w900),
+            style: TextStyle(color: AppColors.fg(color), fontWeight: FontWeight.w900),
           ),
         ],
       ),
@@ -2828,12 +2887,12 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
 
   Widget _err(Object e) => Row(
     children: [
-      Icon(Icons.cloud_off_rounded, color: attRed),
+      Icon(Icons.cloud_off_rounded, color: AppColors.fg(attRed)),
       const SizedBox(width: 8),
       Expanded(
         child: Text(
           friendlyError(e, 'نەتوانرا بار بکرێت'),
-          style: TextStyle(color: attRed),
+          style: TextStyle(color: AppColors.fg(attRed)),
         ),
       ),
     ],
@@ -2894,7 +2953,12 @@ class _TeamRow {
   num days = 0, deductions = 0, overtime = 0, salary = 0, store = 0;
   int absent = 0, leave = 0, complaints = 0;
 
-  double? get rate => people.isEmpty
+  /// لە تۆماری ڕۆژانەوە (ئەگەر هەبێت)
+  double? realRate;
+
+  double? get rate => realRate != null
+      ? realRate!
+      : people.isEmpty
       ? null
       : (days / 30 / people.length).clamp(0, 1).toDouble();
 }
@@ -2943,7 +3007,7 @@ class _Kpi extends StatelessWidget {
                     color: color.withValues(alpha: .13),
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  child: Icon(icon, color: color, size: 20),
+                  child: Icon(icon, color: AppColors.fg(color), size: 20),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -3067,6 +3131,7 @@ class _Bars extends StatelessWidget {
                               ? 0
                               : (b.$2 / top).clamp(0.02, 1).toDouble(),
                           child: Container(
+                            constraints: const BoxConstraints(maxWidth: 44),
                             decoration: BoxDecoration(
                               color: b.$3,
                               borderRadius: const BorderRadius.vertical(

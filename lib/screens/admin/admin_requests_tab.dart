@@ -1,6 +1,6 @@
 // lib/screens/admin/admin_requests_tab.dart
 //
-// تابی «داواکارییەکان» ـی پانێڵی ئەدمین (بەشێکە لە admin_screen.dart).
+// تابی «داواکارییەکان» ـی پانێڵی سەرپەرشتیار (بەشێکە لە admin_screen.dart).
 
 part of 'admin_screen.dart';
 
@@ -236,7 +236,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
             width: 34,
             height: 34,
             decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(11)),
-            child: Icon(icon, color: color, size: 19),
+            child: Icon(icon, color: AppColors.fg(color), size: 19),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -277,7 +277,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
             children: [
               Row(children: [
                 Icon(r.isAdd ? Icons.person_add_rounded : Icons.person_remove_rounded,
-                    color: r.isAdd ? attGreen : attRed),
+                    color: AppColors.fg(r.isAdd ? attGreen : attRed)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text('${r.isAdd ? 'زیادکردن' : 'لابردن'}: ${r.displayName}',

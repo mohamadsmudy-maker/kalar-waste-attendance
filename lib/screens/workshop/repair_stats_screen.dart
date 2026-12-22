@@ -1,6 +1,6 @@
 // lib/screens/workshop/repair_stats_screen.dart
 //
-// 📊 ئامار و چارتی داواکاری چاککردنەوە — بۆ وەرشە و ئەدمین.
+// 📊 ئامار و چارتی داواکاری چاککردنەوە — بۆ وەرشە و سەرپەرشتیار.
 import 'package:flutter/material.dart';
 
 import '../../services/repair_request_service.dart';

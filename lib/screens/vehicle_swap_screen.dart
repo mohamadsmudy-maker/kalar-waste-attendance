@@ -2,7 +2,7 @@
 //
 // 🔄 گۆڕینی ئۆتۆمبێل
 //   • شۆفێر: «ئۆتۆمبێلەکەم لەکار کەوتووە» ← ئۆتۆمبێلێکی تر هەڵدەبژێرێت (ناو، کۆد یان QR) و کاتی دەرچوون
-//   • چاودێری تیمەکەی / ئەدمین: پەسەند یان ڕەت دەکاتەوە، یان خۆی بۆ شۆفێرێک تۆماری دەکات
+//   • چاودێری تیمەکەی / سەرپەرشتیار: پەسەند یان ڕەت دەکاتەوە، یان خۆی بۆ شۆفێرێک تۆماری دەکات
 import '../widgets/att_alert.dart';
 import 'package:flutter/material.dart';
 
@@ -53,7 +53,7 @@ IconData swapStatusIcon(String s) => switch (s) {
 String _swapError(Object e) {
   final m = '$e';
   if (m.contains('same vehicle')) return 'ئەمە ئۆتۆمبێلی خۆتە — ئۆتۆمبێلێکی تر هەڵبژێرە';
-  if (m.contains('no vehicle')) return 'هیچ ئۆتۆمبێلێک بە ناوی تۆوە نییە — پەیوەندی بە ئەدمین بکە';
+  if (m.contains('no vehicle')) return 'هیچ ئۆتۆمبێلێک بە ناوی تۆوە نییە — پەیوەندی بە سەرپەرشتیار بکە';
   if (m.contains('vehicle not found')) return 'ئەو ئۆتۆمبێلە نەدۆزرایەوە یان ناچالاکە';
   if (m.contains('forbidden')) return 'ڕێگەت پێنەدراوە';
   return friendlyError(e, 'نەنێردرا — ئینتەرنێت بپشکنە');
@@ -331,7 +331,7 @@ Widget _chipC(IconData icon, String text, Color color) => Container(
 // ═══════════════════════════════════════════════════════════════════
 // 📝 پەنجەرەی داواکردن / تۆمارکردن
 // ═══════════════════════════════════════════════════════════════════
-/// [driverId] هەبێت ← چاودێر/ئەدمین بۆ شۆفێرێک تۆماری دەکات (یەکسەر پەسەندکراو)
+/// [driverId] هەبێت ← چاودێر/سەرپەرشتیار بۆ شۆفێرێک تۆماری دەکات (یەکسەر پەسەندکراو)
 Future<bool?> showSwapRequestSheet(BuildContext context, {int? excludeVehicle, int? driverId, String? driverName}) =>
     showAttSheet<bool>(
         context, (_) => SwapRequestSheet(excludeVehicle: excludeVehicle, driverId: driverId, driverName: driverName));
@@ -668,7 +668,7 @@ class _TimeChoice extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// 🛡️ چاودێر / ئەدمین: لیستی داواکان
+// 🛡️ چاودێر / سەرپەرشتیار: لیستی داواکان
 // ═══════════════════════════════════════════════════════════════════
 class VehicleSwapsScreen extends StatefulWidget {
   const VehicleSwapsScreen({super.key, this.embedded = false});
@@ -809,8 +809,6 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
         floatingActionButton: FloatingActionButton.extended(
           key: const Key('swap-record'),
           heroTag: 'swap-record',
-          backgroundColor: _swapPurple,
-          foregroundColor: Colors.white,
           onPressed: _record,
           icon: const Icon(Icons.add_rounded),
           label: const Text('تۆمارکردن بۆ شۆفێر', style: TextStyle(fontWeight: FontWeight.w900)),

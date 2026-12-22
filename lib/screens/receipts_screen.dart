@@ -141,7 +141,7 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                '«${r.title}» بە ناوی ${r.mine ? 'تۆوە' : r.forName} تۆمار کراوە. ئەدمین ئاگادار دەکرێتەوە و لێی دەپرسێتەوە.',
+                '«${r.title}» بە ناوی ${r.mine ? 'تۆوە' : r.forName} تۆمار کراوە. سەرپەرشتیار ئاگادار دەکرێتەوە و لێی دەپرسێتەوە.',
                 style: TextStyle(color: AppColors.muted),
               ),
               const SizedBox(height: 12),
@@ -360,7 +360,7 @@ class _DoneRow extends StatelessWidget {
   }
 }
 
-/// ئەدمین: ئەو وەرگرتنانەی کرێکار یان شۆفێر ڕەتی کردوونەتەوە (بۆ کەسانی تر بەتاڵە)
+/// سەرپەرشتیار: ئەو وەرگرتنانەی کرێکار یان شۆفێر ڕەتی کردوونەتەوە (بۆ کەسانی تر بەتاڵە)
 class DenialsBanner extends StatefulWidget {
   const DenialsBanner({super.key, this.src, this.loader});
 

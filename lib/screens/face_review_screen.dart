@@ -1,8 +1,8 @@
 // lib/screens/face_review_screen.dart
 //
 // 🧑‍⚖️ وێنەی سەرەکی:
-//   • FaceReviewScreen: ئەدمین/چاودێر وێنە سەرەکییە نوێکان لە تەنیشت وێنەی
-//     پرۆفایل (کە ئەدمین خۆی گرتوویەتی) دەبینێت و پەسەند/ڕەتی دەکاتەوە.
+//   • FaceReviewScreen: سەرپەرشتیار/چاودێر وێنە سەرەکییە نوێکان لە تەنیشت وێنەی
+//     پرۆفایل (کە سەرپەرشتیار خۆی گرتوویەتی) دەبینێت و پەسەند/ڕەتی دەکاتەوە.
 //   • showFaceCompare: هەر سێلفییەک لە تەنیشت وێنەی سەرەکی، لەگەڵ دوگمەی
 //     «ئەمە ئەو نییە».
 import '../theme.dart';
@@ -177,7 +177,8 @@ Future<void> showPairCompare(BuildContext context, List<PairCheck> pair) {
     builder: (ctx) => Directionality(
       textDirection: TextDirection.rtl,
       child: AttAlert(
-        title: Text('👥 ${pair.first.minutes} خولەک پێکەوە بوون'),
+        icon: const Icon(Icons.groups_rounded),
+        title: Text('${pair.first.minutes} خولەک پێکەوە بوون'),
         content: SizedBox(
           width: 420,
           child: SingleChildScrollView(
@@ -262,7 +263,7 @@ class FaceReviewScreen extends StatefulWidget {
 
   final List<AttTeam> teams;
 
-  /// ئەدمین دەتوانێت داوای وێنەی نوێ بکات (تەنانەت بۆ پەسەندکراویش)
+  /// سەرپەرشتیار دەتوانێت داوای وێنەی نوێ بکات (تەنانەت بۆ پەسەندکراویش)
   final bool isAdmin;
 
   @override
@@ -423,10 +424,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
             slivers: [
               if (!widget.embedded)
               SliverAppBar(
-                pinned: true,
-                backgroundColor: const Color(0xFF0B3326),
-                foregroundColor: Colors.white,
-                centerTitle: true,
+                pinned: true,  
                 title: const Text('خۆناساندن', style: TextStyle(fontWeight: FontWeight.w900)),
                 actions: [IconButton(onPressed: _load, tooltip: 'نوێکردنەوە', icon: const Icon(Icons.refresh_rounded))],
               ),

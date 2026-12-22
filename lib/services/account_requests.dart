@@ -101,7 +101,7 @@ class DeviceRequest {
     return [for (final r in rows) DeviceRequest.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
-  /// ئەدمین: ڕەتکردنەوە (مۆبایلە کۆنەکە دەمێنێت) → 'ok' | 'forbidden'
+  /// سەرپەرشتیار: ڕەتکردنەوە (مۆبایلە کۆنەکە دەمێنێت) → 'ok' | 'forbidden'
   static Future<String> deny(String id) async =>
       '${await Supabase.instance.client.rpc('deny_device_request', params: {'p_user': id})}';
 

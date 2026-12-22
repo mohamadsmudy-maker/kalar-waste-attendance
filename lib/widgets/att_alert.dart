@@ -18,21 +18,54 @@ class AttAlert extends StatelessWidget {
     return t is Text ? (t.data ?? '') : '';
   }
 
-  bool get _danger => RegExp('سڕینەوە|ڕەتکردنەوە|لابردن|هەڵوەشاندنەوە|ساختە|پاککردنەوە').hasMatch(_titleText);
+  bool get _danger => RegExp('سڕ|ڕەتکردنەوە|لابردن|لاببر|هەڵوەشاندنەوە|ساختە|پاککردنەوە').hasMatch(_titleText);
 
   Color _accent(BuildContext context) {
     final i = icon;
     if (i is Icon && i.color != null) return i.color!;
-    if (_danger) return AppColors.danger;
-    if (_titleText.contains('؟')) return const Color(0xFFE08A00);
+    if (_danger) return const Color(0xFFC0392B);
+    if (_titleText.contains('؟') || _titleText.contains('نەکراو')) return AppColors.warn;
     return AppColors.brand;
   }
 
-  IconData get _defaultIcon => _danger
-      ? Icons.delete_outline_rounded
-      : _titleText.contains('؟')
-      ? Icons.help_outline_rounded
-      : Icons.info_outline_rounded;
+  /// ئایکۆنی گونجاو بەپێی ناونیشان: یەکەم وشەی دۆزراوە
+  static const _icons = <(String, IconData)>[
+    ('ساختە', Icons.gpp_maybe_rounded),
+    ('سڕ|لابردن|لاببر|پاککردنەوە', Icons.delete_outline_rounded),
+    ('ڕەتکردنەوە', Icons.block_rounded),
+    ('هەڵوەشاندنەوە', Icons.undo_rounded),
+    ('پاشەکەوت نەکرا', Icons.save_outlined),
+    ('نەنێردرا', Icons.outbox_rounded),
+    ('ناردن', Icons.send_rounded),
+    ('چوونەدەرەوە|کۆتایی کار', Icons.logout_rounded),
+    ('وەرت نەگرتووە', Icons.report_gmailerrorred_rounded),
+    ('پاسۆرد', Icons.password_rounded),
+    ('کارتی نوێ|باج', Icons.badge_outlined),
+    ('مۆبایل', Icons.phone_android_rounded),
+    ('ئەکاونت', Icons.manage_accounts_rounded),
+    ('وێنە', Icons.photo_camera_outlined),
+    ('دۆلار', Icons.currency_exchange_rounded),
+    ('پشوو', Icons.event_available_rounded),
+    ('هۆکار|لێبڕین', Icons.gavel_rounded),
+    ('کیلۆمەتر', Icons.speed_rounded),
+    ('ژماردن', Icons.fact_check_outlined),
+    ('هێنایەوە|مەخزەن', Icons.assignment_return_outlined),
+    ('جل', Icons.checkroom_rounded),
+    ('وەرشە', Icons.build_rounded),
+    ('ئۆتۆمبێل', Icons.local_shipping_rounded),
+    ('وەشان', Icons.system_update_rounded),
+    ('هەڵگیراو', Icons.cloud_upload_outlined),
+    ('ناو', Icons.edit_rounded),
+    ('؟', Icons.help_outline_rounded),
+  ];
+
+  IconData get _defaultIcon {
+    final t = _titleText;
+    for (final (k, i) in _icons) {
+      if (RegExp(k).hasMatch(t)) return i;
+    }
+    return Icons.info_outline_rounded;
+  }
 
   @override
   Widget build(BuildContext context) {

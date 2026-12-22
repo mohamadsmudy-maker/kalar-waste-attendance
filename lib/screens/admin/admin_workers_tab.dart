@@ -1,6 +1,6 @@
 // lib/screens/admin/admin_workers_tab.dart
 //
-// تابی «کارمەندان» ـی پانێڵی ئەدمین (بەشێکە لە admin_screen.dart).
+// تابی «کارمەندان» ـی پانێڵی سەرپەرشتیار (بەشێکە لە admin_screen.dart).
 
 part of 'admin_screen.dart';
 
@@ -532,8 +532,8 @@ class _WorkersHero extends StatelessWidget {
             child: FilledButton.icon(
               key: const ValueKey('workers-add'),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.surface,
-                foregroundColor: AppColors.brand,
+                backgroundColor: Colors.white,
+                foregroundColor: AppColors.brandDeep,
                 minimumSize: const Size(0, 46),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
               ),
@@ -682,9 +682,9 @@ class _JobFilter extends StatelessWidget {
         showCheckmark: false,
         onSelected: (_) => onTap(),
         labelStyle: TextStyle(fontWeight: FontWeight.w700, color: selected ? Colors.white : AppColors.ink),
-        selectedColor: AppColors.ink,
+        selectedColor: AppColors.brand,
         backgroundColor: AppColors.surface,
-        side: BorderSide(color: selected ? AppColors.ink : AppColors.line),
+        side: BorderSide(color: selected ? AppColors.brand : AppColors.line),
       );
 }
 
@@ -767,7 +767,7 @@ class _WorkerCard extends StatelessWidget {
                     [w.title.isNotEmpty ? w.title : w.jobName, ?teamName].join(' • '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: AppText.sm),
+                    style: TextStyle(color: AppColors.fg(color), fontWeight: FontWeight.w700, fontSize: AppText.sm),
                   ),
                   const SizedBox(height: 6),
                   Row(children: [
@@ -796,7 +796,7 @@ class _WorkerCard extends StatelessWidget {
                     ],
                     for (final s in w.shifts.take(2)) ...[
                       Icon(s.shift == 'evening' ? Icons.nights_stay_rounded : Icons.wb_sunny_rounded,
-                          size: 14, color: s.shift == 'evening' ? attBlue : attOrange),
+                          size: 14, color: AppColors.fg(s.shift == 'evening' ? attBlue : attOrange)),
                       const SizedBox(width: 3),
                       Flexible(
                         child: Text(s.label,

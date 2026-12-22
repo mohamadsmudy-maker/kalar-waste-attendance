@@ -1,6 +1,6 @@
 // lib/screens/admin/admin_users_tab.dart
 //
-// تابی «ئەکاونتەکان» ـی پانێڵی ئەدمین (بەشێکە لە admin_screen.dart).
+// تابی «ئەکاونتەکان» ـی پانێڵی سەرپەرشتیار (بەشێکە لە admin_screen.dart).
 
 part of 'admin_screen.dart';
 
@@ -291,7 +291,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
   }
 
   static String _roleName(String r) => switch (r) {
-        'admin' => 'ئەدمین',
+        'admin' => 'سەرپەرشتیار',
         'supervisor' => 'چاودێر',
         'worker' => 'کرێکار',
         _ => 'چاوەڕوان (هیچ نابینێت)',
@@ -328,7 +328,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
     if (yes != true) return;
     try {
       final r = await AttendanceService.resetDevice(u.id);
-      if (mounted) attSnack(context, r == 'ok' ? 'ئێستا دەتوانێت لە مۆبایلە نوێیەکەی بچێتە ژوورەوە ✅' : 'تەنها ئەدمین', ok: r == 'ok');
+      if (mounted) attSnack(context, r == 'ok' ? 'ئێستا دەتوانێت لە مۆبایلە نوێیەکەی بچێتە ژوورەوە ✅' : 'تەنها سەرپەرشتیار', ok: r == 'ok');
       _load();
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e), ok: false);
@@ -371,7 +371,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
         switch (r) {
           'ok' => 'پاسۆرد گۆڕا ✅  پاسۆردی نوێ: $pw',
           'invalid' => 'پاسۆرد دەبێت لانیکەم ٦ پیت بێت',
-          'forbidden' => 'تەنها ئەدمین',
+          'forbidden' => 'تەنها سەرپەرشتیار',
           _ => 'نەدۆزرایەوە',
         },
         ok: r == 'ok',
@@ -758,7 +758,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                 for (final (r, label) in [
                   (null, 'هەموو'),
                   ('pending', 'چاوەڕوان'),
-                  ('admin', 'ئەدمین'),
+                  ('admin', 'سەرپەرشتیار'),
                   ('supervisor', 'چاودێر'),
                   ('worker', 'کرێکار'),
                 ])

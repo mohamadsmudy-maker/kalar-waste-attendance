@@ -624,8 +624,6 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
       child: Scaffold(
         backgroundColor: _bg,
         appBar: AppBar(
-          foregroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
           title: const Text('کەرەستەکانم', style: TextStyle(fontWeight: FontWeight.w900)),
         ),
         body: WideBody(maxWidth: 760, child: RefreshIndicator(

@@ -2,7 +2,7 @@
 //
 // 🎨 ڕووکاری ئەپ — «بەرەبەیانی شەقام»
 //   سەوزی شارەوانی بۆ ناسنامە، پرتەقاڵی جلی ڕەنگاوڕەنگی کرێکاران (hi-vis) تەنها بۆ
-//   گرنگترین کردار و ئاگاداری، ئاسفاڵتی تاریک بۆ لیستی لای ئەدمین.
+//   گرنگترین کردار و ئاگاداری، ئاسفاڵتی تاریک بۆ لیستی لای سەرپەرشتیار.
 //   فۆنت: Noto Kufi Arabic (سەردێڕ، وەک تابلۆی شەقام) + Vazirmatn (نووسین).
 import 'services/app_settings.dart';
 import 'package:flutter/material.dart';
@@ -51,7 +51,7 @@ class AppColors {
   /// هەمان پرتەقاڵی بۆ نووسین و ئایکۆنی بچووک (ڕێژەی جیاوازی ≥ 4.5)
   static Color get hiVisText => _d(0xFFB84A0E, 0xFFEB7A35);
 
-  /// ئاسفاڵت — لیستی لای ئەدمین
+  /// ئاسفاڵت — لیستی لای سەرپەرشتیار
   static const asphalt = Color(0xFF0B3326);
   static const asphaltLine = Color(0xFF17463A);
 
@@ -212,6 +212,7 @@ class AppTheme {
         foregroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
+        // یەک سەرپەڕە بۆ هەموو ئەپەکە: هەمان سەوز، ناونیشان لە ناوەڕاست
         centerTitle: true,
         titleTextStyle: kufi(18.5, FontWeight.w800).copyWith(color: Colors.white),
         iconTheme: const IconThemeData(color: Colors.white),
@@ -230,7 +231,7 @@ class AppTheme {
       dividerTheme: DividerThemeData(color: AppColors.line, thickness: 1, space: 20),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.brand,
+          backgroundColor: AppColors.fill(AppColors.brand),
           foregroundColor: Colors.white,
           minimumSize: const Size(64, 46),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -254,11 +255,11 @@ class AppTheme {
           textStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w700),
         ),
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.gold,
-        foregroundColor: AppColors.emblemDeep,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: AppColors.fill(AppColors.brand),
+        foregroundColor: Colors.white,
         elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg))),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg))),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -340,6 +341,18 @@ class AppTheme {
         dialBackgroundColor: AppColors.wash,
         hourMinuteShape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg))),
       ),
+      // مینیوی ⋮: گۆشەی نەرم و سێبەری سووک، وەک پەنجەرەکان
+      popupMenuTheme: PopupMenuThemeData(
+        color: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 10,
+        shadowColor: const Color(0x400B1F17),
+        menuPadding: const EdgeInsets.symmetric(vertical: 6),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: BorderSide(color: AppColors.line),
+        ),
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.asphalt,
@@ -390,7 +403,7 @@ class AppTheme {
 ///   • ئاسایی: زێڕینی ڕووت لەسەر باکگراوندی سەوزی تۆخ (چوونەژوورەوە، ڕێنمایی).
 ///   • [splash]: مەدالیای زێڕینی مێتاڵی — شاشەی کردنەوە.
 ///   • [white]: هێڵی سپی — نیشانەی ئاوی کاڵ لەسەر کارتە سەوزەکان.
-/// PDFـی سەر کاغەزی سپی لۆگۆی سەوز (logo_paper) بەکاردێنن، ئایکۆن و سەرپەڕەی ئەدمین AppLogo.
+/// PDFـی سەر کاغەزی سپی لۆگۆی سەوز (logo_paper) بەکاردێنن، ئایکۆن و سەرپەڕەی سەرپەرشتیار AppLogo.
 class AppEmblem extends StatelessWidget {
   const AppEmblem({super.key, this.size = 120, this.splash = false, this.white = false});
 

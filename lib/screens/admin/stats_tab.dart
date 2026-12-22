@@ -12,6 +12,10 @@ import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
 import 'dashboard_screen.dart';
 import '../../widgets/app_window.dart';
+import 'staff_reports.dart';
+import '../../services/store_report.dart' show ReportRange, ReportSpan;
+import '../reports/people_report_screens.dart';
+import '../../widgets/even_grid.dart';
 
 class StatsTab extends StatefulWidget {
   const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const [], this.menuGrid = true, this.groups = const [], this.onOpen, this.notSubmitted, this.todayLoader, this.dashboard});
@@ -169,6 +173,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
           else ...[
             _headline(s),
             const SizedBox(height: 10),
+            if (s.noData > 0) ...[_noDataCard(s.noData), const SizedBox(height: 10)],
             if (widget.menu.isEmpty) ...[_pending(s), const SizedBox(height: 10)],
             // 🧭 ئاماری وردتر: هەر بەشێک پەڕەیەکی جیا (لیستی درێژ لێرە نییە)
             // مانگی بەتاڵ: کارتەکانی «—» هیچ ناڵێن، تەنها پەیامەکە بەسە
@@ -376,6 +381,15 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         onTap: () => _openPage('زۆرترین ئامادەنەبوون • $ym', (s) => [_topCard(s, all: true)]),
       ),
       _StatTile(
+        key: const ValueKey('stat-report'),
+        icon: Icons.how_to_reg_rounded,
+        color: AppColors.present,
+        title: 'ڕاپۆرتی ئامادەبوون',
+        value: s.rate == null ? '—' : pct(1 - s.rate!),
+        sub: 'هەفتە، مانگ، ساڵ • PDF و Excel',
+        onTap: _openAttendance,
+      ),
+      _StatTile(
         key: const ValueKey('stat-dashboard'),
         icon: Icons.insights_rounded,
         color: const Color(0xFF2F6FB0),
@@ -385,12 +399,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StatsDashboardScreen())),
       ),
     ];
-    return LayoutBuilder(builder: (context, c) {
-      final cols = c.maxWidth >= 900 ? 4 : 2;
-      const gap = 10.0;
-      final w = (c.maxWidth - gap * (cols - 1)) / cols;
-      return Wrap(spacing: gap, runSpacing: gap, children: [for (final t in tiles) SizedBox(width: w, child: t)]);
-    });
+    return EvenGrid(cols: (w) => w >= 900 ? 5 : 2, children: tiles);
   }
 
   /// پەڕەیەکی تەواو بۆ بەشێکی ئامار (بە هەمان زانیاریی مانگ)
@@ -594,10 +603,10 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                   decoration: BoxDecoration(color: c.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(AppRadius.md)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(same ? Icons.trending_flat_rounded : better ? Icons.trending_down_rounded : Icons.trending_up_rounded,
-                        size: 16, color: c),
+                        size: 16, color: AppColors.fg(c)),
                     const SizedBox(width: 4),
                     Text(same ? 'وەک مانگی پێشوو' : 'مانگی پێشوو ${pct(p)}',
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, color: c)),
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, color: AppColors.fg(c))),
                   ]),
                 ),
               ],
@@ -612,6 +621,26 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       ),
     );
   }
+
+  void _openAttendance() => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => AttendanceReportScreen(
+          initial: ReportRange.of(ReportSpan.month, _month),
+          onSupervisors: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => SupervisorReportScreen(initialMonth: _month))),
+        ),
+      ));
+
+  /// شەفتەکان کە هیچ داتایەکیان نییە: لە ڕێژەکەدا نین
+  Widget _noDataCard(int n) => Card(
+        child: ListTile(
+          key: const ValueKey('stat-nodata'),
+          leading: const Icon(Icons.help_outline_rounded, color: AppColors.hiVis),
+          title: Text('$n شەفت بێ داتایە', style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: const Text('لیست نەنێردراوە و کەس ئەپی بەکارنەهێناوە. لە ڕێژەکەدا هەژمار نەکراون.'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: _openAttendance,
+        ),
+      );
 
   Widget _pending(MonthStats s) {
     final items = [
@@ -976,7 +1005,7 @@ class _MenuCardState extends State<_MenuCard> {
                       height: 30,
                       decoration: BoxDecoration(
                           color: _hover ? tint.withValues(alpha: 0.12) : AppColors.wash, shape: BoxShape.circle),
-                      child: Icon(Icons.arrow_forward_rounded, size: 17, color: _hover ? tint : AppColors.muted),
+                      child: Icon(Icons.arrow_forward_rounded, size: 17, color: AppColors.fg(_hover ? tint : AppColors.muted)),
                     ),
                 ]),
                 const Spacer(),
@@ -1185,7 +1214,7 @@ class _StatTile extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
-                  child: Icon(icon, color: color, size: 22),
+                  child: Icon(icon, color: AppColors.fg(color), size: 22),
                 ),
                 const Spacer(),
                 if (badge > 0)
@@ -1205,7 +1234,7 @@ class _StatTile extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md)),
               Text(value,
                   maxLines: 1,
-                  style: TextStyle(fontFamily: AppTheme.display, fontWeight: FontWeight.w800, fontSize: AppText.h2, color: color)),
+                  style: TextStyle(fontFamily: AppTheme.display, fontWeight: FontWeight.w800, fontSize: AppText.h2, color: AppColors.fg(color))),
               Text(sub,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,

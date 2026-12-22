@@ -21,6 +21,23 @@ class ReportPeriodBar extends StatelessWidget {
   final ReportRange range;
   final ValueChanged<ReportRange> onChange;
 
+  Future<void> _pick(BuildContext context) async {
+    final now = DateTime.now();
+    final last = DateTime(now.year, now.month, now.day);
+    final r = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2024),
+      lastDate: last,
+      initialDateRange: DateTimeRange(
+        start: range.from.isAfter(last) ? last : range.from,
+        end: range.to.isAfter(last) ? last : range.to,
+      ),
+      helpText: 'ماوەی ڕاپۆرت',
+      saveText: 'باشە',
+    );
+    if (r != null) onChange(ReportRange(ReportSpan.custom, r.start, r.end));
+  }
+
   DateTime _anchor() {
     final now = DateTime.now();
     return range.contains(now) ? now : range.to;
@@ -94,6 +111,18 @@ class ReportPeriodBar extends StatelessWidget {
                           ),
                         ),
                       ),
+                    IconButton(
+                      key: const Key('span-custom'),
+                      tooltip: 'ماوەی دڵخواز',
+                      isSelected: range.span == ReportSpan.custom,
+                      onPressed: () => _pick(context),
+                      icon: Icon(
+                        Icons.date_range_rounded,
+                        color: range.span == ReportSpan.custom
+                            ? AppColors.gold
+                            : Colors.white70,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -416,12 +445,19 @@ class ReportBars extends StatefulWidget {
 class _ReportBarsState extends State<ReportBars> {
   int? _picked;
 
-  bool get _monthly => widget.range.span == ReportSpan.year;
+  bool get _monthly => widget.range.monthly;
 
   List<DateTime> get _buckets {
     final r = widget.range;
     if (_monthly) {
-      return [for (var m = 1; m <= 12; m++) DateTime(r.from.year, m)];
+      return [
+        for (
+          var d = DateTime(r.from.year, r.from.month);
+          !d.isAfter(r.to);
+          d = DateTime(d.year, d.month + 1)
+        )
+          d,
+      ];
     }
     return [
       for (
@@ -638,7 +674,8 @@ class ReportRank extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Flexible(
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 140),
                             child: Text(
                               value,
                               textAlign: TextAlign.end,

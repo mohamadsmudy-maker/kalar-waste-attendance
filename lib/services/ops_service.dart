@@ -88,7 +88,7 @@ class SelfieCleanup {
     return total;
   }
 
-  /// ڕۆژی جارێک، بێدەنگ (لە کاتی کردنەوەی ئەپی ئەدمین)
+  /// ڕۆژی جارێک، بێدەنگ (لە کاتی کردنەوەی ئەپی سەرپەرشتیار)
   static Future<void> daily() async {
     try {
       final p = await SharedPreferences.getInstance();
@@ -158,7 +158,11 @@ class MonthStats {
     required this.days,
     required this.pending,
     required this.closed,
+    this.noData = 0,
   });
+
+  /// شەفتی بێ داتا (لیست نەنێردراوە و کەس ئەپی بەکارنەهێناوە): لە ڕێژەکاندا نییە
+  final int noData;
 
   final List<TeamStat> teams;
 
@@ -192,6 +196,7 @@ class MonthStats {
           for (final e in (m['pending'] as Map? ?? const {}).entries) '${e.key}': _n(e.value).toInt(),
         },
         closed: m['closed'] == true,
+        noData: _n(m['nodata']).toInt(),
       );
 
   static Future<MonthStats?> load(DateTime month) async {
@@ -292,7 +297,7 @@ int expiryLevel(DateTime? d, [DateTime? today]) {
   return n <= 30 ? 1 : 0;
 }
 
-/// ئۆتۆمبێلێک لە لیستی ئەدمین (vehicle_overview)
+/// ئۆتۆمبێلێک لە لیستی سەرپەرشتیار (vehicle_overview)
 class VehicleInfo {
   const VehicleInfo({
     required this.id,
@@ -774,7 +779,7 @@ class VehicleService {
     return id;
   }
 
-  /// 🚛 هەموو ئۆتۆمبێلەکان بە زانیاری، بەڵگەنامە و مۆڵەتی شۆفێرەوە (ئەدمین)
+  /// 🚛 هەموو ئۆتۆمبێلەکان بە زانیاری، بەڵگەنامە و مۆڵەتی شۆفێرەوە (سەرپەرشتیار)
   static Future<List<VehicleInfo>> overview() async {
     final rows = await _db.rpc('vehicle_overview') as List;
     return [for (final r in rows) VehicleInfo.fromMap(Map<String, dynamic>.from(r as Map))];
@@ -931,7 +936,7 @@ class VehicleService {
         'cost': cost,
       });
 
-  /// تەنها ئەدمین
+  /// تەنها سەرپەرشتیار
   static Future<void> closeRepair(int id, {num? cost, bool done = true}) =>
       _db.from('vehicle_repairs').update({'status': done ? 'done' : 'open', 'cost': ?cost}).eq('id', id);
 }
@@ -1064,7 +1069,7 @@ class ComplaintService {
       .from('complaints')
       .update({'status': status, 'resolved_note': note.trim().isEmpty ? null : note.trim()}).eq('id', id);
 
-  /// تەنها ئەدمین: گۆڕینی تیم
+  /// تەنها سەرپەرشتیار: گۆڕینی تیم
   static Future<void> setTeam(int id, String? team) => _db.from('complaints').update({'team': team}).eq('id', id);
 
   static Future<void> delete(int id) => _db.from('complaints').delete().eq('id', id);

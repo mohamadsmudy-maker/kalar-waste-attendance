@@ -191,38 +191,12 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 580),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(18, 18, 10, 18),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: [Color(0xFF1A6046), AppColors.brandDeep],
-                ),
-              ),
-              child: Row(children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(AppRadius.lg)),
-                  child: const Icon(Icons.print_rounded, color: Colors.white, size: 26),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(_bulk ? 'PDF ـی بەڵگەنامەی کارمەندان' : 'PDF ـی بەڵگەنامەکان',
-                        style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: Colors.white)),
-                    const SizedBox(height: 2),
-                    Text(_bulk ? 'هەر کەسێک لە پەڕەیەکی نوێ، A4 بۆ چاپ' : 'هەڵبژێرە چی بچێتە ناو PDF ـەکە',
-                        style: const TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF))),
-                  ]),
-                ),
-                IconButton(
-                  tooltip: 'داخستن',
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: Colors.white),
-                ),
-              ]),
+            AttSheetHeader(
+              title: _bulk ? 'PDF ـی بەڵگەنامەی کارمەندان' : 'PDF ـی بەڵگەنامەکان',
+              subtitle: _bulk ? 'هەر کەسێک لە پەڕەیەکی نوێ، A4 بۆ چاپ' : 'هەڵبژێرە چی بچێتە ناو PDF ـەکە',
+              accent: attGreen,
+              icon: Icons.print_rounded,
+              handle: false,
             ),
             Flexible(
               child: SingleChildScrollView(

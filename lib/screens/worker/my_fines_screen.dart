@@ -246,8 +246,8 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
                 if (a.isPending || a.isRejected) ...[
                   AppWindowNote(
                     a.isPending
-                        ? 'چاوەڕوانی پەسەندکردنی ئەدمینە؛ هێشتا ناچێتە سەر مووچەکەت'
-                        : 'ئەدمین ڕەتی کردەوە؛ ناژمێردرێت',
+                        ? 'چاوەڕوانی پەسەندکردنی سەرپەرشتیارە؛ هێشتا ناچێتە سەر مووچەکەت'
+                        : 'سەرپەرشتیار ڕەتی کردەوە؛ ناژمێردرێت',
                     icon: a.isPending ? Icons.hourglass_top_rounded : Icons.block_rounded,
                     color: a.isPending ? attOrange : AppColors.muted,
                   ),
@@ -667,8 +667,6 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
       child: Scaffold(
         backgroundColor: _bg,
         appBar: AppBar(
-          foregroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
           title: const Text('لێبڕین و ئیزافییەکان', style: TextStyle(fontWeight: FontWeight.w900)),
         ),
         body: WideBody(maxWidth: 760, child: RefreshIndicator(

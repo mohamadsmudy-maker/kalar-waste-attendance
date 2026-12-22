@@ -48,7 +48,7 @@ Color _eventColor(String kind) => switch (kind) {
   _ => AppColors.muted,
 };
 
-/// کارتی داواکاری (بۆ شۆفێر، وەرشە و ئەدمین)
+/// کارتی داواکاری (بۆ شۆفێر، وەرشە و سەرپەرشتیار)
 class RepairRequestCard extends StatelessWidget {
   const RepairRequestCard({super.key, required this.r, this.onTap, this.showVehicle = false, this.actions});
 
@@ -509,7 +509,7 @@ class _RejectSheetState extends State<_RejectSheet> {
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
         ),
       ),
-      AttSheetFrame.info('شۆفێر و ئەدمین ئاگادار دەکرێنەوە و هۆکە لە مێژوودا دەمێنێتەوە.', color: attRed),
+      AttSheetFrame.info('شۆفێر و سەرپەرشتیار ئاگادار دەکرێنەوە و هۆکە لە مێژوودا دەمێنێتەوە.', color: attRed),
     ],
   );
 }
@@ -518,7 +518,7 @@ class _RejectSheetState extends State<_RejectSheet> {
 Future<(String, String)?> askRepairRejectReason(BuildContext context, RepairRequest r) =>
     showAttSheet<(String, String)>(context, (_) => _RejectSheet(r: r));
 
-/// 📥 سندوقی داواکاری — وەرشە و ئەدمین
+/// 📥 سندوقی داواکاری — وەرشە و سەرپەرشتیار
 class RepairRequestsScreen extends StatefulWidget {
   const RepairRequestsScreen({super.key, this.vehicle});
 

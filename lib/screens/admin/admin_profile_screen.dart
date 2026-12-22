@@ -1,6 +1,6 @@
 // lib/screens/admin/admin_profile_screen.dart
 //
-// 👤 پرۆفایلی ئەدمین: ناو، ژمارەی مۆبایل، وەشانی ئەپ، گۆڕینی ناو و گۆڕینی پاسۆرد.
+// 👤 پرۆفایلی سەرپەرشتیار: ناو، ژمارەی مۆبایل، وەشانی ئەپ، گۆڕینی ناو و گۆڕینی پاسۆرد.
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
@@ -10,6 +10,7 @@ import '../../theme.dart';
 import '../../widgets/att_alert.dart';
 import 'admin_security.dart';
 import '../../widgets/app_sheet.dart';
+import '../attendance_widgets.dart';
 
 class AdminProfileScreen extends StatefulWidget {
   const AdminProfileScreen({super.key, this.name = '', this.phone = '', this.appBuild = 0, this.onSignOut});
@@ -26,7 +27,7 @@ class AdminProfileScreen extends StatefulWidget {
 class _AdminProfileScreenState extends State<AdminProfileScreen> {
   late String _name = widget.name;
 
-  void _toast(String m) => attSnack(context, m);
+  void _toast(String m, {bool ok = false}) => attSnack(context, m, ok: ok);
 
   Future<void> _rename() async {
     final c = TextEditingController(text: _name);
@@ -53,7 +54,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
       if (!mounted) return;
       if (r == 'ok') {
         setState(() => _name = name.trim().replaceAll(RegExp(r'\s+'), ' '));
-        _toast('ناوەکە گۆڕدرا');
+        _toast('ناوەکە گۆڕدرا', ok: true);
       } else {
         _toast(r == 'invalid' ? 'ناو دەبێت لە نێوان ٢ بۆ ٦٠ پیت بێت' : 'ڕێگەت پێنەدراوە');
       }
@@ -73,7 +74,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
           Center(
             child: CircleAvatar(
               radius: 42,
-              backgroundColor: AppColors.brand,
+              backgroundColor: AppColors.fill(AppColors.brand),
               child: Text(
                 initial,
                 style: TextStyle(
@@ -87,13 +88,13 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            _name.isEmpty ? 'ئەدمین' : _name,
+            _name.isEmpty ? 'سەرپەرشتیار' : _name,
             textAlign: TextAlign.center,
             style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
           Text(
-            'ئەدمین',
+            'سەرپەرشتیار',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted),
           ),
@@ -293,7 +294,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         ),
         Text(
           'لانیکەم $minLength پیت یان ژمارە. پاسۆردێک هەڵبژێرە کە کەس نەیزانێت، '
-          'چونکە ئەدمین دەسەڵاتی هەموو سیستەمەکەی هەیە.',
+          'چونکە سەرپەرشتیار دەسەڵاتی هەموو سیستەمەکەی هەیە.',
           style: TextStyle(color: AppColors.muted, fontSize: AppText.sm, height: 1.6),
         ),
         if (_error != null) ...[

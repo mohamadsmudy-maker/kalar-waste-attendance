@@ -467,7 +467,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
                       const SizedBox(height: 10),
                       Text(
                         list.isEmpty
-                            ? 'هیچ ئۆتۆمبێلێک نییە. ئەدمین لە بەشی ئۆتۆمبێلەکان زیادی دەکات.'
+                            ? 'هیچ ئۆتۆمبێلێک نییە. سەرپەرشتیار لە بەشی ئۆتۆمبێلەکان زیادی دەکات.'
                             : 'هیچ ئۆتۆمبێلێک لەگەڵ ئەم گەڕان و فلتەرە ناگونجێت.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: _muted),
@@ -552,7 +552,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
                     child: FilledButton.icon(
                       key: const Key('ws-scan'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: _deep,
+                        backgroundColor: AppColors.fill(AppColors.brand),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                       ),
                       onPressed: _scan,
@@ -782,12 +782,12 @@ class OilBar extends StatelessWidget {
       decoration: BoxDecoration(color: c.withValues(alpha: .09), borderRadius: BorderRadius.circular(AppRadius.md)),
       child: Row(
         children: [
-          Icon(Icons.oil_barrel_rounded, size: 18, color: c),
+          Icon(Icons.oil_barrel_rounded, size: 18, color: AppColors.fg(c)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               due ? 'کاتی گۆڕینی زەیت تێپەڕیوە (${storeQty(-left)} کم)' : 'گۆڕینی زەیت: ${storeQty(left)} کم ماوە',
-              style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: AppText.sm),
+              style: TextStyle(color: AppColors.fg(c), fontWeight: FontWeight.w800, fontSize: AppText.sm),
             ),
           ),
         ],
@@ -1072,7 +1072,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
       ),
       child: Row(
         children: [
-          Icon(Icons.car_repair_rounded, color: attRed, size: 28),
+          Icon(Icons.car_repair_rounded, color: AppColors.fg(attRed), size: 28),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -1080,7 +1080,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
               children: [
                 Text(
                   'لە وەرشەدایە • ${v.shopDays} ڕۆژ',
-                  style: TextStyle(color: attRed, fontWeight: FontWeight.w900, fontSize: AppText.lg),
+                  style: TextStyle(color: AppColors.fg(attRed), fontWeight: FontWeight.w900, fontSize: AppText.lg),
                 ),
                 Text(
                   [
@@ -1335,11 +1335,11 @@ class _Title extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 8, right: 4),
     child: Row(
       children: [
-        Icon(icon, size: 18, color: color),
+        Icon(icon, size: 18, color: AppColors.fg(color)),
         const SizedBox(width: 6),
         Text(
           text,
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: color),
+          style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: AppColors.fg(color)),
         ),
       ],
     ),
@@ -1558,7 +1558,7 @@ class _RepairCardState extends State<RepairCard> {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
-                    child: Icon(kindIcon(r.kind), color: c, size: 21),
+                    child: Icon(kindIcon(r.kind), color: AppColors.fg(c), size: 21),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -1670,12 +1670,12 @@ class _RepairCardState extends State<RepairCard> {
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Row(children: [
-                      Icon(Icons.cancel_rounded, size: 16, color: attRed),
+                      Icon(Icons.cancel_rounded, size: 16, color: AppColors.fg(attRed)),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           'شۆفێر دەڵێت ئەمە نەکراوە${(r.confirmNote ?? '').isEmpty ? '' : ': ${r.confirmNote}'}',
-                          style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: attRed),
+                          style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.fg(attRed)),
                         ),
                       ),
                     ]),
@@ -1873,8 +1873,6 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
         child: Scaffold(
           backgroundColor: _bg,
           appBar: AppBar(
-            foregroundColor: Colors.white,
-            surfaceTintColor: Colors.transparent,
             title: Column(
               children: [
                 const Text('ڕاپۆرتی وەرشە', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -1915,7 +1913,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
         if (r.open > 0) _openCard(r),
         ReportCard(
           key: const Key('ws-chart'),
-          title: _range.span == ReportSpan.year ? 'تێچوو مانگ بە مانگ' : 'تێچوو ڕۆژ بە ڕۆژ',
+          title: _range.monthly ? 'تێچوو مانگ بە مانگ' : 'تێچوو ڕۆژ بە ڕۆژ',
           icon: Icons.bar_chart_rounded,
           child: ReportBars(
             range: _range,
@@ -2016,7 +2014,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
         ),
         child: Row(
           children: [
-            Icon(Icons.pending_actions_rounded, color: r.openOld > 0 ? attRed : _amber),
+            Icon(Icons.pending_actions_rounded, color: AppColors.fg(r.openOld > 0 ? attRed : _amber)),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -2132,7 +2130,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
   }
 }
 
-// ── بەرپرسانی وەرشە (ئەدمین) ──
+// ── بەرپرسانی وەرشە (سەرپەرشتیار) ──
 class _StaffSheet extends StatefulWidget {
   const _StaffSheet();
 

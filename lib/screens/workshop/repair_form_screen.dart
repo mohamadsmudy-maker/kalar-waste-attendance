@@ -18,7 +18,6 @@ import 'workshop_screen.dart' show kindIcon, kindColor, wsDate;
 import '../../widgets/app_sheet.dart';
 import '../../widgets/min_box.dart';
 
-Color get _deep => AppColors.brandDeep;
 Color get _bg => AppColors.wash;
 Color get _line => AppColors.line;
 Color get _muted => AppColors.muted;
@@ -382,8 +381,6 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
         child: Scaffold(
           backgroundColor: _bg,
           appBar: AppBar(
-            foregroundColor: Colors.white,
-            surfaceTintColor: Colors.transparent,
             title: Column(
               children: [
                 Text(
@@ -421,7 +418,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'ئۆتۆمبێلەکە لە لیستەوە کرایەوە، بۆیە ئەم تۆمارە بە «بێ سکان» دەچێت و ئەدمین دەیبینێت. '
+                                'ئۆتۆمبێلەکە لە لیستەوە کرایەوە، بۆیە ئەم تۆمارە بە «بێ سکان» دەچێت و سەرپەرشتیار دەیبینێت. '
                                 'باشترە لە پەڕەی وەرشە «سکانی ئۆتۆمبێل» بکەیت.',
                                 style: TextStyle(fontSize: AppText.sm, color: AppColors.warn),
                               ),
@@ -484,7 +481,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                     child: FilledButton.icon(
                       key: const Key('repair-save'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: _deep,
+                        backgroundColor: AppColors.fill(AppColors.brand),
                         padding: const EdgeInsets.symmetric(horizontal: 40),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                       ),

@@ -1,6 +1,6 @@
 // lib/screens/admin/admin_report_tab.dart
 //
-// تابی «ڕاپۆرتی مانگ» ـی پانێڵی ئەدمین (بەشێکە لە admin_screen.dart).
+// تابی «ڕاپۆرتی مانگ» ـی پانێڵی سەرپەرشتیار (بەشێکە لە admin_screen.dart).
 
 part of 'admin_screen.dart';
 
@@ -94,7 +94,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
         icon: Icon(closing ? Icons.lock_rounded : Icons.lock_open_rounded, size: 36),
         title: Text(closing ? 'داخستنی مانگی $ym' : 'کردنەوەی مانگی $ym'),
         content: Text(closing
-            ? 'دوای داخستن هیچ کەسێک (تەنانەت ئەدمینیش) ناتوانێت ئامادەنەبوون، لێبڕین، ئیزافی، مۆڵەت یان گواستنەوەی ئەم مانگە بگۆڕێت.\n\n'
+            ? 'دوای داخستن هیچ کەسێک (تەنانەت سەرپەرشتیاریش) ناتوانێت ئامادەنەبوون، لێبڕین، ئیزافی، مۆڵەت یان گواستنەوەی ئەم مانگە بگۆڕێت.\n\n'
                 'لیستی مووچەکە وەک ئێستا هەڵدەگیرێت و Excelـەکەی هەمیشە هەمان دەبێت، تەنانەت ئەگەر دواتر مووچەی کەسێک بگۆڕیت.\n\n'
                 'دوای داخستن، دانی مووچە بە سکانی QR کارا دەبێت.'
             : 'ئەگەر بیکەیتەوە گۆڕانکاری دەکرێت و لیستی مووچە دووبارە دەژمێردرێتەوە (بە مووچەی ئێستا). '
@@ -121,7 +121,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
             'future' => 'مانگی داهاتوو داناخرێت',
             'not_ended' => 'مانگ هێشتا تەواو نەبووە، دوای کۆتایی دادەخرێت',
             'already' => 'پێشتر داخراوە',
-            _ => 'تەنها ئەدمین دەتوانێت',
+            _ => 'تەنها سەرپەرشتیار دەتوانێت',
           },
           ok: r == 'ok');
       await _load();
@@ -774,6 +774,16 @@ LayoutBuilder(builder: (context, c) {
                     _fileTile('adj', Icons.gavel_rounded, attRed, 'لێبڕین و ئیزافییەکان',
                         '${adj.length} تۆمار${pending > 0 ? ' • $pending چاوەڕوان' : ''}', _openAdjPage,
                         trailing: Icons.chevron_right_rounded),
+                  _fileTile('attendance-report', Icons.how_to_reg_rounded, attGreen, 'ڕاپۆرتی ئامادەبوون',
+                      'ڕێژە، غیاب و مۆڵەت بە چارت', () {
+                    Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => AttendanceReportScreen(initial: ReportRange.of(ReportSpan.month, _month))));
+                  }, trailing: Icons.chevron_right_rounded),
+                  _fileTile('adjust-report', Icons.gavel_rounded, attRed, 'ڕاپۆرتی لێبڕین و ئیزافی',
+                      'هۆکار، بڕ و کێ داویەتی', () {
+                    Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => AdjustReportScreen(initial: ReportRange.of(ReportSpan.month, _month))));
+                  }, trailing: Icons.chevron_right_rounded),
                   _fileTile('supervisors', Icons.assignment_ind_rounded, AppColors.brandDeep, 'ڕاپۆرتی چاودێران',
                       'ناردنی لیست، ئامادەنەبوون و لێبڕین', () {
                     Navigator.of(context)

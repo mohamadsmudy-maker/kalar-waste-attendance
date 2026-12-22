@@ -1,9 +1,9 @@
 // lib/screens/admin/admin_security.dart
 //
-// 🔐 ئاسایشی ئەدمین:
+// 🔐 ئاسایشی سەرپەرشتیار:
 //   • MfaCodeScreen: دوای پاسۆرد، کۆدی ٦ ژمارەیی لە Google Authenticator
 //   • MfaSettingsScreen: چالاککردن / کوژاندنەوەی 2FA
-//   • IdleSignOut: ئەگەر ئەپی ئەدمین ماوەیەک بەکارنەهات، خۆی دەچێتە دەرەوە
+//   • IdleSignOut: ئەگەر ئەپی سەرپەرشتیار ماوەیەک بەکارنەهات، خۆی دەچێتە دەرەوە
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -144,7 +144,7 @@ class _MfaCodeScreenState extends State<MfaCodeScreen> {
       );
 }
 
-/// ڕێکخستنی 2FA (لە پرۆفایلی ئەدمین)
+/// ڕێکخستنی 2FA (لە پرۆفایلی سەرپەرشتیار)
 class MfaSettingsScreen extends StatefulWidget {
   const MfaSettingsScreen({super.key});
 
@@ -341,7 +341,7 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                   ],
                   const SizedBox(height: 22),
                   Text(
-                    'ئەگەر مۆبایلەکەت ون بوو: ئەدمینێکی تر یان بەڕێوەبەری Supabase دەتوانێت لە Authentication ← Users فاکتەرەکە لاببات.',
+                    'ئەگەر مۆبایلەکەت ون بوو: سەرپەرشتیارێکی تر یان بەڕێوەبەری Supabase دەتوانێت لە Authentication ← Users فاکتەرەکە لاببات.',
                     style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                   ),
                 ],

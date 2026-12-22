@@ -143,7 +143,7 @@ List<PayrollGroup> payrollGroups(List<PayrollRow> rows, {DateTime? month}) {
         if (plain(r) && r.job == 'worker' && r.foreignWorker) r,
     ]),
   ];
-  // هەر شەفتێکی تر (ئەگەر ئەدمین زیادی کردبێت)
+  // هەر شەفتێکی تر (ئەگەر سەرپەرشتیار زیادی کردبێت)
   final known = {for (final g in groups) ...g.rows};
   final rest = [
     for (final r in rows)

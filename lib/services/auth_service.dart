@@ -60,7 +60,7 @@ class AuthService {
   /// شێوەی QR ی کارت: KWA1: + ٣٢ پیت
   static bool isLoginQr(String s) => RegExp(r'^KWA1:[A-Za-z0-9_-]{32}$').hasMatch(s.trim());
 
-  /// ئەکاونتی نوێ؛ هەتا ئەدمین ڕۆڵی پێ نەدات هیچ نابینێت.
+  /// ئەکاونتی نوێ؛ هەتا سەرپەرشتیار ڕۆڵی پێ نەدات هیچ نابینێت.
   static Future<void> signUp(String phone, String password, String name) async {
     final r = await _auth.signUp(
       email: emailFor(phone),
@@ -76,7 +76,7 @@ class AuthService {
   static Future<void> signOut() async {
     // زانیاریی هەڵگیراوی ئەم بەکارهێنەرە (بێ ئینتەرنێت) دەسڕدرێتەوە
     await OfflineCache.clearUser();
-    // ئەم مۆبایلە ئیتر ئاگادارکردنەوەی ئەدمین وەرناگرێت
+    // ئەم مۆبایلە ئیتر ئاگادارکردنەوەی سەرپەرشتیار وەرناگرێت
     await PushService.stop();
     await _auth.signOut();
   }
@@ -114,7 +114,7 @@ class AuthService {
     }
   }
 
-  /// ئەم ژمارەیە ئەکاونتی هەیە (زۆرجار ئەدمین بە کارت دروستی کردووە)
+  /// ئەم ژمارەیە ئەکاونتی هەیە (زۆرجار سەرپەرشتیار بە کارت دروستی کردووە)
   static bool alreadyExists(Object e) {
     final m = e is AuthException ? '${e.code ?? ''} ${e.message}'.toLowerCase() : '$e'.toLowerCase();
     return m.contains('already registered') || m.contains('user_already_exists');

@@ -1,6 +1,6 @@
 // lib/screens/admin/vehicle_profile_screen.dart
 //
-// 🚛 پرۆفایلی ئۆتۆمبێل (ئەدمین): زانیاری، کۆد، شۆفێر و مۆڵەتەکەی، بەڵگەنامەکان
+// 🚛 پرۆفایلی ئۆتۆمبێل (سەرپەرشتیار): زانیاری، کۆد، شۆفێر و مۆڵەتەکەی، بەڵگەنامەکان
 // (ساڵانە، بیمە، سەنەد…) بە کاتی بەسەرچوون، و کورتەڕێ بۆ تۆمار/ئامار.
 // هەروەها «زیادکردن بە لیست»: چەند ئۆتۆمبێلێک بە یەکجار لە Excel ـەوە.
 import 'package:flutter/material.dart';
@@ -213,7 +213,6 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
         child: Scaffold(
           backgroundColor: AppColors.paper,
           appBar: AppBar(
-            foregroundColor: Colors.white,
             leading: BackButton(onPressed: () => Navigator.pop(context, _changed)),
             title: Text(_v.name, style: const TextStyle(fontWeight: FontWeight.w900)),
             actions: [
@@ -814,7 +813,6 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
       child: Scaffold(
         backgroundColor: AppColors.paper,
         appBar: AppBar(
-          foregroundColor: Colors.white,
           title: const Text('زیادکردنی ئۆتۆمبێل بە لیست', style: TextStyle(fontWeight: FontWeight.w900)),
         ),
         bottomNavigationBar: drafts == null || good == 0

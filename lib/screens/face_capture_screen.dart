@@ -6,7 +6,7 @@
 //
 // ئەگەر ئەم مۆبایلە پشتگیری نەکات (کامێرا یان ML Kit کار نەکات)، دەتوانرێت
 // وێنە بە شێوەی ئاسایی بگیرێت، بەڵام ئەوە وەک «زیندوویی پشکنرا نەکراوە»
-// تۆمار دەکرێت و لای ئەدمین ⚠️ دەردەکەوێت.
+// تۆمار دەکرێت و لای سەرپەرشتیار ⚠️ دەردەکەوێت.
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -30,7 +30,7 @@ class FaceCapture {
   final bool liveness;
 }
 
-/// سێلفی دەگرێت. [liveness]: پشکنینی زیندوویی (سویچی ئەدمین).
+/// سێلفی دەگرێت. [liveness]: پشکنینی زیندوویی (سویچی سەرپەرشتیار).
 Future<FaceCapture?> captureFace(BuildContext context, {required bool liveness, String title = 'سێلفی'}) async {
   if (!liveness) {
     // تەنها کامێرای ڕاستەوخۆ، بێ پشکنین
@@ -302,7 +302,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
     }
   }
 
-  /// ئەگەر ئەم مۆبایلە پشتگیری نەکرد: کامێرای ئاسایی (⚠️ بۆ ئەدمین)
+  /// ئەگەر ئەم مۆبایلە پشتگیری نەکرد: کامێرای ئاسایی (⚠️ بۆ سەرپەرشتیار)
   Future<void> _fallback() async {
     final c = _camera;
     _camera = null;

@@ -210,9 +210,6 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
       child: Scaffold(
         backgroundColor: _bg,
         appBar: AppBar(
-          foregroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
           title: const Text('داشبۆردی ئامار', style: TextStyle(fontWeight: FontWeight.w900)),
           actions: [
             PopupMenuButton<int>(

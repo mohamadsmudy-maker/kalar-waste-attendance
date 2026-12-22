@@ -23,9 +23,9 @@ String _shiftWord(String key, String Function(String)? shiftName) => switch (key
   _ => (shiftName?.call(key) ?? key).replaceFirst('شەفتی ', ''),
 };
 
-/// ستوونی «پیشە»: سەرپەرشتیار / شۆفێر / ژینگەپارێز_بەیانیان / شۆفێر_ئێواران ...
+/// ستوونی «پیشە»: چاودێر / شۆفێر / ژینگەپارێز_بەیانیان / شۆفێر_ئێواران ...
 String sheetJob(MonthGridRow r, {String Function(String)? shiftName}) {
-  if (r.job == 'supervisor') return r.title.isNotEmpty ? r.title : 'سەرپەرشتیار';
+  if (r.job == 'supervisor') return r.title.isNotEmpty ? r.title : 'چاودێر';
   final base = r.title.isNotEmpty ? r.title : (r.job == 'driver' ? 'شۆفێر' : 'ژینگەپارێز');
   // وەک لیستەکانی چاودێر: شۆفێری بەیانیان تەنها «شۆفێر»
   if (r.job == 'driver' && r.shift == 'morning') return base;

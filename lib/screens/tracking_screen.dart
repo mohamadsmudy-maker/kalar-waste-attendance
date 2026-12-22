@@ -1,6 +1,6 @@
 // lib/screens/tracking_screen.dart
 //
-// 🗺️ شوێنی کرێکاران (ئەدمین و چاودێر): کێ کەی دەستی بە کار کرد، سێلفییەکەی،
+// 🗺️ شوێنی کرێکاران (سەرپەرشتیار و چاودێر): کێ کەی دەستی بە کار کرد، سێلفییەکەی،
 // دوایین شوێنی، و ڕێڕەوی هەر کرێکارێک لەسەر نەخشە (OpenStreetMap، بێ کلیل).
 // ⚠️ ئاگادارییەکان: چاودێر و ئەپ یەک ناڵێن، یان دوو مۆبایل پێکەوە ڕۆیشتوون.
 import 'dart:async';
@@ -211,7 +211,7 @@ class TrackingScreen extends StatefulWidget {
 
   final List<AttTeam> teams;
 
-  /// ئەدمین: دوگمەی «ناوچەی کار» و پشکنینی دەرچوون لە ناوچە
+  /// سەرپەرشتیار: دوگمەی «ناوچەی کار» و پشکنینی دەرچوون لە ناوچە
   final bool isAdmin;
 
   /// بۆ تاقیکردنەوە: ناوچەکان و ئەوانەی لە دەرەوە بوون
@@ -371,7 +371,6 @@ class _TrackingScreenState extends State<TrackingScreen> {
       child: Scaffold(
         backgroundColor: AppColors.wash,
         appBar: AppBar(
-          foregroundColor: Colors.white,
           title: Column(mainAxisSize: MainAxisSize.min, children: [
             const Text('شوێنی کرێکاران', style: TextStyle(fontWeight: FontWeight.w900)),
             Text(
@@ -1859,7 +1858,6 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          foregroundColor: Colors.white,
           title: Text('${widget.name} — ${AttendanceService.dmy(widget.date)}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg)),
           actions: [
@@ -2161,7 +2159,8 @@ class _LocateDialogState extends State<_LocateDialog> {
   Widget build(BuildContext context) {
     final r = _result;
     return AttAlert(
-      title: Text('📍 ${widget.name}'),
+      icon: const Icon(Icons.location_on_rounded),
+      title: Text(widget.name),
       content: SizedBox(
         width: 420,
         child: _error != null

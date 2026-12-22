@@ -119,7 +119,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
           _pickTeam(team);
         });
       } else {
-        attSnack(context, r == 'forbidden' ? 'تەنها ئەدمین دەتوانێت ناوچە دابنێت' : 'خاڵەکان دروست نین', ok: false);
+        attSnack(context, r == 'forbidden' ? 'تەنها سەرپەرشتیار دەتوانێت ناوچە دابنێت' : 'خاڵەکان دروست نین', ok: false);
       }
     } catch (e) {
       if (mounted) attSnack(context, 'پاشەکەوت نەکرا — ئینتەرنێت بپشکنە', ok: false);
@@ -169,7 +169,6 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
         },
         child: Scaffold(
           appBar: AppBar(
-            foregroundColor: Colors.white,
             title: const Text('ناوچەی کاری تیمەکان', style: TextStyle(fontWeight: FontWeight.w900)),
           ),
           body: _error

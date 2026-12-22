@@ -31,7 +31,7 @@ void main() {
     final list = sheetOrder(rows.where((r) => r.team == 'compactor').toList(), ['morning', 'evening']);
     expect(list.first.job, 'supervisor');
     expect([for (final r in list) sheetJob(r)], [
-      'سەرپەرشتیار',
+      'چاودێر',
       'شۆفێر',
       'شۆفێر',
       'شۆفێر',

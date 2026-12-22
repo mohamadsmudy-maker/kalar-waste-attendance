@@ -50,7 +50,7 @@ class PayoutScreen extends StatefulWidget {
 
   final DateTime? month;
 
-  /// ئەدمین: دەتوانێت پێدەرەکان دیاری بکات
+  /// سەرپەرشتیار: دەتوانێت پێدەرەکان دیاری بکات
   final bool admin;
 
   // بۆ تێست
@@ -256,7 +256,6 @@ class _PayoutScreenState extends State<PayoutScreen> {
       child: Scaffold(
         backgroundColor: AppColors.paper,
         appBar: AppBar(
-          foregroundColor: Colors.white,
           title: const Text('دانی مووچە', style: TextStyle(fontWeight: FontWeight.w900)),
           actions: [
             if (widget.admin)
@@ -461,7 +460,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
               ),
               const SizedBox(height: 2),
               Text(
-                'مانگی ${payMonthName(_month)} هێشتا دانەخراوە. دوای ئەوەی مانگ تەواو بوو و ئەدمین لیستی مووچەکەی داخست، سکانی QR کارا دەبێت.',
+                'مانگی ${payMonthName(_month)} هێشتا دانەخراوە. دوای ئەوەی مانگ تەواو بوو و سەرپەرشتیار لیستی مووچەکەی داخست، سکانی QR کارا دەبێت.',
                 style: TextStyle(color: AppColors.muted, height: 1.4),
               ),
             ],
@@ -535,31 +534,11 @@ class _PayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = target;
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return AttSheetFrame(
+          title: t.name,
+          subtitle: [t.title, t.team, 'KW-${t.id.toString().padLeft(5, '0')}'].where((x) => x.isNotEmpty).join('  •  '),
+          accent: t.paid ? attRed : attGreen,
           children: [
-            Text(
-              t.name,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: AppColors.ink),
-            ),
-            if (t.title.isNotEmpty || t.team.isNotEmpty)
-              Text(
-                [t.title, t.team].where((x) => x.isNotEmpty).join('  •  '),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted),
-              ),
-            Text(
-              'KW-${t.id.toString().padLeft(5, '0')}',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.muted, fontSize: AppText.sm),
-            ),
-            const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.lg)),
@@ -618,8 +597,6 @@ class _PayCard extends StatelessWidget {
               TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('پاشگەزبوونەوە')),
             ],
           ],
-        ),
-      ),
     );
   }
 
@@ -647,7 +624,7 @@ class _PayCard extends StatelessWidget {
   );
 }
 
-/// ئەدمین: کێ دەتوانێت مووچە بدات (ستافی ئیدارە)
+/// سەرپەرشتیار: کێ دەتوانێت مووچە بدات (ستافی ئیدارە)
 class _PayersSheet extends StatefulWidget {
   const _PayersSheet();
 

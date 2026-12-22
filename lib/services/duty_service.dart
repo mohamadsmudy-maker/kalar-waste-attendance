@@ -14,7 +14,7 @@
 //    بۆ Storage (selfies/<worker_id>/<session>.jpg) بار دەکرێت.
 //  • پشکنینی لەناکاو: لە کاتێکی هەڕەمەکیدا ئاگادارییەک دێت و کرێکار دەبێت لە
 //    ماوەی چەند خولەکێکدا سێلفییەک بگرێت.
-//  • هەموو ئەمانە بەپێی سویچەکانی ئەدمین (FeatureService) کار دەکەن.
+//  • هەموو ئەمانە بەپێی سویچەکانی سەرپەرشتیار (FeatureService) کار دەکەن.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -58,7 +58,7 @@ class DutyService extends ChangeNotifier {
 
   static final DutyService instance = DutyService._();
 
-  /// ماوەی نێوان دوو شوێن (لە سویچەکانی ئەدمین، بنەڕەت ٢٠ خولەک)
+  /// ماوەی نێوان دوو شوێن (لە سویچەکانی سەرپەرشتیار، بنەڕەت ٢٠ خولەک)
   static Duration get interval => FeatureService.current.value.locationInterval;
 
   static Features get _f => FeatureService.current.value;
@@ -533,7 +533,7 @@ class DutyService extends ChangeNotifier {
     } catch (e) {
       debugPrint('⚠️ gps status: $e');
     }
-    // ئەگەر ئەدمین ناردنی شوێنی کوژاندبێتەوە، تەنها شوێنی دەستپێک و کۆتایی دەنێردرێت
+    // ئەگەر سەرپەرشتیار ناردنی شوێنی کوژاندبێتەوە، تەنها شوێنی دەستپێک و کۆتایی دەنێردرێت
     if (_f.locationTracking) {
       try {
         _stream = Geolocator.getPositionStream(locationSettings: _settings()).listen(
@@ -647,7 +647,7 @@ class DutyService extends ChangeNotifier {
     }
   }
 
-  /// 📍 «ئێستا لە کوێیە؟»: ئەدمین/چاودێر داوای کردووە ← شوێنی ئێستا (تەنها شوێنی تازە)
+  /// 📍 «ئێستا لە کوێیە؟»: سەرپەرشتیار/چاودێر داوای کردووە ← شوێنی ئێستا (تەنها شوێنی تازە)
   Future<void> _answerLocates(DateTime now) async {
     if (!active || _afterWork(now)) return;
     try {
@@ -655,7 +655,7 @@ class DutyService extends ChangeNotifier {
       final ids = [for (final r in rows) (r as num).toInt()].where((id) => !_answeredLocates.contains(id)).toList();
       if (ids.isEmpty) return;
       final pos = await _currentPosition(timeout: const Duration(seconds: 20));
-      if (pos == null) return; // لۆکەیشن کوژاوەیە ← وەڵام نادرێتەوە (ئەدمین دەیبینێت)
+      if (pos == null) return; // لۆکەیشن کوژاوەیە ← وەڵام نادرێتەوە (سەرپەرشتیار دەیبینێت)
       for (final id in ids) {
         _answeredLocates.add(id);
         await _enqueue('locate', pos, ServerClock.now(), extra: {'request': id});
@@ -800,7 +800,7 @@ class DutyService extends ChangeNotifier {
     final session = _session;
     if (session == null) return;
     // 🔋 باتری لەگەڵ هەموو ڕووداوێک (دەستپێک، شوێن، کوژاندنەوەی لۆکەیشن، کۆتایی) —
-    // ئەدمین دەبینێت کاتێک لۆکەیشن کوژایەوە یان ئینتەرنێت پچڕا باتری چەند بوو
+    // سەرپەرشتیار دەبینێت کاتێک لۆکەیشن کوژایەوە یان ئینتەرنێت پچڕا باتری چەند بوو
     final bat = await batteryReader();
     // پاراستنی کۆتایی: دوای کاتی کار هەرگیز شوێن هەڵناگیرێت
     if (_afterWork(at)) {
@@ -823,7 +823,7 @@ class DutyService extends ChangeNotifier {
         'lat': pos.latitude,
         'lng': pos.longitude,
         'acc': double.parse(pos.accuracy.toStringAsFixed(1)),
-        // GPSی ساختە: هەر تۆمار دەکرێت بەڵام بۆ ئەدمین نیشانە دەکرێت
+        // GPSی ساختە: هەر تۆمار دەکرێت بەڵام بۆ سەرپەرشتیار نیشانە دەکرێت
         if (pos.isMocked) 'mock': true,
       },
     });

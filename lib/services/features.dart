@@ -1,6 +1,6 @@
 // lib/services/features.dart
 //
-// 🎛️ سویچەکانی ئەدمین: هەموو تایبەتمەندییەک هەڵدەکرێت/دەکوژێنرێتەوە.
+// 🎛️ سویچەکانی سەرپەرشتیار: هەموو تایبەتمەندییەک هەڵدەکرێت/دەکوژێنرێتەوە.
 // سێرڤەر خۆی ئەمانە جێبەجێ دەکات (features() و set_features() لە SQL)؛
 // ئەپەکە تەنها بەپێیان دوگمەکان پیشان دەدات یان دەیانشارێتەوە.
 // کۆتا وەشان لە مۆبایل هەڵدەگیرێت، بۆ ئەوەی بێ ئینتەرنێتیش کار بکات.
@@ -148,7 +148,7 @@ class FeatureService {
     return current.value;
   }
 
-  /// تەنها ئەدمین → 'ok' | 'forbidden'
+  /// تەنها سەرپەرشتیار → 'ok' | 'forbidden'
   /// 📱 چالاککردنی ئامادەبوونی خۆکاری خاوەن مۆبایل (کاتی چالاککردن هەڵدەگیرێت)
   static Future<String> setPhoneAuto(bool on) async {
     final r = await Supabase.instance.client.rpc('set_phone_auto', params: {'p_on': on});

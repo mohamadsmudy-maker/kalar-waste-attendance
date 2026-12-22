@@ -3,7 +3,7 @@
 // مۆدێلی MobileFaceNet (assets/models/mobilefacenet.tflite — مۆڵەتی BSD-3، بڕوانە
 // assets/models/LICENSE-mobilefacenet.txt) لە هەر ڕووخسارێک ١٩٢ ژمارە دەردەهێنێت.
 // سێلفی و وێنەی سەرەکی بەراورد دەکرێن ← نمرەیەکی ٠–١٠٠.
-// نمرەکە تەنها ئاگادارکردنەوەیە بۆ ئەدمین؛ هیچ سزایەک خۆکار نییە.
+// نمرەکە تەنها ئاگادارکردنەوەیە بۆ سەرپەرشتیار؛ هیچ سزایەک خۆکار نییە.
 // لە وێب کار ناکات (null دەگەڕێنێتەوە).
 import 'dart:convert';
 import 'dart:math' as math;
@@ -48,7 +48,7 @@ class FaceMatch {
   /// ئایا ئەم نمرەیە گومانلێکراوە؟
   static bool suspicious(double? score, int min) => score != null && score < min;
 
-  /// ئایا لەم مۆبایلەدا کار دەکات و ئەدمین چالاکی کردووە؟
+  /// ئایا لەم مۆبایلەدا کار دەکات و سەرپەرشتیار چالاکی کردووە؟
   static bool get enabled => !kIsWeb && FeatureService.current.value.faceMatch;
 
   /// دوای ناردنی وێنەی سەرەکی: پەنجەمۆرەکەی لەسەر مۆبایل هەڵدەگیرێت

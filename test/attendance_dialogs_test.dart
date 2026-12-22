@@ -30,7 +30,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('نەهاتوو'), findsOneWidget);
-    final send = find.widgetWithText(FilledButton, 'ناردن بۆ ئەدمین');
+    final send = find.widgetWithText(FilledButton, 'ناردن بۆ سەرپەرشتیار');
     expect(tester.widget<FilledButton>(send).onPressed, isNull);
     await tester.tap(find.text('بە هەڵە نیشانم کرد'));
     await tester.pumpAndSettle();

@@ -17,6 +17,7 @@ import 'attendance_widgets.dart';
 import 'help_screen.dart';
 import 'tracking_screen.dart' show MapStyle, mapStyle, loadMapStyle, setMapStyle, mapStyleIcon;
 import '../widgets/app_sheet.dart';
+import '../widgets/even_grid.dart';
 
 enum SettingsRole { worker, supervisor, admin }
 
@@ -230,7 +231,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ),
   );
 
-  Widget _grid(List<Widget> items) => attCardGrid(items, minWidth: 165, gap: 10);
+  Widget _grid(List<Widget> items) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: EvenGrid(cols: (w) => (w / 165).floor().clamp(1, 3), children: items),
+  );
 
   Widget _fontGrid() => _grid([
     for (final f in AppFont.values)

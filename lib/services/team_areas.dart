@@ -1,6 +1,6 @@
 // lib/services/team_areas.dart
 //
-// 🗺 ناوچەی کاری هەر تیمێک (چوارچێوەیەک لەسەر نەخشە) و ئەو کرێکارانەی دەچنە دەرەوەی (ئەدمین).
+// 🗺 ناوچەی کاری هەر تیمێک (چوارچێوەیەک لەسەر نەخشە) و ئەو کرێکارانەی دەچنە دەرەوەی (سەرپەرشتیار).
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
