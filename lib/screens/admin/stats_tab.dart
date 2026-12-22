@@ -11,6 +11,9 @@ import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
 import 'dashboard_screen.dart';
+import 'staff_reports.dart';
+import '../../services/store_report.dart' show ReportRange, ReportSpan;
+import '../reports/people_report_screens.dart';
 import '../../widgets/even_grid.dart';
 
 class StatsTab extends StatefulWidget {
@@ -169,6 +172,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
           else ...[
             _headline(s),
             const SizedBox(height: 10),
+            if (s.noData > 0) ...[_noDataCard(s.noData), const SizedBox(height: 10)],
             if (widget.menu.isEmpty) ...[_pending(s), const SizedBox(height: 10)],
             // 🧭 ئاماری وردتر: هەر بەشێک پەڕەیەکی جیا (لیستی درێژ لێرە نییە)
             // مانگی بەتاڵ: کارتەکانی «—» هیچ ناڵێن، تەنها پەیامەکە بەسە
@@ -365,6 +369,15 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         onTap: () => _openPage('زۆرترین ئامادەنەبوون • $ym', (s) => [_topCard(s, all: true)]),
       ),
       _StatTile(
+        key: const ValueKey('stat-report'),
+        icon: Icons.how_to_reg_rounded,
+        color: AppColors.present,
+        title: 'ڕاپۆرتی ئامادەبوون',
+        value: s.rate == null ? '—' : pct(1 - s.rate!),
+        sub: 'هەفتە، مانگ، ساڵ • PDF و Excel',
+        onTap: _openAttendance,
+      ),
+      _StatTile(
         key: const ValueKey('stat-dashboard'),
         icon: Icons.insights_rounded,
         color: const Color(0xFF2F6FB0),
@@ -374,7 +387,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StatsDashboardScreen())),
       ),
     ];
-    return EvenGrid(cols: (w) => w >= 900 ? 4 : 2, children: tiles);
+    return EvenGrid(cols: (w) => w >= 900 ? 5 : 2, children: tiles);
   }
 
   /// پەڕەیەکی تەواو بۆ بەشێکی ئامار (بە هەمان زانیاریی مانگ)
@@ -595,6 +608,26 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       ),
     );
   }
+
+  void _openAttendance() => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => AttendanceReportScreen(
+          initial: ReportRange.of(ReportSpan.month, _month),
+          onSupervisors: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => SupervisorReportScreen(initialMonth: _month))),
+        ),
+      ));
+
+  /// شەفتەکان کە هیچ داتایەکیان نییە: لە ڕێژەکەدا نین
+  Widget _noDataCard(int n) => Card(
+        child: ListTile(
+          key: const ValueKey('stat-nodata'),
+          leading: const Icon(Icons.help_outline_rounded, color: AppColors.hiVis),
+          title: Text('$n شەفت بێ داتایە', style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: const Text('لیست نەنێردراوە و کەس ئەپی بەکارنەهێناوە. لە ڕێژەکەدا هەژمار نەکراون.'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: _openAttendance,
+        ),
+      );
 
   Widget _pending(MonthStats s) {
     final items = [

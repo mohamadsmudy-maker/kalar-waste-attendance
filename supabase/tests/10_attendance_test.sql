@@ -1530,8 +1530,9 @@ select t.as_user('00000000-0000-0000-0000-000000000001');
 -- 📊 کورتەی هەفتانە
 create temp table wk as select weekly_report() as r;
 select t.check((select (r->>'to')::date = iraq_now()::date and (r->>'from')::date = iraq_now()::date - 6 from wk), 'week is the last 7 days');
-select t.check((select (r->>'present')::int + (r->>'absent')::int
-                  = (select count(*) from attendance where work_date between iraq_now()::date - 6 and iraq_now()::date) from wk),
+-- بێ مۆڵەت، بێ غیابی هەینی/پشوو و بێ شەفتی «بێ داتا»
+select t.check(t.sys($$select (weekly_report_data()->>'present')::int + (weekly_report_data()->>'absent')::int
+                  = (select count(*) from attendance_counted(iraq_now()::date - 6, iraq_now()::date) where not nodata and not excused)$$),
                'week counts attendance');
 select t.check((select jsonb_array_length(r->'top_absent') <= 5 from wk), 'top absent limited to 5');
 select t.check((select (r->>'absent')::int = 0 or jsonb_array_length(r->'top_absent') > 0 from wk), 'top absent listed');

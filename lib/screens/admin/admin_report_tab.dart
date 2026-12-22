@@ -774,6 +774,16 @@ LayoutBuilder(builder: (context, c) {
                     _fileTile('adj', Icons.gavel_rounded, attRed, 'لێبڕین و ئیزافییەکان',
                         '${adj.length} تۆمار${pending > 0 ? ' • $pending چاوەڕوان' : ''}', _openAdjPage,
                         trailing: Icons.chevron_right_rounded),
+                  _fileTile('attendance-report', Icons.how_to_reg_rounded, attGreen, 'ڕاپۆرتی ئامادەبوون',
+                      'ڕێژە، غیاب و مۆڵەت بە چارت', () {
+                    Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => AttendanceReportScreen(initial: ReportRange.of(ReportSpan.month, _month))));
+                  }, trailing: Icons.chevron_right_rounded),
+                  _fileTile('adjust-report', Icons.gavel_rounded, attRed, 'ڕاپۆرتی لێبڕین و ئیزافی',
+                      'هۆکار، بڕ و کێ داویەتی', () {
+                    Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => AdjustReportScreen(initial: ReportRange.of(ReportSpan.month, _month))));
+                  }, trailing: Icons.chevron_right_rounded),
                   _fileTile('supervisors', Icons.assignment_ind_rounded, AppColors.brandDeep, 'ڕاپۆرتی چاودێران',
                       'ناردنی لیست، ئامادەنەبوون و لێبڕین', () {
                     Navigator.of(context)

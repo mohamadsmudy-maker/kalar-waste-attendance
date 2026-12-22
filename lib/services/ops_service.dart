@@ -158,7 +158,11 @@ class MonthStats {
     required this.days,
     required this.pending,
     required this.closed,
+    this.noData = 0,
   });
+
+  /// شەفتی بێ داتا (لیست نەنێردراوە و کەس ئەپی بەکارنەهێناوە): لە ڕێژەکاندا نییە
+  final int noData;
 
   final List<TeamStat> teams;
 
@@ -192,6 +196,7 @@ class MonthStats {
           for (final e in (m['pending'] as Map? ?? const {}).entries) '${e.key}': _n(e.value).toInt(),
         },
         closed: m['closed'] == true,
+        noData: _n(m['nodata']).toInt(),
       );
 
   static Future<MonthStats?> load(DateTime month) async {

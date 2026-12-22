@@ -1569,7 +1569,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
         if (r.open > 0) _openCard(r),
         ReportCard(
           key: const Key('ws-chart'),
-          title: _range.span == ReportSpan.year ? 'تێچوو مانگ بە مانگ' : 'تێچوو ڕۆژ بە ڕۆژ',
+          title: _range.monthly ? 'تێچوو مانگ بە مانگ' : 'تێچوو ڕۆژ بە ڕۆژ',
           icon: Icons.bar_chart_rounded,
           child: ReportBars(
             range: _range,

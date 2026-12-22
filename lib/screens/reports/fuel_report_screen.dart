@@ -220,7 +220,7 @@ class _FuelReportScreenState extends State<FuelReportScreen> {
         if (r.withQuota > 0) _quota(r),
         ReportCard(
           key: const Key('fuel-chart'),
-          title: _range.span == ReportSpan.year
+          title: _range.monthly
               ? 'گاز مانگ بە مانگ'
               : 'گاز ڕۆژ بە ڕۆژ',
           icon: Icons.bar_chart_rounded,

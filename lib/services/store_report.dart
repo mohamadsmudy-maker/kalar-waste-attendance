@@ -15,7 +15,7 @@ List<Map<String, dynamic>> _l(Object? v) =>
     v is List ? [for (final x in v) if (x is Map) Map<String, dynamic>.from(x)] : const [];
 
 /// جۆری ماوە
-enum ReportSpan { week, month, year }
+enum ReportSpan { week, month, year, custom }
 
 const kuMonths = [
   'کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران', //
@@ -39,6 +39,8 @@ class ReportRange {
         return ReportRange(span, DateTime(d.year, d.month), DateTime(d.year, d.month + 1, 0));
       case ReportSpan.year:
         return ReportRange(span, DateTime(d.year), DateTime(d.year, 12, 31));
+      case ReportSpan.custom:
+        return ReportRange(span, d, d);
     }
   }
 
@@ -46,7 +48,18 @@ class ReportRange {
     ReportSpan.week => ReportRange.of(span, from.add(Duration(days: 7 * step))),
     ReportSpan.month => ReportRange.of(span, DateTime(from.year, from.month + step)),
     ReportSpan.year => ReportRange.of(span, DateTime(from.year + step)),
+    ReportSpan.custom => ReportRange(
+      span,
+      DateTime(from.year, from.month, from.day + days * step),
+      DateTime(to.year, to.month, to.day + days * step),
+    ),
   };
+
+  /// ژمارەی ڕۆژەکان (سەرەتا و کۆتایی لەناودا)
+  int get days => DateTime.utc(to.year, to.month, to.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays + 1;
+
+  /// ماوەی درێژ: هێڵکاری مانگ بە مانگ (وەک سێرڤەر: زیاتر لە ٦٣ ڕۆژ)
+  bool get monthly => days > 63;
 
   bool contains(DateTime t) => !t.isBefore(from) && !t.isAfter(to);
 
@@ -54,12 +67,14 @@ class ReportRange {
     ReportSpan.week => 'هەفتەی ${from.day}/${from.month} – ${to.day}/${to.month}/${to.year}',
     ReportSpan.month => '${kuMonths[from.month - 1]} ${from.year}',
     ReportSpan.year => 'ساڵی ${from.year}',
+    ReportSpan.custom => '${from.day}/${from.month}/${from.year} – ${to.day}/${to.month}/${to.year}',
   };
 
   String get prevLabel => switch (span) {
     ReportSpan.week => 'هەفتەی پێشوو',
     ReportSpan.month => 'مانگی پێشوو',
     ReportSpan.year => 'ساڵی پێشوو',
+    ReportSpan.custom => 'ماوەی پێشوو',
   };
 
   static String iso(DateTime d) =>

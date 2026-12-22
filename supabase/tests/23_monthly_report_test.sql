@@ -6,9 +6,9 @@ create temp table mr as select monthly_report() as r;
 select t.check((select (r->>'from')::date = date_trunc('month', iraq_now()::date - interval '1 month')::date
                    and (r->>'to')::date = date_trunc('month', iraq_now())::date - 1 from mr),
                'monthly report covers the previous month');
-select t.check((select (r->>'present')::int + (r->>'absent')::int
-                  = (select count(*) from attendance
-                      where work_date between (r->>'from')::date and (r->>'to')::date) from mr),
+select t.check(t.sys($$select (m->>'present')::int + (m->>'absent')::int
+                  = (select count(*) from attendance_counted((m->>'from')::date, (m->>'to')::date) where not nodata and not excused)
+                 from (select monthly_report_data() m) x$$),
                'monthly report counts attendance');
 select t.check((select jsonb_array_length(r->'top_absent') <= 5 from mr), 'monthly top absent limited to 5');
 select t.check((select r ? 'repair_cost' and r ? 'fuel_liters' and r ? 'store_in_cost' from mr), 'monthly has vehicle and store numbers');
