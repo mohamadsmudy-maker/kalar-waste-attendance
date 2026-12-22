@@ -48,7 +48,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: postgres:16
+        image: postgis/postgis:16-3.5   # کۆتایی کۆڵانەکان پێویستی بە PostGIS ـە
         env:
           POSTGRES_PASSWORD: postgres
         ports: ['5432:5432']
