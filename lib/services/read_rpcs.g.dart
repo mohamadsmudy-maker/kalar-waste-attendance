@@ -111,6 +111,7 @@ const readOnlyRpcs = <String>{
   'repair_requests',
   'report_prev',
   'report_rows',
+  'report_shown',
   'rest_day',
   'roster',
   'salary_iqd',
