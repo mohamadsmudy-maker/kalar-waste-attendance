@@ -48,7 +48,8 @@ Future<T?> showAppSheet<T>({
       backgroundColor: backgroundColor,
       constraints: constraints,
       shape: shape,
-      showDragHandle: showDragHandle,
+      // پەڕەی ڕوون دەستگرەی خۆی هەیە: دەستگرەی دووەم (لە تیمەوە) دانانرێت
+      showDragHandle: showDragHandle ?? (backgroundColor == Colors.transparent ? false : null),
       isDismissible: isDismissible,
       enableDrag: enableDrag,
       barrierColor: barrierColor,
@@ -64,9 +65,11 @@ Future<T?> showAppSheet<T>({
       backgroundColor: backgroundColor ?? AppColors.surface,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 28),
+      // بێ ئەمە dialogTheme هەموو پەنجەرەکان لە پانیی 520 دەبەستێت
+      constraints: BoxConstraints(maxWidth: maxW.toDouble()),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: ConstrainedBox(
         constraints: BoxConstraints(

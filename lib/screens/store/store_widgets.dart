@@ -273,7 +273,7 @@ class StoreQtyInput extends StatelessWidget {
           tooltip: tip,
           onPressed: enabled ? () => _set(_v + d) : null,
           icon: Icon(icon),
-          style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+          style: IconButton.styleFrom(minimumSize: const Size(56, 56), backgroundColor: AppColors.mint, foregroundColor: AppColors.brand),
         );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -301,12 +301,14 @@ class StoreQtyInput extends StatelessWidget {
                 onChanged: (_) => onChanged?.call(),
                 onSubmitted: (_) => onSubmitted?.call(),
                 style: const TextStyle(
-                  fontSize: AppText.h2,
+                  fontSize: AppText.h1,
                   fontWeight: FontWeight.w900,
                 ),
                 decoration: InputDecoration(
-                  labelText: label,
-                  suffixText: unit,
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                  floatingLabelAlignment: FloatingLabelAlignment.center,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                  labelText: '$label ($unit)',
                   hintText: '0',
                   helperText: max == null ? null : 'لە مەخزەن: ${storeQty(max!)} $unit',
                   errorText: over ? 'ئەوەندە لە مەخزەن نییە' : null,
@@ -320,12 +322,14 @@ class StoreQtyInput extends StatelessWidget {
         if (quick.isNotEmpty) ...[
           const SizedBox(height: AppSpace.sm),
           Wrap(
-            spacing: AppSpace.xs,
+            spacing: AppSpace.sm,
             runSpacing: AppSpace.xs,
             alignment: WrapAlignment.center,
             children: [
               for (final n in quick)
                 ActionChip(
+                  backgroundColor: AppColors.wash,
+                  side: BorderSide.none,
                   key: fieldKey == null
                       ? null
                       : Key('${(fieldKey as ValueKey).value}-q$n'),

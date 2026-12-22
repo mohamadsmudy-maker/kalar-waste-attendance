@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/store/store_screen.dart';
 import 'package:kalar_waste_attendance/services/store_service.dart';
+import 'package:kalar_waste_attendance/theme.dart';
+import 'package:kalar_waste_attendance/widgets/app_sheet.dart';
 
 const _items = [
   StoreItem(id: 1, name: 'گاز (گازۆیل)', unit: 'لیتر', kind: 'fuel', onHand: 20000),
@@ -12,9 +14,15 @@ const _items = [
 
 typedef _Sent = (int, num, num?, String, String, String);
 
+/// قەبارەی ڕاستەقینەی شاشە (setSurfaceSize کاریگەری لەسەر MediaQuery نییە)
+void _view(WidgetTester t, Size size) {
+  t.view.physicalSize = size;
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+}
+
 Future<List<_Sent>> _open(WidgetTester t, Size size, {StoreItem? initial}) async {
-  await t.binding.setSurfaceSize(size);
-  addTearDown(() => t.binding.setSurfaceSize(null));
+  _view(t, size);
   final sent = <_Sent>[];
   await t.pumpWidget(MaterialApp(
     home: Scaffold(
@@ -126,5 +134,36 @@ void main() {
     await t.tap(find.byKey(const Key('receive-line-remove-0')));
     await t.pump();
     expect(find.byKey(const Key('receive-lines')), findsNothing);
+  });
+
+  testWidgets('wide windows keep their own width (the theme used to cap every dialog at 520)', (t) async {
+    _view(t, const Size(1500, 850));
+    await t.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      home: Scaffold(
+        body: Builder(
+          builder: (c) => TextButton(
+            onPressed: () => showAppSheet<void>(
+              context: c,
+              constraints: const BoxConstraints(maxWidth: 1080),
+              builder: (_) => StoreReceiveSheet(items: _items.sublist(1)),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ));
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(t.getSize(find.byType(StoreReceiveSheet)).width, greaterThan(1000));
+  });
+
+  testWidgets('a single item (gas page): no picker, only quantity and receipt', (t) async {
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: StoreReceiveSheet(items: _items.sublist(0, 1)))));
+    expect(find.byKey(const Key('receive-item-1')), findsNothing);
+    expect(find.byKey(const Key('receive-add-line')), findsNothing);
+    expect(find.text('هاتنی گاز (گازۆیل)'), findsOneWidget);
+    expect(find.byKey(const Key('receive-qty')), findsOneWidget);
   });
 }
