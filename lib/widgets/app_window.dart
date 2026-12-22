@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import 'app_sheet.dart';
+import 'min_box.dart';
 
 /// کردنەوەی [AppWindow]: هەموو پەنجەرەکان بە هەمان ڕێکخستن
 Future<T?> showAppWindow<T>(
@@ -302,12 +303,12 @@ class AppWindowNote extends StatelessWidget {
 
 /// دوگمەی سەرەکیی خوارەوەی پەنجەرە
 Widget appWindowButton({required String label, required VoidCallback? onPressed, IconData? icon, Color? color, Key? key}) =>
-    SizedBox(
+    MinBox(
       height: 52,
       child: FilledButton.icon(
         key: key,
         style: FilledButton.styleFrom(
-          backgroundColor: color ?? AppColors.brandDeep,
+          backgroundColor: AppColors.fill(color ?? AppColors.brand),
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         ),

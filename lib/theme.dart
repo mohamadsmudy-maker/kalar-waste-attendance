@@ -48,6 +48,9 @@ class AppColors {
   /// پرتەقاڵی جلی کرێکاران — تەنها بۆ گرنگترین کردار
   static const hiVis = Color(0xFFF26B1D);
 
+  /// هەمان پرتەقاڵی بۆ نووسین و ئایکۆنی بچووک (ڕێژەی جیاوازی ≥ 4.5)
+  static Color get hiVisText => _d(0xFFB84A0E, 0xFFEB7A35);
+
   /// ئاسفاڵت — لیستی لای ئەدمین
   static const asphalt = Color(0xFF0B3326);
   static const asphaltLine = Color(0xFF17463A);
@@ -70,7 +73,7 @@ class AppColors {
   static Color get leave => _d(0xFF2D6BCF, 0xFF6B9BF0);
 
   /// ئاگادارکردنەوە (زەرد/پرتەقاڵی): لە جیاتی ٥ جۆری جیاوازی پێشوو
-  static Color get warn => _d(0xFFB26A00, 0xFFF0B458);
+  static Color get warn => _d(0xFF8F5400, 0xFFF0B458);
   /// هەڵە و مەترسی (هەمان سووری «نەهاتوو»)
   static Color get danger => absent;
   /// زانیاری
@@ -83,6 +86,15 @@ class AppColors {
     if (!dark) return c;
     final h = HSLColor.fromColor(c);
     return h.withLightness(0.17).withSaturation((h.saturation * 0.45).clamp(0, 1)).toColor();
+  }
+
+  /// پاشبنەمایەک کە نووسینی سپی لەسەرە: تۆخ دەکرێت تا ڕێژەی جیاوازی بگاتە 4.5
+  static Color fill(Color c) {
+    var h = HSLColor.fromColor(c);
+    while (1.05 / (h.toColor().computeLuminance() + .05) < 4.5 && h.lightness > .05) {
+      h = h.withLightness((h.lightness - .02).clamp(0, 1));
+    }
+    return h.toColor().withValues(alpha: c.a);
   }
 
   /// نووسینی ڕەنگاوڕەنگی تۆخ (لەسەر پاستێل) → لە تاریکدا کاڵ

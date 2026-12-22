@@ -5,7 +5,7 @@
 //   • 🧹 سڕینەوەی سێلفی کۆن (Supabase بێبەرامبەر تەنها ١ گیگابایتی هەیە)
 //   • 📊 ئاماری مانگ
 //   • 💾 پشتگیری (Backup) — هەموو خشتەکان لە یەک فایلی zip
-//   • 🚛 سەیارەکان (گەشت، سووتەمەنی، چاککردنەوە)
+//   • 🚛 ئۆتۆمبێلەکان (گەشت، سووتەمەنی، چاککردنەوە)
 //   • 📣 سکاڵاکان
 import 'dart:convert';
 
@@ -257,7 +257,7 @@ class Backup {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// 🚛 سەیارەکان
+// 🚛 ئۆتۆمبێلەکان
 // ═══════════════════════════════════════════════════════════════════
 const vehicleKinds = {
   'compactor': 'کابیسە',
@@ -267,7 +267,7 @@ const vehicleKinds = {
   'other': 'تر',
 };
 
-/// 🪪 جۆرەکانی بەڵگەنامەی سەیارە
+/// 🪪 جۆرەکانی بەڵگەنامەی ئۆتۆمبێل
 const vehicleDocKinds = {
   'annual': 'ساڵانە (سەنەوییە)',
   'insurance': 'بیمە',
@@ -292,7 +292,7 @@ int expiryLevel(DateTime? d, [DateTime? today]) {
   return n <= 30 ? 1 : 0;
 }
 
-/// سەیارەیەک لە لیستی ئەدمین (vehicle_overview)
+/// ئۆتۆمبێلێک لە لیستی ئەدمین (vehicle_overview)
 class VehicleInfo {
   const VehicleInfo({
     required this.id,
@@ -386,7 +386,7 @@ class VehicleInfo {
       );
 }
 
-/// بەڵگەنامەیەکی سەیارە
+/// بەڵگەنامەیەکی ئۆتۆمبێل
 class VehicleDoc {
   const VehicleDoc({required this.id, required this.kind, required this.title, this.path, this.expiresOn, this.createdAt});
 
@@ -454,7 +454,7 @@ DateTime? _parseDay(String s) {
 
 String _normName(String s) => s.trim().replaceAll(RegExp(r'\s+'), ' ').replaceAll('ي', 'ی').replaceAll('ك', 'ک').replaceAll('ە', 'ه');
 
-/// 📋 خوێندنەوەی لیست (هەر ڕیزێک سەیارەیەک؛ خانەکان بە Tab، کۆما یان | جیا دەکرێنەوە):
+/// 📋 خوێندنەوەی لیست (هەر ڕیزێک ئۆتۆمبێلێک؛ خانەکان بە Tab، کۆما یان | جیا دەکرێنەوە):
 ///   ناو | تابلۆ | جۆر | شۆفێر | مۆدێل | ساڵ | کۆتایی ساڵانە
 /// لە Excel ـەوە کۆپی بکە و لێرە دایبنێ.
 List<VehicleDraft> parseVehicleLines(String text, {List<AttWorker> workers = const [], List<String> existingPlates = const []}) {
@@ -739,7 +739,7 @@ class VehicleService {
     return [for (final r in rows) Vehicle.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
-  /// پاشەکەوتکردن؛ ژمارەی سەیارەکە دەگەڕێنێتەوە
+  /// پاشەکەوتکردن؛ ژمارەی ئۆتۆمبێلەکە دەگەڕێنێتەوە
   static Future<int> saveVehicle({
     int? id,
     required String name,
@@ -774,7 +774,7 @@ class VehicleService {
     return id;
   }
 
-  /// 🚛 هەموو سەیارەکان بە زانیاری، بەڵگەنامە و مۆڵەتی شۆفێرەوە (ئەدمین)
+  /// 🚛 هەموو ئۆتۆمبێلەکان بە زانیاری، بەڵگەنامە و مۆڵەتی شۆفێرەوە (ئەدمین)
   static Future<List<VehicleInfo>> overview() async {
     final rows = await _db.rpc('vehicle_overview') as List;
     return [for (final r in rows) VehicleInfo.fromMap(Map<String, dynamic>.from(r as Map))];
@@ -829,7 +829,7 @@ class VehicleService {
 
   static Future<Uint8List> docImage(String path) => _db.storage.from('worker_docs').download(path);
 
-  /// 📋 زیادکردنی چەند سەیارەیەک بە یەکجار؛ ژمارەی زیادکراوەکان و هەڵەکان
+  /// 📋 زیادکردنی چەند ئۆتۆمبێلێک بە یەکجار؛ ژمارەی زیادکراوەکان و هەڵەکان
   static Future<(int, List<String>)> bulkAdd(List<VehicleDraft> drafts) async {
     var added = 0;
     final errors = <String>[];

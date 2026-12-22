@@ -402,7 +402,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: attGreen, minimumSize: const Size.fromHeight(48)),
+                style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attGreen), minimumSize: const Size.fromHeight(48)),
                 onPressed: _retry,
                 icon: const Icon(Icons.refresh_rounded),
                 label: const Text('دووبارە هەوڵ بدەرەوە'),

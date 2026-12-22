@@ -11,6 +11,7 @@ import 'attendance_widgets.dart';
 import 'qr_scan_screen.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_window.dart';
+import '../widgets/min_box.dart';
 
 bool payQrOk(String v) => RegExp(r'^\s*KW[:\-]0*\d{1,12}\s*$', caseSensitive: false).hasMatch(v);
 
@@ -145,7 +146,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AttAlert(
-          icon: const Icon(Icons.keyboard_rounded, color: attOrange, size: 32),
+          icon: Icon(Icons.keyboard_rounded, color: attOrange, size: 32),
           title: const Text('ژمارەی باج بنووسە', textAlign: TextAlign.center),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -255,9 +256,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
       child: Scaffold(
         backgroundColor: AppColors.paper,
         appBar: AppBar(
-          backgroundColor: attGreen,
           foregroundColor: Colors.white,
-          centerTitle: true,
           title: const Text('دانی مووچە', style: TextStyle(fontWeight: FontWeight.w900)),
           actions: [
             if (widget.admin)
@@ -303,7 +302,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
               if (_closed == false) _lockedNote(),
               // دوگمەی گەورەی سکان
               if (_closed == true)
-                SizedBox(
+                MinBox(
                   height: 92,
                   child: FilledButton(
                     key: const Key('pay-scan'),
@@ -326,6 +325,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
                         const Flexible(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
@@ -604,11 +604,11 @@ class _PayCard extends StatelessWidget {
               const SizedBox(height: 10),
               OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('داخستن')),
             ] else ...[
-              SizedBox(
+              MinBox(
                 height: 56,
                 child: FilledButton.icon(
                   key: const Key('pay-confirm'),
-                  style: FilledButton.styleFrom(backgroundColor: attGreen),
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attGreen)),
                   onPressed: () => Navigator.pop(context, true),
                   icon: const Icon(Icons.check_circle_rounded),
                   label: const Text('مووچەکەی وەرگرت', style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900)),
@@ -729,7 +729,7 @@ class _PayersSheetState extends State<_PayersSheet> {
         child: SwitchListTile(
           key: Key('payer-${m['worker_id'] ?? m['id']}'),
           value: on,
-          activeTrackColor: attGreen,
+          activeTrackColor: AppColors.fill(attGreen),
           onChanged: (v) => _toggle(m, v),
           secondary: CircleAvatar(
             backgroundColor: AppColors.mint,

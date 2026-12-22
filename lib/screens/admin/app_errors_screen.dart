@@ -81,7 +81,6 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
       child: Scaffold(
         backgroundColor: AppColors.wash,
         appBar: AppBar(
-          backgroundColor: AppColors.brandDeep,
           foregroundColor: Colors.white,
           title: const Text('هەڵەکانی ئەپ', style: TextStyle(fontWeight: FontWeight.w900)),
           actions: [
@@ -134,7 +133,7 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
                             backgroundColor: attRed.withValues(alpha: .1),
                             child: Text(
                               '${e.count}',
-                              style: const TextStyle(color: attRed, fontWeight: FontWeight.w900),
+                              style: TextStyle(color: attRed, fontWeight: FontWeight.w900),
                             ),
                           ),
                           title: Text(

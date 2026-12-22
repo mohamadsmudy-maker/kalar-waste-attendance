@@ -105,7 +105,10 @@ class _ProBottomNavState extends State<ProBottomNav> with SingleTickerProviderSt
     final n = widget.items.length;
     final current = widget.items[widget.currentIndex];
 
-    return SizedBox(
+    // ناوەکان تا 1.4 هێندە گەورە دەبن (هەمان سنووری بەرزیی شریتەکە)
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.4,
+      child: SizedBox(
       height: bump + barHeight + bottomPadding,
       child: LayoutBuilder(builder: (context, box) {
         final slot = box.maxWidth / n;
@@ -247,6 +250,7 @@ class _ProBottomNavState extends State<ProBottomNav> with SingleTickerProviderSt
           },
         );
       }),
+    ),
     );
   }
 }

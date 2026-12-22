@@ -169,9 +169,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
         },
         child: Scaffold(
           appBar: AppBar(
-            backgroundColor: attGreen,
             foregroundColor: Colors.white,
-            centerTitle: true,
             title: const Text('ناوچەی کاری تیمەکان', style: TextStyle(fontWeight: FontWeight.w900)),
           ),
           body: _error
@@ -273,7 +271,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: FilledButton.icon(
-                                style: FilledButton.styleFrom(backgroundColor: attGreen, minimumSize: const Size.fromHeight(46)),
+                                style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attGreen), minimumSize: const Size.fromHeight(46)),
                                 onPressed: !_dirty || _saving || _points.length < 3 ? null : _save,
                                 icon: _saving
                                     ? const SizedBox(

@@ -706,7 +706,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
               floatingActionButton: _dirty
                   ? FloatingActionButton.extended(
                       heroTag: 'control-save-page',
-                      backgroundColor: attGreen,
+                      backgroundColor: AppColors.fill(attGreen),
                       foregroundColor: Colors.white,
                       onPressed: _saving ? null : _save,
                       icon: _saving
@@ -746,7 +746,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
       floatingActionButton: _dirty
           ? FloatingActionButton.extended(
               heroTag: 'control-save',
-              backgroundColor: attGreen,
+              backgroundColor: AppColors.fill(attGreen),
               foregroundColor: Colors.white,
               onPressed: _saving ? null : _save,
               icon: _saving

@@ -451,7 +451,7 @@ class _DailyTeamCard extends StatelessWidget {
             Text('$people کەس', style: TextStyle(color: AppColors.muted, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
             if (allSent) ...[
               const SizedBox(width: 6),
-              const Icon(Icons.check_circle_rounded, size: 18, color: attGreen),
+              Icon(Icons.check_circle_rounded, size: 18, color: attGreen),
             ],
           ]),
         ),
@@ -541,9 +541,9 @@ class _DailyTeamCard extends StatelessWidget {
                 child: SizedBox(
                   height: 5,
                   child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    if (present > 0) Expanded(flex: present, child: const ColoredBox(color: attGreen)),
-                    if (r.absent.isNotEmpty) Expanded(flex: r.absent.length, child: const ColoredBox(color: attRed)),
-                    if (r.leave > 0) Expanded(flex: r.leave, child: const ColoredBox(color: attBlue)),
+                    if (present > 0) Expanded(flex: present, child: ColoredBox(color: attGreen)),
+                    if (r.absent.isNotEmpty) Expanded(flex: r.absent.length, child: ColoredBox(color: attRed)),
+                    if (r.leave > 0) Expanded(flex: r.leave, child: ColoredBox(color: attBlue)),
                   ]),
                 ),
               ),
@@ -556,7 +556,7 @@ class _DailyTeamCard extends StatelessWidget {
               child: Text('ئامادەنەبوو: ${r.absent.join('، ')}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: attRed, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
+                  style: TextStyle(color: attRed, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
             ),
           ],
           if (sent && (r.sub!.submittedBy.isNotEmpty || r.onMap != null || r.mismatch > 0))

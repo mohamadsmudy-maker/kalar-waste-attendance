@@ -55,11 +55,11 @@ void main() {
     };
     await pumpApp(t, const Scaffold(body: SingleChildScrollView(child: MySwapCard(vehicleId: 1))));
 
-    expect(find.text('سەیارەکەم لەکار کەوتووە'), findsOneWidget);
+    expect(find.text('ئۆتۆمبێلەکەم لەکار کەوتووە'), findsOneWidget);
     await t.tap(find.byKey(const Key('swap-mine-open')));
     await t.pumpAndSettle();
 
-    // سەیارەی خۆی لە لیستەکەدا نییە
+    // ئۆتۆمبێلی خۆی لە لیستەکەدا نییە
     expect(find.byKey(const Key('swap-v-1')), findsNothing);
     await t.enterText(find.byKey(const Key('swap-search')), '310');
     await t.pump();
@@ -104,10 +104,10 @@ void main() {
 
     await t.tap(find.byKey(const Key('swap-no-2')));
     await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('swap-reject-note')), 'سەیارەی 310 پێویستە');
+    await t.enterText(find.byKey(const Key('swap-reject-note')), 'ئۆتۆمبێلی 310 پێویستە');
     await t.tap(find.byKey(const Key('swap-reject-go')));
     await t.pumpAndSettle();
-    expect(decided.last, (2, false, 'سەیارەی 310 پێویستە'));
+    expect(decided.last, (2, false, 'ئۆتۆمبێلی 310 پێویستە'));
 
     // هیچ چاوەڕوانێک نەما ← «ئەمڕۆ» هەردووکیان پیشان دەدات
     await t.tap(find.byKey(const Key('swap-f-today')));
@@ -123,13 +123,13 @@ void main() {
       rec = (driverId, toVehicle);
     };
     await pumpApp(t, const VehicleSwapsScreen());
-    expect(find.text('هیچ گۆڕینێکی سەیارە نییە'), findsOneWidget);
+    expect(find.text('هیچ گۆڕینێکی ئۆتۆمبێل نییە'), findsOneWidget);
     await t.tap(find.byKey(const Key('swap-record')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('swap-driver-11')));
     await t.pumpAndSettle();
-    expect(find.text('گۆڕینی سەیارە بۆ ئازاد'), findsOneWidget);
-    expect(find.byKey(const Key('swap-v-2')), findsNothing); // سەیارەی خۆی
+    expect(find.text('گۆڕینی ئۆتۆمبێل بۆ ئازاد'), findsOneWidget);
+    expect(find.byKey(const Key('swap-v-2')), findsNothing); // ئۆتۆمبێلی خۆی
     await t.tap(find.byKey(const Key('swap-v-1')));
     await t.pump();
     await t.tap(find.byKey(const Key('swap-send')));
@@ -140,6 +140,6 @@ void main() {
   testWidgets('supervisor banner counts pending requests', (t) async {
     SwapApi.list = ({DateTime? date, int days = 1}) async => [swap(id: 1), swap(id: 2), swap(id: 3, status: 'approved')];
     await pumpApp(t, const Scaffold(body: SwapPendingBanner()));
-    expect(find.text('2 داوای گۆڕینی سەیارە چاوەڕێی تۆن'), findsOneWidget);
+    expect(find.text('2 داوای گۆڕینی ئۆتۆمبێل چاوەڕێی تۆن'), findsOneWidget);
   });
 }

@@ -148,7 +148,6 @@ class _AuditScreenState extends State<AuditScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: attGreen,
           foregroundColor: Colors.white,
           title: Text(widget.title ?? 'تۆماری گۆڕانکارییەکان', style: const TextStyle(fontWeight: FontWeight.w900)),
         ),
@@ -198,9 +197,9 @@ class _AuditScreenState extends State<AuditScreen> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
                       child: Row(children: [
-                        const Icon(Icons.calendar_today_rounded, size: 16, color: attGreen),
+                        Icon(Icons.calendar_today_rounded, size: 16, color: attGreen),
                         const SizedBox(width: 6),
-                        Text(day, style: const TextStyle(fontWeight: FontWeight.w900, color: attGreen)),
+                        Text(day, style: TextStyle(fontWeight: FontWeight.w900, color: attGreen)),
                         const SizedBox(width: 8),
                         Text('${list.length} گۆڕانکاری', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                       ]),

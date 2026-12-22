@@ -1,6 +1,6 @@
 // lib/screens/admin/home_dashboard.dart
 //
-// 📊 داشبۆردی شاشەی سەرەکی: مووچەی مانگ، مەخزەن، گاز، وەرشە، سەیارە، بەڵگەنامە و سکاڵا
+// 📊 داشبۆردی شاشەی سەرەکی: مووچەی مانگ، مەخزەن، گاز، وەرشە، ئۆتۆمبێل، بەڵگەنامە و سکاڵا
 // بە یەک نیگا. هەر کارتێک بە کلیک وردەکارییەکەی دەکاتەوە.
 import 'package:flutter/material.dart';
 
@@ -203,7 +203,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
               children: [
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.payments_rounded,
                       color: AppColors.hiVis,
                       size: 20,
@@ -435,7 +435,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
         key: const ValueKey('dash-vehicles'),
         icon: Icons.local_shipping_rounded,
         color: AppColors.brandDeep,
-        label: 'سەیارەکان',
+        label: 'ئۆتۆمبێلەکان',
         value: v(_cars, () => '$activeCars چالاک'),
         sub: v(
           _cars,
@@ -552,7 +552,7 @@ class _DashCard extends StatelessWidget {
                       vertical: 1,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.hiVis,
+                      color: AppColors.fill(AppColors.hiVis),
                       borderRadius: BorderRadius.circular(AppRadius.xl),
                     ),
                     child: Text(

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../../services/store_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
+import '../../widgets/min_box.dart';
 
 class FuelQuotaScreen extends StatefulWidget {
   const FuelQuotaScreen({super.key, required this.vehicles});
@@ -120,7 +121,6 @@ class _FuelQuotaScreenState extends State<FuelQuotaScreen> {
       child: Scaffold(
         backgroundColor: AppColors.wash,
         appBar: AppBar(
-          backgroundColor: AppColors.brandDeep,
           foregroundColor: Colors.white,
           title: const Text('گازی پێویستی مانگانە'),
         ),
@@ -285,7 +285,7 @@ class _FuelQuotaScreenState extends State<FuelQuotaScreen> {
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
-            child: SizedBox(
+            child: MinBox(
               height: 52,
               child: FilledButton.icon(
                 key: const Key('quota-save'),

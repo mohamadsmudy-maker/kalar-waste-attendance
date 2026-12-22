@@ -194,13 +194,13 @@ class _RepairStatsScreenState extends State<RepairStatsScreen> {
                             Expanded(child: _Stat('تێکڕای چاککردنەوە', _dur(st.avgFixHours, hours: true))),
                           ]),
                         ]),
-                        _card('زۆرترین کێشە بەپێی سەیارە', Icons.local_shipping_rounded, amber, [
+                        _card('زۆرترین کێشە بەپێی ئۆتۆمبێل', Icons.local_shipping_rounded, amber, [
                           for (final v in st.byVehicle.take(8))
                             _bar(v.name, v.count, st.byVehicle.first.count, amber,
                                 trailing: '${v.count} کێشە', onTap: () => _vehicle(v), key: Key('rs-veh-${v.vehicleId}')),
                         ]),
                         if (st.byVehicleCost.isNotEmpty)
-                          _card('نرخی چاککردنەوە بەپێی سەیارە', Icons.payments_rounded, AppColors.present, [
+                          _card('نرخی چاککردنەوە بەپێی ئۆتۆمبێل', Icons.payments_rounded, AppColors.present, [
                             for (final v in st.byVehicleCost.take(8))
                               _bar(v.name, v.cost, st.byVehicleCost.first.cost, AppColors.present,
                                   trailing: '${_money(v.cost)} د', onTap: () => _vehicle(v)),
@@ -221,7 +221,7 @@ class _RepairStatsScreenState extends State<RepairStatsScreen> {
                                 padding: const EdgeInsets.symmetric(vertical: 4),
                                 child: Row(children: [
                                   Expanded(child: Text('${r.vehicle} — ${r.tag}', style: const TextStyle(fontWeight: FontWeight.w700))),
-                                  Text('${r.count} جار', style: const TextStyle(color: attRed, fontWeight: FontWeight.w900)),
+                                  Text('${r.count} جار', style: TextStyle(color: attRed, fontWeight: FontWeight.w900)),
                                 ]),
                               ),
                           ]),

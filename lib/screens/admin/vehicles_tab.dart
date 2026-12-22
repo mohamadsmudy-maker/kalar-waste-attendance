@@ -1,8 +1,8 @@
 // lib/screens/admin/vehicles_tab.dart
 //
-// 🚛 سەیارەکان: کۆی مانگانەی گەشت، سووتەمەنی و چاککردنەوەی هەر سەیارەیەک.
-//   ئەدمین: زیادکردن/گۆڕینی سەیارە و شۆفێر، تەواوکردنی چاککردنەوە و تێچوو.
-//   چاودێر: تۆماری ڕۆژانە بۆ هەموو سەیارەکان. شۆفێر: تەنها سەیارەکەی خۆی.
+// 🚛 ئۆتۆمبێلەکان: کۆی مانگانەی گەشت، سووتەمەنی و چاککردنەوەی هەر ئۆتۆمبێلێک.
+//   ئەدمین: زیادکردن/گۆڕینی ئۆتۆمبێل و شۆفێر، تەواوکردنی چاککردنەوە و تێچوو.
+//   چاودێر: تۆماری ڕۆژانە بۆ هەموو ئۆتۆمبێلەکان. شۆفێر: تەنها ئۆتۆمبێلەکەی خۆی.
 import '../vehicle_swap_screen.dart';
 import 'dart:typed_data';
 
@@ -157,7 +157,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
               heroTag: 'vehicle-add',
               onPressed: () => _edit(),
               icon: const Icon(Icons.local_shipping_rounded),
-              label: const Text('سەیارەی نوێ'),
+              label: const Text('ئۆتۆمبێلی نوێ'),
             )
           : null,
       body: RefreshIndicator(
@@ -228,8 +228,8 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                         ),
                       );
                   return Wrap(spacing: 8, runSpacing: 8, children: [
-                    tile('all', Icons.local_shipping_rounded, 'هەموو سەیارەکان', infos.where((x) => x.active).length, AppColors.brand),
-                    tile('docs', Icons.event_busy_rounded, 'ساڵانە / بەڵگەنامە', infos.where((x) => x.docsWarning).length, AppColors.hiVis),
+                    tile('all', Icons.local_shipping_rounded, 'هەموو ئۆتۆمبێلەکان', infos.where((x) => x.active).length, AppColors.brand),
+                    tile('docs', Icons.event_busy_rounded, 'ساڵانە / بەڵگەنامە', infos.where((x) => x.docsWarning).length, AppColors.hiVisText),
                     tile('license', Icons.badge_rounded, 'شۆفێر / مۆڵەت', infos.where((x) => x.licenseWarning).length, attBlue),
                     tile('stopped', Icons.car_repair_rounded, 'وەستاو', infos.where((x) => x.stopped).length, AppColors.absent),
                   ]);
@@ -278,20 +278,20 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
           ],
           body: [
             if (_error)
-              attErrorView('سەیارەکان بار نەکران', _load)
+              attErrorView('ئۆتۆمبێلەکان بار نەکران', _load)
             else if (rows == null)
               const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
             else if (rows.isEmpty)
               attEmptyView(Icons.local_shipping_outlined,
-                  widget.isAdmin ? 'هیچ سەیارەیەک زیاد نەکراوە — «سەیارەی نوێ» یان «زیادکردن بە لیست»' : 'هیچ سەیارەیەک نییە')
+                  widget.isAdmin ? 'هیچ ئۆتۆمبێلێک زیاد نەکراوە — «ئۆتۆمبێلی نوێ» یان «زیادکردن بە لیست»' : 'هیچ ئۆتۆمبێلێک نییە')
             else ...[
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(4, 2, 4, 6),
-                child: Text('${shown!.length} سەیارە',
+                child: Text('${shown!.length} ئۆتۆمبێل',
                     style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.muted)),
               ),
               if (shown.isEmpty)
-                attEmptyView(Icons.search_off_rounded, 'بەم فلتەرە هیچ سەیارەیەک نییە')
+                attEmptyView(Icons.search_off_rounded, 'بەم فلتەرە هیچ ئۆتۆمبێلێک نییە')
               else
                 attCardGrid([for (final r in shown) _card(r)], minWidth: 440),
             ],
@@ -308,16 +308,16 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true, fuelOnly: true)))),
       (Icons.warehouse_rounded, AppColors.brandDeep, 'مەخزەن', 'کەرەستە و هاتن و دان',
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true)))),
-      (Icons.badge_rounded, const Color(0xFF1F6F54), 'شۆفێر و کۆد', 'لیستی شۆفێر و کۆدی سەیارەکە',
+      (Icons.badge_rounded, const Color(0xFF1F6F54), 'شۆفێر و کۆد', 'لیستی شۆفێر و کۆدی ئۆتۆمبێلەکە',
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VehicleDriversScreen()))),
-      (Icons.car_repair_rounded, const Color(0xFF2F4A5C), 'وەرشە', 'چاکردنەوەی ئۆتۆمبێل',
+      (Icons.car_repair_rounded, const Color(0xFF2F4A5C), 'وەرشە', 'چاککردنەوەی ئۆتۆمبێل',
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkshopScreen(admin: true)))),
       (Icons.playlist_add_rounded, const Color(0xFF6B4E16), 'زیادکردن بە لیست', 'کۆپی لە Excel', _bulk),
-      (Icons.map_rounded, const Color(0xFF232838), 'گەڕەکی سەیارەکان', 'کام سەیارە لە کوێ کار دەکات',
+      (Icons.map_rounded, const Color(0xFF232838), 'گەڕەکی ئۆتۆمبێلەکان', 'کام ئۆتۆمبێل لە کوێ کار دەکات',
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VehicleZonesScreen()))),
       (Icons.wrong_location_rounded, const Color(0xFF5A2430), 'کۆڵانە هەڵنەگیراوەکان', 'گەڕەک بە گەڕەک، بۆ ئەمڕۆ',
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MissingStreetsScreen()))),
-      (Icons.car_crash_rounded, const Color(0xFF4B3F8F), 'گۆڕینی سەیارە', 'شۆفێر سەیارەیەکی تر بەکاردێنێت',
+      (Icons.car_crash_rounded, const Color(0xFF4B3F8F), 'گۆڕینی ئۆتۆمبێل', 'شۆفێر ئۆتۆمبێلێکی تر بەکاردێنێت',
           () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VehicleSwapsScreen()))),
     ];
     return LayoutBuilder(builder: (context, c) {
@@ -449,7 +449,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                     child: Text(r.driver ?? 'بێ شۆفێر',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: AppText.sm, color: r.driver == null ? AppColors.hiVis : AppColors.ink)),
+                        style: TextStyle(fontSize: AppText.sm, color: r.driver == null ? AppColors.hiVisText : AppColors.ink)),
                   ),
                 ]),
                 if (i != null) ...[
@@ -475,14 +475,14 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Row(children: [
-                      const Icon(Icons.build_circle_rounded, size: 17, color: AppColors.hiVis),
+                      Icon(Icons.build_circle_rounded, size: 17, color: AppColors.hiVisText),
                       const SizedBox(width: 4),
                       Text(
                           [
                             if (i?.stopped == true) 'وەستاوە لە وەرشە',
                             if (r.openRepairs > 0) '${r.openRepairs} چاککردنەوەی کراوە',
                           ].join(' • '),
-                          style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.hiVis)),
+                          style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.hiVisText)),
                     ]),
                   ),
               ]),
@@ -495,7 +495,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
   }
 }
 
-/// وردەکاری سەیارەیەک: تۆماری ڕۆژانە و چاککردنەوەکان
+/// وردەکاری ئۆتۆمبێلێک: تۆماری ڕۆژانە و چاککردنەوەکان
 class VehicleScreen extends StatefulWidget {
   const VehicleScreen({super.key, required this.vehicle, this.isAdmin = false, this.shifts = const [], this.onEdit, this.embedded = false});
 
@@ -591,7 +591,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
                     key: const Key('vcmd-qr'),
                     icon: Icons.qr_code_2_rounded,
                     leading: QrImage(vehicleQrData(v.id), size: 44),
-                    title: 'QRی سەیارە',
+                    title: 'QRی ئۆتۆمبێل',
                     sub: 'بۆ گاز و وەرشە نیشانی بدە',
                     badge: vehicleCode(v.id),
                     color: const Color(0xFF1F6F54),
@@ -612,7 +612,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
                     title: 'چاککردنەوە',
                     sub: 'کێشە و تێچوو',
                     badge: open > 0 ? '$open کراوە' : null,
-                    color: AppColors.hiVis,
+                    color: AppColors.hiVisText,
                     onTap: () => go(_VehicleRepairsPage(vehicle: v, isAdmin: widget.isAdmin)),
                   ),
                   _VCmd(
@@ -626,8 +626,8 @@ class _VehicleScreenState extends State<VehicleScreen> {
                   _VCmd(
                     key: const Key('vcmd-swap'),
                     icon: Icons.swap_horiz_rounded,
-                    title: 'ئاڵوگۆڕی سەیارە',
-                    sub: widget.isAdmin ? 'داواکارییەکان' : 'سەیارەکەم لەکار کەوتووە',
+                    title: 'ئاڵوگۆڕی ئۆتۆمبێل',
+                    sub: widget.isAdmin ? 'داواکارییەکان' : 'ئۆتۆمبێلەکەم لەکار کەوتووە',
                     color: const Color(0xFF4B3F8F),
                     onTap: () => go(_VehicleSwapPage(vehicle: v, isAdmin: widget.isAdmin)),
                   ),
@@ -638,7 +638,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
                         key: const Key('vcmd-receipts'),
                         icon: Icons.mark_email_read_rounded,
                         title: 'پشتڕاستکردنەوە',
-                        sub: 'گاز و چاکردنەوە: بەڵێ / نا',
+                        sub: 'گاز و چاککردنەوە: بەڵێ / نا',
                         badge: n > 0 ? '$n چاوەڕێ' : null,
                         color: n > 0 ? attRed : AppColors.warn,
                         onTap: () => Navigator.of(context)
@@ -732,13 +732,13 @@ class _RepairSheetState extends State<_RepairSheet> {
     return AttSheetFrame(
       title: 'کێشە بنێرە بۆ وەرشە',
       subtitle: widget.vehicle.name,
-      accent: AppColors.hiVis,
+      accent: AppColors.hiVisText,
       icon: Icons.build_rounded,
       button: attSheetButton(
         key: const Key('vrepair-save'),
         label: ok ? 'ناردن بۆ وەرشە' : 'بنووسە چی خراپ بووە',
         icon: Icons.send_rounded,
-        color: AppColors.hiVis,
+        color: AppColors.hiVisText,
         onPressed: ok
             ? () => Navigator.pop(context, (_desc.text.trim(), _urgent, _photo))
             : null,
@@ -748,7 +748,7 @@ class _RepairSheetState extends State<_RepairSheet> {
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final q in _quick)
             ActionChip(
-              avatar: Icon(q.$2, size: 18, color: AppColors.hiVis),
+              avatar: Icon(q.$2, size: 18, color: AppColors.hiVisText),
               label: Text(q.$1),
               onPressed: () => setState(() {
                 final t = _desc.text.trim();
@@ -1074,7 +1074,7 @@ class _Stat extends StatelessWidget {
       );
 }
 
-/// ✏️ زیادکردن/گۆڕینی سەیارە؛ true ئەگەر پاشەکەوت کرا
+/// ✏️ زیادکردن/گۆڕینی ئۆتۆمبێل؛ true ئەگەر پاشەکەوت کرا
 Future<bool> showVehicleEditor(BuildContext context, [Vehicle? v]) async =>
     await showAttSheet<bool>(context, (_) => _VehicleDialog(vehicle: v)) == true;
 
@@ -1111,7 +1111,7 @@ class _VehicleDialogState extends State<_VehicleDialog> {
 
   Future<void> _save() async {
     if (_name.text.trim().isEmpty) {
-      attSnack(context, 'ناوی سەیارە بنووسە', ok: false);
+      attSnack(context, 'ناوی ئۆتۆمبێل بنووسە', ok: false);
       return;
     }
     final y = int.tryParse(_year.text.trim());
@@ -1177,13 +1177,13 @@ class _VehicleDialogState extends State<_VehicleDialog> {
   Widget build(BuildContext context) {
     final d = _drivers.where((x) => x.id == _driver).firstOrNull;
     return AttSheetFrame(
-      title: widget.vehicle == null ? 'سەیارەی نوێ' : 'گۆڕینی ${widget.vehicle!.name}',
-      subtitle: widget.vehicle == null ? 'زانیاری سەیارە و شۆفێرەکەی' : '${vehicleCode(widget.vehicle!.id)} • ${vehicleKinds[_kind] ?? _kind}',
+      title: widget.vehicle == null ? 'ئۆتۆمبێلی نوێ' : 'گۆڕینی ${widget.vehicle!.name}',
+      subtitle: widget.vehicle == null ? 'زانیاری ئۆتۆمبێل و شۆفێرەکەی' : '${vehicleCode(widget.vehicle!.id)} • ${vehicleKinds[_kind] ?? _kind}',
       accent: AppColors.brand,
       icon: _kindIcons[_kind] ?? Icons.local_shipping_rounded,
       button: attSheetButton(
         key: const Key('vehicle-save'),
-        label: widget.vehicle == null ? 'زیادکردنی سەیارە' : 'پاشەکەوتکردن',
+        label: widget.vehicle == null ? 'زیادکردنی ئۆتۆمبێل' : 'پاشەکەوتکردن',
         icon: Icons.check_rounded,
         color: AppColors.brand,
         onPressed: _saving ? null : _save,
@@ -1274,7 +1274,7 @@ class _VehicleDialogState extends State<_VehicleDialog> {
             secondary: Icon(_active ? Icons.check_circle_rounded : Icons.pause_circle_rounded,
                 color: _active ? AppColors.present : AppColors.absent),
             title: Text(_active ? 'چالاکە' : 'ناچالاکە', style: const TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text('سەیارەی ناچالاک لە لیست و ڕاپۆرتەکاندا ناژمێردرێت', style: TextStyle(fontSize: AppText.sm)),
+            subtitle: const Text('ئۆتۆمبێلی ناچالاک لە لیست و ڕاپۆرتەکاندا ناژمێردرێت', style: TextStyle(fontSize: AppText.sm)),
             value: _active,
             onChanged: (v) => setState(() => _active = v),
           ),

@@ -110,7 +110,7 @@ Future<void> showIdentityQr(BuildContext context, {required int workerId, requir
           'بۆ چوونەژوورەوە بەکار نایەت.',
     );
 
-/// پەنجەرەی هاوبەشی QR (کرێکار و سەیارە)
+/// پەنجەرەی هاوبەشی QR (کرێکار و ئۆتۆمبێل)
 Future<void> showQrWindow(
   BuildContext context, {
   required String title,

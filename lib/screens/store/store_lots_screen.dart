@@ -14,6 +14,7 @@ import '../attendance_widgets.dart';
 import '../qr_scan_screen.dart';
 import 'store_screen.dart' show storeItemIcon;
 import 'store_widgets.dart';
+import '../../widgets/min_box.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _gold => AppColors.gold;
@@ -210,7 +211,7 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
                     decoration: BoxDecoration(color: AppColors.surface, border: Border(top: BorderSide(color: _line))),
                     child: Align(
                       heightFactor: 1,
-                      child: SizedBox(
+                      child: MinBox(
                         height: 54,
                         width: 520,
                         child: FilledButton.icon(
@@ -543,7 +544,7 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
                   child: Row(children: [
                     if (l.given > 0) Expanded(flex: l.given, child: ColoredBox(color: AppColors.present, child: const SizedBox.expand())),
                     if (l.remaining > 0) Expanded(flex: l.remaining, child: ColoredBox(color: _gold, child: const SizedBox.expand())),
-                    if (l.backTotal > 0) Expanded(flex: l.backTotal, child: const ColoredBox(color: attBlue, child: SizedBox.expand())),
+                    if (l.backTotal > 0) Expanded(flex: l.backTotal, child: ColoredBox(color: attBlue, child: SizedBox.expand())),
                   ]),
                 ),
               ),
@@ -560,7 +561,7 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
             ],
             if (scan) ...[
               const SizedBox(height: 12),
-              SizedBox(
+              MinBox(
                 height: 52,
                 child: FilledButton.icon(
                   key: Key('lot-scan-${l.id}'),
@@ -1304,7 +1305,7 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
                       key: Key('lot-undo-${x.moveId}'),
                       tooltip: 'هەڵوەشاندنەوە',
                       onPressed: () => _undo(x),
-                      icon: const Icon(Icons.undo_rounded, color: attRed),
+                      icon: Icon(Icons.undo_rounded, color: attRed),
                     ),
                 ]),
               ),

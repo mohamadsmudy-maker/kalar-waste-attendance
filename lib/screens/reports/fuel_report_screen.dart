@@ -168,11 +168,9 @@ class _FuelReportScreenState extends State<FuelReportScreen> {
     child: Scaffold(
       backgroundColor: AppColors.wash,
       appBar: AppBar(
-        backgroundColor: AppColors.brandDeep,
         foregroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
               'ڕاپۆرتی گاز',

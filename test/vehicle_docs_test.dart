@@ -1,6 +1,6 @@
 // test/vehicle_docs_test.dart
 //
-// 🚛 سەیارەکان: خوێندنەوەی لیست، فلتەری دۆخ، پرۆفایل و بەڵگەنامەکان
+// 🚛 ئۆتۆمبێلەکان: خوێندنەوەی لیست، فلتەری دۆخ، پرۆفایل و بەڵگەنامەکان
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/admin/vehicle_profile_screen.dart';
@@ -122,7 +122,7 @@ void main() {
     await t.tap(find.byKey(const Key('bulk-check')));
     await t.pump();
     expect(find.text('1 لە 2 ئامادەن • 1 هەڵەیان تێدایە و زیاد ناکرێن'), findsOneWidget);
-    expect(find.text('زیادکردنی 1 سەیارە'), findsOneWidget);
+    expect(find.text('زیادکردنی 1 ئۆتۆمبێل'), findsOneWidget);
     expect(find.text('ئەم تابلۆیە پێشتر هەیە'), findsOneWidget);
     expect(t.takeException(), isNull);
   });

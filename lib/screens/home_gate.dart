@@ -194,7 +194,7 @@ class _Waiting extends StatelessWidget {
                 Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 24),
                 FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: attGreen),
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attGreen)),
                   onPressed: onRefresh,
                   icon: const Icon(Icons.refresh_rounded),
                   label: const Text('نوێکردنەوە'),
@@ -261,7 +261,7 @@ class _DeviceLockedState extends State<_DeviceLocked> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(28),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.phonelink_lock_rounded, size: 64, color: attGreen),
+                Icon(Icons.phonelink_lock_rounded, size: 64, color: attGreen),
                 const SizedBox(height: 16),
                 const Text(
                   'ئەم ئەکاونتە بە مۆبایلێکی ترەوە بەستراوە و تەنها لەوێ دەکرێتەوە.',
@@ -288,9 +288,9 @@ class _DeviceLockedState extends State<_DeviceLocked> {
                       border: Border.all(color: attGreen.withValues(alpha: 0.3)),
                     ),
                     child: Column(children: [
-                      const Icon(Icons.mark_email_read_rounded, color: attGreen, size: 30),
+                      Icon(Icons.mark_email_read_rounded, color: attGreen, size: 30),
                       const SizedBox(height: 6),
-                      const Text('داواکارییەکەت نێردرا ✅',
+                      Text('داواکارییەکەت نێردرا ✅',
                           style: TextStyle(color: attGreen, fontSize: AppText.lg, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 2),
                       Text('${AttendanceService.dmy(sent)} • ${attClock(sent)}',
@@ -303,7 +303,7 @@ class _DeviceLockedState extends State<_DeviceLocked> {
                     child: FilledButton.icon(
                       key: const ValueKey('device-request'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: attGreen,
+                        backgroundColor: AppColors.fill(attGreen),
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                       ),

@@ -10,6 +10,7 @@ import '../theme.dart';
 import 'attendance_widgets.dart';
 import 'qr_scan_screen.dart';
 import '../widgets/att_alert.dart';
+import '../widgets/min_box.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -165,7 +166,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          SizedBox(
+          MinBox(
             height: 52,
             // سەوزی لۆگۆکە (هاوڕەنگی سەرپەڕەکە)
             child: FilledButton(
@@ -187,7 +188,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           if (!_register && _canScan) ...[
             const SizedBox(height: 10),
-            SizedBox(
+            MinBox(
               height: 52,
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(

@@ -14,11 +14,14 @@ import '../services/duty_service.dart' show WorkerShift;
 import '../widgets/att_alert.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_window.dart';
+import '../widgets/min_box.dart';
 
-const attGreen = Color(0xFF14563C); // سەوزی شارەوانی (بۆ «ئامادە» یش)
-const attRed = Color(0xFFC23B30); // ڕێژەی جیاوازی ≥ 4.5 لەسەر سپی
-const attOrange = Color(0xFFE0651C); // پرتەقاڵی جلی کرێکاران
-const attBlue = Color(0xFF2D6BCF);
+// ڕەنگی دۆخەکان بۆ نووسین و ئایکۆن: لە دۆخی تاریکدا کاڵتر دەبن بۆ ئەوەی بخوێنرێنەوە.
+// بۆ پاشبنەمای دوگمە (نووسینی سپی لەسەرە) AppColors.fill(...) بەکاربهێنە.
+Color get attGreen => Color(AppColors.dark ? 0xFF36A36F : 0xFF14563C); // سەوزی شارەوانی (بۆ «ئامادە» یش)
+Color get attRed => Color(AppColors.dark ? 0xFFEE6257 : 0xFFC23B30);
+Color get attOrange => AppColors.hiVisText; // پرتەقاڵی جلی کرێکاران
+Color get attBlue => Color(AppColors.dark ? 0xFF5B8FEE : 0xFF2D6BCF);
 
 /// جۆری پەیامی کورت (toast)
 enum AttToast { ok, error, info, warn }
@@ -146,7 +149,7 @@ Widget attErrorView(String msg, VoidCallback retry) => Padding(
           width: 76,
           height: 76,
           decoration: BoxDecoration(color: attRed.withValues(alpha: .08), shape: BoxShape.circle),
-          child: const Icon(Icons.wifi_off_rounded, size: 36, color: attRed),
+          child: Icon(Icons.wifi_off_rounded, size: 36, color: attRed),
         ),
         const SizedBox(height: 14),
         Text(msg, textAlign: TextAlign.center, style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800)),
@@ -191,7 +194,7 @@ Future<bool> attConfirm(BuildContext context,
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: danger ? attRed : attGreen),
+            style: FilledButton.styleFrom(backgroundColor: danger ? AppColors.fill(attRed) : AppColors.fill(attGreen)),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(action),
           ),
@@ -261,7 +264,9 @@ class AttSheetFrame extends StatelessWidget {
         ]),
       );
 
-  static Widget info(String text, {Color color = attBlue, IconData icon = Icons.info_outline_rounded}) => Container(
+  static Widget info(String text, {Color? color, IconData icon = Icons.info_outline_rounded}) => _infoBox(text, color ?? attBlue, icon);
+
+  static Widget _infoBox(String text, Color color, IconData icon) => Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: color.withValues(alpha: .08),
@@ -379,7 +384,8 @@ Widget attSheetButton({required String label, required IconData icon, required C
     FilledButton.icon(
       key: key,
       style: FilledButton.styleFrom(
-        backgroundColor: color,
+        backgroundColor: AppColors.fill(color),
+        foregroundColor: Colors.white,
         disabledBackgroundColor: AppColors.line,
         disabledForegroundColor: AppColors.muted,
         elevation: 0,
@@ -406,7 +412,7 @@ Future<T?> attPickSheet<T>(
   required String title,
   required List<(T, String, String?)> options,
   IconData icon = Icons.checklist_rounded,
-  Color accent = attGreen,
+  Color? accent,
 }) =>
     showAttSheet<T>(
       context,
@@ -419,7 +425,7 @@ Future<T?> attPickSheet<T>(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.center,
-              colors: [accent.withValues(alpha: .12), AppColors.surface],
+              colors: [(accent ?? attGreen).withValues(alpha: .12), AppColors.surface],
             ),
           ),
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
@@ -441,9 +447,9 @@ Future<T?> attPickSheet<T>(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color.lerp(accent, Colors.white, .16)!, accent],
+                      colors: [Color.lerp((accent ?? attGreen), Colors.white, .16)!, (accent ?? attGreen)],
                     ),
-                    boxShadow: [BoxShadow(color: accent.withValues(alpha: .35), blurRadius: 12, offset: const Offset(0, 4))],
+                    boxShadow: [BoxShadow(color: (accent ?? attGreen).withValues(alpha: .35), blurRadius: 12, offset: const Offset(0, 4))],
                   ),
                   child: Icon(icon, color: Colors.white, size: 25),
                 ),
@@ -476,8 +482,8 @@ Future<T?> attPickSheet<T>(
                           Container(
                             width: 30,
                             height: 30,
-                            decoration: BoxDecoration(color: accent.withValues(alpha: .12), shape: BoxShape.circle),
-                            child: Icon(Icons.chevron_right_rounded, color: accent, size: 22),
+                            decoration: BoxDecoration(color: (accent ?? attGreen).withValues(alpha: .12), shape: BoxShape.circle),
+                            child: Icon(Icons.chevron_right_rounded, color: (accent ?? attGreen), size: 22),
                           ),
                         ]),
                       ),
@@ -552,7 +558,7 @@ Future<String?> showCorrectionDialog(BuildContext context, {required String name
                   selected: c.text == q,
                   showCheckmark: false,
                   labelStyle: TextStyle(fontWeight: FontWeight.w800, color: c.text == q ? Colors.white : AppColors.ink),
-                  selectedColor: attBlue,
+                  selectedColor: AppColors.fill(attBlue),
                   backgroundColor: AttSheetFrame.soft,
                   side: BorderSide(color: c.text == q ? attBlue : AttSheetFrame.line),
                   shape: const StadiumBorder(),
@@ -934,7 +940,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                   height: 22,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: on ? attRed : Colors.transparent,
+                    color: on ? AppColors.fill(attRed) : Colors.transparent,
                     border: Border.all(color: on ? attRed : const Color(0xFFC5CFC9), width: 2),
                   ),
                   child: on ? const Icon(Icons.check_rounded, size: 14, color: Colors.white) : null,
@@ -1229,7 +1235,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
                           color: attOrange.withValues(alpha: 0.09),
                           borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
-                        child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Icon(Icons.info_outline_rounded, size: 18, color: attOrange),
                           SizedBox(width: 8),
                           Expanded(
@@ -1287,7 +1293,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
               decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.wash))),
               child: SafeArea(
                 top: false,
-                child: SizedBox(
+                child: MinBox(
                   height: 54,
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
@@ -1456,7 +1462,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
         enabledBorder:
             OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide(color: _line)),
         focusedBorder:
-            OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: const BorderSide(color: attGreen, width: 2)),
+            OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide(color: attGreen, width: 2)),
       );
 
   Widget _shiftCard(AttShift s) {
@@ -1478,7 +1484,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: on ? attGreen : _soft,
+                color: on ? AppColors.fill(attGreen) : _soft,
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Icon(_shiftIcon(s), color: on ? _gold : attGreen, size: 22),
@@ -1498,7 +1504,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
               height: 24,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: on ? attGreen : Colors.transparent,
+                color: on ? AppColors.fill(attGreen) : Colors.transparent,
                 border: Border.all(color: on ? attGreen : const Color(0xFFB5C2BA), width: 2),
               ),
               child: on ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
@@ -1677,12 +1683,12 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
                 child: Row(children: [
                   Expanded(
-                    child: SizedBox(
+                    child: MinBox(
                       height: 54,
                       child: FilledButton.icon(
                         key: const Key('wf-submit'),
                         style: FilledButton.styleFrom(
-                          backgroundColor: attGreen,
+                          backgroundColor: AppColors.fill(attGreen),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                         ),
                         onPressed: _ok,
@@ -1692,7 +1698,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  SizedBox(
+                  MinBox(
                     height: 54,
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
@@ -1787,7 +1793,7 @@ class _LeaveDialogState extends State<_LeaveDialog> {
 
   static Color get _line => AppColors.line;
   static Color get _soft => AppColors.wash;
-  static const _kindStyle = {
+  static Map<String, (IconData, String, Color)> get _kindStyle => {
     'sick': (Icons.healing_rounded, 'نەخۆشی', attRed),
     'personal': (Icons.person_pin_circle_rounded, 'کاری تایبەت', attBlue),
     'other': (Icons.more_horiz_rounded, 'هی تر', attOrange),
@@ -1982,7 +1988,7 @@ class _LeaveDialogState extends State<_LeaveDialog> {
             selected: _shift == s?.key,
             showCheckmark: false,
             labelStyle: TextStyle(fontWeight: FontWeight.w800, color: _shift == s?.key ? Colors.white : AppColors.ink),
-            selectedColor: attGreen,
+            selectedColor: AppColors.fill(attGreen),
             backgroundColor: _soft,
             side: BorderSide(color: _shift == s?.key ? attGreen : _line),
             shape: const StadiumBorder(),
@@ -2093,7 +2099,7 @@ class _LeaveDialogState extends State<_LeaveDialog> {
                         color: attBlue.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
-                      child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Icon(Icons.info_outline_rounded, size: 18, color: attBlue),
                         SizedBox(width: 8),
                         Expanded(
@@ -2113,7 +2119,7 @@ class _LeaveDialogState extends State<_LeaveDialog> {
               decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.wash))),
               child: SafeArea(
                 top: false,
-                child: SizedBox(
+                child: MinBox(
                   height: 54,
                   child: FilledButton.icon(
                     key: const Key('leave-save'),
@@ -2275,7 +2281,7 @@ Future<void> attShowInfo(BuildContext context, String title, String text) => sho
       builder: (c) => Directionality(
         textDirection: TextDirection.rtl,
         child: AttAlert(
-          icon: const Icon(Icons.lightbulb_outline_rounded, color: attBlue),
+          icon: Icon(Icons.lightbulb_outline_rounded, color: attBlue),
           title: Text(title),
           content: Text(text, style: const TextStyle(height: 1.6)),
           actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('تێگەیشتم'))],

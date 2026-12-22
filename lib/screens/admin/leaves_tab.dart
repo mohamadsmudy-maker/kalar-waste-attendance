@@ -189,7 +189,7 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
               if (pending) ...[
                 Expanded(
                   child: FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: attGreen),
+                    style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attGreen)),
                     onPressed: () => _decide(l, true),
                     icon: const Icon(Icons.check_rounded, size: 18),
                     label: const Text('پەسەندکردن'),

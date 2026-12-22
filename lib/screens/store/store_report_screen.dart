@@ -159,11 +159,9 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
       child: Scaffold(
         backgroundColor: _bg,
         appBar: AppBar(
-          backgroundColor: _deep,
           foregroundColor: Colors.white,
           surfaceTintColor: Colors.transparent,
           title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text('ڕاپۆرتی مەخزەن', style: TextStyle(fontWeight: FontWeight.w900)),
               Text(
@@ -1331,7 +1329,7 @@ class _ReceiptsCardState extends State<ReceiptsCard> {
     final rows = _rows;
     Widget body;
     if (_err != null) {
-      body = Text(friendlyError(_err!, 'نەتوانرا بار بکرێت'), style: const TextStyle(color: attRed));
+      body = Text(friendlyError(_err!, 'نەتوانرا بار بکرێت'), style: TextStyle(color: attRed));
     } else if (rows == null) {
       body = const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator()));
     } else if (rows.isEmpty) {

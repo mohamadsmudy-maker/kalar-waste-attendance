@@ -119,9 +119,8 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: attGreen,
           foregroundColor: Colors.white,
-          title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          title: Column(children: [
             Text(widget.name, style: const TextStyle(fontWeight: FontWeight.w900)),
             if (widget.teamName.isNotEmpty)
               Text(widget.teamName, style: const TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF))),
@@ -180,7 +179,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
                     const SizedBox(width: 4),
                     Text(e.value, style: const TextStyle(fontSize: AppText.sm)),
                   ]),
-                const Row(mainAxisSize: MainAxisSize.min, children: [
+                Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.circle, size: 9, color: attOrange),
                   SizedBox(width: 4),
                   Text('زوو ڕۆیشت', style: TextStyle(fontSize: AppText.sm)),
@@ -313,7 +312,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
                     fontWeight: FontWeight.w900, color: d.status == 'none' ? AppColors.muted : Colors.white)),
           ),
           if (d.endedEarly)
-            const Positioned(top: 3, left: 3, child: Icon(Icons.circle, size: 8, color: attOrange)),
+            Positioned(top: 3, left: 3, child: Icon(Icons.circle, size: 8, color: attOrange)),
         ]),
       ),
     );

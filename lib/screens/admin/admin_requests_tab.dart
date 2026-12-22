@@ -100,7 +100,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
           ),
           const SizedBox(width: 6),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: attGreen),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attGreen)),
             onPressed: () => _decideOvertime(a, true),
             child: const Text('پەسەندکردن'),
           ),
@@ -179,7 +179,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
               ),
               const SizedBox(width: 6),
               FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: attGreen),
+                style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attGreen)),
                 onPressed: () => _decideFix(c, true),
                 child: const Text('پەسەندکردن'),
               ),
@@ -305,7 +305,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
                   const SizedBox(width: 8),
                   FilledButton(
                     onPressed: () => _decide(r, true),
-                    style: FilledButton.styleFrom(backgroundColor: attGreen),
+                    style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attGreen)),
                     child: const Text('پەسەندکردن'),
                   ),
                 ]),
@@ -460,7 +460,7 @@ class _SubTabsState extends State<_SubTabs> {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                                         decoration: BoxDecoration(
-                                            color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
+                                            color: AppColors.fill(AppColors.hiVis), borderRadius: BorderRadius.circular(AppRadius.xl)),
                                         child: Text('$n',
                                             style: const TextStyle(
                                                 color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
@@ -522,7 +522,7 @@ class _SubTabsState extends State<_SubTabs> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                               decoration: BoxDecoration(
-                                  color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
+                                  color: AppColors.fill(AppColors.hiVis), borderRadius: BorderRadius.circular(AppRadius.xl)),
                               child: Text('$n',
                                   style: const TextStyle(
                                       color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),

@@ -1,6 +1,6 @@
 // lib/screens/admin/missing_streets_screen.dart
 //
-// 🧹 کۆڵانە هەڵنەگیراوەکان: بۆ ڕۆژ و شەفتێک، گەڕەک بە گەڕەک، لەگەڵ سەیارە و
+// 🧹 کۆڵانە هەڵنەگیراوەکان: بۆ ڕۆژ و شەفتێک، گەڕەک بە گەڕەک، لەگەڵ ئۆتۆمبێل و
 // شۆفێری هەر گەڕەکێک. دەستلێدان لە کۆڵانێک ← لەسەر نەخشە نیشان دەدرێت.
 import '../../theme.dart';
 import 'dart:async';
@@ -110,7 +110,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
         _streets = widget.streets;
         _rules = {...?widget.rules};
       } else {
-        setState(() => _status = 'گەڕەک و سەیارەکان بار دەکرێن');
+        setState(() => _status = 'گەڕەک و ئۆتۆمبێلەکان بار دەکرێن');
         final r = await Future.wait([
           VehicleService.vehicles(activeOnly: true),
           AttendanceService.shifts(),
@@ -150,13 +150,13 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
 
   List<VehicleZone> get _shiftZones => [for (final z in _zones) if (z.shift == _shift && _v(z.vehicleId) != null) z];
 
-  /// ڕێڕەوی شۆفێری هەموو سەیارەکانی شەفتەکە
+  /// ڕێڕەوی شۆفێری هەموو ئۆتۆمبێلەکانی شەفتەکە
   Future<void> _loadDay() async {
     if (_preview) {
       _tracks = {...?widget.tracks};
       _marks = {for (final e in (widget.marks ?? const <int, Set<int>>{}).entries) e.key: {...e.value}};
     } else {
-      if (mounted) setState(() => _status = 'ڕێڕەوی سەیارەکان بار دەکرێت');
+      if (mounted) setState(() => _status = 'ڕێڕەوی ئۆتۆمبێلەکان بار دەکرێت');
       final ids = {for (final z in _shiftZones) z.vehicleId};
       final tracks = <int, List<LatLng>>{};
       await Future.wait([
@@ -228,7 +228,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
 
   bool _noGps(int id) => (_tracks[id]?.length ?? 0) < 2;
 
-  /// گەڕەکەکان بەپێی گەڕان و فلتەری سەیارە
+  /// گەڕەکەکان بەپێی گەڕان و فلتەری ئۆتۆمبێل
   List<HoodMissing> get _shown {
     final r = _report;
     if (r == null) return const [];
@@ -425,7 +425,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
             child: const Text('GPS نییە', style: TextStyle(color: _amber, fontSize: AppText.xs, fontWeight: FontWeight.w800)),
           ),
         IconButton(
-          tooltip: 'ڕێڕەوی سەیارە',
+          tooltip: 'ڕێڕەوی ئۆتۆمبێل',
           icon: const Icon(Icons.route_rounded, color: _soft),
           onPressed: () => _openRoute(id),
         ),
@@ -571,7 +571,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
             isDense: true,
             filled: true,
             fillColor: _card,
-            hintText: 'گەڕان: گەڕەک، کۆڵان، سەیارە یان شۆفێر',
+            hintText: 'گەڕان: گەڕەک، کۆڵان، ئۆتۆمبێل یان شۆفێر',
             hintStyle: const TextStyle(color: _soft),
             prefixIcon: const Icon(Icons.search_rounded, color: _soft),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
@@ -582,7 +582,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
           SizedBox(
             height: 36,
             child: ListView(scrollDirection: Axis.horizontal, children: [
-              _vChip(null, 'هەموو سەیارەکان'),
+              _vChip(null, 'هەموو ئۆتۆمبێلەکان'),
               for (final id in vIds) _vChip(id, _v(id)?.name ?? '$id'),
             ]),
           ),
@@ -628,7 +628,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(30),
-          child: Text('بۆ ئەم شەفتە هیچ گەڕەکێک بە سەیارەیەکەوە نەبەستراوە.\nلە «گەڕەکی سەیارەکان» دایبنێ.',
+          child: Text('بۆ ئەم شەفتە هیچ گەڕەکێک بە ئۆتۆمبێلێکەوە نەبەستراوە.\nلە «گەڕەکی ئۆتۆمبێلەکان» دایبنێ.',
               textAlign: TextAlign.center, style: TextStyle(color: _soft, height: 1.6)),
         ),
       );
@@ -699,7 +699,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 6, children: [
               if (done > 0) _pill('$done گەڕەک تەواو', _green),
-              if (noGps > 0) _pill('$noGps سەیارە GPS ـی نییە', _amber),
+              if (noGps > 0) _pill('$noGps ئۆتۆمبێل GPS ـی نییە', _amber),
             ]),
           ]),
         ),
@@ -1086,7 +1086,7 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: _act('msm-narrow', Icons.compress_rounded, 'تەسکە، سەیارە ناچێت', _soft, () => _do('narrow')),
+              child: _act('msm-narrow', Icons.compress_rounded, 'تەسکە، ئۆتۆمبێل ناچێت', _soft, () => _do('narrow')),
             ),
           ]),
         ],

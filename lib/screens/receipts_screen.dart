@@ -1,4 +1,4 @@
-// پشتڕاستکردنەوەی وەرگرتن: ئەو شتانەی بە ناوی منەوە (یان سەیارەکەم) تۆمار کراون
+// پشتڕاستکردنەوەی وەرگرتن: ئەو شتانەی بە ناوی منەوە (یان ئۆتۆمبێلەکەم) تۆمار کراون
 // بەڵێ وەرمگرت / نا، من وەرم نەگرتووە
 
 import '../widgets/att_alert.dart';
@@ -134,7 +134,7 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AttAlert(
-          icon: const Icon(Icons.report_gmailerrorred_rounded, color: attRed),
+          icon: Icon(Icons.report_gmailerrorred_rounded, color: attRed),
           title: const Text('وەرت نەگرتووە؟'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -158,7 +158,7 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> {
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('پاشگەزبوونەوە')),
             FilledButton(
               key: const Key('receipt-why-send'),
-              style: FilledButton.styleFrom(backgroundColor: attRed),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attRed)),
               onPressed: () => Navigator.pop(ctx, c.text),
               child: const Text('نا، وەرم نەگرتووە'),
             ),
@@ -205,7 +205,7 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> {
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.lg)),
                               child: Text(
-                                'هەر کەرەستە، گاز یان چاکردنەوەیەک بە ناوی تۆ یان سەیارەکەتەوە تۆمار بکرێت لێرە دەردەکەوێت. '
+                                'هەر کەرەستە، گاز یان چاککردنەوەیەک بە ناوی تۆ یان ئۆتۆمبێلەکەتەوە تۆمار بکرێت لێرە دەردەکەوێت. '
                                 'ئەگەر وەرت نەگرتووە «نا» دابگرە. ئەگەر ٤٨ کاتژمێر وەڵام نەدەیتەوە، بە وەرگیراو دادەنرێت.',
                                 style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                               ),
@@ -313,7 +313,7 @@ class _PendingCard extends StatelessWidget {
                 key: Key('receipt-no-${r.src}-${r.id}'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: attRed,
-                  side: const BorderSide(color: attRed),
+                  side: BorderSide(color: attRed),
                   minimumSize: const Size.fromHeight(48),
                 ),
                 onPressed: busy ? null : () => onAnswer(r, false),
@@ -403,7 +403,7 @@ class _DenialsBannerState extends State<DenialsBanner> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
           child: Row(children: [
-            const Icon(Icons.report_rounded, color: attRed),
+            Icon(Icons.report_rounded, color: attRed),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -460,7 +460,7 @@ class DenialsScreen extends StatelessWidget {
                   Text('وەرگر: ${d.forName}  •  تۆمارکەر: ${d.by.isEmpty ? '—' : d.by}  •  ${_ago(d.at)}',
                       style: const TextStyle(fontSize: AppText.sm)),
                   if ((d.note ?? '').isNotEmpty)
-                    Text('«${d.note}»', style: const TextStyle(fontSize: AppText.sm, color: attRed, fontWeight: FontWeight.w700)),
+                    Text('«${d.note}»', style: TextStyle(fontSize: AppText.sm, color: attRed, fontWeight: FontWeight.w700)),
                 ],
               ),
             ),

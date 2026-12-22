@@ -21,7 +21,7 @@ RepairRequest _r(
   return RepairRequest(
     id: id,
     vehicleId: vehicle,
-    vehicle: 'سەیارە $vehicle',
+    vehicle: 'ئۆتۆمبێل $vehicle',
     date: at,
     status: status,
     reqState: state,
@@ -85,7 +85,7 @@ void main() {
   testWidgets('شاشەی ئامار', (t) async {
     RepairRequestService.loader = ({int? vehicle}) async => _data();
     await _pump(t, const RepairStatsScreen());
-    expect(find.text('زۆرترین کێشە بەپێی سەیارە'), findsOneWidget);
+    expect(find.text('زۆرترین کێشە بەپێی ئۆتۆمبێل'), findsOneWidget);
     expect(find.text('3 کێشە'), findsOneWidget);
     expect(find.text('کێشەی دووبارە'), findsOneWidget);
     expect(find.textContaining('80,000'), findsWidgets);

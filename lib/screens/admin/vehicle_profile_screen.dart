@@ -1,8 +1,8 @@
 // lib/screens/admin/vehicle_profile_screen.dart
 //
-// 🚛 پرۆفایلی سەیارە (ئەدمین): زانیاری، کۆد، شۆفێر و مۆڵەتەکەی، بەڵگەنامەکان
+// 🚛 پرۆفایلی ئۆتۆمبێل (ئەدمین): زانیاری، کۆد، شۆفێر و مۆڵەتەکەی، بەڵگەنامەکان
 // (ساڵانە، بیمە، سەنەد…) بە کاتی بەسەرچوون، و کورتەڕێ بۆ تۆمار/ئامار.
-// هەروەها «زیادکردن بە لیست»: چەند سەیارەیەک بە یەکجار لە Excel ـەوە.
+// هەروەها «زیادکردن بە لیست»: چەند ئۆتۆمبێلێک بە یەکجار لە Excel ـەوە.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -39,7 +39,7 @@ Widget expiryBadge(DateTime? d, {String empty = 'دانەنراوە', bool dense
   final (text, color) = switch (expiryLevel(d)) {
     -1 => (empty, AppColors.muted),
     2 => ('بەسەرچووە (${-n!} ڕۆژ)', AppColors.absent),
-    1 => (n == 0 ? 'ئەمڕۆ بەسەردەچێت' : '$n ڕۆژ ماوە', AppColors.hiVis),
+    1 => (n == 0 ? 'ئەمڕۆ بەسەردەچێت' : '$n ڕۆژ ماوە', AppColors.hiVisText),
     _ => (_day(d!), AppColors.present),
   };
   return Container(
@@ -213,7 +213,6 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
         child: Scaffold(
           backgroundColor: AppColors.paper,
           appBar: AppBar(
-            backgroundColor: _deep,
             foregroundColor: Colors.white,
             leading: BackButton(onPressed: () => Navigator.pop(context, _changed)),
             title: Text(_v.name, style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -244,7 +243,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
                       _sectionTitle(Icons.badge_rounded, 'شۆفێر و مۆڵەتی شۆفێری'),
                       _driverCard(),
                       const SizedBox(height: 16),
-                      _sectionTitle(Icons.folder_copy_rounded, 'بەڵگەنامەکانی سەیارە',
+                      _sectionTitle(Icons.folder_copy_rounded, 'بەڵگەنامەکانی ئۆتۆمبێل',
                           trailing: _docs == null ? null : '${_docs!.length} بەڵگەنامە'),
                       _docsBody(),
                     ]),
@@ -320,7 +319,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
             ),
           ),
           fact(
-            'کۆدی سەیارە',
+            'کۆدی ئۆتۆمبێل',
             InkWell(
               onTap: () {
                 Clipboard.setData(ClipboardData(text: vehicleCode(v.id)));
@@ -412,7 +411,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
         color: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg), side: BorderSide(color: AppColors.line)),
         child: ListTile(
-          leading: const Icon(Icons.person_off_rounded, color: AppColors.hiVis),
+          leading: Icon(Icons.person_off_rounded, color: AppColors.hiVisText),
           title: const Text('شۆفێر دیاری نەکراوە', style: TextStyle(fontWeight: FontWeight.w800)),
           subtitle: const Text('لە «گۆڕینی زانیاری» شۆفێرێک هەڵبژێرە'),
           trailing: TextButton(onPressed: _edit, child: const Text('دیاریکردن')),
@@ -565,24 +564,24 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
                 width: 54,
                 height: 54,
                 decoration: BoxDecoration(color: AppColors.hiVis.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.md)),
-                child: Icon(vehicleDocIcon(kind), color: AppColors.hiVis),
+                child: Icon(vehicleDocIcon(kind), color: AppColors.hiVisText),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(vehicleDocKinds[kind]!, style: const TextStyle(fontWeight: FontWeight.w900)),
-                  const Text('تۆمار نەکراوە — دەست لێبدە بۆ زیادکردن',
-                      style: TextStyle(fontSize: AppText.xs, color: AppColors.hiVis, fontWeight: FontWeight.w700)),
+                  Text('تۆمار نەکراوە — دەست لێبدە بۆ زیادکردن',
+                      style: TextStyle(fontSize: AppText.xs, color: AppColors.hiVisText, fontWeight: FontWeight.w700)),
                 ]),
               ),
-              const Icon(Icons.add_circle_outline_rounded, color: AppColors.hiVis),
+              Icon(Icons.add_circle_outline_rounded, color: AppColors.hiVisText),
             ]),
           ),
         ),
       );
 }
 
-/// ➕ بەڵگەنامەی نوێی سەیارە: جۆر، ناو، کاتی بەسەرچوون، وێنە (ئارەزوومەندانە)
+/// ➕ بەڵگەنامەی نوێی ئۆتۆمبێل: جۆر، ناو، کاتی بەسەرچوون، وێنە (ئارەزوومەندانە)
 class _DocDialog extends StatefulWidget {
   const _DocDialog({required this.vehicleId, this.kind});
 
@@ -650,7 +649,7 @@ class _DocDialogState extends State<_DocDialog> {
 
   @override
   Widget build(BuildContext context) => AttAlert(
-        title: const Text('بەڵگەنامەی سەیارە'),
+        title: const Text('بەڵگەنامەی ئۆتۆمبێل'),
         content: SizedBox(
           width: 420,
           child: SingleChildScrollView(
@@ -734,7 +733,7 @@ class _DocDialogState extends State<_DocDialog> {
       );
 }
 
-/// 📋 زیادکردنی چەند سەیارەیەک بە یەکجار (کۆپی لە Excel)
+/// 📋 زیادکردنی چەند ئۆتۆمبێلێک بە یەکجار (کۆپی لە Excel)
 class VehicleBulkAddScreen extends StatefulWidget {
   const VehicleBulkAddScreen({super.key, this.workers, this.existingPlates});
 
@@ -791,7 +790,7 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (errors.isEmpty) {
-      attSnack(context, '$added سەیارە زیاد کرا ✅');
+      attSnack(context, '$added ئۆتۆمبێل زیاد کرا ✅');
       Navigator.pop(context, true);
     } else {
       await showDialog<void>(
@@ -815,9 +814,8 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
       child: Scaffold(
         backgroundColor: AppColors.paper,
         appBar: AppBar(
-          backgroundColor: _deep,
           foregroundColor: Colors.white,
-          title: const Text('زیادکردنی سەیارە بە لیست', style: TextStyle(fontWeight: FontWeight.w900)),
+          title: const Text('زیادکردنی ئۆتۆمبێل بە لیست', style: TextStyle(fontWeight: FontWeight.w900)),
         ),
         bottomNavigationBar: drafts == null || good == 0
             ? null
@@ -835,7 +833,7 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
                         icon: _saving
                             ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                             : const Icon(Icons.playlist_add_check_rounded),
-                        label: Text('زیادکردنی $good سەیارە'),
+                        label: Text('زیادکردنی $good ئۆتۆمبێل'),
                       ),
                     ),
                   ),
@@ -887,7 +885,7 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
                     textDirection: TextDirection.rtl,
                     style: const TextStyle(fontSize: AppText.md),
                     decoration: InputDecoration(
-                      hintText: 'هەر ڕیزێک یەک سەیارە…',
+                      hintText: 'هەر ڕیزێک یەک ئۆتۆمبێل…',
                       filled: true,
                       fillColor: AppColors.surface,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),

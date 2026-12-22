@@ -1,6 +1,6 @@
 // lib/screens/workshop/repair_form_screen.dart
 //
-// 🔧 تۆماری چاکردنەوەیەک: جۆر، چی کرا، پارچەکان (ناو × ژمارە × نرخ)، کرێی وەستا،
+// 🔧 تۆماری چاککردنەوەیەک: جۆر، چی کرا، پارچەکان (ناو × ژمارە × نرخ)، کرێی وەستا،
 // وەرشە/دووکان، ژمارەی وەسڵ، وێنەی وەسڵ، ڕێکەوت، کیلۆمەتر و گۆڕینی داهاتووی زەیت.
 import 'dart:typed_data';
 
@@ -16,6 +16,7 @@ import '../store/store_screen.dart' show StoreSheet, storeInput, storeError;
 import '../store/store_widgets.dart' show StoreStep;
 import 'workshop_screen.dart' show kindIcon, kindColor, wsDate;
 import '../../widgets/app_sheet.dart';
+import '../../widgets/min_box.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _bg => AppColors.wash;
@@ -381,15 +382,12 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
         child: Scaffold(
           backgroundColor: _bg,
           appBar: AppBar(
-            backgroundColor: _deep,
             foregroundColor: Colors.white,
             surfaceTintColor: Colors.transparent,
-            centerTitle: false,
             title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  open == null ? 'چاکردنەوەی نوێ' : 'چاکردنی کێشە',
+                  open == null ? 'چاککردنەوەی نوێ' : 'چاککردنی کێشە',
                   style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl),
                 ),
                 Text(v.label, style: const TextStyle(fontSize: AppText.sm, color: Colors.white70)),
@@ -481,7 +479,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                       ],
                     ),
                   ),
-                  SizedBox(
+                  MinBox(
                     height: 52,
                     child: FilledButton.icon(
                       key: const Key('repair-save'),

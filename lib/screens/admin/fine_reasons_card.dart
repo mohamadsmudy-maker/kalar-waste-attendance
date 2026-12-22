@@ -113,7 +113,7 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Row(children: [
+          Row(children: [
             Icon(Icons.gavel_rounded, color: attRed),
             SizedBox(width: 8),
             Expanded(child: Text('هۆکار و بڕی لێبڕین', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),
@@ -146,7 +146,7 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
                   IconButton(
                     tooltip: 'گۆڕینی بڕ و ناو',
                     onPressed: () => _edit(r),
-                    icon: const Icon(Icons.edit_rounded, color: attGreen),
+                    icon: Icon(Icons.edit_rounded, color: attGreen),
                   ),
                   IconButton(
                     tooltip: 'سڕینەوە',

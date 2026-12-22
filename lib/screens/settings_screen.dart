@@ -346,7 +346,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _switch(
           key: const Key('notify-supervisor'),
           icon: Icons.alarm_rounded,
-          color: AppColors.hiVis,
+          color: AppColors.hiVisText,
           title: 'بیرخستنەوەی ناردنی لیست',
           subtitle: '${SupervisorReminders.minutesBefore} خولەک پێش کۆتا کاتی ناردنی ئامادەنەبوون',
           value: AppSettings.supervisorReminders.value,
@@ -442,7 +442,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ListTile(
               leading: Icon(
                 waiting == 0 ? Icons.cloud_done_rounded : Icons.cloud_upload_rounded,
-                color: waiting == 0 ? AppColors.present : AppColors.hiVis,
+                color: waiting == 0 ? AppColors.present : AppColors.hiVisText,
               ),
               title: Text(
                 waiting == 0 ? 'هەموو شتێک نێردراوە' : '$waiting کار چاوەڕێی ئینتەرنێتە',

@@ -34,7 +34,7 @@ void main() {
     expect(t.streets.single.label, 'شەقامی دوو');
     expect(t.percent, closeTo(50, 3));
     expect(t.vehicleIds, [1]);
-    // سەیارە ٢ ڕێڕەوی نییە ← هەموو گەڕەکەکەی هەڵنەگیراوە
+    // ئۆتۆمبێل ٢ ڕێڕەوی نییە ← هەموو گەڕەکەکەی هەڵنەگیراوە
     expect(r.hoods.firstWhere((h) => h.hood == 'دووەم').streets.single.label, 'شەقامی سێ');
     expect(r.streetCount, 2);
   });

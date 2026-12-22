@@ -97,7 +97,7 @@ class RepairRequestCard extends StatelessWidget {
                       ),
                     Row(children: [
                       if (r.urgent)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsetsDirectional.only(end: 6),
                           child: Icon(Icons.priority_high_rounded, color: attRed, size: 20),
                         ),
@@ -111,7 +111,7 @@ class RepairRequestCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                       _Chip(label, col),
-                      if (r.urgent && r.pending) const _Chip('بەپەلە', attRed),
+                      if (r.urgent && r.pending) _Chip('بەپەلە', attRed),
                       Text(_when(r.createdAt), style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                       if (r.by.isNotEmpty)
                         Text('• ${r.by}', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
@@ -341,7 +341,7 @@ class _RepairRequestPageState extends State<RepairRequestPage> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          title: Column(children: [
             const Text('داواکاری چاککردنەوە', style: TextStyle(fontWeight: FontWeight.w900)),
             Text(r.vehicle, style: const TextStyle(fontSize: AppText.xs, fontWeight: FontWeight.w500)),
           ]),
@@ -362,7 +362,7 @@ class _RepairRequestPageState extends State<RepairRequestPage> {
                     Icon(Icons.flag_rounded, color: col),
                     const SizedBox(width: 6),
                     Expanded(child: Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: col))),
-                    if (r.urgent && r.pending) const _Chip('بەپەلە', attRed),
+                    if (r.urgent && r.pending) _Chip('بەپەلە', attRed),
                   ]),
                   if (r.rejected) _Line(Icons.block_rounded, r.rejectText, attRed),
                 ]),
@@ -415,7 +415,7 @@ class _RepairRequestPageState extends State<RepairRequestPage> {
                               key: const Key('rqp-reject'),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: attRed,
-                                side: const BorderSide(color: attRed),
+                                side: BorderSide(color: attRed),
                                 minimumSize: const Size.fromHeight(46),
                               ),
                               onPressed: _busy ? null : _reject,
@@ -728,7 +728,7 @@ class _RepairRequestsScreenState extends State<RepairRequestsScreen> {
                                                 Expanded(
                                                   child: OutlinedButton.icon(
                                                     key: Key('rq-reject-${r.id}'),
-                                                    style: OutlinedButton.styleFrom(foregroundColor: attRed, side: const BorderSide(color: attRed)),
+                                                    style: OutlinedButton.styleFrom(foregroundColor: attRed, side: BorderSide(color: attRed)),
                                                     onPressed: () => _reject(r),
                                                     icon: const Icon(Icons.block_rounded, size: 18),
                                                     label: const Text('ڕەتکردنەوە', style: TextStyle(fontWeight: FontWeight.w800)),

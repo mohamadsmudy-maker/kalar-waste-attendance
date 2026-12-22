@@ -262,7 +262,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     (Icons.today_rounded, 'ڕۆژانە', 0),
     (Icons.payments_rounded, 'ڕاپۆرت', 0),
     (Icons.campaign_rounded, 'سکاڵاکان', _openComplaints),
-    (Icons.local_shipping_rounded, 'سەیارەکان', 0),
+    (Icons.local_shipping_rounded, 'ئۆتۆمبێلەکان', 0),
     (Icons.manage_accounts_rounded, 'ئەکاونتەکان', 0),
     (Icons.tune_rounded, 'ڕێکخستن', 0),
     (Icons.toggle_on_rounded, 'کۆنترۆڵ', 0),
@@ -365,7 +365,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           (Icons.campaign_rounded, 'سکاڵا', _openComplaints),
           (Icons.how_to_reg_rounded, 'ئەکاونت', _accountAsks),
           (Icons.face_retouching_natural_rounded, 'وێنەی سەرەکی', _facesWaiting),
-          (Icons.swap_horiz_rounded, 'گۆڕینی سەیارە', _swapsWaiting),
+          (Icons.swap_horiz_rounded, 'گۆڕینی ئۆتۆمبێل', _swapsWaiting),
         ],
         children: [
           _RequestsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),

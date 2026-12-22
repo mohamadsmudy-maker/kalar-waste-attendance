@@ -110,7 +110,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
             width: 24,
             height: 24,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(color: attGreen, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: AppColors.fill(attGreen), shape: BoxShape.circle),
             child: Text(n, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
           ),
           const SizedBox(width: 8),
@@ -121,7 +121,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
 
   Widget _pill(String label, bool sel, VoidCallback onTap, {IconData? icon, String? count, Key? key}) => Material(
         key: key,
-        color: sel ? attGreen : AppColors.wash,
+        color: sel ? AppColors.fill(attGreen) : AppColors.wash,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -263,7 +263,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                             width: w(i),
                             child: Material(
                               key: ValueKey('scope-$k'),
-                              color: _scope == k ? attGreen : AppColors.wash,
+                              color: _scope == k ? AppColors.fill(attGreen) : AppColors.wash,
                               borderRadius: BorderRadius.circular(AppRadius.lg),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -310,7 +310,7 @@ class _DocPrintDialogState extends State<_DocPrintDialog> {
                         value: _family,
                         onChanged: (v) => setState(() => _family = v),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-                        secondary: const Icon(Icons.family_restroom_rounded, color: attGreen),
+                        secondary: Icon(Icons.family_restroom_rounded, color: attGreen),
                         title: const Text('بەڵگەنامەی خێزانیش', style: TextStyle(fontWeight: FontWeight.w800)),
                         subtitle: const Text('هاوسەر، منداڵەکان، دایک و باوک', style: TextStyle(fontSize: AppText.sm)),
                       ),

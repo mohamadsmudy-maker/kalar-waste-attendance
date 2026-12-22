@@ -98,11 +98,9 @@ class _PersonReportScreenState extends State<PersonReportScreen> {
       child: Scaffold(
         backgroundColor: AppColors.wash,
         appBar: AppBar(
-          backgroundColor: AppColors.brandDeep,
           foregroundColor: Colors.white,
           titleSpacing: 0,
           title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 widget.name,

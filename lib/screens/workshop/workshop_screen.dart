@@ -1,6 +1,6 @@
 // lib/screens/workshop/workshop_screen.dart
 //
-// 🔧 وەرشە: لیستی ئۆتۆمبێلەکان ← سکانی QR ـی ستیکەر ← مێژووی چاکردنەوەکانی ← تۆماری نوێ.
+// 🔧 وەرشە: لیستی ئۆتۆمبێلەکان ← سکانی QR ـی ستیکەر ← مێژووی چاککردنەوەکانی ← تۆماری نوێ.
 import '../receipts_screen.dart';
 import 'package:flutter/material.dart';
 
@@ -22,6 +22,7 @@ import 'repair_requests_screen.dart';
 import 'vehicle_stats_screen.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/app_sheet.dart';
+import '../../widgets/min_box.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _bg => AppColors.wash;
@@ -60,7 +61,7 @@ enum _WsFilter { all, shop, open, oil }
 class WorkshopScreen extends StatefulWidget {
   const WorkshopScreen({super.key, this.admin = false, this.preview, this.previewRepeats = const []});
 
-  /// بۆ تاقیکردنەوە و وێنە: چاکردنەوە دووبارەکان
+  /// بۆ تاقیکردنەوە و وێنە: چاککردنەوە دووبارەکان
   final List<RepeatRepair> previewRepeats;
 
   final bool admin;
@@ -236,7 +237,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'چاکردنەوەی دووبارە • ${_repeats.length}',
+                'چاککردنەوەی دووبارە • ${_repeats.length}',
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: _amber),
               ),
             ),
@@ -246,7 +247,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
         Padding(
           padding: EdgeInsets.only(top: 4, bottom: 6),
           child: Text(
-            'هەمان جۆری کار بۆ هەمان ئۆتۆمبێل لە ماوەی ٣٠ ڕۆژدا. یان چاکردنەوەکە باش نەبووە، یان پارچەکە خراپ بووە.',
+            'هەمان جۆری کار بۆ هەمان ئۆتۆمبێل لە ماوەی ٣٠ ڕۆژدا. یان چاککردنەوەکە باش نەبووە، یان پارچەکە خراپ بووە.',
             style: TextStyle(color: _muted, fontSize: AppText.sm, height: 1.5),
           ),
         ),
@@ -507,12 +508,9 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
       child: Scaffold(
         backgroundColor: _bg,
         appBar: AppBar(
-          backgroundColor: _deep,
           foregroundColor: Colors.white,
           surfaceTintColor: Colors.transparent,
-          centerTitle: false,
           title: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('وەرشە', style: TextStyle(fontWeight: FontWeight.w900)),
               Text('چاککردنەوە و زەیتی ئۆتۆمبێلەکان',
@@ -548,7 +546,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
                   ),
                   child: Align(
                    heightFactor: 1,
-                   child: SizedBox(
+                   child: MinBox(
                     height: 54,
                     width: 520,
                     child: FilledButton.icon(
@@ -584,7 +582,7 @@ class _Hero extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.xl),
         gradient: LinearGradient(
-          colors: [AppColors.ink, _deep],
+          colors: [const Color(0xFF06221A), _deep],
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
         ),
@@ -593,7 +591,7 @@ class _Hero extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('تێچووی چاکردنەوە — ئەم مانگە', style: TextStyle(color: Colors.white70, fontSize: AppText.sm)),
+          const Text('تێچووی چاککردنەوە — ئەم مانگە', style: TextStyle(color: Colors.white70, fontSize: AppText.sm)),
           const SizedBox(height: 4),
           Text.rich(
             TextSpan(
@@ -725,7 +723,7 @@ class _VehicleTile extends StatelessWidget {
                         Icon(Icons.task_alt_rounded, size: 18, color: _muted),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text('ئەمساڵ هیچ چاکردنەوەیەکی نییە',
+                          child: Text('ئەمساڵ هیچ چاککردنەوەیەکی نییە',
                               style: TextStyle(fontSize: AppText.sm, color: _muted, fontWeight: FontWeight.w600)),
                         ),
                       ])
@@ -733,7 +731,7 @@ class _VehicleTile extends StatelessWidget {
                         children: [
                           _stat('ئەم مانگە', '${money(v.costMonth)} د'),
                           _stat('ئەمساڵ', '${money(v.costYear)} د'),
-                          _stat('چاکردنەوە', '${v.countYear}'),
+                          _stat('چاککردنەوە', '${v.countYear}'),
                         ],
                       ),
               ),
@@ -833,7 +831,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
   bool _error = false;
   bool _busy = false;
 
-  /// چاکردنەوە دووبارەکان: id ← چەند ڕۆژ دوای جاری پێشوو
+  /// چاککردنەوە دووبارەکان: id ← چەند ڕۆژ دوای جاری پێشوو
   Map<int, int> _repeat = const {};
 
   @override
@@ -954,7 +952,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
       Expanded(
         child: OutlinedButton.icon(
           key: Key('ws-req-reject-${r.id}'),
-          style: OutlinedButton.styleFrom(minimumSize: h, foregroundColor: attRed, side: const BorderSide(color: attRed)),
+          style: OutlinedButton.styleFrom(minimumSize: h, foregroundColor: attRed, side: BorderSide(color: attRed)),
           onPressed: () => _rejectReq(q),
           icon: const Icon(Icons.block_rounded, size: 18),
           label: const Text('ڕەتکردنەوە', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -975,7 +973,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
 
   bool get _wide => MediaQuery.sizeOf(context).width >= 1000;
 
-  Widget _newButton() => SizedBox(
+  Widget _newButton() => MinBox(
         height: 54,
         width: double.infinity,
         child: FilledButton.icon(
@@ -986,7 +984,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
           ),
           onPressed: () => _new(),
           icon: Icon(Icons.add_rounded, color: _gold),
-          label: const Text('چاکردنەوەی نوێ', style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
+          label: const Text('چاککردنەوەی نوێ', style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
         ),
       );
 
@@ -1074,7 +1072,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.car_repair_rounded, color: attRed, size: 28),
+          Icon(Icons.car_repair_rounded, color: attRed, size: 28),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -1082,7 +1080,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
               children: [
                 Text(
                   'لە وەرشەدایە • ${v.shopDays} ڕۆژ',
-                  style: const TextStyle(color: attRed, fontWeight: FontWeight.w900, fontSize: AppText.lg),
+                  style: TextStyle(color: attRed, fontWeight: FontWeight.w900, fontSize: AppText.lg),
                 ),
                 Text(
                   [
@@ -1137,7 +1135,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('ئامار و بەراورد', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-                      Text('خەرجی چاکردنەوە و گاز، مانگ بە مانگ، بەراورد لەگەڵ ئۆتۆمبێلەکانی تر',
+                      Text('خەرجی چاککردنەوە و گاز، مانگ بە مانگ، بەراورد لەگەڵ ئۆتۆمبێلەکانی تر',
                           style: TextStyle(color: _muted, fontSize: AppText.sm)),
                     ],
                   ),
@@ -1169,7 +1167,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: attRed),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attRed)),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('بیسڕەوە'),
             ),
@@ -1232,7 +1230,7 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
           RepairRequestCard(key: Key('ws-rej-${q.id}'), r: q, onTap: () => openRepairRequest(context, q)),
         const SizedBox(height: 18),
       ],
-      _Title('مێژووی چاکردنەوە (${done.length})', Icons.history_rounded, AppColors.deepText),
+      _Title('مێژووی چاککردنەوە (${done.length})', Icons.history_rounded, AppColors.deepText),
       if (done.isEmpty)
         Container(
           padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
@@ -1244,10 +1242,10 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
           child: Column(children: [
             Icon(Icons.handyman_outlined, size: 40, color: _muted),
             const SizedBox(height: 10),
-            const Text('هێشتا هیچ چاکردنەوەیەک تۆمار نەکراوە',
+            const Text('هێشتا هیچ چاککردنەوەیەک تۆمار نەکراوە',
                 textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
-            Text('هەر چاکردنەوەیەک تۆماری بکەیت لێرە دەمێنێتەوە.',
+            Text('هەر چاککردنەوەیەک تۆماری بکەیت لێرە دەمێنێتەوە.',
                 textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: AppText.sm)),
           ]),
         ),
@@ -1264,12 +1262,9 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
       child: Scaffold(
         backgroundColor: _bg,
         appBar: AppBar(
-          backgroundColor: _deep,
           foregroundColor: Colors.white,
           surfaceTintColor: Colors.transparent,
-          centerTitle: false,
           title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(_v.label, style: const TextStyle(fontWeight: FontWeight.w900)),
               Text(vehicleCode(_v.id), style: const TextStyle(fontSize: AppText.sm, color: Colors.white70)),
@@ -1374,7 +1369,7 @@ class _VehicleHead extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        gradient: LinearGradient(colors: [AppColors.ink, _deep], begin: Alignment.topRight, end: Alignment.bottomLeft),
+        gradient: LinearGradient(colors: [const Color(0xFF06221A), _deep], begin: Alignment.topRight, end: Alignment.bottomLeft),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1414,7 +1409,7 @@ class _VehicleHead extends StatelessWidget {
             children: [
               stat('ئەم مانگە', '${money(v.costMonth)} د'),
               stat('ئەمساڵ', '${money(v.costYear)} د'),
-              stat('چاکردنەوە', '${v.countYear}'),
+              stat('چاککردنەوە', '${v.countYear}'),
             ],
           ),
           if (v.fuelMonth > 0 || v.kmMonth > 0) ...[
@@ -1437,7 +1432,7 @@ class _VehicleHead extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     [
-                      'چاکردنەوە ${money(v.costMonth)}',
+                      'چاککردنەوە ${money(v.costMonth)}',
                       'گاز ${storeQty(v.fuelMonth)} لیتر = ${money(v.fuelCostMonth)}',
                       '${storeQty(v.kmMonth.round())} کم',
                       if (v.perKm != null) '${money(v.perKm!)} د بۆ هەر کم',
@@ -1501,7 +1496,7 @@ class _OpenCard extends StatelessWidget {
   );
 }
 
-/// کارتی چاکردنەوەیەک: کلیک ← پارچەکان
+/// کارتی چاککردنەوەیەک: کلیک ← پارچەکان
 class RepairCard extends StatefulWidget {
   const RepairCard({
     super.key,
@@ -1675,12 +1670,12 @@ class _RepairCardState extends State<RepairCard> {
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Row(children: [
-                      const Icon(Icons.cancel_rounded, size: 16, color: attRed),
+                      Icon(Icons.cancel_rounded, size: 16, color: attRed),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           'شۆفێر دەڵێت ئەمە نەکراوە${(r.confirmNote ?? '').isEmpty ? '' : ': ${r.confirmNote}'}',
-                          style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: attRed),
+                          style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: attRed),
                         ),
                       ),
                     ]),
@@ -1745,7 +1740,7 @@ class WorkshopReportScreen extends StatefulWidget {
   const WorkshopReportScreen({super.key, this.initial, this.preview});
   final ReportRange? initial;
 
-  /// بۆ تاقیکردنەوە: تێچووی ئۆتۆمبێلەکان و چاکردنەوەکان بەبێ سێرڤەر
+  /// بۆ تاقیکردنەوە: تێچووی ئۆتۆمبێلەکان و چاککردنەوەکان بەبێ سێرڤەر
   final (List<VehicleCost>, List<Repair>)? preview;
 
   @override
@@ -1812,24 +1807,24 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
         heading: 'ڕاپۆرتی وەرشە',
         period: _range.label,
         kpis: [
-          HubPdfKpi('تێچووی چاکردنەوە', '${money(r.cost)} د.', reportDelta(r.cost, r.prevCost, _range.prevLabel).text),
-          HubPdfKpi('چاکردنەوە', '${r.repairs}', '${r.vehicleCount} ئۆتۆمبێل'),
+          HubPdfKpi('تێچووی چاککردنەوە', '${money(r.cost)} د.', reportDelta(r.cost, r.prevCost, _range.prevLabel).text),
+          HubPdfKpi('چاککردنەوە', '${r.repairs}', '${r.vehicleCount} ئۆتۆمبێل'),
           HubPdfKpi('پارچە', '${money(r.parts)} د.'),
           HubPdfKpi('کرێی وەستا', '${money(r.labor)} د.'),
           if (_fuelCost > 0) HubPdfKpi('تێچووی گاز', '${money(_fuelCost)} د.'),
           HubPdfKpi('کراوە', '${r.open}', r.openOld > 0 ? '${r.openOld} زیاتر لە ٧ ڕۆژ' : ''),
         ],
         attention: [
-          if (r.openOld > 0) '${r.openOld} چاکردنەوە زیاتر لە ٧ ڕۆژە کراوەیە و تەواو نەکراوە',
+          if (r.openOld > 0) '${r.openOld} چاککردنەوە زیاتر لە ٧ ڕۆژە کراوەیە و تەواو نەکراوە',
           for (final v in rows)
-            if (v.repeats > 0) '${v.vehicle}: ${v.repeats} چاکردنەوەی دووبارە لەم ماوەیەدا',
+            if (v.repeats > 0) '${v.vehicle}: ${v.repeats} چاککردنەوەی دووبارە لەم ماوەیەدا',
           for (final v in rows)
             if (v.downDays >= 3) '${v.vehicle}: ${v.downDays} ڕۆژ وەستاو بووە',
         ],
         tables: [
           HubPdfTable(
             'تێچوو بەپێی ئۆتۆمبێل',
-            const ['ئۆتۆمبێل', 'چاکردنەوە', 'پارچە', 'وەستا', 'گاز', 'کۆ', 'ڕۆژی وەستاو'],
+            const ['ئۆتۆمبێل', 'چاککردنەوە', 'پارچە', 'وەستا', 'گاز', 'کۆ', 'ڕۆژی وەستاو'],
             [
               for (final v in rows)
                 [
@@ -1849,12 +1844,12 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
             [for (final k in r.kinds) [repairKinds[k.kind] ?? k.kind, '${k.n}', money(k.cost)]],
           ),
           HubPdfTable(
-            'بەپێی شوێنی چاکردنەوە',
+            'بەپێی شوێنی چاککردنەوە',
             const ['شوێن', 'ژمارە', 'تێچوو'],
             [for (final s in r.shops) [s.shop, '${s.n}', money(s.cost)]],
           ),
           HubPdfTable(
-            'هەموو چاکردنەوەکان',
+            'هەموو چاککردنەوەکان',
             const ['ڕێکەوت', 'ئۆتۆمبێل', 'جۆر', 'کار', 'تێچوو'],
             [
               for (final x in _all ?? const <Repair>[])
@@ -1878,15 +1873,13 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
         child: Scaffold(
           backgroundColor: _bg,
           appBar: AppBar(
-            backgroundColor: _deep,
             foregroundColor: Colors.white,
             surfaceTintColor: Colors.transparent,
             title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('ڕاپۆرتی وەرشە', style: TextStyle(fontWeight: FontWeight.w900)),
                 Text(
-                  'تێچووی چاکردنەوە و گازی هەر ئۆتۆمبێلێک',
+                  'تێچووی چاککردنەوە و گازی هەر ئۆتۆمبێلێک',
                   style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: AppText.sm),
                 ),
               ],
@@ -1938,18 +1931,18 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
 
   Widget _hero(WorkshopReport r) => ReportHero(
         key: const Key('ws-hero'),
-        label: 'تێچووی چاکردنەوەی ئۆتۆمبێلەکان',
+        label: 'تێچووی چاککردنەوەی ئۆتۆمبێلەکان',
         value: money(r.cost),
         unit: 'دینار',
         delta: reportDelta(r.cost, r.prevCost, _range.prevLabel),
         minis: [
-          (Icons.build_rounded, '${r.repairs}', 'چاکردنەوە'),
+          (Icons.build_rounded, '${r.repairs}', 'چاککردنەوە'),
           (Icons.local_shipping_rounded, '${r.vehicleCount}', 'ئۆتۆمبێل'),
           (Icons.pending_actions_rounded, '${r.open}', 'کراوە'),
           (Icons.local_gas_station_rounded, _fuelCost > 0 ? money(_fuelCost) : '—', 'گاز (د.)'),
         ],
         note: r.prevRepairs > 0 || r.repairs > 0
-            ? '${_range.prevLabel}: ${r.prevRepairs} چاکردنەوە بە ${money(r.prevCost)} دینار'
+            ? '${_range.prevLabel}: ${r.prevRepairs} چاککردنەوە بە ${money(r.prevCost)} دینار'
             : null,
       );
 
@@ -1966,7 +1959,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
       title: 'تێچوو بۆ چی ڕۆیشتووە',
       icon: Icons.pie_chart_outline_rounded,
       child: total <= 0
-          ? const ReportEmpty('لەم ماوەیەدا هیچ چاکردنەوەیەک تەواو نەکراوە')
+          ? const ReportEmpty('لەم ماوەیەدا هیچ چاککردنەوەیەک تەواو نەکراوە')
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -2028,8 +2021,8 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
             Expanded(
               child: Text(
                 r.openOld > 0
-                    ? '${r.open} چاکردنەوە کراوەیە؛ ${r.openOld} یان زیاتر لە ٧ ڕۆژە تەواو نەکراون'
-                    : '${r.open} چاکردنەوە ئێستا کراوەیە و چاوەڕێی تەواوبوونە',
+                    ? '${r.open} چاککردنەوە کراوەیە؛ ${r.openOld} یان زیاتر لە ٧ ڕۆژە تەواو نەکراون'
+                    : '${r.open} چاککردنەوە ئێستا کراوەیە و چاوەڕێی تەواوبوونە',
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
@@ -2051,7 +2044,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
     final sTop = r.shops.fold<num>(0, (a, k) => k.cost > a ? k.cost : a);
     final Widget body = switch (_tab) {
       _WsTab.vehicles => rows.isEmpty
-          ? const ReportEmpty('لەم ماوەیەدا هیچ چاکردنەوە و گازێک نییە')
+          ? const ReportEmpty('لەم ماوەیەدا هیچ چاککردنەوە و گازێک نییە')
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -2061,7 +2054,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
                     rank: i + 1,
                     title: rows[i].vehicle,
                     sub: [
-                      '${rows[i].repairs} چاکردنەوە',
+                      '${rows[i].repairs} چاککردنەوە',
                       if (rows[i].fuelLiters > 0) 'گاز ${storeQty(rows[i].fuelLiters)} لیتر',
                       if (rows[i].perKm != null) '${money(rows[i].perKm!)} د/کم',
                     ].join(' • '),
@@ -2085,7 +2078,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
               ],
             ),
       _WsTab.kinds => r.kinds.isEmpty
-          ? const ReportEmpty('هیچ چاکردنەوەیەک نییە')
+          ? const ReportEmpty('هیچ چاککردنەوەیەک نییە')
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -2101,7 +2094,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
               ],
             ),
       _WsTab.shops => r.shops.isEmpty
-          ? const ReportEmpty('شوێنی چاکردنەوە تۆمار نەکراوە')
+          ? const ReportEmpty('شوێنی چاککردنەوە تۆمار نەکراوە')
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -2109,7 +2102,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
                   ReportRank(
                     rank: i + 1,
                     title: r.shops[i].shop,
-                    sub: '${r.shops[i].n} چاکردنەوە',
+                    sub: '${r.shops[i].n} چاککردنەوە',
                     value: '${money(r.shops[i].cost)} د',
                     share: sTop <= 0 ? 0 : (r.shops[i].cost / sTop).toDouble(),
                     color: _gold,
@@ -2117,7 +2110,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
               ],
             ),
       _WsTab.repairs => all.isEmpty
-          ? const ReportEmpty('هیچ چاکردنەوەیەک نییە')
+          ? const ReportEmpty('هیچ چاککردنەوەیەک نییە')
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [for (final x in all) RepairCard(r: x, showVehicle: true)],
@@ -2169,11 +2162,11 @@ class _StaffSheetState extends State<_StaffSheet> {
   @override
   Widget build(BuildContext context) => StoreSheet(
     title: 'بەرپرسانی وەرشە',
-    subtitle: 'ستافی ئیدارە: کێ دەتوانێت چاکردنەوە تۆمار بکات',
+    subtitle: 'ستافی ئیدارە: کێ دەتوانێت چاککردنەوە تۆمار بکات',
     icon: Icons.engineering_rounded,
     children: [
       Text(
-        'ئەو کەسانەی لە ستافی ئیدارە لێرە هەڵیاندەبژێریت، لە ئەپەکەیان دوگمەی «وەرشە» دەبینن: داواکاری شۆفێر دەبینن، قبوڵ یان ڕەتی دەکەنەوە، چاکردنەوە تۆمار دەکەن و مێژووەکە دەبینن.',
+        'ئەو کەسانەی لە ستافی ئیدارە لێرە هەڵیاندەبژێریت، لە ئەپەکەیان دوگمەی «وەرشە» دەبینن: داواکاری شۆفێر دەبینن، قبوڵ یان ڕەتی دەکەنەوە، چاککردنەوە تۆمار دەکەن و مێژووەکە دەبینن.',
         style: TextStyle(color: _muted, height: 1.5),
       ),
       const SizedBox(height: 8),

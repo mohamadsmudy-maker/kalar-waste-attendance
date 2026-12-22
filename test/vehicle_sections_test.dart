@@ -38,7 +38,7 @@ void main() {
     expect(find.text('هێشتا سووتەمەنی وەرنەگیراوە'), findsOneWidget);
   });
 
-  testWidgets('QRی سەیارە: کۆدی ستیکەر و نامەی پشتڕاستکردنەوە', (t) async {
+  testWidgets('QRی ئۆتۆمبێل: کۆدی ستیکەر و نامەی پشتڕاستکردنەوە', (t) async {
     expect(vehicleQrData(30), 'KV:30');
     await _pump(
       t,

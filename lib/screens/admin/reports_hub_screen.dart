@@ -440,7 +440,6 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       child: Scaffold(
         backgroundColor: AppColors.wash,
         appBar: AppBar(
-          backgroundColor: _deep,
           foregroundColor: Colors.white,
           automaticallyImplyLeading: !widget.embedded,
           primary: !widget.embedded,
@@ -1641,7 +1640,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           value: _l(_ws, () => _money(ws.fold<num>(0, (a, v) => a + v.total))),
           sub: _l(
             _ws,
-            () => '${ws.fold<int>(0, (a, v) => a + v.repairs)} چاکردنەوە',
+            () => '${ws.fold<int>(0, (a, v) => a + v.repairs)} چاککردنەوە',
           ),
         ),
         _Kpi(
@@ -1650,7 +1649,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           color: attRed,
           label: 'ڕۆژی وەستان',
           value: _l(_ws, () => '$down ڕۆژ'),
-          sub: _l(_rep, () => '${rep.length} چاکردنەوەی دووبارە'),
+          sub: _l(_rep, () => '${rep.length} چاککردنەوەی دووبارە'),
         ),
         _Kpi(
           icon: Icons.description_rounded,
@@ -1705,7 +1704,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           'تێچووی ئۆتۆمبێلەکان',
           [
             'ئۆتۆمبێل',
-            'چاکردنەوە',
+            'چاککردنەوە',
             'پارچە',
             'دەستکار',
             'گاز',
@@ -1742,7 +1741,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                       Icons.local_shipping_rounded,
                       '${v.vehicle} • ${_money(v.all)}',
                       [
-                        '${v.repairs} چاکردنەوە',
+                        '${v.repairs} چاککردنەوە',
                         if (v.downDays > 0) '${v.downDays} ڕۆژ وەستاو',
                         if (v.repeats > 0) '${v.repeats} دووبارە',
                         if (v.perKm != null) '${_num(v.perKm!)} د/کم',
@@ -1768,11 +1767,11 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                 ], empty: 'کیلۆمەتر تۆمار نەکراوە'),
         ),
         _card(
-          title: 'چاکردنەوەی دووبارە (٩٠ ڕۆژ)',
+          title: 'چاککردنەوەی دووبارە (٩٠ ڕۆژ)',
           icon: Icons.replay_rounded,
           excel: (
-            'چاکردنەوەی دووبارە',
-            ['ئۆتۆمبێل', 'چاکردنەوە', 'بەروار', 'پێشووتر', 'ماوە (ڕۆژ)'],
+            'چاککردنەوەی دووبارە',
+            ['ئۆتۆمبێل', 'چاککردنەوە', 'بەروار', 'پێشووتر', 'ماوە (ڕۆژ)'],
             [
               for (final r in rep)
                 [
@@ -1787,7 +1786,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           child: _rep.busy
               ? _loading()
               : rep.isEmpty
-              ? _ok('هیچ چاکردنەوەیەکی دووبارە نییە')
+              ? _ok('هیچ چاککردنەوەیەکی دووبارە نییە')
               : Column(
                   children: [
                     for (final r in rep.take(8))
@@ -1854,7 +1853,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
         ),
         _tile(
           Icons.local_shipping_rounded,
-          'سەیارەکان',
+          'ئۆتۆمبێلەکان',
           'پڕۆفایل، بەڵگەنامە، تێچوو و بەراورد',
           () => _tab(ReportsHubScreen.tabVehicles),
         ),
@@ -1873,7 +1872,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
         _tile(
           Icons.build_circle_rounded,
           'ڕاپۆرتی وەرشە',
-          'تێچوو، پارچە، وەستا و چاکردنەوەی کراوە',
+          'تێچوو، پارچە، وەستا و چاککردنەوەی کراوە',
           () => _push(const WorkshopReportScreen()),
         ),
       ]),
@@ -2419,7 +2418,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
         ),
         HubPdfTable(
           'تێچووی ئۆتۆمبێلەکان',
-          const ['ئۆتۆمبێل', 'چاکردنەوە', 'کۆ', 'ڕۆژی وەستان'],
+          const ['ئۆتۆمبێل', 'چاککردنەوە', 'کۆ', 'ڕۆژی وەستان'],
           [
             for (final v in ws.take(15))
               [v.vehicle, '${v.repairs}', _num(v.all), '${v.downDays}'],

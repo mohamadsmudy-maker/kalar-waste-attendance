@@ -166,10 +166,10 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
       sections: [
         SheetSection(null, grid: true, [
           const SheetAction('profile', Icons.account_circle_rounded, 'پرۆفایل', subtitle: 'زانیاری و بەڵگەنامە'),
-          const SheetAction('calendar', Icons.calendar_month_rounded, 'ڕۆژژمێر',
+          SheetAction('calendar', Icons.calendar_month_rounded, 'ڕۆژژمێر',
               subtitle: 'ئامادەبوونی مانگ', color: attBlue),
           if (w.phone.isNotEmpty)
-            const SheetAction('call', Icons.call_rounded, 'پەیوەندی', subtitle: 'تەلەفۆن', color: attGreen),
+            SheetAction('call', Icons.call_rounded, 'پەیوەندی', subtitle: 'تەلەفۆن', color: attGreen),
         ]),
         SheetSection('ئەکاونت و ناسنامە', [
           SheetAction('account', Icons.key_rounded, 'ئەکاونتی ئەپ',
@@ -189,10 +189,10 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
           SheetAction('edit', Icons.edit_note_rounded, 'دەستکاری / مووچە',
               subtitle: 'ناو، تیم، شەفت، مووچە و ژمارەی مۆبایل', color: AppColors.warn),
           if (w.active)
-            const SheetAction('deactivate', Icons.person_off_rounded, 'لابردن',
+            SheetAction('deactivate', Icons.person_off_rounded, 'لابردن',
                 subtitle: 'لە لیست و مووچە دەردەچێت؛ مێژووەکەی دەمێنێت', color: attRed)
           else
-            const SheetAction('activate', Icons.settings_backup_restore_rounded, 'گەڕاندنەوە',
+            SheetAction('activate', Icons.settings_backup_restore_rounded, 'گەڕاندنەوە',
                 subtitle: 'دووبارە دەبێتەوە بە کارمەندی چالاک', color: attGreen),
         ]),
       ],

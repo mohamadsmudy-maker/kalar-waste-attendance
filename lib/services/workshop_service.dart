@@ -1,6 +1,6 @@
 // lib/services/workshop_service.dart
 //
-// 🔧 وەرشە: چاکردنەوەی ئۆتۆمبێلەکان — پارچە، ژمارەی وەسڵ، نرخ، وێنەی وەسڵ، کیلۆمەتر.
+// 🔧 وەرشە: چاککردنەوەی ئۆتۆمبێلەکان — پارچە، ژمارەی وەسڵ، نرخ، وێنەی وەسڵ، کیلۆمەتر.
 // تەنها ئەدمین و ئەو چاودێرانەی ئەدمین کردوونی بە «بەرپرسی وەرشە».
 import 'dart:typed_data';
 
@@ -16,7 +16,7 @@ String _s(Object? v) => v == null ? '' : '$v';
 
 /// جۆرەکانی کار: (ناو، ئایکۆن-کۆد)
 const repairKinds = <String, String>{
-  'repair': 'چاکردنەوە',
+  'repair': 'چاککردنەوە',
   'oil': 'گۆڕینی زەیت',
   'service': 'سێرڤیس',
   'tires': 'تایە',
@@ -69,7 +69,7 @@ class WorkshopVehicle {
   /// چەند ڕۆژە لە وەرشەدایە (ڕۆژی یەکەم = ١)
   int get shopDays => shopSince == null ? 0 : DateTime.now().difference(shopSince!).inDays + 1;
 
-  /// چاکردنەوە + گاز لەم مانگەدا
+  /// چاککردنەوە + گاز لەم مانگەدا
   num get totalMonth => costMonth + fuelCostMonth;
 
   /// دینار بۆ هەر کیلۆمەترێک (null ئەگەر کیلۆمەتر کەم بێت)
@@ -113,7 +113,7 @@ class WorkshopVehicle {
   );
 }
 
-/// چاکردنەوەیەک کە هەمان کاری پێشووی لە ماوەی ٣٠ ڕۆژدا دووبارە کردووەتەوە
+/// چاککردنەوەیەک کە هەمان کاری پێشووی لە ماوەی ٣٠ ڕۆژدا دووبارە کردووەتەوە
 class RepeatRepair {
   const RepeatRepair({
     required this.repairId,
@@ -284,7 +284,7 @@ class VehicleMonth {
   final int month, repairs, downDays;
   final num parts, labor, total, fuelLiters, fuelCost, km;
 
-  /// تێچووی چاکردنەوە بەپێی جۆر
+  /// تێچووی چاککردنەوە بەپێی جۆر
   final Map<String, num> kinds;
 
   num get all => total + fuelCost;
@@ -423,7 +423,7 @@ class WorkshopService {
     ];
   }
 
-  /// چاکردنەوە دووبارەکانی ٩٠ ڕۆژی ڕابردوو
+  /// چاککردنەوە دووبارەکانی ٩٠ ڕۆژی ڕابردوو
   static Future<List<RepeatRepair>> repeats({int days = 90}) async {
     final r = await _db.rpc('workshop_repeats', params: {'p_days': days}) as List;
     return [for (final m in r) RepeatRepair.fromMap(m as Map)];
@@ -517,7 +517,7 @@ class WorkshopService {
         'p_scanned': scanned,
       };
     return Outbox.run(
-      label: 'چاکردنەوە${label.isEmpty ? '' : ': $label'} • ${work.trim()}',
+      label: 'چاککردنەوە${label.isEmpty ? '' : ': $label'} • ${work.trim()}',
       call: {'rpc': 'workshop_save', 'params': params},
       photo: photoBytes,
       photoBucket: 'workshop',

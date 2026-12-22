@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../services/attendance_service.dart';
 import 'attendance_widgets.dart';
 import '../widgets/app_window.dart';
+import '../widgets/min_box.dart';
 
 typedef RemoveSender = Future<String> Function(String reason);
 
@@ -162,12 +163,12 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                             style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700),
                           ),
                         ),
-                      SizedBox(
+                      MinBox(
                         height: 54,
                         child: FilledButton.icon(
                           key: const Key('remove-send'),
                           style: FilledButton.styleFrom(
-                            backgroundColor: attRed,
+                            backgroundColor: AppColors.fill(attRed),
                             disabledBackgroundColor: AppColors.line,
                             disabledForegroundColor: AppColors.muted,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
@@ -189,7 +190,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
   Widget _infoBox() => Container(
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(color: attBlue.withValues(alpha: .08), borderRadius: BorderRadius.circular(AppRadius.md)),
-    child: const Row(
+    child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(Icons.info_outline_rounded, size: 18, color: attBlue),
@@ -226,7 +227,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: on ? attRed : _soft,
+                  color: on ? AppColors.fill(attRed) : _soft,
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Icon(_icons[r] ?? Icons.label_rounded, size: 18, color: on ? Colors.white : AppColors.muted),
@@ -239,7 +240,7 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
                     style: TextStyle(fontWeight: on ? FontWeight.w900 : FontWeight.w700, fontSize: AppText.md,
                         color: on ? attRed : AppColors.ink)),
               ),
-              if (on) const Icon(Icons.check_circle_rounded, size: 18, color: attRed),
+              if (on) Icon(Icons.check_circle_rounded, size: 18, color: attRed),
             ]),
           ),
         ),
@@ -257,12 +258,12 @@ class _RemoveRequestSheetState extends State<RemoveRequestSheet> {
     ),
     child: Row(
       children: [
-        const Icon(Icons.error_outline_rounded, color: attRed, size: 20),
+        Icon(Icons.error_outline_rounded, color: attRed, size: 20),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             msg,
-            style: const TextStyle(color: attRed, fontWeight: FontWeight.w600),
+            style: TextStyle(color: attRed, fontWeight: FontWeight.w600),
           ),
         ),
       ],

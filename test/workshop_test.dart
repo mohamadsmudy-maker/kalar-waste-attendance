@@ -142,7 +142,7 @@ void main() {
     await t.tap(find.byKey(const Key('repair-save')));
     await t.pumpAndSettle();
     expect(find.textContaining('بنووسە چی کرا'), findsOneWidget);
-    await t.enterText(find.byKey(const Key('repair-work')), 'چاکردنی دەرگا');
+    await t.enterText(find.byKey(const Key('repair-work')), 'چاککردنی دەرگا');
     await t.enterText(find.byKey(const Key('part-name-0')), 'قفڵ');
     await t.enterText(find.byKey(const Key('part-qty-0')), '0');
     await t.tap(find.byKey(const Key('repair-save')));

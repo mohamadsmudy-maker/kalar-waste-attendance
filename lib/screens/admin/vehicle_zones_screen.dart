@@ -1,8 +1,8 @@
 // lib/screens/admin/vehicle_zones_screen.dart
 //
-// 🚛🏘️ گەڕەکی سەیارەکان: کام سەیارە لە کام گەڕەک و لە کام شەفت کار دەکات.
-// نەخشەی تاریک بە گەڕەکەکان؛ هەر گەڕەکێک ژمارەی سەیارەکانی لەسەرە،
-// گەڕەکی بێ سەیارە بە خۆڵەمێشی دەردەکەوێت. ئەدمین لە نەخشە یان لە لیستەوە دەیگۆڕێت.
+// 🚛🏘️ گەڕەکی ئۆتۆمبێلەکان: کام ئۆتۆمبێل لە کام گەڕەک و لە کام شەفت کار دەکات.
+// نەخشەی تاریک بە گەڕەکەکان؛ هەر گەڕەکێک ژمارەی ئۆتۆمبێلەکانی لەسەرە،
+// گەڕەکی بێ ئۆتۆمبێل بە خۆڵەمێشی دەردەکەوێت. ئەدمین لە نەخشە یان لە لیستەوە دەیگۆڕێت.
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -33,7 +33,7 @@ class VehicleZonesScreen extends StatefulWidget {
 
   final bool isAdmin;
 
-  /// سەیارەیەک لە سەرەتاوە دیاری بکرێت
+  /// ئۆتۆمبێلێک لە سەرەتاوە دیاری بکرێت
   final int? focusVehicleId;
 
   /// بۆ تاقیکردنەوە: لەبری Supabase
@@ -114,7 +114,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
 
   Iterable<VehicleZone> get _shown => _zones.where((z) => _shift == null || z.shift == _shift);
 
-  /// سەیارەکانی هەر گەڕەکێک (بەپێی فلتەری شەفت)
+  /// ئۆتۆمبێلەکانی هەر گەڕەکێک (بەپێی فلتەری شەفت)
   Map<String, List<VehicleZone>> get _byHood {
     final m = <String, List<VehicleZone>>{};
     for (final z in _shown) {
@@ -170,7 +170,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
       for (final e in res.entries) {
         await VehicleZoneService.setVehicleShift(v.id, e.key, e.value);
       }
-      if (mounted) attSnack(context, 'گەڕەکەکانی سەیارەی ${v.name} پاشەکەوت کران');
+      if (mounted) attSnack(context, 'گەڕەکەکانی ئۆتۆمبێلی ${v.name} پاشەکەوت کران');
     } catch (_) {
       if (!mounted) return;
       setState(() => _zones = before);
@@ -188,7 +188,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
         final mine = [for (final z in _zones) if (z.hood == h.name && _v(z.vehicleId) != null) z];
         return AttSheetFrame(
           title: h.name,
-          subtitle: mine.isEmpty ? 'هیچ سەیارەیەک بۆ ئەم گەڕەکە دیاری نەکراوە' : '${{for (final z in mine) z.vehicleId}.length} سەیارە • ${h.areaKm2.toStringAsFixed(2)} کم چوارگۆشە',
+          subtitle: mine.isEmpty ? 'هیچ ئۆتۆمبێلێک بۆ ئەم گەڕەکە دیاری نەکراوە' : '${{for (final z in mine) z.vehicleId}.length} ئۆتۆمبێل • ${h.areaKm2.toStringAsFixed(2)} کم چوارگۆشە',
           icon: Icons.location_city_rounded,
           accent: c,
           button: attSheetButton(
@@ -208,14 +208,14 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
                             setSheet(() {});
                           },
                           icon: const Icon(Icons.add_rounded, size: 18),
-                          label: const Text('سەیارە'),
+                          label: const Text('ئۆتۆمبێل'),
                         )),
               Builder(builder: (_) {
                 final list = [for (final z in mine) if (z.shift == s.key) z];
                 if (list.isEmpty) {
                   return Padding(
                     padding: EdgeInsets.only(bottom: 4),
-                    child: Text('— بێ سەیارە', style: TextStyle(color: AppColors.muted)),
+                    child: Text('— بێ ئۆتۆمبێل', style: TextStyle(color: AppColors.muted)),
                   );
                 }
                 return Wrap(spacing: 8, runSpacing: 8, children: [
@@ -241,11 +241,11 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
 
   Future<Vehicle?> _pickVehicle(BuildContext ctx, {Set<int> exclude = const {}}) => attPickSheet<Vehicle>(
         ctx,
-        title: 'کام سەیارە؟',
+        title: 'کام ئۆتۆمبێل؟',
         icon: Icons.local_shipping_rounded,
         options: [
           for (final v in _vehicles)
-            if (!exclude.contains(v.id)) (v, 'سەیارەی ${v.name}', v.driverName),
+            if (!exclude.contains(v.id)) (v, 'ئۆتۆمبێلی ${v.name}', v.driverName),
         ],
       );
 
@@ -344,7 +344,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
                               const Icon(Icons.local_shipping_rounded, color: Color(0xFF7FD8B0)),
                               const SizedBox(width: 8),
                               const Expanded(
-                                child: Text('گەڕەکی سەیارەکان',
+                                child: Text('گەڕەکی ئۆتۆمبێلەکان',
                                     style: TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
                               ),
                               ValueListenableBuilder<MapStyle>(
@@ -362,7 +362,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
                             height: 36,
                             child: ListView(scrollDirection: Axis.horizontal, children: [
                               if (_focus != null && _v(_focus!) != null)
-                                _chip('سەیارەی ${_v(_focus!)!.name}  ✕', true, () => setState(() => _focus = null),
+                                _chip('ئۆتۆمبێلی ${_v(_focus!)!.name}  ✕', true, () => setState(() => _focus = null),
                                     color: Color(vehicleZoneColor(_focus!)), key: 'zfocus-clear'),
                               _chip('هەموو شەفتەکان', _shift == null, () => setState(() => _shift = null), key: 'zshift-all'),
                               for (final s in _shifts)
@@ -374,7 +374,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
                     ),
                   ),
 
-                  // ── لیستی سەیارەکان ──
+                  // ── لیستی ئۆتۆمبێلەکان ──
                   DraggableScrollableSheet(
                     initialChildSize: .3,
                     minChildSize: .12,
@@ -400,16 +400,16 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
                           Expanded(child: _stat(Icons.location_city_rounded, '$covered / ${_hoods.length}', 'گەڕەکی داپۆشراو', const Color(0xFF7FD8B0))),
                           const SizedBox(width: 8),
                           Expanded(
-                              child: _stat(Icons.report_rounded, '${_hoods.length - covered}', 'گەڕەکی بێ سەیارە',
+                              child: _stat(Icons.report_rounded, '${_hoods.length - covered}', 'گەڕەکی بێ ئۆتۆمبێل',
                                   _hoods.length - covered > 0 ? const Color(0xFFFF8A80) : const Color(0xFF7FD8B0))),
                           const SizedBox(width: 8),
-                          Expanded(child: _stat(Icons.local_shipping_rounded, '$used', 'سەیارەی دیاریکراو', const Color(0xFF9DB4FF))),
+                          Expanded(child: _stat(Icons.local_shipping_rounded, '$used', 'ئۆتۆمبێلی دیاریکراو', const Color(0xFF9DB4FF))),
                         ]),
                         const SizedBox(height: 14),
                         if (_vehicles.isEmpty)
                           const Padding(
                             padding: EdgeInsets.all(20),
-                            child: Text('هیچ سەیارەیەک نییە', textAlign: TextAlign.center, style: TextStyle(color: _soft)),
+                            child: Text('هیچ ئۆتۆمبێلێک نییە', textAlign: TextAlign.center, style: TextStyle(color: _soft)),
                           ),
                         for (final v in _vehicles) _vehicleRow(v),
                       ]),
@@ -488,7 +488,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
-                    v.driverName == null ? 'سەیارەی ${v.name}' : 'سەیارەی ${v.name} • ${v.driverName}',
+                    v.driverName == null ? 'ئۆتۆمبێلی ${v.name}' : 'ئۆتۆمبێلی ${v.name} • ${v.driverName}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
@@ -535,7 +535,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
   }
 }
 
-/// ناوی گەڕەک + ژمارەی سەیارەکان لە ژێریدا
+/// ناوی گەڕەک + ژمارەی ئۆتۆمبێلەکان لە ژێریدا
 class _ZoneLabel extends StatelessWidget {
   const _ZoneLabel({required this.hood, required this.color, required this.vehicles, required this.onTap, this.dim = false});
 
@@ -547,7 +547,7 @@ class _ZoneLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Opacity(
-        // گەڕەکی بێ سەیارە کاڵترە بۆ ئەوەی نەخشەکە قەرەباڵغ نەبێت
+        // گەڕەکی بێ ئۆتۆمبێل کاڵترە بۆ ئەوەی نەخشەکە قەرەباڵغ نەبێت
         opacity: dim ? .45 : (vehicles.isEmpty ? .7 : 1),
         child: Center(
           child: GestureDetector(
@@ -621,7 +621,7 @@ class _VehicleChip extends StatelessWidget {
   }
 }
 
-/// دیاریکردنی گەڕەکەکانی سەیارەیەک بۆ هەر شەفتێک
+/// دیاریکردنی گەڕەکەکانی ئۆتۆمبێلێک بۆ هەر شەفتێک
 /// ئەنجام: shift → گەڕەکەکان (null = پاشگەزبوونەوە)
 Future<Map<String, Set<String>>?> showVehicleZoneEditor(
   BuildContext context, {
@@ -661,7 +661,7 @@ class _ZoneEditorState extends State<_ZoneEditor> {
     final shown = names.where((n) => _q.isEmpty || n.contains(_q)).toList();
     final cur = _sel[_shift] ?? <String>{};
     return AttSheetFrame(
-      title: 'گەڕەکەکانی سەیارەی ${widget.vehicle.name}',
+      title: 'گەڕەکەکانی ئۆتۆمبێلی ${widget.vehicle.name}',
       subtitle: widget.vehicle.driverName == null ? 'لە هەر شەفتێک کام گەڕەک؟' : 'شۆفێر: ${widget.vehicle.driverName}',
       icon: Icons.edit_location_alt_rounded,
       accent: c,

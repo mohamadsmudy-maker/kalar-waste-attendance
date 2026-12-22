@@ -42,7 +42,7 @@ Color get _muted => AppColors.muted;
 Color get _gold => AppColors.gold;
 Color get _amber => AppColors.warn;
 Color get _workerC => AppColors.brand;
-const _driverC = attBlue;
+Color get _driverC => attBlue;
 
 class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
   static const _monthNames = [
@@ -210,11 +210,9 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
       child: Scaffold(
         backgroundColor: _bg,
         appBar: AppBar(
-          backgroundColor: _deep,
           foregroundColor: Colors.white,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-          centerTitle: true,
           title: const Text('داشبۆردی ئامار', style: TextStyle(fontWeight: FontWeight.w900)),
           actions: [
             PopupMenuButton<int>(

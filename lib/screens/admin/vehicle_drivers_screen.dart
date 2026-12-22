@@ -1,6 +1,6 @@
 // lib/screens/admin/vehicle_drivers_screen.dart
 //
-// 👥 لیستی شۆفێر و کۆدی سەیارەکەی: ناو، کۆد (KV-0030)، تابلۆ، مۆبایل. گەڕان، فلتەر، کۆپی و PDF.
+// 👥 لیستی شۆفێر و کۆدی ئۆتۆمبێلەکەی: ناو، کۆد (KV-0030)، تابلۆ، مۆبایل. گەڕان، فلتەر، کۆپی و PDF.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -74,15 +74,15 @@ class _VehicleDriversScreenState extends State<VehicleDriversScreen> {
     try {
       final now = DateTime.now();
       final bytes = await HubPdf.build(
-        heading: 'لیستی شۆفێر و کۆدی سەیارە',
+        heading: 'لیستی شۆفێر و کۆدی ئۆتۆمبێل',
         period: '${now.year}/${now.month}/${now.day}',
         kpis: [
-          HubPdfKpi('سەیارە', '${list.length}'),
+          HubPdfKpi('ئۆتۆمبێل', '${list.length}'),
           HubPdfKpi('بە شۆفێر', '${list.where(_has).length}'),
           HubPdfKpi('بێ شۆفێر', '${list.where((v) => !_has(v)).length}'),
         ],
         tables: [
-          HubPdfTable('شۆفێر و سەیارەکەی', ['ژ', 'شۆفێر', 'مۆبایل', 'سەیارە', 'تابلۆ', 'کۆد'], [
+          HubPdfTable('شۆفێر و ئۆتۆمبێلەکەی', ['ژ', 'شۆفێر', 'مۆبایل', 'ئۆتۆمبێل', 'تابلۆ', 'کۆد'], [
             for (var i = 0; i < list.length; i++)
               [
                 '${i + 1}',
@@ -137,7 +137,7 @@ class _VehicleDriversScreenState extends State<VehicleDriversScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('شۆفێر و کۆدی سەیارە', style: TextStyle(fontWeight: FontWeight.w900)),
+          title: const Text('شۆفێر و کۆدی ئۆتۆمبێل', style: TextStyle(fontWeight: FontWeight.w900)),
           actions: [
             IconButton(
               key: const Key('vd-pdf'),
@@ -163,7 +163,7 @@ class _VehicleDriversScreenState extends State<VehicleDriversScreen> {
                             constraints: const BoxConstraints(maxWidth: 900),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                               Row(children: [
-                                kpi('all', Icons.local_shipping_rounded, 'سەیارە', all.length, AppColors.brand, _DFilter.all),
+                                kpi('all', Icons.local_shipping_rounded, 'ئۆتۆمبێل', all.length, AppColors.brand, _DFilter.all),
                                 const SizedBox(width: 8),
                                 kpi('with', Icons.badge_rounded, 'بە شۆفێر', withD, attBlue, _DFilter.withDriver),
                                 const SizedBox(width: 8),
@@ -221,7 +221,7 @@ class _VehicleDriversScreenState extends State<VehicleDriversScreen> {
                 color: has ? AppColors.mint : AppColors.hiVis.withValues(alpha: .12),
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-              child: Icon(has ? Icons.person_rounded : Icons.person_off_rounded, color: has ? AppColors.brand : AppColors.hiVis),
+              child: Icon(has ? Icons.person_rounded : Icons.person_off_rounded, color: has ? AppColors.brand : AppColors.hiVisText),
             ),
             const SizedBox(width: 12),
             Expanded(

@@ -120,7 +120,7 @@ class _MfaCodeScreenState extends State<MfaCodeScreen> {
                     _CodeField(controller: _c, onDone: _check, fieldKey: const Key('mfa-code')),
                     if (_error != null) ...[
                       const SizedBox(height: 6),
-                      Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: attRed)),
+                      Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: attRed)),
                     ],
                     const SizedBox(height: 14),
                     SizedBox(
@@ -337,7 +337,7 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                   ],
                   if (_error != null) ...[
                     const SizedBox(height: 10),
-                    Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: attRed)),
+                    Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: attRed)),
                   ],
                   const SizedBox(height: 22),
                   Text(
@@ -411,7 +411,7 @@ class _IdleSignOutState extends State<IdleSignOut> {
     _warned = true;
     ScaffoldMessenger.maybeOf(context)?.showMaterialBanner(MaterialBanner(
       content: const Text('بۆ پاراستن، دوای یەک خولەک لە ئەکاونتەکە دەچیتە دەرەوە. دەستێک بدە بە شاشەکە بۆ مانەوە.'),
-      leading: const Icon(Icons.timer_rounded, color: attOrange),
+      leading: Icon(Icons.timer_rounded, color: attOrange),
       actions: [TextButton(onPressed: _reset, child: const Text('دەمێنمەوە'))],
     ));
     _timer = Timer(const Duration(minutes: 1), _out);

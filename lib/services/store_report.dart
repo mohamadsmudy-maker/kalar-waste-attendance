@@ -393,7 +393,7 @@ class StoreReportService {
       ds.add([XCell(d.name, XStyle.name), c(d.vehicles.join('، ')), c(d.fuel), m(d.fuelValue), c(d.km.round())]);
     }
 
-    final wk = sheet('وەرشە', 'پارچەی مەخزەن بۆ چاکردنەوە', ['پارچە', 'یەکە', 'بڕ', 'بەها', 'ئۆتۆمبێل'], [24, 9, 9, 14, 10]);
+    final wk = sheet('وەرشە', 'پارچەی مەخزەن بۆ چاککردنەوە', ['پارچە', 'یەکە', 'بڕ', 'بەها', 'ئۆتۆمبێل'], [24, 9, 9, 14, 10]);
     for (final p in r.workshop) {
       wk.add([XCell(p.item, XStyle.name), c(p.unit), c(p.qty), m(p.value), c(p.vehicles)]);
     }

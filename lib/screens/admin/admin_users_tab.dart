@@ -419,7 +419,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                       if (u.deviceBlockedAt != null)
                         Text('⚠️ هەوڵی کردنەوە لە مۆبایلێکی تر: '
                             '${AttendanceService.dmy(u.deviceBlockedAt!)} ${attClock(u.deviceBlockedAt!)}',
-                            style: const TextStyle(color: attRed, fontWeight: FontWeight.w700)),
+                            style: TextStyle(color: attRed, fontWeight: FontWeight.w700)),
                       if (u.deviceBoundAt != null)
                         TextButton.icon(
                           onPressed: () {
@@ -555,7 +555,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
           child: Row(children: [
             Icon(i, size: 15, color: attRed),
             const SizedBox(width: 4),
-            Expanded(child: Text(t, style: const TextStyle(fontSize: AppText.sm, color: attRed, fontWeight: FontWeight.w700))),
+            Expanded(child: Text(t, style: TextStyle(fontSize: AppText.sm, color: attRed, fontWeight: FontWeight.w700))),
           ]),
         );
     return Card(
@@ -607,7 +607,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                     ]),
                   ),
                 if (u.role == 'pending')
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 4),
                     child: Text('دەست لێی بدە بۆ دانی ڕۆڵ',
                         style: TextStyle(fontSize: AppText.sm, color: attOrange, fontWeight: FontWeight.w700)),
@@ -698,14 +698,14 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(children: [
-                        const Icon(Icons.hourglass_top_rounded, color: attOrange),
+                        Icon(Icons.hourglass_top_rounded, color: attOrange),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text('$pending داواکاریی ئەکاونتی نوێ',
-                              style: const TextStyle(color: attOrange, fontWeight: FontWeight.w800)),
+                              style: TextStyle(color: attOrange, fontWeight: FontWeight.w800)),
                         ),
-                        const Text('بینین و پەسەندکردن', style: TextStyle(color: attOrange, fontWeight: FontWeight.w700)),
-                        const Icon(Icons.chevron_right_rounded, color: attOrange),
+                        Text('بینین و پەسەندکردن', style: TextStyle(color: attOrange, fontWeight: FontWeight.w700)),
+                        Icon(Icons.chevron_right_rounded, color: attOrange),
                       ]),
                     ),
                   ),

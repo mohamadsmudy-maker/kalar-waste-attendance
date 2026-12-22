@@ -229,7 +229,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
                               decoration: BoxDecoration(
-                                  color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
+                                  color: AppColors.fill(AppColors.hiVis), borderRadius: BorderRadius.circular(AppRadius.xl)),
                               child: Text('$n',
                                   style: const TextStyle(
                                       color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
@@ -270,7 +270,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.notifications_active_rounded, color: AppColors.hiVis, size: 20),
+          Icon(Icons.notifications_active_rounded, color: AppColors.hiVisText, size: 20),
           const SizedBox(width: 8),
           const Expanded(child: Text('ئاگادارییەکان', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg))),
           Container(
@@ -301,7 +301,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                 ),
                 if (items.length > 1)
                   Text('${items.length}',
-                      style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.hiVis, fontSize: AppText.lg)),
+                      style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.hiVisText, fontSize: AppText.lg)),
                 if (!(items.length == 1 && items.first.isEmpty))
                   Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 20),
               ]),
@@ -317,7 +317,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
           title: title,
           subtitle: '${items.length} دانە',
           icon: Icons.notifications_active_rounded,
-          accent: AppColors.hiVis,
+          accent: AppColors.hiVisText,
           children: [
             for (final t in items)
               Container(
@@ -328,7 +328,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                   borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
                 child: Row(children: [
-                  const Icon(Icons.groups_rounded, size: 20, color: AppColors.hiVis),
+                  Icon(Icons.groups_rounded, size: 20, color: AppColors.hiVisText),
                   const SizedBox(width: 10),
                   Expanded(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700))),
                 ]),
@@ -369,7 +369,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
       _StatTile(
         key: const ValueKey('stat-top'),
         icon: Icons.person_off_rounded,
-        color: AppColors.hiVis,
+        color: AppColors.hiVisText,
         title: 'زۆرترین ئامادەنەبوون',
         value: top == null ? '—' : '${s.topAbsent.length} کەس',
         sub: top == null ? 'هیچ کەس' : 'یەکەم: ${top.$2} (${top.$4})',
@@ -421,10 +421,10 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     'ڕۆژانە': 'ئامادەنەبوونی ئەمڕۆ',
     'ڕاپۆرت': 'مووچەی مانگ، چارت، Excel و PDF',
     'سکاڵاکان': 'شوێنی پاکنەکراوە',
-    'سەیارەکان': 'گەشت و سووتەمەنی',
+    'ئۆتۆمبێلەکان': 'گەشت و سووتەمەنی',
     'ئەکاونتەکان': 'ئەکاونتی ئەپ، پاسۆرد، کارت و باج',
     'مەخزەن': 'گاز، جل و کەرەستە',
-    'وەرشە': 'چاکردنەوەی ئۆتۆمبێل',
+    'وەرشە': 'چاککردنەوەی ئۆتۆمبێل',
     'ڕێکخستن': 'کاتی کار، تیم، پشوو و سویچەکان',
     'ڕاپۆرتەکان': 'چارت، لیست، PDF و Excel',
     'کۆنترۆڵ': 'سویچ و پشتگیری',
@@ -513,7 +513,8 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
                           for (final (icon, label, _, index) in items)
                             Expanded(
                               child: SizedBox(
-                                height: 88,
+                                // دوو دێڕی ناو لە نووسینی گەورەشدا جێی دەبێتەوە
+                                height: 58 + MediaQuery.textScalerOf(context).scale(30),
                                 child: _MenuIcon(
                                   icon: icon,
                                   label: label,
@@ -623,7 +624,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     return Wrap(spacing: 8, runSpacing: 6, children: [
       for (final (icon, label, n) in items)
         Chip(
-          avatar: Icon(icon, size: 18, color: AppColors.hiVis),
+          avatar: Icon(icon, size: 18, color: AppColors.hiVisText),
           label: Text('$label: $n چاوەڕوانی بڕیارن', style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
     ]);
@@ -698,7 +699,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Row(children: [
-              Icon(icon, size: 16, color: AppColors.hiVis),
+              Icon(icon, size: 16, color: AppColors.hiVisText),
               const SizedBox(width: 6),
               Expanded(child: Text(text, style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w600))),
             ]),

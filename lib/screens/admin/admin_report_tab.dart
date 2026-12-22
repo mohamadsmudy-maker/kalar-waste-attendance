@@ -102,7 +102,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('نەخێر')),
           FilledButton(
-            style: closing ? null : FilledButton.styleFrom(backgroundColor: attRed),
+            style: closing ? null : FilledButton.styleFrom(backgroundColor: AppColors.fill(attRed)),
             onPressed: () => Navigator.pop(c, true),
             child: Text(closing ? 'دایبخە' : 'بیکەرەوە'),
           ),
@@ -157,7 +157,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: Icon(open ? Icons.lock_open_rounded : Icons.lock_rounded,
-              size: 21, color: open ? AppColors.muted : AppColors.hiVis),
+              size: 21, color: open ? AppColors.muted : AppColors.hiVisText),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -581,7 +581,7 @@ LayoutBuilder(builder: (context, c) {
           tooltip: 'زیاتر',
           icon: const Icon(Icons.more_vert_rounded),
           onSelected: (v) => v == 0 ? _printAdj(a) : _deleteAdj(a),
-          itemBuilder: (_) => const [
+          itemBuilder: (_) => [
             PopupMenuItem(
                 value: 0,
                 child: ListTile(leading: Icon(Icons.picture_as_pdf_rounded), title: Text('بەڵگەنامە (PDF)'))),

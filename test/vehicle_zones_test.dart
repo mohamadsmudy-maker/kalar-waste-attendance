@@ -33,7 +33,7 @@ Future<void> open(WidgetTester t) async {
 void main() {
   testWidgets('vehicle zones: list shows each vehicle with its hoods per shift', (t) async {
     await open(t);
-    expect(find.text('گەڕەکی سەیارەکان'), findsOneWidget);
+    expect(find.text('گەڕەکی ئۆتۆمبێلەکان'), findsOneWidget);
     expect(find.textContaining('مامۆستایان، خەبات'), findsOneWidget);
     expect(find.textContaining('شەهیدان'), findsWidgets);
   });

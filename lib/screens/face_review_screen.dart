@@ -114,12 +114,12 @@ Future<void> showFaceCompare(
                 ),
                 const SizedBox(height: 10),
                 if (liveness == false)
-                  const Text(
+                  Text(
                     '⚠️ پشکنینی زیندوویی نەکرا (کامێرای ئاسایی بەکارهات)',
                     style: TextStyle(color: attOrange, fontWeight: FontWeight.w700),
                   ),
                 if (liveness == true)
-                  const Text(
+                  Text(
                     '✅ زیندوویی پشکنرا (چاوتروکاندن و سووڕاندنی سەر)',
                     style: TextStyle(color: attGreen, fontWeight: FontWeight.w700),
                   ),
@@ -642,7 +642,7 @@ class _GroupHeader extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           decoration: BoxDecoration(color: attOrange.withValues(alpha: .14), borderRadius: BorderRadius.circular(AppRadius.md)),
           child: Text('$pending چاوەڕێ',
-              style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: attOrange)),
+              style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: attOrange)),
         ),
         const SizedBox(width: 8),
       ],
@@ -933,7 +933,7 @@ class _FaceCard extends StatelessWidget {
                         Expanded(
                           child: FilledButton(
                             style: FilledButton.styleFrom(
-                              backgroundColor: attGreen,
+                              backgroundColor: AppColors.fill(attGreen),
                               visualDensity: VisualDensity.compact,
                               padding: const EdgeInsets.symmetric(horizontal: 6),
                             ),

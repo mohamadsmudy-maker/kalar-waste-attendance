@@ -96,7 +96,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AttAlert(
-          icon: const Icon(Icons.person_remove_rounded, color: attRed, size: 32),
+          icon: Icon(Icons.person_remove_rounded, color: attRed, size: 32),
           title: const Text('ڕەتکردنەوەی داواکاری'),
           content: Text(
             'ئەکاونتی «${r.name.isEmpty ? r.phone : r.name}» دەسڕێتەوە و ناتوانێت بچێتە ژوورەوە.\n'
@@ -105,7 +105,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('پاشگەزبوونەوە')),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: attRed),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attRed)),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('ڕەتکردنەوە'),
             ),
@@ -166,7 +166,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                           color: attRed.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
-                        child: const Text(
+                        child: Text(
                           '⚠️ ئەدمین دەسەڵاتی تەواوی هەیە: مووچە، کرێکاران و هەموو ڕێکخستنەکان.',
                           style: TextStyle(color: attRed, fontWeight: FontWeight.w700),
                         ),
@@ -262,10 +262,8 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
       child: Scaffold(
         backgroundColor: widget.embedded ? Colors.transparent : AppColors.paper,
         appBar: widget.embedded ? null : AppBar(
-          backgroundColor: const Color(0xFF0B3A24),
           foregroundColor: Colors.white,
           title: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('داواکاریی ئەکاونت', style: TextStyle(fontWeight: FontWeight.w800)),
               Text(
@@ -305,7 +303,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                       height: 84,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: attGreen.withValues(alpha: 0.1), shape: BoxShape.circle),
-                      child: const Icon(Icons.how_to_reg_rounded, size: 42, color: attGreen),
+                      child: Icon(Icons.how_to_reg_rounded, size: 42, color: attGreen),
                     ),
                     const SizedBox(height: 16),
                     const Text(
@@ -356,7 +354,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(color: attOrange, borderRadius: BorderRadius.circular(AppRadius.md)),
+          decoration: BoxDecoration(color: AppColors.fill(attOrange), borderRadius: BorderRadius.circular(AppRadius.md)),
           child: Text(
             '$n',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm),
@@ -396,7 +394,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('پاشگەزبوونەوە')),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: attRed),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attRed)),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('ڕەتکردنەوە'),
             ),
@@ -426,7 +424,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
               CircleAvatar(
                 radius: 24,
                 backgroundColor: attBlue.withValues(alpha: 0.12),
-                child: const Icon(Icons.phonelink_setup_rounded, color: attBlue),
+                child: Icon(Icons.phonelink_setup_rounded, color: attBlue),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -472,7 +470,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
               children: [
                 FilledButton.icon(
                   key: ValueKey('allow-${d.id}'),
-                  style: FilledButton.styleFrom(backgroundColor: attGreen),
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attGreen)),
                   onPressed: () => _runDevice(
                     d,
                     () => AttendanceService.resetDevice(d.id),
@@ -555,7 +553,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                 backgroundColor: attOrange.withValues(alpha: 0.14),
                 child: Text(
                   initial,
-                  style: const TextStyle(color: attOrange, fontSize: AppText.h2, fontWeight: FontWeight.w900),
+                  style: TextStyle(color: attOrange, fontSize: AppText.h2, fontWeight: FontWeight.w900),
                 ),
               ),
               const SizedBox(width: 12),
@@ -605,7 +603,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
                 if (canQuick)
                   FilledButton.icon(
                     key: ValueKey('approve-${r.id}'),
-                    style: FilledButton.styleFrom(backgroundColor: attGreen),
+                    style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attGreen)),
                     onPressed: () => _approveWorker(r),
                     icon: const Icon(Icons.check_rounded),
                     label: const Text('پەسەندکردن وەک کرێکار'),

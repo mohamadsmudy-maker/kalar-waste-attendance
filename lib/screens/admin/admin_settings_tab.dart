@@ -163,7 +163,7 @@ class _SettingsTabState extends State<_SettingsTab> {
                     color: AppColors.brand.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
-                  child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('• دەستپێک و کۆتایی: کاتی کار. دوای کۆتایی، ناردنی شوێنی کرێکار ڕادەوەستێت.',
                         style: TextStyle(fontSize: AppText.sm)),
                     Text('• کۆتا کاتی ئامادەنەبوون: دوای ئەم کاتە چاودێر ناتوانێت ئامادەنەبوون بنێرێت یان بیگۆڕێت. '
@@ -238,7 +238,7 @@ class _SettingsTabState extends State<_SettingsTab> {
                         dense: true,
                         secondary: const Icon(Icons.route_rounded),
                         title: const Text('ڕێڕەوی ورد بەسەر کۆڵانەکاندا'),
-                        subtitle: const Text('کرێکار و چاودێر؛ شۆفێر هەرگیز (ئامێری GPS ـی سەیارە هەیە)'),
+                        subtitle: const Text('کرێکار و چاودێر؛ شۆفێر هەرگیز (ئامێری GPS ـی ئۆتۆمبێل هەیە)'),
                         value: _detailed[t.key] ?? true,
                         onChanged: (v) => setState(() => _detailed[t.key] = v),
                       ),
@@ -275,7 +275,7 @@ class _SettingsTabState extends State<_SettingsTab> {
               constraints: const BoxConstraints(maxWidth: 880),
               child: FilledButton.icon(
                 key: const Key('settings-save'),
-                style: FilledButton.styleFrom(backgroundColor: attGreen, minimumSize: const Size.fromHeight(48)),
+                style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attGreen), minimumSize: const Size.fromHeight(48)),
                 onPressed: _saving || _hours == null ? null : _save,
                 icon: _saving
                     ? const SizedBox(

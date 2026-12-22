@@ -15,6 +15,7 @@ import '../qr_scan_screen.dart';
 import 'store_lots_screen.dart';
 import 'store_screen.dart' show storeError, storeInput;
 import '../../widgets/app_window.dart';
+import '../../widgets/min_box.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _bg => AppColors.wash;
@@ -492,7 +493,6 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         child: Scaffold(
           backgroundColor: _bg,
           appBar: AppBar(
-            backgroundColor: _deep,
             foregroundColor: Colors.white,
             title: const Text('دانی کەرەستە', style: TextStyle(fontWeight: FontWeight.w900)),
             leading: BackButton(onPressed: _busy ? null : () => Navigator.of(context).pop(_changed)),
@@ -537,7 +537,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
             child: Row(
               children: [
                 if (_item != null) ...[
-                  SizedBox(
+                  MinBox(
                     height: 56,
                     child: OutlinedButton.icon(
                       key: const Key('issue-add'),
@@ -555,7 +555,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                   const SizedBox(width: 10),
                 ],
                 Expanded(
-                  child: SizedBox(
+                  child: MinBox(
                     height: 56,
                     child: FilledButton(
                       key: const Key('issue-send'),
@@ -711,7 +711,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
   Widget _pickTarget() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      SizedBox(
+      MinBox(
         height: 92,
         child: FilledButton(
           key: const Key('issue-scan'),
@@ -937,7 +937,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                   avatar: Icon(ic, size: 17, color: _reason == k ? Colors.white : (k == null ? AppColors.brand : attRed)),
                   label: Text(t),
                   labelStyle: TextStyle(fontWeight: FontWeight.w800, color: _reason == k ? Colors.white : AppColors.ink),
-                  selectedColor: k == null ? AppColors.brand : attRed,
+                  selectedColor: k == null ? AppColors.brand : AppColors.fill(attRed),
                   backgroundColor: AppColors.surface,
                   side: BorderSide(color: _reason == k ? Colors.transparent : _line),
                   onSelected: _busy ? null : (_) => setState(() => _reason = k),
@@ -963,10 +963,10 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.warning_amber_rounded, size: 18, color: attOrange),
+        Icon(Icons.warning_amber_rounded, size: 18, color: attOrange),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(t, style: const TextStyle(color: attOrange, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
+          child: Text(t, style: TextStyle(color: attOrange, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
         ),
       ],
     ),

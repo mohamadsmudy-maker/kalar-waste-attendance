@@ -410,7 +410,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
               Container(
                 width: 48,
                 height: 48,
-                decoration: BoxDecoration(color: attOrange, borderRadius: BorderRadius.circular(AppRadius.lg)),
+                decoration: BoxDecoration(color: AppColors.fill(attOrange), borderRadius: BorderRadius.circular(AppRadius.lg)),
                 child: const Icon(Icons.person_add_alt_1_rounded, color: Colors.white, size: 26),
               ),
               const SizedBox(width: 12),
@@ -430,7 +430,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(color: attOrange, borderRadius: BorderRadius.circular(AppRadius.md)),
+                decoration: BoxDecoration(color: AppColors.fill(attOrange), borderRadius: BorderRadius.circular(AppRadius.md)),
                 child: const Text('بینین', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
               ),
             ]),
@@ -460,7 +460,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
       return Container(
         decoration: _card,
         padding: const EdgeInsets.all(16),
-        child: const Row(
+        child: Row(
           children: [
             Icon(Icons.check_circle_rounded, color: attGreen, size: 28),
             SizedBox(width: 12),
@@ -519,7 +519,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                         const Spacer(),
                         Text(
                           count,
-                          style: const TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: attOrange, height: 1),
+                          style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: attOrange, height: 1),
                         ),
                       ]),
                       const SizedBox(height: 10),
@@ -601,7 +601,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                 height: 24,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: attRed.withValues(alpha: .1), shape: BoxShape.circle),
-                child: Text('$rank', style: const TextStyle(color: attRed, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
+                child: Text('$rank', style: TextStyle(color: attRed, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -610,7 +610,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.md)),
               ),
-              Text('${a.$3} ڕۆژ', style: const TextStyle(color: attRed, fontWeight: FontWeight.w900)),
+              Text('${a.$3} ڕۆژ', style: TextStyle(color: attRed, fontWeight: FontWeight.w900)),
             ]),
           ),
         );

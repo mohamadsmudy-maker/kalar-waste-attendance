@@ -98,7 +98,7 @@ class _ExchangeRateCardState extends State<ExchangeRateCard> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(children: [
+          Row(children: [
             Icon(Icons.currency_exchange_rounded, color: attGreen),
             SizedBox(width: 8),
             Expanded(child: Text('نرخی دۆلار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),

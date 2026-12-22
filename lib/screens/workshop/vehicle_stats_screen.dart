@@ -1,5 +1,5 @@
 // 📊 ئامار و بەراوردی ئۆتۆمبێلێک
-//   خەرجی چاکردنەوە بەپێی جۆر (تایە، پاتری، زەیت…)، گاز، کیلۆمەتر،
+//   خەرجی چاککردنەوە بەپێی جۆر (تایە، پاتری، زەیت…)، گاز، کیلۆمەتر،
 //   مانگ بە مانگ، بەراورد لەگەڵ ماوەی پێشوو و ساڵی پار و ئۆتۆمبێلەکانی تر
 
 import 'dart:math' as math;
@@ -381,7 +381,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('کۆی خەرجی (چاکردنەوە + گاز)', style: TextStyle(color: _muted, fontSize: AppText.sm)),
+          Text('کۆی خەرجی (چاککردنەوە + گاز)', style: TextStyle(color: _muted, fontSize: AppText.sm)),
           const SizedBox(height: 2),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -414,7 +414,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
               final cols = bc.maxWidth > 560 ? 3 : 2;
               final w = (bc.maxWidth - (cols - 1) * 10) / cols;
               final tiles = [
-                tile(Icons.build_rounded, _repair, 'چاکردنەوە', money(c.total), '${c.repairs} جار'),
+                tile(Icons.build_rounded, _repair, 'چاککردنەوە', money(c.total), '${c.repairs} جار'),
                 tile(
                   Icons.local_gas_station_rounded,
                   _fuel,
@@ -564,7 +564,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
       title: 'مانگ بە مانگ • $_year',
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [legend(_repair, 'چاکردنەوە'), const SizedBox(width: 10), legend(_fuel, 'گاز')],
+        children: [legend(_repair, 'چاککردنەوە'), const SizedBox(width: 10), legend(_fuel, 'گاز')],
       ),
       child: maxV <= 0
           ? Container(
@@ -652,7 +652,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
     ];
     final rows = <(String, num? Function(VehicleMonth), String Function(num), bool)>[
       ('کۆی خەرجی', (m) => m.all, money, true),
-      ('چاکردنەوە', (m) => m.total, money, true),
+      ('چاککردنەوە', (m) => m.total, money, true),
       ('گاز (لیتر)', (m) => m.fuelLiters, storeQty, true),
       ('کیلۆمەتر', (m) => m.km, storeQty, false),
       ('لیتر/١٠٠کم', (m) => m.per100, (v) => v.toStringAsFixed(1), true),
@@ -754,7 +754,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
             child: Row(
               children: [
                 chip('all', 'کۆی خەرجی'),
-                chip('repairs', 'چاکردنەوە'),
+                chip('repairs', 'چاککردنەوە'),
                 chip('fuel', 'گاز بۆ ١٠٠ کم'),
                 chip('perKm', 'دینار بۆ کم'),
               ],
@@ -864,7 +864,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
           TableRow(
             children: [
               cell('مانگ', head: true, a: TextAlign.start),
-              cell('چاکردنەوە', head: true),
+              cell('چاککردنەوە', head: true),
               cell('گاز (ل)', head: true),
               cell('کم', head: true),
               cell('ل/١٠٠', head: true),
@@ -903,7 +903,6 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
       child: Scaffold(
         backgroundColor: _bg,
         appBar: AppBar(
-          backgroundColor: _deep,
           foregroundColor: Colors.white,
           surfaceTintColor: Colors.transparent,
           title: const Text('ئامار و بەراورد', style: TextStyle(fontWeight: FontWeight.w900)),

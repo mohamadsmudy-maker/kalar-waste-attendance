@@ -371,9 +371,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
       child: Scaffold(
         backgroundColor: AppColors.wash,
         appBar: AppBar(
-          backgroundColor: attGreen,
           foregroundColor: Colors.white,
-          centerTitle: true,
           title: Column(mainAxisSize: MainAxisSize.min, children: [
             const Text('شوێنی کرێکاران', style: TextStyle(fontWeight: FontWeight.w900)),
             Text(
@@ -472,7 +470,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
           key: key,
           padding: const EdgeInsetsDirectional.only(end: 8),
           child: Material(
-            color: sel ? attGreen : AppColors.surface,
+            color: sel ? AppColors.fill(attGreen) : AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadius.xl),
             child: InkWell(
               borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -534,10 +532,10 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 }
               },
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Icon(Icons.calendar_month_rounded, size: 19, color: attGreen),
+                Icon(Icons.calendar_month_rounded, size: 19, color: attGreen),
                 const SizedBox(width: 8),
                 Text(_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date),
-                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: attGreen)),
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: attGreen)),
                 if (_isToday) ...[
                   const SizedBox(width: 8),
                   Text(AttendanceService.dmy(_date), style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
@@ -743,7 +741,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
               boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 8)],
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.place_rounded, size: 16, color: attGreen),
+              Icon(Icons.place_rounded, size: 16, color: attGreen),
               const SizedBox(width: 4),
               Text('${withPos.length} لەسەر نەخشە',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, color: AppColors.fg(Color(0xFF1C2B23)))),
@@ -974,7 +972,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
                               contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                              prefixIcon: const Icon(Icons.search_rounded, color: attGreen),
+                              prefixIcon: Icon(Icons.search_rounded, color: attGreen),
                               suffixIcon: _query.isEmpty
                                   ? null
                                   : IconButton(tooltip: 'داخستن', 
@@ -1090,10 +1088,10 @@ class _TrackingScreenState extends State<TrackingScreen> {
                           style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700)),
                     ),
                     Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.place_rounded, size: 15, color: attGreen),
+                      Icon(Icons.place_rounded, size: 15, color: attGreen),
                       const SizedBox(width: 3),
                       Text('${pos.length} لەسەر نەخشە',
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, color: attGreen)),
+                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, color: attGreen)),
                     ]),
                   ]),
                   const SizedBox(height: 12),
@@ -1228,7 +1226,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                           color: attOrange.withValues(alpha: .1), borderRadius: BorderRadius.circular(AppRadius.md)),
                       child: Text(
                         '🚪 زوو ڕۆیشت: ${endReasons[i.endReason] ?? ''}${i.endNote.isEmpty ? '' : ' (${i.endNote})'}',
-                        style: const TextStyle(fontSize: AppText.sm, color: attOrange, fontWeight: FontWeight.w700),
+                        style: TextStyle(fontSize: AppText.sm, color: attOrange, fontWeight: FontWeight.w700),
                       ),
                     ),
                   ],
@@ -1240,7 +1238,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                   IconButton(
                     tooltip: 'ئێستا لە کوێیە؟',
                     style: IconButton.styleFrom(backgroundColor: attOrange.withValues(alpha: .12)),
-                    icon: const Icon(Icons.my_location_rounded, color: attOrange, size: 21),
+                    icon: Icon(Icons.my_location_rounded, color: attOrange, size: 21),
                     onPressed: () => showLocateDialog(context, i.workerId, i.name),
                   ),
                 if (i.points > 0)
@@ -1267,7 +1265,7 @@ extension on _TrackingScreenState {
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
-          const Icon(Icons.verified_rounded, color: attGreen, size: 18),
+          Icon(Icons.verified_rounded, color: attGreen, size: 18),
           const SizedBox(width: 6),
           Text('هیچ ئاگادارییەک نییە', style: TextStyle(color: Theme.of(context).hintColor)),
         ]),
@@ -1281,7 +1279,7 @@ extension on _TrackingScreenState {
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.warning_amber_rounded, color: attRed),
+            Icon(Icons.warning_amber_rounded, color: attRed),
             const SizedBox(width: 8),
             Text('ئاگادارییەکان (${_mismatch.length + _together.length + badChecks.length + _flags.length + deviceTime.length + mocked.length + _gaps.length + _outside.length})',
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
@@ -1360,7 +1358,7 @@ extension on _TrackingScreenState {
       color: attRed.withValues(alpha: 0.05),
       child: ExpansionTile(
         initiallyExpanded: true,
-        leading: const Icon(Icons.people_alt_rounded, color: attRed),
+        leading: Icon(Icons.people_alt_rounded, color: attRed),
         title: Text('دوو مۆبایل پێکەوە (${events.length})', style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: const Text('هەردوو مۆبایل لە هەمان کاتدا سێلفییان داوا کرا — بەراوردیان بکە', style: TextStyle(fontSize: AppText.sm)),
         children: [
@@ -1400,7 +1398,7 @@ extension on _TrackingScreenState {
     if (rows.isEmpty) return const SizedBox.shrink();
     return Card(
       child: ExpansionTile(
-        leading: const Icon(Icons.pause_circle_rounded, color: attOrange),
+        leading: Icon(Icons.pause_circle_rounded, color: attOrange),
         title: const Text('کاتی وەستان لە کاتی کاردا', style: TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Text('وەستان = ٥ خولەک یان زیاتر لە ناو ${FeatureService.current.value.number('stop_radius')} مەتردا',
             style: const TextStyle(fontSize: AppText.sm)),
@@ -1445,7 +1443,7 @@ extension on _TrackingScreenState {
         };
     return Card(
       child: ExpansionTile(
-        leading: const Icon(Icons.camera_front_rounded, color: attBlue),
+        leading: Icon(Icons.camera_front_rounded, color: attBlue),
         title: Text('پشکنینە لەناکاوەکان (${_checks.length})', style: const TextStyle(fontWeight: FontWeight.w800)),
         children: [
           for (final c in _checks)
@@ -1533,7 +1531,7 @@ class SelfieAvatar extends StatelessWidget {
           child: Stack(clipBehavior: Clip.none, children: [
             CircleAvatar(radius: radius, backgroundImage: NetworkImage(url)),
             if (warn)
-              const Positioned(
+              Positioned(
                 bottom: -4,
                 left: -4,
                 child: Icon(Icons.warning_rounded, size: 18, color: attOrange),
@@ -1861,7 +1859,6 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: attGreen,
           foregroundColor: Colors.white,
           title: Text('${widget.name} — ${AttendanceService.dmy(widget.date)}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg)),
@@ -2191,7 +2188,7 @@ class _LocateDialogState extends State<_LocateDialog> {
                                 point: LatLng(r.lat!, r.lng!),
                                 width: 44,
                                 height: 44,
-                                child: const Icon(Icons.location_on_rounded, color: attRed, size: 44),
+                                child: Icon(Icons.location_on_rounded, color: attRed, size: 44),
                               ),
                             ]),
                           ],

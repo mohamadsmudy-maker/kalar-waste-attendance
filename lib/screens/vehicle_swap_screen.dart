@@ -1,7 +1,7 @@
 // lib/screens/vehicle_swap_screen.dart
 //
-// 🔄 گۆڕینی سەیارە
-//   • شۆفێر: «سەیارەکەم لەکار کەوتووە» ← سەیارەیەکی تر هەڵدەبژێرێت (ناو، کۆد یان QR) و کاتی دەرچوون
+// 🔄 گۆڕینی ئۆتۆمبێل
+//   • شۆفێر: «ئۆتۆمبێلەکەم لەکار کەوتووە» ← ئۆتۆمبێلێکی تر هەڵدەبژێرێت (ناو، کۆد یان QR) و کاتی دەرچوون
 //   • چاودێری تیمەکەی / ئەدمین: پەسەند یان ڕەت دەکاتەوە، یان خۆی بۆ شۆفێرێک تۆماری دەکات
 import '../widgets/att_alert.dart';
 import 'package:flutter/material.dart';
@@ -52,14 +52,14 @@ IconData swapStatusIcon(String s) => switch (s) {
 
 String _swapError(Object e) {
   final m = '$e';
-  if (m.contains('same vehicle')) return 'ئەمە سەیارەی خۆتە — سەیارەیەکی تر هەڵبژێرە';
-  if (m.contains('no vehicle')) return 'هیچ سەیارەیەک بە ناوی تۆوە نییە — پەیوەندی بە ئەدمین بکە';
-  if (m.contains('vehicle not found')) return 'ئەو سەیارەیە نەدۆزرایەوە یان ناچالاکە';
+  if (m.contains('same vehicle')) return 'ئەمە ئۆتۆمبێلی خۆتە — ئۆتۆمبێلێکی تر هەڵبژێرە';
+  if (m.contains('no vehicle')) return 'هیچ ئۆتۆمبێلێک بە ناوی تۆوە نییە — پەیوەندی بە ئەدمین بکە';
+  if (m.contains('vehicle not found')) return 'ئەو ئۆتۆمبێلە نەدۆزرایەوە یان ناچالاکە';
   if (m.contains('forbidden')) return 'ڕێگەت پێنەدراوە';
   return friendlyError(e, 'نەنێردرا — ئینتەرنێت بپشکنە');
 }
 
-/// ڕیزی «لە سەیارەی A بۆ سەیارەی B»
+/// ڕیزی «لە ئۆتۆمبێلی A بۆ ئۆتۆمبێلی B»
 class SwapRoute extends StatelessWidget {
   const SwapRoute({super.key, this.from, required this.to, this.dark = false});
 
@@ -89,7 +89,7 @@ class SwapRoute extends StatelessWidget {
           ),
         );
     return Row(children: [
-      pill('سەیارەی خۆی', from ?? 'سەیارەکەی', dark ? Colors.white.withValues(alpha: .10) : const Color(0xFFFBEDEA),
+      pill('ئۆتۆمبێلی خۆی', from ?? 'ئۆتۆمبێلەکەی', dark ? Colors.white.withValues(alpha: .10) : const Color(0xFFFBEDEA),
           dark ? Colors.white : AppColors.absent, Icons.car_crash_rounded),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -102,7 +102,7 @@ class SwapRoute extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// 🚛 شۆفێر: کارتی ناو «سەیارەکەم»
+// 🚛 شۆفێر: کارتی ناو «ئۆتۆمبێلەکەم»
 // ═══════════════════════════════════════════════════════════════════
 class MySwapCard extends StatefulWidget {
   const MySwapCard({super.key, required this.vehicleId});
@@ -224,10 +224,10 @@ class _MySwapCardState extends State<MySwapCard> {
                   const SizedBox(width: 12),
                   const Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('سەیارەکەم لەکار کەوتووە',
+                      Text('ئۆتۆمبێلەکەم لەکار کەوتووە',
                           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                       SizedBox(height: 2),
-                      Text('سەیارەیەکی تر بەکاربهێنە، چاودێرەکەت پەسەندی دەکات',
+                      Text('ئۆتۆمبێلێکی تر بەکاربهێنە، چاودێرەکەت پەسەندی دەکات',
                           style: TextStyle(color: Colors.white70, fontSize: AppText.sm)),
                     ]),
                   ),
@@ -305,7 +305,7 @@ class _MySwapCardState extends State<MySwapCard> {
                   key: const Key('swap-mine-change'),
                   onPressed: _ask,
                   icon: const Icon(Icons.edit_rounded, size: 18),
-                  label: const Text('سەیارەیەکی تر'),
+                  label: const Text('ئۆتۆمبێلێکی تر'),
                 ),
               ),
           ]),
@@ -386,22 +386,22 @@ class _SwapRequestSheetState extends State<SwapRequestSheet> {
     final raw = await Navigator.of(context).push<String>(MaterialPageRoute(
       builder: (_) => QrScanScreen(
         accept: (s) => vehicleIdFromQr(s) != null,
-        title: 'سکانی سەیارە',
-        hint: 'QR ـی سەر سەیارەکە بخەرە ناو چوارگۆشەکە',
-        wrongHint: 'ئەمە QR ـی سەیارە نییە',
+        title: 'سکانی ئۆتۆمبێل',
+        hint: 'QR ـی سەر ئۆتۆمبێلەکە بخەرە ناو چوارگۆشەکە',
+        wrongHint: 'ئەمە QR ـی ئۆتۆمبێل نییە',
       ),
     ));
     final id = raw == null ? null : vehicleIdFromQr(raw);
     if (id == null || !mounted) return;
     if (id == widget.excludeVehicle) {
-      attSnack(context, 'ئەمە سەیارەی خۆتە — سەیارەیەکی تر سکان بکە', ok: false);
+      attSnack(context, 'ئەمە ئۆتۆمبێلی خۆتە — ئۆتۆمبێلێکی تر سکان بکە', ok: false);
     } else if (_all?.any((v) => v.id == id) ?? false) {
       setState(() {
         _to = id;
         _q = '';
       });
     } else {
-      attSnack(context, 'ئەو سەیارەیە نەدۆزرایەوە یان ناچالاکە', ok: false);
+      attSnack(context, 'ئەو ئۆتۆمبێلە نەدۆزرایەوە یان ناچالاکە', ok: false);
     }
   }
 
@@ -454,14 +454,14 @@ class _SwapRequestSheetState extends State<SwapRequestSheet> {
       if (v.id == _to) picked = v;
     }
     return AttSheetFrame(
-      title: _onBehalf ? 'گۆڕینی سەیارە بۆ ${widget.driverName ?? 'شۆفێر'}' : 'سەیارەکەم لەکار کەوتووە',
+      title: _onBehalf ? 'گۆڕینی ئۆتۆمبێل بۆ ${widget.driverName ?? 'شۆفێر'}' : 'ئۆتۆمبێلەکەم لەکار کەوتووە',
       subtitle: _onBehalf ? 'یەکسەر پەسەند دەکرێت' : 'چاودێرەکەت پەسەندی دەکات',
       accent: _swapPurple,
       icon: Icons.car_crash_rounded,
       button: attSheetButton(
         key: const Key('swap-send'),
         label: _to == null
-            ? 'سەیارەیەک هەڵبژێرە'
+            ? 'ئۆتۆمبێلێک هەڵبژێرە'
             : (_onBehalf ? 'تۆمارکردن' : 'ناردن بۆ چاودێر'),
         icon: _onBehalf ? Icons.check_rounded : Icons.send_rounded,
         color: _swapPurple,
@@ -481,7 +481,7 @@ class _SwapRequestSheetState extends State<SwapRequestSheet> {
             ),
         ]),
         AttSheetFrame.label(
-          _onBehalf ? 'کام سەیارە بەکاردێنێت؟' : 'کام سەیارە بەکاردێنیت؟',
+          _onBehalf ? 'کام ئۆتۆمبێل بەکاردێنێت؟' : 'کام ئۆتۆمبێل بەکاردێنیت؟',
           trailing: TextButton.icon(
             key: const Key('swap-scan'),
             onPressed: all == null ? null : _scan,
@@ -496,7 +496,7 @@ class _SwapRequestSheetState extends State<SwapRequestSheet> {
             key: const Key('swap-search'),
             onChanged: (v) => setState(() => _q = v),
             decoration: InputDecoration(
-              hintText: 'ناو، ژمارە یان کۆدی سەیارە (KV-0005)',
+              hintText: 'ناو، ژمارە یان کۆدی ئۆتۆمبێل (KV-0005)',
               prefixIcon: const Icon(Icons.search_rounded),
               isDense: true,
               filled: true,
@@ -506,13 +506,13 @@ class _SwapRequestSheetState extends State<SwapRequestSheet> {
           ),
           const SizedBox(height: 8),
           if (_error)
-            attErrorView('سەیارەکان بار نەکران', _load)
+            attErrorView('ئۆتۆمبێلەکان بار نەکران', _load)
           else if (all == null)
             const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))
           else if (shown.isEmpty)
             Padding(
               padding: EdgeInsets.all(16),
-              child: Text('هیچ سەیارەیەک نەدۆزرایەوە', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
+              child: Text('هیچ ئۆتۆمبێلێک نەدۆزرایەوە', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
             )
           else
             ConstrainedBox(
@@ -555,7 +555,7 @@ class _SwapRequestSheetState extends State<SwapRequestSheet> {
         ]),
         const SizedBox(height: 12),
         AttSheetFrame.info(
-          'گەڕەکەکانی ${_onBehalf ? 'خۆی' : 'خۆت'} وەک خۆیان دەمێننەوە. کیلۆمەتری ئەمڕۆ دەچێتە سەر ئەو سەیارەیەی بەکاری دێنێت',
+          'گەڕەکەکانی ${_onBehalf ? 'خۆی' : 'خۆت'} وەک خۆیان دەمێننەوە. کیلۆمەتری ئەمڕۆ دەچێتە سەر ئەو ئۆتۆمبێلەی بەکاری دێنێت',
           icon: Icons.route_rounded,
         ),
         const SizedBox(height: 10),
@@ -739,7 +739,7 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
               key: const Key('swap-reject-note'),
               controller: c,
               maxLength: 300,
-              decoration: const InputDecoration(labelText: 'هۆکار (ئارەزوومەندانە)', hintText: 'بۆ نموونە: سەیارەی تر بەکاربهێنە'),
+              decoration: const InputDecoration(labelText: 'هۆکار (ئارەزوومەندانە)', hintText: 'بۆ نموونە: ئۆتۆمبێلی تر بەکاربهێنە'),
             ),
             actions: [
               TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('پاشگەزبوونەوە')),
@@ -803,7 +803,7 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
       child: Scaffold(
         backgroundColor: widget.embedded ? Colors.transparent : AppColors.paper,
         appBar: widget.embedded ? null : AppBar(
-          title: const Text('گۆڕینی سەیارە'),
+          title: const Text('گۆڕینی ئۆتۆمبێل'),
           actions: [IconButton(tooltip: 'نوێکردنەوە', onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
         ),
         floatingActionButton: FloatingActionButton.extended(
@@ -853,7 +853,7 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
                     const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
                   else if (shown.isEmpty)
                     attEmptyView(Icons.local_shipping_outlined,
-                        _f == _SwapFilter.pending ? 'هیچ داوایەکی چاوەڕوان نییە' : 'هیچ گۆڕینێکی سەیارە نییە')
+                        _f == _SwapFilter.pending ? 'هیچ داوایەکی چاوەڕوان نییە' : 'هیچ گۆڕینێکی ئۆتۆمبێل نییە')
                   else
                     attCardGrid([for (final s in shown) _card(s)], minWidth: 360),
                 ]),
@@ -918,7 +918,7 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
               _chip(Icons.schedule_rounded, s.startAt == null ? 'کاتی ئاسایی' : 'دەرچوون: ${s.startAt}',
                   color: s.startAt == null ? AppColors.muted : _swapAmber),
               _chip(Icons.report_problem_rounded, s.reasonLabel),
-              if (s.toDriver != null) _chip(Icons.person_rounded, 'شۆفێری ئەو سەیارەیە: ${s.toDriver}'),
+              if (s.toDriver != null) _chip(Icons.person_rounded, 'شۆفێری ئەو ئۆتۆمبێلە: ${s.toDriver}'),
             ]),
             if (s.note != null) ...[
               const SizedBox(height: 8),
@@ -980,7 +980,7 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
   }
 }
 
-/// هەڵبژاردنی شۆفێر (سەیارەکانی کە شۆفێریان هەیە)
+/// هەڵبژاردنی شۆفێر (ئۆتۆمبێلەکانی کە شۆفێریان هەیە)
 class _DriverPicker extends StatefulWidget {
   const _DriverPicker();
 
@@ -1007,7 +1007,7 @@ class _DriverPickerState extends State<_DriverPicker> {
     final shown = [for (final v in _all ?? const <SwapVehicleOption>[]) if (v.matches(_q)) v];
     return AttSheetFrame(
       title: 'کام شۆفێر؟',
-      subtitle: 'شۆفێرێک هەڵبژێرە کە سەیارەکەی لەکار کەوتووە',
+      subtitle: 'شۆفێرێک هەڵبژێرە کە ئۆتۆمبێلەکەی لەکار کەوتووە',
       accent: _swapPurple,
       icon: Icons.person_search_rounded,
       button: attSheetButton(label: 'داخستن', icon: Icons.close_rounded, color: AppColors.muted, onPressed: () => Navigator.pop(context)),
@@ -1016,7 +1016,7 @@ class _DriverPickerState extends State<_DriverPicker> {
           key: const Key('swap-driver-search'),
           onChanged: (v) => setState(() => _q = v),
           decoration: InputDecoration(
-            hintText: 'ناوی شۆفێر یان سەیارە',
+            hintText: 'ناوی شۆفێر یان ئۆتۆمبێل',
             prefixIcon: const Icon(Icons.search_rounded),
             isDense: true,
             filled: true,
@@ -1056,7 +1056,7 @@ class _DriverPickerState extends State<_DriverPicker> {
   }
 }
 
-/// 🔔 لە سەرەوەی لیستی چاودێر: «٢ داوای گۆڕینی سەیارە چاوەڕێی تۆیە»
+/// 🔔 لە سەرەوەی لیستی چاودێر: «٢ داوای گۆڕینی ئۆتۆمبێل چاوەڕێی تۆیە»
 class SwapPendingBanner extends StatefulWidget {
   const SwapPendingBanner({super.key});
 
@@ -1107,7 +1107,7 @@ class _SwapPendingBannerState extends State<SwapPendingBanner> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
-                    _pending.length == 1 ? 'داوای گۆڕینی سەیارە چاوەڕێی تۆیە' : '${_pending.length} داوای گۆڕینی سەیارە چاوەڕێی تۆن',
+                    _pending.length == 1 ? 'داوای گۆڕینی ئۆتۆمبێل چاوەڕێی تۆیە' : '${_pending.length} داوای گۆڕینی ئۆتۆمبێل چاوەڕێی تۆن',
                     style: const TextStyle(fontWeight: FontWeight.w900),
                   ),
                   Text('${first.driver}: ${first.toName}${first.startAt == null ? '' : ' • ${first.startAt}'}',

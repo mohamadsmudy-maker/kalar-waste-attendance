@@ -1,6 +1,6 @@
 // lib/screens/admin/vehicle_coverage_screen.dart
 //
-// 🛣️ ڕێڕەوی سەیارە کۆڵان بە کۆڵان: لە گەڕەکەکانی خۆیدا بە کام کۆڵاندا ڕۆیشتووە (سەوز)
+// 🛣️ ڕێڕەوی ئۆتۆمبێل کۆڵان بە کۆڵان: لە گەڕەکەکانی خۆیدا بە کام کۆڵاندا ڕۆیشتووە (سەوز)
 // و بە کامدا نەڕۆیشتووە (سوور). ڕێڕەوەکە لە GPS ـی مۆبایلی شۆفێرەکەوە دێت.
 import '../../theme.dart';
 import 'dart:async';
@@ -276,7 +276,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
         (_res?.skipped.where((p) => p.street == si).map((p) => p.hood).firstOrNull);
     if (pieces.isNotEmpty) _ctrl.move(pieces.first.a, 18);
     final (statusText, statusColor) = rule != null
-        ? ('سەیارە ناچێت • ${streetRuleKinds[rule]}', _grey)
+        ? ('ئۆتۆمبێل ناچێت • ${streetRuleKinds[rule]}', _grey)
         : gps
             ? ('بە GPS ڕۆیشتووە', _green)
             : mark
@@ -733,12 +733,12 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
     final r = _res;
     final out = <Widget>[];
     if (_myHoods.isEmpty) {
-      out.add(_note(Icons.map_outlined, 'بۆ ئەم شەفتە هیچ گەڕەکێک بۆ ئەم سەیارەیە دیاری نەکراوە — لە «گەڕەکی سەیارەکان» دیاری بکە.',
+      out.add(_note(Icons.map_outlined, 'بۆ ئەم شەفتە هیچ گەڕەکێک بۆ ئەم ئۆتۆمبێلە دیاری نەکراوە — لە «گەڕەکی ئۆتۆمبێلەکان» دیاری بکە.',
           const Color(0xFFFFB74D)));
       return out;
     }
     if (widget.vehicle.driverId == null && !_preview) {
-      out.add(_note(Icons.person_off_rounded, 'ئەم سەیارەیە شۆفێری بۆ دیاری نەکراوە، بۆیە ڕێڕەوی نییە.', const Color(0xFFFFB74D)));
+      out.add(_note(Icons.person_off_rounded, 'ئەم ئۆتۆمبێلە شۆفێری بۆ دیاری نەکراوە، بۆیە ڕێڕەوی نییە.', const Color(0xFFFFB74D)));
     } else if (_track.length < 2) {
       out.add(_note(Icons.gps_off_rounded,
           'لەم ڕۆژەدا ڕێڕەوی GPS نییە — شۆفێرەکە دەبێت لە ئەپەکە «دەستپێکردنی کار» بکات.', const Color(0xFFFFB74D)));
@@ -781,7 +781,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
               const SizedBox(height: 4),
             ],
             if (r.skippedM > 0) ...[
-              _legend(_grey, 'سەیارە ناچێت (ناژمێردرێت)', _km(r.skippedM)),
+              _legend(_grey, 'ئۆتۆمبێل ناچێت (ناژمێردرێت)', _km(r.skippedM)),
               const SizedBox(height: 4),
             ],
             _legend(const Color(0xFF60A5FA), 'دەرەوەی گەڕەکەکانی', _km(r.outside.fold(0.0, (a, p) => a + p.meters))),

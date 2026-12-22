@@ -116,7 +116,7 @@ class _HolidaysCardState extends State<HolidaysCard> {
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.event_available_rounded, color: attBlue),
+            Icon(Icons.event_available_rounded, color: attBlue),
             const SizedBox(width: 8),
             const Expanded(child: Text('پشووە فەرمییەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),
             IconButton(tooltip: 'پێشوو', 
@@ -150,12 +150,12 @@ class _HolidaysCardState extends State<HolidaysCard> {
               ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.celebration_rounded, color: attOrange),
+                leading: Icon(Icons.celebration_rounded, color: attOrange),
                 title: Text(h.name, style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(AttendanceService.dmy(h.day)),
                 trailing: IconButton(
                   tooltip: 'سڕینەوە',
-                  icon: const Icon(Icons.delete_outline_rounded, color: attRed),
+                  icon: Icon(Icons.delete_outline_rounded, color: attRed),
                   onPressed: () => _delete(h),
                 ),
               ),

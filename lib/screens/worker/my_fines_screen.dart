@@ -80,7 +80,7 @@ class MyFinesTile extends StatelessWidget {
                     color: attOrange.withValues(alpha: .1),
                     borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
-                  child: const Icon(Icons.swap_vert_rounded, color: attOrange, size: 26),
+                  child: Icon(Icons.swap_vert_rounded, color: attOrange, size: 26),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -667,7 +667,6 @@ class _MyFinesScreenState extends State<MyFinesScreen> {
       child: Scaffold(
         backgroundColor: _bg,
         appBar: AppBar(
-          backgroundColor: AppColors.brandDeep,
           foregroundColor: Colors.white,
           surfaceTintColor: Colors.transparent,
           title: const Text('لێبڕین و ئیزافییەکان', style: TextStyle(fontWeight: FontWeight.w900)),

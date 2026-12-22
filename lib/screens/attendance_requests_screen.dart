@@ -73,14 +73,12 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: attGreen,
           foregroundColor: Colors.white,
-          centerTitle: true,
           title: Text('داواکارییەکان — ${widget.team.name}', style: const TextStyle(fontWeight: FontWeight.w900)),
           actions: [IconButton(tooltip: 'نوێکردنەوە', onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
         ),
         floatingActionButton: FloatingActionButton.extended(
-          backgroundColor: attGreen,
+          backgroundColor: AppColors.fill(attGreen),
           foregroundColor: Colors.white,
           onPressed: _requestAdd,
           icon: const Icon(Icons.person_add_alt_1_rounded),
@@ -95,7 +93,7 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: attBlue.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(AppRadius.lg)),
-                child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(Icons.info_outline_rounded, color: attBlue, size: 20),
                   SizedBox(width: 8),
                   Expanded(

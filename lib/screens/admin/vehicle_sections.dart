@@ -1,6 +1,6 @@
 // lib/screens/admin/vehicle_sections.dart
 //
-// 🚛 بەشەکانی کارتی سەیارە: هەر یەکە لاپەڕەیەکی جیاوازە (سووتەمەنی، چاککردنەوە، نەخشە، ئاڵوگۆڕ، تۆمار).
+// 🚛 بەشەکانی کارتی ئۆتۆمبێل: هەر یەکە لاپەڕەیەکی جیاوازە (سووتەمەنی، چاککردنەوە، نەخشە، ئاڵوگۆڕ، تۆمار).
 part of 'vehicles_tab.dart';
 
 /// چوارچێوەی هاوبەشی لاپەڕەی بەشەکان
@@ -17,7 +17,7 @@ class _SecPage extends StatelessWidget {
         textDirection: TextDirection.rtl,
         child: Scaffold(
           appBar: AppBar(
-            title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            title: Column(children: [
               Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
               Text(subtitle, style: const TextStyle(fontSize: AppText.xs, fontWeight: FontWeight.w500)),
             ]),
@@ -188,7 +188,7 @@ class _VehicleFuelPageState extends State<VehicleFuelPage> {
               const _EmptyCard(
                 icon: Icons.local_gas_station_rounded,
                 text: 'هێشتا سووتەمەنی وەرنەگیراوە',
-                sub: 'کاتێک لە مەخزەن سووتەمەنی بدرێت بە سەیارەکە، لێرە دەردەکەوێت.',
+                sub: 'کاتێک لە مەخزەن سووتەمەنی بدرێت بە ئۆتۆمبێلەکە، لێرە دەردەکەوێت.',
               )
             else
               for (var i = 0; i < fills.length; i++) _fillCard(fills, i),
@@ -682,7 +682,7 @@ class _VehicleMapPageState extends State<_VehicleMapPage> {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// 🔄 ئاڵوگۆڕی سەیارە
+// 🔄 ئاڵوگۆڕی ئۆتۆمبێل
 // ═══════════════════════════════════════════════════════════════════
 class _VehicleSwapPage extends StatelessWidget {
   const _VehicleSwapPage({required this.vehicle, required this.isAdmin});
@@ -694,7 +694,7 @@ class _VehicleSwapPage extends StatelessWidget {
   Widget build(BuildContext context) {
     if (isAdmin) return const VehicleSwapsScreen();
     return _SecPage(
-      title: 'ئاڵوگۆڕی سەیارە',
+      title: 'ئاڵوگۆڕی ئۆتۆمبێل',
       subtitle: vehicle.name,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 40),
@@ -705,9 +705,9 @@ class _VehicleSwapPage extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// 🔳 QRی سەیارە: مەخزەندار (گاز) و وەرشە (چاکردنەوە) سکانی دەکەن
+// 🔳 QRی ئۆتۆمبێل: مەخزەندار (گاز) و وەرشە (چاککردنەوە) سکانی دەکەن
 // ═══════════════════════════════════════════════════════════════════
-/// هەمان کۆدی ستیکەری چاپکراوی سەیارە: «KV:5»
+/// هەمان کۆدی ستیکەری چاپکراوی ئۆتۆمبێل: «KV:5»
 String vehicleQrData(int id) => 'KV:$id';
 
 Future<void> showVehicleQr(BuildContext context, Vehicle v) => showQrWindow(

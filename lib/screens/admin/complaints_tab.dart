@@ -135,7 +135,7 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
           children: [
             Row(children: [
               for (final (k, v, icon, label, color) in [
-                ('cmp-open', 'open', Icons.pending_actions_rounded, 'کراوە', AppColors.hiVis),
+                ('cmp-open', 'open', Icons.pending_actions_rounded, 'کراوە', AppColors.hiVisText),
                 ('cmp-done', 'done', Icons.task_alt_rounded, 'چارەسەرکراو', AppColors.present),
                 ('cmp-all', null, Icons.all_inbox_rounded, 'هەموو', AppColors.brand),
               ]) ...[
@@ -183,7 +183,7 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
     final (label, color) = switch (c.status) {
       'done' => ('چارەسەر کرا', AppColors.present),
       'rejected' => ('ڕەتکرایەوە', AppColors.muted),
-      _ => ('کراوە', AppColors.hiVis),
+      _ => ('کراوە', AppColors.hiVisText),
     };
     final hasPhoto = c.photo != null;
     final hasMap = c.lat != null && c.lng != null;
