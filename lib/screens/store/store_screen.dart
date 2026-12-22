@@ -3012,37 +3012,8 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
       );
 
   /// هەنگاوێک: ژمارە، ناونیشان و ناوەڕۆک لەناو کارتێکدا
-  Widget _step(int n, String title, {required Widget child, String? trailing}) => Container(
-        margin: const EdgeInsets.only(top: 12),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          border: Border.all(color: AppColors.line),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Container(
-              width: 28,
-              height: 28,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: AppColors.mint, shape: BoxShape.circle),
-              child: Text('$n', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: AppColors.brand, height: 1.2)),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-            ),
-            if (trailing != null)
-              Text(trailing, style: TextStyle(color: _muted, fontSize: AppText.sm, fontWeight: FontWeight.w600)),
-          ]),
-          const SizedBox(height: 14),
-          child,
-        ]),
-      );
+  Widget _step(int n, String title, {required Widget child, String? trailing}) =>
+      StoreStep(n, title, trailing: trailing, margin: const EdgeInsets.only(top: 12), child: child);
 
   Widget _unitTag(String t) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14),

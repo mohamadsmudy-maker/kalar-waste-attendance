@@ -158,7 +158,7 @@ void main() {
     await t.pumpWidget(MaterialApp(home: WorkshopScreen(preview: ([_v], _repairs))));
     await t.pumpAndSettle();
     expect(find.textContaining('258,000', findRichText: true), findsWidgets);
-    expect(find.text('1 کێشەی ڕاپۆرتکراو'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('ws-kpi-open')), matching: find.text('1')), findsOneWidget);
     expect(find.text('گۆڕینی زەیت: 290 کم ماوە'), findsOneWidget);
     await t.tap(find.text('کۆمپاکتەری 225 (12345 س)'));
     await t.pumpAndSettle();
@@ -365,5 +365,65 @@ void main() {
     expect(b.on, isFalse);
     final c = WorkshopStaff.fromMap({'id': 'u3', 'name': 'چاودێر', 'workshop': true, 'staff': false});
     expect(c.staff, isFalse);
+  });
+
+  testWidgets('desktop: vehicles in three columns, vehicle page and form in two columns', (t) async {
+    t.view.physicalSize = const Size(1536, 1000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    const list = [
+      WorkshopVehicle(id: 1, name: '201'),
+      WorkshopVehicle(id: 2, name: '202'),
+      WorkshopVehicle(id: 3, name: '203'),
+      WorkshopVehicle(id: 4, name: '204'),
+    ];
+    await t.pumpWidget(const MaterialApp(home: WorkshopScreen(preview: (list, []))));
+    await t.pumpAndSettle();
+    double y(String s) => t.getCenter(find.text(s)).dy;
+    expect(y('201'), y('203'));
+    expect(y('204'), greaterThan(y('201')));
+
+    await t.pumpWidget(MaterialApp(home: VehicleRepairsScreen(key: UniqueKey(), vehicle: _v, preview: _repairs)));
+    await t.pumpAndSettle();
+    // دوگمەی نوێ لە ستوونی لای ڕاست، کێشەکان لە لای چەپ
+    expect(t.getCenter(find.byKey(const Key('ws-new'))).dx, greaterThan(t.getCenter(find.text('برێک دەنگ دەدات')).dx));
+
+    await t.pumpWidget(
+      MaterialApp(home: RepairFormScreen(vehicle: _v, partNames: const {}, storeItems: const [], openRepair: _repairs.first)),
+    );
+    await t.pumpAndSettle();
+    expect(
+      t.getCenter(find.byKey(const Key('repair-work'))).dx,
+      greaterThan(t.getCenter(find.byKey(const Key('repair-receipt'))).dx),
+    );
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('parts of the reported problem can be tapped into the work field', (t) async {
+    t.view.physicalSize = const Size(400, 1900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    RepairDraft? sent;
+    await t.pumpWidget(MaterialApp(
+      home: RepairFormScreen(
+        vehicle: _v,
+        partNames: const {},
+        storeItems: const [],
+        openRepair: Repair(
+            id: 9, vehicleId: 1, vehicle: 'x', date: DateTime(2026, 12, 9), open: true, kind: 'repair', problem: 'کارەبا، پاتری'),
+        onSave: (d) async {
+          sent = d;
+          return const SaveResult('ok');
+        },
+      ),
+    ));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('work-hint-کارەبا')));
+    await t.tap(find.byKey(const Key('work-hint-پاتری')));
+    await t.tap(find.byKey(const Key('work-hint-پاتری')));
+    await t.tap(find.byKey(const Key('repair-save')));
+    await t.pumpAndSettle();
+    expect(sent!.work, 'کارەبا، پاتری');
+    expect(sent!.repair, 9);
   });
 }

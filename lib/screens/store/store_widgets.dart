@@ -436,3 +436,55 @@ class StoreStockPreview extends StatelessWidget {
     );
   }
 }
+
+/// کارتی هەنگاوێکی فۆرم: ژمارە، ناونیشان، تێبینیی لای چەپ
+class StoreStep extends StatelessWidget {
+  const StoreStep(
+    this.n,
+    this.title, {
+    super.key,
+    required this.child,
+    this.trailing,
+    this.margin = const EdgeInsets.only(bottom: 12),
+  });
+
+  final int n;
+  final String title;
+  final String? trailing;
+  final EdgeInsetsGeometry margin;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: margin,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: AppColors.mint, shape: BoxShape.circle),
+              child: Text('$n',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: AppColors.brand, height: 1.2)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+            ),
+            if (trailing != null)
+              Text(trailing!, style: TextStyle(color: AppColors.muted, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
+          ]),
+          const SizedBox(height: 14),
+          child,
+        ]),
+      );
+}

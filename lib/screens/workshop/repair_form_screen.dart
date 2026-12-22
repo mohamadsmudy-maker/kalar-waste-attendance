@@ -12,7 +12,8 @@ import '../../services/store_service.dart' show storeQty;
 import '../../services/workshop_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
-import '../store/store_screen.dart' show storeInput, storeError;
+import '../store/store_screen.dart' show StoreSheet, storeInput, storeError;
+import '../store/store_widgets.dart' show StoreStep;
 import 'workshop_screen.dart' show kindIcon, kindColor, wsDate;
 import '../../widgets/app_sheet.dart';
 
@@ -154,7 +155,9 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
 
   int? get _odometer => _num(_odo.text)?.toInt() ?? widget.vehicle.odometer;
 
-  num get _total => _rows.fold<num>(0, (a, r) => a + r.total) + (_num(_labor.text) ?? 0);
+  num get _partsTotal => _rows.fold<num>(0, (a, r) => a + r.total);
+  num get _laborTotal => _num(_labor.text) ?? 0;
+  num get _total => _partsTotal + _laborTotal;
 
   void _addRow() => setState(_addRowRaw);
 
@@ -168,39 +171,40 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * .7),
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                const ListTile(
-                  title: Text('پارچە لە مەخزەن', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-                  subtitle: Text('دوای تۆمارکردن لە مەخزەن کەم دەبێتەوە'),
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StoreSheet(
+        title: 'پارچە لە مەخزەن',
+        subtitle: 'دوای تۆمارکردن لە مەخزەن کەم دەبێتەوە',
+        icon: Icons.inventory_2_rounded,
+        children: [
+          for (final x in items)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Material(
+                color: AppColors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  side: BorderSide(color: _line),
                 ),
-                if (items.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text('مەخزەن هیچ کەرەستەیەکی تێدا نییە', textAlign: TextAlign.center),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  key: Key('store-item-${x.id}'),
+                  enabled: x.onHand > 0,
+                  leading: Icon(Icons.inventory_2_rounded, color: x.onHand > 0 ? AppColors.brand : _muted),
+                  title: Text(x.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text(
+                    x.onHand > 0 ? 'ماوە: ${storeQty(x.onHand)} ${x.unit}' : 'نەماوە',
+                    style: TextStyle(color: x.onHand > 0 ? _muted : AppColors.danger),
                   ),
-                for (final x in items)
-                  ListTile(
-                    key: Key('store-item-${x.id}'),
-                    enabled: x.onHand > 0,
-                    leading: const Icon(Icons.inventory_2_rounded),
-                    title: Text(x.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: Text(
-                      'ماوە: ${storeQty(x.onHand)} ${x.unit}'
-                      '${x.avgPrice == null ? '' : '  •  نرخ: ${_money(x.avgPrice!)} د'}',
-                    ),
-                    onTap: () => Navigator.pop(ctx, x),
-                  ),
-              ],
+                  trailing: x.avgPrice == null
+                      ? null
+                      : Text('${_money(x.avgPrice!)} د',
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: AppColors.deepText)),
+                  onTap: () => Navigator.pop(ctx, x),
+                ),
+              ),
             ),
-          ),
-        ),
+        ],
       ),
     );
     if (it == null || !mounted) return;
@@ -368,8 +372,8 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final v = widget.vehicle;
     final open = widget.openRepair;
+    final v = widget.vehicle;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: PopScope(
@@ -380,6 +384,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
             backgroundColor: _deep,
             foregroundColor: Colors.white,
             surfaceTintColor: Colors.transparent,
+            centerTitle: false,
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -391,15 +396,19 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
               ],
             ),
           ),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
-            children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 680),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
+          body: LayoutBuilder(builder: (context, box) {
+            final wide = box.maxWidth >= 1000;
+            final first = [_kindStep(), _partsStep()];
+            final second = [_laborStep(), _receiptStep(), _whenStep()];
+            return ListView(
+              padding: EdgeInsets.fromLTRB(wide ? 24 : 14, 14, wide ? 24 : 14, 20),
+              children: [
+                Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: wide ? 1240 : 720),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                       if (!widget.scanned)
                         Container(
                           key: const Key('ws-not-scanned'),
@@ -421,112 +430,273 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                             ),
                           ]),
                         ),
-                      if (open != null)
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.soft(Color(0xFFFFF8EE)),
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
-                            border: Border.all(color: const Color(0xFFF0C48A)),
-                          ),
-                          child: Text(
-                            'کێشەی ڕاپۆرتکراو: ${open.problem}',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      _section('جۆری کار', [
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final e in repairKinds.entries)
-                              ChoiceChip(
-                                key: Key('kind-${e.key}'),
-                                avatar: Icon(
-                                  kindIcon(e.key),
-                                  size: 18,
-                                  color: _kind == e.key ? Colors.white : kindColor(e.key),
-                                ),
-                                label: Text(e.value),
-                                selected: _kind == e.key,
-                                showCheckmark: false,
-                                selectedColor: kindColor(e.key),
-                                labelStyle: TextStyle(
-                                  color: _kind == e.key ? Colors.white : AppColors.ink,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                                onSelected: _busy ? null : (_) => setState(() => _kind = e.key),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          key: const Key('repair-work'),
-                          controller: _work,
-                          maxLength: 500,
-                          minLines: 1,
-                          maxLines: 3,
-                          decoration: storeInput(
-                            _kind == 'repair' || _kind == 'other'
-                                ? 'چی کرا؟'
-                                : 'چی کرا؟ (بەتاڵ = ${repairKinds[_kind]})',
-                          ),
-                        ),
-                      ]),
-                      _section('پارچەکان', [
-                        for (var i = 0; i < _rows.length; i++) _partRow(i),
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: TextButton.icon(
-                            key: const Key('part-add'),
-                            onPressed: _busy || _rows.length >= 40 ? null : _addRow,
-                            icon: const Icon(Icons.add_circle_outline_rounded),
-                            label: const Text('پارچەیەکی تر', style: TextStyle(fontWeight: FontWeight.w800)),
-                          ),
-                        ),
-                        if (_store.any((x) => !x.fuel))
-                          Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: TextButton.icon(
-                              key: const Key('part-store'),
-                              onPressed: _busy || _rows.length >= 40 ? null : _fromStore,
-                              icon: const Icon(Icons.inventory_2_rounded),
-                              label: const Text('لە مەخزەن', style: TextStyle(fontWeight: FontWeight.w800)),
-                            ),
-                          ),
-                        TextField(
-                          key: const Key('repair-labor'),
-                          controller: _labor,
-                          keyboardType: TextInputType.number,
-                          decoration: storeInput('کرێی وەستا', suffix: 'دینار'),
-                        ),
-                      ]),
-                      _section('وەسڵ', [
-                        Row(
-                          children: [
+                        if (open != null) _problem(open),
+                        if (wide)
+                          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Expanded(
-                              child: TextField(
-                                key: const Key('repair-receipt'),
-                                controller: _receipt,
-                                maxLength: 40,
-                                decoration: storeInput('ژمارەی وەسڵ'),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
+                                flex: 6, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: first)),
+                            const SizedBox(width: 14),
                             Expanded(
-                              child: TextField(
-                                controller: _shop,
-                                maxLength: 80,
-                                decoration: storeInput('وەرشە / دووکان'),
-                              ),
-                            ),
-                          ],
+                                flex: 5, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: second)),
+                          ])
+                        else ...[...first, ...second],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }),
+          bottomNavigationBar: SafeArea(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                border: Border(top: BorderSide(color: _line)),
+              ),
+              child: Align(
+               heightFactor: 1,
+               child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1240),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (_err != null) ...[storeError(_err!), const SizedBox(height: 10)],
+                Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('کۆی گشتی', style: TextStyle(color: _muted, fontSize: AppText.sm)),
+                        Text(
+                          '${_money(_total)} دینار',
+                          key: const Key('repair-total'),
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl, color: AppColors.deepText),
                         ),
-                        const SizedBox(height: 4),
-                        _photoBox(),
-                      ]),
-                      _section('کات و کیلۆمەتر', [
+                        if (_partsTotal > 0 && _laborTotal > 0)
+                          Text(
+                            'پارچە ${_money(_partsTotal)}  •  کرێ ${_money(_laborTotal)}',
+                            style: TextStyle(color: _muted, fontSize: AppText.sm),
+                          ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    height: 52,
+                    child: FilledButton.icon(
+                      key: const Key('repair-save'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _deep,
+                        padding: const EdgeInsets.symmetric(horizontal: 40),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+                      ),
+                      onPressed: _busy ? null : _save,
+                      icon: _busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
+                            )
+                          : Icon(Icons.check_rounded, color: _gold),
+                      label: const Text('تۆمارکردن', style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
+                    ),
+                  ),
+                ],
+              ),
+                ]),
+               ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// کێشەی شۆفێر؛ هەر بەشێکی دەتوانرێت بە دانان بخرێتە «چی کرا؟»
+  Widget _problem(Repair open) => Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.soft(const Color(0xFFFFF8EE)),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          border: Border.all(color: const Color(0xFFF0C48A)),
+        ),
+        child: Row(children: [
+          Icon(Icons.report_problem_rounded, color: AppColors.warn, size: 26),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                ['کێشەی ڕاپۆرتکراو', wsDate(open.date), if (open.reportedBy.isNotEmpty) open.reportedBy].join('  •  '),
+                style: TextStyle(color: _muted, fontSize: AppText.sm),
+              ),
+              const SizedBox(height: 2),
+              Text(open.problem, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+            ]),
+          ),
+        ]),
+      );
+
+  void _addWork(String t) {
+    final now = _work.text.trim();
+    if (now.contains(t)) return;
+    setState(() => _work.text = now.isEmpty ? t : '$now، $t');
+  }
+
+  Widget _kindStep() {
+    final hints = [
+      for (final p in (widget.openRepair?.problem ?? '').split('،'))
+        if (p.trim().isNotEmpty && p.trim().length <= 30) p.trim(),
+    ];
+    return StoreStep(
+      1,
+      'جۆری کار',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final row in [repairKinds.entries.take(4), repairKinds.entries.skip(4)])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(children: [
+              for (final (i, e) in row.indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: _kindTile(e.key, e.value)),
+              ],
+            ]),
+          ),
+        const SizedBox(height: 6),
+        TextField(
+          key: const Key('repair-work'),
+          controller: _work,
+          maxLength: 500,
+          minLines: 1,
+          maxLines: 3,
+          decoration: storeInput(
+            _kind == 'repair' || _kind == 'other' ? 'چی کرا؟' : 'چی کرا؟ (بەتاڵ = ${repairKinds[_kind]})',
+          ),
+        ),
+        if (hints.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text('لە کێشەکەوە:', style: TextStyle(color: _muted, fontSize: AppText.sm)),
+            for (final h in hints)
+              ActionChip(
+                key: Key('work-hint-$h'),
+                avatar: Icon(Icons.add_rounded, size: 18, color: AppColors.brand),
+                label: Text(h, style: const TextStyle(fontWeight: FontWeight.w700)),
+                onPressed: _busy ? null : () => _addWork(h),
+              ),
+          ]),
+        ],
+      ]),
+    );
+  }
+
+  Widget _kindTile(String k, String label) {
+    final on = _kind == k;
+    final c = kindColor(k);
+    return Semantics(
+      button: true,
+      selected: on,
+      child: Material(
+        color: on ? c : AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: InkWell(
+          key: Key('kind-$k'),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: _busy ? null : () => setState(() => _kind = k),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: on ? c : _line),
+            ),
+            child: Column(children: [
+              Icon(kindIcon(k), size: 24, color: on ? Colors.white : c),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label,
+                    maxLines: 1,
+                    style: TextStyle(
+                        color: on ? Colors.white : AppColors.ink, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _partsStep() {
+    final full = _busy || _rows.length >= 40;
+    Widget add(Key k, IconData i, String t, VoidCallback f) => Expanded(
+          child: OutlinedButton.icon(
+            key: k,
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            onPressed: full ? null : f,
+            icon: Icon(i, size: 20),
+            label: Text(t, style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        );
+    return StoreStep(
+      2,
+      'پارچەکان',
+      trailing: _partsTotal > 0 ? 'کۆ: ${_money(_partsTotal)} دینار' : 'ئارەزوومەندانە',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (var i = 0; i < _rows.length; i++) _partRow(i),
+        Row(children: [
+          add(const Key('part-add'), Icons.add_rounded, 'پارچەیەکی تر', _addRow),
+          if (_store.any((x) => !x.fuel)) ...[
+            const SizedBox(width: 10),
+            add(const Key('part-store'), Icons.inventory_2_rounded, 'لە مەخزەن', _fromStore),
+          ],
+        ]),
+      ]),
+    );
+  }
+
+  Widget _laborStep() => StoreStep(
+        3,
+        'کرێی وەستا',
+        trailing: 'ئارەزوومەندانە',
+        child: TextField(
+          key: const Key('repair-labor'),
+          controller: _labor,
+          keyboardType: TextInputType.number,
+          decoration: storeInput('کرێی وەستا', suffix: 'دینار').copyWith(prefixIcon: const Icon(Icons.engineering_rounded)),
+        ),
+      );
+
+  Widget _receiptStep() => StoreStep(
+        4,
+        'وەسڵ',
+        trailing: 'ئارەزوومەندانە',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(
+              child: TextField(
+                key: const Key('repair-receipt'),
+                controller: _receipt,
+                maxLength: 40,
+                decoration: storeInput('ژمارەی وەسڵ'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(controller: _shop, maxLength: 80, decoration: storeInput('وەرشە / دووکان')),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          _photoBox(),
+        ]),
+      );
+
+  Widget _whenStep() {
+    final v = widget.vehicle;
+    return StoreStep(
+      5,
+      'کات و کیلۆمەتر',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Row(
                           children: [
                             Expanded(
@@ -539,7 +709,12 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                                     children: [
                                       Icon(Icons.event_rounded, size: 18, color: _muted),
                                       const SizedBox(width: 6),
-                                      Text(wsDate(_date), style: const TextStyle(fontWeight: FontWeight.w700)),
+                                      Expanded(
+                                        child: Text(wsDate(_date),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -581,95 +756,15 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                               ),
                             ),
                         ],
-                      ]),
-                      if (_err != null) storeError(_err!),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          bottomNavigationBar: SafeArea(
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border(top: BorderSide(color: _line)),
-              ),
-              child: Align(
-               heightFactor: 1,
-               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 680),
-                child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('کۆی گشتی', style: TextStyle(color: _muted, fontSize: AppText.sm)),
-                        Text(
-                          '${_money(_total)} دینار',
-                          key: const Key('repair-total'),
-                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl, color: AppColors.deepText),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(
-                    height: 52,
-                    child: FilledButton.icon(
-                      key: const Key('repair-save'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _deep,
-                        padding: const EdgeInsets.symmetric(horizontal: 26),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-                      ),
-                      onPressed: _busy ? null : _save,
-                      icon: _busy
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
-                            )
-                          : Icon(Icons.check_rounded, color: _gold),
-                      label: const Text('تۆمارکردن', style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
-                    ),
-                  ),
-                ],
-              ),
-               ),
-              ),
-            ),
-          ),
-        ),
-      ),
+      ]),
     );
   }
-
-  Widget _section(String title, List<Widget> children) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      border: Border.all(color: _line),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-        const SizedBox(height: 12),
-        ...children,
-      ],
-    ),
-  );
 
   Widget _partRow(int i) {
     final r = _rows[i];
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(10, 10, 4, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 6, 12),
       decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Column(
         children: [
@@ -760,6 +855,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
               ),
             ],
           ),
+          const SizedBox(height: 10),
           Row(
             children: [
               SizedBox(
