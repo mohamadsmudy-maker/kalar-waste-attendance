@@ -72,6 +72,9 @@ class StoreLot {
   final int taken, back;
 
   bool get open => closedAt == null;
+
+  /// هەموو ئەوەی گەڕاوەتەوە مەخزەن (بەشبەش + کاتی داخستن)
+  int get backTotal => open ? back : (returned ?? back);
   double get progress => qty == 0 ? 0 : given / qty;
 }
 

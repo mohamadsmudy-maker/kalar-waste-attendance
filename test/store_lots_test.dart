@@ -102,6 +102,43 @@ void main() {
     expect(find.byKey(const Key('lot-new')), findsNothing);
   });
 
+  testWidgets('keeper filters by supervisor name, held now and given back', (t) async {
+    var asked = 0;
+    LotApi.list = ({int days = 60}) async {
+      asked = days;
+      return [
+        lot(), // احمد: ٤٠ دراوە، ١٢ دابەش، ٢٨ لایەتی
+        StoreLot(
+            id: 2, itemId: 8, item: 'گسک', holder: 2, holderName: 'دلێر', qty: 10, given: 1, returned: 9,
+            closedAt: DateTime.now(), at: DateTime.now(), back: 4),
+      ];
+    };
+    await pumpApp(t, const StoreLotsScreen(keeper: true));
+    expect(asked, 365);
+    Finder inTile(String k, String v) => find.descendant(of: find.byKey(Key(k)), matching: find.text(v));
+    expect(inTile('lot-f-held', '28'), findsOneWidget);
+    expect(inTile('lot-f-given', '13'), findsOneWidget);
+    expect(inTile('lot-f-back', '9'), findsOneWidget); // بڕی داخستن + بەشبەش، دووجار ناژمێردرێت
+
+    await _tapK(t, 'lot-f-held');
+    expect(find.byKey(const Key('lot-1')), findsOneWidget);
+    expect(find.byKey(const Key('lot-2')), findsNothing);
+    await _tapK(t, 'lot-f-back');
+    expect(find.byKey(const Key('lot-1')), findsNothing);
+    expect(find.byKey(const Key('lot-2')), findsOneWidget);
+
+    await _tapK(t, 'lot-h-1'); // احمد هیچی نەداوەتەوە
+    expect(find.byKey(const Key('lot-clear')), findsOneWidget);
+    await _tapK(t, 'lot-f-back');
+    expect(find.byKey(const Key('lot-holder-card')), findsOneWidget);
+    expect(find.byKey(const Key('lot-1')), findsOneWidget);
+    await _tapK(t, 'lot-h-1');
+    await _typeK(t, 'lot-search', 'دلێر');
+    expect(find.byKey(const Key('lot-1')), findsNothing);
+    expect(find.byKey(const Key('lot-2')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('give: a worker who already has one needs a reason', (t) async {
     (int, int, String?)? sent;
     Object? result;
