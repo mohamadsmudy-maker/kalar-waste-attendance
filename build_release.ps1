@@ -25,7 +25,7 @@ if (-not (Test-Path "android\app\google-services.json")) {
 # 🔑 کلیلی واژۆ: بێ ئەمە APK بە کلیلی debug واژۆ دەکرێت (دواتر نوێکردنەوە کێشە دروست دەکات)
 if (-not (Test-Path "android\key.properties")) {
     Write-Host "⚠️ android\key.properties نییە: APK بە کلیلی debug واژۆ دەکرێت." -ForegroundColor Yellow
-    Write-Host "   سەیری بەشی «🔑 کلیلی واژۆ» لە README بکە پێش ئەوەی APK بۆ کرێکاران بنێریت."
+    Write-Host "   پێش ئەوەی APK بۆ کرێکاران بنێریت: .\make_signing_key.ps1 (یەکجار)."
     $ans = Read-Host "   هەر بەردەوام بم؟ (y/n)"
     if ($ans -ne "y") { exit 1 }
 }

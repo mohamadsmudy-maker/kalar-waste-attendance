@@ -268,6 +268,10 @@ APK ـەکە لە `build/app/outputs/flutter-apk/app-release.apk` دایە.
 بێ ئەمە APK بە کلیلی debug ـی ئەو کۆمپیوتەرە واژۆ دەکرێت. ئەگەر کۆمپیوتەر یان Flutter بگۆڕیت،
 مۆبایلەکان APK ـی نوێ وەرناگرن («App not installed») و دەبێت ئەپەکە بسڕنەوە.
 
+**ئاسانترین ڕێگا (Windows):** لە فۆڵدەری پڕۆژەدا `.\make_signing_key.ps1` بکارێنە. پاسۆردێک دەپرسێت، کلیلەکە و
+`android/key.properties` دروست دەکات، و کۆپی پاراستن لە `kalar-signing-backup` (لە فۆڵدەری بەکارهێنەرەکەت) دادەنێت.
+کلیلێکی پێشوو هەرگیز بەسەردا ناکات. یان بە دەست:
+
 1. لە فۆڵدەری `android` ـدا (یەکجار):
    ```
    keytool -genkey -v -keystore kalar-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias kalar
