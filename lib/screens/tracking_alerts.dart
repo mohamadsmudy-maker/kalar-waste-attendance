@@ -9,23 +9,26 @@ import 'attendance_widgets.dart';
 
 /// جۆرەکان بەپێی گرنگی (سەرەوە گرنگترە)
 enum TrackAlertKind {
-  mocked('GPSی ساختە', 'شوێنی مۆبایلەکەیان بە بەرنامە گۆڕدراوە؛ شوێنەکانیان جێی متمانە نین.', Icons.gps_off_rounded),
-  face('«ئەمە ئەو نییە»', 'لەسەر سێلفییەکە نیشانە کراوە کە کەسێکی ترە.', Icons.person_off_rounded),
-  together('دوو مۆبایل پێکەوە', 'لەوانەیە یەک کەس هەردوو مۆبایلەکەی هەڵگرتبێت.', Icons.phonelink_ring_rounded),
-  check('پشکنین وەڵام نەدراوەتەوە', 'داوای سێلفییان لێ کرا، وەڵامیان نەدایەوە یان درەنگ وەڵامیان دایەوە.',
+  mocked('GPSی ساختە', 'GPSی ساختە', 'شوێنی مۆبایلەکەیان بە بەرنامە گۆڕدراوە؛ شوێنەکانیان جێی متمانە نین.', Icons.gps_off_rounded),
+  face('ئەمە ئەو نییە', '«ئەمە ئەو نییە»', 'لەسەر سێلفییەکە نیشانە کراوە کە کەسێکی ترە.', Icons.person_off_rounded),
+  together('دوو مۆبایل', 'دوو مۆبایل پێکەوە', 'لەوانەیە یەک کەس هەردوو مۆبایلەکەی هەڵگرتبێت.', Icons.phonelink_ring_rounded),
+  check('پشکنین', 'پشکنین وەڵام نەدراوەتەوە', 'داوای سێلفییان لێ کرا، وەڵامیان نەدایەوە یان درەنگ وەڵامیان دایەوە.',
       Icons.no_photography_rounded),
-  outside('دەرەوەی ناوچەی کار', 'لە دەرەوەی ناوچەی کاری تیمەکەیان بوون.', Icons.wrong_location_rounded),
-  gpsOff('لۆکەیشن کوژاوە', 'لە کاتی کاردا لۆکەیشنیان کوژاندەوە.', Icons.location_off_rounded),
-  silent('شوێن نانێرێت', 'مۆبایل کوژاوە، ئینتەرنێتی نییە یان ئەپەکە داخراوە.',
+  outside('دەرەوەی ناوچە', 'دەرەوەی ناوچەی کار', 'لە دەرەوەی ناوچەی کاری تیمەکەیان بوون.', Icons.wrong_location_rounded),
+  gpsOff('لۆکەیشن کوژاوە', 'لۆکەیشن کوژاوە', 'لە کاتی کاردا لۆکەیشنیان کوژاندەوە.', Icons.location_off_rounded),
+  silent('شوێن نانێرێت', 'شوێن نانێرێت', 'مۆبایل کوژاوە، ئینتەرنێتی نییە یان ئەپەکە داخراوە.',
       Icons.signal_cellular_connected_no_internet_0_bar_rounded),
-  absentButStarted('نەهاتوو نووسراوە، بەڵام دەستی پێکردووە', 'چاودێر نووسیویەتی ئامادەنەبوو، بەڵام دوگمەی کاری داگرتووە.',
+  absentButStarted('نەهاتوو بەڵام هات', 'نەهاتوو نووسراوە، بەڵام دەستی پێکردووە', 'چاودێر نووسیویەتی ئامادەنەبوو، بەڵام دوگمەی کاری داگرتووە.',
       Icons.published_with_changes_rounded),
-  presentNoButton('ئامادە نووسراوە، بەڵام دوگمەی دانەگرتووە', 'چاودێر نووسیویەتی ئامادە، بەڵام «دەستپێکردنی کار»ی دانەگرتووە.',
+  presentNoButton('دوگمەی نەگرتووە', 'ئامادە نووسراوە، بەڵام دوگمەی دانەگرتووە', 'چاودێر نووسیویەتی ئامادە، بەڵام «دەستپێکردنی کار»ی دانەگرتووە.',
       Icons.touch_app_rounded),
-  deviceTime('کاتی مۆبایل', 'بێ ئینتەرنێت بە کاتژمێری مۆبایل تۆمار کراوە، نەک سێرڤەر؛ کاتەکە ڕەنگە ڕاست نەبێت.',
+  deviceTime('کاتی مۆبایل', 'کاتی مۆبایل', 'بێ ئینتەرنێت بە کاتژمێری مۆبایل تۆمار کراوە، نەک سێرڤەر؛ کاتەکە ڕەنگە ڕاست نەبێت.',
       Icons.timer_off_rounded);
 
-  const TrackAlertKind(this.title, this.about, this.icon);
+  const TrackAlertKind(this.short, this.title, this.about, this.icon);
+
+  /// بۆ فلتەر (کورت)
+  final String short;
   final String title;
   final String about;
   final IconData icon;
@@ -220,7 +223,7 @@ class _TrackAlertsScreenState extends State<TrackAlertsScreen> {
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   _chip('هەموو', found.length, attGreen, kind == null, () => setState(() => _kind = null)),
                   for (final MapEntry(:key, :value) in groups.entries)
-                    _chip(key.title, value.length, key.color, kind == key, () => setState(() => _kind = key)),
+                    _chip(key.short, value.length, key.color, kind == key, () => setState(() => _kind = key)),
                 ]),
                 const SizedBox(height: 14),
               ],

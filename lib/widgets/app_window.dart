@@ -30,6 +30,8 @@ class AppPageFrame extends StatelessWidget {
     required this.title,
     this.titleKey,
     this.subtitle,
+    this.icon,
+    this.accent,
     this.trailing,
     this.children = const [],
     this.contentKey,
@@ -38,6 +40,9 @@ class AppPageFrame extends StatelessWidget {
     this.busy = false,
   });
 
+  /// هەمان ئایکۆن و ڕەنگی پەنجەرەکە، تا پەیجەکان لە یەک نەچن
+  final IconData? icon;
+  final Color? accent;
   final String title;
   final Key? titleKey;
   final String? subtitle;
@@ -56,13 +61,29 @@ class AppPageFrame extends StatelessWidget {
           child: Scaffold(
             backgroundColor: AppColors.surface,
             appBar: AppBar(
-              title: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              titleSpacing: 4,
+              title: Row(children: [
+                if (icon != null) ...[
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: Color.lerp(accent ?? AppColors.brand, Colors.white, .12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      border: Border.all(color: Colors.white24),
+                    ),
+                    child: Icon(icon, color: Colors.white, size: 20),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Text(title, key: titleKey, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
                 if (subtitle?.isNotEmpty ?? false)
                   Text(subtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF), fontWeight: FontWeight.w600)),
+              ])),
               ]),
               actions: [if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(end: 12), child: Center(child: trailing))],
             ),
@@ -163,6 +184,8 @@ class AppWindow extends StatelessWidget {
           title: title,
           titleKey: titleKey,
           subtitle: subtitle,
+          icon: icon,
+          accent: accent,
           trailing: trailing,
           contentKey: contentKey,
           body: body,

@@ -214,7 +214,7 @@ void main() {
     await tester.tap(find.text('ئامادەم').last);
     await tester.pumpAndSettle();
     expect(sent.single, ('morning', true));
-    expect(find.text('✅ ئامادە تۆمار کراوە • 🔒'), findsOneWidget);
+    expect(find.text('✅ ئامادە تۆمار کراوە • قوفڵە'), findsOneWidget);
     expect(find.text('ئامادە نیم'), findsNothing, reason: 'locked after sending');
     await tester.pump(const Duration(seconds: 5));
   });

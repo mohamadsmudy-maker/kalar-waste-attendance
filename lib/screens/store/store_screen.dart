@@ -2486,7 +2486,7 @@ class StoreSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppPageScope.of(context)
-      ? AppPageFrame(title: title, subtitle: subtitle, body: body, footer: footer, busy: busy, children: children)
+      ? AppPageFrame(title: title, subtitle: subtitle, icon: icon, body: body, footer: footer, busy: busy, children: children)
       : PopScope(
     canPop: !busy,
     child: Directionality(

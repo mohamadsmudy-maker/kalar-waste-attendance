@@ -218,7 +218,8 @@ void main() {
       await open(t, sent: true);
       expect(find.text('نێردراوە و قوفڵە • بۆ هەڵەیەک دەست لە ناوەکە بدە'), findsOneWidget);
       expect(find.textContaining('ناردنەوە'), findsNothing);
-      expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'نێردراوە و قوفڵە • بۆ هەڵەیەک دەست لە ناوەکە بدە')).onPressed, isNull);
+      expect(find.byKey(const Key('list-locked')), findsOneWidget, reason: 'an info strip, not a faded button');
+      expect(find.widgetWithText(FilledButton, 'نێردراوە و قوفڵە • بۆ هەڵەیەک دەست لە ناوەکە بدە'), findsNothing);
       expect(find.text('زیادکردنی جێگرەوە لە تیمێکی تر'), findsNothing);
       expect(find.text('کاروان'), findsOneWidget, reason: 'who sent it');
       // دەستلێدان نیشانەکە ناگۆڕێت؛ داوای چاککردن دەکاتەوە

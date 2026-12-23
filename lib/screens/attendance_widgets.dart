@@ -302,6 +302,8 @@ class AttSheetFrame extends StatelessWidget {
       return AppPageFrame(
         title: title,
         subtitle: subtitle,
+        icon: icon,
+        accent: accent,
         contentKey: contentKey,
         footer: button == null || close ? null : MinBox(height: 56, child: button!),
         children: children,

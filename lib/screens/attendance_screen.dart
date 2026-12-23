@@ -371,7 +371,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final shift = _shift;
     if (shift == null) return;
     if (_queued != null) {
-      attSnack(context, '🔒 لیستەکە نێردراوە و چاوەڕێی ئینتەرنێتە. کە گەیشت، دەتوانیت داوای چاککردن بنێریت', ok: false);
+      attSnack(context, 'لیستەکە نێردراوە و چاوەڕێی ئینتەرنێتە. کە گەیشت، دەتوانیت داوای چاککردن بنێریت', ok: false);
       return;
     }
     final nowPresent = !_absent.contains(w.workerId);
@@ -556,7 +556,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   if (!_pastDay) ...[
                     const SizedBox(height: 6),
                     Text(
-                      '🔒 تەنها یەک جار دەنێردرێت: دوای ناردن ناتوانیت لیستەکە بگۆڕیت. ناوەکان بپشکنە.',
+                      'تەنها یەک جار دەنێردرێت: دوای ناردن ناتوانیت لیستەکە بگۆڕیت. ناوەکان بپشکنە.',
                       style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.fg(attOrange)),
                     ),
                   ],
@@ -1895,9 +1895,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ? 'نێردرا لە ${attTime(s.submittedAt!)}'
         : (!s.open ? 'کاتی ناردن تەواو بووە' : 'هێشتا نەنێردراوە');
     final sub = _queued != null
-        ? '🔒 قوفڵە. ئینتەرنێت نییە؛ کە هات خۆکار دەنێردرێت'
+        ? 'قوفڵە. ئینتەرنێت نییە؛ کە هات خۆکار دەنێردرێت'
         : s.submitted
-        ? '${s.absentCount} ئامادەنەبوون لە ${s.totalCount} کەس${_sent ? ' • 🔒 قوفڵە' : ''}'
+        ? '${s.absentCount} ئامادەنەبوون لە ${s.totalCount} کەس${_sent ? ' • قوفڵە' : ''}'
         : (!s.open
               ? (widget.adminMode
                     ? 'سەرپەرشتیار دەتوانێت بیگۆڕێت'
@@ -2792,7 +2792,27 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             child: MinBox(
             height: 54,
             width: 620,
-            child: FilledButton.icon(
+            // قوفڵ: شریتی زانیاری بە نووسینی تۆخ (دوگمەی ناچالاک بە ئاستەم دەخوێنرایەوە)
+            child: closed
+                ? Container(
+                    key: const Key('list-locked'),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.wash,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      border: Border.all(color: AppColors.line),
+                    ),
+                    child: Row(children: [
+                      Icon(Icons.lock_rounded, size: 20, color: AppColors.ink),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(label,
+                            maxLines: 2,
+                            style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                      ),
+                    ]),
+                  )
+                : FilledButton.icon(
               style: FilledButton.styleFrom(
                 backgroundColor: closed ? AppColors.muted : AppColors.fill(attGreen),
                 disabledForegroundColor: AppColors.muted,
@@ -3220,8 +3240,8 @@ class _MyAttendanceCardState extends State<MyAttendanceCard> {
                         ),
                         Text(
                           switch (t.status) {
-                            'present' => '✅ ئامادە تۆمار کراوە • 🔒',
-                            'absent' => '❌ ئامادەنەبوون تۆمار کراوە • 🔒',
+                            'present' => '✅ ئامادە تۆمار کراوە • قوفڵە',
+                            'absent' => '❌ ئامادەنەبوون تۆمار کراوە • قوفڵە',
                             'leave' => '🔵 مۆڵەتت هەیە',
                             _ => switch (_kept[t.shift]) {
                               true => '📴 «ئامادەم» هەڵگیراوە؛ کە ئینتەرنێت هات دەنێردرێت',
