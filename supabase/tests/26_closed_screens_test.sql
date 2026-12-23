@@ -70,3 +70,17 @@ select t.check(not exists (select 1 from my_unpaid_days('2025-04-01') where day 
                and exists (select 1 from my_unpaid_days('2025-04-01') where day = '2025-04-02'),
                'the moved day is not listed as unpaid');
 reset role;
+
+-- 📅 کرێکار دەبینێت بۆچی هەینییەک بێ پارەیە (شەممەی دوای نەهات)
+reset role;
+insert into attendance (worker_id, shift, work_date, team, present, note)
+select 9802, 'morning', d, 'street', false, 'نەهات' from (values ('2025-05-03'::date)) v(d)
+  where exists (select 1 from workers where id = 9802);
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000009802');
+select t.check(exists (select 1 from my_unpaid_days('2025-05-01') where day = '2025-05-02' and kind = 'absent'
+                        and note = 'شەممەی دوای نەهاتوویت')
+               and exists (select 1 from my_unpaid_days('2025-05-01') where day = '2025-05-03' and note = 'نەهات'),
+               'the worker sees the Saturday and the Friday it cost');
+reset role;
+

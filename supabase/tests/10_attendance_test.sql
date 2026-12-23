@@ -1350,8 +1350,9 @@ select t.as_user('00000000-0000-0000-0000-000000000006');                       
 select t.check(exists (select 1 from my_unpaid_days('2026-11-01')
                         where day = '2026-11-03' and kind = 'absent' and note = 'نەهات بێ هەواڵ'),
                'the worker sees the unpaid day and why');
-select t.check(not exists (select 1 from my_unpaid_days('2026-11-01') where extract(isodow from day) = 5),
-               'Fridays are never unpaid days');
+select t.check(not exists (select 1 from my_unpaid_days('2026-11-01') m where extract(isodow from m.day) = 5
+                    and not exists (select 1 from attendance a where a.worker_id = 21 and a.work_date = m.day + 1 and not a.present)),
+               'a Friday is unpaid only after a missed Saturday');
 select t.as_user('00000000-0000-0000-0000-000000000005');
 select t.check(not exists (select 1 from my_unpaid_days('2026-11-01') where note = 'نەهات بێ هەواڵ'),
                'another worker does not see it');
@@ -1410,6 +1411,22 @@ select t.check(set_features('{"pay_by_days": true}') = 'ok', 'admin: work days c
 select t.check((select days_absent = 23 and net = 70000 from month_report('2026-02-01') where worker_id = 195),
                'only 3 present days + 4 Fridays are paid (7 × 10,000)');
 select t.check((select work_days = 7 from payroll('2026-02-01') where worker_id = 195), 'payroll shows 7 work days, not 30');
+
+-- 📅 شەممە نەهات ← هەینییەکەی پێشووش بێ پارە (شوبات ٢٠٢٦: هەینی ٦، ١٣؛ شەممە ٧، ١٤)
+reset role;
+insert into workers (id, team, name) values (194, 'street', 'کرێکاری شەممە');
+insert into worker_shifts (worker_id, shift, monthly_salary) values (194, 'morning', 300000);
+insert into attendance (worker_id, shift, work_date, team, present) values
+  (194, 'morning', '2026-02-02', 'street', true), (194, 'morning', '2026-02-03', 'street', true),
+  (194, 'morning', '2026-02-04', 'street', true),
+  (194, 'morning', '2026-02-07', 'street', false),                          -- شەممە نەهات، هەینی ٦ کاری نەکرد
+  (194, 'morning', '2026-02-13', 'street', true), (194, 'morning', '2026-02-14', 'street', false);  -- هەینی ١٣ کاری کرد
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check((select days_absent = 24 and saturday_penalty = 1 and net = 60000 from month_report('2026-02-01') where worker_id = 194),
+               'missed Saturday 7 costs Friday 6 too; Friday 13 was worked, so Saturday 14 costs nothing more');
+select t.check((select days_absent = 23 and saturday_penalty = 0 from month_report('2026-02-01') where worker_id = 195),
+               'no Saturday absence: every Friday is paid');
 
 -- ✏️ داوای چاککردن: چاودێر بە هەڵە هاتووی کردووە ← پێشنیار ← ئەدمین پەسەندی دەکات
 reset role;

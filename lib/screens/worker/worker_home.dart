@@ -1946,7 +1946,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
       _Day.absent => un.map((u) => u.note.isNotEmpty ? 'هۆکار: ${u.note}' : 'چاودێر وەک ئامادەنەبوو تۆماری کردوویت').join('\n'),
       _Day.missing => 'لیستی ئەو ڕۆژە نەنێردراوە یان ناوت تێدا نەبوو',
       _Day.paid => 'ئەم ڕۆژە پارەی پێدەدرێت',
-      _Day.friday => 'هەینی: پارەی پێدەدرێت',
+      _Day.friday => 'هەینی: پارەی پێدەدرێت (ئەگەر شەممەی دوای نەهاتیت، ئەمیش دەبڕدرێت)',
       _Day.leave => 'مۆڵەتی پەسەندکراو: نابڕدرێت',
       _Day.today => 'ئەمڕۆ دوای تەواوبوون دەژمێردرێت',
       _Day.future => 'ئەم ڕۆژە هێشتا نەهاتووە',
@@ -2661,8 +2661,8 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
       children: [
         Text(
           isCurrent
-              ? 'تەنها ڕۆژە تێپەڕیوەکان. هەینی، پشووی فەرمی و مۆڵەتی پەسەندکراو تێیدا نین.'
-              : 'هەینی، پشووی فەرمی و مۆڵەتی پەسەندکراو تێیدا نین.',
+              ? 'تەنها ڕۆژە تێپەڕیوەکان. پشووی فەرمی و مۆڵەتی پەسەندکراو تێیدا نین؛ هەینی تەنها ئەگەر شەممەی دوای نەهاتبیت.'
+              : 'پشووی فەرمی و مۆڵەتی پەسەندکراو تێیدا نین؛ هەینی تەنها ئەگەر شەممەی دوای نەهاتبیت.',
           style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
         ),
         const SizedBox(height: 8),
