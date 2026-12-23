@@ -1042,6 +1042,8 @@ class _HeroBanner extends StatelessWidget {
     final subs = today;
     return LayoutBuilder(builder: (context, c) {
       final wide = c.maxWidth >= 760;
+      // دەقی گەورە: دێڕی ڕوونکردنەوە لادەبرێت و ناونیشان بچووکتر، تا «پێویستی بە کارە» لە شاشەی یەکەمدا بمێنێت
+      final big = MediaQuery.textScalerOf(context).scale(1) > 1.25;
       final total = subs?.fold<int>(0, (a, s) => a + s.totalCount) ?? 0;
       final absent = subs?.fold<int>(0, (a, s) => a + s.absentCount) ?? 0;
       final sent = subs?.length ?? 0;
@@ -1095,10 +1097,10 @@ class _HeroBanner extends StatelessWidget {
                   style: TextStyle(
                       fontFamily: AppTheme.display,
                       color: Colors.white,
-                      fontSize: wide ? 30 : 23,
+                      fontSize: wide ? 30 : (big ? 19 : 23),
                       fontWeight: FontWeight.w800,
                       height: 1.25)),
-              if (note != null) ...[
+              if (note != null && !(big && !wide)) ...[
                 const SizedBox(height: 4),
                 Text(note, style: const TextStyle(color: AppColors.goldSoft, fontSize: AppText.md, fontWeight: FontWeight.w700)),
               ],

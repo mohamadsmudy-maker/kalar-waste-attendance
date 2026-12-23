@@ -415,17 +415,14 @@ class _NavTile extends StatelessWidget {
               child: AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 300),
                 style: (Theme.of(context).textTheme.labelSmall ?? const TextStyle()).copyWith(
-                  fontSize: AppText.xs,
+                  fontSize: AppText.sm,
                   fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
                   color: isActive ? activeColor : inactiveColor,
                   height: 1.0,
                   letterSpacing: 0,
                 ),
-                child: Text(
-                  item.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                // ناوی درێژ بچووک دەبێتەوە، نابڕدرێت
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text(item.label, maxLines: 1)),
               ),
             ),
             const SizedBox(height: 10),

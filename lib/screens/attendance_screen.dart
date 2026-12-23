@@ -1537,6 +1537,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         .where(_matches)
         .toList();
     final ready = roster != null && roster.isNotEmpty;
+    return LayoutBuilder(builder: (context, box) {
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.2);
+    final pillH = (18 + AppText.md * 1.45 * scale).clamp(48.0, 200.0);
+    final rows = ready ? _filterRows(context, roster, box.maxWidth - 28) : 1;
     return RefreshIndicator(
       onRefresh: () async {
         setState(() => _swapTick++);
@@ -1661,7 +1665,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             SliverPersistentHeader(
               pinned: true,
               delegate: _PinnedBar(
-                height: 86 + 48 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.2),
+                height: 86 + 48 * scale + (rows - 1) * (pillH + 6),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1800,10 +1804,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ],
       ),
     );
+    });
   }
 
   /// فلتەرەکان وەک شریتێکی بچووک لە ژێر گەڕان (لە سەرەوە دەمێنێتەوە)
-  Widget _filterPills(List<AttRosterEntry> all) {
+  List<(Object?, String, int, Color, String?)> _filterItems(List<AttRosterEntry> all) {
     final roster = _active(all);
     final items = <(Object?, String, int, Color, String?)>[];
     if (_phase2) {
@@ -1857,12 +1862,48 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         items.add(('leave', 'مۆڵەت', leave, AppColors.leave, null));
       }
     }
-    // قەبارەی تەواو (≥ 48 بۆ پەنجە)؛ ئەگەر جێ نەبوو بە لادا ڕادەکێشرێت، نەک بچووک بکرێتەوە
+    return items;
+  }
+
+  /// پانی فلتەرێک (هەمان ڕێکخستنی [_FilterPill])
+  static double _pillWidth(BuildContext context, String label, int n, bool dot) {
+    final tp = TextPainter(
+      text: TextSpan(children: [
+        TextSpan(text: '$label '),
+        TextSpan(text: '$n', style: const TextStyle(fontWeight: FontWeight.w900)),
+      ], style: DefaultTextStyle.of(context).style.merge(const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.md))),
+      textDirection: TextDirection.rtl,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final w = 24 + (dot ? 15 : 21) + tp.width;
+    tp.dispose();
+    return w < 48 ? 48 : w;
+  }
+
+  /// چەند دێڕ؟ — شریتی جێگیری سەرەوە پێویستی بە بەرزییەکی دیاریکراوە
+  int _filterRows(BuildContext context, List<AttRosterEntry> all, double width) {
+    var x = 0.0, rows = 1;
+    for (final (key, label, n, _, _) in _filterItems(all)) {
+      final w = _pillWidth(context, label, n, key != null) + 6;
+      if (x > 0 && x + w > width) {
+        rows++;
+        x = 0;
+      }
+      x += w;
+    }
+    return rows;
+  }
+
+  Widget _filterPills(List<AttRosterEntry> all) {
+    final items = _filterItems(all);
+    // قەبارەی تەواو (≥ 48 بۆ پەنجە)؛ ئەگەر جێ نەبوو دەچێتە دێڕی دووەم، نەک بچووک بکرێتەوە یان ون ببێت
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 52),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
+      child: Align(
+        alignment: AlignmentDirectional.topStart,
+        child: Wrap(
+          spacing: 0,
+          runSpacing: 6,
           children: [
             for (final (key, label, n, color, semantic) in items)
               Padding(
@@ -1888,6 +1929,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   Widget _statusCard(AttStatus s) {
     final color = s.submitted || _queued != null ? attGreen : (!s.open ? attRed : attOrange);
+    // 📱 شاشەی کورت: یەک دێڕ، تا ناوەکان لە سەرەتای شاشەکەدا دەربکەون
+    if (MediaQuery.sizeOf(context).height < 720) return _statusLine(s, color);
     final by = s.submittedBy ?? '';
     final title = _queued != null
         ? 'هەڵگیرا لە ${attTime(_queued!.savedAt)}'
@@ -1914,14 +1957,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         children: [
           Icon(icon, size: 14, color: AppColors.muted),
           const SizedBox(width: 4),
-          Text(
+          Flexible(child: Text(
             text,
             style: TextStyle(
               fontSize: AppText.sm,
               fontWeight: FontWeight.w700,
               color: AppColors.ink,
             ),
-          ),
+          )),
         ],
       ),
     );
@@ -1997,6 +2040,45 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _statusLine(AttStatus s, Color color) {
+    final title = _queued != null
+        ? 'هەڵگیرا لە ${attTime(_queued!.savedAt)} • قوفڵە'
+        : s.submitted
+        ? 'نێردرا لە ${attTime(s.submittedAt!)}${_sent ? ' • قوفڵە' : ''}'
+        : (!s.open ? 'کاتی ناردن تەواو بووە' : 'هێشتا نەنێردراوە');
+    final facts = [
+      if (s.submitted) '${s.absentCount} ئامادەنەبوون لە ${s.totalCount}',
+      if (!s.submitted && s.deadline.isNotEmpty) 'کۆتا کات ${attPretty(s.deadline)}',
+      if (s.submitted && (s.submittedBy ?? '').isNotEmpty) s.submittedBy!,
+      if (s.receivedAt != null) 'بێ ئینتەرنێت',
+    ];
+    return Container(
+      key: const Key('status-line'),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: BorderDirectional(start: BorderSide(color: color, width: 4)),
+      ),
+      child: Row(children: [
+        Icon(
+          _sent ? Icons.lock_rounded : (!s.open ? Icons.lock_clock_rounded : (s.submitted ? Icons.task_alt_rounded : Icons.schedule_rounded)),
+          color: AppColors.fg(color),
+          size: 22,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: AppColors.fg(color))),
+            if (facts.isNotEmpty)
+              Text(facts.join(' • '), style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+          ]),
+        ),
+      ]),
     );
   }
 
