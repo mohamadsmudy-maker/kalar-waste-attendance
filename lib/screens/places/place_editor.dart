@@ -18,8 +18,9 @@ import '../../services/street_coverage.dart';
 import '../../services/team_areas.dart';
 import '../../theme.dart';
 import '../../widgets/att_alert.dart';
+import '../../widgets/map_pin.dart';
 import '../attendance_widgets.dart';
-import '../tracking_screen.dart' show MapStyleButton, NeighborhoodLayer, kalarCenter, mapWithNotice, osmTiles;
+import '../tracking_screen.dart' show MapStyleButton, MapTilesNotice, NeighborhoodLayer, kalarCenter, mapWithNotice, osmTiles;
 import 'place_layers.dart';
 
 /// ڕادیۆسی بازنە و دووری لە هێڵ: ژمارە خێراکان (مەتر)
@@ -446,7 +447,7 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
       );
 
   Widget _mapArea({required bool header}) => Stack(children: [
-        Positioned.fill(child: mapWithNotice(_mapView(), styleButton: false)),
+        Positioned.fill(child: mapWithNotice(_mapView(), controls: false)),
         if (header)
           Positioned(
             top: 0,
@@ -456,12 +457,17 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
               bottom: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-                child: Column(children: [_headerCard(), const SizedBox(height: 8), _hint()]),
+                child: Column(children: [_headerCard(), const SizedBox(height: 8), _hint(), const MapTilesNotice()]),
               ),
             ),
           )
         else
-          PositionedDirectional(top: 12, start: 12, end: 64, child: _hint()),
+          PositionedDirectional(
+            top: 12,
+            start: 12,
+            end: 64,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [_hint(), const MapTilesNotice()]),
+          ),
         PositionedDirectional(
           end: 12,
           bottom: 14,
@@ -525,6 +531,8 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
           for (final o in widget.others) PlaceDraw(o, Colors.blueGrey),
           if (cur != null) PlaceDraw(cur, placeBlue, strong: true),
         ]),
+        if (_me case final me?)
+          accuracyLayer([(LatLng(me.latitude, me.longitude), me.accuracy, const Color(0xFF2E7DF6))]),
         MarkerLayer(markers: [
           for (final o in widget.others)
             Marker(
@@ -534,21 +542,16 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
               child: GestureDetector(onTap: () => _copy(o), child: PlaceTag(o.label.isEmpty ? o.name : o.label, Colors.blueGrey, faded: true)),
             ),
           if (_seen != null)
-            Marker(
-              point: _seen!.point,
-              width: 170,
-              height: 60,
-              alignment: Alignment.topCenter,
-              child: IgnorePointer(
-                // دەقی گەورە: بچووک دەبێتەوە، نابڕدرێت
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.bottomCenter,
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    PlaceTag(_seen!.at == null ? 'دوایین شوێن' : 'دوایین شوێن ${attTime(_seen!.at!)}', AppColors.present),
-                    Icon(Icons.person_pin_circle_rounded, size: 22, color: AppColors.present),
-                  ]),
-                ),
+            pinMarker(
+              _seen!.point,
+              icon: Icons.person_pin_circle_rounded,
+              size: 22,
+              color: AppColors.present,
+              labelWidth: 170,
+              // دەقی گەورە: بچووک دەبێتەوە، نابڕدرێت
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: PlaceTag(_seen!.at == null ? 'دوایین شوێن' : 'دوایین شوێن ${attTime(_seen!.at!)}', AppColors.present),
               ),
             ),
           if (_me != null)
@@ -563,16 +566,7 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
               for (final e in {l.first, l.last})
                 Marker(point: e, width: 16, height: 16, child: const IgnorePointer(child: _Dot(placeBlue, 16)))
           else if (_center != null)
-            Marker(
-              point: _center!,
-              width: 44,
-              height: 52,
-              alignment: Alignment.topCenter,
-              child: const IgnorePointer(
-                child: Icon(Icons.location_on_rounded,
-                    size: 48, color: placeBlue, shadows: [Shadow(color: Colors.black38, blurRadius: 6)]),
-              ),
-            ),
+            pinMarker(_center!, size: 48, color: placeBlue, shadows: const [Shadow(color: Colors.black38, blurRadius: 6)]),
         ]),
       ],
     );

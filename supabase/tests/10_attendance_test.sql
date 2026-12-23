@@ -231,6 +231,9 @@ select t.check((select count(*) from worker_track(1)) = 0, 'other team''s superv
 select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
 select t.check((select points = 3 and started_at is not null from duty_overview('street') where worker_id = 1),
                'admin sees who started and how many points');
+-- 🎯 وردی هەمان خاڵی دوایین (نەک خاڵێکی تر): دوایین خاڵ وردی نەناردووە، بۆیە نەزانراوە
+select t.check((select last_lat = 34.632 and last_acc is null from duty_overview('street') where worker_id = 1),
+               'unknown accuracy of the last point stays unknown');
 select t.check((select started_at is not null from roster('street', 'morning') where worker_id = 1),
                'supervisor list shows the check-in time');
 
@@ -1357,6 +1360,12 @@ select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(exists (select 1 from location_gaps() g where g.worker_id = 1 and g.kind = 'gps_off' and g.battery = 63),
                'admin sees: location off with 63% battery — not an empty battery');
 select t.check((select last_battery from duty_overview('street') where worker_id = 1) = 64, 'admin sees the last battery sent');
+reset role;
+update locations set accuracy = 100
+ where id = (select id from locations where worker_id = 1 order by recorded_at desc limit 1);
+set role authenticated;
+select t.check((select last_acc = 100 from duty_overview('street') where worker_id = 1),
+               'the live map knows how exact the last position is');
 
 -- 📋 دۆخی ئەمڕۆ و 📞 چاودێرەکەم (کرێکاری 21ی کابیسە، ئەکاونتی 06)
 select t.as_user('00000000-0000-0000-0000-000000000006');

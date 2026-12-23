@@ -8,8 +8,10 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../services/attendance_point_service.dart';
+import '../services/precise_location.dart';
 import '../theme.dart';
 import '../widgets/app_window.dart';
+import '../widgets/map_pin.dart';
 import 'places/place_layers.dart';
 import 'tracking_screen.dart' show NeighborhoodLayer, mapWithNotice, osmTiles;
 
@@ -31,9 +33,42 @@ Future<bool> ensureInsideAttendancePoint(BuildContext context, Position? pos) as
       ? 'شوێنەکەت نەدۆزرایەوە — GPS هەڵبکە و دووبارە هەوڵ بدەرەوە'
       : AttendancePointService.outsideMessage(p, pos.latitude, pos.longitude, accuracy: pos.accuracy);
   if (msg == null) return true;
-  if (context.mounted) await showPointBlockedSheet(context, p, pos, msg);
+  // 🎯 تەنها «شوێنی نزیکەیی»: دووری بێ مانایە، لەوانەیە ڕێک لە شوێنی کارەکەی بێت
+  final rough = pos != null && pos.accuracy > vagueMeters && await PreciseLocation.isApproximate();
+  if (!context.mounted) return false;
+  await (rough ? showPreciseNeeded(context) : showPointBlockedSheet(context, p, pos, msg));
   return false;
 }
+
+/// 🎯 مۆبایلەکە تەنها شوێنی نزیکەیی دەدات: چۆن بکرێتە ورد
+Future<void> showPreciseNeeded(BuildContext context) => showAppWindow<void>(
+      context,
+      (ctx) => AppWindow(
+        title: 'شوێنی ورد پێویستە',
+        titleKey: const Key('precise-needed'),
+        subtitle: 'مۆبایلەکەت تەنها شوێنی نزیکەیی دەدات',
+        icon: Icons.gps_not_fixed_rounded,
+        accent: AppColors.warn,
+        footer: appWindowButton(
+          key: const Key('precise-fix'),
+          label: 'هەڵکردنی شوێنی ورد',
+          icon: Icons.gps_fixed_rounded,
+          onPressed: () {
+            Navigator.pop(ctx);
+            PreciseLocation.fix();
+          },
+        ),
+        children: const [
+          Text('بەم شێوەیە نازانرێت لە شوێنی کارکردنتیت یان نا. ئەمە هەڵبکە، پاشان دووبارە هەوڵ بدەرەوە:',
+              style: TextStyle(fontSize: AppText.md, height: 1.6)),
+          SizedBox(height: 8),
+          Text(PreciseLocation.settingsPath,
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.right,
+              style: TextStyle(fontSize: AppText.md, fontWeight: FontWeight.w800)),
+        ],
+      ),
+    );
 
 Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Position? pos, String message) =>
     showAppWindow<void>(
@@ -68,15 +103,9 @@ Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Posi
                         PolylineLayer(polylines: [
                           Polyline(points: [me, p.center], color: AppColors.absent, strokeWidth: 2.5, pattern: StrokePattern.dashed(segments: const [8, 6])),
                         ]),
+                      if (me != null) accuracyLayer([(me, pos!.accuracy, AppColors.absent)]),
                       MarkerLayer(markers: [
-                        if (!p.isLine)
-                          Marker(
-                            point: p.center,
-                            width: 40,
-                            height: 46,
-                            alignment: Alignment.topCenter,
-                            child: const Icon(Icons.location_on_rounded, size: 42, color: placeBlue),
-                          ),
+                        if (!p.isLine) pinMarker(p.center, size: 42, color: placeBlue),
                         if (me != null)
                           Marker(
                             point: me,

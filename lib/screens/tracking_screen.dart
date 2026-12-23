@@ -27,6 +27,7 @@ import 'places/place_layers.dart';
 import 'places/work_places_screen.dart';
 import '../widgets/att_alert.dart';
 import '../widgets/app_window.dart';
+import '../widgets/map_pin.dart';
 
 /// 🤖 نمرەی ڕووخسار لە خوار سنوورەکەیە؟
 bool _lowFace(double? score) => FaceMatch.suspicious(score, FeatureService.current.value.faceMatchMin);
@@ -99,29 +100,39 @@ const _navyMatrix = <double>[
 ];
 
 Widget _navyTiles(BuildContext context, Widget tile, TileImage image) =>
-    ColorFiltered(colorFilter: const ColorFilter.matrix(_navyMatrix), child: tile);
+    ColorFiltered(colorFilter: const ColorFilter.matrix(_navyMatrix), child: _plainTiles(context, tile, image));
 
-TileLayer _osmLayer({Key? key, TileBuilder? container}) => TileLayer(
+Widget _plainTiles(BuildContext context, Widget tile, TileImage image) {
+  final done = image.loadFinishedAt;
+  if (done != null && !image.loadError) mapTiles.tileLoaded(done);
+  return tile;
+}
+
+TileLayer _osmLayer({Key? key, TileBuilder container = _plainTiles}) => TileLayer(
       key: key,
       urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       fallbackUrl: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
       userAgentPackageName: 'iq.kalar.waste.kalar_waste_attendance',
       maxNativeZoom: 19,
       tileBuilder: container,
-      errorTileCallback: (tile, error, stack) => mapTilesFailing.value = true,
+      errorTileCallback: (tile, error, stack) => mapTiles.tileFailed(),
     );
 
 Widget osmTiles() {
   _loadMapStyle();
   return ValueListenableBuilder<MapStyle>(
     valueListenable: mapStyle,
-    builder: (_, st, _) => switch (st) {
+    builder: (context, st, _) => switch (st) {
       MapStyle.satellite => TileLayer(
           key: const ValueKey('tiles-sat'),
+          // 📱 شاشەی ورد: وێنەی دوو ئەوەندە ڕوون. تەنها بۆ ئاسمانی — لە نەخشەی ئاساییدا ناوەکان
+          // بچووک دەبوونەوە و سێرڤەرە خۆبەخشەکەی OSM چوار ئەوەندە بارگران دەبوو.
+          retinaMode: MediaQuery.devicePixelRatioOf(context) >= 2,
           urlTemplate: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
           userAgentPackageName: 'iq.kalar.waste.kalar_waste_attendance',
           maxNativeZoom: 18,
-          errorTileCallback: (tile, error, stack) => mapTilesFailing.value = true,
+          tileBuilder: _plainTiles,
+          errorTileCallback: (tile, error, stack) => mapTiles.tileFailed(),
         ),
       MapStyle.dark => _osmLayer(key: const ValueKey('tiles-dark'), container: _navyTiles),
       MapStyle.normal => _osmLayer(key: const ValueKey('tiles-osm')),
@@ -176,38 +187,75 @@ Widget _satCredit() => ValueListenableBuilder<MapStyle>(
             ),
     );
 
-/// ئەگەر تایلەکان بار نەبن، ئاگادارییەک لەسەر نەخشەکە دەردەکەوێت
-final mapTilesFailing = ValueNotifier<bool>(false);
+/// ئایا وێنەکانی نەخشە بار دەبن؟ یەک وێنەی شکستخواردوو بەس نییە بۆ ئاگاداری (زۆر جار هێڵی کاتییە)،
+/// و هەر وێنەیەک دواتر بار بێت ئاگادارییەکە لادەبات.
+class MapTileHealth {
+  final failing = ValueNotifier<bool>(false);
+  int _failed = 0;
+  DateTime? _lastFail;
 
-/// نەخشەکە لەگەڵ ئاگاداری «نەخشە بار نابێت»
-/// ⚠️ SizedBox.expand: بەبێ ئەوە لە ناو Column/Expanded پانییەکەی دەبێت 0 و نەخشەکە بەتاڵ دەردەکەوێت
-Widget mapWithNotice(Widget map, {bool styleButton = true}) => SizedBox.expand(child: Stack(children: [
-      Positioned.fill(child: map),
-      _satCredit(),
-      if (styleButton)
-        ValueListenableBuilder<bool>(
-          valueListenable: mapTilesFailing,
-          builder: (_, failing, _) => Positioned(top: failing ? 52 : 8, left: 8, child: const MapStyleButton()),
-        ),
-      ValueListenableBuilder<bool>(
-        valueListenable: mapTilesFailing,
+  void tileFailed([DateTime? at]) {
+    _lastFail = at ?? DateTime.now();
+    if (++_failed >= 3) failing.value = true;
+  }
+
+  /// لە کاتی build بانگ دەکرێت، بۆیە ئاگادارییەکە دوای فرەیمەکە لادەبرێت.
+  /// [at]: وێنەیەک کە پێش هەڵەکە بار بووە نابێتە بەڵگەی گەڕانەوەی هێڵ.
+  void tileLoaded(DateTime at) {
+    if (_failed == 0 || !at.isAfter(_lastFail!)) return;
+    _failed = 0;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (_failed == 0) failing.value = false;
+      })
+      ..ensureVisualUpdate();
+  }
+}
+
+final mapTiles = MapTileHealth();
+
+/// «نەخشە بار نابێت». لە شاشەکانی پڕ-نەخشەدا لە ژێر سەردێڕەکە دابنرێت، نەک لەسەر نەخشەکە (لەوێ دادەپۆشرێت)
+class MapTilesNotice extends StatelessWidget {
+  const MapTilesNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: mapTiles.failing,
         builder: (_, failing, _) => !failing
             ? const SizedBox.shrink()
-            : Positioned(
-                top: 8,
-                left: 8,
-                right: 8,
+            : Padding(
+                padding: const EdgeInsets.only(top: 8),
                 child: Material(
                   color: Colors.white.withValues(alpha: .94),
                   borderRadius: BorderRadius.circular(AppRadius.md),
                   child: const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     child: Text('وێنەی نەخشەکە بار نابێت — ئینتەرنێت یان فایەروۆڵ بپشکنە',
-                        style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: Colors.deepOrange)),
+                        style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: Color(0xFFB23A0A))),
                   ),
                 ),
               ),
-      ),
+      );
+}
+
+/// نەخشەکە لەگەڵ دوگمەی جۆری نەخشە و ئاگاداری «نەخشە بار نابێت»
+/// [top]: ئەگەر دوگمەی تر لە سەرەوەی نەخشەکەن، ئەمانە دەچنە ژێریان.
+/// [controls]: false = شاشەکە سەردێڕی خۆی هەیە و [MapTilesNotice] لەوێ دادەنێت.
+/// ⚠️ SizedBox.expand: بەبێ ئەوە لە ناو Column/Expanded پانییەکەی دەبێت 0 و نەخشەکە بەتاڵ دەردەکەوێت
+Widget mapWithNotice(Widget map, {bool controls = true, double top = 0}) => SizedBox.expand(child: Stack(children: [
+      Positioned.fill(child: map),
+      _satCredit(),
+      if (controls)
+        Positioned(
+          top: top,
+          left: 8,
+          right: 8,
+          child: const Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            MapTilesNotice(),
+            SizedBox(height: 8),
+            Align(alignment: Alignment.centerLeft, child: MapStyleButton()),
+          ]),
+        ),
     ]));
 
 class TrackingScreen extends StatefulWidget {
@@ -698,9 +746,14 @@ class _TrackingScreenState extends State<TrackingScreen> {
     if (mounted) setState(() => _selHood = null);
   }
 
+  Color _pinColor(DutyOverview i) => i.endedAt == null ? _teamColor(i.team) : const Color(0xFF546E7A);
+
   // ── نەخشە ──
   Widget _map(List<DutyOverview> withPos,
-          {MapController? ctrl, void Function(DutyOverview)? onTap, EdgeInsets fitPadding = const EdgeInsets.all(48)}) =>
+          {MapController? ctrl,
+          void Function(DutyOverview)? onTap,
+          // ناوەکان ٤٤ پیکسڵ لەسەرووی خاڵەکانن: با نەچنە ژێر دوگمەکانی سەرەوە
+          EdgeInsets fitPadding = const EdgeInsets.fromLTRB(62, 92, 62, 30)}) =>
       FlutterMap(
         // کاتێک تیم/ڕۆژ دەگۆڕێت نەخشەکە سەرلەنوێ لەسەر خاڵەکان ڕێکدەخرێتەوە
         key: ctrl != null
@@ -737,17 +790,15 @@ class _TrackingScreenState extends State<TrackingScreen> {
             for (final i in _items ?? const <DutyOverview>[])
               if (_places[i.workerId] case final p?) PlaceDraw(p, _teamColor(i.team)),
           ]),
+          accuracyLayer([for (final i in withPos) (LatLng(i.lastLat!, i.lastLng!), i.lastAcc, _pinColor(i))]),
           MarkerLayer(markers: [
             for (final i in withPos)
-              Marker(
-                point: LatLng(i.lastLat!, i.lastLng!),
-                width: 120,
-                height: 44,
-                child: GestureDetector(
-                  onTap: onTap == null ? null : () => onTap(i),
-                  child: _PinLabel(
-                      i.isSupervisor ? '👤 ${i.name}' : i.name, i.endedAt == null ? _teamColor(i.team) : AppColors.muted),
-                ),
+              pinMarker(
+                LatLng(i.lastLat!, i.lastLng!),
+                size: 22,
+                color: _pinColor(i),
+                label: _PinLabel(i.isSupervisor ? '👤 ${i.name}' : i.name, _pinColor(i), accuracy: i.lastAcc),
+                onTap: onTap == null ? null : () => onTap(i),
               ),
           ]),
         ],
@@ -757,7 +808,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
     final map = ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.xl),
       child: Stack(children: [
-        Positioned.fill(child: mapWithNotice(_map(withPos))),
+        Positioned.fill(child: mapWithNotice(_map(withPos), top: 42)),
         // سەرەوە: ژمارەی سەر نەخشە + گەورەکردن
         PositionedDirectional(
           top: 10,
@@ -941,7 +992,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
     final shown = _status == 'all' ? ordered : ordered.where((i) => _statusOf(i) == _status).toList();
     final pos = shown.where((i) => i.lastLat != null).toList();
     final h = MediaQuery.of(ctx).size.height;
-    final pad = EdgeInsets.fromLTRB(70, 140, 70, h * .2 + 20);
+    final pad = EdgeInsets.fromLTRB(66, 184, 122, h * .2 + 20); // ڕاست: ستوونی دوگمەکان + نیوەی ناوێک
     int n(String k) => k == 'all' ? ordered.length : ordered.where((i) => _statusOf(i) == k).length;
     final opts = [
       ('all', 'هەموو', const Color(0xFF1C2B23)),
@@ -955,7 +1006,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         body: Stack(children: [
-          Positioned.fill(child: mapWithNotice(styleButton: false, _map(pos, ctrl: ctrl, onTap: (i) => _personSheet(ctx, i), fitPadding: pad))),
+          Positioned.fill(child: mapWithNotice(controls: false, _map(pos, ctrl: ctrl, onTap: (i) => _personSheet(ctx, i), fitPadding: pad))),
 
           // ── سەرەوە: گەڕانەوە، گەڕان، تیم و دۆخ ──
           Positioned(
@@ -1037,6 +1088,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                               key: ValueKey('full-status-$k')),
                     ]),
                   ),
+                  const MapTilesNotice(),
                 ]),
               ),
             ),
@@ -1169,7 +1221,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
     Widget info(IconData ic, String t, {Color? c}) => Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(ic, size: 14, color: c ?? AppColors.muted),
           const SizedBox(width: 3),
-          Text(t, style: TextStyle(fontSize: AppText.sm, color: c ?? AppColors.muted, fontWeight: FontWeight.w600)),
+          Flexible(child: Text(t, style: TextStyle(fontSize: AppText.sm, color: c ?? AppColors.muted, fontWeight: FontWeight.w600))),
         ]);
     final battery = i.lastBattery ?? i.startBattery;
     return Container(
@@ -1237,9 +1289,12 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     Wrap(spacing: 12, runSpacing: 4, children: [
                       info(Icons.place_outlined,
                           '${i.points} شوێن${i.lastAt == null ? '' : ' • دوایین ${attTime(i.lastAt!)}'}'),
-                      // وردی GPS: تا ٣٠ مەتر لێخۆشبوون
+                      if (i.lastAcc case final acc?)
+                        info(acc > vagueMeters ? Icons.gps_not_fixed_rounded : Icons.gps_fixed_rounded,
+                            'وردی ${accuracyText(acc)}', c: acc > vagueMeters ? attOrange : null),
+                      // وردی GPS لێخۆشبوونی هەیە، وەک سێرڤەر (نەزانراو: ٣٠ مەتر)
                       if ((_places[i.workerId], i.lastLat, i.lastLng) case (final place?, final lat?, final lng?))
-                        place.contains(lat, lng, accuracy: 30)
+                        place.contains(lat, lng, accuracy: i.lastAcc ?? 30)
                             ? info(Icons.where_to_vote_rounded, 'لە شوێنی کارە', c: attGreen)
                             : info(
                                 Icons.wrong_location_rounded,
@@ -1743,23 +1798,25 @@ class _HoodLabel extends StatelessWidget {
 }
 
 class _PinLabel extends StatelessWidget {
-  const _PinLabel(this.text, this.color);
+  const _PinLabel(this.text, this.color, {this.accuracy});
 
   final String text;
   final Color color;
 
+  /// وردی شوێنەکە (مەتر)؛ تەنها کاتێک ناڕوونە لە تەنیشت ناوەکە دەنووسرێت
+  final double? accuracy;
+
+  static const _style = TextStyle(color: Colors.white, fontSize: AppText.xs, fontWeight: FontWeight.w800);
+
   @override
-  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.sm)),
-          child: Text(text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontSize: AppText.xs, fontWeight: FontWeight.w800)),
-        ),
-        Icon(Icons.location_on_rounded, color: color, size: 22),
-      ]);
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.sm)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: _style)),
+          if (accuracy case final m? when m > vagueMeters) Text(' ${accuracyText(m)}', style: _style),
+        ]),
+      );
 }
 
 /// ڕێڕەوی کرێکارێک لە ڕۆژێکدا
@@ -2233,20 +2290,14 @@ class _LocateDialogState extends State<_LocateDialog> {
                           options: MapOptions(initialCenter: LatLng(r.lat!, r.lng!), initialZoom: 17),
                           children: [
                             osmTiles(),
-                            MarkerLayer(markers: [
-                              Marker(
-                                point: LatLng(r.lat!, r.lng!),
-                                width: 44,
-                                height: 44,
-                                child: Icon(Icons.location_on_rounded, color: attRed, size: 44),
-                              ),
-                            ]),
+                            accuracyLayer([(LatLng(r.lat!, r.lng!), r.accuracy, attRed)]),
+                            MarkerLayer(markers: [pinMarker(LatLng(r.lat!, r.lng!), color: attRed)]),
                           ],
                         )),
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text('کاتژمێر ${attTime(r.answeredAt!)}${r.accuracy == null ? '' : ' • وردی ±${r.accuracy!.round()} م'}',
+                    Text('کاتژمێر ${attTime(r.answeredAt!)}${r.accuracy == null ? '' : ' • وردی ${accuracyText(r.accuracy!)}'}',
                         style: const TextStyle(fontWeight: FontWeight.w800)),
                   ]),
       ),

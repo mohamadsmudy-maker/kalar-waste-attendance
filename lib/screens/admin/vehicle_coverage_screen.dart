@@ -15,7 +15,7 @@ import '../../services/ops_service.dart';
 import '../../services/street_coverage.dart';
 import '../../services/vehicle_zones.dart';
 import '../attendance_widgets.dart';
-import '../tracking_screen.dart' show kalarCenter, mapWithNotice, osmTiles, pickMapStyle, mapStyle, mapStyleIcon, MapStyle;
+import '../tracking_screen.dart' show MapTilesNotice, kalarCenter, mapWithNotice, osmTiles, pickMapStyle, mapStyle, mapStyleIcon, MapStyle;
 import '../../widgets/app_window.dart';
 
 Color get _ink => AppColors.fg(Color(0xFF1B2030));
@@ -484,7 +484,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
     return Scaffold(
       backgroundColor: _ink,
       body: Stack(children: [
-        Positioned.fill(child: mapWithNotice(styleButton: false, _map())),
+        Positioned.fill(child: mapWithNotice(controls: false, _map())),
 
         // ── سەرەوە ──
         Positioned(
@@ -582,6 +582,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
                   const SizedBox(height: 8),
                   _brushBar(),
                 ],
+                const MapTilesNotice(),
               ]),
             ),
           ),

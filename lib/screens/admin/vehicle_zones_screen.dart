@@ -14,7 +14,7 @@ import '../../services/vehicle_zones.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import 'vehicle_coverage_screen.dart';
-import '../tracking_screen.dart' show kalarCenter, mapWithNotice, osmTiles, pickMapStyle, mapStyle, mapStyleIcon, MapStyle;
+import '../tracking_screen.dart' show MapTilesNotice, kalarCenter, mapWithNotice, osmTiles, pickMapStyle, mapStyle, mapStyleIcon, MapStyle;
 
 Color get _ink => AppColors.fg(Color(0xFF1B2030));
 const _panel = Color(0xFF232838);
@@ -317,7 +317,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
           : _error
               ? attErrorView('بار نەکرا', _load)
               : Stack(children: [
-                  Positioned.fill(child: mapWithNotice(styleButton: false, _map(by))),
+                  Positioned.fill(child: mapWithNotice(controls: false, _map(by))),
 
                   // ── سەرەوە ──
                   Positioned(
@@ -369,6 +369,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
                                 _chip(s.name, _shift == s.key, () => setState(() => _shift = s.key), key: 'zshift-${s.key}'),
                             ]),
                           ),
+                          const MapTilesNotice(),
                         ]),
                       ),
                     ),

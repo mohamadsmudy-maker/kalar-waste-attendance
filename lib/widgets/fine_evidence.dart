@@ -9,6 +9,7 @@ import '../screens/tracking_screen.dart' show osmTiles;
 import '../services/attendance_service.dart';
 import '../theme.dart';
 import 'app_window.dart';
+import 'map_pin.dart';
 
 /// 📷📍 بەڵگەی لێبڕین: وێنە و شوێن (ئەگەر هەبن).
 /// [loadPhoto] بۆ تاقیکردنەوە؛ بە بنەڕەت لە Supabase.
@@ -46,15 +47,7 @@ class FineEvidence extends StatelessWidget {
                       options: MapOptions(initialCenter: LatLng(lat!, lng!), initialZoom: 16),
                       children: [
                         osmTiles(),
-                        MarkerLayer(markers: [
-                          Marker(
-                            point: LatLng(lat!, lng!),
-                            width: 34,
-                            height: 34,
-                            alignment: Alignment.topCenter,
-                            child: Icon(Icons.location_on_rounded, color: AppColors.danger, size: 34),
-                          ),
-                        ]),
+                        MarkerLayer(markers: [pinMarker(LatLng(lat!, lng!), size: 34, color: AppColors.danger)]),
                       ],
                     ),
                   ),

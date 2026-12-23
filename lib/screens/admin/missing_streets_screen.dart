@@ -17,10 +17,11 @@ import '../../services/ops_service.dart';
 import '../../services/street_coverage.dart';
 import '../../services/vehicle_zones.dart';
 import '../attendance_widgets.dart';
-import '../tracking_screen.dart' show kalarCenter, mapWithNotice, osmTiles;
+import '../tracking_screen.dart' show MapTilesNotice, kalarCenter, mapWithNotice, osmTiles;
 import 'coverage_history_screen.dart';
 import 'vehicle_coverage_screen.dart';
 import '../../widgets/app_window.dart';
+import '../../widgets/map_pin.dart';
 
 Color get _ink => AppColors.fg(Color(0xFF1B2030));
 const _panel = Color(0xFF232838);
@@ -955,44 +956,40 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
                     ),
                 ]),
               if (cur != null)
-                MarkerLayer(markers: [
-                  Marker(
-                    point: cur.at,
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.topCenter,
-                    child: const IgnorePointer(child: Icon(Icons.location_on_rounded, color: _red, size: 44)),
-                  ),
-                ]),
+                MarkerLayer(markers: [pinMarker(cur.at, color: _red)]),
             ],
           ),
-          styleButton: false,
+          controls: false,
         ),
         SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-            child: Material(
-              color: _panel.withValues(alpha: .95),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              child: Row(children: [
-                IconButton(tooltip: 'گەڕانەوە', 
-                  icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-                  onPressed: () => Navigator.maybePop(context),
-                ),
-                Expanded(
-                  child: Text(
-                    widget.hoods.length == 1 ? 'گەڕەکی ${widget.hoods.first.name}' : 'کۆڵانە هەڵنەگیراوەکان',
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Material(
+                color: _panel.withValues(alpha: .95),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                child: Row(children: [
+                  IconButton(
+                    tooltip: 'گەڕانەوە',
+                    icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                    onPressed: () => Navigator.maybePop(context),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(_list.isEmpty ? '0' : '${_i + 1} لە ${_list.length}',
-                      key: const Key('msm-pos'), style: const TextStyle(color: _soft, fontWeight: FontWeight.w800)),
-                ),
-              ]),
-            ),
+                  Expanded(
+                    child: Text(
+                      widget.hoods.length == 1 ? 'گەڕەکی ${widget.hoods.first.name}' : 'کۆڵانە هەڵنەگیراوەکان',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(_list.isEmpty ? '0' : '${_i + 1} لە ${_list.length}',
+                        key: const Key('msm-pos'), style: const TextStyle(color: _soft, fontWeight: FontWeight.w800)),
+                  ),
+                ]),
+              ),
+              const MapTilesNotice(),
+            ]),
           ),
         ),
         Align(

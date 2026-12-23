@@ -31,6 +31,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'best_fix.dart';
 import 'device_id.dart';
 import 'features.dart';
+import 'precise_location.dart';
 import 'server_clock.dart';
 
 /// شەفتێکی کرێکار لەگەڵ کاتی کارکردن ("05:00" / "13:00"، یان بەتاڵ)
@@ -108,6 +109,10 @@ class DutyService extends ChangeNotifier {
   DateTime? _gpsOffSince;
   DateTime? _gpsWarnedAt;
   DateTime? get gpsOffSince => _gpsOffSince;
+
+  /// 🎯 مۆبایلەکە تەنها «شوێنی نزیکەیی» دەدات (لەوانەیە کیلۆمەترێک هەڵە بێت)
+  bool _approximate = false;
+  bool get approximate => _approximate;
 
   /// 🧍 مۆبایلی وەستاو
   final _still = StillDetector();
@@ -287,6 +292,8 @@ class DutyService extends ChangeNotifier {
     if (hours != null) return hours;
     final problem = await _checkPermission();
     if (problem != null) return problem;
+    // 🎯 تەنها «شوێنی نزیکەیی»: داوای ورد دەکرێت، بەڵام ڕێگری لە دەستپێکردن ناکات (چاودێر بێدەنگە)
+    _approximate = quiet ? await PreciseLocation.isApproximate() : !await PreciseLocation.ensure();
     // شوێن پێش دروستکردنی دەوام: GPSی ساختە ڕێگەی پێ نادرێت
     final pos = await _currentPosition();
     if (pos != null && pos.isMocked && _f.blockMockLocation) return DutyStartResult.mockLocation;
@@ -339,6 +346,7 @@ class DutyService extends ChangeNotifier {
     _checks = [];
     _gpsOffSince = null;
     _gpsWarnedAt = null;
+    _approximate = false;
     _still.reset();
     _lastFixAt = null;
     await _save();
@@ -759,6 +767,7 @@ class DutyService extends ChangeNotifier {
   Future<void> _checkGps(DateTime now) async {
     if (!active || _afterWork(now)) return;
     final on = await _gpsOn();
+    if (on) await _checkPrecise();
     if (!on) {
       if (_gpsOffSince == null) {
         _gpsOffSince = now;
@@ -783,6 +792,23 @@ class DutyService extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  /// 🎯 «نزیکەیی» یان «ورد»؟ کرێکار لە شاشەکەی دەیبینێت، و کە چاکی کرد یەکسەر شوێنی ورد دەنێردرێت
+  Future<void> _checkPrecise() async {
+    final rough = await PreciseLocation.isApproximate();
+    if (rough == _approximate) return;
+    _approximate = rough;
+    notifyListeners();
+    if (rough || !active) return;
+    // داواکارییە کۆنەکە بە مۆڵەتی «نزیکەیی» کراوە؛ دەبێت لە نوێوە داوا بکرێت
+    _startTracking();
+    _needFix = true;
+    final pos = await _currentPosition();
+    if (pos != null) _onPosition(pos);
+  }
+
+  /// گەڕانەوە بۆ ئەپ (بۆ نموونە لە ڕێکخستنەکانی مۆبایل): یەکسەر بپشکنە، چاوەڕێی خولەکەکە مەکە
+  Future<void> recheckLocation() => _checkGps(ServerClock.now());
 
   /// بۆ تاقیکردنەوە دەگۆڕدرێت
   static Future<void> Function() gpsNotifier = _notifyGpsOff;
@@ -966,6 +992,7 @@ class DutyService extends ChangeNotifier {
     _session = _shift = null;
     _startedAt = _autoEndAt = _lastPointAt = _lastSentAt = null;
     _gpsOffSince = _gpsWarnedAt = null;
+    _approximate = _needFix = false;
     _trail = [];
     _trailSession = null;
     _still.reset();

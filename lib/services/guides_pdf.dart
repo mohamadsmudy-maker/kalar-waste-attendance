@@ -273,6 +273,7 @@ class GuidesPdf {
         ),
         pathStep(2, 'لۆکەیشن', 'لۆکەیشن هەڵبکە بە وردی بەرز:', [
           'Settings > Location > On  +  Google Location Accuracy',
+          'Settings > Apps > ژینگەپارێزی کەلار > Permissions > Location > Use precise location',
         ]),
         pathStep(3, 'کات', 'کاتی مۆبایل با خۆکار بێت:', ['Settings > Date & time > Set time automatically']),
         pw.SizedBox(height: 8),

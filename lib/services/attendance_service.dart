@@ -1295,6 +1295,7 @@ class DutyOverview {
     this.lastAt,
     this.lastLat,
     this.lastLng,
+    this.lastAcc,
     this.photo,
     this.faceRef,
     this.liveness,
@@ -1342,6 +1343,9 @@ class DutyOverview {
   final double? lastLat;
   final double? lastLng;
 
+  /// 🎯 وردی دوایین شوێن (±مەتر)؛ null = نەزانراو
+  final double? lastAcc;
+
   /// سێلفی دەستپێکردن لە Storage
   final String? photo;
 
@@ -1370,6 +1374,7 @@ class DutyOverview {
     lastAt: DateTime.tryParse('${m['last_at'] ?? ''}')?.toLocal(),
     lastLat: (m['last_lat'] as num?)?.toDouble(),
     lastLng: (m['last_lng'] as num?)?.toDouble(),
+    lastAcc: (m['last_acc'] as num?)?.toDouble(),
     photo: m['photo'] as String?,
     faceRef: m['face_ref'] as String?,
     liveness: m['liveness'] as bool?,

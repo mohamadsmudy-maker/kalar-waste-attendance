@@ -26,6 +26,7 @@ import '../../services/duty_service.dart';
 import '../../services/face_match.dart';
 import '../../services/features.dart';
 import '../../services/offline_cache.dart';
+import '../../services/precise_location.dart';
 import '../../services/push_service.dart';
 import '../../services/server_clock.dart';
 import '../../services/staff_tools.dart';
@@ -720,16 +721,21 @@ class DutyPanelState extends State<DutyPanel> {
   /// هەر خولەکێک کاتی ماوە نوێ دەکاتەوە
   Timer? _clock;
 
+  /// لە ڕێکخستنی مۆبایل گەڕایەوە: دۆخی لۆکەیشن یەکسەر نوێ دەبێتەوە
+  late final AppLifecycleListener _life;
+
   @override
   void initState() {
     super.initState();
     _clock = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
+    _life = AppLifecycleListener(onResume: () => unawaited(_duty.recheckLocation()));
   }
 
   @override
   void dispose() {
+    _life.dispose();
     _clock?.cancel();
     super.dispose();
   }
@@ -901,6 +907,45 @@ class DutyPanelState extends State<DutyPanel> {
     );
   }
 
+  /// 🎯 تەنها «شوێنی نزیکەیی»: ڕێگری ناکات، بەڵام تا چاک نەکرێت لێرە دەمێنێتەوە
+  Widget _approximateCard() => Card(
+        key: const Key('approximate-card'),
+        elevation: 0,
+        color: attOrange.withValues(alpha: 0.12),
+        margin: const EdgeInsets.only(bottom: 12),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Icon(Icons.gps_not_fixed_rounded, color: AppColors.fg(attOrange)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text('شوێنەکەت نزیکەییە، نەک ورد',
+                    style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.fg(attOrange))),
+              ),
+            ]),
+            const SizedBox(height: 4),
+            const Text('لەسەر نەخشەی بەڕێوەبەر لەوانەیە کیلۆمەترێک دوور لە شوێنی کارەکەت دەربکەویت. ئەمە هەڵبکە:',
+                style: TextStyle(fontSize: AppText.sm)),
+            const SizedBox(height: 2),
+            const Text(PreciseLocation.settingsPath,
+                textDirection: TextDirection.ltr,
+                textAlign: TextAlign.right,
+                style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attOrange)),
+              onPressed: () async {
+                await PreciseLocation.fix();
+                await _duty.recheckLocation();
+              },
+              icon: const Icon(Icons.gps_fixed_rounded),
+              label: const Text('هەڵکردنی شوێنی ورد'),
+            ),
+          ]),
+        ),
+      );
+
   Future<void> _stop() async {
     final end = _duty.autoEndAt;
     // ١٠ خولەک پێش کۆتایی بە دواوە: کۆتایی ئاسایی
@@ -986,6 +1031,7 @@ class DutyPanelState extends State<DutyPanel> {
               ),
             if (on && _duty.gpsOffSince != null)
               Card(
+                elevation: 0,
                 color: attRed.withValues(alpha: 0.1),
                 margin: const EdgeInsets.only(bottom: 12),
                 child: Padding(
@@ -1012,6 +1058,7 @@ class DutyPanelState extends State<DutyPanel> {
                   ]),
                 ),
               ),
+            if (on && _duty.gpsOffSince == null && _duty.approximate) _approximateCard(),
             if (on) _checkBanner(),
             const SizedBox(height: 12),
             Center(

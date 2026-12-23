@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'best_fix.dart';
 import 'place_geometry.dart';
+import 'precise_location.dart';
 
 /// شێوەی شوێن: بازنە (خاڵ و تیرە) یان هێڵ (بەسەر کۆڵانەکاندا)
 enum PlaceShape { circle, line }
@@ -199,6 +200,7 @@ class AttendancePointService {
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return null;
+      await PreciseLocation.ensure(); // تەنها «نزیکەیی» درابێت: داوای ورد دەکات، بەڵام ڕێگری ناکات
       return await bestFix(
           (limit) => Geolocator.getCurrentPosition(
               locationSettings: LocationSettings(accuracy: LocationAccuracy.high, timeLimit: limit)),
