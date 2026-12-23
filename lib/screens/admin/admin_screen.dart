@@ -362,6 +362,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           preview: widget.preview == null ? null : const MonthStats(teams: [], topAbsent: [], days: [], pending: {}, closed: false),
           alerts: _alerts?.lines ?? const [],
           notSubmitted: _alerts?.notSubmitted.length,
+          adminAlerts: _alerts,
+          onAlert: _openKey,
           // کۆمپیوتەر: لیستی لای ڕاست هەموو بەشەکانی تێدایە، دووبارەکردنەوەی کارتەکان پێویست نییە
           menuGrid: MediaQuery.sizeOf(context).width < 1000,
           groups: _groups,

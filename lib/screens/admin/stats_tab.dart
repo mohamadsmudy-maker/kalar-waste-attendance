@@ -16,9 +16,15 @@ import 'staff_reports.dart';
 import '../../services/store_report.dart' show ReportRange, ReportSpan;
 import '../reports/people_report_screens.dart';
 import '../../widgets/even_grid.dart';
+import '../../services/admin_tools.dart' show AdminAlerts;
+import 'admin_alerts_page.dart';
 
 class StatsTab extends StatefulWidget {
-  const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const [], this.menuGrid = true, this.groups = const [], this.onOpen, this.notSubmitted, this.todayLoader, this.dashboard});
+  const StatsTab({super.key, required this.teams, required this.shifts, this.preview, this.menu = const [], this.alerts = const [], this.menuGrid = true, this.groups = const [], this.onOpen, this.notSubmitted, this.todayLoader, this.dashboard, this.adminAlerts, this.onAlert});
+
+  /// 🔔 ئاگادارییەکان وەک یەک دوگمە ← پەیج (null = کارتی کۆنی دێڕەکان)
+  final AdminAlerts? adminAlerts;
+  final void Function(String key)? onAlert;
 
   /// false = کارتەکانی مینیو پیشان مەدە (کۆمپیوتەر: لیستی لای ڕاست هەیە)
   final bool menuGrid;
@@ -139,7 +145,12 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             _todo(),
             const SizedBox(height: 12),
           ],
-          if (widget.alerts.isNotEmpty) ...[
+          if (widget.adminAlerts != null && widget.onAlert != null) ...[
+            if (widget.adminAlerts!.total > 0) ...[
+              AdminAlertsTile(alerts: widget.adminAlerts!, onOpen: widget.onAlert!),
+              const SizedBox(height: 12),
+            ],
+          ] else if (widget.alerts.isNotEmpty) ...[
             _alertsCard(),
             const SizedBox(height: 12),
           ],
