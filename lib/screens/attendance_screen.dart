@@ -702,6 +702,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         await _askCorrection(w);
       case 'transfer':
         await _transferOut(w);
+      case 'replace':
+        await _addSubstitute(only: w);
+      case 'replaced':
+        break;
       case 'cancel_assign':
         await _cancelAssignment(w);
       case 'remove':
@@ -853,6 +857,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   /// دەتوانرێت گواستنەوە بکرێت؟ (چاودێر: تەنها ئەمڕۆ؛ سەرپەرشتیار: هەر ڕۆژێک)
   bool get _canAssign => widget.adminMode || !_pastDay;
 
+  /// ئەو جێگرەوەیەی ئەمڕۆ لە شوێنی [w] دانراوە
+  AttRosterEntry? _replacementOf(AttRosterEntry w) =>
+      _roster?.where((r) => r.isBorrowed && r.replacesName == w.name).firstOrNull;
+
   Future<void> _afterAssign(String r, String okText) async {
     if (!mounted) return;
     attSnack(
@@ -867,25 +875,30 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   /// هێنانی کرێکارێکی تیمێکی تر وەک جێگرەوە بۆ ئەم تیمە
-  Future<void> _addSubstitute() async {
+  /// [only]: لە مەنیوی کرێکارێکەوە — جێگرەوە ڕاستەوخۆ لە شوێنی ئەو دادەنرێت.
+  Future<void> _addSubstitute({AttRosterEntry? only}) async {
     final team = _team, shift = _shift, roster = _roster;
     if (team == null || shift == null || roster == null) return;
-    if (_dirty && !await _confirmLeave()) return;
-    if (!mounted) return;
+    // ئەوانەی جێگرەوەیان هەیە دووبارە پیشان نادرێن
+    final covered = {for (final r in roster) if (r.isBorrowed && r.replacesName != null) r.replacesName};
     // ئەوانەی ئەمڕۆ نەهاتوون یان ئامادەنەبوون نیشانە کراون (بۆ «لە شوێنی کێ»)
-    final missing = [
-      for (final w in _active(roster))
-        if (!w.isBorrowed &&
-            !w.onLeave &&
-            (_absent.contains(w.workerId) ||
-                _presence(w) == AppPresence.notCame))
-          w,
-    ];
+    final missing = only != null
+        ? [only]
+        : [
+            for (final w in _active(roster))
+              if (!w.isBorrowed &&
+                  !w.onLeave &&
+                  !covered.contains(w.name) &&
+                  (_absent.contains(w.workerId) ||
+                      _presence(w) == AppPresence.notCame))
+                w,
+          ];
     final picked = await showAppWindow<(AvailableWorker, int?, String)>(
       context,
       (_) => _SubstituteSheet(
         teamName: team.name,
         shiftName: _shiftName(shift),
+        forName: only?.name,
         missing: missing,
         loader: () =>
             (widget.availableLoader ??
@@ -898,6 +911,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
     if (picked == null) return;
     try {
+      // نیشانە نەنێردراوەکان پاش بارکردنەوە دەگەڕێنرێنەوە؛ ئەوەی جێگرەوەی بۆ دانرا ئامادەنەبووە
+      final marks = {..._absent, ?picked.$2};
       final r = await AttendanceService.assignWorker(
         picked.$1.workerId,
         team.key,
@@ -906,7 +921,20 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         replaces: picked.$2,
         note: picked.$3,
       );
-      await _afterAssign(r, '${picked.$1.name} وەک جێگرەوە زیاد کرا ✅');
+      final who = only == null ? '' : ' لە شوێنی ${only.name}';
+      await _afterAssign(r, '${picked.$1.name} وەک جێگرەوە$who دانرا ✅');
+      final now = _roster;
+      if (r == 'ok' && mounted && now != null) {
+        final ids = {for (final w in now) w.workerId};
+        final keep = marks.where(ids.contains).toSet();
+        setState(() {
+          _dirty = !(keep.length == _absent.length && keep.containsAll(_absent));
+          _absent
+            ..clear()
+            ..addAll(keep);
+        });
+        if (_dirty) attSnack(context, '${picked.$1.name} دانرا. لیستەکە هێشتا نەنێردراوە — «ناردن» دابگرە');
+      }
     } catch (e) {
       debugPrint('⚠️ assign: $e');
       if (mounted) {
@@ -2580,6 +2608,23 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               subtitle: 'بە هەڵە نیشانە کراوە، بۆ سەرپەرشتیار دەچێت',
               color: attBlue,
             ),
+          if (_canAssign && !_fixOnly && !w.isBorrowed && !w.onLeave)
+            if (_replacementOf(w) case final sub?)
+              SheetAction(
+                'replaced',
+                Icons.how_to_reg_rounded,
+                'جێگرەوەکەی: ${sub.name}',
+                subtitle: 'بۆ لابردن، لە سێ خاڵی ${sub.name} «هەڵوەشاندنەوە» بکە',
+                color: attGreen,
+              )
+            else
+              SheetAction(
+                'replace',
+                Icons.person_add_alt_1_rounded,
+                'جێگرەوە دابنێ',
+                subtitle: absent ? 'کرێکارێک لە شوێنی ئەم بۆ ئەمڕۆ' : 'ئەمیش وەک ئامادەنەبوو نیشانە دەکرێت',
+                color: attGreen,
+              ),
           if (_canAssign && w.isBorrowed && w.assignmentId != null)
             SheetAction(
               'cancel_assign',
@@ -2799,8 +2844,11 @@ class _SubstituteSheet extends StatefulWidget {
     required this.shiftName,
     required this.missing,
     required this.loader,
+    this.forName,
   });
 
+  /// جێگرەوە بۆ کەسێکی دیاریکراو (لە مەنیوی کرێکارەوە)
+  final String? forName;
   final String teamName;
   final String shiftName;
   final List<AttRosterEntry> missing;
@@ -2854,7 +2902,7 @@ class _SubstituteSheetState extends State<_SubstituteSheet> {
     final q = _query.trim();
     final list = _list?.where((w) => q.isEmpty || w.name.contains(q)).toList();
     return AppWindow(
-      title: 'جێگرەوە بۆ ${widget.teamName}',
+      title: widget.forName == null ? 'جێگرەوە بۆ ${widget.teamName}' : 'جێگرەوە لە شوێنی ${widget.forName}',
       subtitle: '${widget.shiftName} • تەنها بۆ ئەمڕۆ',
       icon: Icons.swap_horiz_rounded,
       accent: attGreen,
@@ -2864,7 +2912,7 @@ class _SubstituteSheetState extends State<_SubstituteSheet> {
             children: [
               const AppWindowNote('مووچەی خۆی وەردەگرێت و سبەی دەگەڕێتەوە بۆ تیمی خۆی.'),
               const SizedBox(height: 12),
-              if (widget.missing.isNotEmpty) ...[
+              if (widget.missing.isNotEmpty && widget.forName == null) ...[
                 const Text(
                   'لە شوێنی کێ؟',
                   style: TextStyle(fontWeight: FontWeight.w800),

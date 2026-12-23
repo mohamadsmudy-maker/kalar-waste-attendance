@@ -95,4 +95,46 @@ void main() {
     expect(tester.getTopLeft(find.text('هێمن')).dy, lessThan(tester.getTopLeft(find.text('بەختیار')).dy));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('three dots on an absent worker: put a replacement in his place', (tester) async {
+    setSize(tester);
+    await tester.pumpWidget(app(
+      [
+        const AttRosterEntry(workerId: 2, name: 'دانا', present: false),
+        const AttRosterEntry(workerId: 4, name: 'کاوە', present: false),
+      ],
+      available: [const AvailableWorker(workerId: 60, name: 'بەختیار', team: 'market', teamName: 'ناوبازاڕ')],
+    ));
+    await tester.pump();
+    await tester.tap(find.byTooltip('کردارەکان').first);
+    await tester.pumpAndSettle();
+    expect(find.text('جێگرەوە دابنێ'), findsOneWidget);
+    await tester.tap(find.text('جێگرەوە دابنێ'));
+    await tester.pumpAndSettle();
+    // ڕاستەوخۆ بۆ ئەو کەسە: پرسیاری «لە شوێنی کێ؟» نییە
+    expect(find.text('جێگرەوە لە شوێنی دانا'), findsOneWidget);
+    expect(find.text('لە شوێنی کێ؟'), findsNothing);
+    expect(find.text('بەختیار'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a worker who already has a replacement shows who it is', (tester) async {
+    setSize(tester);
+    await tester.pumpWidget(app([
+      const AttRosterEntry(workerId: 2, name: 'دانا', present: false),
+      AttRosterEntry(
+          workerId: 62,
+          name: 'هێمن',
+          startedAt: DateTime(2026, 11, 23, 5, 33),
+          borrowedFrom: 'سەر جادە',
+          replacesName: 'دانا',
+          assignmentId: 7),
+    ]));
+    await tester.pump();
+    await tester.tap(find.byTooltip('کردارەکان').first);
+    await tester.pumpAndSettle();
+    expect(find.text('جێگرەوەکەی: هێمن'), findsOneWidget);
+    expect(find.text('جێگرەوە دابنێ'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
