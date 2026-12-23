@@ -24,7 +24,8 @@ class AttAlert extends StatelessWidget {
     final i = icon;
     if (i is Icon && i.color != null) return i.color!;
     if (_danger) return const Color(0xFFC0392B);
-    if (_titleText.contains('؟') || _titleText.contains('نەکراو')) return AppColors.warn;
+    // پرسیاری ئاسایی (چوونەدەرەوە؟ ناردن؟) سەوزی ئەپە؛ پرتەقاڵی تەنها بۆ کارێک کە نەکرا
+    if (_titleText.contains('نەکراو') || _titleText.contains('نەنێردرا')) return AppColors.warn;
     return AppColors.brand;
   }
 
