@@ -54,7 +54,9 @@ class OfflineCache {
     final k = _key(key);
     try {
       final hits = OfflineHttpClient.cacheHits;
-      final data = await network().timeout(timeout);
+      // دەزانین ئینتەرنێت نییە و وەشانێک هەیە: چاوەڕێی درێژ مەکە، ئەپەکە با خێرا بکرێتەوە
+      final short = offline.value && (await SharedPreferences.getInstance()).containsKey(k);
+      final data = await network().timeout(short ? const Duration(seconds: 4) : timeout);
       // ئەگەر وەڵامەکە لە هەڵگیراوی http ـەوە بوو، هێشتا بێ ئینتەرنێتین
       if (OfflineHttpClient.cacheHits == hits) offline.value = false;
       unawaited(SharedPreferences.getInstance().then((p) =>
@@ -95,7 +97,15 @@ class PendingSubmission {
     this.lat,
     this.lng,
     this.accuracy,
+    this.trusted = false,
+    this.uid = '',
   });
+
+  /// ئایا [savedAt] لە کاتژمێری سێرڤەرەوەیە (نەک کاتی مۆبایل)
+  final bool trusted;
+
+  /// کێ ناردی: بە ئەکاونتی کەسێکی تر نانێردرێت
+  final String uid;
 
   /// 📍 شوێنی چاودێر لە کاتی ناردن
   final double? lat;
@@ -112,7 +122,7 @@ class PendingSubmission {
 
   Map<String, dynamic> toJson() =>
       {'team': team, 'shift': shift, 'absent': absent, 'date': date, 'at': savedAt.toIso8601String(),
-       'lat': lat, 'lng': lng, 'acc': accuracy};
+       'lat': lat, 'lng': lng, 'acc': accuracy, 'trusted': trusted, 'uid': uid};
 
   factory PendingSubmission.fromJson(Map<String, dynamic> m) => PendingSubmission(
         team: '${m['team']}',
@@ -123,6 +133,8 @@ class PendingSubmission {
         lat: (m['lat'] as num?)?.toDouble(),
         lng: (m['lng'] as num?)?.toDouble(),
         accuracy: (m['acc'] as num?)?.toDouble(),
+        trusted: m['trusted'] == true,
+        uid: '${m['uid'] ?? ''}',
       );
 }
 
@@ -177,6 +189,18 @@ class OfflineQueue {
         _ensureTimer();
       });
 
+  /// ئایا لیستی ئەم تیم/شەفت/ڕۆژە نێردراوە و چاوەڕێی ئینتەرنێتە؟
+  static Future<PendingSubmission?> find(String team, String shift, String date) => _locked(() async =>
+      (await _load()).where((s) => s.team == team && s.shift == shift && s.date == date).firstOrNull);
+
+  static String get uid {
+    try {
+      return Supabase.instance.client.auth.currentUser?.id ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
   static Future<void> init() async {
     pending.value = (await _load()).length;
     if (pending.value > 0) {
@@ -192,14 +216,21 @@ class OfflineQueue {
   /// هەوڵدانەوە؛ [send] ناردنی ڕاستەقینەیە (submit_attendance)
   static Future<String> Function(PendingSubmission)? sender;
 
+  /// کارەکانی پێشتر (بۆ نموونە جێگرەوە) دەبێت پێش لیستەکە بگەن، چونکە دوای لیستەکە قوفڵ دەبێت.
+  /// false = هێشتا ئینتەرنێت نییە.
+  static Future<bool> Function()? before;
+
   static Future<void> flush() async {
     final send = sender;
     if (_flushing || send == null) return;
     _flushing = true;
     try {
       final list = await _locked(_load);
+      if (list.isNotEmpty && before != null && !await before!()) return;
       final done = <PendingSubmission>[];
+      final me = uid;
       for (final s in list) {
+        if (s.uid.isNotEmpty && s.uid != me) continue; // چاوەڕێی خاوەنەکەی دەکات
         try {
           final r = await send(s);
           lastResult.value = ('${s.team}/${s.shift}', r);

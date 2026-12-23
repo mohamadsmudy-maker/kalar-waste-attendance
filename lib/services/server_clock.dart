@@ -9,7 +9,10 @@
 // ئەگەر مۆبایل بخەوێت (sleep) Stopwatch دەوەستێت؛ لەو کاتەدا کاتی مۆبایل
 // پێشکەوتووترە و ئەو بەکاردێت — بەڵام گەڕاندنەوەی کاتی مۆبایل بۆ دواوە
 // (بۆ ئەوەی کرێکار وا دەربخات زووتر هاتووە) هیچ کاریگەرییەکی نییە.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ServerClock {
@@ -36,12 +39,44 @@ class ServerClock {
   /// کاتی ڕاستەقینە (بە ناوچەی کاتی مۆبایل بۆ پیشاندان)
   static DateTime now() {
     final server = _serverAt;
-    if (server == null) return deviceNow();
+    if (server == null) return _offlineNow();
     final byStopwatch = _sw.elapsed;
     final byPhone = deviceNow().difference(_deviceAt!);
     // گەڕاندنەوەی کاتی مۆبایل بۆ دواوە پشتگوێ دەخرێت؛ خەوتنی مۆبایل (Stopwatch دەوەستێت) ڕاست دەکرێتەوە
     final elapsed = byPhone > byStopwatch ? byPhone : byStopwatch;
     return server.add(elapsed).toLocal();
+  }
+
+  /// دوایین کاتی سێرڤەر و جیاوازی مۆبایل، لە کردنەوەی پێشووی ئەپەوە
+  static DateTime? _knownServer;
+  static Duration _knownSkew = Duration.zero;
+  static const _kServer = 'clock.server', _kSkew = 'clock.skew';
+
+  /// ئەپ بێ ئینتەرنێت کرایەوە: کاتی مۆبایل بە هەمان جیاوازی پێشوو ڕاست دەکرێتەوە،
+  /// و هەرگیز ناگەڕێتەوە پێش دوایین کاتی سێرڤەر (گەڕاندنەوەی کاتژمێری مۆبایل سوودی نییە).
+  static DateTime _offlineNow() {
+    final phone = deviceNow(), known = _knownServer;
+    if (known == null) return phone;
+    final fixed = phone.subtract(_knownSkew);
+    if (!fixed.isBefore(known)) return fixed;
+    return phone.isBefore(known) ? known.toLocal() : phone;
+  }
+
+  /// لە main بانگ دەکرێت
+  static Future<void> restore() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      _knownServer = DateTime.tryParse(p.getString(_kServer) ?? '');
+      _knownSkew = Duration(seconds: p.getInt(_kSkew) ?? 0);
+    } catch (_) {}
+  }
+
+  static Future<void> _remember() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(_kServer, _serverAt!.toIso8601String());
+      await p.setInt(_kSkew, _skew!.inSeconds);
+    } catch (_) {}
   }
 
   static DateTime? _lastSync;
@@ -61,6 +96,7 @@ class ServerClock {
       if (server == null) return false;
       // نیوەی کاتی چوون و هاتن
       set(server.toUtc().add(sw.elapsed ~/ 2), deviceAt: before.add(sw.elapsed ~/ 2));
+      unawaited(_remember());
       return true;
     } catch (e) {
       debugPrint('⏰ server clock offline: $e');
@@ -86,6 +122,8 @@ class ServerClock {
     _deviceAt = null;
     _skew = null;
     _lastSync = null;
+    _knownServer = null;
+    _knownSkew = Duration.zero;
     _sw
       ..stop()
       ..reset();

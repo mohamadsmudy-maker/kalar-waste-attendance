@@ -15,6 +15,11 @@ begin
 end $$;
 create function t.as_user(uid text) returns void language sql as $$ select set_config('test.uid', uid, false); $$;
 -- فەنکشنە یاریدەدەرە ناوخۆییەکان بە مافی خاوەن تاقی دەکرێنەوە (بەکارهێنەر ناتوانێت ڕاستەوخۆ بانگیان بکات)
+-- 🔓 لیست/ئامادەبوونی خۆم دووبارە دەکاتەوە (وەک ڕۆژێکی نوێ)؛ ناردن یەک جارە
+create or replace function t.unlock(p_team text) returns void language sql security definer as $$
+  delete from public.submissions where team = p_team and work_date = public.iraq_now()::date $$;
+create or replace function t.unlock_me(p_worker bigint) returns void language sql security definer as $$
+  delete from public.attendance where worker_id = p_worker and work_date = public.iraq_now()::date $$;
 create function t.sys(q text) returns boolean language plpgsql security definer as $$
 declare r boolean; begin execute q into r; return r; end; $$;
 grant execute on all functions in schema t to authenticated;
@@ -73,14 +78,16 @@ select t.check((select not present from attendance where worker_id = 2), 'marked
 select t.check((select present from attendance where worker_id = 1 and shift = 'morning'), 'others are present');
 select t.check((select present = false from roster('street', 'morning') where worker_id = 2), 'roster shows today''s marks');
 select t.check((select submitted_by_name = 'چاودێری جادە' from submissions), 'submission records who sent it');
-select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'can resend before the deadline');
-select t.check((select present from attendance where worker_id = 2), 'resend corrects the mark');
+select t.check(submit_attendance('street', 'morning', '{}') = 'sent', 'the list is locked after sending, even before the deadline');
+select t.check((select not present from attendance where worker_id = 2), 'a second sending changes nothing');
+select t.check(day_status('street', 'morning')->>'submitted_by' = 'چاودێری جادە', 'the app is told who sent it');
 select t.check(submit_attendance('street', 'evening', '{1}') = 'ok', 'second shift is separate');
 select t.check(submit_attendance('street', 'morning', '{}', iraq_now()::date - 1) = 'forbidden', 'cannot edit past days');
 select t.check(t.rows($$update attendance set present = false$$) = 0, 'attendance is not writable directly');
 
 reset role; update team_shift_hours set deadline = '00:00' where team = 'street' and shift = 'morning'; set role authenticated;
 select t.check(not (day_status('street', 'morning')->>'open')::boolean, 'morning closes after the deadline');
+select t.unlock('street');
 select t.check(submit_attendance('street', 'morning', '{2}') = 'closed', 'late submission refused');
 reset role; update team_shift_hours set deadline = '00:00' where team = 'street' and shift = 'evening'; set role authenticated;
 select t.check(submit_attendance('street', 'evening', '{}') = 'closed', 'evening shift also closes after its deadline');
@@ -333,6 +340,7 @@ select t.as_user('00000000-0000-0000-0000-000000000002');                       
 reset role; update profiles set role = 'supervisor' where id = '00000000-0000-0000-0000-000000000002';
 insert into supervisor_teams values ('00000000-0000-0000-0000-000000000002', 'street') on conflict do nothing;
 update team_shift_hours set deadline = '00:00' where team = 'street' and shift = 'morning'; set role authenticated;
+select t.unlock('street');
 select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'deadline off: late sending allowed');
 select t.check(request_add_worker('street', 'نوێ', null, '[{"shift": "morning"}]') = 'disabled', 'supervisor requests off');
 select t.check(t.rows($$insert into adjustments(worker_id, kind, amount) values (1, 'overtime', 1000)$$) = -1,
@@ -459,6 +467,7 @@ select t.check(t.rows($$insert into storage.objects(bucket_id, name) values ('wo
                'but not into a worker''s folder');
 select t.check(submit_face_ref('30/face_sup.jpg') = 'ok', 'supervisor submits own face photo');
 select t.check((select face_status from workers where id = 30) = 'pending', 'waits for admin approval');
+select t.unlock('street');
 select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'supervisor still sends absences');
 select t.check((select present and team = 'supervisors' from attendance
                 where worker_id = 30 and shift = 'morning' and work_date = iraq_now()::date),
@@ -545,13 +554,12 @@ select t.check(post_events(jsonb_build_array(
   jsonb_build_object('id', '77777777-0000-0000-0000-000000000001', 'session', '66666666-0000-0000-0000-000000000001',
                      'kind', 'start', 'shift', 'morning', 'at', now() + interval '1 day', 'trusted', true, 'lat', 34.6, 'lng', 45.3),
   jsonb_build_object('id', '77777777-0000-0000-0000-000000000002', 'session', '66666666-0000-0000-0000-000000000001',
-                     'kind', 'track', 'at', now() - interval '30 days', 'lat', 34.6, 'lng', 45.3))) = 2,
-  'events with a manipulated clock are accepted but corrected');
+                     'kind', 'track', 'at', now() - interval '30 days', 'lat', 34.6, 'lng', 45.3))) = 1,
+  'a clock in the future is corrected; an event a month old is dropped');
 select t.check((select recorded_at <= now() + interval '2 minutes' from locations where id = '77777777-0000-0000-0000-000000000001'),
                'a time in the future is pulled back to now');
-select t.check((select recorded_at >= now() - interval '3 days 1 minute' and time_source = 'device'
-                  from locations where id = '77777777-0000-0000-0000-000000000002'),
-               'a phone-clock time is limited and marked');
+select t.check(not exists (select 1 from locations where id = '77777777-0000-0000-0000-000000000002'),
+               'an event older than 7 days is not put on a wrong day');
 select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
 select t.check((select device_time from duty_overview('street') where worker_id = 1), 'admin sees that the phone clock was used');
 select t.check((select clock_skew > 7000 from profiles where id = '00000000-0000-0000-0000-000000000005'), 'admin sees the wrong phone clock');
@@ -619,6 +627,7 @@ select t.check(t.sys($q$select on_leave(1, 'morning', iraq_now()::date)$q$), 'wo
 select t.check(t.sys($q$select not on_leave(50, 'morning', iraq_now()::date)$q$), 'a rejected leave does not count');
 select t.check((select on_leave from roster('street', 'morning') where worker_id = 1), 'the absence list shows the leave');
 select t.check((select has_phone = false from roster('street', 'morning') where worker_id = 50), 'the list shows who has no phone');
+select t.unlock('street');
 select t.check(submit_attendance('street', 'morning', '{1, 50}', iraq_now()::date) = 'ok', 'supervisor sends; worker 1 marked absent by mistake');
 select t.check((select count(*) from attendance where worker_id = 1 and work_date = iraq_now()::date and shift = 'morning' and not present) <= 1,
                'leave is not recorded as a new absence');
@@ -778,6 +787,7 @@ select t.check((select count(*) from available_workers('compactor', 'morning') w
 select t.as_user('00000000-0000-0000-0000-000000000002');                            -- street supervisor
 select t.check((select lent_to = 'سەیارەی کابیسە' from roster('street', 'morning') where worker_id = 62),
                'the street list shows the worker is with the compactor today');
+select t.unlock('street');
 select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'street supervisor sends');
 reset role;
 select t.check((select team = 'compactor' from attendance where worker_id = 62 and work_date = iraq_now()::date and shift = 'morning'),
@@ -795,6 +805,8 @@ select t.check((select count(*) from duty_overview('compactor')) = 0, 'superviso
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check((select home_team = 'street' from duty_overview('compactor') where worker_id = 62), 'the compactor map shows the substitute');
 select t.as_user('00000000-0000-0000-0000-000000000009');
+select t.check(cancel_assignment((select id from assignments where worker_id = 62)) = 'sent', 'the list is sent: the substitute is locked too');
+select t.unlock('compactor');
 select t.check(cancel_assignment((select id from assignments where worker_id = 62)) = 'ok', 'the transfer can be cancelled');
 select t.as_user('00000000-0000-0000-0000-000000000006');                            -- a worker
 select t.check(assign_worker(62, 'market', iraq_now()::date) = 'forbidden', 'workers cannot move people');
@@ -1305,6 +1317,7 @@ select t.check((select not present and note = 'زوو ڕۆیشتەوە — نە�
                  where worker_id = 21 and shift = 'morning' and work_date = iraq_now()::date), 'saved as absent with the reason');
 select t.check((select absent_note from roster('compactor', 'morning') where worker_id = 21) = 'زوو ڕۆیشتەوە — نەخۆش بوو',
                'the supervisor list shows why');
+select t.unlock('compactor');
 select t.check(submit_attendance('compactor', 'morning', '{21}') in ('ok', 'closed'), 'resubmitting keeps it absent');
 select t.check((select note from attendance where worker_id = 21 and shift = 'morning' and work_date = iraq_now()::date)
                = 'زوو ڕۆیشتەوە — نەخۆش بوو', 'the reason survives a resubmit');
@@ -2156,22 +2169,30 @@ select t.check((select radius from attendance_points_list() where worker_id = 60
 select t.as_user('00000000-0000-0000-0000-000000000002');
 select t.check((my_attendance_point() ->> 'radius')::int = 120 and not (my_attendance_point() ->> 'on')::boolean,
                'supervisor sees own point (switch off)');
+select t.unlock('street');
 select t.check(submit_attendance('street', 'morning', '{}', null, 34.70, 45.40) = 'ok', 'switch off: any place is fine');
+select t.unlock('street');
 reset role;
 update app_settings set value = value || '{"attendance_point": true}' where key = 'features';
 set role authenticated;
 select t.check(submit_attendance('street', 'morning', '{}') = 'no_location', 'switch on: no location is refused');
 select t.check(submit_attendance('street', 'morning', '{}', null, 34.70, 45.40) = 'out_of_point', '…far away is refused');
 select t.check(submit_attendance('street', 'morning', '{}', null, 34.6305, 45.3205, 10) = 'ok', '…inside the circle is accepted');
+select t.unlock_me(600);
 select t.check(submit_my_attendance('morning', true, 34.70, 45.40) = 'out_of_point', 'own attendance: far away refused');
 select t.check(submit_my_attendance('morning', false) = 'ok', 'own «not coming» works from anywhere');
+select t.check(submit_my_attendance('morning', true, 34.6301, 45.3201, 5) = 'sent', 'own attendance is sent once too');
+select t.unlock_me(600);
 select t.check(submit_my_attendance('morning', true, 34.6301, 45.3201, 5) = 'ok', 'own attendance inside the circle');
+select t.check(submit_my_attendance('morning', true, 34.6301, 45.3201, 5) = 'ok', 'the same answer again is fine (lost reply)');
 select t.as_user('00000000-0000-0000-0000-000000000003');
+select t.unlock('market');
 select t.check(submit_attendance('market', 'morning', '{}') = 'ok', 'a supervisor without a point is not limited');
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'admin is never limited');
 select t.check(clear_attendance_point(600) = 'ok', 'admin removes the point');
 select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.unlock('street');
 select t.check(submit_attendance('street', 'morning', '{}', null, 34.70, 45.40) = 'ok', '…then any place is fine again');
 select t.check(my_attendance_point() is null, '…and no point is shown');
 reset role;
@@ -2208,9 +2229,13 @@ set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000002');
 select t.check(my_attendance_point() ->> 'shape' = 'line' and jsonb_array_length(my_attendance_point() -> 'path') = 2,
                'own line is visible');
+select t.unlock_me(600);
 select t.check(submit_my_attendance('morning', true, 34.6302, 45.327, 5) = 'ok', '~22 m from the line: accepted');
+select t.unlock_me(600);
 select t.check(submit_my_attendance('morning', true, 34.6308, 45.327, 5) = 'out_of_point', '~89 m from the line: refused');
+select t.unlock_me(600);
 select t.check(submit_my_attendance('morning', true, 34.6306, 45.327, 40) = 'ok', '…but GPS accuracy (≤ 50 m) is allowed for');
+select t.unlock_me(600);
 select t.check(submit_my_attendance('morning', true, 34.635, 45.325, 500) = 'out_of_point', '…a 500 m accuracy is not an excuse');
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(set_attendance_point(600, 34.63, 45.32, 150) = 'ok', 'an older app sets a circle over a line');
@@ -2233,7 +2258,7 @@ set role authenticated;
 
 -- 🔒 hardening
 reset role;
-select t.check(not has_function_privilege('anon', 'public.submit_my_attendance(text,boolean,double precision,double precision,real)', 'execute'),
+select t.check(not has_function_privilege('anon', 'public.submit_my_attendance(text,boolean,double precision,double precision,real,timestamptz)', 'execute'),
                'anon cannot submit attendance');
 select t.check(not has_function_privilege('anon', 'public.set_attendance_point(bigint,double precision,double precision,integer,text)', 'execute'),
                'anon cannot set an attendance point');

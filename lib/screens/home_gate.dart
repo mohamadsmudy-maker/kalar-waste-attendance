@@ -95,7 +95,7 @@ class _HomeGateState extends State<HomeGate> {
         final f = await FeatureService.load();
         if (me.isWorker && f.deviceLock) {
           try {
-            final r = await AttendanceService.bindDevice(await DeviceId.get());
+            final r = await AttendanceService.bindDevice(await DeviceId.get()).timeout(const Duration(seconds: 8));
             if (r == 'other_device' || r == 'device_taken') problem = r;
           } catch (e) {
             // بێ ئینتەرنێت: پشکنینی مۆبایل دواتر دەکرێت (سێرڤەر خۆی هەر ڕێگری دەکات)

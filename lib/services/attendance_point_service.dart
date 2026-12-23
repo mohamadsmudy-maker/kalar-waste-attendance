@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'best_fix.dart';
+import 'offline_cache.dart';
 import 'place_geometry.dart';
 import 'precise_location.dart';
 
@@ -127,7 +128,8 @@ class AttendancePointService {
   /// خاڵی خۆم (null = هیچ خاڵێک نییە)
   static Future<AttendancePoint?> mine() async {
     if (debugMine != null) return debugMine!();
-    final r = await _db.rpc('my_attendance_point');
+    // هەڵدەگیرێت: بێ ئینتەرنێتیش دەزانرێت لە ناو شوێنەکەیدایە یان نا
+    final r = await OfflineCache.fetch('my_attendance_point', () => _db.rpc('my_attendance_point'));
     if (r is! Map) return null;
     return AttendancePoint.fromMap(Map<String, dynamic>.from(r));
   }

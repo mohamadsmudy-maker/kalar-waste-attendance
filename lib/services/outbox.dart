@@ -107,7 +107,7 @@ class Outbox {
   }
 
   static Timer? _timer;
-  static bool _flushing = false;
+  static Future<bool>? _running;
   static Future<void> _lock = Future.value();
 
   static Future<T> _locked<T>(Future<T> Function() fn) {
@@ -248,10 +248,12 @@ class Outbox {
     return 'ok';
   }
 
-  static Future<void> flush() async {
-    if (_flushing) return;
-    _flushing = true;
-    try {
+  /// → false ئەگەر ئینتەرنێت هێشتا نییە. دوو بانگکردن لە هەمان کاتدا چاوەڕێی هەمان ناردن دەکەن.
+  static Future<bool> flush() => _running ??= _flush().whenComplete(() => _running = null);
+
+  static Future<bool> _flush() async {
+    var online = true;
+    {
       final ops = await _locked(_load);
       final done = <String>{};
       final rejected = <(String, String)>[];
@@ -264,12 +266,15 @@ class Outbox {
           done.add(op.id);
           if (r != 'ok') rejected.add((op.label, describe(r)));
         } catch (e) {
-          if (isNetworkError(e)) break; // هێشتا ئینتەرنێت نییە: بە ڕیز دەمێنێتەوە
+          if (isNetworkError(e)) {
+            online = false; // بە ڕیز دەمێنێتەوە
+            break;
+          }
           done.add(op.id);
           rejected.add((op.label, describe('$e')));
         }
       }
-      if (done.isEmpty) return;
+      if (done.isEmpty) return online;
       await _locked(() async {
         final now = await _load();
         for (final o in now.where((o) => done.contains(o.id))) {
@@ -289,9 +294,8 @@ class Outbox {
           _timer = null;
         }
       });
-    } finally {
-      _flushing = false;
     }
+    return online;
   }
 
   /// لیستی چاوەڕوانەکان (بۆ پیشاندان)

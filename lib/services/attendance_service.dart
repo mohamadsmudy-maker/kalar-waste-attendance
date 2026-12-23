@@ -4,6 +4,8 @@
 //
 // چاودێر: لیستی کرێکارانی تیمی خۆی دەبینێت، ئامادەنەبوونەکان نیشانە دەکات و دەینێرێت.
 // سەرپەرشتیار: پەسەندکردنی داواکاری، مووچە، لێبڕین/ئیزافی و ڕاپۆرتی مانگانە.
+import 'dart:async' show TimeoutException;
+
 import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -11,6 +13,7 @@ import 'duty_service.dart' show WorkerShift;
 import 'offline_cache.dart';
 import 'outbox.dart';
 import 'payroll_excel.dart' show PayrollRow;
+import 'server_clock.dart';
 
 /// تیمێک (سەر جادە، ناوبازاڕ، سەیارەی کابیسە)
 class AttTeam {
@@ -387,7 +390,37 @@ class AttStatus {
     this.absentCount = 0,
     this.totalCount = 0,
     this.restDay,
+    this.submittedBy,
+    this.receivedAt,
+    this.deviceTime = false,
   });
+
+  /// کێ لیستەکەی نارد
+  final String? submittedBy;
+
+  /// 📴 بێ ئینتەرنێت نێردرابوو و ئەم کاتە گەیشت (null = ڕاستەوخۆ نێردرا)
+  final DateTime? receivedAt;
+
+  /// کاتی ناردنەکە لە مۆبایلەوەیە، نەک لە سێرڤەر
+  final bool deviceTime;
+
+  /// بێ ئینتەرنێت: دۆخی هەڵگیراو بۆ ئێستا؛ کراوە/داخراو بەپێی کۆتا کات حساب دەکرێتەوە
+  AttStatus offlineAt(DateTime t, {required bool sameDay}) {
+    final hm = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    return AttStatus(
+      date: DateTime(t.year, t.month, t.day),
+      now: hm,
+      deadline: deadline,
+      open: deadline.isEmpty || hm.compareTo(deadline) <= 0,
+      submittedAt: sameDay ? submittedAt : null,
+      absentCount: sameDay ? absentCount : 0,
+      totalCount: sameDay ? totalCount : 0,
+      restDay: sameDay ? restDay : null,
+      submittedBy: sameDay ? submittedBy : null,
+      receivedAt: sameDay ? receivedAt : null,
+      deviceTime: sameDay && deviceTime,
+    );
+  }
 
   /// ئەمڕۆ پشووە؟ «هەینی» یان ناوی پشووە فەرمییەکە
   final String? restDay;
@@ -411,6 +444,9 @@ class AttStatus {
     absentCount: (m['absent_count'] as num?)?.toInt() ?? 0,
     totalCount: (m['total_count'] as num?)?.toInt() ?? 0,
     restDay: m['rest_day'] as String?,
+    submittedBy: m['submitted_by'] as String?,
+    receivedAt: DateTime.tryParse('${m['received_at'] ?? ''}')?.toLocal(),
+    deviceTime: m['device_time'] == true,
   );
 }
 
@@ -1661,6 +1697,9 @@ class AttendanceService {
     'ok' => 'نێردرا ✅',
     'forbidden' => 'دەسەڵاتت نییە',
     'closed' => 'کاتی ناردن تەواو بووە',
+    'sent' => '🔒 لیستەکە پێشتر نێردراوە و قوفڵە؛ بۆ هەڵەیەک «داوای چاککردن» بنێرە',
+    'too_old' => 'زیاتر لە ٧ ڕۆژ بێ ئینتەرنێت مایەوە و وەرنەگیرا؛ بە بەڕێوەبەر بڵێ',
+    'month_closed' => 'ئەو مانگە داخراوە؛ تەنها بەڕێوەبەر دەتوانێت بیگۆڕێت',
     'out_of_point' => 'لە شوێنی کارکردنی دیاریکراو نیت — بگەڕێوە شوێنەکەت و دووبارە بنێرە',
     'no_location' => 'شوێنەکەت نەدۆزرایەوە — GPS هەڵبکە و دووبارە هەوڵ بدەرەوە',
     'queued' => '📴 ئینتەرنێت نییە — هەڵگیرا و کاتێک ئینتەرنێت گەڕایەوە خۆکار دەنێردرێت',
@@ -1689,12 +1728,28 @@ class AttendanceService {
 
   /// 🙋 چاودێر: ئامادەبوونی خۆی بۆ ئەمڕۆ
   static Future<String> submitMyAttendance(String shift, bool present,
-          {double? lat, double? lng, double? accuracy}) async =>
-      '${await _db.rpc('submit_my_attendance', params: {
-            'p_shift': shift,
-            'p_present': present,
-            if (lat != null && lng != null) ...{'p_lat': lat, 'p_lng': lng, 'p_acc': accuracy},
-          })}';
+          {double? lat, double? lng, double? accuracy}) =>
+      _runOrKeep(
+        'submit_my_attendance',
+        {
+          'p_shift': shift,
+          'p_present': present,
+          if (lat != null && lng != null) ...{'p_lat': lat, 'p_lng': lng, 'p_acc': accuracy},
+        },
+        label: present ? 'ئامادەبوونی خۆم' : 'ئامادەنەبوونی خۆم',
+      );
+
+  /// 📴 کارێکی چاودێر: ئێستا دەنێردرێت؛ بێ ئینتەرنێت لەگەڵ کاتی خۆی (p_at) هەڵدەگیرێت ← 'queued'
+  static Future<String> _runOrKeep(String rpc, Map<String, dynamic> params, {required String label, bool timed = true}) =>
+      Outbox.run(
+        label: label,
+        online: () async => '${await _db.rpc(rpc, params: params)}',
+        call: {
+          'rpc': rpc,
+          'params': {...params, if (timed) 'p_at': ServerClock.now().toUtc().toIso8601String()},
+        },
+        queued: 'queued',
+      );
 
   /// 📋 دۆخی ئەمڕۆی خۆم بۆ هەر شەفتێک
   static Future<List<TodayStatus>> myToday() async {
@@ -1769,16 +1824,19 @@ class AttendanceService {
 
   /// کرێکارانی تیمەکانی تر کە دەتوانن ئەمڕۆ ببنە جێگرەوە لە [toTeam]
   static Future<List<AvailableWorker>> availableWorkers(String toTeam, String shift, {DateTime? date}) async {
-    final rows = await _db.rpc(
-      'available_workers',
-      params: {'p_to_team': toTeam, 'p_shift': shift, 'p_date': date == null ? null : ymd(date)},
+    final rows = await OfflineCache.fetch(
+      'available/$toTeam/$shift/${date == null ? 'today' : ymd(date)}',
+      () => _db.rpc(
+        'available_workers',
+        params: {'p_to_team': toTeam, 'p_shift': shift, 'p_date': date == null ? null : ymd(date)},
+      ),
     ) as List;
     return [for (final r in rows) AvailableWorker.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
   /// ناوی هەموو تیمەکان (key → name)
   static Future<Map<String, String>> allTeams() async {
-    final rows = await _db.rpc('all_teams') as List;
+    final rows = await OfflineCache.fetch('all_teams', () => _db.rpc('all_teams')) as List;
     return {for (final r in rows) '${(r as Map)['key']}': '${r['name']}'};
   }
 
@@ -1790,10 +1848,11 @@ class AttendanceService {
     String? shift,
     int? replaces,
     String note = '',
-  }) async {
-    final r = await _db.rpc(
+    String name = '',
+  }) =>
+      _runOrKeep(
       'assign_worker',
-      params: {
+      {
         'p_worker': workerId,
         'p_to_team': toTeam,
         'p_date': ymd(date ?? DateTime.now()),
@@ -1801,42 +1860,47 @@ class AttendanceService {
         'p_replaces': replaces,
         'p_note': note.trim().isEmpty ? null : note.trim(),
       },
+      label: name.isEmpty ? 'جێگرەوە / گواستنەوە' : 'جێگرەوە: $name',
     );
-    return '$r';
-  }
 
   /// → 'ok' | 'forbidden' | 'not_found'
-  static Future<String> cancelAssignment(int id) async {
-    final r = await _db.rpc('cancel_assignment', params: {'p_id': id});
-    return '$r';
-  }
+  static Future<String> cancelAssignment(int id) =>
+      _runOrKeep('cancel_assignment', {'p_id': id}, label: 'هەڵوەشاندنەوەی جێگرەوە', timed: false);
 
   static Future<AttStatus?> status(String team, String shift) async {
     final today = ymd(DateTime.now());
     final data = await OfflineCache.fetch('status/$team/$shift',
         () async => {'day': today, 'status': await _db.rpc('day_status', params: {'p_team': team, 'p_shift': shift})}) as Map;
-    // دۆخی ڕۆژێکی تر بەسەرچووە
-    if (data['day'] != today) return null;
     final r = data['status'];
-    return r is Map ? AttStatus.fromMap(Map<String, dynamic>.from(r)) : null;
+    if (r is! Map) return null;
+    final s = AttStatus.fromMap(Map<String, dynamic>.from(r));
+    // لە مۆبایلەوە (بێ ئینتەرنێت): تەنها کۆتا کات بەکاردێت؛ «نێردراوە»ی ڕۆژێکی تر بەسەرچووە
+    final sameDay = data['day'] == today;
+    return sameDay && !OfflineCache.offline.value ? s : s.offlineAt(ServerClock.now(), sameDay: sameDay);
   }
 
   /// → 'ok' | 'forbidden' | 'closed' | 'invalid' | 'empty'
   /// [lat]/[lng]/[accuracy]: 📍 شوێنی چاودێر لە کاتی ناردن (ئەگەر GPS هەبوو)
   static Future<String> submit(String team, String shift, Iterable<int> absent,
       {DateTime? date, double? lat, double? lng, double? accuracy}) async {
+    final at = ServerClock.now();
     try {
-      return await _submitNow(team, shift, absent.toList(), date: date, lat: lat, lng: lng, accuracy: accuracy);
+      // جێگرەوە هەڵگیراوەکان پێش لیستەکە: دوای ناردن قوفڵ دەبێت
+      if (Outbox.pending.value > 0 && !await Outbox.flush()) throw TimeoutException('offline');
+      return await _submitNow(team, shift, absent.toList(), date: date, lat: lat, lng: lng, accuracy: accuracy)
+          .timeout(const Duration(seconds: 25));
     } catch (e) {
       if (!isNetworkError(e)) rethrow;
-      // بێ ئینتەرنێت: هەڵدەگیرێت و دواتر خۆکار دەنێردرێت
+      // بێ ئینتەرنێت: هەڵدەگیرێت و دواتر بە کاتی ڕاستەقینەی خۆی خۆکار دەنێردرێت
       await OfflineQueue.add(PendingSubmission(
         team: team,
         shift: shift,
         absent: absent.toList(),
         // ڕۆژەکە هەڵدەگیرێت: ئەگەر دوای نیوەشەو نێردرا، بۆ ڕۆژی دواتر تۆمار نەکرێت
-        date: ymd(date ?? DateTime.now()),
-        savedAt: DateTime.now(),
+        date: ymd(date ?? at),
+        savedAt: at,
+        trusted: ServerClock.trusted,
+        uid: OfflineQueue.uid,
         lat: lat,
         lng: lng,
         accuracy: accuracy,
@@ -1847,10 +1911,11 @@ class AttendanceService {
 
   /// بۆ OfflineQueue: ناردنی ئامادەنەبوونێکی دواخراو
   static Future<String> sendPending(PendingSubmission s) => _submitNow(s.team, s.shift, s.absent,
-      date: s.date == null ? null : DateTime.parse(s.date!), lat: s.lat, lng: s.lng, accuracy: s.accuracy);
+      date: s.date == null ? null : DateTime.parse(s.date!), lat: s.lat, lng: s.lng, accuracy: s.accuracy,
+      at: s.savedAt, trusted: s.trusted);
 
   static Future<String> _submitNow(String team, String shift, List<int> absent,
-      {DateTime? date, double? lat, double? lng, double? accuracy}) async {
+      {DateTime? date, double? lat, double? lng, double? accuracy, DateTime? at, bool trusted = false}) async {
     final r = await _db.rpc(
       'submit_attendance',
       params: {
@@ -1860,6 +1925,8 @@ class AttendanceService {
         'p_date': date == null ? null : ymd(date),
         // ئەپی کۆن/سێرڤەری کۆن: پارامەتری شوێن تەنها کاتێک دەنێردرێت کە هەبێت
         if (lat != null && lng != null) ...{'p_lat': lat, 'p_lng': lng, 'p_acc': accuracy},
+        // 📴 تەنها بۆ ناردنی هەڵگیراو: کاتی ڕاستەقینەی ناردن
+        if (at != null) ...{'p_at': at.toUtc().toIso8601String(), 'p_trusted': trusted},
       },
     );
     return '$r';
@@ -1898,14 +1965,19 @@ class AttendanceService {
     required DateTime date,
     required bool present,
     required String reason,
-  }) async =>
-      '${await _db.rpc('request_correction', params: {
-        'p_worker': workerId,
-        'p_shift': shift,
-        'p_date': ymd(date),
-        'p_present': present,
-        'p_reason': reason.trim(),
-      })}';
+  }) =>
+      _runOrKeep(
+        'request_correction',
+        {
+          'p_worker': workerId,
+          'p_shift': shift,
+          'p_date': ymd(date),
+          'p_present': present,
+          'p_reason': reason.trim(),
+        },
+        label: 'داوای چاککردنی ئامادەبوون • ${ymd(date)}',
+        timed: false,
+      );
 
   /// داواکانی چاککردن ([status] null = هەمووی)
   static Future<List<AttCorrection>> corrections({String? status = 'pending'}) async {

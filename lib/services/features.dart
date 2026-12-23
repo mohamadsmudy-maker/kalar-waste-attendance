@@ -131,7 +131,7 @@ class FeatureService {
   static Future<Features> load() async {
     final p = await SharedPreferences.getInstance();
     try {
-      final r = await Supabase.instance.client.rpc('features');
+      final r = await Supabase.instance.client.rpc('features').timeout(const Duration(seconds: 10));
       if (r is Map) {
         current.value = Features(Map<String, dynamic>.from(r));
         await p.setString(_kCache, jsonEncode(current.value.values));

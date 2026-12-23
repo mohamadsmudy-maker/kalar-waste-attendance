@@ -7,6 +7,7 @@ import 'package:kalar_waste_attendance/screens/attendance_screen.dart';
 import 'package:kalar_waste_attendance/screens/attendance_widgets.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/features.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 final roster = [
   AttRosterEntry(workerId: 1, name: 'ئەحمەد', startedAt: DateTime(2026, 11, 23, 5, 31)),
@@ -202,15 +203,19 @@ void main() {
       MyAttendanceCard.sender = oldS;
       MyAttendanceCard.skipLocation = false;
     });
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: MyAttendanceCard())));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('ئامادەبوونی خۆم — ئەمڕۆ'), findsOneWidget);
     expect(find.text('هێشتا نەتناردووە'), findsOneWidget);
     await tester.tap(find.text('ئامادەم'));
-    await tester.pump();
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(sent, isEmpty, reason: 'sent once only, so it asks first');
+    await tester.tap(find.text('ئامادەم').last);
+    await tester.pumpAndSettle();
     expect(sent.single, ('morning', true));
-    expect(find.text('✅ ئامادە تۆمار کراوە'), findsOneWidget);
+    expect(find.text('✅ ئامادە تۆمار کراوە • 🔒'), findsOneWidget);
+    expect(find.text('ئامادە نیم'), findsNothing, reason: 'locked after sending');
     await tester.pump(const Duration(seconds: 5));
   });
 

@@ -4,6 +4,8 @@
 //
 // کلیلەکانی Supabase لە کاتی build دا دەدرێن:
 //   flutter run --dart-define=SUPABASE_URL=https://xxxx.supabase.co --dart-define=SUPABASE_ANON_KEY=...
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -16,6 +18,8 @@ import 'services/error_reporter.dart';
 import 'services/offline_cache.dart';
 import 'services/offline_http.dart';
 import 'services/outbox.dart';
+import 'services/duty_service.dart';
+import 'services/server_clock.dart';
 import 'services/store_service.dart' show StoreService;
 import 'theme.dart';
 import 'widgets/att_alert.dart';
@@ -39,9 +43,25 @@ Future<void> main() async {
       return s != code ? s : AttendanceService.message(code);
     };
     await Outbox.init();
+    OfflineQueue.before = Outbox.flush;
+    await ServerClock.restore();
+    // 📶 ئینتەرنێت گەڕایەوە: هەموو کارە هەڵگیراوەکان یەکسەر
+    OfflineCache.offline.addListener(() {
+      if (!OfflineCache.offline.value) sendEverythingKept();
+    });
     ErrorReporter.install();
   }
   runApp(const WasteAttendanceApp(configured: _url != '' && _key != ''));
+}
+
+/// 📴 → 📶 لیستی ئامادەبوون، کارەکانی تر، و دەوام و ڕێڕەو و سێلفی کە بێ ئینتەرنێت هەڵگیراون
+void sendEverythingKept() {
+  if (OfflineQueue.pending.value > 0) {
+    unawaited(OfflineQueue.flush()); // خۆی سەرەتا Outbox دەنێرێت
+  } else if (Outbox.pending.value > 0) {
+    unawaited(Outbox.flush());
+  }
+  unawaited(DutyService.instance.flush());
 }
 
 /// بۆ پیشاندانی پەنجەرە لە دەرەوەی پەڕەکان (بۆ نموونە لە نووسراوی خوارەوە)
@@ -82,6 +102,11 @@ class _WasteAttendanceAppState extends State<WasteAttendanceApp> with WidgetsBin
 
   @override
   void didChangePlatformBrightness() => _readPlatform();
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && configured) sendEverythingKept();
+  }
 
   /// 🌙 گۆڕینی ڕووناک/تاریک: هەموو شاشەکان دووبارە دەکێشرێنەوە بێ ئەوەی لە شوێنی خۆیان دەربچن
   void _applyDark() {

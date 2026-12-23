@@ -96,6 +96,14 @@ class _WorkerHomeState extends State<WorkerHome> {
     super.initState();
     DutyService.instance.stillExempt = widget.me.noStillCheck;
     DutyService.instance.detailed = widget.me.detailed;
+    // 📴 ئامادەکاری بۆ کاتی بێ ئینتەرنێت: پەنجەمۆری وێنەی سەرەکی و شوێنی کار پێشوەختە لەسەر مۆبایلن
+    final me = widget.me;
+    DutyService.lateFaceScore =
+        (path) => FaceMatch.compare(workerId: me.workerId, refPath: me.workerFaceRef, selfiePath: path);
+    unawaited(FaceMatch.warmUp(me.workerId, me.workerFaceRef));
+    if (FeatureService.current.value.attendancePoint) {
+      unawaited(AttendancePointService.mine().then((_) {}, onError: (Object _) {}));
+    }
     DutyService.instance.restore();
     _loadVehicle();
     _loadStoreKeeper();
@@ -811,7 +819,17 @@ class DutyPanelState extends State<DutyPanel> {
     setState(() => _busy = false);
     switch (r) {
       case DutyStartResult.ok:
-        attSnack(context, 'دەستت بە کار کرد ✅ شوێنەکەت نێردرا');
+        // چەند چرکەیەک چاوەڕێی گەیشتن؛ بێ ئینتەرنێت ڕاستییەکەی پێ بڵێ
+        for (var i = 0; i < 12 && _duty.pending > 0; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        }
+        if (!mounted) return;
+        attSnack(
+          context,
+          _duty.pending == 0
+              ? 'دەستت بە کار کرد ✅ شوێنەکەت نێردرا'
+              : 'دەستت بە کار کرد ✅ ئینتەرنێت نییە: هەموو شتێک لە مۆبایلەکەت هەڵدەگیرێت و کە ئینتەرنێت هات خۆکار دەنێردرێت',
+        );
         // 🔋 با مۆبایلەکە ئەپەکە لە پشتەوە نەکوژێنێت
         unawaited(BatteryGuard.askIfNeeded(context));
       case DutyStartResult.gpsOff:

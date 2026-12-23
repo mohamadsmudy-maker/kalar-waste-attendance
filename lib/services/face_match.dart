@@ -62,6 +62,16 @@ class FaceMatch {
     }
   }
 
+  /// 📴 پێشوەختە: پەنجەمۆری وێنەی سەرەکی لەسەر مۆبایل هەڵدەگرێت تا بێ ئینتەرنێتیش بەراورد بکرێت
+  static Future<void> warmUp(int? workerId, String? refPath) async {
+    if (!enabled || workerId == null || refPath == null) return;
+    try {
+      await _reference(workerId, refPath);
+    } catch (e) {
+      debugPrint('⚠️ face warm-up: $e');
+    }
+  }
+
   /// سێلفی بە وێنەی سەرەکی بەراورد دەکات ← ٠–١٠٠، یان null (ڕووخسار نەدۆزرایەوە، وێب، هەڵە، ...)
   static Future<double?> compare({required int? workerId, required String? refPath, required String selfiePath}) async {
     if (!enabled || workerId == null || refPath == null) return null;
@@ -74,17 +84,20 @@ class FaceMatch {
   }
 
   static Future<double?> _compare(int workerId, String refPath, String selfiePath) async {
-    var ref = await _load(workerId, refPath);
-    if (ref == null) {
-      // نەبوو (ئەپ دووبارە دامەزرا، مۆبایلی نوێ): وێنەی سەرەکی دادەگرێت
-      final bytes = await AttendanceService.downloadFaceRef(refPath);
-      ref = await impl.faceEmbeddingBytes(bytes);
-      if (ref == null) return null;
-      await _save(workerId, refPath, ref);
-    }
+    final ref = await _reference(workerId, refPath);
+    if (ref == null) return null;
     final selfie = await impl.faceEmbedding(selfiePath);
     if (selfie == null) return null;
     return score(ref, selfie);
+  }
+
+  static Future<List<double>?> _reference(int workerId, String refPath) async {
+    final kept = await _load(workerId, refPath);
+    if (kept != null) return kept;
+    // نەبوو (ئەپ دووبارە دامەزرا، مۆبایلی نوێ): وێنەی سەرەکی دادەگرێت
+    final ref = await impl.faceEmbeddingBytes(await AttendanceService.downloadFaceRef(refPath));
+    if (ref != null) await _save(workerId, refPath, ref);
+    return ref;
   }
 
   static Future<void> _save(int workerId, String refPath, List<double> e) async {
