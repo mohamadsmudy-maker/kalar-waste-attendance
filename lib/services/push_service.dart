@@ -35,7 +35,8 @@ class PushService {
   /// سەرپەرشتیار و بەرپرسی وەرشە: یەک جار دوای چوونەژوورەوە
   static Future<void> startForAdmin() => start();
 
-  static Future<void> start() async {
+  /// [askPermission] false: مۆڵەتی ئاگادارکردنەوە لێرە ناپرسرێت (کرێکار لە کاتی دەستپێکردنی کار دەیپرسێت)
+  static Future<void> start({bool askPermission = true}) async {
     if (!_supported || _started) return;
     _started = true;
     try {
@@ -47,7 +48,7 @@ class PushService {
     try {
       await AdminAlerts.ensureReady();
       final fm = FirebaseMessaging.instance;
-      await fm.requestPermission();
+      if (askPermission) await fm.requestPermission();
       // تۆکنی ئاسایی FCM: فەنکشنی push-alerts بە API ـی HTTP v1 بۆی دەنێرێت
       // ignore: deprecated_member_use
       final token = await fm.getToken();

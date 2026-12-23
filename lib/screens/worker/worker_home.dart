@@ -29,6 +29,7 @@ import '../../services/offline_cache.dart';
 import '../../services/precise_location.dart';
 import '../../services/push_service.dart';
 import '../../services/server_clock.dart';
+import '../../services/start_ready.dart';
 import '../../services/staff_tools.dart';
 import '../../services/worker_notices.dart';
 import '../admin/admin_screen.dart' show confirmSignOut;
@@ -111,8 +112,9 @@ class _WorkerHomeState extends State<WorkerHome> {
     _loadPayer();
     // 🔔 ئامادەنەبوون و لێبڕینی نوێ ← ئاگادارکردنەوە
     WorkerNotices.start();
-    // 📦 ئاگادارکردنەوەی Firebase (کەرەستەی مەخزەن) تەنانەت کاتێک ئەپەکە داخراوە
-    unawaited(PushService.start());
+    // 📦 ئاگادارکردنەوەی Firebase (کەرەستەی مەخزەن) تەنانەت کاتێک ئەپەکە داخراوە.
+    // مۆڵەتەکە لێرە ناپرسرێت: لە پەنجەرەی پێش دەستپێکردنی کاردا (StartReady) لەگەڵ ڕوونکردنەوە
+    unawaited(PushService.start(askPermission: false));
   }
 
   @override
@@ -790,6 +792,14 @@ class DutyPanelState extends State<DutyPanel> {
       return;
     }
 
+    // 🧭 یەکەم: شوێن (و ئاگادارکردنەوە)، پێش سێلفی — ڕەتکردنەوە سێلفی بەفیڕۆ نادات
+    final ready = await StartReady.ensure(context);
+    if (!mounted) return;
+    if (ready != null) {
+      await _startProblem(ready, shift);
+      return;
+    }
+
     // 📍 شوێنی ناردنی ئامادەبوون: تەنها لە ناو بازنەی دیاریکراوەوە
     if (FeatureService.current.value.attendancePoint) {
       setState(() => _busy = true);
@@ -833,13 +843,11 @@ class DutyPanelState extends State<DutyPanel> {
         // 🔋 با مۆبایلەکە ئەپەکە لە پشتەوە نەکوژێنێت
         unawaited(BatteryGuard.askIfNeeded(context));
       case DutyStartResult.gpsOff:
-        attSnack(context, 'GPS (Location) ی مۆبایلەکەت هەڵبکە', ok: false);
-        await Geolocator.openLocationSettings();
       case DutyStartResult.denied:
-        attSnack(context, 'بۆ دەستپێکردنی کار دەبێت ڕێگە بە شوێن بدەیت', ok: false);
+      case DutyStartResult.deniedForever:
       case DutyStartResult.noHours:
       case DutyStartResult.outsideHours:
-        _hoursMessage(r, shift);
+        await _startProblem(r, shift);
       case DutyStartResult.mockLocation:
         await showDialog<void>(
           context: context,
@@ -851,9 +859,26 @@ class DutyPanelState extends State<DutyPanel> {
             actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('باشە'))],
           ),
         );
+    }
+  }
+
+  /// گیروگرفتی پێش دەستپێکردن (لە پێش سێلفی یان دوای ناردن)
+  Future<void> _startProblem(DutyStartResult r, WorkerShift shift) async {
+    switch (r) {
+      case DutyStartResult.gpsOff:
+        attSnack(context, 'GPS (Location) ی مۆبایلەکەت هەڵبکە', ok: false);
+        await Geolocator.openLocationSettings();
+      case DutyStartResult.denied:
+        attSnack(context, 'بۆ دەستپێکردنی کار دەبێت ڕێگە بە شوێن بدەیت', ok: false);
       case DutyStartResult.deniedForever:
         attSnack(context, 'لە ڕێکخستنی مۆبایل ڕێگە بە شوێن بدە (Location ← Allow)', ok: false);
         await Geolocator.openAppSettings();
+      case DutyStartResult.noHours:
+      case DutyStartResult.outsideHours:
+        _hoursMessage(r, shift);
+      case DutyStartResult.ok:
+      case DutyStartResult.mockLocation:
+        break;
     }
   }
 
