@@ -960,7 +960,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
     } catch (_) {}
   }
 
-  void _personSheet(BuildContext ctx, DutyOverview i) => showAppWindow<void>(
+  void _personSheet(BuildContext ctx, DutyOverview i) => showAppPage<void>(
         ctx,
         (_) => AppWindow(
           title: i.name,
@@ -1647,7 +1647,7 @@ List<Widget> hoodLayers(List<Neighborhood> hoods, {String? selected, void Functi
 /// پەنجەرەی زانیاری گەڕەک
 Future<void> showHoodSheet(BuildContext context, Neighborhood h, {List<String>? people}) {
   final c = Color(neighborhoodColor(h.name));
-  return showAttSheet(
+  return showAppPage(
     context,
     (ctx) => AttSheetFrame(
       title: h.name,

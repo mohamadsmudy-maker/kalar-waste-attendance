@@ -8,6 +8,88 @@ import '../theme.dart';
 import 'app_sheet.dart';
 import 'min_box.dart';
 
+/// 📄 لیست و زانیاری: هەمان ناوەڕۆکی پەنجەرە، بەڵام وەک پەیجێکی تەواو (نەک پەنجەرەی بچووک)
+Future<T?> showAppPage<T>(BuildContext context, WidgetBuilder builder) => Navigator.of(context).push<T>(
+      MaterialPageRoute(builder: (c) => AppPageScope(child: Builder(builder: builder))),
+    );
+
+/// ناوەڕۆکی پەنجەرەیەک لە ناو پەیجێکدایە؟ ([showAppPage])
+class AppPageScope extends InheritedWidget {
+  const AppPageScope({super.key, required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppPageScope>() != null;
+
+  @override
+  bool updateShouldNotify(AppPageScope old) => false;
+}
+
+/// پەیجی هاوبەش بۆ هەموو چوارچێوەکانی پەنجەرە
+class AppPageFrame extends StatelessWidget {
+  const AppPageFrame({
+    super.key,
+    required this.title,
+    this.titleKey,
+    this.subtitle,
+    this.trailing,
+    this.children = const [],
+    this.contentKey,
+    this.body,
+    this.footer,
+    this.busy = false,
+  });
+
+  final String title;
+  final Key? titleKey;
+  final String? subtitle;
+  final Widget? trailing;
+  final List<Widget> children;
+  final Key? contentKey;
+  final Widget? body;
+  final Widget? footer;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+        canPop: !busy,
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            backgroundColor: AppColors.surface,
+            appBar: AppBar(
+              title: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(title, key: titleKey, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
+                if (subtitle?.isNotEmpty ?? false)
+                  Text(subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF), fontWeight: FontWeight.w600)),
+              ]),
+              actions: [if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(end: 12), child: Center(child: trailing))],
+            ),
+            body: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: body ??
+                    ListView(
+                      key: contentKey,
+                      padding: EdgeInsets.fromLTRB(16, 14, 16, 24 + (footer == null ? MediaQuery.paddingOf(context).bottom : 0)),
+                      children: children,
+                    ),
+              ),
+            ),
+            bottomNavigationBar: footer == null
+                ? null
+                : Container(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                    decoration: BoxDecoration(color: AppColors.surface, border: Border(top: BorderSide(color: AppColors.line))),
+                    child: SafeArea(top: false, child: footer!),
+                  ),
+          ),
+        ),
+      );
+}
+
 /// کردنەوەی [AppWindow]: هەموو پەنجەرەکان بە هەمان ڕێکخستن
 Future<T?> showAppWindow<T>(
   BuildContext context,
@@ -76,6 +158,18 @@ class AppWindow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AppPageScope.of(context)) {
+      return AppPageFrame(
+          title: title,
+          titleKey: titleKey,
+          subtitle: subtitle,
+          trailing: trailing,
+          contentKey: contentKey,
+          body: body,
+          footer: footer,
+          busy: busy,
+          children: children);
+    }
     final a = accent ?? AppColors.brand;
     final bg = panel ?? AppColors.surface;
     final dark = panel != null;

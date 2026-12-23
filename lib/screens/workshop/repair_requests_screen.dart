@@ -9,6 +9,7 @@ import '../../services/repair_stats.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import 'repair_stats_screen.dart';
+import '../../widgets/app_window.dart';
 
 String _two(int v) => v.toString().padLeft(2, '0');
 String _when(DateTime d) => '${d.year}/${_two(d.month)}/${_two(d.day)}  ${_two(d.hour)}:${_two(d.minute)}';
@@ -201,7 +202,7 @@ class RepairTimeline extends StatelessWidget {
 }
 
 /// 🕘 مێژووی هەنگاوەکانی داواکارییەک: کێ، کەی، چی کرد
-Future<void> showRepairTimeline(BuildContext context, RepairRequest r) => showAttSheet<void>(
+Future<void> showRepairTimeline(BuildContext context, RepairRequest r) => showAppPage<void>(
   context,
   (ctx) => AttSheetFrame(
     title: 'مێژووی داواکاری',

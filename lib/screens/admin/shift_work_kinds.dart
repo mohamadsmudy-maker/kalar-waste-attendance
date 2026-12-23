@@ -9,9 +9,10 @@ import '../../theme.dart';
 import '../attendance_widgets.dart';
 import 'shift_work_entry_screen.dart' show parseMoney;
 import 'shift_work_screen.dart' show shiftColor, shiftIcon, shiftLabel;
+import '../../widgets/app_window.dart';
 
 Future<void> showWorkKinds(BuildContext context, ShiftWorkService service) =>
-    showAttSheet<void>(context, (_) => _KindsSheet(service: service));
+    showAppPage<void>(context, (_) => _KindsSheet(service: service));
 
 class _KindsSheet extends StatefulWidget {
   const _KindsSheet({required this.service});

@@ -86,6 +86,7 @@ void main() {
     await _pump(t, Builder(builder: (c) => TextButton(onPressed: () => showRepairTimeline(c, r), child: const Text('go'))));
     await t.tap(find.text('go'));
     await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400)); // پەیجە، نەک پەنجەرە
     expect(find.text('داواکاری نێردرا'), findsOneWidget);
     expect(find.text('وەرشە بینی'), findsOneWidget);
     expect(find.text('وەرشە قبوڵی کرد'), findsOneWidget);

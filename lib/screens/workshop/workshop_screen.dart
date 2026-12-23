@@ -21,7 +21,7 @@ import 'repair_form_screen.dart';
 import 'repair_requests_screen.dart';
 import 'vehicle_stats_screen.dart';
 import '../../widgets/att_alert.dart';
-import '../../widgets/app_sheet.dart';
+import '../../widgets/app_window.dart';
 import '../../widgets/min_box.dart';
 
 Color get _deep => AppColors.brandDeep;
@@ -336,12 +336,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
     }
   }
 
-  void _staff() => showAppSheet<void>(
-    context: context,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
-    builder: (_) => const _StaffSheet(),
-  );
+  void _staff() => showAppPage<void>(context, (_) => const _StaffSheet());
 
   Future<void> _requests() async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RepairRequestsScreen()));

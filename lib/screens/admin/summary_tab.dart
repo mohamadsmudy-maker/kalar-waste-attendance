@@ -541,7 +541,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
 
   /// لیستی ئەو تیم و شەفتانەی ئامادەبوونیان نەناردووە
   void _notSubmittedSheet(List<String> teams) {
-    showAppWindow<void>(
+    showAppPage<void>(
       context,
       (ctx) => AppWindow(
         title: 'ئامادەبوونی ئەمڕۆ نەنێردراوە (${teams.length})',
@@ -674,7 +674,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                   TextButton(
                     key: const ValueKey('week-absent-all'),
                     style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                    onPressed: () => showAppWindow<void>(
+                    onPressed: () => showAppPage<void>(
                       context,
                       (ctx) => AppWindow(
                         title: 'زۆرترین ئامادەنەبوونی هەفتە',

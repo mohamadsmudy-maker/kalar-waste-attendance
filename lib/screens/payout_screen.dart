@@ -263,7 +263,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
                 key: const Key('pay-payers'),
                 tooltip: 'کێ مووچە دەدات',
                 icon: const Icon(Icons.manage_accounts_rounded),
-                onPressed: () => showAttSheet<void>(context, (_) => const _PayersSheet()),
+                onPressed: () => showAppPage<void>(context, (_) => const _PayersSheet()),
               ),
           ],
         ),

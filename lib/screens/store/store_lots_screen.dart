@@ -15,6 +15,7 @@ import '../qr_scan_screen.dart';
 import 'store_screen.dart' show storeItemIcon;
 import 'store_widgets.dart';
 import '../../widgets/min_box.dart';
+import '../../widgets/app_window.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _gold => AppColors.gold;
@@ -172,7 +173,7 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> {
   }
 
   Future<void> _open(StoreLot lot) async {
-    final r = await showAttSheet<bool>(context, (_) => LotDetailSheet(lot: lot, keeper: widget.keeper));
+    final r = await showAppPage<bool>(context, (_) => LotDetailSheet(lot: lot, keeper: widget.keeper));
     if (r == true) {
       _changed = true;
       await _load();

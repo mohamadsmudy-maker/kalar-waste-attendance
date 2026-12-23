@@ -316,7 +316,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
     );
   }
 
-  void _alertSheet(String title, List<String> items) => showAppWindow<void>(
+  void _alertSheet(String title, List<String> items) => showAppPage<void>(
         context,
         (ctx) => AppWindow(
           title: title,
@@ -859,7 +859,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin 
             if (list.length > 3)
               TextButton(
                 key: const ValueKey('top-absent-all'),
-                onPressed: () => showAppWindow<void>(
+                onPressed: () => showAppPage<void>(
                   context,
                   (ctx) => AppWindow(
                     title: 'زۆرترین ئامادەنەبوون',

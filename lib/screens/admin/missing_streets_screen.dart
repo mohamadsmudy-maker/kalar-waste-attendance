@@ -307,9 +307,8 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
   // ── پەنجەرەی گەڕەک ──
   Future<void> _hoodWindow(HoodMissing h) async {
     final pc = _pctColor(h.percent);
-    await showAppWindow<void>(
+    await showAppPage<void>(
       context,
-      maxWidth: 720,
       (ctx) => AppWindow(
         title: 'گەڕەکی ${h.hood}',
         subtitle: AttendanceService.dmy(_date),

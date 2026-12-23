@@ -15,6 +15,7 @@ import '../../theme.dart';
 import '../attendance_widgets.dart';
 import 'vehicle_coverage_screen.dart';
 import '../tracking_screen.dart' show MapTilesNotice, kalarCenter, mapWithNotice, osmTiles, pickMapStyle, mapStyle, mapStyleIcon, MapStyle;
+import '../../widgets/app_window.dart';
 
 Color get _ink => AppColors.fg(Color(0xFF1B2030));
 const _panel = Color(0xFF232838);
@@ -182,7 +183,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
   Future<void> _hoodSheet(Neighborhood h) async {
     setState(() => _selHood = h.name);
     final c = Color(neighborhoodColor(h.name));
-    await showAttSheet(
+    await showAppPage(
       context,
       (ctx) => StatefulBuilder(builder: (ctx, setSheet) {
         final mine = [for (final z in _zones) if (z.hood == h.name && _v(z.vehicleId) != null) z];

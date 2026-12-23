@@ -296,6 +296,17 @@ class AttSheetFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AppPageScope.of(context)) {
+      // پەیج: دوگمەی «داخستن» پێویست نییە (گەڕانەوە هەیە)
+      final close = button is _SheetClose;
+      return AppPageFrame(
+        title: title,
+        subtitle: subtitle,
+        contentKey: contentKey,
+        footer: button == null || close ? null : MinBox(height: 56, child: button!),
+        children: children,
+      );
+    }
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Padding(
@@ -422,8 +433,8 @@ class AttSheetHeader extends StatelessWidget {
 }
 
 /// دوگمەی گەورەی خوارەوەی پەنجەرە
-Widget attSheetButton({required String label, required IconData icon, required Color color, VoidCallback? onPressed, Key? key}) =>
-    FilledButton.icon(
+Widget attSheetButton({required String label, required IconData icon, required Color color, VoidCallback? onPressed, Key? key}) {
+  final b = FilledButton.icon(
       key: key,
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.fill(color),
@@ -437,6 +448,16 @@ Widget attSheetButton({required String label, required IconData icon, required C
       icon: Icon(icon),
       label: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
     );
+  // دوگمەی داخستن لە پەیجدا پێویست نییە
+  return icon == Icons.close_rounded ? _SheetClose(b) : b;
+}
+
+class _SheetClose extends StatelessWidget {
+  const _SheetClose(this.child);
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => child;
+}
 
 /// پەنجەرەی خوارەوە بە پانی سنووردار (بۆ کۆمپیوتەر)
 Future<T?> showAttSheet<T>(BuildContext context, WidgetBuilder builder) => showAppSheet<T>(
