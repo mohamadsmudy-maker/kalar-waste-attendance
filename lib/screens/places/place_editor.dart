@@ -25,7 +25,7 @@ import 'place_layers.dart';
 
 /// ڕادیۆسی بازنە و دووری لە هێڵ: ژمارە خێراکان (مەتر)
 const _quickRadii = [50, 100, 200, 300, 500, 1000];
-const _quickBuffers = [15, 25, 40, 60, 100];
+const _quickBuffers = [15, 25, 40, 50, 60, 100];
 
 /// کەسێک کە شوێنی بۆ دادەنرێت
 class PlacePerson {
@@ -468,28 +468,29 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
             end: 64,
             child: Column(mainAxisSize: MainAxisSize.min, children: [_hint(), const MapTilesNotice()]),
           ),
+        // دوگمەکانی نەخشە: یەک ڕیز لە خوارەوە (هەرگیز سەر سەرپەڕە و ئاگادارییەکە ناکەون)
         PositionedDirectional(
           end: 12,
-          bottom: 14,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const MapStyleButton(),
-            const SizedBox(height: 8),
-            _MapButton(
-              icon: _locating ? null : Icons.my_location_rounded,
-              tooltip: 'شوێنی ئێستام',
-              onTap: _locating ? null : _myLocation,
-            ),
-            const SizedBox(height: 8),
-            _MapButton(icon: Icons.center_focus_strong_rounded, tooltip: 'نیشاندانی شوێنەکە', onTap: _fit),
+          bottom: 12,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (_isLine) ...[
-              const SizedBox(height: 8),
               _MapButton(
                 key: const Key('place-undo'),
                 icon: Icons.undo_rounded,
                 tooltip: 'گەڕانەوە',
                 onTap: _history.isEmpty ? null : _undo,
               ),
+              const SizedBox(width: 8),
             ],
+            _MapButton(icon: Icons.center_focus_strong_rounded, tooltip: 'نیشاندانی شوێنەکە', onTap: _fit),
+            const SizedBox(width: 8),
+            _MapButton(
+              icon: _locating ? null : Icons.my_location_rounded,
+              tooltip: 'شوێنی ئێستام',
+              onTap: _locating ? null : _myLocation,
+            ),
+            const SizedBox(width: 8),
+            const MapStyleButton(),
           ]),
         ),
       ]);
@@ -633,7 +634,7 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
         ? (
             Icons.toggle_off_rounded,
             Colors.deepOrange,
-            'سنووردارکردن بە شوێنی کارکردن کوژاوەیە؛ شوێنەکە پاشەکەوت دەکرێت بەڵام تا هەڵی نەکەیت کار ناکات.'
+            'سنووردارکردن بە شوێنی کارکردن کوژاوەیە: پاشەکەوت دەکرێت، بەڵام هێشتا کار ناکات'
           )
         : _isLine && _streetsBusy
             ? (Icons.downloading_rounded, placeBlue, 'کۆڵانەکان بار دەکرێن…')
@@ -720,54 +721,45 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
         ),
       ]);
 
-  Widget _chips(List<int> values, int current, void Function(int) pick) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: [
-          for (final r in values)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 6),
-              child: ChoiceChip(
-                label: Text(r >= 1000 ? '${r ~/ 1000} کم' : '$r م'),
-                selected: current == r,
-                selectedColor: placeBlue.withValues(alpha: .16),
-                labelStyle: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
-                checkmarkColor: AppColors.ink,
-                onSelected: (_) => pick(r),
-              ),
-            ),
-        ]),
-      );
+  /// ژمارە خێراکان (لە جیاتی سلایدەر)؛ ژمارەی ئێستا هەمیشە دیارە
+  Widget _chips(List<int> values, int current, void Function(int) pick) => Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final r in {...values, current}.toList()..sort())
+          ChoiceChip(
+            label: Text(r >= 1000 ? '${r ~/ 1000} کم' : '$r م'),
+            selected: current == r,
+            selectedColor: placeBlue.withValues(alpha: .16),
+            labelStyle: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+            checkmarkColor: AppColors.ink,
+            onSelected: (_) => pick(r),
+          ),
+      ]);
 
   Widget _controls() {
     final lines = _validLines;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (!_isLine) ...[
         _valueHeader(Icons.radio_button_checked_rounded, 'تیرەی بازنە', '$_radius مەتر', const Key('point-radius')),
-        Slider(
-          value: _radius.toDouble().clamp(20, 1000),
-          min: 20,
-          max: 1000,
-          divisions: 98,
-          activeColor: placeBlue,
-          onChanged: (v) => setState(() => _radius = (v / 10).round() * 10),
-        ),
+        const SizedBox(height: 8),
         _chips(_quickRadii, _radius, (r) {
           setState(() => _radius = r);
           if (_center != null) _fit();
         }),
       ] else ...[
         _valueHeader(Icons.timeline_rounded, 'دووری لە هێڵ', '$_buffer مەتر', const Key('place-buffer')),
-        Slider(
-          value: _buffer.toDouble().clamp(10, 150),
-          min: 10,
-          max: 150,
-          divisions: 28,
-          activeColor: placeBlue,
-          onChanged: (v) => setState(() => _buffer = (v / 5).round() * 5),
-        ),
+        if (lines.isNotEmpty)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 28, top: 2),
+            child: Text(
+              'درێژی ${AttendancePointService.formatMeters(pathLength(lines))} • ${lines.length} بەش',
+              key: const Key('place-length'),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.sm, color: AppColors.muted),
+            ),
+          ),
+        const SizedBox(height: 8),
         _chips(_quickBuffers, _buffer, (b) => setState(() => _buffer = b)),
-        const SizedBox(height: 4),
-        Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        const SizedBox(height: 6),
+        // ئامرازەکانی هێڵ: یەک ڕیز
+        Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
           FilterChip(
             key: const Key('place-snap'),
             label: const Text('لەکاندن بە کۆڵان'),
@@ -790,14 +782,6 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
             label: const Text('سڕینەوە'),
           ),
         ]),
-        if (lines.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            'درێژی ${AttendancePointService.formatMeters(pathLength(lines))} • ${lines.length} بەش',
-            key: const Key('place-length'),
-            style: const TextStyle(fontWeight: FontWeight.w900),
-          ),
-        ],
         // هەر بەشێک بە جیا دەسڕدرێتەوە
         if (lines.length > 1) ...[
           const SizedBox(height: 6),
