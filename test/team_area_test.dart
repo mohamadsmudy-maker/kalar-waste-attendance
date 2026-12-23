@@ -120,15 +120,25 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byTooltip('ناوچەی کاری تیمەکان'), findsOneWidget);
-    expect(find.textContaining('ئەحمەد: ئێستا لە دەرەوەی ناوچەی کاری تیمەکەیەتی'), findsOneWidget);
+    // لەسەر شاشەکە تەنها یەک کۆماند؛ ناوەکان لە پەیجەکەدان
+    expect(find.text('ئەحمەد'), findsNothing);
+    expect(find.descendant(of: find.byKey(const Key('open-alerts')), matching: find.text('2')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('open-alerts')));
+    await tester.pumpAndSettle();
+    expect(find.text('دەرەوەی ناوچەی کار'), findsOneWidget, reason: 'the kind is explained once');
+    expect(find.text('ئەحمەد'), findsOneWidget);
+    expect(find.textContaining('ئێستا لە دەرەوەیە'), findsOneWidget);
     expect(find.textContaining('25٪'), findsOneWidget);
-    expect(find.textContaining('سەلام: لە دەرەوەی ناوچەی کار بوو'), findsOneWidget);
+    expect(find.text('سەلام'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
     await tester.dragUntilVisible(
         find.byKey(const ValueKey('team-market')), find.byKey(const ValueKey('team-bar')), const Offset(150, 0));
     await tester.tap(find.byKey(const ValueKey('team-market')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('ئەحمەد:'), findsNothing, reason: 'filtered by team');
+    expect(find.descendant(of: find.byKey(const Key('open-alerts')), matching: find.text('1')), findsOneWidget,
+        reason: 'filtered by team');
   });
 
   testWidgets('supervisors do not get the area editor', (tester) async {

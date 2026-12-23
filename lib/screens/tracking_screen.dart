@@ -24,6 +24,7 @@ import 'attendance_widgets.dart';
 import 'face_review_screen.dart';
 import 'places/place_editor.dart';
 import 'places/place_layers.dart';
+import 'tracking_alerts.dart';
 import 'places/work_places_screen.dart';
 import '../widgets/att_alert.dart';
 import '../widgets/app_window.dart';
@@ -487,7 +488,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
             final summary = <Widget>[
               _hero(items, started, notStarted),
               const SizedBox(height: 12),
-              _alertsBox(),
+              TrackAlertsTile(alerts: _alertList(), onTap: _openAlerts),
               _checksCard(),
               _pairsCard(),
               _idleCard(),
@@ -726,17 +727,6 @@ class _TrackingScreenState extends State<TrackingScreen> {
       ]),
     );
   }
-
-  Widget _alertsBox() => Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          border: Border.all(color: AppColors.line),
-        ),
-        child: _alerts(),
-      );
 
   /// دەستلێدان لە ناوی گەڕەک: دیاری دەکرێت و کێ لەوێیە
   Future<void> _hoodTapped(Neighborhood h, List<DutyOverview> withPos) async {
@@ -1361,90 +1351,81 @@ class _TrackingScreenState extends State<TrackingScreen> {
 }
 
 extension on _TrackingScreenState {
-  Widget _alerts() {
-    final badChecks = _checks.where((c) => c.problem).toList();
-    final deviceTime = (_items ?? const <DutyOverview>[]).where((i) => i.deviceTime).toList();
-    final mocked = (_items ?? const <DutyOverview>[]).where((i) => i.mocked > 0).toList();
-    if (_mismatch.isEmpty && _together.isEmpty && badChecks.isEmpty && _flags.isEmpty && deviceTime.isEmpty && mocked.isEmpty &&
-        _gaps.isEmpty && _outside.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Row(children: [
-          Icon(Icons.verified_rounded, color: attGreen, size: 18),
-          const SizedBox(width: 6),
-          Text('هیچ ئاگادارییەک نییە', style: TextStyle(color: Theme.of(context).hintColor)),
-        ]),
-      );
-    }
-    return Card(
-      color: attRed.withValues(alpha: 0.07),
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md), side: BorderSide(color: attRed.withValues(alpha: 0.4))),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(Icons.warning_amber_rounded, color: attRed),
-            const SizedBox(width: 8),
-            Text('ئاگادارییەکان (${_mismatch.length + _together.length + badChecks.length + _flags.length + deviceTime.length + mocked.length + _gaps.length + _outside.length})',
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-          ]),
-          for (final o in _outside)
-            _alertLine(
-              Icons.wrong_location_rounded,
-              '${o.name}: ${o.nowOutside ? 'ئێستا لە دەرەوەی ناوچەی کاری تیمەکەیەتی' : 'لە دەرەوەی ناوچەی کار بوو'}'
-              '${o.firstOut == null ? '' : ' (${attClock(o.firstOut!)}${o.lastOut != null && o.lastOut != o.firstOut ? ' – ${attClock(o.lastOut!)}' : ''})'}'
-              ' — ${o.percent}٪ ی شوێنەکانی لە دەرەوە بوون',
-            ),
-          for (final g in _gaps)
-            _alertLine(
-              g.gpsOff ? Icons.location_off_rounded : Icons.signal_cellular_connected_no_internet_0_bar_rounded,
-              g.gpsOff
-                  ? '${g.name}: لۆکەیشنی کوژاندەوە ${attClock(g.from)}'
-                      '${g.to == null ? ' — هێشتا کوژاوەیە (${g.minutes} خولەک)' : ' تا ${attClock(g.to!)} (${g.minutes} خولەک)'}'
-                      '${batteryNote(g.battery)}'
-                  : '${g.name}: ${g.minutes} خولەکە هیچ شوێنێکی نەناردووە (دوایین ${attClock(g.from)}) — '
-                      'مۆبایل کوژاوە، ئینتەرنێتی نییە یان ئەپەکەی داخستووە${batteryNote(g.battery, last: true)}',
-            ),
-          for (final i in mocked)
-            _alertLine(Icons.gps_off_rounded,
-                '${i.name}: GPSی ساختە (Fake GPS) — شوێنی مۆبایلەکەی بە بەرنامە گۆڕدراوە، شوێنەکانی جێی متمانە نین'),
-          for (final i in deviceTime)
-            _alertLine(Icons.timer_off_rounded,
-                '${i.name}: هەندێک کات بە کاتژمێری مۆبایل تۆمار کراوە نەک سێرڤەر (ئینتەرنێتی نەبووە و ئەپ دووبارە کراوەتەوە) — کاتەکان ڕەنگە ڕاست نەبن'),
-          for (final f in _flags)
-            _alertLine(Icons.person_off_rounded,
-                '${f.name}: ${f.flaggedBy.isEmpty ? 'نیشانە کرا' : '${f.flaggedBy} نیشانەی کرد'} — «ئەمە ئەو نییە»'
-                '${f.note.isEmpty ? '' : ' (${f.note})'}'),
-          for (final c in badChecks)
-            _alertLine(
-              c.stationary ? Icons.phone_android_rounded : Icons.no_photography_rounded,
-              (c.stationary
-                      ? '${c.name}: مۆبایلەکەی ${c.stillMinutes ?? ''} خولەک لە یەک شوێن وەستا (${attClock(c.requestedAt)}) — '
-                      : '${c.name}: ') +
-                  (c.status == 'missed'
-                      ? (c.stationary
-                          ? 'وەڵامی پشکنینەکەی نەدایەوە. لەوانەیە مۆبایلەکەی جێهێشتبێت'
-                          : 'وەڵامی پشکنینی لەناکاوی ${attClock(c.requestedAt)} ی نەدایەوە')
-                      : 'پشکنینی ${attClock(c.requestedAt)} ی درەنگ وەڵام دایەوە (${attClock(c.answeredAt!)})'),
-            ),
-          for (final t in _together)
-            _alertLine(Icons.phonelink_ring_rounded,
-                '${t.nameA} و ${t.nameB}: مۆبایلەکانیان ${t.percent}٪ ی کاتەکە پێکەوە بوون — لەوانەیە یەک کەس هەردووکی هەڵگرتبێت'),
-          for (final m in _mismatch)
-            _alertLine(
-              m.absentButCheckedIn ? Icons.person_off_rounded : Icons.touch_app_rounded,
-              m.absentButCheckedIn
-                  ? '${m.name}: چاودێر نووسیویەتی ئامادەنەبوون، بەڵام مۆبایلەکەی${m.startedAt == null ? '' : ' لە ${attClock(m.startedAt!)}'} دوگمەی داگرتووە'
-                  : '${m.name}: چاودێر نووسیویەتی ئامادە، بەڵام دوگمەی کاری دانەگرتووە',
-            ),
-          const SizedBox(height: 4),
-          Text('بۆ دڵنیابوون سێلفی و ڕێڕەوی کرێکارەکە ببینە.',
-              style: TextStyle(fontSize: AppText.xs, color: Theme.of(context).hintColor)),
-        ]),
-      ),
-    );
+  /// ⚠️ هەموو ئاگادارییەکان؛ تەنها ئەوەی تایبەتە بە هەر کەسێک (ڕوونکردنەوەی جۆرەکە لە پەیجەکەدایە)
+  List<TrackAlert> _alertList() {
+    String shift(String k) => switch (k) { 'morning' => 'بەیانیان', 'evening' => 'ئێواران', _ => '' };
+    final items = _items ?? const <DutyOverview>[];
+    return [
+      for (final i in items)
+        if (i.mocked > 0) TrackAlert(TrackAlertKind.mocked, i.name, workerId: i.workerId, team: _teamName(i.team)),
+      for (final f in _flags)
+        TrackAlert(TrackAlertKind.face, f.name,
+            workerId: f.workerId,
+            team: _teamName(f.team),
+            detail: [if (f.flaggedBy.isNotEmpty) '${f.flaggedBy} نیشانەی کرد', if (f.note.isNotEmpty) f.note].join(' — ')),
+      for (final t in _together)
+        TrackAlert(TrackAlertKind.together, '${t.nameA} و ${t.nameB}',
+            workerId: t.workerA,
+            other: (t.workerB, t.nameB),
+            team: {_teamName(t.teamA), _teamName(t.teamB)}.join('، '),
+            detail: '${t.percent}٪ ی کاتەکە پێکەوە بوون'),
+      for (final c in _checks)
+        if (c.problem)
+          TrackAlert(TrackAlertKind.check, c.name,
+              workerId: c.workerId,
+              team: _teamName(c.team),
+              detail: [
+                if (c.stationary) 'مۆبایلەکەی ${c.stillMinutes ?? ''} خولەک وەستابوو',
+                c.status == 'missed'
+                    ? '${attClock(c.requestedAt)} وەڵامی نەدایەوە'
+                    : '${attClock(c.requestedAt)}، درەنگ وەڵامی دایەوە (${attClock(c.answeredAt!)})',
+              ].join(' • ')),
+      for (final o in _outside)
+        TrackAlert(TrackAlertKind.outside, o.name,
+            workerId: o.workerId,
+            team: _teamName(o.team),
+            detail: [
+              if (o.nowOutside) 'ئێستا لە دەرەوەیە',
+              if (o.firstOut != null)
+                '${attClock(o.firstOut!)}${o.lastOut != null && o.lastOut != o.firstOut ? ' – ${attClock(o.lastOut!)}' : ''}',
+              '${o.percent}٪ ی شوێنەکانی',
+            ].join(' • ')),
+      for (final g in _gaps)
+        TrackAlert(g.gpsOff ? TrackAlertKind.gpsOff : TrackAlertKind.silent, g.name,
+            workerId: g.workerId,
+            team: _teamName(g.team),
+            detail: g.gpsOff
+                ? '${attClock(g.from)}${g.to == null ? ' تا ئێستا' : ' تا ${attClock(g.to!)}'} (${g.minutes} خولەک)${batteryNote(g.battery)}'
+                : '${g.minutes} خولەکە، دوایین ${attClock(g.from)}${batteryNote(g.battery, last: true)}'),
+      for (final m in _mismatch)
+        TrackAlert(m.absentButCheckedIn ? TrackAlertKind.absentButStarted : TrackAlertKind.presentNoButton, m.name,
+            workerId: m.workerId,
+            team: _teamName(m.team),
+            detail: [
+              if (shift(m.shift).isNotEmpty) shift(m.shift),
+              if (m.startedAt != null) 'دوگمەی لە ${attClock(m.startedAt!)} داگرت',
+            ].join(' • ')),
+      for (final i in items)
+        if (i.deviceTime) TrackAlert(TrackAlertKind.deviceTime, i.name, workerId: i.workerId, team: _teamName(i.team)),
+    ];
   }
+
+  Future<void> _openAlerts() => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => TrackAlertsScreen(
+          alerts: _alertList,
+          subtitle: '${_team?.name ?? 'هەموو تیمەکان'} • ${_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date)}',
+          changes: _rev,
+          onRefresh: _load,
+          onOpen: (ctx, id) {
+            final i = _items?.where((x) => x.workerId == id).firstOrNull;
+            if (i == null) {
+              attSnack(ctx, 'زانیاری ئەم کەسە لەم لیستەدا نییە', ok: false);
+            } else {
+              _personSheet(ctx, i);
+            }
+          },
+        ),
+      ));
 
   /// 👥 دوو مۆبایل پێکەوە ← پشکنینی هاوکات: هەر جووتێک بە سێلفی و وێنەی سەرەکیی هەردووکیان
   Widget _pairsCard() {
@@ -1584,15 +1565,6 @@ extension on _TrackingScreenState {
       ),
     );
   }
-
-  Widget _alertLine(IconData icon, String text) => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, size: 18, color: attRed),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600))),
-        ]),
-      );
 }
 
 /// سێلفی دەستپێکردنی کار؛ لەسەری بدە بۆ گەورەکردن
