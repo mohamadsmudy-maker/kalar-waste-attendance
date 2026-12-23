@@ -306,7 +306,7 @@ class _BrandMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = dark ? Colors.white : AppColors.ink;
     return Row(children: [
-      const AppEmblem(size: 78),
+      const AppLogo(size: 84),
       const SizedBox(width: 14),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
