@@ -166,6 +166,7 @@ class AttRosterEntry {
     this.replacesName,
     this.assignmentId,
     this.absentNote,
+    this.job = 'worker',
   });
 
   final int workerId;
@@ -175,6 +176,10 @@ class AttRosterEntry {
 
   /// هۆکاری ئامادەنەبوون (بۆ نموونە «زوو ڕۆیشتەوە — نەخۆش بوو»)
   final String? absentNote;
+
+  /// worker | driver | supervisor (سێرڤەری کۆن: هەمیشە worker)
+  final String job;
+  bool get isDriver => job == 'driver';
 
   /// جێگرەوە: ئەمڕۆ لە تیمێکی ترەوە هاتووە بۆ ئەم تیمە (ناوی تیمی خۆی)
   final String? borrowedFrom;
@@ -219,6 +224,7 @@ class AttRosterEntry {
     replacesName: m['replaces_name'] as String?,
     assignmentId: (m['assignment_id'] as num?)?.toInt(),
     absentNote: m['absent_note'] as String?,
+    job: '${m['job'] ?? 'worker'}',
   );
 }
 

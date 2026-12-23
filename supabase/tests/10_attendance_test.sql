@@ -627,6 +627,8 @@ select t.check(t.sys($q$select on_leave(1, 'morning', iraq_now()::date)$q$), 'wo
 select t.check(t.sys($q$select not on_leave(50, 'morning', iraq_now()::date)$q$), 'a rejected leave does not count');
 select t.check((select on_leave from roster('street', 'morning') where worker_id = 1), 'the absence list shows the leave');
 select t.check((select has_phone = false from roster('street', 'morning') where worker_id = 50), 'the list shows who has no phone');
+select t.check((select bool_and(r.job = w.job) from roster('street', 'morning') r join workers w on w.id = r.worker_id),
+               'the list tells drivers from workers');
 select t.unlock('street');
 select t.check(submit_attendance('street', 'morning', '{1, 50}', iraq_now()::date) = 'ok', 'supervisor sends; worker 1 marked absent by mistake');
 select t.check((select count(*) from attendance where worker_id = 1 and work_date = iraq_now()::date and shift = 'morning' and not present) <= 1,

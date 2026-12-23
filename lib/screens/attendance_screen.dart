@@ -152,6 +152,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   String? _error;
   String _query = '';
 
+  /// 🚚 کرێکار / شۆفێر (null = هەمووان)
+  String? _job;
+
   /// فلتەری لیست (null = هەمووان). قۆناغی ٢: بەپێی دوگمەی کاری ئەپ؛ قۆناغی ١: بەپێی نیشانەی چاودێر
   Object? _filter;
 
@@ -1535,6 +1538,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final shown = roster
         ?.where((r) => q.isEmpty || r.name.contains(q))
         .where(_matches)
+        .where((r) => _job == null || r.isDriver == (_job == 'driver'))
         .toList();
     final ready = roster != null && roster.isNotEmpty;
     return LayoutBuilder(builder: (context, box) {
@@ -1713,6 +1717,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
               sliver: SliverList.list(
                 children: [
+                  _jobBar(roster),
                   _lentBanner(roster),
                   _summary(roster),
                   if (_canAssign && !_closed)
@@ -1768,36 +1773,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         ),
                       ),
                     ),
-                  if (!_autoMode)
-                    for (final (i, w) in shown.indexed) _workerTile(w, i + 1)
-                  else ...[
-                    // 📱 دوو بەش: بێ مۆبایل (چاودێر دەینێرێت) و خاوەن مۆبایل (خۆیان ئامادە دەبن)
-                    for (final (title, sub, icon, list) in [
-                      (
-                        'بێ مۆبایل',
-                        'تۆ ئامادەبوونیان دەنێریت',
-                        Icons.fact_check_rounded,
-                        [
-                          for (final w in shown)
-                            if (!w.hasPhone) w,
-                        ],
-                      ),
-                      (
-                        'خاوەن مۆبایل',
-                        'کە گەیشتە لات و دوگمەی کاری داگرت، خۆکار ئامادە دەبێت',
-                        Icons.phone_android_rounded,
-                        [
-                          for (final w in shown)
-                            if (w.hasPhone) w,
-                        ],
-                      ),
-                    ])
-                      if (list.isNotEmpty) ...[
-                        _listHeader(title, sub, icon, list.length),
-                        for (final (i, w) in list.indexed)
-                          _workerTile(w, i + 1),
-                      ],
-                  ],
+                  for (final (title, sub, icon, list) in _sections(shown))
+                    if (list.isNotEmpty) ...[
+                      if (title.isNotEmpty) _listHeader(title, sub, icon, list.length),
+                      for (final (i, w) in list.indexed) _workerTile(w, i + 1),
+                    ],
                 ],
               ),
             ),
@@ -2180,6 +2160,67 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   /// ناونیشانی بەشێکی لیست (بێ مۆبایل / خاوەن مۆبایل)
+  /// بەشەکانی لیست: لە دۆخی خۆکاردا بێ مۆبایل / خاوەن مۆبایل؛ ئەگەرنا یەک لیست بێ سەردێڕ
+  List<(String, String, IconData, List<AttRosterEntry>)> _sections(List<AttRosterEntry> shown) => !_autoMode
+      ? [('', '', Icons.groups_rounded, shown)]
+      : [
+          ('بێ مۆبایل', 'تۆ ئامادەبوونیان دەنێریت', Icons.fact_check_rounded, [for (final w in shown) if (!w.hasPhone) w]),
+          (
+            'خاوەن مۆبایل',
+            'کە گەیشتە لات و دوگمەی کاری داگرت، خۆکار ئامادە دەبێت',
+            Icons.phone_android_rounded,
+            [for (final w in shown) if (w.hasPhone) w],
+          ),
+        ];
+
+  /// 🚚 کرێکار / شۆفێر: دوو دوگمە لە ژێر فلتەرەکان؛ دووبارە دەستلێدان ← هەمووان
+  Widget _jobBar(List<AttRosterEntry> all) {
+    final roster = _active(all);
+    final drivers = roster.where((r) => r.isDriver).length;
+    if (drivers == 0 || drivers == roster.length) return const SizedBox.shrink();
+    Widget pill(String key, String label, IconData icon, int n) {
+      final on = _job == key;
+      return Expanded(
+        child: Material(
+          key: ValueKey('job-$key'),
+          color: on ? AppColors.fill(AppColors.brand) : AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            side: BorderSide(color: on ? Colors.transparent : AppColors.line),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => setState(() => _job = on ? null : key),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(icon, size: 20, color: on ? Colors.white : AppColors.fg(AppColors.brand)),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text('$label  $n',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w900, fontSize: AppText.md, color: on ? Colors.white : AppColors.ink)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(children: [
+        pill('worker', 'کرێکار', Icons.engineering_rounded, roster.length - drivers),
+        const SizedBox(width: 8),
+        pill('driver', 'شۆفێر', Icons.local_shipping_rounded, drivers),
+      ]),
+    );
+  }
+
   Widget _listHeader(String title, String sub, IconData icon, int n) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
     child: Row(
@@ -2205,6 +2246,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   fontSize: AppText.lg,
                 ),
               ),
+              if (sub.isNotEmpty)
               Text(
                 sub,
                 style: TextStyle(
