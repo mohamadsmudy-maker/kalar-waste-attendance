@@ -5,6 +5,7 @@
 // چاودێر ← لیستی ئامادەنەبوون؛ سەرپەرشتیار ← پانێڵی سەرپەرشتیار.
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -19,6 +20,7 @@ import '../services/auth_service.dart';
 import '../services/device_id.dart';
 import '../services/features.dart';
 import '../services/server_clock.dart';
+import '../widgets/splash_emblem.dart';
 import 'admin/admin_screen.dart';
 import 'attendance_screen.dart';
 import 'attendance_widgets.dart';
@@ -43,6 +45,7 @@ class _HomeGateState extends State<HomeGate> {
   /// دۆخی سپلاش و کەمترین ماوەی پیشاندانی (تەنها یەکەم جار)
   String _status = 'ئامادەکردن...';
   bool _firstLoad = true;
+  bool _intro = true;
 
   void _setStatus(String s) {
     if (mounted && _status != s) setState(() => _status = s);
@@ -76,7 +79,8 @@ class _HomeGateState extends State<HomeGate> {
       _loading = true;
       _error = false;
     });
-    // جوڵەی سپلاش ٢.٦ چرکەیە؛ ١.٥ چرکەی تر لە کۆتایی دەمێنێتەوە
+    // جوڵەی سپلاش ٣.٧ چرکەیە؛ ئەوەی دەمێنێتەوە بۆ بینینی لۆگۆ تەواوەکەیە
+    _intro = _firstLoad;
     final minShow = _firstLoad ? Future<void>.delayed(const Duration(milliseconds: 4100)) : Future<void>.value();
     _firstLoad = false;
     try {
@@ -133,7 +137,7 @@ class _HomeGateState extends State<HomeGate> {
       );
 
   Widget _body(BuildContext context) {
-    if (_loading) return SplashView(status: _status);
+    if (_loading) return SplashView(status: _status, intro: _intro);
     if (!AuthService.signedIn) return const LoginScreen();
     if (_mfa) return MfaCodeScreen(onDone: _load);
     final me = _me;
@@ -332,49 +336,55 @@ class _DeviceLockedState extends State<_DeviceLocked> {
   }
 }
 
-/// 🌿 شاشەی کردنەوە: گرادیەنتی سەوز، لۆگۆ، ناوی ئەپ (وەک ڕێبەری کەلار)
-/// 🌿 سپلاش (وەک ڕێبەری کەلار): لۆگۆ بە گەورەبوون و دەرکەوتن، ناوی ئەپ، و دۆخی بارکردن
+/// 🌿 سپلاش: لۆگۆکە پارچە بە پارچە دروست دەبێت ([SplashEmblem])، ئینجا ناوی سیستەمەکە؛
+/// دۆخی بارکردن لە سەرەتاوە لە خوارەوە دیارە
 class SplashView extends StatefulWidget {
-  const SplashView({super.key, this.status = 'ئامادەکردن...'});
+  const SplashView({super.key, this.status = 'ئامادەکردن...', this.intro = true});
 
   final String status;
+
+  /// جوڵەی دروستبوون (تەنها لە کردنەوەی ئەپەکەدا). false ← لۆگۆکە یەکسەر تەواوە
+  final bool intro;
 
   @override
   State<SplashView> createState() => _SplashViewState();
 }
 
 class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
-  // 🎬 جوڵەی سەرەتا (یەکجار): بازنەی زێڕین خۆی دەکێشێت ← نیشانە لە خوارەوە بەرز دەبێتەوە
-  // ← تیشکێکی زێڕین بەسەریدا تێدەپەڕێت ← تێکست دەردەکەوێت.
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
-  // ✨ تۆزی زێڕین کە بە هێواشی بەرز دەبێتەوە
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3700));
+  // ✨ تۆز و پریشکی هێواش (بەردەوام)
   late final AnimationController _dust = AnimationController(vsync: this, duration: const Duration(seconds: 12));
-  // 🌬 دوای ئەوە: درەوشانەوەیەکی هێواش و خاڵەکانی بارکردن (بەردەوام)
+  // خاڵەکانی بارکردن (بەردەوام)
   late final AnimationController _loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
 
   Animation<double> _iv(double a, double b, [Curve c = Curves.easeOutCubic]) =>
       CurvedAnimation(parent: _c, curve: Interval(a, b, curve: c));
-  // 🌅 بەرەبەیان: ڕووناکییەکی زێڕین لە پشت نیشانەکەوە هەڵدێت
-  late final _dawn = _iv(0.0, 0.55, Curves.easeOutCubic);
-  late final _ring = _iv(0.08, 0.5, Curves.easeInOutCubic);
-  // نیشانەکە لە ناوەڕاستی شاشەوە (هەمان شوێنی سپلاشی مۆبایل) بەرز دەبێتەوە بۆ شوێنی خۆی
-  late final _lift = _iv(0.3, 0.72, Curves.easeInOutCubic);
-    late final _shine = _iv(0.6, 0.86, Curves.easeInOut);
-  late final _title = _iv(0.66, 0.9);
-  late final _status = _iv(0.82, 1.0);
+  late final _title = _iv(0.72, 0.92);
+  late final _status = _iv(0.0, 0.12);
+
+  ui.Image? _sheet;
+  bool _noSheet = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (MediaQuery.of(context).disableAnimations) {
-        _c.value = 1; // کەسێک جوڵەی کوژاندووەتەوە
+    _loop.repeat();
+    _dust.repeat();
+    loadSplashSheet().then((image) {
+      if (!mounted) {
+        image?.dispose();
+        return;
+      }
+      setState(() {
+        _sheet = image;
+        _noSheet = image == null;
+      });
+      // کەسێک جوڵەی کوژاندووەتەوە، یان ئەپەکە پێشتر کراوەتەوە: یەکسەر تەواو
+      if (!widget.intro || MediaQuery.of(context).disableAnimations) {
+        _c.value = 1;
       } else {
         _c.forward();
       }
-      _loop.repeat();
-      _dust.repeat();
     });
   }
 
@@ -383,15 +393,17 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
     _c.dispose();
     _loop.dispose();
     _dust.dispose();
+    _sheet?.dispose();
     super.dispose();
   }
 
-  static const _gold = AppColors.gold;
   static const _goldSoft = AppColors.goldSoft;
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context).shortestSide < 400 ? 230.0 : 270.0;
+    final screen = MediaQuery.sizeOf(context);
+    final size = math.min(screen.width * 0.80, screen.height * 0.48).clamp(150.0, 420.0);
+    final sheet = _sheet;
     return Scaffold(
       body: DecoratedBox(
         decoration: const BoxDecoration(
@@ -409,137 +421,78 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
               builder: (context, _) => CustomPaint(painter: _DustPainter(t: _dust.value, opacity: _title.value)),
             ),
           ),
-          Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            SizedBox(
-              width: size + 56,
-              height: size + 56,
-              child: AnimatedBuilder(
-                animation: Listenable.merge([_c, _loop]),
-                builder: (context, child) {
-                  // درەوشانەوە دوای تەواوبوونی جوڵەی سەرەتا
-                  final breathe = _c.isCompleted ? (1 - (2 * _loop.value - 1).abs()) : 0.0;
-                  // نیشانەکە سەرەتا لە ناوەڕاستی شاشەیە، وەک سپلاشی مۆبایل؛ دواتر بەرز دەبێتەوە
-                  final dy = 101 * (1 - _lift.value); // نیوەی بەرزیی تێکست و بارکردنی خوارەوە
-                  return Transform.translate(
-                    offset: Offset(0, dy),
-                    child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-                    // 🌅 ڕووناکیی بەرەبەیان لە پشت نیشانەکە
-                    Transform.translate(
-                      offset: Offset(0, 40 * (1 - _dawn.value)),
-                      child: Container(
-                        width: (size + 160) * (0.6 + 0.4 * _dawn.value),
-                        height: (size + 160) * (0.6 + 0.4 * _dawn.value),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(colors: [
-                            const Color(0xFFE9C46A).withValues(alpha: (0.34 + 0.10 * breathe) * _dawn.value),
-                            const Color(0xFFE9C46A).withValues(alpha: 0.10 * _dawn.value),
-                            const Color(0x00E9C46A),
-                          ], stops: const [0.0, 0.5, 1.0]),
+          SafeArea(
+            child: Center(
+              // پەنجەرەی بچووک + نووسینی گەورە: هەمووی پێکەوە بچووک دەبێتەوە
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: math.min(screen.width, 820),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    SizedBox.square(
+                      dimension: size,
+                      child: sheet != null
+                          ? SplashEmblem(sheet: sheet, progress: _c, idle: _dust, size: size)
+                          : _noSheet
+                              ? AppEmblem(splash: true, size: size)
+                              : null,
+                    ),
+                    const SizedBox(height: 28),
+                    FadeTransition(
+                      opacity: _title,
+                      child: SlideTransition(
+                        position: Tween(begin: const Offset(0, 0.35), end: Offset.zero).animate(_title),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32),
+                          child: Text('سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w700,
+                                  height: 1.6, color: _goldSoft)),
                         ),
                       ),
                     ),
-                    // بازنەی زێڕین کە خۆی دەکێشێت
-                    CustomPaint(
-                      size: Size.square(size + 40),
-                      painter: _RingPainter(progress: _ring.value, color: _gold),
-                    ),
-                    // نیشانەکە: لە خوارەوە بەرز دەبێتەوە
-                    // سپلاشی مۆبایل لۆگۆکە بە ١٨٠ پیکسڵ پیشان دەدات؛ لێرەوە گەورە دەبێت
-                    Transform.scale(
-                          scale: (180 / size) + (1 - 180 / size) * _lift.value,
-                          child: Stack(children: [
-                            child!,
-                            // تیشکی زێڕین بەسەر نیشانەکەدا
-                            if (_shine.value > 0 && _shine.value < 1)
-                              ClipOval(
-                                child: SizedBox(
-                                  width: size,
-                                  height: size,
-                                  child: FractionalTranslation(
-                                    translation: Offset(-1.2 + 2.4 * _shine.value, 0),
-                                    child: Transform.rotate(
-                                      angle: -0.45,
-                                      child: const DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(colors: [
-                                            Color(0x00FFF6D8),
-                                            Color(0x66FFF6D8),
-                                            Color(0x00FFF6D8),
-                                          ], stops: [0.35, 0.5, 0.65]),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ]),
-                    ),
+                    const SizedBox(height: 40),
+                    FadeTransition(opacity: _status, child: _loading()),
                   ]),
-                  );
-                },
-                child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(color: Color(0x80000000), blurRadius: 36, offset: Offset(0, 16))],
-                  ),
-                  child: AppEmblem(splash: true, size: size),
                 ),
               ),
             ),
-            const SizedBox(height: 26),
-            FadeTransition(
-              opacity: _title,
-              child: SlideTransition(
-                position: Tween(begin: const Offset(0, 0.35), end: Offset.zero).animate(_title),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 32),
-                  child: Text('سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w700,
-                          height: 1.6, color: _goldSoft)),
-                ),
-              ),
-            ),
-            const SizedBox(height: 56),
-            FadeTransition(
-              opacity: _status,
-              child: Column(children: [
-                AnimatedBuilder(
-                  animation: _loop,
-                  builder: (context, _) => Row(mainAxisSize: MainAxisSize.min, children: [
-                    for (var i = 0; i < 3; i++)
-                      Builder(builder: (context) {
-                        // سێ خاڵی زێڕین کە بە نۆرە بەرز دەبنەوە
-                        final t = ((_loop.value - i * 0.15) % 1.0);
-                        final up = t < 0.4 ? (1 - ((t / 0.4) * 2 - 1).abs()) : 0.0;
-                        return Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          transform: Matrix4.translationValues(0, -7 * up, 0),
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Color.lerp(const Color(0x66D9B45A), _goldSoft, up),
-                          ),
-                        );
-                      }),
-                  ]),
-                ),
-                const SizedBox(height: 16),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  child: Text(widget.status,
-                      key: ValueKey(widget.status), style: const TextStyle(fontSize: AppText.md, color: Color(0xB3FFFFFF))),
-                ),
-              ]),
-            ),
-          ]),
+          ),
         ]),
       ),
     );
   }
+
+  Widget _loading() => Column(children: [
+        AnimatedBuilder(
+          animation: _loop,
+          builder: (context, _) => Row(mainAxisSize: MainAxisSize.min, children: [
+            for (var i = 0; i < 3; i++)
+              Builder(builder: (context) {
+                // سێ خاڵی زێڕین کە بە نۆرە بەرز دەبنەوە
+                final t = ((_loop.value - i * 0.15) % 1.0);
+                final up = t < 0.4 ? (1 - ((t / 0.4) * 2 - 1).abs()) : 0.0;
+                return Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  transform: Matrix4.translationValues(0, -7 * up, 0),
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color.lerp(const Color(0x66D9B45A), _goldSoft, up),
+                  ),
+                );
+              }),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          child: Text(widget.status,
+              key: ValueKey(widget.status), style: const TextStyle(fontSize: AppText.md, color: Color(0xB3FFFFFF))),
+        ),
+      ]);
 }
 
 /// ✨ چەند تۆزێکی زێڕینی بچووک کە بە هێواشی بەرز دەبنەوە (ژمارەکان جێگیرن، هەڕەمەکی نین)
@@ -570,41 +523,4 @@ class _DustPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DustPainter old) => old.t != t || old.opacity != opacity;
-}
-
-/// بازنەیەکی زێڕین کە لە سەرەوە دەست پێدەکات و بە دەوری نیشانەکەدا خۆی دەکێشێت
-class _RingPainter extends CustomPainter {
-  _RingPainter({required this.progress, required this.color});
-
-  final double progress;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (progress <= 0) return;
-    final rect = Offset.zero & size;
-    final r = rect.deflate(3);
-    final sweep = 2 * math.pi * progress;
-    canvas.drawArc(
-      r,
-      -math.pi / 2,
-      sweep,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round
-        ..color = color.withValues(alpha: 0.85),
-    );
-    // خاڵێکی ڕووناک لە سەری هێڵەکە
-    if (progress < 1) {
-      final a = -math.pi / 2 + sweep;
-      final c = r.center + Offset(math.cos(a), math.sin(a)) * (r.width / 2);
-      canvas.drawCircle(c, 6, Paint()..color = const Color(0x55FFF6D8)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
-      canvas.drawCircle(c, 2.6, Paint()..color = const Color(0xFFFFF6D8));
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) => old.progress != progress;
 }

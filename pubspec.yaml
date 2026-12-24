@@ -52,6 +52,7 @@ flutter:
     - assets/images/logo_white.png
     - assets/images/logo_paper.png
     - assets/images/splash_emblem.webp
+    - assets/images/splash_pieces.webp
     # 🤖 MobileFaceNet بۆ بەراوردی ڕووخسار (BSD-3 — assets/models/LICENSE-mobilefacenet.txt)
     - assets/models/mobilefacenet.tflite
     # 🏘️ سنووری گەڕەکەکانی کەلار (هەمان داتای ئەپی ڕێبەری کەلار)
