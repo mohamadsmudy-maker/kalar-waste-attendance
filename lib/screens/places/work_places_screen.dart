@@ -234,7 +234,7 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
           : LayoutBuilder(builder: (context, cs) {
               if (cs.maxWidth >= 1000) {
                 return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  SizedBox(width: 440, child: _list(d, shown, wide: true)),
+                  SizedBox(width: 340, child: _list(d, shown, wide: true)),
                   Expanded(
                     child: _editing == null
                         ? _overview(d, controller: _map)
@@ -298,14 +298,18 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
           sliver: SliverList.list(children: [
-            _enforceCard(),
+            _enforceCard(compact: wide),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: _statTile(true, placedCount, 'شوێنیان دانراوە', Icons.where_to_vote_rounded, AppColors.present)),
-              const SizedBox(width: 10),
+              Expanded(
+                  child: _statTile(true, placedCount, wide ? 'دانراوە' : 'شوێنیان دانراوە', Icons.where_to_vote_rounded,
+                      AppColors.present,
+                      compact: wide)),
+              SizedBox(width: wide ? 8 : 10),
               Expanded(
                   child: _statTile(false, d.people.length - placedCount, 'دانەنراوە', Icons.wrong_location_rounded,
-                      AppColors.fg(const Color(0xFFD97706)))),
+                      AppColors.fg(const Color(0xFFD97706)),
+                      compact: wide)),
             ]),
             if (!wide) ...[
               const SizedBox(height: 10),
@@ -370,7 +374,8 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
         ]),
       );
 
-  Widget _enforceCard() => ValueListenableBuilder<Features>(
+  /// [compact]: کۆمپیوتەر، تەنها ناونیشان و سویچ (ڕوونکردنەوە لە تێبینیی سەر ماوسدایە)
+  Widget _enforceCard({bool compact = false}) => ValueListenableBuilder<Features>(
         valueListenable: FeatureService.current,
         builder: (context, f, _) {
           final on = f.attendancePoint;
@@ -388,6 +393,9 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('تەنها لە شوێنی خۆیەوە', style: TextStyle(fontWeight: FontWeight.w900)),
+                  if (compact)
+                    Text(on ? 'چالاکە' : 'کوژاوەیە', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted))
+                  else
                   Text(
                     on
                         ? 'چالاکە: خاوەن شوێنەکان لە دەرەوەی شوێنەکەیان ناتوانن ئامادەبوون بنێرن.'
@@ -402,7 +410,7 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
         },
       );
 
-  Widget _statTile(bool value, int n, String label, IconData icon, Color color) {
+  Widget _statTile(bool value, int n, String label, IconData icon, Color color, {bool compact = false}) {
     final sel = _placed == value;
     return Material(
       color: sel ? color.withValues(alpha: .14) : AppColors.surface,
@@ -411,12 +419,23 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
         borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: () => setState(() => _placed = sel ? null : value),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 12, vertical: compact ? 7 : 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: sel ? color : AppColors.line, width: sel ? 1.6 : 1),
           ),
-          child: Row(children: [
+          child: compact
+              ? Row(children: [
+                  Icon(icon, color: color, size: 18),
+                  const SizedBox(width: 6),
+                  Text('$n', style: const TextStyle(fontWeight: FontWeight.w900)),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(label,
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+                  ),
+                ])
+              : Row(children: [
             Icon(icon, color: color),
             const SizedBox(width: 10),
             Expanded(
@@ -551,16 +570,6 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
             ),
             const SizedBox(width: 8),
             _pill(p),
-            if (wide && p != null && !_selecting)
-              IconButton(
-                tooltip: 'نیشاندان لەسەر نەخشە',
-                icon: const Icon(Icons.center_focus_strong_rounded),
-                onPressed: () {
-                  setState(() => _focus = w.id);
-                  _map.fitCamera(
-                      CameraFit.coordinates(coordinates: p.outline, padding: const EdgeInsets.all(80), maxZoom: 17));
-                },
-              ),
           ]),
         ),
       ),
