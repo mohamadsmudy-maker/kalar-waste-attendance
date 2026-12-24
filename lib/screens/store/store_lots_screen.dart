@@ -29,7 +29,7 @@ String _ago(DateTime? t) {
   final now = DateTime.now();
   final d = DateTime(now.year, now.month, now.day).difference(DateTime(t.year, t.month, t.day)).inDays;
   final hm = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-  return switch (d) { 0 => 'ئەمڕۆ $hm', 1 => 'دوێنێ $hm', _ => '${t.year}/${t.month}/${t.day}' };
+  return switch (d) { 0 => 'ئەمڕۆ $hm', 1 => 'دوێنێ $hm', _ => '${t.day}/${t.month}/${t.year}' };
 }
 
 /// فلتەری دۆخی کەرەستەی لای چاودێر

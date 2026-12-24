@@ -319,7 +319,7 @@ class ProTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = color ?? AppColors.brand;
-    final fg = solid ? Colors.white : AppColors.fg(c);
+    final fg = solid ? Colors.white : AppColors.onTint(c);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2.5),
       decoration: BoxDecoration(
@@ -402,7 +402,8 @@ class ProStat extends StatelessWidget {
                 ),
               ),
               Text(label,
-                  maxLines: 1,
+                  // نووسینی گەورە: دوو دێڕ، بۆ ئەوەی ناوەکە نەبڕدرێت
+                  maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: AppText.sm, height: 1.35, fontWeight: FontWeight.w700, color: AppColors.muted)),
               if (note != null)
@@ -420,18 +421,25 @@ class ProStat extends StatelessWidget {
 
 /// ڕیزێکی یەکسان لە کارتەکان: هەموو ڕیزێک یەک بەرزی، بێ کارتی پچڕاو لە کۆتاییدا
 class ProGrid extends StatelessWidget {
-  const ProGrid({super.key, required this.children, this.minWidth = 230, this.maxCols = 4, this.minCols = 1, this.gap = 10});
+  const ProGrid(
+      {super.key, required this.children, this.minWidth = 230, this.maxCols = 4, this.minCols = 1, this.gap = 10, this.even = false});
 
   final List<Widget> children;
   final double minWidth;
   final int maxCols, minCols;
   final double gap;
 
+  /// کۆمەڵەیەکی جێگیر (ژمارە و فلتەر): 4 کارت دەبێتە 2×2، نەک 3 و یەکی تەنها
+  final bool even;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
         // نووسینی گەورە: ستوونی کەمتر
         final need = minWidth * (MediaQuery.textScalerOf(context).scale(1) / 1.2).clamp(1, 2);
-        final cols = ((c.maxWidth + gap) / (need + gap)).floor().clamp(minCols, maxCols);
+        var cols = ((c.maxWidth + gap) / (need + gap)).floor().clamp(minCols, maxCols);
+        while (even && cols > 2 && children.length > cols && children.length % cols == 1) {
+          cols--;
+        }
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (var i = 0; i < children.length; i += cols) ...[
             if (i > 0) SizedBox(height: gap),
@@ -596,4 +604,21 @@ class ProVehicleBadge extends StatelessWidget {
           : Icon(icon ?? Icons.local_shipping_rounded, color: Colors.white, size: 22),
     );
   }
+}
+
+/// ژمارەی تابلۆی ئۆتۆمبێل، وەک تابلۆیەکی بچووک
+class ProPlate extends StatelessWidget {
+  const ProPlate(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: AppColors.outlineStrong)),
+        child: Text(text,
+            textDirection: TextDirection.ltr,
+            maxLines: 1,
+            style: const TextStyle(fontSize: AppText.xs, fontWeight: FontWeight.w800, letterSpacing: .6)),
+      );
 }

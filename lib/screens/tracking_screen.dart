@@ -30,6 +30,7 @@ import 'places/work_places_screen.dart';
 import '../widgets/att_alert.dart';
 import '../widgets/app_window.dart';
 import '../widgets/map_pin.dart';
+import '../widgets/pro_ui.dart';
 
 /// 🤖 نمرەی ڕووخسار لە خوار سنوورەکەیە؟
 bool _lowFace(double? score) => FaceMatch.suspicious(score, FeatureService.current.value.faceMatchMin);
@@ -439,7 +440,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: AppColors.wash,
+        backgroundColor: AppColors.paper,
         appBar: AppBar(
           title: Column(mainAxisSize: MainAxisSize.min, children: [
             const Text('شوێنی کرێکاران', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -475,17 +476,15 @@ class _TrackingScreenState extends State<TrackingScreen> {
           child: LayoutBuilder(builder: (context, c) {
             final wide = c.maxWidth >= 1000;
             final controls = <Widget>[
-              if (widget.teams.length > 1) _teamBar(),
-              const SizedBox(height: 10),
-              _dateBar(),
-              const SizedBox(height: 12),
+              if (widget.teams.length > 1) ...[_teamBar(), const SizedBox(height: 12)],
             ];
             if (_error) {
-              return ListView(padding: const EdgeInsets.all(14), children: [...controls, attErrorView('نەتوانرا بار بکرێت', _load)]);
+              return ListView(padding: const EdgeInsets.all(14), children: [...controls, _dateBar(), attErrorView('نەتوانرا بار بکرێت', _load)]);
             }
             if (items == null) {
               return ListView(padding: const EdgeInsets.all(14), children: [
                 ...controls,
+                _dateBar(),
                 const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
               ]);
             }
@@ -584,50 +583,61 @@ class _TrackingScreenState extends State<TrackingScreen> {
     );
   }
 
-  // ── ڕۆژ ──
-  Widget _dateBar() => Container(
-        height: 48,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.line),
+  // ── ڕۆژ ── (لە ناو کارتی سەوزی سەرەوە [onDark]، یان بەتەنها لە کاتی بارکردن)
+  Widget _dateBar({bool onDark = false}) {
+    final fg = onDark ? Colors.white : attGreen, sub = onDark ? Colors.white70 : AppColors.muted;
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(
+        color: onDark ? const Color(0x1AFFFFFF) : AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: onDark ? null : Border.all(color: AppColors.line),
+      ),
+      child: Row(children: [
+        IconButton(
+          tooltip: 'ڕۆژی پێشوو',
+          color: onDark ? Colors.white : null,
+          onPressed: () => _shiftDay(-1),
+          icon: const Icon(Icons.chevron_left_rounded),
         ),
-        child: Row(children: [
-          IconButton(
-            tooltip: 'ڕۆژی پێشوو',
-            onPressed: () => _shiftDay(-1),
-            icon: const Icon(Icons.chevron_left_rounded),
-          ),
-          Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              onTap: () async {
-                final d = await showDatePicker(
-                    context: context, initialDate: _date, firstDate: DateTime(2025), lastDate: DateTime.now());
-                if (d != null) {
-                  setState(() => _date = d);
-                  _load();
-                }
-              },
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(Icons.calendar_month_rounded, size: 19, color: attGreen),
-                const SizedBox(width: 8),
-                Text(_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date),
-                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: attGreen)),
-                if (_isToday) ...[
+        Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            onTap: () async {
+              final d = await showDatePicker(
+                  context: context, initialDate: _date, firstDate: DateTime(2025), lastDate: DateTime.now());
+              if (d != null) {
+                setState(() => _date = d);
+                _load();
+              }
+            },
+            child: SizedBox.expand(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.calendar_month_rounded, size: 19, color: onDark ? AppColors.gold : attGreen),
                   const SizedBox(width: 8),
-                  Text(AttendanceService.dmy(_date), style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
-                ],
-              ]),
+                  Text(_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date),
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: fg)),
+                  if (_isToday) ...[
+                    const SizedBox(width: 8),
+                    Text(AttendanceService.dmy(_date), style: TextStyle(color: sub, fontSize: AppText.sm)),
+                  ],
+                ]),
+              ),
             ),
           ),
-          IconButton(
-            tooltip: 'ڕۆژی دواتر',
-            onPressed: _isToday ? null : () => _shiftDay(1),
-            icon: const Icon(Icons.chevron_right_rounded),
-          ),
-        ]),
-      );
+        ),
+        IconButton(
+          tooltip: 'ڕۆژی دواتر',
+          color: onDark ? Colors.white : null,
+          disabledColor: onDark ? Colors.white24 : null,
+          onPressed: _isToday ? null : () => _shiftDay(1),
+          icon: const Icon(Icons.chevron_right_rounded),
+        ),
+      ]),
+    );
+  }
 
   // ── کورتەی ڕۆژ ──
   Widget _hero(List<DutyOverview> items, List<DutyOverview> started, List<DutyOverview> notStarted) {
@@ -638,96 +648,92 @@ class _TrackingScreenState extends State<TrackingScreen> {
     final working = started.where((i) => i.endedAt == null).length;
     final expected = started.length + notStarted.length;
     final ratio = expected == 0 ? 0.0 : started.length / expected;
-    Widget stat(String label, int n, Color c) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(AppRadius.lg)),
-            child: Column(children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
-                    const SizedBox(width: 5),
-                    Text(label,
-                        style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: AppText.sm, fontWeight: FontWeight.w700)),
-                  ]),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text('$n',
-                  style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900, height: 1.2)),
-            ]),
-          ),
-        );
+    // هەر کەسێک یەک جار: هێڵەکە و ناوەکانی ژێری هەمان ژمارەن
+    final parts = [
+      ('هاتوون', counts[AppPresence.came]!, const Color(0xFF7FE0A8)),
+      ('نەهاتوون', counts[AppPresence.notCame]!, const Color(0xFFFF8A7A)),
+      ('مۆڵەت', counts[AppPresence.leave]!, const Color(0xFF8FB8FF)),
+      ('بێ مۆبایل', counts[AppPresence.noPhone]!, const Color(0xFF8FA39A)),
+    ];
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
-      child: Column(children: [
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(gradient: AppColors.emblemGradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _dateBar(onDark: true),
+        const SizedBox(height: 14),
         Row(children: [
           SizedBox(
-            width: 78,
-            height: 78,
+            width: 66,
+            height: 66,
             child: Stack(alignment: Alignment.center, children: [
               SizedBox.expand(
                 child: CircularProgressIndicator(
                   value: ratio,
-                  strokeWidth: 8,
+                  strokeWidth: 7,
                   strokeCap: StrokeCap.round,
-                  backgroundColor: const Color(0x26FFFFFF),
+                  backgroundColor: const Color(0x1FFFFFFF),
                   color: const Color(0xFF7FE0A8),
                 ),
               ),
               Text('${(ratio * 100).round()}٪',
-                  style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
+                  textScaler: TextScaler.noScaling,
+                  style: const TextStyle(color: Colors.white, fontSize: AppText.lg, fontWeight: FontWeight.w900)),
             ]),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text.rich(TextSpan(children: [
-                TextSpan(
-                    text: '${started.length}',
-                    style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white)),
-                TextSpan(
-                    text: ' لە $expected',
-                    style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w700, color: Color(0xCCFFFFFF))),
-              ])),
-              const Text('دەستیان بە کار کردووە',
-                  style: TextStyle(color: Color(0xD9FFFFFF), fontSize: AppText.sm, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
-              if (_isToday)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(AppRadius.xl)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.circle, size: 9, color: Color(0xFF7FE0A8)),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text('$working ئێستا لە کاردان',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontSize: AppText.sm, fontWeight: FontWeight.w800)),
-                    ),
-                  ]),
-                ),
+              Wrap(spacing: 12, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text.rich(TextSpan(children: [
+                  TextSpan(
+                      text: '${started.length}',
+                      style: TextStyle(
+                          fontFamily: AppTheme.display, fontSize: AppText.h1, fontWeight: FontWeight.w800, color: Colors.white)),
+                  TextSpan(
+                      text: ' لە $expected',
+                      style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w700, color: Color(0xCCFFFFFF))),
+                ])),
+                if (_isToday)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+                    decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(AppRadius.sm)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.circle, size: 9, color: Color(0xFF7FE0A8)),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text('$working ئێستا لە کاردان',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white, fontSize: AppText.sm, fontWeight: FontWeight.w800)),
+                      ),
+                    ]),
+                  ),
+              ]),
+              Text('${started.length} دەستیان بە کار کردووە • ${notStarted.length} دەستیان پێ نەکردووە',
+                  style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm, height: 1.5)),
             ]),
           ),
         ]),
-        const SizedBox(height: 14),
-        Row(children: [
-          stat('هاتوون', counts[AppPresence.came]!, const Color(0xFF7FE0A8)),
-          const SizedBox(width: 6),
-          stat('نەهاتوون', counts[AppPresence.notCame]!, const Color(0xFFFF8A7A)),
-          const SizedBox(width: 6),
-          stat('مۆڵەت', counts[AppPresence.leave]!, const Color(0xFF8FB8FF)),
-          const SizedBox(width: 6),
-          stat('بێ مۆبایل', counts[AppPresence.noPhone]!, const Color(0xFFC7D2CC)),
-        ]),
-        const SizedBox(height: 10),
-        Text('${started.length} دەستیان بە کار کردووە • ${notStarted.length} دەستیان پێ نەکردووە',
-            style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: AppText.xs)),
+        if (items.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: Row(children: [
+              for (final (_, n, c) in parts)
+                if (n > 0) Expanded(flex: n, child: Container(height: 8, margin: const EdgeInsetsDirectional.only(end: 2), color: c)),
+            ]),
+          ),
+          const SizedBox(height: 8),
+          Wrap(spacing: 16, runSpacing: 4, children: [
+            for (final (label, n, c) in parts)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(width: 9, height: 9, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
+                const SizedBox(width: 6),
+                Text('$label ', style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm, fontWeight: FontWeight.w600)),
+                Text('$n', style: const TextStyle(color: Colors.white, fontSize: AppText.sm, fontWeight: FontWeight.w900)),
+              ]),
+          ]),
+        ],
       ]),
     );
   }
@@ -791,7 +797,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 LatLng(i.lastLat!, i.lastLng!),
                 size: _focus == i.workerId ? 40 : 22,
                 color: _pinColor(i),
-                label: _PinLabel(i.isSupervisor ? '👤 ${i.name}' : i.name, _pinColor(i), accuracy: i.lastAcc),
+                label: _PinLabel(i.name, _pinColor(i), accuracy: i.lastAcc, supervisor: i.isSupervisor),
                 onTap: onTap == null ? null : () => onTap(i),
               ),
           ]),
@@ -1064,10 +1070,18 @@ class _TrackingScreenState extends State<TrackingScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(i.isSupervisor ? '👤 ${i.name}' : i.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.w800, color: sel ? attGreen : null)),
+                Row(children: [
+                  if (i.isSupervisor) ...[
+                    Icon(Icons.shield_rounded, size: 15, color: attBlue, semanticLabel: 'چاودێر'),
+                    const SizedBox(width: 4),
+                  ],
+                  Flexible(
+                    child: Text(i.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: FontWeight.w800, color: sel ? attGreen : null)),
+                  ),
+                ]),
                 Text('${_teamName(i.team)} • $text',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1325,26 +1339,75 @@ class _TrackingScreenState extends State<TrackingScreen> {
   }
 
   // ── کارتی هەر کەسێک ──
+  /// دەستی پێ نەکردووە (زۆرینە لە بەیانیدا): یەک ڕیزی کورت، نەک کارتێکی گەورەی بەتاڵ
+  Widget _idlePerson(DutyOverview i) {
+    final (IconData icon, String text, Color c) = i.onLeave
+        ? (Icons.beach_access_rounded, 'مۆڵەتی هەیە', attBlue)
+        : !i.hasPhone
+            ? (Icons.phone_disabled_rounded, 'بێ مۆبایل', AppColors.muted)
+            : (Icons.schedule_rounded, 'دەستی بە کار نەکردووە', attRed);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ProCard(
+        radius: AppRadius.lg,
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 8),
+        child: Row(children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(color: c.withValues(alpha: .1), shape: BoxShape.circle),
+            child: Icon(icon, size: 19, color: AppColors.fg(c)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(i.name, style: const TextStyle(fontWeight: FontWeight.w800, height: 1.4)),
+              const SizedBox(height: 2),
+              Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                if (i.isSupervisor) _personChip('چاودێر', attBlue),
+                if (i.isSubstitute) _personChip('جێگرەوە — لە ${_teamName(i.homeTeam)}', attBlue, solid: true),
+                if (_team == null) _personChip(_teamName(i.team), _teamColor(i.team)),
+                Text(text, style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: AppColors.fg(c))),
+              ]),
+            ]),
+          ),
+          if (widget.isAdmin) _placeButton(i),
+        ]),
+      ),
+    );
+  }
+
+  Widget _personChip(String t, Color c, {bool solid = false}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(color: solid ? c : c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.sm)),
+        child: Text(t, style: TextStyle(fontSize: AppText.xs, color: solid ? Colors.white : AppColors.fg(c), fontWeight: FontWeight.w800)),
+      );
+
+  Widget _placeButton(DutyOverview i) => IconButton(
+        key: ValueKey('set-place-${i.workerId}'),
+        tooltip: 'شوێنی کارکردن',
+        icon: Icon(_places.containsKey(i.workerId) ? Icons.share_location_rounded : Icons.add_location_alt_outlined,
+            color: AppColors.fg(placeBlue), size: 21),
+        onPressed: () async {
+          final changed = await PlaceEditorScreen.open(
+              context, [PlacePerson(id: i.workerId, name: i.name, job: i.job, team: i.team)],
+              places: widget.placeLoader != null || widget.overviewLoader != null ? _places.values.toList() : null);
+          if (changed && mounted) _load();
+        },
+      );
+
   Widget _personCard(DutyOverview i) {
+    if (i.startedAt == null) return _idlePerson(i);
     final p = appPresence(onLeave: i.onLeave, hasPhone: i.hasPhone, started: i.startedAt != null);
     final pc = presenceColor(p);
     final working = i.startedAt != null && i.endedAt == null;
     final idle = _idle[i.workerId];
     final (IconData stIcon, String stText, Color stColor) = i.onLeave
         ? (Icons.beach_access_rounded, 'مۆڵەتی هەیە', attBlue)
-        : !i.hasPhone && i.startedAt == null
-            ? (Icons.phone_disabled_rounded, 'بێ مۆبایل — چاودێر ئامادەنەبوونی تۆمار دەکات', Colors.blueGrey)
-            : i.startedAt == null
-                ? (Icons.schedule_rounded, 'دەستی بە کار نەکردووە', attRed)
-                : working
-                    ? (Icons.play_circle_fill_rounded, 'لە کاردایە • دەستپێک ${attTime(i.startedAt!)}', attGreen)
-                    : (Icons.check_circle_rounded,
-                        'تەواوی کرد • ${attTime(i.startedAt!)} – ${attTime(i.endedAt!)}', Colors.blueGrey);
-    Widget chip(String t, Color c, {bool solid = false}) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(color: solid ? c : c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.sm)),
-          child: Text(t, style: TextStyle(fontSize: AppText.xs, color: solid ? Colors.white : c, fontWeight: FontWeight.w800)),
-        );
+        : working
+            ? (Icons.play_circle_fill_rounded, 'لە کاردایە • دەستپێک ${attTime(i.startedAt!)}', attGreen)
+            : (Icons.check_circle_rounded, 'تەواوی کرد • ${attTime(i.startedAt!)} – ${attTime(i.endedAt!)}', AppColors.muted);
+    final chip = _personChip;
     Widget info(IconData ic, String t, {Color? c}) => Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(ic, size: 14, color: c ?? AppColors.muted),
           const SizedBox(width: 3),
@@ -1460,19 +1523,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     icon: Icon(Icons.my_location_rounded, color: attOrange, size: 21),
                     onPressed: () => showLocateDialog(context, i.workerId, i.name),
                   ),
-                if (widget.isAdmin)
-                  IconButton(
-                    key: ValueKey('set-place-${i.workerId}'),
-                    tooltip: 'شوێنی کارکردن',
-                    icon: Icon(_places.containsKey(i.workerId) ? Icons.share_location_rounded : Icons.add_location_alt_outlined,
-                        color: AppColors.fg(placeBlue), size: 21),
-                    onPressed: () async {
-                      final changed = await PlaceEditorScreen.open(
-                          context, [PlacePerson(id: i.workerId, name: i.name, job: i.job, team: i.team)],
-                          places: widget.placeLoader != null || widget.overviewLoader != null ? _places.values.toList() : null);
-                      if (changed && mounted) _load();
-                    },
-                  ),
+                if (widget.isAdmin) _placeButton(i),
                 if (i.points > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
@@ -1565,6 +1616,12 @@ extension on _TrackingScreenState {
       ));
 
   /// 👥 دوو مۆبایل پێکەوە ← پشکنینی هاوکات: هەر جووتێک بە سێلفی و وێنەی سەرەکیی هەردووکیان
+  /// کارتێک کە دەکرێتەوە (وەستان، پشکنین، دوو مۆبایل)
+  Widget _foldCard({required Widget child, Color? border}) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: ProCard(padding: EdgeInsets.zero, border: border, child: child),
+      );
+
   Widget _pairsCard() {
     final events = <int, List<PairCheck>>{};
     for (final p in _pairs) {
@@ -1577,11 +1634,12 @@ extension on _TrackingScreenState {
           'waiting' => attBlue,
           _ => attRed,
         };
-    return Card(
-      color: attRed.withValues(alpha: 0.05),
+    return _foldCard(
+      border: attRed.withValues(alpha: .4),
       child: ExpansionTile(
+        shape: const Border(),
         initiallyExpanded: true,
-        leading: Icon(Icons.people_alt_rounded, color: attRed),
+        leading: ProIcon(Icons.people_alt_rounded, color: attRed),
         title: Text('دوو مۆبایل پێکەوە (${events.length})', style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: const Text('هەردوو مۆبایل لە هەمان کاتدا سێلفییان داوا کرا — بەراوردیان بکە', style: TextStyle(fontSize: AppText.sm)),
         children: [
@@ -1619,11 +1677,12 @@ extension on _TrackingScreenState {
         if (x.detailed && _inTeam(x.team) && x.workMinutes > 0) x,
     ]..sort((a, b) => b.stoppedMinutes.compareTo(a.stoppedMinutes));
     if (rows.isEmpty) return const SizedBox.shrink();
-    return Card(
+    return _foldCard(
       child: ExpansionTile(
-        leading: Icon(Icons.pause_circle_rounded, color: attOrange),
+        shape: const Border(),
+        leading: ProIcon(Icons.pause_circle_rounded, color: attOrange),
         title: const Text('کاتی وەستان لە کاتی کاردا', style: TextStyle(fontWeight: FontWeight.w800)),
-        subtitle: Text('وەستان = ٥ خولەک یان زیاتر لە ناو ${FeatureService.current.value.number('stop_radius')} مەتردا',
+        subtitle: Text('وەستان = 5 خولەک یان زیاتر لە ناو ${FeatureService.current.value.number('stop_radius')} مەتردا',
             style: const TextStyle(fontSize: AppText.sm)),
         children: [
           for (final x in rows)
@@ -1664,9 +1723,10 @@ extension on _TrackingScreenState {
           'missed' => ('وەڵامی نەدایەوە', attRed),
           _ => ('چاوەڕوان', attBlue),
         };
-    return Card(
+    return _foldCard(
       child: ExpansionTile(
-        leading: Icon(Icons.camera_front_rounded, color: attBlue),
+        shape: const Border(),
+        leading: ProIcon(Icons.camera_front_rounded, color: attBlue),
         title: Text('پشکنینە لەناکاوەکان (${_checks.length})', style: const TextStyle(fontWeight: FontWeight.w800)),
         children: [
           for (final c in _checks)
@@ -1958,10 +2018,11 @@ class _HoodLabel extends StatelessWidget {
 }
 
 class _PinLabel extends StatelessWidget {
-  const _PinLabel(this.text, this.color, {this.accuracy});
+  const _PinLabel(this.text, this.color, {this.accuracy, this.supervisor = false});
 
   final String text;
   final Color color;
+  final bool supervisor;
 
   /// وردی شوێنەکە (مەتر)؛ تەنها کاتێک ناڕوونە لە تەنیشت ناوەکە دەنووسرێت
   final double? accuracy;
@@ -1973,6 +2034,7 @@ class _PinLabel extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.sm)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (supervisor) const Padding(padding: EdgeInsetsDirectional.only(end: 3), child: Icon(Icons.shield_rounded, size: 13, color: Colors.white)),
           Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: _style)),
           if (accuracy case final m? when m > vagueMeters) Text(' ${accuracyText(m)}', style: _style),
         ]),

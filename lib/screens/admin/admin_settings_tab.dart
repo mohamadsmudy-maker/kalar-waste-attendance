@@ -168,7 +168,7 @@ class _SettingsTabState extends State<_SettingsTab> {
             width: double.infinity,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(label,
-                  maxLines: 1,
+                  maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 2 : 1,
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: AppText.xs, height: 1.35, fontWeight: FontWeight.w700, color: AppColors.muted)),

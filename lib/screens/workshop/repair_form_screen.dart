@@ -17,8 +17,9 @@ import '../store/store_widgets.dart' show StoreStep;
 import 'workshop_screen.dart' show kindIcon, kindColor, wsDate;
 import '../../widgets/app_sheet.dart';
 import '../../widgets/min_box.dart';
+import '../../widgets/pro_ui.dart';
 
-Color get _bg => AppColors.wash;
+Color get _bg => AppColors.paper;
 Color get _line => AppColors.line;
 Color get _muted => AppColors.muted;
 Color get _gold => AppColors.gold;
@@ -416,8 +417,8 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
           ),
           body: LayoutBuilder(builder: (context, box) {
             final wide = box.maxWidth >= 1000;
-            final first = [_kindStep(), _partsStep()];
-            final second = [_laborStep(), _receiptStep(), _whenStep()];
+            final first = [_kindStep(), _partsStep(wide)];
+            final second = [_costStep(), _whenStep()];
             return ListView(
               padding: EdgeInsets.fromLTRB(wide ? 24 : 14, 14, wide ? 24 : 14, 20),
               children: [
@@ -532,28 +533,25 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
   }
 
   /// کێشەی شۆفێر؛ هەر بەشێکی دەتوانرێت بە دانان بخرێتە «چی کرا؟»
-  Widget _problem(Repair open) => Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.soft(const Color(0xFFFFF8EE)),
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          border: Border.all(color: const Color(0xFFF0C48A)),
+  Widget _problem(Repair open) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: ProCard(
+          border: AppColors.warn.withValues(alpha: .4),
+          padding: const EdgeInsets.all(14),
+          child: Row(children: [
+            ProIcon(Icons.report_problem_rounded, color: AppColors.warn),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(
+                  ['کێشەی ڕاپۆرتکراو', wsDate(open.date), if (open.reportedBy.isNotEmpty) open.reportedBy].join('  •  '),
+                  style: TextStyle(color: _muted, fontSize: AppText.sm),
+                ),
+                Text(open.problem, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+              ]),
+            ),
+          ]),
         ),
-        child: Row(children: [
-          Icon(Icons.report_problem_rounded, color: AppColors.warn, size: 26),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(
-                ['کێشەی ڕاپۆرتکراو', wsDate(open.date), if (open.reportedBy.isNotEmpty) open.reportedBy].join('  •  '),
-                style: TextStyle(color: _muted, fontSize: AppText.sm),
-              ),
-              const SizedBox(height: 2),
-              Text(open.problem, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-            ]),
-          ),
-        ]),
       );
 
   void _addWork(String t) {
@@ -616,7 +614,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
       button: true,
       selected: on,
       child: Material(
-        color: on ? c : AppColors.surface,
+        color: on ? AppColors.fill(AppColors.brand) : AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           key: Key('kind-$k'),
@@ -626,10 +624,10 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: on ? c : _line),
+              border: Border.all(color: on ? AppColors.fill(AppColors.brand) : _line),
             ),
             child: Column(children: [
-              Icon(kindIcon(k), size: 24, color: on ? Colors.white : c),
+              Icon(kindIcon(k), size: 24, color: on ? _gold : AppColors.fg(c)),
               const SizedBox(height: 6),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -645,7 +643,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     );
   }
 
-  Widget _partsStep() {
+  Widget _partsStep(bool wide) {
     final full = _busy || _rows.length >= 40;
     Widget add(Key k, IconData i, String t, VoidCallback f) => Expanded(
           child: OutlinedButton.icon(
@@ -661,7 +659,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
       'پارچەکان',
       trailing: _partsTotal > 0 ? 'کۆ: ${_money(_partsTotal)} دینار' : 'ئارەزوومەندانە',
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (var i = 0; i < _rows.length; i++) _partRow(i),
+        for (var i = 0; i < _rows.length; i++) _partRow(i, wide),
         Row(children: [
           add(const Key('part-add'), Icons.add_rounded, 'پارچەیەکی تر', _addRow),
           if (_store.any((x) => !x.fuel)) ...[
@@ -673,23 +671,18 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     );
   }
 
-  Widget _laborStep() => StoreStep(
+  Widget _costStep() => StoreStep(
         3,
-        'کرێی وەستا',
-        trailing: 'ئارەزوومەندانە',
-        child: TextField(
-          key: const Key('repair-labor'),
-          controller: _labor,
-          keyboardType: TextInputType.number,
-          decoration: storeInput('کرێی وەستا', suffix: 'دینار').copyWith(prefixIcon: const Icon(Icons.engineering_rounded)),
-        ),
-      );
-
-  Widget _receiptStep() => StoreStep(
-        4,
-        'وەسڵ',
+        'کرێی وەستا و وەسڵ',
         trailing: 'ئارەزوومەندانە',
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextField(
+            key: const Key('repair-labor'),
+            controller: _labor,
+            keyboardType: TextInputType.number,
+            decoration: storeInput('کرێی وەستا', suffix: 'دینار').copyWith(prefixIcon: const Icon(Icons.engineering_rounded)),
+          ),
+          const SizedBox(height: 12),
           Row(children: [
             Expanded(
               child: TextField(
@@ -712,7 +705,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
   Widget _whenStep() {
     final v = widget.vehicle;
     return StoreStep(
-      5,
+      4,
       'کات و کیلۆمەتر',
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Row(
@@ -778,135 +771,129 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     );
   }
 
-  Widget _partRow(int i) {
+  /// پارچەیەک: لە شاشەی پان ناو، ژمارە، نرخ و کۆ لە یەک ڕیزدان
+  Widget _partRow(int i, bool wide) {
     final r = _rows[i];
+    final name = r.store != null
+        ? InputDecorator(
+          decoration: storeInput('لە مەخزەن'),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: r.store!.name,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                TextSpan(
+                  text: '   ماوە ${storeQty(r.store!.onHand)} ${r.store!.unit}',
+                  style: TextStyle(color: AppColors.brand, fontSize: AppText.sm),
+                ),
+              ],
+            ),
+          ),
+        )
+        : RawAutocomplete<String>(
+          textEditingController: r.name,
+          focusNode: r.focus,
+          optionsBuilder: (t) {
+            final q = t.text.trim().toLowerCase();
+            if (q.isEmpty) return const Iterable<String>.empty();
+            return _names.keys.where((n) => n.toLowerCase().contains(q)).take(8);
+          },
+          onSelected: (n) {
+            final p = _names[n];
+            if (p != null && p > 0 && r.price.text.trim().isEmpty) r.price.text = '${p.round()}';
+            setState(() {});
+          },
+          fieldViewBuilder: (ctx, c, f, submit) => TextField(
+            key: Key('part-name-$i'),
+            controller: c,
+            focusNode: f,
+            maxLength: 80,
+            decoration: storeInput('ناوی پارچە'),
+          ),
+          optionsViewBuilder: (ctx, onSel, opts) => Align(
+            alignment: AlignmentDirectional.topStart,
+            child: Material(
+              elevation: 6,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 240, maxWidth: 320),
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  shrinkWrap: true,
+                  children: [
+                    for (final o in opts)
+                      ListTile(
+                        dense: true,
+                        title: Text(o, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        trailing: (_names[o] ?? 0) > 0 ? Text('${_money(_names[o]!)} د.') : null,
+                        onTap: () => onSel(o),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+    final remove = IconButton(
+      tooltip: 'لابردن',
+      onPressed: _busy || (_rows.length == 1 && r.blank)
+          ? null
+          : () => setState(() {
+              if (_rows.length == 1) {
+                r.store = null;
+                r.name.clear();
+                r.price.clear();
+                r.qty.text = '1';
+              } else {
+                _rows.removeAt(i).dispose();
+              }
+            }),
+      icon: Icon(Icons.close_rounded, color: _muted),
+    );
+    final qty = SizedBox(
+      width: 92,
+      child: TextField(
+        key: Key('part-qty-$i'),
+        controller: r.qty,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: storeInput('ژمارە'),
+      ),
+    );
+    final price = TextField(
+      key: Key('part-price-$i'),
+      controller: r.price,
+      keyboardType: TextInputType.number,
+      decoration: storeInput('نرخی دانە', suffix: 'د'),
+    );
+    final total = SizedBox(
+      width: wide ? 84 : 92,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(_money(r.total), style: TextStyle(fontWeight: FontWeight.w900, color: r.total > 0 ? AppColors.deepText : _muted)),
+      ),
+    );
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 6, 12),
+      padding: EdgeInsetsDirectional.fromSTEB(wide ? 10 : 12, wide ? 10 : 12, 4, wide ? 10 : 12),
       decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.lg)),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              if (r.store != null)
-                Expanded(
-                  child: InputDecorator(
-                    decoration: storeInput('لە مەخزەن'),
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: r.store!.name,
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                          TextSpan(
-                            text: '   ماوە ${storeQty(r.store!.onHand)} ${r.store!.unit}',
-                            style: TextStyle(color: AppColors.brand, fontSize: AppText.sm),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                )
-              else
-                Expanded(
-                  child: RawAutocomplete<String>(
-                    textEditingController: r.name,
-                    focusNode: r.focus,
-                    optionsBuilder: (t) {
-                      final q = t.text.trim().toLowerCase();
-                      if (q.isEmpty) return const Iterable<String>.empty();
-                      return _names.keys.where((n) => n.toLowerCase().contains(q)).take(8);
-                    },
-                    onSelected: (n) {
-                      final p = _names[n];
-                      if (p != null && p > 0 && r.price.text.trim().isEmpty) r.price.text = '${p.round()}';
-                      setState(() {});
-                    },
-                    fieldViewBuilder: (ctx, c, f, submit) => TextField(
-                      key: Key('part-name-$i'),
-                      controller: c,
-                      focusNode: f,
-                      maxLength: 80,
-                      decoration: storeInput('ناوی پارچە'),
-                    ),
-                    optionsViewBuilder: (ctx, onSel, opts) => Align(
-                      alignment: AlignmentDirectional.topStart,
-                      child: Material(
-                        elevation: 6,
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 240, maxWidth: 320),
-                          child: ListView(
-                            padding: EdgeInsets.zero,
-                            shrinkWrap: true,
-                            children: [
-                              for (final o in opts)
-                                ListTile(
-                                  dense: true,
-                                  title: Text(o, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                  trailing: (_names[o] ?? 0) > 0 ? Text('${_money(_names[o]!)} د.') : null,
-                                  onTap: () => onSel(o),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              IconButton(
-                tooltip: 'لابردن',
-                onPressed: _busy || (_rows.length == 1 && r.blank)
-                    ? null
-                    : () => setState(() {
-                        if (_rows.length == 1) {
-                          r.store = null;
-                          r.name.clear();
-                          r.price.clear();
-                          r.qty.text = '1';
-                        } else {
-                          _rows.removeAt(i).dispose();
-                        }
-                      }),
-                icon: Icon(Icons.close_rounded, color: _muted),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              SizedBox(
-                width: 92,
-                child: TextField(
-                  key: Key('part-qty-$i'),
-                  controller: r.qty,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: storeInput('ژمارە'),
-                ),
-              ),
+      child: wide
+          ? Row(children: [
+              Expanded(flex: 5, child: name),
               const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  key: Key('part-price-$i'),
-                  controller: r.price,
-                  keyboardType: TextInputType.number,
-                  decoration: storeInput('نرخی دانە', suffix: 'د'),
-                ),
-              ),
+              qty,
               const SizedBox(width: 8),
-              SizedBox(
-                width: 92,
-                child: Text(
-                  _money(r.total),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.deepText),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+              Expanded(flex: 4, child: price),
+              const SizedBox(width: 8),
+              total,
+              remove,
+            ])
+          : Column(children: [
+              Row(children: [Expanded(child: name), remove]),
+              const SizedBox(height: 10),
+              Row(children: [qty, const SizedBox(width: 8), Expanded(child: price), const SizedBox(width: 8), total]),
+            ]),
     );
   }
 

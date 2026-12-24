@@ -4,15 +4,29 @@
 // هەموو هەنگاوێک لە مێژوودا دەمێنێتەوە، بۆ ئەوەی «وتوومە»/«نەتوتووە» نەمێنێت.
 import 'package:flutter/material.dart';
 
+import '../../services/attendance_service.dart';
 import '../../services/repair_request_service.dart';
 import '../../services/repair_stats.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import 'repair_stats_screen.dart';
 import '../../widgets/app_window.dart';
+import '../../widgets/pro_ui.dart';
 
-String _two(int v) => v.toString().padLeft(2, '0');
-String _when(DateTime d) => '${d.year}/${_two(d.month)}/${_two(d.day)}  ${_two(d.hour)}:${_two(d.minute)}';
+String _when(DateTime d) => '${d.day}/${d.month}/${d.year} • ${attTime(d)}';
+String _short(DateTime d) => '${d.day}/${d.month} • ${attTime(d)}';
+
+/// ئایکۆنی جۆری کێشە (بەپێی یەکەم جۆری ناو دەقەکە)
+IconData repairIssueIcon(String description) => switch (repairIssueOf(description).firstOrNull) {
+  'تایە' => Icons.tire_repair_rounded,
+  'بریک' => Icons.do_not_disturb_on_rounded,
+  'ماتۆڕ' => Icons.settings_rounded,
+  'کارەبا' => Icons.electrical_services_rounded,
+  'پاتری' => Icons.battery_charging_full_rounded,
+  'هایدرۆلیک' => Icons.water_rounded,
+  'زەیت' => Icons.oil_barrel_rounded,
+  _ => Icons.build_rounded,
+};
 
 Color repairStageColor(String code) => switch (code) {
   'new' => const Color(0xFFB7791F),
@@ -51,100 +65,130 @@ Color _eventColor(String kind) => switch (kind) {
 
 /// کارتی داواکاری (بۆ شۆفێر، وەرشە و سەرپەرشتیار)
 class RepairRequestCard extends StatelessWidget {
-  const RepairRequestCard({super.key, required this.r, this.onTap, this.showVehicle = false, this.actions});
+  const RepairRequestCard({super.key, required this.r, this.onTap, this.showVehicle = false, this.actions, this.gap = 10});
 
   final RepairRequest r;
   final VoidCallback? onTap;
   final bool showVehicle;
   final Widget? actions;
 
+  /// بۆشایی خوارەوە (لە تۆڕدا سفر)
+  final double gap;
+
   @override
   Widget build(BuildContext context) {
     final (label, code) = r.stage;
     final col = repairStageColor(code);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: r.pending ? col.withValues(alpha: .5) : AppColors.line),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          onTap: onTap,
-          child: IntrinsicHeight(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Container(
-                width: 5,
-                decoration: BoxDecoration(
-                  color: col,
-                  borderRadius: const BorderRadiusDirectional.horizontal(start: Radius.circular(AppRadius.lg)),
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    if (showVehicle)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Text(
-                          '${r.vehicle}${r.plate.isEmpty ? '' : '  •  ${r.plate}'}${r.driver.isEmpty ? '' : '  •  ${r.driver}'}',
-                          style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.muted),
-                        ),
-                      ),
-                    Row(children: [
-                      if (r.urgent)
-                        Padding(
-                          padding: EdgeInsetsDirectional.only(end: 6),
-                          child: Icon(Icons.priority_high_rounded, color: attRed, size: 20),
-                        ),
-                      Expanded(
-                        child: Text(
-                          r.description,
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md),
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(height: 8),
-                    Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      _Chip(label, col),
-                      if (r.urgent && r.pending) _Chip('بەپەلە', attRed),
-                      Text(_when(r.createdAt), style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
-                      if (r.by.isNotEmpty)
-                        Text('• ${r.by}', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
-                    ]),
-                    if (r.seenAt != null && !r.rejected && !r.done)
-                      _Line(Icons.visibility_rounded, 'بینرا: ${r.seenBy} — ${_when(r.seenAt!)}', attBlue),
-                    if (r.rejected) _Line(Icons.block_rounded, r.rejectText, attRed),
-                    if (r.done && r.work.isNotEmpty) _Line(Icons.build_rounded, r.work, AppColors.present),
-                    if (actions != null) ...[const SizedBox(height: 8), actions!],
-                  ]),
-                ),
-              ),
-            ]),
-          ),
-        ),
+    // شاشەی پان: دۆخەکە لە بەرامبەر ناونیشانەکەدایە، مۆبایل: لە ژێرییەوە
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final tags = Wrap(spacing: 6, runSpacing: 6, children: [
+      if (r.urgent && r.pending) ProTag('بەپەلە', color: attRed, icon: Icons.priority_high_rounded, solid: true),
+      ProTag(label, color: col),
+    ]);
+    final number = ProVehicleBadge.isNumber(r.vehicle);
+    final who = {if (showVehicle && r.driver.isNotEmpty) r.driver, if (r.by.isNotEmpty) r.by}.join('، ');
+    final sub = [
+      if (showVehicle && !number) r.vehicle,
+      if (showVehicle && r.plate.isNotEmpty) r.plate,
+      if (who.isNotEmpty) who,
+    ].join('  •  ');
+    return Padding(
+      padding: EdgeInsets.only(bottom: gap),
+      child: ProCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(14),
+        border: r.urgent && r.pending ? attRed.withValues(alpha: .45) : null,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (showVehicle) ProVehicleBadge(r.vehicle) else ProIcon(repairIssueIcon(r.description), color: col, size: 44),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(r.description,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w900, height: 1.45)),
+                if (sub.isNotEmpty) Text(sub, style: TextStyle(fontSize: AppText.sm, height: 1.5, color: AppColors.muted)),
+              ]),
+            ),
+            if (r.photo != null) ...[
+              const SizedBox(width: 8),
+              Icon(Icons.photo_camera_rounded, size: 18, color: AppColors.muted, semanticLabel: 'وێنەی هەیە'),
+            ],
+            if (wide) ...[const SizedBox(width: 10), tags],
+          ]),
+          if (!wide) ...[const SizedBox(height: 10), tags],
+          const SizedBox(height: 14),
+          RepairSteps(r),
+          if (r.rejected) _Line(Icons.block_rounded, r.rejectText, attRed),
+          if (r.done && r.work.isNotEmpty) _Line(Icons.build_rounded, r.work, AppColors.present),
+          if (actions != null) ...[const SizedBox(height: 12), actions!],
+        ]),
       ),
     );
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip(this.text, this.color);
+/// هەنگاوەکانی داواکاری: نێردرا ← بینرا ← قبوڵکرا یان ڕەتکرایەوە ← چاککرایەوە، لەگەڵ کاتی هەریەکە
+class RepairSteps extends StatelessWidget {
+  const RepairSteps(this.r, {super.key});
 
-  final String text;
-  final Color color;
+  final RepairRequest r;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-    decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.xl)),
-    child: Text(text, style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: color)),
-  );
+  Widget build(BuildContext context) {
+    final steps = <(IconData, String, DateTime?)>[
+      (Icons.send_rounded, 'نێردرا', r.createdAt),
+      (Icons.visibility_rounded, 'بینرا', r.seenAt),
+      if (r.rejected)
+        (Icons.block_rounded, 'ڕەتکرایەوە', r.decidedAt)
+      else ...[
+        (Icons.thumb_up_alt_rounded, 'قبوڵکرا', r.decidedAt),
+        (Icons.check_rounded, 'چاککرایەوە', r.doneAt),
+      ],
+    ];
+    final at = switch (r.stage.$2) { 'new' => 0, 'seen' => 1, 'done' => 3, _ => 2 };
+    final c = r.rejected ? AppColors.fill(attRed) : AppColors.brand;
+    Widget line(bool on, bool hide) =>
+        Expanded(child: Container(height: 2, color: hide ? Colors.transparent : (on ? c : AppColors.line)));
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (final (i, (icon, label, time)) in steps.indexed)
+        Expanded(
+          child: Column(children: [
+            Row(children: [
+              line(i <= at, i == 0),
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: i <= at ? c : AppColors.surface,
+                  border: i <= at ? null : Border.all(color: AppColors.line, width: 1.5),
+                ),
+                child: Icon(icon, size: 15, color: i <= at ? Colors.white : AppColors.muted),
+              ),
+              line(i < at, i == steps.length - 1),
+            ]),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label,
+                  maxLines: 1,
+                  style: TextStyle(
+                      fontSize: AppText.sm,
+                      height: 1.4,
+                      fontWeight: i == at ? FontWeight.w900 : FontWeight.w600,
+                      color: i <= at ? AppColors.ink : AppColors.muted)),
+            ),
+            if (time != null)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(_short(time), maxLines: 1, style: TextStyle(fontSize: AppText.xs, height: 1.4, color: AppColors.muted)),
+              ),
+          ]),
+        ),
+    ]);
+  }
 }
 
 class _Line extends StatelessWidget {
@@ -156,12 +200,17 @@ class _Line extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 6),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon, size: 15, color: color),
-      const SizedBox(width: 5),
-      Expanded(child: Text(text, style: TextStyle(fontSize: AppText.sm, color: color, fontWeight: FontWeight.w700))),
-    ]),
+    padding: const EdgeInsets.only(top: 12),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(AppRadius.md)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.only(top: 3), child: Icon(icon, size: 16, color: AppColors.onTint(color))),
+        const SizedBox(width: 8),
+        Expanded(
+            child: Text(text, style: TextStyle(fontSize: AppText.sm, height: 1.5, color: AppColors.onTint(color), fontWeight: FontWeight.w700))),
+      ]),
+    ),
   );
 }
 
@@ -178,13 +227,8 @@ class RepairTimeline extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(color: _eventColor(e.kind).withValues(alpha: .12), shape: BoxShape.circle),
-            child: Icon(_eventIcon(e.kind), size: 18, color: _eventColor(e.kind)),
-          ),
-          const SizedBox(width: 10),
+          ProIcon(_eventIcon(e.kind), color: _eventColor(e.kind), size: 36),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_eventText(e), style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -193,7 +237,7 @@ class RepairTimeline extends StatelessWidget {
                 style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
               ),
               if (e.note.isNotEmpty && e.kind != 'created')
-                Text(e.note, style: TextStyle(fontSize: AppText.sm, color: _eventColor(e.kind))),
+                Text(e.note, style: TextStyle(fontSize: AppText.sm, color: AppColors.fg(_eventColor(e.kind)))),
             ]),
           ),
         ]),
@@ -304,24 +348,16 @@ class _RepairRequestPageState extends State<RepairRequestPage> {
     }
   }
 
-  Widget _card(String title, IconData icon, List<Widget> children, {Color? color}) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      border: Border.all(color: AppColors.line),
-    ),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        Icon(icon, size: 18, color: color ?? AppColors.brand),
-        const SizedBox(width: 6),
-        Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: color ?? AppColors.brand)),
-      ]),
-      const SizedBox(height: 10),
-      ...children,
-    ]),
-  );
+  Widget _card(String title, IconData icon, List<Widget> children, {Color? color}) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: ProCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ProHeading(title, icon: icon, color: color, boxed: false),
+            const SizedBox(height: 10),
+            ...children,
+          ]),
+        ),
+      );
 
   Widget _row(String k, String v) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
@@ -347,56 +383,63 @@ class _RepairRequestPageState extends State<RepairRequestPage> {
             Text(r.vehicle, style: const TextStyle(fontSize: AppText.xs, fontWeight: FontWeight.w500)),
           ]),
         ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 24), children: [
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: col.withValues(alpha: .1),
-                  borderRadius: BorderRadius.circular(AppRadius.xl),
-                  border: Border.all(color: col.withValues(alpha: .4)),
-                ),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Icon(Icons.flag_rounded, color: col),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: col))),
-                    if (r.urgent && r.pending) _Chip('بەپەلە', attRed),
-                  ]),
-                  if (r.rejected) _Line(Icons.block_rounded, r.rejectText, attRed),
+        body: LayoutBuilder(builder: (context, box) {
+          final wide = box.maxWidth >= 1000;
+          final status = Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: ProCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  ProVehicleBadge(r.vehicle),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: AppColors.fg(col)))),
+                  if (r.urgent && r.pending) ProTag('بەپەلە', color: attRed, icon: Icons.priority_high_rounded, solid: true),
                 ]),
-              ),
-              const SizedBox(height: 12),
-              _card('کێشەکە', Icons.report_problem_rounded, [
-                SelectableText(r.description, style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w700)),
-                if (r.photo != null) ...[const SizedBox(height: 12), _ProblemPhoto(r.photo!)],
-              ], color: const Color(0xFFB7791F)),
-              _card('وردەکاری', Icons.info_outline_rounded, [
-                _row('ئۆتۆمبێل', '${r.vehicle}${r.plate.isEmpty ? '' : ' • ${r.plate}'}'),
-                if (r.driver.isNotEmpty) _row('شۆفێر', r.driver),
-                _row('نێردراوە لەلایەن', r.by.isEmpty ? '—' : r.by),
-                _row('کاتی ناردن', _when(r.createdAt)),
-                if (r.seenAt != null) _row('بینرا', '${r.seenBy} — ${_when(r.seenAt!)}'),
-                if (r.decidedAt != null)
-                  _row(r.rejected ? 'ڕەتکرایەوە' : 'قبوڵکرا', '${r.decidedBy} — ${_when(r.decidedAt!)}'),
-                if (r.done) ...[
-                  if (r.work.isNotEmpty) _row('چی کرا', r.work),
-                  if (r.doneAt != null) _row('چاککرایەوە', '${r.doneBy.isEmpty ? '' : '${r.doneBy} — '}${_when(r.doneAt!)}'),
-                  if (r.cost != null) _row('تێچوو', '${r.cost!.toInt()} دینار'),
-                ],
+                const SizedBox(height: 16),
+                RepairSteps(r),
+                if (r.rejected) _Line(Icons.block_rounded, r.rejectText, attRed),
               ]),
-              _card('مێژوو', Icons.history_rounded, [RepairTimeline(r.events)]),
-            ]),
-          ),
-        ),
+            ),
+          );
+          final problem = _card('کێشەکە', Icons.report_problem_rounded, [
+            SelectableText(r.description, style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w700)),
+            if (r.photo != null) ...[const SizedBox(height: 12), _ProblemPhoto(r.photo!)],
+          ], color: AppColors.warn);
+          final details = _card('وردەکاری', Icons.info_outline_rounded, [
+            _row('ئۆتۆمبێل', '${r.vehicle}${r.plate.isEmpty ? '' : ' • ${r.plate}'}'),
+            if (r.driver.isNotEmpty) _row('شۆفێر', r.driver),
+            _row('نێردراوە لەلایەن', r.by.isEmpty ? '—' : r.by),
+            _row('کاتی ناردن', _when(r.createdAt)),
+            if (r.seenAt != null) _row('بینرا', '${r.seenBy} — ${_when(r.seenAt!)}'),
+            if (r.decidedAt != null)
+              _row(r.rejected ? 'ڕەتکرایەوە' : 'قبوڵکرا', '${r.decidedBy} — ${_when(r.decidedAt!)}'),
+            if (r.done) ...[
+              if (r.work.isNotEmpty) _row('چی کرا', r.work),
+              if (r.doneAt != null) _row('چاککرایەوە', '${r.doneBy.isEmpty ? '' : '${r.doneBy} — '}${_when(r.doneAt!)}'),
+              if (r.cost != null) _row('تێچوو', '${AttendanceService.money(r.cost!)} دینار'),
+            ],
+          ]);
+          final history = _card('مێژوو', Icons.history_rounded, [RepairTimeline(r.events)]);
+          return ProPage(maxWidth: wide ? 1100 : 760, children: [
+            if (wide)
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(flex: 3, child: Column(children: [status, problem, details])),
+                const SizedBox(width: 16),
+                Expanded(flex: 2, child: history),
+              ])
+            else ...[status, problem, details, history],
+          ]);
+        }),
         bottomNavigationBar: canDecide || canFix
             ? SafeArea(
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
                   decoration: BoxDecoration(color: AppColors.surface, border: Border(top: BorderSide(color: AppColors.line))),
-                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  child: Align(
+                    heightFactor: 1,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 620),
+                      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     if (canDecide)
                       Padding(
                         padding: EdgeInsets.only(bottom: canFix ? 8 : 0),
@@ -404,7 +447,7 @@ class _RepairRequestPageState extends State<RepairRequestPage> {
                           Expanded(
                             child: FilledButton.icon(
                               key: const Key('rqp-accept'),
-                              style: FilledButton.styleFrom(backgroundColor: AppColors.present, minimumSize: const Size.fromHeight(46)),
+                              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                               onPressed: _busy ? null : _accept,
                               icon: const Icon(Icons.thumb_up_alt_rounded, size: 18),
                               label: const _OneLine('قبوڵ', weight: FontWeight.w900),
@@ -415,8 +458,8 @@ class _RepairRequestPageState extends State<RepairRequestPage> {
                             child: OutlinedButton.icon(
                               key: const Key('rqp-reject'),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: attRed,
-                                side: BorderSide(color: attRed),
+                                foregroundColor: AppColors.onTint(attRed),
+                                side: BorderSide(color: attRed.withValues(alpha: .45)),
                                 minimumSize: const Size.fromHeight(46),
                               ),
                               onPressed: _busy ? null : _reject,
@@ -429,12 +472,14 @@ class _RepairRequestPageState extends State<RepairRequestPage> {
                     if (canFix)
                       FilledButton.icon(
                         key: const Key('rqp-fix'),
-                        style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB7791F), minimumSize: const Size.fromHeight(46)),
+                        style: FilledButton.styleFrom(backgroundColor: AppColors.fill(AppColors.brand), minimumSize: const Size.fromHeight(46)),
                         onPressed: _busy ? null : () => Navigator.pop(context, 'fix'),
                         icon: const Icon(Icons.build_rounded, size: 18),
                         label: const Text('چاکی بکە', style: TextStyle(fontWeight: FontWeight.w900)),
                       ),
-                  ]),
+                      ]),
+                    ),
+                  ),
                 ),
               )
             : null,
@@ -651,105 +696,129 @@ class _RepairRequestsScreenState extends State<RepairRequestsScreen> {
             IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
           ],
         ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
-            child: Column(children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-                child: TextField(
-                  key: const Key('rq-search'),
-                  controller: _search,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: 'گەڕان: ئۆتۆمبێل، شۆفێر، کێشە…',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    filled: true,
-                    fillColor: AppColors.surface,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
+        body: all == null && !_error
+            ? const Center(child: CircularProgressIndicator())
+            : _error
+                ? attErrorView('داواکارییەکان نەهێنران', _load)
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: LayoutBuilder(builder: (context, box) => ProPage(children: [..._filters(n, box.maxWidth >= 900), _grid(list)])),
                   ),
-                ),
-              ),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Row(children: [
-                  _tab(_Rq.pending, 'چاوەڕێ', n(_Rq.pending), const Color(0xFFB7791F)),
-                  _tab(_Rq.accepted, 'قبوڵکراو', n(_Rq.accepted), const Color(0xFF6A5ACD)),
-                  _tab(_Rq.done, 'چاککراو', n(_Rq.done), AppColors.present),
-                  _tab(_Rq.rejected, 'ڕەتکراو', n(_Rq.rejected), attRed),
-                  _tab(_Rq.all, 'هەموو', n(_Rq.all), AppColors.brand),
-                ]),
-              ),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
-                child: Row(children: [
-                  for (final t in [null, ...repairIssueTags, repairIssueOther])
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 6),
-                      child: FilterChip(
-                        key: Key('rq-t-${t ?? 'all'}'),
-                        visualDensity: VisualDensity.compact,
-                        selected: _tag == t,
-                        label: Text(t ?? 'هەموو جۆر', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        onSelected: (_) => setState(() => _tag = t),
-                      ),
-                    ),
-                ]),
-              ),
-              Expanded(
-                child: all == null && !_error
-                    ? const Center(child: CircularProgressIndicator())
-                    : _error
-                        ? attErrorView('داواکارییەکان نەهێنران', _load)
-                        : RefreshIndicator(
-                            onRefresh: _load,
-                            child: list.isEmpty
-                                ? ListView(children: [attEmptyView(Icons.inbox_rounded, 'هیچ داواکارییەک نییە')])
-                                : ListView.builder(
-                                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
-                                    itemCount: list.length,
-                                    itemBuilder: (_, i) {
-                                      final r = list[i];
-                                      return RepairRequestCard(
-                                        key: Key('rq-card-${r.id}'),
-                                        r: r,
-                                        showVehicle: true,
-                                        onTap: () => _open(r),
-                                        actions: r.pending
-                                            ? Row(children: [
-                                                Expanded(
-                                                  child: FilledButton.icon(
-                                                    key: Key('rq-accept-${r.id}'),
-                                                    style: FilledButton.styleFrom(backgroundColor: AppColors.present),
-                                                    onPressed: () => _run(() => RepairRequestService.accept(r.id), 'قبوڵکرا و شۆفێر ئاگادار کرایەوە'),
-                                                    icon: const Icon(Icons.check_rounded, size: 18),
-                                                    label: const _OneLine('قبوڵ'),
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Expanded(
-                                                  child: OutlinedButton.icon(
-                                                    key: Key('rq-reject-${r.id}'),
-                                                    style: OutlinedButton.styleFrom(foregroundColor: attRed, side: BorderSide(color: attRed)),
-                                                    onPressed: () => _reject(r),
-                                                    icon: const Icon(Icons.block_rounded, size: 18),
-                                                    label: const _OneLine('ڕەتکردنەوە'),
-                                                  ),
-                                                ),
-                                              ])
-                                            : null,
-                                      );
-                                    },
-                                  ),
-                          ),
-              ),
-            ]),
-          ),
-        ),
       ),
     );
+  }
+
+  /// دۆخ، جۆری کێشە و گەڕان. لە شاشەی پاندا دۆخەکان کارتن و جۆر و گەڕان لە یەک ڕیزدان
+  List<Widget> _filters(int Function(_Rq) n, bool wide) {
+    final states = [
+      (_Rq.pending, 'چاوەڕێ', Icons.hourglass_top_rounded, const Color(0xFFB7791F)),
+      (_Rq.accepted, 'قبوڵکراو', Icons.thumb_up_alt_rounded, const Color(0xFF6A5ACD)),
+      (_Rq.done, 'چاککراو', Icons.check_circle_rounded, AppColors.present),
+      (_Rq.rejected, 'ڕەتکراو', Icons.block_rounded, attRed),
+      (_Rq.all, 'هەموو', Icons.inbox_rounded, AppColors.brand),
+    ];
+    final search = TextField(
+      key: const Key('rq-search'),
+      controller: _search,
+      onChanged: (_) => setState(() {}),
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: 'گەڕان: ئۆتۆمبێل، شۆفێر، کێشە…',
+        prefixIcon: const Icon(Icons.search_rounded),
+        filled: true,
+        fillColor: AppColors.surface,
+        enabledBorder:
+            OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide(color: AppColors.line)),
+      ),
+    );
+    final tags = SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        for (final t in [null, ...repairIssueTags, repairIssueOther])
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 6),
+            child: ChoiceChip(
+              key: Key('rq-t-${t ?? 'all'}'),
+              visualDensity: VisualDensity.compact,
+              selected: _tag == t,
+              label: Text(t ?? 'هەموو جۆرەکان', style: const TextStyle(fontWeight: FontWeight.w700)),
+              onSelected: (_) => setState(() => _tag = t),
+            ),
+          ),
+      ]),
+    );
+    if (wide) {
+      return [
+        ProGrid(minWidth: 170, maxCols: 5, children: [
+          for (final (f, label, icon, c) in states)
+            ProStat(
+              inkKey: Key('rq-f-${f.name}'),
+              icon: icon,
+              label: label,
+              value: '${n(f)}',
+              color: c,
+              quiet: n(f) == 0,
+              selected: _f == f,
+              onTap: () => setState(() => _f = f),
+            ),
+        ]),
+        const SizedBox(height: 14),
+        Row(children: [Expanded(child: tags), const SizedBox(width: 16), SizedBox(width: 360, child: search)]),
+        const SizedBox(height: 14),
+      ];
+    }
+    return [
+      search,
+      const SizedBox(height: 10),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [for (final (f, label, _, c) in states) _tab(f, label, n(f), c)]),
+      ),
+      const SizedBox(height: 6),
+      tags,
+      const SizedBox(height: 12),
+    ];
+  }
+
+  Widget _grid(List<RepairRequest> list) {
+    if (list.isEmpty) {
+      return attEmptyView(Icons.inbox_rounded, _f == _Rq.pending ? 'هیچ داواکارییەک چاوەڕێی بڕیار نییە' : 'هیچ داواکارییەک نییە');
+    }
+    return ProGrid(minWidth: 460, maxCols: 2, gap: 12, children: [for (final r in list) _item(r)]);
+  }
+
+  Widget _item(RepairRequest r) => RepairRequestCard(
+        key: Key('rq-card-${r.id}'),
+        r: r,
+        showVehicle: true,
+        gap: 0,
+        onTap: () => _open(r),
+        actions: r.pending ? _decision(r) : null,
+      );
+
+  Widget _decision(RepairRequest r) {
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    const size = Size(0, 44), pad = EdgeInsets.symmetric(horizontal: 20);
+    final accept = FilledButton.icon(
+      key: Key('rq-accept-${r.id}'),
+      style: FilledButton.styleFrom(minimumSize: size, padding: pad),
+      onPressed: () => _run(() => RepairRequestService.accept(r.id), 'قبوڵکرا و شۆفێر ئاگادار کرایەوە'),
+      icon: const Icon(Icons.check_rounded, size: 18),
+      label: const _OneLine('قبوڵ'),
+    );
+    final reject = OutlinedButton.icon(
+      key: Key('rq-reject-${r.id}'),
+      style: OutlinedButton.styleFrom(
+          minimumSize: size, padding: pad, foregroundColor: AppColors.onTint(attRed), side: BorderSide(color: attRed.withValues(alpha: .45))),
+      onPressed: () => _reject(r),
+      icon: const Icon(Icons.block_rounded, size: 18),
+      label: const _OneLine('ڕەتکردنەوە'),
+    );
+    return Row(children: [
+      if (wide) accept else Expanded(child: accept),
+      const SizedBox(width: 8),
+      if (wide) reject else Expanded(child: reject),
+    ]);
   }
 }
 

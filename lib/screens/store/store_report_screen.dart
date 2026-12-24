@@ -1399,7 +1399,7 @@ class _ReceiptsCardState extends State<ReceiptsCard> {
     ].join(' • ');
     final at = f.at;
     final sub = [
-      if (at != null) '${at.year}/${at.month}/${at.day}',
+      if (at != null) '${at.day}/${at.month}/${at.year}',
       if (f.by != null) f.by!,
       if (cost > 0) '${storeQty(cost)} د.',
     ].join(' • ');

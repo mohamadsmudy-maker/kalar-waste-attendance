@@ -84,7 +84,7 @@ void main() {
     ])));
     await tester.pump();
     expect(find.text('80'), findsOneWidget);
-    expect(find.text('1,500,000\u00A0د.'), findsOneWidget);
+    expect(find.text('1,500,000  دینار'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
