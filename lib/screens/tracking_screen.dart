@@ -1102,11 +1102,11 @@ class _TrackingScreenState extends State<TrackingScreen> {
     final shown = _status == 'all' ? ordered : ordered.where((i) => _statusOf(i) == _status).toList();
     final pos = shown.where((i) => i.lastLat != null).toList();
     final h = MediaQuery.of(ctx).size.height;
-    // 🖥️ شاشەی پان: لیست لە لای چەپ، لە جیاتی لیستی خوارەوە
+    // 🖥️ شاشەی پان: لیست لە لای ڕاست، لە جیاتی لیستی خوارەوە؛ دوگمەکان دەچنە لای چەپ
     final wide = MediaQuery.of(ctx).size.width >= 1000;
     final bottomGap = wide ? 0.0 : h * .2;
     final pad = wide
-        ? const EdgeInsets.fromLTRB(_sideW + 40, 184, 122, 40)
+        ? const EdgeInsets.fromLTRB(80, 184, _sideW + 60, 40)
         : EdgeInsets.fromLTRB(66, 184, 122, h * .2 + 20); // ڕاست: ستوونی دوگمەکان + نیوەی ناوێک
     int n(String k) => k == 'all' ? ordered.length : ordered.where((i) => _statusOf(i) == k).length;
     final opts = [
@@ -1211,7 +1211,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
 
           // ── دوگمەکانی لای نەخشە ──
           PositionedDirectional(
-            start: 12,
+            start: wide ? null : 12,
+            end: wide ? 12 : null,
             bottom: bottomGap + 14,
             child: Material(
               color: AppColors.surface,
@@ -1248,10 +1249,10 @@ class _TrackingScreenState extends State<TrackingScreen> {
             ),
           ),
 
-          // ── 🖥️ لیست لە لای چەپ (شاشەی پان) ──
+          // ── 🖥️ لیست لە لای ڕاست (شاشەی پان) ──
           if (wide)
             PositionedDirectional(
-              end: 12,
+              start: 12,
               top: 110,
               bottom: 12,
               width: _sideW,

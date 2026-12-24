@@ -1,6 +1,6 @@
 // test/full_map_side_test.dart
 //
-// 🖥️ نەخشەی تەواو لە شاشەی پان: لیستی ناوەکان لە لای چەپە؛ کرتە لە ناوێک هەڵیدەبژێرێت.
+// 🖥️ نەخشەی تەواو لە شاشەی پان: لیستی ناوەکان لە لای ڕاستە؛ کرتە لە ناوێک هەڵیدەبژێرێت.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/tracking_screen.dart';
@@ -33,11 +33,11 @@ void main() {
     await t.pump(const Duration(milliseconds: 600));
   }
 
-  testWidgets('wide screen: names are listed on the left and a tap picks one', (t) async {
+  testWidgets('wide screen: names are listed on the right and a tap picks one', (t) async {
     await open(t, const Size(1600, 900));
     final side = find.byKey(const ValueKey('full-map-side'));
     expect(side, findsOneWidget);
-    expect(t.getRect(side).center.dx, lessThan(800), reason: 'on the left');
+    expect(t.getRect(side).center.dx, greaterThan(800), reason: 'on the right');
     expect(find.byType(DraggableScrollableSheet), findsNothing);
     await t.tap(find.byKey(const ValueKey('side-1')));
     await t.pump(const Duration(milliseconds: 300));
