@@ -453,6 +453,8 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: LayoutBuilder(builder: (context, cs) {
+          // لە ناو پەڕەی شوێنەکان (کۆمپیوتەر): تەنها نەخشە و یەک شریتی بچووک لەسەری
+          if (widget.onDone != null) return _mapArea(header: false, compact: true);
           if (cs.maxWidth >= 900) {
             return Row(children: [
               SizedBox(width: 400, child: _sidePanel()),
@@ -466,9 +468,21 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
         }),
       );
 
-  Widget _mapArea({required bool header}) => Stack(children: [
+  Widget _mapArea({required bool header, bool compact = false}) => Stack(children: [
         Positioned.fill(child: mapWithNotice(_mapView(), controls: false)),
-        if (header)
+        if (compact)
+          PositionedDirectional(
+            top: 12,
+            start: 12,
+            end: 12,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760), child: _compactBar())),
+              const SizedBox(height: 8),
+              Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760), child: _hint())),
+              const MapTilesNotice(),
+            ]),
+          )
+        else if (header)
           Positioned(
             top: 0,
             left: 0,
@@ -716,6 +730,90 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
           ),
         ),
       );
+
+  /// هەنگاوەکانی − / + بۆ قەبارە
+  static const _radiusSteps = [25, 50, 75, 100, 150, 200, 300, 500, 750, 1000];
+
+  int _step(List<int> steps, int now, int dir) {
+    final s = ({...steps, now}.toList()..sort());
+    final i = s.indexOf(now) + dir;
+    return s[i.clamp(0, s.length - 1)];
+  }
+
+  /// شریتی سادەی سەر نەخشە: کێ، بازنە/هێڵ، قەبارە، پاشەکەوت
+  Widget _compactBar() {
+    final one = _multi ? null : widget.people.first;
+    final size = _isLine ? _buffer : _radius;
+    void change(int dir) => setState(() {
+          if (_isLine) {
+            _buffer = _step(_quickBuffers, _buffer, dir);
+          } else {
+            _radius = _step(_radiusSteps, _radius, dir);
+            if (_center != null) _fit();
+          }
+        });
+    Widget round(IconData i, String tip, VoidCallback? f, {Key? key}) =>
+        IconButton(key: key, tooltip: tip, visualDensity: VisualDensity.compact, onPressed: f, icon: Icon(i, size: 20));
+    return Material(
+      color: AppColors.surface,
+      elevation: 4,
+      shadowColor: Colors.black26,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
+        child: Row(children: [
+          round(Icons.close_rounded, 'داخستن', () => _close(false)),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(one?.name ?? '${widget.people.length} کەس',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
+          ),
+          const SizedBox(width: 12),
+          SegmentedButton<PlaceShape>(
+            key: const Key('place-shape'),
+            showSelectedIcon: false,
+            style: const ButtonStyle(visualDensity: VisualDensity.compact),
+            segments: const [
+              ButtonSegment(value: PlaceShape.circle, icon: Icon(Icons.radio_button_checked_rounded), tooltip: 'بازنە'),
+              ButtonSegment(value: PlaceShape.line, icon: Icon(Icons.timeline_rounded), tooltip: 'هێڵ (بە درێژایی کۆڵان)'),
+            ],
+            selected: {_shape},
+            onSelectionChanged: (s) => _setShape(s.first),
+          ),
+          const SizedBox(width: 8),
+          // قەبارە: − 150 م +
+          Container(
+            decoration: BoxDecoration(color: placeBlue.withValues(alpha: .08), borderRadius: BorderRadius.circular(AppRadius.xl)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              round(Icons.remove_rounded, 'بچووکتر', () => change(-1)),
+              Text(size >= 1000 ? '${size ~/ 1000} کم' : '$size م',
+                  key: Key(_isLine ? 'place-buffer' : 'point-radius'),
+                  style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.fg(placeBlue))),
+              round(Icons.add_rounded, 'گەورەتر', () => change(1)),
+            ]),
+          ),
+          if (_isLine) ...[
+            round(Icons.add_road_rounded, 'بەشی نوێ', _newLine || _lines.isEmpty ? null : _startNewLine,
+                key: const Key('place-new-line')),
+            round(Icons.delete_sweep_rounded, 'سڕینەوەی هێڵ', _lines.isEmpty ? null : _resetLines, key: const Key('place-reset')),
+          ],
+          const Spacer(),
+          if (widget.initial != null && !_multi)
+            round(Icons.location_off_rounded, 'لابردنی شوێن', _saving ? null : _clear, key: const Key('point-clear')),
+          const SizedBox(width: 4),
+          FilledButton.icon(
+            key: const Key('point-save'),
+            style: FilledButton.styleFrom(backgroundColor: placeBlue, minimumSize: const Size(0, 42)),
+            onPressed: _saving || !_dirty ? null : _save,
+            icon: _saving
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Icon(Icons.check_rounded, size: 18),
+            label: const Text('پاشەکەوت'),
+          ),
+        ]),
+      ),
+    );
+  }
 
   Widget _sidePanel() => Material(
         color: AppColors.surface,
