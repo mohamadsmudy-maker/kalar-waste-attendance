@@ -1,6 +1,8 @@
 // lib/screens/login_screen.dart
 //
 // چوونەژوورەوە / دروستکردنی ئەکاونت بە ژمارەی مۆبایل و پاسۆرد.
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -296,27 +298,26 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// نیشانە: لۆگۆ + ناو
+const _appName = 'ژینگەپارێزی کەلار';
+const _appAbout = 'سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار';
+
+/// مۆبایل: لۆگۆ و ناو لە تەنیشت یەک
 class _BrandMark extends StatelessWidget {
-  const _BrandMark({required this.dark, this.big = false});
+  const _BrandMark({required this.dark});
 
   final bool dark;
-
-  /// کۆمپیوتەر: لۆگۆ و ناو گەورەتر
-  final bool big;
 
   @override
   Widget build(BuildContext context) {
     final fg = dark ? Colors.white : AppColors.ink;
     return Row(children: [
-      AppLogo(size: big ? 136 : 84),
-      SizedBox(width: big ? 20 : 14),
+      const AppLogo(size: 84),
+      const SizedBox(width: 14),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('ژینگەپارێزی کەلار',
-              style: TextStyle(
-                  fontFamily: AppTheme.display, fontSize: big ? AppText.h1 : AppText.h2, fontWeight: FontWeight.w800, color: fg, height: 1.3)),
-          Text('سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار',
+          Text(_appName,
+              style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w800, color: fg, height: 1.3)),
+          Text(_appAbout,
               style: TextStyle(fontSize: AppText.md, color: dark ? AppColors.goldSoft : AppColors.muted)),
         ]),
       ),
@@ -324,7 +325,8 @@ class _BrandMark extends StatelessWidget {
   }
 }
 
-/// لای کۆمپیوتەر: پانێڵی سەوزی تۆخ (ڕەنگی لۆگۆکە) بە هێڵی ئاڵتوونی لە خوارەوە
+/// لای کۆمپیوتەر: پانێڵی سەوزی تۆخ (ڕەنگی لۆگۆکە). لۆگۆکە هەموو شوێنی سەرەوە دەگرێتەوە،
+/// ناوەکە لە ژێریدایە، و هێڵی ئاڵتوونی لە خوارەوە
 class _BrandPanel extends StatelessWidget {
   const _BrandPanel();
 
@@ -335,23 +337,44 @@ class _BrandPanel extends StatelessWidget {
       child: Stack(children: [
         const Positioned(left: 0, right: 0, bottom: 64, child: _GoldBand(thick: true)),
         Padding(
-          padding: const EdgeInsets.fromLTRB(48, 56, 48, 160),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const _BrandMark(dark: true, big: true),
-            const Spacer(),
-            Text(
-              'ئامادەبوون، شوێن و\nمووچەی هەموو تیمەکان\nلە یەک شوێن.',
-              style: TextStyle(
-                  fontFamily: AppTheme.display, fontSize: 32, fontWeight: FontWeight.w800, color: Colors.white, height: 1.45),
-            ),
-            const SizedBox(height: 14),
-            Text('سەر جادە · ناوبازاڕ · سەیارەی کابیسە',
-                style: TextStyle(fontSize: AppText.lg, color: AppColors.goldSoft.withValues(alpha: 0.85))),
-          ]),
+          padding: const EdgeInsets.fromLTRB(40, 16, 40, 98),
+          child: LayoutBuilder(
+            builder: (_, panel) => Column(children: [
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (_, c) => Center(child: AppLogo(size: math.min(640, math.min(c.maxWidth, c.maxHeight)))),
+                ),
+              ),
+              // پەنجەرەی بچووک + نووسینی گەورە: نووسینەکان بچووک دەبنەوە و دەرناچن
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: panel.maxHeight * .62),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(width: panel.maxWidth, child: _words()),
+                ),
+              ),
+            ]),
+          ),
         ),
       ]),
     );
   }
+
+  Widget _words() => Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(_appName,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: AppTheme.display, fontSize: 34, fontWeight: FontWeight.w800, color: Colors.white, height: 1.35)),
+        const SizedBox(height: 4),
+        const Text(_appAbout,
+            textAlign: TextAlign.center, style: TextStyle(fontSize: AppText.lg, height: 1.5, color: AppColors.goldSoft)),
+        const SizedBox(height: 18),
+        Text('ئامادەبوون، شوێن و مووچەی هەموو تیمەکان لە یەک شوێن',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: AppText.md, height: 1.5, color: Colors.white.withValues(alpha: .8))),
+        Text('سەر جادە · ناوبازاڕ · سەیارەی کابیسە',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: AppText.sm, height: 1.6, color: AppColors.goldSoft.withValues(alpha: .75))),
+      ]);
 }
 
 /// هێڵی ئاڵتوونی — هاوڕەنگی ئەڵقەی لۆگۆکە

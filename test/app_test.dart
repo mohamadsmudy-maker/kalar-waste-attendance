@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/main.dart';
 import 'package:kalar_waste_attendance/screens/login_screen.dart';
 import 'package:kalar_waste_attendance/services/auth_service.dart';
+import 'package:kalar_waste_attendance/theme.dart';
 
 void main() {
   testWidgets('without Supabase keys the app explains what is missing', (tester) async {
@@ -31,6 +32,25 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen(key: ValueKey('w'))));
     expect(find.text('چوونەژوورەوە بە QR ی کارتەکەت'), findsNothing);
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('desktop login: a big logo with the name under it, also in a small window', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    // پەنجەرەی بچووک: نووسینەکان هەرگیز لە ٪٦٢ی بەرزی زیاتر ناگرن، بۆیە لۆگۆکە لە ١٥٠ کەمتر نابێت
+    for (final (size, text, least) in const [(Size(1536, 793), 1.0, 480.0), (Size(920, 520), 1.0, 150.0), (Size(920, 520), 1.8, 150.0)]) {
+      tester.view.physicalSize = size;
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      await tester.pumpWidget(MaterialApp(theme: AppTheme.light(), home: const LoginScreen()));
+      await tester.pump();
+      final logo = tester.getRect(find.byType(AppLogo));
+      final name = tester.getRect(find.text('ژینگەپارێزی کەلار'));
+      expect(logo.height, greaterThan(least));
+      expect(name.top, greaterThanOrEqualTo(logo.bottom));
+      expect((name.center.dx - logo.center.dx).abs(), lessThan(1));
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('login screen switches to sign-up and validates the phone', (tester) async {
