@@ -11,7 +11,7 @@ import '../../services/store_report.dart' show ReportRange, ReportSpan;
 import '../../services/store_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
-import '../store/store_screen.dart' show StoreHistoryPage;
+import '../store/store_history.dart';
 import 'report_kit.dart';
 
 enum _Tab { vehicles, drivers, over, idle }
@@ -166,7 +166,7 @@ class _FuelReportScreenState extends State<FuelReportScreen> {
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
-      backgroundColor: AppColors.wash,
+      backgroundColor: AppColors.paper,
       appBar: AppBar(
         title: Column(
           children: [
@@ -254,7 +254,7 @@ class _FuelReportScreenState extends State<FuelReportScreen> {
         (
           Icons.eco_rounded,
           p100 == null ? '—' : p100.toStringAsFixed(1),
-          'لیتر/١٠٠کم',
+          'لیتر بۆ 100 کم',
         ),
       ],
       note: r.cost > 0
@@ -392,7 +392,7 @@ class _FuelReportScreenState extends State<FuelReportScreen> {
           v.driver ?? 'شۆفێر نییە',
           if (v.fills > 0) '${v.fills} جار',
           if (v.km > 0) '${storeQty(v.km.round())} کم',
-          if (p100 != null) '${p100.toStringAsFixed(1)} لیتر/١٠٠کم',
+          if (p100 != null) '${p100.toStringAsFixed(1)} لیتر بۆ 100 کم',
         ].join(' • '),
         value: _l(v.liters),
         share: maxL <= 0 ? 0 : (v.liters / maxL).toDouble(),

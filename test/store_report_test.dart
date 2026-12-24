@@ -148,7 +148,7 @@ void main() {
     await t.tap(find.byKey(const Key('list-vehicles')));
     await t.pumpAndSettle();
     expect(find.text('کابیسە ١ (12345)'), findsOneWidget);
-    expect(find.text('20.0 لیتر/١٠٠کم'), findsOneWidget);
+    expect(find.text('20.0 لیتر بۆ هەر 100 کم'), findsOneWidget);
 
     // ساڵ
     await t.tap(find.byKey(const Key('span-year')));

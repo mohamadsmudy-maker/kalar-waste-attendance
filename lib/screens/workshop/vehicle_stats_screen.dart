@@ -655,7 +655,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
       ('چاککردنەوە', (m) => m.total, money, true),
       ('گاز (لیتر)', (m) => m.fuelLiters, storeQty, true),
       ('کیلۆمەتر', (m) => m.km, storeQty, false),
-      ('لیتر/١٠٠کم', (m) => m.per100, (v) => v.toStringAsFixed(1), true),
+      ('لیتر بۆ 100 کم', (m) => m.per100, (v) => v.toStringAsFixed(1), true),
       ('ڕۆژی وەستان', (m) => m.downDays, (v) => '$v', true),
     ];
     Widget cell(String t, {bool head = false, Color? color, TextAlign align = TextAlign.center}) => Padding(

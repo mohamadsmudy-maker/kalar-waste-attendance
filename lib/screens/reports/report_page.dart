@@ -154,7 +154,7 @@ class _ReportPageState<T> extends State<ReportPage<T>> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: AppColors.wash,
+        backgroundColor: AppColors.paper,
         appBar: AppBar(
           title: Column(
             mainAxisSize: MainAxisSize.min,

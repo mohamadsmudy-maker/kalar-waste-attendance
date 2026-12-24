@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import 'app_sheet.dart';
 import 'min_box.dart';
+import 'pro_ui.dart';
 
 /// 📄 لیست و زانیاری: هەمان ناوەڕۆکی پەنجەرە، بەڵام وەک پەیجێکی تەواو (نەک پەنجەرەی بچووک)
 Future<T?> showAppPage<T>(BuildContext context, WidgetBuilder builder) => Navigator.of(context).push<T>(
@@ -54,12 +55,14 @@ class AppPageFrame extends StatelessWidget {
   final bool busy;
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    return PopScope(
         canPop: !busy,
         child: Directionality(
           textDirection: TextDirection.rtl,
           child: Scaffold(
-            backgroundColor: AppColors.surface,
+            backgroundColor: wide ? AppColors.paper : AppColors.surface,
             appBar: AppBar(
               titleSpacing: 4,
               title: Row(children: [
@@ -90,13 +93,8 @@ class AppPageFrame extends StatelessWidget {
             body: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: body ??
-                    ListView(
-                      key: contentKey,
-                      padding: EdgeInsets.fromLTRB(16, 14, 16, 24 + (footer == null ? MediaQuery.paddingOf(context).bottom : 0)),
-                      children: children,
-                    ),
+                constraints: BoxConstraints(maxWidth: wide ? ProWidth.form : 760),
+                child: _content(context, wide),
               ),
             ),
             bottomNavigationBar: footer == null
@@ -104,11 +102,36 @@ class AppPageFrame extends StatelessWidget {
                 : Container(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
                     decoration: BoxDecoration(color: AppColors.surface, border: Border(top: BorderSide(color: AppColors.line))),
-                    child: SafeArea(top: false, child: footer!),
+                    child: SafeArea(
+                      top: false,
+                      // کۆمپیوتەر: دوگمەکە بە پانی ناوەڕۆکەکەیە، نەک هەموو شاشە
+                      child: wide
+                          ? Align(heightFactor: 1, child: SizedBox(width: 520, child: footer!))
+                          : footer!,
+                    ),
                   ),
           ),
         ),
       );
+  }
+
+  /// مۆبایل: پەڕەکە خۆی سپییە. کۆمپیوتەر: کارتێکی سپی لە ناوەڕاستی پاشبنەمای کاڵدا، وەک پەڕەکانی تر
+  Widget _content(BuildContext context, bool wide) {
+    final bottom = 24 + (footer == null ? MediaQuery.paddingOf(context).bottom : 0.0);
+    if (!wide) return body ?? ListView(key: contentKey, padding: EdgeInsets.fromLTRB(16, 14, 16, bottom), children: children);
+    if (body != null) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: ProCard(padding: EdgeInsets.zero, child: body!),
+      );
+    }
+    return ListView(key: contentKey, padding: EdgeInsets.fromLTRB(16, 20, 16, bottom), children: [
+      ProCard(
+        padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      ),
+    ]);
+  }
 }
 
 /// کردنەوەی [AppWindow]: هەموو پەنجەرەکان بە هەمان ڕێکخستن

@@ -378,25 +378,25 @@ class StoreStockPreview extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(
-              fontSize: AppText.xs,
-              color: AppColors.muted,
-              fontWeight: FontWeight.w700,
-            ),
+            style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 2),
-          Text(
-            storeQty(v),
-            textDirection: TextDirection.ltr,
-            style: TextStyle(
-              fontSize: strong ? AppText.xl : AppText.lg,
-              fontWeight: FontWeight.w900,
-              color: strong ? color : AppColors.ink,
-            ),
-          ),
-          Text(
-            item.unit,
-            style: TextStyle(fontSize: AppText.tiny, color: AppColors.muted),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Flexible(
+                child: Text(
+                  storeQty(v),
+                  textDirection: TextDirection.ltr,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: strong ? color : AppColors.ink),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(item.unit, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+            ],
           ),
         ],
       ),

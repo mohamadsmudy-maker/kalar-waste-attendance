@@ -151,8 +151,8 @@ void main() {
     expect(find.text('3 شەفت بێ داتایە'), findsOneWidget);
     await t.tap(find.text('هەرێم محمد'));
     expect(opened, [1]);
-    await t.ensureVisible(find.textContaining('بێ غیاب ('));
-    await t.tap(find.textContaining('بێ غیاب ('));
+    await t.ensureVisible(find.textContaining('بێ غیاب  40'));
+    await t.tap(find.textContaining('بێ غیاب  40'));
     await t.pumpAndSettle();
     expect(find.text('کرێکار 39'), findsNothing);
     await t.ensureVisible(find.byKey(const Key('report-all')));

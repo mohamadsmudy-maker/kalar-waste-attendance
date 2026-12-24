@@ -123,7 +123,7 @@ class FuelAlert {
   String get title => switch (kind) {
     'twice' => 'دوو جار گاز لە یەک ڕۆژدا',
     'short' => 'دووبارە دوای تەنها ${kmSince ?? 0} کم',
-    _ => 'مەسرەفی زۆر: ${storeQty(rate ?? 0)} لیتر/١٠٠کم',
+    _ => 'مەسرەفی زۆر: ${storeQty(rate ?? 0)} لیتر بۆ هەر 100 کم',
   };
 
   String get detail => switch (kind) {

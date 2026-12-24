@@ -249,9 +249,8 @@ class _AlertRow extends StatelessWidget {
         child: InkWell(
           key: ValueKey('alert-$key'),
           onTap: onTap,
-          child: Container(
-            decoration: BoxDecoration(border: BorderDirectional(start: BorderSide(color: color, width: 4))),
-            padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Container(

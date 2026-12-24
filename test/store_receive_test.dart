@@ -110,13 +110,16 @@ void main() {
     ]);
   });
 
-  testWidgets('desktop: two columns, items on one side and the form on the other, no overflow', (t) async {
+  testWidgets('desktop: item and quantity on the right, the optional price and receipt on the left', (t) async {
     await _open(t, const Size(1400, 900));
     expect(t.takeException(), isNull);
     final grid = t.getRect(find.byKey(const Key('receive-item-1')));
     final qty = t.getRect(find.byKey(const Key('receive-qty')));
-    expect(grid.center.dx > qty.center.dx, isTrue); // RTL: کەرەستەکان لای ڕاست، فۆرم لای چەپ
-    expect((grid.top - qty.top).abs() < 200, isTrue);
+    final cost = t.getRect(find.byKey(const Key('receive-cost')));
+    final no = t.getRect(find.byKey(const Key('receive-no')));
+    expect(qty.top > grid.bottom, isTrue); // ١ کەرەستە، لە ژێریدا ٢ بڕ
+    expect(cost.right < qty.left, isTrue); // ٣ نرخ و ٤ وەسڵ لە لای چەپ
+    expect(no.top > cost.bottom && no.right <= cost.right + 1, isTrue);
     // کەرەستەی بەتاڵ بۆ هاتن هەڵدەبژێردرێت (نەماوە ≠ ناچالاک)
     await t.tap(find.byKey(const Key('receive-item-4')));
     await t.pump();

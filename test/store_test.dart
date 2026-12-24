@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/store/store_issue_screen.dart';
+import 'package:kalar_waste_attendance/screens/store/store_history.dart';
 import 'package:kalar_waste_attendance/screens/store/store_screen.dart';
 import 'package:kalar_waste_attendance/services/store_lot_service.dart';
 import 'package:kalar_waste_attendance/services/store_service.dart';
@@ -261,7 +262,7 @@ void main() {
     await t.tap(find.text('مێژوو'));
     await t.pumpAndSettle();
     expect(find.textContaining('درا بە ئەحمەد'), findsOneWidget);
-    expect(find.text('گەڕایەوە'), findsOneWidget);
+    expect(find.text('گەڕاندنەوە'), findsOneWidget);
     await t.binding.setSurfaceSize(null);
   });
 
@@ -321,7 +322,7 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    expect(find.text('-40 لیتر'), findsOneWidget);
+    expect(find.text('\u200e-40 لیتر'), findsOneWidget);
     expect(find.textContaining('40,000 دینار'), findsWidgets);
     await t.pumpWidget(
       MaterialApp(
@@ -420,7 +421,8 @@ void main() {
     });
     expect(m.returnable, isFalse);
     await t.pumpWidget(MaterialApp(home: Scaffold(body: MoveTile(m: m))));
-    expect(find.text('حاوێ  •  درا بە دلێر بۆ دابەشکردن'), findsOneWidget);
-    expect(find.text('−11'), findsOneWidget);
+    expect(find.text('حاوێ'), findsOneWidget);
+    expect(find.text('درا بە دلێر بۆ دابەشکردن'), findsOneWidget);
+    expect(find.textContaining('−11 دانە'), findsOneWidget);
   });
 }
