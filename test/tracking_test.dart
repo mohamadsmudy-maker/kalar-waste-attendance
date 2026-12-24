@@ -145,7 +145,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 100));
     expect(t.takeException(), isNull);
     expect(find.byIcon(Icons.directions_walk_rounded), findsWidgets);
-    // نەخشەکە دەبێت پانی هەبێت (پێشتر 0 بوو و بەتاڵ دەردەکەوت)
-    expect(t.getSize(find.byType(FlutterMap)).width, greaterThan(1000));
+    // نەخشەکە دەبێت پانی هەبێت (پێشتر 0 بوو و بەتاڵ دەردەکەوت)؛ شاشەی پان: 1400 − پانێڵی 420
+    expect(t.getSize(find.byType(FlutterMap)).width, 980);
   });
 }

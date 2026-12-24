@@ -2010,10 +2010,8 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : pts.isEmpty
                     ? attEmptyView(Icons.location_off_rounded, 'هیچ شوێنێک تۆمار نەکراوە')
-                    : Column(children: [
-                        Expanded(
-                          flex: 3,
-                          child: mapWithNotice(FlutterMap(
+                    : LayoutBuilder(builder: (context, cs) {
+                        final map = mapWithNotice(FlutterMap(
                             mapController: _map,
                             options: MapOptions(
                               initialCameraFit: pts.length > 1
@@ -2117,12 +2115,15 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                                     ),
                                   ),
                               ]),
-                              SimpleAttributionLayer.singleLink(text: 'OpenStreetMap'),
+                              ValueListenableBuilder<MapStyle>(
+                                valueListenable: mapStyle,
+                                builder: (_, st, _) => st == MapStyle.satellite
+                                    ? const SizedBox.shrink()
+                                    : SimpleAttributionLayer.singleLink(text: 'OpenStreetMap'),
+                              ),
                             ],
-                          )),
-                        ),
-                        // ▶️ Playback
-                        Container(
+                          ));
+                        final controls = Container(
                           color: AppColors.surface,
                           padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
                           child: Column(children: [
@@ -2173,10 +2174,8 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                               ]),
                             ),
                           ]),
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child: ListView(
+                        );
+                        final list = ListView(
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             children: [
                               for (final sg in tl.segments) _segTile(sg),
@@ -2212,9 +2211,27 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                                   ].join(' • ')),
                                 ),
                             ],
-                          ),
-                        ),
-                      ]),
+                          );
+                        // 🖥️ شاشەی پان: کۆنترۆڵ و لیست لە لایەک، نەخشە لە لای تر
+                        if (cs.maxWidth >= 1000) {
+                          return Row(children: [
+                            SizedBox(
+                              width: 420,
+                              child: Material(
+                                color: AppColors.surface,
+                                elevation: 2,
+                                child: Column(children: [controls, const Divider(height: 1), Expanded(child: list)]),
+                              ),
+                            ),
+                            Expanded(child: map),
+                          ]);
+                        }
+                        return Column(children: [
+                          Expanded(flex: 3, child: map),
+                          controls,
+                          Expanded(flex: 2, child: list),
+                        ]);
+                      }),
       ),
     );
   }
