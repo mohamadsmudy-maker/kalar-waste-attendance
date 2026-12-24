@@ -1071,7 +1071,7 @@ class _Stat extends StatelessWidget {
 
 /// ✏️ زیادکردن/گۆڕینی ئۆتۆمبێل؛ true ئەگەر پاشەکەوت کرا
 Future<bool> showVehicleEditor(BuildContext context, [Vehicle? v]) async =>
-    await showAttSheet<bool>(context, (_) => _VehicleDialog(vehicle: v)) == true;
+    await showAppWindow<bool>(context, (_) => _VehicleDialog(vehicle: v), maxWidth: 820) == true;
 
 class _VehicleDialog extends StatefulWidget {
   const _VehicleDialog({this.vehicle});
@@ -1141,16 +1141,8 @@ class _VehicleDialogState extends State<_VehicleDialog> {
     }
   }
 
-  InputDecoration _dec(String label, IconData icon, {String? hint}) => InputDecoration(
-        labelText: label,
-        hintText: hint,
-        prefixIcon: Icon(icon, color: AppColors.brand),
-        filled: true,
-        fillColor: AttSheetFrame.soft,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
-        focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide(color: AppColors.brand, width: 1.6)),
-      );
+  InputDecoration _dec(String label, IconData icon, {String? hint}) =>
+      InputDecoration(labelText: label, hintText: hint, prefixIcon: Icon(icon), counterText: '');
 
   static const _kindIcons = {
     'compactor': Icons.local_shipping_rounded,
@@ -1171,23 +1163,30 @@ class _VehicleDialogState extends State<_VehicleDialog> {
   @override
   Widget build(BuildContext context) {
     final d = _drivers.where((x) => x.id == _driver).firstOrNull;
-    return AttSheetFrame(
-      title: widget.vehicle == null ? 'ئۆتۆمبێلی نوێ' : 'گۆڕینی ${widget.vehicle!.name}',
-      subtitle: widget.vehicle == null ? 'زانیاری ئۆتۆمبێل و شۆفێرەکەی' : '${vehicleCode(widget.vehicle!.id)} • ${vehicleKinds[_kind] ?? _kind}',
-      accent: AppColors.brand,
+    final fresh = widget.vehicle == null;
+    Widget field(TextEditingController c, String label, IconData icon, {String? hint, bool number = false}) => TextField(
+          controller: c,
+          keyboardType: number ? TextInputType.number : null,
+          textInputAction: TextInputAction.next,
+          decoration: _dec(label, icon, hint: hint),
+        );
+    return AppWindow(
+      title: fresh ? 'ئۆتۆمبێلی نوێ' : 'گۆڕینی ${widget.vehicle!.name}',
+      subtitle: fresh ? 'تەنها ناو پێویستە؛ ئەوانی تر دواتریش دەتوانیت پڕ بکەیتەوە' : '${vehicleCode(widget.vehicle!.id)} • ${vehicleKinds[_kind] ?? _kind}',
       icon: _kindIcons[_kind] ?? Icons.local_shipping_rounded,
-      button: attSheetButton(
+      busy: _saving,
+      footer: appWindowButton(
         key: const Key('vehicle-save'),
-        label: widget.vehicle == null ? 'زیادکردنی ئۆتۆمبێل' : 'پاشەکەوتکردن',
+        label: fresh ? 'زیادکردنی ئۆتۆمبێل' : 'پاشەکەوتکردن',
         icon: Icons.check_rounded,
-        color: AppColors.brand,
         onPressed: _saving ? null : _save,
       ),
       children: [
-        AttSheetFrame.label('جۆر'),
         LayoutBuilder(builder: (context, cs) {
-          final w = (cs.maxWidth - 16) / 3;
-          return Wrap(spacing: 8, runSpacing: 8, children: [
+          // هەر پێنج جۆرەکە لە یەک ڕیزدا؛ شاشەی بچووک: ٣ + ٢
+          final cols = cs.maxWidth >= 520 ? vehicleKinds.length : 3;
+          final w = (cs.maxWidth - 8 * (cols - 1)) / cols;
+          return Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
             for (final e in vehicleKinds.entries)
               SizedBox(
                 width: w,
@@ -1200,81 +1199,49 @@ class _VehicleDialogState extends State<_VehicleDialog> {
               ),
           ]);
         }),
-        AttSheetFrame.label('ناسنامە'),
-        TextField(controller: _name, decoration: _dec('ناو / کۆد *', Icons.tag_rounded, hint: 'بۆ نموونە 225 یان کابیسە ٣')),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _plate,
-          textDirection: TextDirection.ltr,
-          textAlign: TextAlign.right,
-          decoration: _dec('ژمارەی تابلۆ', Icons.pin_rounded, hint: '12345 کەلار'),
-        ),
-        AttSheetFrame.label('تایبەتمەندی'),
-        Row(children: [
-          Expanded(flex: 3, child: TextField(controller: _model, decoration: _dec('مۆدێل / کۆمپانیا', Icons.factory_rounded))),
-          const SizedBox(width: 10),
-          Expanded(
-            flex: 2,
-            child: TextField(
-              controller: _year,
-              keyboardType: TextInputType.number,
-              decoration: _dec('ساڵ', Icons.calendar_today_rounded),
-            ),
-          ),
+        const SizedBox(height: 14),
+        ProGrid(minWidth: 250, maxCols: 2, gap: 12, children: [
+          field(_name, 'ناو / کۆد *', Icons.tag_rounded, hint: 'بۆ نموونە 225 یان کابیسە 3'),
+          field(_plate, 'ژمارەی تابلۆ', Icons.pin_rounded, hint: '12345 کەلار'),
+          field(_model, 'مۆدێل / کۆمپانیا', Icons.factory_rounded),
+          field(_year, 'ساڵی دروستکردن', Icons.calendar_today_rounded, number: true),
+          field(_color, 'ڕەنگ', Icons.palette_outlined),
+          field(_chassis, 'ژمارەی شاسی', Icons.qr_code_rounded),
         ]),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: TextField(controller: _color, decoration: _dec('ڕەنگ', Icons.palette_outlined))),
-          const SizedBox(width: 10),
-          Expanded(child: TextField(controller: _chassis, decoration: _dec('ژمارەی شاسی', Icons.qr_code_rounded))),
-        ]),
-        AttSheetFrame.label('شۆفێر'),
-        Material(
-          color: AttSheetFrame.soft,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: InkWell(
-            key: const Key('vehicle-driver'),
-            borderRadius: BorderRadius.circular(AppRadius.lg),
+        const SizedBox(height: 12),
+        ProGrid(minWidth: 300, maxCols: 2, gap: 12, children: [
+          ProCard(
+            inkKey: const Key('vehicle-driver'),
+            radius: AppRadius.lg,
+            padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
             onTap: _pickDriver,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(children: [
-                CircleAvatar(
-                  backgroundColor: d == null ? Colors.black12 : AppColors.mint,
-                  child: d == null
-                      ? Icon(Icons.person_add_alt_1_rounded, color: AppColors.muted)
-                      : Text(d.name.characters.first,
-                          style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.brand)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(d?.name ?? 'شۆفێر هەڵبژێرە', style: const TextStyle(fontWeight: FontWeight.w800)),
-                    Text(d == null ? 'شۆفێر لە ئەپەکەی خۆیەوە تۆماری ڕۆژانە دەنووسێت' : (d.phone.isEmpty ? 'شۆفێر' : d.phone),
-                        style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
-                  ]),
-                ),
-                Icon(Icons.chevron_right_rounded, color: AppColors.muted),
-              ]),
+            child: Row(children: [
+              ProIcon(d == null ? Icons.person_add_alt_1_rounded : Icons.person_rounded, color: d == null ? AppColors.muted : null),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(d?.name ?? 'شۆفێر هەڵبژێرە',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(d == null ? 'ئارەزوومەندانە' : (d.phone.isEmpty ? 'شۆفێر' : d.phone),
+                      style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+                ]),
+              ),
+              Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+            ]),
+          ),
+          ProCard(
+            radius: AppRadius.lg,
+            padding: EdgeInsets.zero,
+            child: ProSwitchTile(
+              title: _active ? 'چالاکە' : 'ناچالاکە',
+              subtitle: 'ناچالاک لە لیست و ڕاپۆرتدا ناژمێردرێت',
+              icon: _active ? Icons.check_circle_rounded : Icons.pause_circle_rounded,
+              value: _active,
+              onChanged: (v) => setState(() => _active = v),
             ),
           ),
-        ),
-        const SizedBox(height: 10),
-        Container(
-          decoration: BoxDecoration(
-            color: (_active ? AppColors.present : AppColors.absent).withValues(alpha: .07),
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-          ),
-          child: SwitchListTile(
-            secondary: Icon(_active ? Icons.check_circle_rounded : Icons.pause_circle_rounded,
-                color: _active ? AppColors.present : AppColors.absent),
-            title: Text(_active ? 'چالاکە' : 'ناچالاکە', style: const TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text('ئۆتۆمبێلی ناچالاک لە لیست و ڕاپۆرتەکاندا ناژمێردرێت', style: TextStyle(fontSize: AppText.sm)),
-            value: _active,
-            onChanged: (v) => setState(() => _active = v),
-          ),
-        ),
-        AttSheetFrame.label('تێبینی'),
+        ]),
+        const SizedBox(height: 12),
         TextField(controller: _note, maxLength: 300, minLines: 1, maxLines: 3, decoration: _dec('تێبینی', Icons.notes_rounded)),
       ],
     );
@@ -1291,8 +1258,11 @@ class _KindTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: selected ? AppColors.brand : AttSheetFrame.soft,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        color: selected ? AppColors.fill(AppColors.brand) : AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: BorderSide(color: selected ? AppColors.fill(AppColors.brand) : AppColors.line),
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: onTap,

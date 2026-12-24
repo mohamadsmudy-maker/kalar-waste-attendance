@@ -1,6 +1,7 @@
 // lib/screens/admin/vehicle_drivers_screen.dart
 //
-// 👥 لیستی شۆفێر و کۆدی ئۆتۆمبێلەکەی: ناو، کۆد (KV-0030)، تابلۆ، مۆبایل. گەڕان، فلتەر، کۆپی و PDF.
+// 👥 لیستی شۆفێر و کۆدی ئۆتۆمبێلەکەی: ناو، کۆد (KV-0030)، تابلۆ، مۆبایل. گەڕان، فلتەر، ڕیزکردن، کۆپی و PDF.
+// دەستلێدان لە کارتێک ← ستیکەری QR؛ دەستلێدان لە کۆدەکە ← کۆپی.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,6 +9,7 @@ import '../../services/file_export.dart';
 import '../../services/hub_pdf.dart';
 import '../../services/ops_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 import '../workshop/vehicle_stats_screen.dart' show vehicleCode;
 import 'vehicles_tab.dart' show showVehicleQr;
@@ -30,6 +32,9 @@ class _VehicleDriversScreenState extends State<VehicleDriversScreen> {
   bool _busy = false;
   String _q = '';
   _DFilter _filter = _DFilter.all;
+
+  /// ڕیزکردن بەپێی ناوی شۆفێر (دەنا ژمارەی ئۆتۆمبێل)
+  bool _byDriver = false;
 
   @override
   void initState() {
@@ -63,7 +68,15 @@ class _VehicleDriversScreenState extends State<VehicleDriversScreen> {
             (q.isEmpty || '${v.name} ${v.plate ?? ''} ${v.driverName ?? ''} ${v.driverPhone ?? ''} ${vehicleCode(v.id)}'.toLowerCase().contains(q)))
           v,
     ];
-    l.sort((a, b) => (a.driverName ?? '\uffff').compareTo(b.driverName ?? '\uffff'));
+    int byName(VehicleInfo a, VehicleInfo b) {
+      final x = int.tryParse(a.name.trim()), y = int.tryParse(b.name.trim());
+      return x != null && y != null ? x.compareTo(y) : a.name.compareTo(b.name);
+    }
+
+    l.sort((a, b) {
+      final c = _byDriver ? (a.driverName ?? '\uffff').compareTo(b.driverName ?? '\uffff') : 0;
+      return c != 0 ? c : byName(a, b);
+    });
     return l;
   }
 
@@ -109,42 +122,44 @@ class _VehicleDriversScreenState extends State<VehicleDriversScreen> {
     final all = (_all ?? const <VehicleInfo>[]).where((v) => v.active).toList();
     final withD = all.where(_has).length;
     final shown = _shown;
-    Widget kpi(String key, IconData icon, String label, int n, Color c, _DFilter f) => Expanded(
-          child: Material(
-            color: _filter == f ? c.withValues(alpha: .12) : AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            child: InkWell(
-              key: Key('vd-$key'),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              onTap: () => setState(() => _filter = _filter == f ? _DFilter.all : f),
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  border: Border.all(color: _filter == f ? c : AppColors.line, width: _filter == f ? 1.4 : 1),
-                ),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(icon, color: c, size: 20),
-                  const SizedBox(height: 4),
-                  Text('$n', style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: c)),
-                  Text(label, style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
-                ]),
-              ),
-            ),
-          ),
+    Widget stat(String key, IconData icon, String label, int n, Color c, _DFilter f) => ProStat(
+          inkKey: Key('vd-$key'),
+          icon: icon,
+          label: label,
+          value: '$n',
+          color: c,
+          quiet: n == 0,
+          selected: _filter == f,
+          onTap: () => setState(() => _filter = _filter == f ? _DFilter.all : f),
         );
+    final search = TextField(
+      key: const Key('vd-search'),
+      onChanged: (v) => setState(() => _q = v.trim()),
+      decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'گەڕان: شۆفێر، کۆد، مۆبایل، تابلۆ…'),
+    );
+    final sort = SegmentedButton<bool>(
+      key: const Key('vd-sort'),
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(value: false, icon: Icon(Icons.tag_rounded), label: Text('ژمارە', maxLines: 1)),
+        ButtonSegment(value: true, icon: Icon(Icons.sort_by_alpha_rounded), label: Text('شۆفێر', maxLines: 1)),
+      ],
+      selected: {_byDriver},
+      onSelectionChanged: (x) => setState(() => _byDriver = x.first),
+    );
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
+        backgroundColor: AppColors.paper,
         appBar: AppBar(
-          title: const Text('شۆفێر و کۆدی ئۆتۆمبێل', style: TextStyle(fontWeight: FontWeight.w900)),
+          title: const Text('شۆفێر و کۆدی ئۆتۆمبێل'),
           actions: [
             IconButton(
               key: const Key('vd-pdf'),
               tooltip: 'PDF',
               onPressed: _busy || shown.isEmpty ? null : _pdf,
               icon: _busy
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : const Icon(Icons.picture_as_pdf_rounded),
             ),
           ],
@@ -155,109 +170,89 @@ class _VehicleDriversScreenState extends State<VehicleDriversScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : RefreshIndicator(
                     onRefresh: _load,
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 40),
-                      children: [
-                        Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 900),
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                              Row(children: [
-                                kpi('all', Icons.local_shipping_rounded, 'ئۆتۆمبێل', all.length, AppColors.brand, _DFilter.all),
-                                const SizedBox(width: 8),
-                                kpi('with', Icons.badge_rounded, 'بە شۆفێر', withD, attBlue, _DFilter.withDriver),
-                                const SizedBox(width: 8),
-                                kpi('no', Icons.person_off_rounded, 'بێ شۆفێر', all.length - withD, AppColors.hiVis, _DFilter.noDriver),
-                              ]),
-                              const SizedBox(height: 10),
-                              TextField(
-                                key: const Key('vd-search'),
-                                onChanged: (v) => setState(() => _q = v.trim()),
-                                decoration: InputDecoration(
-                                  isDense: true,
-                                  filled: true,
-                                  fillColor: AppColors.surface,
-                                  prefixIcon: const Icon(Icons.search_rounded),
-                                  hintText: 'گەڕان: شۆفێر، کۆد، مۆبایل، تابلۆ…',
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              if (shown.isEmpty)
-                                attEmptyView(Icons.search_off_rounded, 'هیچ ئەنجامێک نییە')
-                              else
-                                for (final v in shown) _row(v),
-                            ]),
-                          ),
-                        ),
-                      ],
-                    ),
+                    child: ProPage(children: [
+                      ProGrid(minWidth: 110, maxCols: 3, minCols: MediaQuery.textScalerOf(context).scale(1) > 1.4 ? 1 : 3, children: [
+                        stat('all', Icons.local_shipping_rounded, 'ئۆتۆمبێل', all.length, AppColors.brand, _DFilter.all),
+                        stat('with', Icons.badge_rounded, 'بە شۆفێر', withD, AppColors.present, _DFilter.withDriver),
+                        stat('no', Icons.person_off_rounded, 'بێ شۆفێر', all.length - withD, AppColors.hiVisText, _DFilter.noDriver),
+                      ]),
+                      const SizedBox(height: 12),
+                      LayoutBuilder(
+                        builder: (_, c) => c.maxWidth >= 700
+                            ? Row(children: [Expanded(child: search), const SizedBox(width: 12), sort])
+                            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [search, const SizedBox(height: 10), sort]),
+                      ),
+                      const SizedBox(height: 14),
+                      if (shown.isEmpty)
+                        attEmptyView(Icons.search_off_rounded, 'هیچ ئەنجامێک نییە')
+                      else
+                        ProGrid(minWidth: 320, maxCols: 3, children: [for (final v in shown) _card(v)]),
+                    ]),
                   ),
       ),
     );
   }
 
-  Widget _row(VehicleInfo v) {
+  Widget _card(VehicleInfo v) {
     final has = _has(v);
     final code = vehicleCode(v.id);
+    final number = ProVehicleBadge.isNumber(v.name);
     final bigText = MediaQuery.textScalerOf(context).scale(1) > 1.4;
-    final chip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.xl)),
-      child: Text(code,
-          textDirection: TextDirection.ltr, style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .5, color: AppColors.brand)),
-    );
-    return Container(
-      key: Key('vd-row-${v.id}'),
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: has ? AppColors.line : AppColors.hiVis.withValues(alpha: .5)),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        onTap: () => showVehicleQr(context, Vehicle(id: v.id, name: v.name, plate: v.plate)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-          child: Row(children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: has ? AppColors.mint : AppColors.hiVis.withValues(alpha: .12),
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: Icon(has ? Icons.person_rounded : Icons.person_off_rounded, color: has ? AppColors.brand : AppColors.hiVisText),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(has ? v.driverName! : 'شۆفێر دیاری نەکراوە',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: has ? AppColors.ink : AppColors.muted)),
-                const SizedBox(height: 2),
-                Text([v.name, if (v.plate?.isNotEmpty ?? false) v.plate!].join(' • '),
-                    maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
-                if ((v.driverPhone ?? '').isNotEmpty)
-                  Text(v.driverPhone!, textDirection: TextDirection.ltr, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
-                // دەقی گەورە: کۆدەکە لە ژێر ناو، بۆ ئەوەی زانیارییەکان جێیان ببێتەوە
-                if (bigText) Padding(padding: const EdgeInsets.only(top: 6), child: chip),
-              ]),
-            ),
-            if (!bigText) chip,
-            IconButton(
-              tooltip: 'کۆپی کۆد',
-              icon: Icon(Icons.copy_rounded, size: 20, color: AppColors.muted),
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: code));
-                if (mounted) attSnack(context, '$code کۆپی کرا');
-              },
-            ),
-          ]),
+    final sub = [if (!number) v.name, if ((v.driverPhone ?? '').isNotEmpty) v.driverPhone!];
+    final chip = Tooltip(
+      message: 'کۆپی کۆد',
+      child: Material(
+        color: AppColors.mint,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: InkWell(
+          key: Key('vd-copy-${v.id}'),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          onTap: () async {
+            await Clipboard.setData(ClipboardData(text: code));
+            if (mounted) attSnack(context, '$code کۆپی کرا');
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(code,
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .4, fontSize: AppText.md, color: AppColors.deepText)),
+              const SizedBox(width: 7),
+              Icon(Icons.copy_rounded, size: 15, color: AppColors.deepText),
+            ]),
+          ),
         ),
       ),
+    );
+    return ProCard(
+      key: Key('vd-row-${v.id}'),
+      radius: AppRadius.lg,
+      border: has ? null : AppColors.hiVisText.withValues(alpha: .35),
+      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+      onTap: () => showVehicleQr(context, Vehicle(id: v.id, name: v.name, plate: v.plate)),
+      child: Row(children: [
+        ProVehicleBadge(v.name),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(has ? v.driverName! : 'شۆفێر دیاری نەکراوە',
+                maxLines: bigText ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w900, height: 1.4, color: has ? AppColors.ink : AppColors.fg(AppColors.hiVisText))),
+            if (sub.isNotEmpty || (v.plate?.isNotEmpty ?? false))
+              // شوێنی تەسک: تابلۆکە دەچێتە دێڕی خوارەوە، ژمارەی مۆبایل نابڕدرێت
+              Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                if (sub.isNotEmpty)
+                  Text(sub.join(' • '),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+                if (v.plate?.isNotEmpty ?? false) ProPlate(v.plate!),
+              ]),
+            // دەقی گەورە: کۆدەکە لە ژێر ناو، بۆ ئەوەی زانیارییەکان جێیان ببێتەوە
+            if (bigText) Padding(padding: const EdgeInsets.only(top: 6), child: chip),
+          ]),
+        ),
+        if (!bigText) ...[const SizedBox(width: 8), chip],
+      ]),
     );
   }
 }
