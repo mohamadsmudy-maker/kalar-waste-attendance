@@ -177,7 +177,7 @@ void main() {
   });
 
   testWidgets('every pin size points exactly at its place', (t) async {
-    for (final (size, label) in [(22.0, true), (34.0, false), (42.0, false), (44.0, false), (48.0, false)]) {
+    for (final (size, label) in [(22.0, true), (34.0, false), (40.0, true), (42.0, false), (44.0, false), (48.0, false)]) {
       await t.pumpWidget(MaterialApp(
         home: FlutterMap(
           key: ValueKey(size),

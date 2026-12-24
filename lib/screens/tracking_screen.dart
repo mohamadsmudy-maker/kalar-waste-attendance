@@ -4,6 +4,7 @@
 // دوایین شوێنی، و ڕێڕەوی هەر کرێکارێک لەسەر نەخشە (OpenStreetMap، بێ کلیل).
 // ⚠️ ئاگادارییەکان: چاودێر و ئەپ یەک ناڵێن، یان دوو مۆبایل پێکەوە ڕۆیشتوون.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -324,6 +325,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
 
   /// 🗺️ نەخشەی تەواو: هەر گۆڕانێک لێرە نەخشە کراوەکەش نوێ دەکاتەوە
   final _rev = ValueNotifier<int>(0);
+
+  /// کەسی هەڵبژێردراو لە لیستی لای نەخشەی تەواو (نیشانەکەی گەورەتر دەبێت)
+  int? _focus;
   final _search = TextEditingController();
   String _query = '';
 
@@ -785,7 +789,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
             for (final i in withPos)
               pinMarker(
                 LatLng(i.lastLat!, i.lastLng!),
-                size: 22,
+                size: _focus == i.workerId ? 40 : 22,
                 color: _pinColor(i),
                 label: _PinLabel(i.isSupervisor ? '👤 ${i.name}' : i.name, _pinColor(i), accuracy: i.lastAcc),
                 onTap: onTap == null ? null : () => onTap(i),
@@ -971,6 +975,122 @@ class _TrackingScreenState extends State<TrackingScreen> {
         ),
       );
 
+  static const double _sideW = 380;
+
+  /// کرتە لە ناوێک: نەخشەکە دەچێتە سەر شوێنەکەی؛ ئەگەر شوێنی نەبوو زانیارییەکەی دەکرێتەوە
+  void _focusOn(BuildContext ctx, MapController ctrl, DutyOverview i) {
+    if (i.lastLat == null) {
+      _personSheet(ctx, i);
+      return;
+    }
+    setState(() => _focus = i.workerId);
+    try {
+      ctrl.move(LatLng(i.lastLat!, i.lastLng!), math.max(ctrl.camera.zoom, 17));
+    } catch (_) {}
+  }
+
+  Widget _sidePanel(BuildContext ctx, MapController ctrl, List<DutyOverview> shown, List<DutyOverview> pos, String q) =>
+      Material(
+        key: const ValueKey('full-map-side'),
+        color: AppColors.surface,
+        elevation: 4,
+        shadowColor: const Color(0x44000000),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        clipBehavior: Clip.antiAlias,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            child: Row(children: [
+              Text('${shown.length} کەس',
+                  style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: AppColors.fg(Color(0xFF1C2B23)))),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700)),
+              ),
+              Icon(Icons.place_rounded, size: 15, color: attGreen),
+              const SizedBox(width: 3),
+              Text('${pos.length} لەسەر نەخشە',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, color: attGreen)),
+            ]),
+          ),
+          Divider(height: 1, color: AppColors.line),
+          Expanded(
+            child: _items == null
+                ? const Center(child: CircularProgressIndicator())
+                : shown.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Text(q.isEmpty ? 'هیچ کەسێک لەم بەشەدا نییە' : 'کەس بە ناوی «$q» نەدۆزرایەوە',
+                              textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        itemCount: shown.length,
+                        separatorBuilder: (_, _) => Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.line),
+                        itemBuilder: (_, k) => _sideRow(ctx, ctrl, shown[k]),
+                      ),
+          ),
+        ]),
+      );
+
+  Widget _sideRow(BuildContext ctx, MapController ctrl, DutyOverview i) {
+    final st = _statusOf(i);
+    final (String text, Color c) = switch (st) {
+      'working' => ('لە کاردایە • ${attTime(i.startedAt!)}', attGreen),
+      'done' => ('تەواوی کرد', Colors.blueGrey),
+      'not' => ('دەستی بە کار نەکردووە', attRed),
+      _ => (i.onLeave ? 'مۆڵەتی هەیە' : 'بێ مۆبایل', attBlue),
+    };
+    final sel = _focus == i.workerId;
+    final hasPos = i.lastLat != null;
+    return Material(
+      color: sel ? attGreen.withValues(alpha: .10) : Colors.transparent,
+      child: InkWell(
+        key: ValueKey('side-${i.workerId}'),
+        onTap: () => _focusOn(ctx, ctrl, i),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+          child: Row(children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(i.isSupervisor ? '👤 ${i.name}' : i.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontWeight: FontWeight.w800, color: sel ? attGreen : null)),
+                Text('${_teamName(i.team)} • $text',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
+              ]),
+            ),
+            Tooltip(
+              message: hasPos ? 'لەسەر نەخشەیە' : 'شوێنی نییە',
+              child: Icon(hasPos ? Icons.place_rounded : Icons.location_off_rounded,
+                  size: 18, color: hasPos ? _pinColor(i) : AppColors.line),
+            ),
+            IconButton(
+              tooltip: 'زانیاری',
+              visualDensity: VisualDensity.compact,
+              icon: Icon(Icons.info_outline_rounded, size: 20, color: AppColors.muted),
+              onPressed: () => _personSheet(ctx, i),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Widget _fullMap(BuildContext ctx, MapController ctrl) {
     final items = _items ?? const <DutyOverview>[];
     final q = _query.trim();
@@ -982,7 +1102,12 @@ class _TrackingScreenState extends State<TrackingScreen> {
     final shown = _status == 'all' ? ordered : ordered.where((i) => _statusOf(i) == _status).toList();
     final pos = shown.where((i) => i.lastLat != null).toList();
     final h = MediaQuery.of(ctx).size.height;
-    final pad = EdgeInsets.fromLTRB(66, 184, 122, h * .2 + 20); // ڕاست: ستوونی دوگمەکان + نیوەی ناوێک
+    // 🖥️ شاشەی پان: لیست لە لای چەپ، لە جیاتی لیستی خوارەوە
+    final wide = MediaQuery.of(ctx).size.width >= 1000;
+    final bottomGap = wide ? 0.0 : h * .2;
+    final pad = wide
+        ? const EdgeInsets.fromLTRB(_sideW + 40, 184, 122, 40)
+        : EdgeInsets.fromLTRB(66, 184, 122, h * .2 + 20); // ڕاست: ستوونی دوگمەکان + نیوەی ناوێک
     int n(String k) => k == 'all' ? ordered.length : ordered.where((i) => _statusOf(i) == k).length;
     final opts = [
       ('all', 'هەموو', const Color(0xFF1C2B23)),
@@ -1087,7 +1212,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
           // ── دوگمەکانی لای نەخشە ──
           PositionedDirectional(
             start: 12,
-            bottom: h * .2 + 14,
+            bottom: bottomGap + 14,
             child: Material(
               color: AppColors.surface,
               elevation: 3,
@@ -1123,7 +1248,18 @@ class _TrackingScreenState extends State<TrackingScreen> {
             ),
           ),
 
+          // ── 🖥️ لیست لە لای چەپ (شاشەی پان) ──
+          if (wide)
+            PositionedDirectional(
+              end: 12,
+              top: 110,
+              bottom: 12,
+              width: _sideW,
+              child: _sidePanel(ctx, ctrl, shown, pos, q),
+            ),
+
           // ── لیست لە خوارەوە ──
+          if (!wide)
           DraggableScrollableSheet(
             initialChildSize: .2,
             minChildSize: .1,
