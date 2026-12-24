@@ -732,7 +732,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
   Future<void> _hoodTapped(Neighborhood h, List<DutyOverview> withPos) async {
     setState(() => _selHood = h.name);
     final inside = [for (final i in withPos) if (h.contains(i.lastLat!, i.lastLng!)) i];
-    await showHoodSheet(context, h, people: [for (final i in inside) i.name]);
+    await showHoodSheet(context, h, people: [for (final i in inside) (i.name, LatLng(i.lastLat!, i.lastLng!))]);
     if (mounted) setState(() => _selHood = null);
   }
 
@@ -1644,9 +1644,17 @@ List<Widget> hoodLayers(List<Neighborhood> hoods, {String? selected, void Functi
       ]),
     ];
 
-/// پەنجەرەی زانیاری گەڕەک
-Future<void> showHoodSheet(BuildContext context, Neighborhood h, {List<String>? people}) {
+/// پەیجی زانیاری گەڕەک: نەخشەی گەڕەکەکە، ژمارەکان و ئەوانەی ئێستا لەوێن
+/// [people]: ناو و دوایین شوێنی ئەو کەسانەی ئێستا لە ناو گەڕەکەکەن (null = نازانرێت، بۆ نموونە لە نەخشەی تر)
+Future<void> showHoodSheet(BuildContext context, Neighborhood h, {List<(String, LatLng)>? people}) {
   final c = Color(neighborhoodColor(h.name));
+  final pts = h.points;
+  var perimeter = 0.0;
+  const dist = Distance();
+  for (var i = 0; i < pts.length; i++) {
+    perimeter += dist.as(LengthUnit.Meter, pts[i], pts[(i + 1) % pts.length]);
+  }
+  final km = perimeter / 1000;
   return showAppPage(
     context,
     (ctx) => AttSheetFrame(
@@ -1656,25 +1664,68 @@ Future<void> showHoodSheet(BuildContext context, Neighborhood h, {List<String>? 
       accent: c,
       button: attSheetButton(label: 'داخستن', icon: Icons.close_rounded, color: c, onPressed: () => Navigator.pop(ctx)),
       children: [
+        // 🗺️ نەخشەی گەڕەکەکە
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          child: SizedBox(
+            height: 260,
+            child: pts.length < 3
+                ? ColoredBox(color: AppColors.wash)
+                : FlutterMap(
+                    key: const Key('hood-map'),
+                    options: MapOptions(
+                      initialCameraFit: CameraFit.coordinates(coordinates: pts, padding: const EdgeInsets.all(28)),
+                      interactionOptions: const InteractionOptions(flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag),
+                    ),
+                    children: [
+                      osmTiles(),
+                      PolygonLayer(polygons: [
+                        Polygon(points: pts, color: c.withValues(alpha: .18), borderColor: c, borderStrokeWidth: 3),
+                      ]),
+                      if (people != null && people.isNotEmpty)
+                        MarkerLayer(markers: [
+                          for (final (_, at) in people) pinMarker(at, color: c),
+                        ]),
+                    ],
+                  ),
+          ),
+        ),
+        const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: _hoodStat(Icons.square_foot_rounded, '${h.areaKm2.toStringAsFixed(2)} کم چوارگۆشە', 'ڕووبەر', attOrange)),
+          Expanded(child: _hoodStat(Icons.square_foot_rounded, '${h.areaKm2.toStringAsFixed(2)} کم²', 'ڕووبەر', attOrange)),
+          const SizedBox(width: 10),
+          Expanded(child: _hoodStat(Icons.straighten_rounded, '${km.toStringAsFixed(1)} کم', 'دەوری سنوور', AppColors.brand)),
           if (people != null) ...[
             const SizedBox(width: 10),
-            Expanded(child: _hoodStat(Icons.groups_rounded, '${people.length}', 'کەس لێرەیە', c)),
+            Expanded(child: _hoodStat(Icons.groups_rounded, '${people.length}', 'ئێستا لێرەن', c)),
           ],
         ]),
-        if (people != null && people.isNotEmpty) ...[
-          const SizedBox(height: 14),
+        if (people != null) ...[
           AttSheetFrame.label('ئەوانەی ئێستا لەم گەڕەکەدان'),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final n in people)
-              Chip(
-                avatar: Icon(Icons.person_rounded, size: 16, color: c),
-                label: Text(n, style: const TextStyle(fontWeight: FontWeight.w700)),
-                side: BorderSide(color: c.withValues(alpha: .4)),
-                backgroundColor: c.withValues(alpha: .08),
-              ),
-          ]),
+          if (people.isEmpty)
+            Container(
+              key: const Key('hood-empty'),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.lg)),
+              child: Row(children: [
+                Icon(Icons.person_search_rounded, color: AppColors.muted),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text('ئێستا هیچ کەسێک کە دەستی بە کار کردبێت لەم گەڕەکەدا نییە',
+                      style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
+                ),
+              ]),
+            )
+          else
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final (n, _) in people)
+                Chip(
+                  avatar: Icon(Icons.person_rounded, size: 16, color: c),
+                  label: Text(n, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  side: BorderSide(color: c.withValues(alpha: .4)),
+                  backgroundColor: c.withValues(alpha: .08),
+                ),
+            ]),
         ],
       ],
     ),
