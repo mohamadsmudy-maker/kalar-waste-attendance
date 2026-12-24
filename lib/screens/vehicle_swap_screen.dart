@@ -12,6 +12,7 @@ import '../theme.dart';
 import 'attendance_widgets.dart';
 import 'qr_scan_screen.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/refresh_bus.dart';
 
 const _swapPurple = Color(0xFF4B3F8F);
 const _swapAmber = Color(0xFFC98A0B);
@@ -687,7 +688,10 @@ class VehicleSwapsScreen extends StatefulWidget {
 
 enum _SwapFilter { pending, today, week, month }
 
-class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> {
+class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> with RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   List<VehicleSwap>? _all;
   bool _error = false;
   _SwapFilter _f = _SwapFilter.pending;

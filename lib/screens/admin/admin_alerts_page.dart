@@ -68,6 +68,39 @@ List<(String, int)> _summaryParts(AdminAlerts a) => [
           if ((a.counts[k.$1] ?? 0) > 0) (_short(k.$1), a.counts[k.$1]!),
     ];
 
+/// بەشێکی ئاگادارییەکان بۆ شاشەی سەرەتا: یەک دێڕ، کە بە کلیک پەیجەکەی دەکرێتەوە
+typedef AlertBoard = ({String title, IconData icon, Color color, int n, String about, List<String> keys});
+
+/// هەمیشە هەمان چوار دێڕ بە هەمان ڕیز، بۆ ئەوەی چاو فێری شوێنەکانیان ببێت
+List<AlertBoard> adminAlertBoard(AdminAlerts a) {
+  AlertBoard of(String title, IconData icon, Color color, List<AlertKind> kinds) {
+    final on = [for (final k in kinds) if ((a.counts[k.$1] ?? 0) > 0) k];
+    return (
+      title: title,
+      icon: icon,
+      color: color,
+      n: on.fold(0, (s, k) => s + a.counts[k.$1]!),
+      about: [for (final k in on) '${k.$2} ${a.counts[k.$1]}'].join(' • '),
+      keys: [for (final k in on) k.$1],
+    );
+  }
+
+  final [(_, field), (_, asks), (_, cars)] = adminAlertGroups;
+  return [
+    of('کرێکارانی سەر کار', Icons.engineering_rounded, AppColors.absent, field),
+    (
+      title: 'لیستی ئامادەبوون',
+      icon: Icons.fact_check_rounded,
+      color: AppColors.hiVisText,
+      n: a.notSubmitted.length,
+      about: a.notSubmitted.isEmpty ? '' : 'نەنێردراوە: ${a.notSubmitted.join('، ')}',
+      keys: [if (a.notSubmitted.isNotEmpty) 'not_submitted'],
+    ),
+    of('داواکاری و پەسەندکردن', Icons.inbox_rounded, const Color(0xFF2B57A8), asks),
+    of('ئۆتۆمبێل و مەخزەن', Icons.local_shipping_rounded, const Color(0xFF2F4A5C), cars),
+  ];
+}
+
 /// دوگمەی ئاگادارییەکان لە ماڵەوە
 class AdminAlertsTile extends StatelessWidget {
   const AdminAlertsTile({super.key, required this.alerts, required this.onOpen});
@@ -135,8 +168,15 @@ class AdminAlertsTile extends StatelessWidget {
 }
 
 /// پەیجی ئاگادارییەکان
-Future<void> showAdminAlerts(BuildContext context, AdminAlerts a, void Function(String key) onOpen) =>
+/// [only]: تەنها ئەم کلیلانە (یەک بەش)
+Future<void> showAdminAlerts(BuildContext context, AdminAlerts all, void Function(String key) onOpen, {List<String>? only}) =>
     showAppPage<void>(context, (ctx) {
+      final a = only == null
+          ? all
+          : AdminAlerts(
+              {for (final e in all.counts.entries) if (only.contains(e.key)) e.key: e.value},
+              only.contains('not_submitted') ? all.notSubmitted : const [],
+            );
       void open(String key) {
         Navigator.of(ctx).pop();
         onOpen(key);

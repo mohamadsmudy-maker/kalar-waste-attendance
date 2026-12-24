@@ -86,7 +86,6 @@ void main() {
               child: HomeDashboard(
                 month: DateTime(2026, 12),
                 loaders: demoLoaders(),
-                openComplaints: 2,
                 openRepairs: 1,
                 onOpen: opened.add,
               ),
@@ -100,7 +99,7 @@ void main() {
 
     // کۆی پارەی دەدرێت: ٤ × ٤٥٠٬٠٠٠ − ٣٠٬٠٠٠ − ١٠٬٠٠٠ + ٢٥٬٠٠٠
     expect(
-      find.text('${AttendanceService.money(1785000)}\u00A0د.'),
+      find.text('${AttendanceService.money(1785000)}  دینار'),
       findsOneWidget,
     );
     expect(find.text('4 کەس لە لیستی مووچە'), findsOneWidget);
@@ -115,7 +114,8 @@ void main() {
     expect(find.text('3 چاککردنەوە • 4 ڕۆژ وەستان'), findsOneWidget);
     expect(find.text('2 چالاک'), findsOneWidget);
     expect(find.text('1 بەسەرچووە'), findsOneWidget);
-    expect(find.byKey(const ValueKey('dash-complaints')), findsNothing);
+    expect(find.text('1 کراوە'), findsOneWidget, reason: 'open repairs beside the workshop cost');
+    expect(find.text('ڕۆژی بێ پارە'), findsOneWidget, reason: 'absent or never recorded, not only absent');
 
     for (final k in [
       'pay',

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../services/attendance_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
+import '../../widgets/refresh_bus.dart';
 
 /// تاقیکردنەوە/وێنە: مۆڵەتەکان بێ Supabase
 @visibleForTesting
@@ -24,7 +25,10 @@ class LeavesTab extends StatefulWidget {
   State<LeavesTab> createState() => _LeavesTabState();
 }
 
-class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixin {
+class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixin, RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   List<Leave>? _items;
   bool _history = false;
 

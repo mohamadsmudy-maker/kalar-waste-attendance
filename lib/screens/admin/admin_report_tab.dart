@@ -23,7 +23,10 @@ class _ReportTab extends StatefulWidget {
   State<_ReportTab> createState() => _ReportTabState();
 }
 
-class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMixin {
+class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMixin, RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   String? _team;
   List<AttReportRow>? _rows;
@@ -459,10 +462,11 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
   Widget _hero(List<AttReportRow> rows) {
     num sum(num Function(AttReportRow) f) => rows.fold<num>(0, (a, r) => a + f(r));
     final net = sum((r) => r.net), absence = sum((r) => r.absenceDeduction), fines = sum((r) => r.deductions);
-    const paid = Color(0xFF7FE0A8), lost = Color(0xFFFF9C8E), extra = AppColors.gold;
+    const lost = Color(0xFFFF9C8E), extra = AppColors.gold;
     final stats = <(IconData, String, num, String, Color)>[
       (Icons.account_balance_wallet_rounded, 'کۆی مووچە', sum((r) => r.salary), '', Colors.white),
-      (Icons.event_busy_rounded, 'ئامادەنەبوون', absence, '−', lost),
+      // نەهاتوو یان لیستی نەنێردراو: هەردووکیان بێ پارەن
+      (Icons.event_busy_rounded, 'ڕۆژی بێ پارە', absence, '−', lost),
       (Icons.remove_circle_outline_rounded, 'لێبڕین', fines, '−', lost),
       (Icons.add_circle_outline_rounded, 'ئیزافی', sum((r) => r.overtime), '+', extra),
     ];
@@ -517,28 +521,22 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     ]);
 
     // هێڵێک: لە کۆی مووچە و ئیزافی چەندی دەدرێت و چەندی کەم بووەتەوە
-    final parts = [('دەدرێت', net, paid), ('ئامادەنەبوون', absence, lost), ('لێبڕین', fines, extra)];
+    final parts = [
+      ('دەدرێت', net, ProPay.paid(onDark: true)),
+      ('ڕۆژی بێ پارە', absence, ProPay.unpaid(onDark: true)),
+      ('لێبڕین', fines, ProPay.fine(onDark: true)),
+    ];
     final whole = parts.fold<num>(0, (a, x) => a + math.max(0, x.$2));
     final bar = whole <= 0
         ? null
         : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: Row(children: [
-                for (final (_, v, c) in parts)
-                  if (v > 0)
-                    Expanded(
-                      flex: math.max(1, (v / whole * 1000).round()),
-                      child: Container(height: 8, margin: const EdgeInsetsDirectional.only(end: 2), color: c),
-                    ),
-              ]),
-            ),
+            ProSplitBar([for (final (l, v, c) in parts) ('$l: ${AttendanceService.money(v)} دینار', v, c)]),
             const SizedBox(height: 8),
             Wrap(spacing: 18, runSpacing: 4, children: [
               for (final (label, v, c) in parts)
                 if (v > 0)
                   Row(mainAxisSize: MainAxisSize.min, children: [
-                    Container(width: 9, height: 9, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
+                    ProSwatch(c),
                     const SizedBox(width: 6),
                     Text('$label ', style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm)),
                     Text('${v / whole < .01 ? '<1' : (v / whole * 100).round()}٪',

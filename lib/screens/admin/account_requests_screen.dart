@@ -9,6 +9,7 @@ import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/app_sheet.dart';
+import '../../widgets/refresh_bus.dart';
 
 class AccountRequestsScreen extends StatefulWidget {
   const AccountRequestsScreen({super.key, required this.teams, this.embedded = false, this.onChanged});
@@ -25,7 +26,10 @@ class AccountRequestsScreen extends StatefulWidget {
   State<AccountRequestsScreen> createState() => _AccountRequestsScreenState();
 }
 
-class _AccountRequestsScreenState extends State<AccountRequestsScreen> {
+class _AccountRequestsScreenState extends State<AccountRequestsScreen> with RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   List<AccountRequest>? _items;
   List<DeviceRequest> _devices = const [];
   String? _error;

@@ -16,6 +16,7 @@ import 'worker_profile_screen.dart' show showImageViewer, WorkerProfileScreen, P
 import '../widgets/att_alert.dart';
 import '../widgets/app_window.dart';
 import '../widgets/pro_ui.dart';
+import '../widgets/refresh_bus.dart';
 
 /// وێنەیەکی چوارگۆشە لە Storage
 class _StoredImage extends StatelessWidget {
@@ -278,7 +279,10 @@ class FaceReviewScreen extends StatefulWidget {
 /// فلتەری سەرەوە: null = هەموو
 enum _FaceFilter { all, pending, approved, other }
 
-class _FaceReviewScreenState extends State<FaceReviewScreen> {
+class _FaceReviewScreenState extends State<FaceReviewScreen> with RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   List<PendingFace>? _items;
   bool _error = false;
   _FaceFilter? _filter; // null تا یەکەمجار بار دەبێت

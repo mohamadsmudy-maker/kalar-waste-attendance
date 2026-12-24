@@ -28,7 +28,10 @@ Future<List<AttWorker>> Function()? debugWorkersLoader;
 @visibleForTesting
 Widget debugWorkersTab(List<AttTeam> teams, List<AttShift> shifts) => _WorkersTab(teams: teams, shifts: shifts);
 
-class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientMixin {
+class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientMixin, RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   /// هەموو کەسەکان (یەکجار بار دەکرێن؛ فلتەر لێرەدا دەکرێت بۆ ئەوەی ژمارەی هەر تیمێک دیار بێت)
   List<AttWorker>? _all;
   late String _team = widget.teams.isEmpty ? _allKey : widget.teams.first.key;

@@ -237,6 +237,8 @@ class AppTheme {
       // ڕووکاری تەخت: هێڵێکی تەنک لەبری سێبەر
       // کارتی سپی، گۆشەی خڕ و سێبەرێکی نەرمی سەوز (وەک ڕێبەری کەلار)
       cardTheme: CardThemeData(
+        // ڕەنگی «ماوس لەسەرە» لە گۆشە خڕەکان دەرناچێت
+        clipBehavior: Clip.antiAlias,
         elevation: 3,
         color: AppColors.surface,
         shadowColor: Color(0x330A3F24),

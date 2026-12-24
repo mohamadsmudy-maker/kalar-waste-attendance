@@ -21,7 +21,10 @@ class _DailyTab extends StatefulWidget {
   State<_DailyTab> createState() => _DailyTabState();
 }
 
-class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin {
+class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin, RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   DateTime _date = DateTime.now();
   List<AttSubmission>? _subs;
   /// "team/shift" ← لیستی تەواو (بۆ ڕەنگەکان)

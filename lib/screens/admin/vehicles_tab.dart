@@ -31,6 +31,7 @@ import '../../widgets/identity_qr.dart' show QrImage, showQrWindow;
 import '../../services/receipt_service.dart';
 import '../receipts_screen.dart';
 import '../../widgets/app_window.dart';
+import '../../widgets/refresh_bus.dart';
 
 part 'vehicle_sections.dart';
 
@@ -49,7 +50,10 @@ class VehiclesTab extends StatefulWidget {
   State<VehiclesTab> createState() => _VehiclesTabState();
 }
 
-class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClientMixin {
+class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClientMixin, RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   List<VehicleMonth>? _rows;
   Map<int, VehicleInfo> _info = const {};

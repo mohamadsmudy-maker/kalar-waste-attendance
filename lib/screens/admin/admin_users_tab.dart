@@ -21,7 +21,10 @@ class _UsersTab extends StatefulWidget {
 @visibleForTesting
 Future<List<AppUser>> Function()? debugUsersLoader;
 
-class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin {
+class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin, RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   List<AppUser>? _users;
   bool _error = false;
   bool _creating = false;

@@ -18,7 +18,10 @@ class _RequestsTab extends StatefulWidget {
   State<_RequestsTab> createState() => _RequestsTabState();
 }
 
-class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClientMixin {
+class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClientMixin, RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   List<AttRequest>? _items;
 
   /// ئیزافییە پێشنیارکراوەکانی چاودێران

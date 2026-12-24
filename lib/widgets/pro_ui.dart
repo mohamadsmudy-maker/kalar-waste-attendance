@@ -292,16 +292,36 @@ class ProLinkTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = danger ? AppColors.danger : color ?? AppColors.brand;
+    final theme = Theme.of(context).listTileTheme;
+    // ListTile نییە: بەرزیی خۆی دروست ڕادەگەیەنێت، بۆیە لە ڕیزی هاوبەرزدا و بە نووسینی گەورەش ناشکێت
     return Material(
       type: MaterialType.transparency,
-      child: ListTile(
+      child: InkWell(
         onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-        leading: ProIcon(icon, color: c),
-        title: Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: danger ? AppColors.danger : null)),
-        subtitle: subtitle == null ? null : Text(subtitle!, style: const TextStyle(fontSize: AppText.sm)),
-        trailing: trailing ?? (onTap == null ? null : Icon(Icons.chevron_right_rounded, color: AppColors.muted)),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+            child: Row(children: [
+              ProIcon(icon, color: c),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title,
+                      style: (theme.titleTextStyle ?? const TextStyle())
+                          .copyWith(fontWeight: FontWeight.w800, height: 1.4, color: danger ? AppColors.danger : null)),
+                  if (subtitle?.isNotEmpty ?? false)
+                    Text(subtitle!, style: TextStyle(fontSize: AppText.sm, height: 1.5, color: AppColors.muted)),
+                ]),
+              ),
+              if (trailing != null)
+                ...[const SizedBox(width: 8), trailing!]
+              else if (onTap != null)
+                Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+            ]),
+          ),
+        ),
       ),
     );
   }
@@ -309,12 +329,15 @@ class ProLinkTile extends StatelessWidget {
 
 /// نیشانەی بچووک (دۆخ، ژمارە، جۆر)
 class ProTag extends StatelessWidget {
-  const ProTag(this.text, {super.key, this.color, this.icon, this.solid = false});
+  const ProTag(this.text, {super.key, this.color, this.icon, this.solid = false, this.ltr = false});
 
   final String text;
   final Color? color;
   final IconData? icon;
   final bool solid;
+
+  /// ژمارەیەک بە نیشانەی + یان − لە پێشەوە
+  final bool ltr;
 
   @override
   Widget build(BuildContext context) {
@@ -332,6 +355,7 @@ class ProTag extends StatelessWidget {
           child: Text(text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+              textDirection: ltr ? TextDirection.ltr : null,
               style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, height: 1.45, color: fg)),
         ),
       ]),
@@ -353,11 +377,15 @@ class ProStat extends StatelessWidget {
     this.selected = false,
     this.onTap,
     this.inkKey,
+    this.trailing,
   });
 
   final IconData icon;
   final String label, value;
   final String? unit, note;
+
+  /// شتێکی بچووک لە کۆتاییدا (گۆڕان، ژمارەی چاوەڕوان…)
+  final Widget? trailing;
   final Color? color;
 
   /// ژمارەی سفر یان بێ گرنگی: خۆڵەمێشی
@@ -384,23 +412,31 @@ class ProStat extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Text.rich(
-                  TextSpan(children: [
-                    TextSpan(
-                      text: value,
-                      style: TextStyle(
-                          fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w800, color: quiet ? c : AppColors.ink),
+              Row(children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(
+                          text: value,
+                          style: TextStyle(
+                              fontFamily: AppTheme.display,
+                              // span: بێ ئەمە پیتی کوردی دەچێتە سەر فۆنتی سیستەم
+                              fontFamilyFallback: AppTheme.fallback,
+                              fontSize: AppText.h2, fontWeight: FontWeight.w800, color: quiet ? c : AppColors.ink),
+                        ),
+                        if (unit != null)
+                          TextSpan(text: ' $unit', style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: AppColors.muted)),
+                      ]),
+                      maxLines: 1,
+                      style: const TextStyle(height: 1.2),
                     ),
-                    if (unit != null)
-                      TextSpan(text: ' $unit', style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: AppColors.muted)),
-                  ]),
-                  maxLines: 1,
-                  style: const TextStyle(height: 1.2),
+                  ),
                 ),
-              ),
+                if (trailing != null) ...[const SizedBox(width: 6), trailing!],
+              ]),
               Text(label,
                   // نووسینی گەورە: دوو دێڕ، بۆ ئەوەی ناوەکە نەبڕدرێت
                   maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 2 : 1,
@@ -620,5 +656,65 @@ class ProPlate extends StatelessWidget {
             textDirection: TextDirection.ltr,
             maxLines: 1,
             style: const TextStyle(fontSize: AppText.xs, fontWeight: FontWeight.w800, letterSpacing: .6)),
+      );
+}
+
+/// ڕەنگی بەشەکانی مووچە. بە ئامرازی پشکنینی ڕەنگ هەڵبژێردراون: کەسی ڕەنگکوێریش لێکیان جیادەکاتەوە
+class ProPay {
+  ProPay._();
+  static Color paid({bool onDark = false}) => Color(onDark || AppColors.dark ? 0xFF35A58E : 0xFF148F77);
+  static Color unpaid({bool onDark = false}) => Color(onDark || AppColors.dark ? 0xFFE07C4A : 0xFFE0762F);
+  static Color fine({bool onDark = false}) => Color(onDark || AppColors.dark ? 0xFF9A86E8 : 0xFF6A5ACD);
+}
+
+/// کۆیەک کە بەسەر چەند بەشدا دابەش دەبێت: یەک هێڵ، هەر بەشێک بە پانی خۆی
+class ProSplitBar extends StatelessWidget {
+  const ProSplitBar(this.parts, {super.key, this.height = 10});
+
+  /// (ناو و ژمارە بۆ تێبینیی سەر ماوس، بڕ، ڕەنگ)
+  final List<(String, num, Color)> parts;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = [for (final p in parts) if (p.$2 > 0) p];
+    final whole = shown.fold<num>(0, (a, p) => a + p.$2);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: SizedBox(
+        height: height,
+        child: Row(children: [
+          for (final (i, (label, v, c)) in shown.indexed) ...[
+            if (i > 0) const SizedBox(width: 2),
+            Expanded(
+              flex: math.max(1, (v / whole * 1000).round()),
+              child: Tooltip(message: label, child: ColoredBox(color: c, child: const SizedBox.expand())),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+/// چوارگۆشەی ڕەنگ لە تەنیشت ناوێک (ناسینەوەی بەشێک لە هێڵ یان چارت)
+class ProSwatch extends StatelessWidget {
+  const ProSwatch(this.color, {super.key});
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) =>
+      Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)));
+}
+
+/// جێگرەوەی کارتێک تا داتاکەی دێت (بەرزییەکەی هەمان، بۆ ئەوەی پەڕەکە نەجووڵێت)
+class ProLoading extends StatelessWidget {
+  const ProLoading({super.key, this.height = 120});
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: height,
+        child: const Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.4))),
       );
 }

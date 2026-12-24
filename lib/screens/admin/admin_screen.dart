@@ -70,6 +70,7 @@ import 'vehicles_tab.dart';
 import '../../theme.dart';
 import '../../widgets/pro_bottom_nav.dart';
 import '../../widgets/pro_ui.dart';
+import '../../widgets/refresh_bus.dart';
 import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
 import '../worker_profile_screen.dart';
@@ -198,8 +199,25 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
 
   /// ئاگادارییەکان دووبارە (دوای وەڵامدانەوەی داواکاری ئەکاونت)
   Future<void> _reloadAlerts() async {
+    if (widget.preview != null) return;
     final a = await AdminAlerts.load();
     if (mounted && a != null) setState(() => _alerts = a);
+  }
+
+  bool _refreshing = false;
+
+  /// دوگمەی نوێکردنەوەی سەرەوە: ژمارەکان، ئاگادارییەکان و ناوەڕۆکی هەر بەشێک کە کراوەتەوە
+  Future<void> _refreshAll() async {
+    if (_refreshing) return;
+    setState(() => _refreshing = true);
+    RefreshBus.fire();
+    try {
+      await (_loadBase(), _reloadAlerts()).wait;
+    } catch (e) {
+      debugPrint('⚠️ refresh: $e');
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
   }
 
   Future<void> _loadBase() async {
@@ -362,7 +380,6 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           shifts: _shifts,
           // پێشبینین (وێنە/تاقیکردنەوە): بێ Supabase
           preview: widget.preview == null ? null : const MonthStats(teams: [], topAbsent: [], days: [], pending: {}, closed: false),
-          alerts: _alerts?.lines ?? const [],
           notSubmitted: _alerts?.notSubmitted.length,
           adminAlerts: _alerts,
           onAlert: _openKey,
@@ -370,8 +387,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           menuGrid: MediaQuery.sizeOf(context).width < 1000,
           groups: _groups,
           onOpen: _openExtra,
-          dashboard: (m) => HomeDashboard(
+          onRefresh: _reloadAlerts,
+          dashboard: (m, tick, beside, below) => HomeDashboard(
             month: m,
+            refresh: tick,
+            beside: beside,
+            below: below,
             loaders: widget.preview == null ? const HomeDashLoaders() : HomeDashLoaders.empty(),
             openRepairs: _alerts?.counts['repairs'] ?? 0,
             onOpen: _openDash,
@@ -609,7 +630,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       ),
       Expanded(
         child: Column(children: [
-          _AdminHeader(sections: _sections, onRefresh: _loadBase, onSearch: _search),
+          _AdminHeader(sections: _sections, onRefresh: _refreshAll, busy: _refreshing, onSearch: _search),
           // ناوەڕۆک لە ناوەڕاست: بۆشایی هەردوو لا یەکسانە
           Expanded(
             child: Align(
@@ -882,8 +903,10 @@ class _SideItem extends StatelessWidget {
 
 /// سەرەوەی ناوەڕۆک لە کۆمپیوتەر: ناوی بەش + ڕۆژی ئەمڕۆ
 class _AdminHeader extends StatelessWidget {
-  const _AdminHeader({required this.sections, required this.onRefresh, required this.onSearch});
+  const _AdminHeader({required this.sections, required this.onRefresh, required this.onSearch, this.busy = false});
 
+  /// نوێکردنەوە لە کاردایە
+  final bool busy;
   final List<(IconData, String, int)> sections;
   final VoidCallback onRefresh;
   final VoidCallback onSearch;
@@ -933,7 +956,13 @@ class _AdminHeader extends StatelessWidget {
           Text(kuLongDate(now, year: true),
               style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColors.muted)),
           const SizedBox(width: 8),
-          IconButton(tooltip: 'نوێکردنەوە', onPressed: onRefresh, icon: const Icon(Icons.refresh_rounded)),
+          IconButton(
+            tooltip: 'نوێکردنەوە',
+            onPressed: busy ? null : onRefresh,
+            icon: busy
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4))
+                : const Icon(Icons.refresh_rounded),
+          ),
         ]),
         ),
       ),

@@ -18,6 +18,7 @@ import '../store/store_screen.dart';
 import '../workshop/workshop_screen.dart';
 import '../worker_profile_screen.dart';
 import '../../widgets/app_window.dart';
+import '../../widgets/refresh_bus.dart';
 
 class SummaryTab extends StatefulWidget {
   const SummaryTab({
@@ -53,7 +54,10 @@ class SummaryTab extends StatefulWidget {
   State<SummaryTab> createState() => _SummaryTabState();
 }
 
-class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMixin {
+class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMixin, RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   String _name = '';
   String _phone = '';
   List<AttSubmission>? _subs;
