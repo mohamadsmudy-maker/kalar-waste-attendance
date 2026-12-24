@@ -101,7 +101,8 @@ void attSnack(BuildContext context, String msg,
                     minimumSize: const Size(0, 36),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-                    textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md),
+                    textStyle: TextStyle(
+                        fontFamily: AppTheme.body, fontFamilyFallback: AppTheme.fallback, fontWeight: FontWeight.w900, fontSize: AppText.md),
                   ),
                   onPressed: () {
                     m.hideCurrentSnackBar();
@@ -150,7 +151,9 @@ String attDuration(Duration d) {
 
 Widget attErrorView(String msg, VoidCallback retry) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 24),
-      child: Column(children: [
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(children: [
         Container(
           width: 76,
           height: 76,
@@ -168,12 +171,14 @@ Widget attErrorView(String msg, VoidCallback retry) => Padding(
           icon: const Icon(Icons.refresh_rounded),
           label: const Text('هەوڵدانەوە'),
         ),
-      ]),
+      ])),
     );
 
 Widget attEmptyView(IconData icon, String msg) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 24),
-      child: Column(children: [
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(children: [
         Container(
           width: 84,
           height: 84,
@@ -182,7 +187,7 @@ Widget attEmptyView(IconData icon, String msg) => Padding(
         ),
         const SizedBox(height: 14),
         Text(msg, textAlign: TextAlign.center, style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800)),
-      ]),
+      ])),
     );
 
 /// پرسیاری «دڵنیایت؟» پێش کارێکی نەگەڕاوە (سڕینەوە، هەڵوەشاندنەوە). true = بەڵێ

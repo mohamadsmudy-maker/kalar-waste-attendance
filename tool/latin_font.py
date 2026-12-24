@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""ژمارەکانی ئەپەکە: assets/fonts/KalarNum-*.ttf
+"""ژمارە و پیتی لاتینی ئەپەکە: assets/fonts/KalarLatin-*.ttf
 
-فۆنتە کوردییەکان (گۆران، ڕەبەر) یەک ئەستووریان هەیە و ژمارەکانیان لە پیتەکان زۆر گەورەترن، بۆیە ژمارەی تۆخ
-دەستکرد و ناڕێک دەردەکەوت. ئەم فۆنتە تەنها ژمارە و نیشانەکانی ناو ژمارەی تێدایە (لە Vazirmatn، مۆڵەتی OFL):
-کەمێک بچووکتر، بە هەمان پێوەری دێڕی فۆنتە کوردییەکان (بەرزیی دێڕ ناگۆڕێت)، بە چوار ئەستووری ڕاستەقینە.
+فۆنتە کوردییەکان (گۆران، ڕەبەر) یەک ئەستووریان هەیە و ژمارە و پیتە لاتینەکانیان لە پیتە کوردییەکان زۆر گەورەترن،
+بۆیە ژمارەی تۆخ دەستکرد و ناڕێک دەردەکەوت. ئەم فۆنتە تەنها ژمارە، پیتی لاتین و نیشانەکانی ناویانی تێدایە
+(لە Vazirmatn، مۆڵەتی OFL): کەمێک بچووکتر، بە هەمان پێوەری دێڕی فۆنتە کوردییەکان (بەرزیی دێڕ ناگۆڕێت)،
+بە چوار ئەستووری ڕاستەقینە. کەوانە و نیشانەی پرسیار نەخراونەتە ناوی، چونکە هی دەقە کوردییەکەن.
 
     pip install fonttools
-    python3 tool/numerals_font.py
+    python3 tool/latin_font.py
 """
 import os
+import string
 
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.transformPen import TransformPen
@@ -17,9 +19,9 @@ from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
 
 FONTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'fonts')
-FAMILY = 'KalarNum'
-# ژمارەی ڕۆژاوایی + ئەوەی لە ناو ژمارەدا دێت: 1,234.5 • 12:30 • 24/12 • 50% • +5 • −3
-CHARS = '0123456789.,:/%+−٪'
+FAMILY = 'KalarLatin'
+# 1,234.5 • 12:30 • 24/12 • 50% • +5 • −3 • KV-0032 • Excel • GPS
+CHARS = string.digits + string.ascii_letters + '.,:/%+-−٪$@&_#'
 SCALE = 0.90
 ASCENT, DESCENT = 1955, -1040  # KGoran و Rabar (upem 2048)
 WEIGHTS = {'Regular': 400, 'Medium': 500, 'Bold': 700, 'ExtraBold': 800}

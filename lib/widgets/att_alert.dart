@@ -194,7 +194,8 @@ class _ActionBox extends StatelessWidget {
   Widget build(BuildContext context) {
     const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)));
     const size = WidgetStatePropertyAll(Size(64, 50));
-    final text = WidgetStatePropertyAll(TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800, fontFamily: AppTheme.body));
+    final text = WidgetStatePropertyAll(TextStyle(
+        fontSize: AppText.lg, fontWeight: FontWeight.w800, fontFamily: AppTheme.body, fontFamilyFallback: AppTheme.fallback));
     final theme = Theme.of(context);
     return Theme(
       data: theme.copyWith(

@@ -34,9 +34,9 @@ void main() {
     await t.tap(find.byKey(const Key('font-rabar')));
     await t.pumpAndSettle();
     expect(AppSettings.font.value, AppFont.rabar);
-    // پێشەوە تەنها فۆنتی ژمارەکانە؛ پیتەکان لە فۆنتی هەڵبژێردراوەوە دێن (یەک جار)
+    // پێشەوە تەنها فۆنتی ژمارە و لاتینە؛ پیتە کوردییەکان لە فۆنتی هەڵبژێردراوەوە دێن (یەک جار)
     final body = AppTheme.light().textTheme.bodyMedium!;
-    expect(body.fontFamily, AppTheme.numerals);
+    expect(body.fontFamily, AppTheme.latin);
     expect(body.fontFamilyFallback!.first, 'Rabar');
     expect(AppTheme.fallback.where((f) => f == 'Rabar'), hasLength(1));
 

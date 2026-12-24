@@ -103,6 +103,17 @@ class AppColors {
     final h = HSLColor.fromColor(c);
     return h.lightness >= 0.6 ? c : h.withLightness(0.72).toColor();
   }
+
+  /// نووسین لەسەر پاستێلی هەمان ڕەنگ (نیشانە، دوگمەی هێڵدار): ڕێژەی جیاوازی لانیکەم 4.5 دەبێت
+  static Color onTint(Color c) {
+    if (dark) return fg(c);
+    final bg = Color.alphaBlend(c.withValues(alpha: .11), surface).computeLuminance();
+    var h = HSLColor.fromColor(c);
+    while ((bg + .05) / (h.toColor().computeLuminance() + .05) < 4.5 && h.lightness > .05) {
+      h = h.withLightness((h.lightness - .02).clamp(0, 1));
+    }
+    return h.toColor();
+  }
 }
 
 /// 🔠 پلەکانی قەبارەی نووسین: هەموو شاشەکان تەنها ئەمانە بەکاردێنن
@@ -144,13 +155,13 @@ class AppTheme {
 
   // فۆنتی کوردی هەمان فۆنتی ئەپی ڕێبەری کەلار (NRT)؛ هێما و ئیمۆجی کە تێیدا نین لە Vazirmatn وەردەگیرێن
   // ⚙️ لە «ڕێکخستنەکان» دەگۆڕدرێت (بنەڕەت: گۆران)
-  // 🔢 ژمارەکان: فۆنتێکی بچووکی تایبەت لە پێشەوەیە و تەنها ژمارەی تێدایە؛ پیتەکان لە فۆنتی هەڵبژێردراوەوە دێن
-  static const numerals = 'KalarNum';
-  static String get body => AppSettings.font.value.ownNumerals ? AppSettings.font.value.family : numerals;
+  // 🔢 ژمارە و پیتی لاتین لە فۆنتێکی بچووکی تایبەتەوە دێن؛ پیتە کوردییەکان لە فۆنتی هەڵبژێردراوەوە
+  static const latin = 'KalarLatin';
+  static String get body => AppSettings.font.value.ownLatin ? AppSettings.font.value.family : latin;
   static String get display => body;
   static List<String> get fallback {
     final f = AppSettings.font.value;
-    return [if (!f.ownNumerals) f.family, ...AppSettings.fallbackFor(f.family)];
+    return [if (!f.ownLatin) f.family, ...AppSettings.fallbackFor(f.family)];
   }
 
   static ThemeData light() {
@@ -246,7 +257,7 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.brand,
+          foregroundColor: AppColors.fg(AppColors.brand),
           minimumSize: const Size(64, 44),
           side: BorderSide(color: AppColors.outlineStrong),
           shape: const RoundedRectangleBorder(borderRadius: r10),
@@ -255,7 +266,7 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.brand,
+          foregroundColor: AppColors.fg(AppColors.brand),
           shape: const RoundedRectangleBorder(borderRadius: r10),
           textStyle: TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 14.5, fontWeight: FontWeight.w700),
         ),

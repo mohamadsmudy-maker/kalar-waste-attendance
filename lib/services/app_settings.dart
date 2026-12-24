@@ -17,8 +17,8 @@ enum AppFont {
   final String label;
   final String latin;
 
-  /// گۆران و ڕەبەر یەک ئەستووریان هەیە و ژمارەکانیان زۆر گەورەن: ژمارە لە KalarNum وەردەگیرێت
-  bool get ownNumerals => this == vazir || this == kufi;
+  /// گۆران و ڕەبەر یەک ئەستووریان هەیە و ژمارە و پیتە لاتینەکانیان زۆر گەورەن: ئەوانە لە KalarLatin وەردەگیرێن
+  bool get ownLatin => this == vazir || this == kufi;
 }
 
 /// ڕەنگی ئەپ
