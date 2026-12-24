@@ -48,4 +48,40 @@ void main() {
     expect(find.text('کرێکاری جادە'), findsNothing);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('tapping a photo opens its details page with month stats and actions', (t) async {
+    await t.binding.setSurfaceSize(const Size(1300, 900));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final d = DateTime(2026, 12, 1);
+    await t.pumpWidget(MaterialApp(
+      home: FaceReviewScreen(
+        isAdmin: true,
+        loader: () async => [_f(7, 'ئاراز حسن', 'supervisors', 'supervisor', 'pending')],
+        monthLoader: (_, _) async => [
+          DayStatus(day: d, shift: 'morning', status: 'present'),
+          DayStatus(day: d.add(const Duration(days: 1)), shift: 'morning', status: 'present'),
+          DayStatus(day: d.add(const Duration(days: 2)), shift: 'morning', status: 'absent'),
+        ],
+      ),
+    ));
+    // وێنەکان لە تاقیکردنەوەدا بار نابن (بازنەی چاوەڕێ دەسووڕێتەوە)، بۆیە pumpAndSettle نا
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await settle();
+    await t.tap(find.byKey(const Key('face-open-7')));
+    await settle();
+    expect(find.byKey(const Key('face-ref-big')), findsOneWidget);
+    expect(find.byKey(const Key('face-photo-big')), findsOneWidget);
+    final month = find.byKey(const Key('face-month'));
+    expect(find.descendant(of: month, matching: find.text('2')), findsOneWidget); // هاتوو
+    expect(find.descendant(of: month, matching: find.text('1')), findsOneWidget); // نەهاتوو
+    expect(find.byKey(const Key('face-approve')), findsOneWidget);
+    expect(find.byKey(const Key('face-reject')), findsOneWidget);
+    expect(find.byKey(const Key('face-profile')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 }

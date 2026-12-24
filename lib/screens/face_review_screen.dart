@@ -12,8 +12,9 @@ import '../services/attendance_service.dart';
 import '../services/face_match.dart';
 import '../services/features.dart';
 import 'attendance_widgets.dart';
-import 'worker_profile_screen.dart' show showImageViewer;
+import 'worker_profile_screen.dart' show showImageViewer, WorkerProfileScreen, ProfileMode;
 import '../widgets/att_alert.dart';
+import '../widgets/app_window.dart';
 
 /// وێنەیەکی چوارگۆشە لە Storage
 class _StoredImage extends StatelessWidget {
@@ -253,13 +254,16 @@ Future<void> showPairCompare(BuildContext context, List<PairCheck> pair) {
 }
 
 class FaceReviewScreen extends StatefulWidget {
-  const FaceReviewScreen({super.key, this.teams = const [], this.isAdmin = false, this.loader, this.embedded = false});
+  const FaceReviewScreen({super.key, this.teams = const [], this.isAdmin = false, this.loader, this.monthLoader, this.embedded = false});
 
   /// لە ناو بەشی «داواکاری» ی پانێڵ: بێ شریتی سەرەوە
   final bool embedded;
 
   /// بۆ تاقیکردنەوە
   final Future<List<PendingFace>> Function()? loader;
+
+  /// بۆ تاقیکردنەوە: ئامادەبوونی مانگی ئێستای کەسێک (null = Supabase)
+  final Future<List<DayStatus>> Function(int workerId, DateTime month)? monthLoader;
 
   final List<AttTeam> teams;
 
@@ -398,6 +402,45 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
       if (mounted) attSnack(context, friendlyError(e), ok: false);
     }
   }
+
+  /// 🔎 پەیجی وردەکاری: هەردوو وێنە بە گەورەیی، زانیاری و بڕیار
+  Future<void> _open(PendingFace f) => showAppPage(
+        context,
+        (ctx) => _FaceDetails(
+          face: f,
+          group: _groupTitle(_groupKey(f)),
+          team: _team(f.team),
+          monthLoader: widget.monthLoader,
+          onApprove: f.status == 'approved'
+              ? null
+              : () {
+                  Navigator.pop(ctx);
+                  _decide(f, true);
+                },
+          onReject: f.status == 'pending'
+              ? () {
+                  Navigator.pop(ctx);
+                  _decide(f, false);
+                }
+              : null,
+          onReset: widget.isAdmin && f.status != 'none'
+              ? () {
+                  Navigator.pop(ctx);
+                  _reset(f);
+                }
+              : null,
+          onProfile: () => Navigator.push(
+            ctx,
+            MaterialPageRoute(
+              builder: (_) => WorkerProfileScreen(
+                workerId: f.workerId,
+                mode: widget.isAdmin ? ProfileMode.admin : ProfileMode.supervisor,
+                teams: widget.teams,
+              ),
+            ),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -562,6 +605,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
                                     _FaceCard(
                                       face: f,
                                       team: f.job == 'worker' ? '' : _team(f.team),
+                                      onOpen: () => _open(f),
                                       onApprove: f.status == 'approved' ? null : () => _decide(f, true),
                                       onReject: f.status == 'pending' ? () => _decide(f, false) : null,
                                       onReset: widget.isAdmin && f.status != 'none' ? () => _reset(f) : null,
@@ -789,11 +833,11 @@ class _FaceHero extends StatelessWidget {
 
 /// کارتی کەسێک: سێلفی گەورە، وێنەی پرۆفایل وەک بازنەیەکی بچووک، ناو لەسەر وێنەکە
 class _FaceCard extends StatelessWidget {
-  const _FaceCard({required this.face, required this.team, this.onApprove, this.onReject, this.onReset});
+  const _FaceCard({required this.face, required this.team, this.onOpen, this.onApprove, this.onReject, this.onReset});
 
   final PendingFace face;
   final String team;
-  final VoidCallback? onApprove, onReject, onReset;
+  final VoidCallback? onOpen, onApprove, onReject, onReset;
 
   @override
   Widget build(BuildContext context) {
@@ -812,15 +856,23 @@ class _FaceCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                _NetImage(future: AttendanceService.docUrl(f.faceRef), title: f.name, icon: Icons.face_rounded),
+                _NetImage(
+                  future: AttendanceService.docUrl(f.faceRef),
+                  title: f.name,
+                  icon: Icons.face_rounded,
+                  onTap: onOpen,
+                  tapKey: Key('face-open-${f.workerId}'),
+                ),
                 // سایەی خوارەوە بۆ خوێندنەوەی ناو
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: [.55, 1],
-                      colors: [Colors.transparent, Color(0xCC000000)],
+                const IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [.55, 1],
+                        colors: [Colors.transparent, Color(0xCC000000)],
+                      ),
                     ),
                   ),
                 ),
@@ -855,7 +907,7 @@ class _FaceCard extends StatelessWidget {
                   bottom: 12,
                   start: 12,
                   end: 78,
-                  child: Column(
+                  child: IgnorePointer(child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -873,7 +925,7 @@ class _FaceCard extends StatelessWidget {
                         Text(team, maxLines: 1, overflow: TextOverflow.ellipsis,
                             style: const TextStyle(color: Colors.white70, fontSize: AppText.sm)),
                     ],
-                  ),
+                  )),
                 ),
               ],
             ),
@@ -963,17 +1015,253 @@ class _FaceCard extends StatelessWidget {
   }
 }
 
+/// 🔎 وردەکاری وێنەی سەرەکی
+class _FaceDetails extends StatefulWidget {
+  const _FaceDetails({
+    required this.face,
+    required this.group,
+    required this.team,
+    this.monthLoader,
+    this.onApprove,
+    this.onReject,
+    this.onReset,
+    this.onProfile,
+  });
+
+  final PendingFace face;
+  final String group, team;
+  final Future<List<DayStatus>> Function(int workerId, DateTime month)? monthLoader;
+  final VoidCallback? onApprove, onReject, onReset, onProfile;
+
+  @override
+  State<_FaceDetails> createState() => _FaceDetailsState();
+}
+
+class _FaceDetailsState extends State<_FaceDetails> {
+  late final Future<List<DayStatus>> _month;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _month = (widget.monthLoader ?? AttendanceService.workerMonth)(widget.face.workerId, DateTime(now.year, now.month));
+  }
+
+  static String _job(String j) => switch (j) {
+        'supervisor' => 'چاودێر',
+        'driver' => 'شۆفێر',
+        'staff' => 'ئیدارە',
+        _ => 'کرێکار',
+      };
+
+  Widget _photo(Future<String?>? url, String label, String title, Key key) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 3 / 4,
+            child: ClipRRect(
+              key: key,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              child: url == null
+                  ? ColoredBox(
+                      color: AppColors.line,
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Icon(Icons.no_photography_outlined, size: 48, color: AppColors.muted),
+                        const SizedBox(height: 6),
+                        Text('وێنەی پرۆفایل نییە', style: TextStyle(color: AppColors.muted)),
+                      ]),
+                    )
+                  : _NetImage(future: url, title: title, icon: Icons.face_rounded),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800)),
+        ],
+      );
+
+  Widget _row(IconData icon, String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Row(children: [
+          Icon(icon, size: 20, color: AppColors.muted),
+          const SizedBox(width: 10),
+          Text(label, style: TextStyle(color: AppColors.muted)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(value,
+                textAlign: TextAlign.end, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final f = widget.face;
+    final accent = switch (f.status) {
+      'approved' => attGreen,
+      'rejected' => attRed,
+      'none' => attOrange,
+      _ => AppColors.warn,
+    };
+    final when = f.submittedAt == null ? '—' : '${AttendanceService.dmy(f.submittedAt!)} • ${attClock(f.submittedAt!)}';
+    final photos = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(child: _photo(AttendanceService.docUrl(f.faceRef), 'وێنەی سەرەکی (سێلفی)', f.name, const Key('face-ref-big'))),
+      const SizedBox(width: 12),
+      Expanded(
+        child: _photo(f.photo == null ? null : AttendanceService.docUrl(f.photo!), 'وێنەی پرۆفایل', '${f.name} — پرۆفایل',
+            const Key('face-photo-big')),
+      ),
+    ]);
+    final info = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Align(alignment: AlignmentDirectional.centerStart, child: _statusChip(f.status)),
+      const SizedBox(height: 6),
+      Text(
+        f.status == 'pending'
+            ? 'هەردوو وێنەکە بەراورد بکە: ئەگەر هەمان کەسن پەسەندی بکە.'
+            : f.status == 'none'
+                ? 'داوای وێنەی نوێ کراوە؛ لە کاتی دەستپێکردنی کار سێلفییەکی نوێ دەگرێت.'
+                : f.status == 'rejected'
+                    ? 'ڕەتکراوەتەوە؛ دەبێت سێلفییەکی نوێ بگرێت.'
+                    : 'ئەم وێنەیە بۆ ناسینەوەی ڕۆژانە بەکاردێت.',
+        style: TextStyle(color: AppColors.muted, fontSize: AppText.sm),
+      ),
+      AttSheetFrame.label('زانیاری'),
+      _row(Icons.badge_rounded, 'کار', _job(f.job)),
+      _row(Icons.groups_rounded, 'گرووپ',
+          f.job == 'driver' || f.job == 'staff' ? '${widget.group} • ${widget.team}' : widget.group),
+      _row(Icons.schedule_rounded, 'کاتی ناردن', when),
+      if ((f.reviewedBy ?? '').isNotEmpty) _row(Icons.how_to_reg_rounded, 'بڕیاردەر', f.reviewedBy!),
+      AttSheetFrame.label('ئامادەبوونی ئەم مانگە'),
+      FutureBuilder<List<DayStatus>>(
+        future: _month,
+        builder: (context, snap) {
+          if (snap.hasError) return Text('نەتوانرا بار بکرێت', style: TextStyle(color: AppColors.muted));
+          final d = snap.data;
+          if (d == null) return const LinearProgressIndicator();
+          int c(String s) => d.where((x) => x.status == s).length;
+          Widget box(String label, int v, Color col) => Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    color: col.withValues(alpha: .08),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    border: Border.all(color: col.withValues(alpha: .3)),
+                  ),
+                  child: Column(children: [
+                    Text('$v', style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: col)),
+                    Text(label, style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
+                  ]),
+                ),
+              );
+          return Row(key: const Key('face-month'), children: [
+            box('هاتوو', c('present'), attGreen),
+            const SizedBox(width: 8),
+            box('نەهاتوو', c('absent'), attRed),
+            const SizedBox(width: 8),
+            box('مۆڵەت', c('leave'), attBlue),
+          ]);
+        },
+      ),
+      if (widget.onProfile != null) ...[
+        const SizedBox(height: 14),
+        OutlinedButton.icon(
+          key: const Key('face-profile'),
+          onPressed: widget.onProfile,
+          icon: const Icon(Icons.person_search_rounded),
+          label: const Text('پرۆفایلی تەواو'),
+        ),
+      ],
+    ]);
+    final actions = [
+      if (widget.onReject != null)
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const Key('face-reject'),
+            style: OutlinedButton.styleFrom(foregroundColor: attRed, side: BorderSide(color: attRed.withValues(alpha: .5))),
+            onPressed: widget.onReject,
+            icon: const Icon(Icons.block_rounded),
+            label: const Text('ڕەتکردنەوە'),
+          ),
+        ),
+      if (widget.onReset != null && widget.onApprove == null)
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const Key('face-reset'),
+            onPressed: widget.onReset,
+            icon: const Icon(Icons.replay_rounded),
+            label: const Text('داوای وێنەی نوێ'),
+          ),
+        ),
+      if (widget.onApprove != null)
+        Expanded(
+          child: FilledButton.icon(
+            key: const Key('face-approve'),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attGreen)),
+            onPressed: widget.onApprove,
+            icon: const Icon(Icons.verified_rounded),
+            label: const Text('پەسەندکردن'),
+          ),
+        ),
+    ];
+    return AttSheetFrame(
+      title: f.name,
+      subtitle: 'وێنەی سەرەکی',
+      icon: Icons.face_retouching_natural_rounded,
+      accent: accent,
+      button: actions.isEmpty
+          ? attSheetButton(label: 'داخستن', icon: Icons.close_rounded, color: accent, onPressed: () => Navigator.pop(context))
+          : Row(children: [
+              for (var i = 0; i < actions.length; i++) ...[if (i > 0) const SizedBox(width: 10), actions[i]],
+            ]),
+      children: [
+        LayoutBuilder(
+          builder: (context, c) => c.maxWidth >= 640
+              ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(flex: 5, child: photos),
+                  const SizedBox(width: 20),
+                  Expanded(flex: 4, child: info),
+                ])
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  photos,
+                  const SizedBox(height: 14),
+                  info,
+                ]),
+        ),
+      ],
+    );
+  }
+}
+
 /// وێنەیەک لە Storage (کرتە = گەورەکردنەوە)
 class _NetImage extends StatelessWidget {
-  const _NetImage({required this.future, required this.title, this.small = false, this.icon = Icons.person_rounded});
+  const _NetImage({
+    required this.future,
+    required this.title,
+    this.small = false,
+    this.icon = Icons.person_rounded,
+    this.onTap,
+    this.tapKey,
+  });
 
   final Future<String?> future;
   final String title;
   final bool small;
   final IconData icon;
 
+  /// کرتە: ئەگەر null بێت وێنەکە گەورە دەکرێتەوە
+  final VoidCallback? onTap;
+  final Key? tapKey;
+
   @override
-  Widget build(BuildContext context) => FutureBuilder<String?>(
+  Widget build(BuildContext context) {
+    final img = _image(context);
+    // کرتەی تایبەت (بۆ نموونە کردنەوەی وردەکاری): هەموو ڕووبەرەکە، تەنانەت پێش بارکردن
+    return onTap == null
+        ? img
+        : GestureDetector(key: tapKey, behavior: HitTestBehavior.opaque, onTap: onTap, child: img);
+  }
+
+  Widget _image(BuildContext context) => FutureBuilder<String?>(
     future: future,
     builder: (context, snap) {
       final u = snap.data;
@@ -991,17 +1279,15 @@ class _NetImage extends StatelessWidget {
           ),
         );
       }
-      return GestureDetector(
-        onTap: () => showImageViewer(context, u, title),
-        child: Image.network(
+      final pic = Image.network(
           u,
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) => ColoredBox(
             color: AppColors.line,
             child: Icon(icon, size: small ? 26 : 64, color: AppColors.muted),
           ),
-        ),
-      );
+        );
+      return onTap != null ? pic : GestureDetector(onTap: () => showImageViewer(context, u, title), child: pic);
     },
   );
 }
