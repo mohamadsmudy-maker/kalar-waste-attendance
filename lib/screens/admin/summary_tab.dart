@@ -19,6 +19,7 @@ import '../workshop/workshop_screen.dart';
 import '../worker_profile_screen.dart';
 import '../../widgets/app_window.dart';
 import '../../widgets/refresh_bus.dart';
+import '../../widgets/pro_ui.dart';
 
 class SummaryTab extends StatefulWidget {
   const SummaryTab({
@@ -141,13 +142,12 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
     final desktop = MediaQuery.sizeOf(context).width >= 1000;
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
+      child: ProPage(
         children: [
           // ── سەرەوە: سڵاو و ڕێکەوت ──
           Container(
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-            decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
+            decoration: BoxDecoration(gradient: AppColors.emblemGradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -193,11 +193,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
             const SizedBox(height: 18),
           ],
           _heading('کورتەڕێ'),
-          LayoutBuilder(builder: (ctx, bc) {
-            final cols = bc.maxWidth >= 900 ? 3 : 2;
-            final w = (bc.maxWidth - (cols - 1) * 10) / cols;
-            return Wrap(spacing: 10, runSpacing: 10, children: [
-              for (final c in <Widget>[
+          ProGrid(minWidth: 250, maxCols: 3, minCols: 2, children: [
               _shortcut(
                 Icons.insights_rounded,
                 'داشبۆردی ئامار',
@@ -224,10 +220,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                 AppColors.brand,
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkshopScreen(admin: true))),
               ),
-              ])
-                SizedBox(width: w, height: 68, child: c),
-            ]);
-          }),
+          ]),
           if (!desktop) ...[
           const SizedBox(height: 18),
 
@@ -488,59 +481,10 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
       for (final (icon, label, count, key) in items)
         if (key != 'not_submitted') (icon, label, count, () => widget.onOpen(key), Key('todo-$key')),
     ];
-    return LayoutBuilder(builder: (ctx, bc) {
-      final cols = bc.maxWidth >= 900 ? 4 : bc.maxWidth >= 560 ? 3 : 2;
-      final w = (bc.maxWidth - (cols - 1) * 10) / cols;
-      return Wrap(spacing: 10, runSpacing: 10, children: [
-        for (final (icon, label, count, tap, key) in tiles)
-          SizedBox(
-            width: w,
-            child: Material(
-              color: AppColors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                side: BorderSide(color: attOrange.withValues(alpha: .25)),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: key,
-                onTap: tap,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 104),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: attOrange.withValues(alpha: .12),
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                          ),
-                          child: Icon(icon, color: attOrange, size: 21),
-                        ),
-                        const Spacer(),
-                        Text(
-                          count,
-                          style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: attOrange, height: 1),
-                        ),
-                      ]),
-                      const SizedBox(height: 10),
-                      Text(
-                        label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, height: 1.35),
-                      ),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ]);
-    });
+    return ProGrid(minWidth: 230, maxCols: 4, minCols: 2, even: true, children: [
+      for (final (icon, label, count, tap, key) in tiles)
+        ProStat(inkKey: key, icon: icon, label: label, value: count, color: attOrange, onTap: tap),
+    ]);
   }
 
   /// لیستی ئەو تیم و شەفتانەی ئامادەبوونیان نەناردووە
@@ -625,14 +569,9 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
       if (w.overtimeCount > 0) fact(Icons.add_circle_outline_rounded, '${w.overtimeCount} ئیزافی', attGreen),
       if (w.leaves > 0) fact(Icons.event_busy_rounded, '${w.leaves} مۆڵەت', attBlue),
     ];
-    return Container(
-      decoration: _card,
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        type: MaterialType.transparency,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return ProCard(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('${w.from.day}/${w.from.month} – ${w.to.day}/${w.to.month}',
                 style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
@@ -697,38 +636,18 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
               for (var i = 0; i < w.topAbsent.length && i < 3; i++) absentRow(i + 1, w.topAbsent[i]),
             ],
           ]),
-        ),
-      ),
     );
   }
 
-  Widget _shortcut(IconData icon, String label, Color color, VoidCallback onTap) => Material(
-    color: AppColors.surface,
-    borderRadius: BorderRadius.circular(AppRadius.lg),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
-              child: Icon(icon, color: AppColors.fg(color), size: 21),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 2,
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md, height: 1.3),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
+  Widget _shortcut(IconData icon, String label, Color color, VoidCallback onTap) => ProCard(
+        onTap: onTap,
+        radius: AppRadius.lg,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(children: [
+          ProIcon(icon, color: color, size: 38),
+          const SizedBox(width: 10),
+          Expanded(child: Text(label, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w800, height: 1.3))),
+          Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+        ]),
+      );
 }

@@ -480,124 +480,101 @@ class _WorkersHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget stat(String label, String value) => Padding(
-          padding: const EdgeInsetsDirectional.only(end: 22),
+          padding: const EdgeInsetsDirectional.only(end: 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(label, style: const TextStyle(color: Colors.white70, fontSize: AppText.sm)),
+            Text(label, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm)),
             Text(value,
                 style: TextStyle(
-                    fontFamily: AppTheme.display, color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w800, height: 1.35)),
+                    fontFamily: AppTheme.display,
+                    fontFamilyFallback: AppTheme.fallback,
+                    color: Colors.white,
+                    fontSize: AppText.h2,
+                    fontWeight: FontWeight.w800,
+                    height: 1.35)),
           ]),
         );
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        gradient: const LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFF06221A), Color(0xFF0B3326), Color(0xFF1A6046)],
-        ),
+    final add = FilledButton.icon(
+      key: const ValueKey('workers-add'),
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.gold,
+        foregroundColor: const Color(0xFF1B1405),
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('کارمەندان', style: TextStyle(color: Colors.white70, fontSize: AppText.sm)),
-              // ناوی درێژ بچووک دەبێتەوە، نابڕدرێت
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(title,
-                    maxLines: 1,
-                    style: TextStyle(
-                        fontFamily: AppTheme.display, color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w800)),
-              ),
-            ]),
+      onPressed: onAdd,
+      icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
+      label: const Text('کارمەندی نوێ', maxLines: 1, style: TextStyle(fontWeight: FontWeight.w900)),
+    );
+    Widget ghost(Key key, IconData icon, String label, VoidCallback onTap) => OutlinedButton.icon(
+          key: key,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.white,
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            side: const BorderSide(color: Color(0x59FFFFFF)),
           ),
-          IconButton.filledTonal(
-            tooltip: 'لیستی کارمەندان (Excel)',
-            style: IconButton.styleFrom(backgroundColor: Colors.white24, foregroundColor: Colors.white),
-            onPressed: onExport,
-            icon: exporting
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Icon(Icons.table_view_rounded),
-          ),
-        ]),
-        const SizedBox(height: 12),
-        Wrap(runSpacing: 10, children: [
-          stat('کەسی چالاک', '$active'),
-          if (total != active) stat('لابراو', '${total - active}'),
-          for (final (l, v) in salaries) stat(l, v),
-        ]),
-        const SizedBox(height: 14),
-        // ── کردارە سەرەکییەکان: کارمەندی نوێ + ئەکاونتی ئەپ ──
-        Row(children: [
-          Expanded(
-            child: FilledButton.icon(
-              key: const ValueKey('workers-add'),
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.brandDeep,
-                minimumSize: const Size(0, 46),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-              ),
-              onPressed: onAdd,
-              icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
-              label: const FittedBox(
-                  fit: BoxFit.scaleDown, child: Text('کارمەندی نوێ', style: TextStyle(fontWeight: FontWeight.w800))),
-            ),
-          ),
-          if (onAccounts != null) ...[
-            const SizedBox(width: 10),
-            Expanded(
-              child: OutlinedButton.icon(
-                key: const ValueKey('workers-accounts'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(0, 46),
-                  side: const BorderSide(color: Colors.white54),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-                ),
-                onPressed: onAccounts,
-                icon: const Icon(Icons.key_rounded, size: 19),
-                label: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    (noAccount ?? 0) > 0 ? 'ئەکاونتەکان • $noAccount بێ ئەکاونت' : 'ئەکاونتەکان',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ]),
-        if (onDocs != null) ...[
-          const SizedBox(height: 10),
-          Material(
-            color: const Color(0x1FFFFFFF),
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            child: InkWell(
-              key: const ValueKey('workers-docs'),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              onTap: onDocs,
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                child: Row(children: [
-                  Icon(Icons.folder_copy_rounded, color: Colors.white, size: 20),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text('PDF ـی بەڵگەنامەکان (کارتی نیشتمانی، دەنگدان…) بە کۆمەڵ',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
-                  ),
-                  Icon(Icons.chevron_right_rounded, color: Colors.white70),
-                ]),
-              ),
-            ),
-          ),
-        ],
+          onPressed: onTap,
+          icon: Icon(icon, size: 19),
+          label: Text(label, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800)),
+        );
+    final accounts = onAccounts == null
+        ? null
+        : ghost(const ValueKey('workers-accounts'), Icons.key_rounded,
+            (noAccount ?? 0) > 0 ? 'ئەکاونتەکان • $noAccount بێ ئەکاونت' : 'ئەکاونتەکان', onAccounts!);
+    final docs = onDocs == null ? null : ghost(const ValueKey('workers-docs'), Icons.folder_copy_rounded, 'بەڵگەنامەکان (PDF)', onDocs!);
+    final excel = IconButton(
+      tooltip: 'لیستی کارمەندان (Excel)',
+      style: IconButton.styleFrom(backgroundColor: const Color(0x1FFFFFFF), foregroundColor: Colors.white),
+      onPressed: onExport,
+      icon: exporting
+          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+          : const Icon(Icons.table_view_rounded),
+    );
+    final head = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(title,
+            maxLines: 1,
+            style: TextStyle(fontFamily: AppTheme.display, color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w800)),
+      ),
+      const SizedBox(height: 8),
+      Wrap(runSpacing: 8, children: [
+        stat('کەسی چالاک', '$active'),
+        if (total != active) stat('لابراو', '${total - active}'),
+        for (final (l, v) in salaries) stat(l, v),
       ]),
+    ]);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(gradient: AppColors.emblemGradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
+      child: LayoutBuilder(builder: (context, c) {
+        if (c.maxWidth >= 860) {
+          // کۆمپیوتەر: ژمارەکان و دوگمەکان لە یەک ڕیزدا
+          return Row(children: [
+            Expanded(child: head),
+            const SizedBox(width: 16),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [excel, const SizedBox(width: 8), add]),
+              if (accounts != null || docs != null) ...[
+                const SizedBox(height: 8),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  ?docs,
+                  if (accounts != null && docs != null) const SizedBox(width: 8),
+                  ?accounts,
+                ]),
+              ],
+            ]),
+          ]);
+        }
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: head), excel]),
+          const SizedBox(height: 14),
+          add,
+          if (accounts != null) ...[const SizedBox(height: 8), accounts],
+          if (docs != null) ...[const SizedBox(height: 8), docs],
+        ]);
+      }),
     );
   }
 }
@@ -727,14 +704,12 @@ class _WorkerCard extends StatelessWidget {
       opacity: w.active ? 1 : .55,
       child: Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg), side: BorderSide(color: AppColors.line)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Container(
-            decoration: BoxDecoration(
-              border: BorderDirectional(start: BorderSide(color: color, width: 4)),
-            ),
             padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 2, 10),
             child: Row(children: [
               Stack(clipBehavior: Clip.none, children: [
