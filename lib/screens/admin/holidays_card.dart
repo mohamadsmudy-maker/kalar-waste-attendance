@@ -9,6 +9,7 @@ import '../../theme.dart';
 import '../../services/attendance_service.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/att_alert.dart';
+import '../../widgets/pro_ui.dart';
 
 class HolidaysCard extends StatefulWidget {
   const HolidaysCard({super.key, this.loader});
@@ -108,63 +109,78 @@ class _HolidaysCardState extends State<HolidaysCard> {
     }
   }
 
+  void _shiftYear(int d) {
+    setState(() => _year += d);
+    _load();
+  }
+
+  Widget _row(Holiday h) {
+    final now = DateTime.now();
+    final left = h.day.difference(DateTime(now.year, now.month, now.day)).inDays;
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      leading: Container(
+        width: 52,
+        height: 46,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: left < 0 ? AppColors.wash : AppColors.mint,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: Text('${h.day.day}/${h.day.month}',
+            textDirection: TextDirection.ltr,
+            style: TextStyle(fontWeight: FontWeight.w900, color: left < 0 ? AppColors.muted : AppColors.deepText)),
+      ),
+      title: Text(h.name, style: TextStyle(fontWeight: FontWeight.w800, color: left < 0 ? AppColors.muted : null)),
+      subtitle: Text(
+        [
+          kuDayNames[h.day.weekday - 1],
+          switch (left) { 0 => 'ئەمڕۆ', 1 => 'سبەی', < 0 => 'تێپەڕیوە', _ => '$left ڕۆژی تر' },
+        ].join(' • '),
+        style: const TextStyle(fontSize: AppText.sm),
+      ),
+      trailing: IconButton(
+        tooltip: 'سڕینەوە',
+        icon: Icon(Icons.delete_outline_rounded, color: AppColors.muted),
+        onPressed: () => _delete(h),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final items = _items;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(Icons.event_available_rounded, color: attBlue),
-            const SizedBox(width: 8),
-            const Expanded(child: Text('پشووە فەرمییەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),
-            IconButton(tooltip: 'پێشوو', 
-                onPressed: () {
-                  setState(() => _year--);
-                  _load();
-                },
-                icon: const Icon(Icons.chevron_left_rounded)),
-            Text('$_year', style: const TextStyle(fontWeight: FontWeight.w800)),
-            IconButton(tooltip: 'دواتر', 
-                onPressed: () {
-                  setState(() => _year++);
-                  _load();
-                },
-                icon: const Icon(Icons.chevron_right_rounded)),
-          ]),
-          Text(
-            'هەینی خۆکارانە پشووە. لە ڕۆژی پشوودا نەهاتن ئامادەنەبوون نییە، و هاتن = ڕۆژێکی ئیزافی. '
-            'ئەوەی ڕۆژی شەممە ئامادەنەبوون بێت، هەینی پێشووتریشی بە ئامادەنەبوون هەژمار دەکرێت.',
-            style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
-          ),
-          const SizedBox(height: 6),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const ProHint(
+        'هەینی خۆکارانە پشووە. لە ڕۆژی پشوودا نەهاتن ئامادەنەبوون نییە، و هاتن = ڕۆژێکی ئیزافی. '
+        'ئەوەی ڕۆژی شەممە ئامادەنەبوون بێت، هەینی پێشووتریشی بە ئامادەنەبوون هەژمار دەکرێت.',
+      ),
+      const SizedBox(height: 14),
+      ProPanel(
+        title: 'پشووە فەرمییەکان',
+        icon: Icons.event_available_rounded,
+        color: attGreen,
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          IconButton(tooltip: 'ساڵی پێشوو', onPressed: () => _shiftYear(-1), icon: const Icon(Icons.chevron_left_rounded)),
+          Text('$_year', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+          IconButton(tooltip: 'ساڵی دواتر', onPressed: () => _shiftYear(1), icon: const Icon(Icons.chevron_right_rounded)),
+        ]),
+        children: [
           if (_error)
             attErrorView('نەتوانرا بار بکرێت', _load)
           else if (items == null)
-            const LinearProgressIndicator()
+            const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator())
           else if (items.isEmpty)
-            const Padding(padding: EdgeInsets.all(8), child: Text('هیچ پشوویەک بۆ ئەم ساڵە دانەنراوە'))
+            attEmptyView(Icons.event_available_rounded, 'هیچ پشوویەک بۆ ئەم ساڵە دانەنراوە')
           else
-            for (final h in items)
-              ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.celebration_rounded, color: attOrange),
-                title: Text(h.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text(AttendanceService.dmy(h.day)),
-                trailing: IconButton(
-                  tooltip: 'سڕینەوە',
-                  icon: Icon(Icons.delete_outline_rounded, color: attRed),
-                  onPressed: () => _delete(h),
-                ),
-              ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(onPressed: _add, icon: const Icon(Icons.add_rounded), label: const Text('پشووی نوێ')),
-          ),
-        ]),
+            for (final h in items) _row(h),
+        ],
       ),
-    );
+      const SizedBox(height: 14),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FilledButton.icon(onPressed: _add, icon: const Icon(Icons.add_rounded), label: const Text('پشووی نوێ')),
+      ),
+    ]);
   }
 }

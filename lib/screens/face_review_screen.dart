@@ -15,6 +15,7 @@ import 'attendance_widgets.dart';
 import 'worker_profile_screen.dart' show showImageViewer, WorkerProfileScreen, ProfileMode;
 import '../widgets/att_alert.dart';
 import '../widgets/app_window.dart';
+import '../widgets/pro_ui.dart';
 
 /// وێنەیەکی چوارگۆشە لە Storage
 class _StoredImage extends StatelessWidget {
@@ -474,9 +475,9 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
               SliverToBoxAdapter(
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1200),
+                    constraints: const BoxConstraints(maxWidth: 1240),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -498,17 +499,14 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
               PinnedHeaderSliver(
                 child: Container(
                   key: const Key('sticky-bar'),
-                  color: AppColors.wash,
+                  color: AppColors.paper,
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1200),
+                      constraints: const BoxConstraints(maxWidth: 1240),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                          TextField(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                        child: LayoutBuilder(builder: (context, c) {
+                          final search = TextField(
                             key: const Key('face-search'),
                             onChanged: (v) => setState(() => _q = v.trim()),
                             decoration: InputDecoration(
@@ -517,35 +515,43 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
                               filled: true,
                               fillColor: AppColors.surface,
                               isDense: true,
-                              border: OutlineInputBorder(
+                              enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(AppRadius.lg),
-                                borderSide: BorderSide.none,
+                                borderSide: BorderSide(color: AppColors.line),
                               ),
                             ),
-                          ),
+                          );
                           // 👥 گرووپەکان
-                          if (groups.length > 1) ...[
-                            const SizedBox(height: 10),
-                            SizedBox(
-                              height: 40,
-                              child: ListView(
-                                key: const Key('face-groups'),
-                                scrollDirection: Axis.horizontal,
-                                children: [
-                                  _groupChip('هەموو', visible.length, Icons.apps_rounded, group == null,
-                                      () => setState(() => _group = null)),
-                                  for (final g in groups)
-                                    _groupChip(_groupTitle(g), visible.where((f) => _groupKey(f) == g).length,
-                                        _groupIcon(g), group == g, () => setState(() => _group = g)),
-                                ],
-                              ),
+                          final chips = SizedBox(
+                            height: 42,
+                            child: ListView(
+                              key: const Key('face-groups'),
+                              scrollDirection: Axis.horizontal,
+                              children: [
+                                _groupChip('هەموو', visible.length, Icons.apps_rounded, group == null,
+                                    () => setState(() => _group = null)),
+                                for (final g in groups)
+                                  _groupChip(_groupTitle(g), visible.where((f) => _groupKey(f) == g).length,
+                                      _groupIcon(g), group == g, () => setState(() => _group = g)),
+                              ],
                             ),
-                          ],
-                        ],
+                          );
+                          // شاشەی پان: گرووپ و گەڕان لە یەک ڕیزدا
+                          if (c.maxWidth >= 860) {
+                            return Row(children: [
+                              if (groups.length > 1) ...[Expanded(child: chips), const SizedBox(width: 16)],
+                              SizedBox(width: 300, child: search),
+                            ]);
+                          }
+                          return Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [search, if (groups.length > 1) ...[const SizedBox(height: 10), chips]],
+                          );
+                        }),
                       ),
                     ),
                   ),
-                ),
                 ),
               ),
               if (_error)
@@ -572,11 +578,13 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
               else
                 SliverLayoutBuilder(
                   builder: (context, c) {
-                    // ناوەڕۆک لە ١٢٠٠ پیکسڵ پانتر نابێت (لەسەر PC لە ناوەڕاستە)
-                    final side = ((c.crossAxisExtent - 1200) / 2).clamp(14, double.infinity).toDouble();
+                    // ناوەڕۆک لە ١٢٤٠ پیکسڵ پانتر نابێت (لەسەر PC لە ناوەڕاستە)
+                    final side = ((c.crossAxisExtent - 1240) / 2).clamp(0, double.infinity).toDouble() + 14;
                     final w = c.crossAxisExtent - side * 2;
                     final cols = (w / 215).floor().clamp(2, 6);
                     final cell = (w - 12 * (cols - 1)) / cols;
+                    // شاشەی پان: وێنەکە کورتتر، تا کارتی تەواو (بە دوگمەکانیەوە) لە یەکەم شاشەدا دیار بێت
+                    final ratio = w >= 860 ? .9 : 3 / 4;
                     // هەر گرووپێک ناونیشانی خۆی و خانەکانی خۆی
                     final parts = group == null ? groups : [group];
                     return SliverPadding(
@@ -597,13 +605,14 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> {
                                 crossAxisCount: cols,
                                 mainAxisSpacing: 12,
                                 crossAxisSpacing: 12,
-                                mainAxisExtent: cell * 4 / 3 + 104,
+                                mainAxisExtent: cell / ratio + 104,
                               ),
                               delegate: SliverChildListDelegate([
                                 for (final f in shown)
                                   if (_groupKey(f) == g)
                                     _FaceCard(
                                       face: f,
+                                      ratio: ratio,
                                       team: f.job == 'worker' ? '' : _team(f.team),
                                       onOpen: () => _open(f),
                                       onApprove: f.status == 'approved' ? null : () => _decide(f, true),
@@ -753,79 +762,80 @@ class _FaceHero extends StatelessWidget {
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        gradient: const LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFF06221A), Color(0xFF0B3326), Color(0xFF1A6046)],
+    const title = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text('سێلفی خۆناساندن', style: TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
+        SizedBox(height: 2),
+        Text(
+          'سێلفییەکە لەگەڵ وێنەی پرۆفایل بەراورد بکە، پاشان بڕیار بدە',
+          style: TextStyle(color: Colors.white70, fontSize: AppText.sm, height: 1.5),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      ],
+    );
+    final ring = SizedBox(
+      width: 62,
+      height: 62,
+      child: Stack(
+        alignment: Alignment.center,
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'سێلفی خۆناساندن',
-                      style: TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'سێلفییەکە لەگەڵ وێنەی پرۆفایل بەراورد بکە، پاشان بڕیار بدە',
-                      style: TextStyle(color: Colors.white70, fontSize: AppText.sm),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                width: 64,
-                height: 64,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox.expand(
-                      child: CircularProgressIndicator(
-                      value: pct,
-                      strokeWidth: 6,
-                      backgroundColor: Colors.white24,
-                      valueColor: const AlwaysStoppedAnimation(Colors.white),
-                    ),
-                    ),
-                    const SizedBox.expand(),
-                    Padding(
-                      padding: const EdgeInsets.all(11),
-                      child: FittedBox(
-                        child: Text(
-                          '${(pct * 100).round()}٪',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.md),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          SizedBox.expand(
+            child: CircularProgressIndicator(
+              value: pct,
+              strokeWidth: 6,
+              strokeCap: StrokeCap.round,
+              backgroundColor: Colors.white12,
+              color: AppColors.gold,
+            ),
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              tile(_FaceFilter.pending, 'چاوەڕێ', pending, Icons.hourglass_top_rounded, attOrange),
-              const SizedBox(width: 8),
-              tile(_FaceFilter.approved, 'پەسەندکراو', approved, Icons.verified_rounded, attGreen),
-              const SizedBox(width: 8),
-              tile(_FaceFilter.other, 'ڕەتکراو', other, Icons.replay_rounded, attRed),
-              const SizedBox(width: 8),
-              tile(_FaceFilter.all, 'هەموو', total, Icons.people_alt_rounded, attBlue),
-            ],
+          Padding(
+            padding: const EdgeInsets.all(11),
+            child: FittedBox(
+              child: Text(
+                '${(pct * 100).round()}٪',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.md),
+              ),
+            ),
           ),
         ],
+      ),
+    );
+    final tiles = Row(
+      children: [
+        tile(_FaceFilter.pending, 'چاوەڕێ', pending, Icons.hourglass_top_rounded, attOrange),
+        const SizedBox(width: 8),
+        tile(_FaceFilter.approved, 'پەسەندکراو', approved, Icons.verified_rounded, attGreen),
+        const SizedBox(width: 8),
+        tile(_FaceFilter.other, 'ڕەتکراو', other, Icons.replay_rounded, attRed),
+        const SizedBox(width: 8),
+        tile(_FaceFilter.all, 'هەموو', total, Icons.people_alt_rounded, attBlue),
+      ],
+    );
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        gradient: AppColors.emblemGradient,
+      ),
+      // شاشەی پان: هەمووی لە یەک ڕیزدا، تا وێنەکان زووتر دیار بن
+      child: LayoutBuilder(
+        builder: (context, c) => c.maxWidth >= 860
+            ? Row(children: [
+                ring,
+                const SizedBox(width: 16),
+                const Expanded(flex: 4, child: title),
+                const SizedBox(width: 16),
+                Expanded(flex: 6, child: tiles),
+              ])
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: [const Expanded(child: title), ring]),
+                  const SizedBox(height: 14),
+                  tiles,
+                ],
+              ),
       ),
     );
   }
@@ -833,9 +843,13 @@ class _FaceHero extends StatelessWidget {
 
 /// کارتی کەسێک: سێلفی گەورە، وێنەی پرۆفایل وەک بازنەیەکی بچووک، ناو لەسەر وێنەکە
 class _FaceCard extends StatelessWidget {
-  const _FaceCard({required this.face, required this.team, this.onOpen, this.onApprove, this.onReject, this.onReset});
+  const _FaceCard(
+      {required this.face, required this.team, this.ratio = 3 / 4, this.onOpen, this.onApprove, this.onReject, this.onReset});
 
   final PendingFace face;
+
+  /// پانی ÷ بەرزیی وێنەکە
+  final double ratio;
   final String team;
   final VoidCallback? onOpen, onApprove, onReject, onReset;
 
@@ -843,16 +857,14 @@ class _FaceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final f = face;
     final when = f.submittedAt == null ? '' : '${AttendanceService.dmy(f.submittedAt!)} • ${attClock(f.submittedAt!)}';
-    return Material(
-      color: AppColors.surface,
-      elevation: 0,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      clipBehavior: Clip.antiAlias,
+    return ProCard(
+      padding: EdgeInsets.zero,
+      radius: AppRadius.lg,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AspectRatio(
-            aspectRatio: 3 / 4,
+            aspectRatio: ratio,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -876,7 +888,21 @@ class _FaceCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                PositionedDirectional(top: 10, start: 10, child: _statusChip(f.status, solid: true)),
+                // پەسەندکراو باری ئاساییە: تەنها نیشانەیەکی بچووک؛ دۆخەکانی تر بە ناو
+                PositionedDirectional(
+                  top: 10,
+                  start: 10,
+                  child: f.status == 'approved'
+                      ? Tooltip(
+                          message: 'پەسەندکراو',
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                            child: const Icon(Icons.verified_rounded, size: 18, color: AppColors.emblemMid, semanticLabel: 'پەسەندکراو'),
+                          ),
+                        )
+                      : _statusChip(f.status, solid: true),
+                ),
                 // وێنەی پرۆفایل بۆ بەراورد
                 PositionedDirectional(
                   bottom: 12,

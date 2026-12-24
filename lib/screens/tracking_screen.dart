@@ -34,11 +34,11 @@ import '../widgets/map_pin.dart';
 /// 🤖 نمرەی ڕووخسار لە خوار سنوورەکەیە؟
 bool _lowFace(double? score) => FaceMatch.suspicious(score, FeatureService.current.value.faceMatchMin);
 
-/// 🔋 «— باتری 63%» بۆ ئاگادارییەکانی لۆکەیشن/ئینتەرنێت؛ باتری زۆر ← ڕوونە کە بیانووی «شەحنی نەما» ڕاست نییە
+/// «• باتری 63%» بۆ ئاگادارییەکانی لۆکەیشن/ئینتەرنێت؛ باتری زۆر ← ڕوونە کە بیانووی «شەحنی نەما» ڕاست نییە
 String batteryNote(int? battery, {bool last = false}) {
   if (battery == null) return '';
   final label = last ? 'دوایین باتری' : 'باتری';
-  return battery >= 20 ? ' — 🔋 $label $battery% (شەحنی تەواو نەبووبوو)' : ' — 🪫 $label $battery%';
+  return ' • $label $battery% (${battery >= 20 ? 'شەحنی تەواو نەبووبوو' : 'شەحنی خەریک بوو تەواو بێت'})';
 }
 
 /// ناوەندی کەلار

@@ -10,6 +10,7 @@ import '../../theme.dart';
 import '../../widgets/att_alert.dart';
 import 'admin_security.dart';
 import '../../widgets/app_sheet.dart';
+import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 
 class AdminProfileScreen extends StatefulWidget {
@@ -63,136 +64,155 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  void _signOut() {
+    Navigator.of(context).pop();
+    widget.onSignOut!();
+  }
+
+  /// کارتی ناسنامە: پیتی یەکەم، ناو، پلە و ژمارەی مۆبایل
+  Widget _identity() {
     final initial = _name.trim().isEmpty ? '؟' : _name.trim().characters.first;
-    return Scaffold(
-      appBar: AppBar(title: const Text('پرۆفایلەکەم')),
-      body: WideBody(maxWidth: 980, child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
-        children: [
-          Center(
-            child: CircleAvatar(
-              radius: 42,
-              backgroundColor: AppColors.fill(AppColors.brand),
-              child: Text(
-                initial,
-                style: TextStyle(
-                  fontFamily: AppTheme.display,
-                  color: Colors.white,
-                  fontSize: 34,
-                  fontWeight: FontWeight.w800,
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(gradient: AppColors.emblemGradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
+      child: Stack(children: [
+        // نیشانەی ئاوی کاڵ
+        const PositionedDirectional(
+          end: -46,
+          bottom: -46,
+          child: Opacity(opacity: .06, child: ExcludeSemantics(child: AppEmblem(size: 220, white: true))),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Center(
+              child: Container(
+                width: 92,
+                height: 92,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: .08),
+                  border: Border.all(color: AppColors.gold, width: 2.5),
+                ),
+                child: Text(
+                  initial,
+                  textScaler: TextScaler.noScaling,
+                  style: TextStyle(fontFamily: AppTheme.display, color: Colors.white, fontSize: 38, height: 1.2, fontWeight: FontWeight.w800),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            _name.isEmpty ? 'سەرپەرشتیار' : _name,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'سەرپەرشتیار',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted),
-          ),
-          const SizedBox(height: 22),
-          _Card(
-            children: [
-              ListTile(
-                key: const Key('profile-rename'),
-                leading: const Icon(Icons.badge_outlined),
-                title: const Text('ناو'),
-                subtitle: Text(_name.isEmpty ? '—' : _name),
-                trailing: const Icon(Icons.edit_rounded, size: 20),
-                onTap: _rename,
-              ),
-              const Divider(height: 1, indent: 16, endIndent: 16),
-              ListTile(
-                leading: const Icon(Icons.phone_iphone_rounded),
-                title: const Text('ژمارەی مۆبایل (بۆ چوونەژوورەوە)'),
-                subtitle: Text(
-                  widget.phone.isEmpty ? '—' : widget.phone,
-                  textDirection: TextDirection.ltr,
-                  textAlign: TextAlign.end,
-                ),
-              ),
-              if (widget.appBuild > 0) ...[
-                const Divider(height: 1, indent: 16, endIndent: 16),
-                ListTile(
-                  leading: const Icon(Icons.info_outline_rounded),
-                  title: const Text('وەشانی ئەپ'),
-                  subtitle: Text('${widget.appBuild}'),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 14),
-          _Card(
-            children: [
-              ListTile(
-                key: const Key('profile-password'),
-                leading: Icon(Icons.lock_reset_rounded, color: AppColors.brand),
-                title: const Text('گۆڕینی پاسۆرد', style: TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: const Text('پاسۆردی ئێستا و پاسۆردی نوێ دەنووسیت'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () =>
-                    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChangePasswordScreen())),
-              ),
-              ListTile(
-                key: const Key('profile-2fa'),
-                leading: Icon(Icons.shield_rounded, color: AppColors.brand),
-                title: const Text('پاراستنی دوو هەنگاو (2FA)', style: TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: const Text('کۆدی Google Authenticator لە پاڵ پاسۆرد'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MfaSettingsScreen())),
-              ),
-            ],
-          ),
-          if (widget.onSignOut != null) ...[
             const SizedBox(height: 14),
-            _Card(
-              children: [
-                ListTile(
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    widget.onSignOut!();
-                  },
-                  leading: Icon(Icons.logout_rounded, color: AppColors.absent),
-                  title: Text(
-                    'چوونەدەرەوە',
-                    style: TextStyle(color: AppColors.absent, fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ],
+            Text(
+              _name.isEmpty ? 'سەرپەرشتیار' : _name,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w800, color: Colors.white),
             ),
-          ],
-        ],
-      )),
+            const SizedBox(height: 8),
+            Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(AppRadius.sm)),
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.verified_user_rounded, size: 16, color: AppColors.brandDeep),
+                  SizedBox(width: 6),
+                  Text('سەرپەرشتیار', style: TextStyle(color: AppColors.brandDeep, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38), minimumSize: const Size.fromHeight(46)),
+              onPressed: _rename,
+              icon: const Icon(Icons.edit_rounded, size: 18),
+              label: const Text('گۆڕینی ناو'),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
-}
 
-class _Card extends StatelessWidget {
-  const _Card({required this.children});
-
-  final List<Widget> children;
+  List<Widget> _panels() => [
+        ProPanel(
+          title: 'زانیاری هەژمار',
+          icon: Icons.badge_rounded,
+          children: [
+            ProLinkTile(
+              key: const Key('profile-rename'),
+              icon: Icons.person_rounded,
+              title: 'ناو',
+              subtitle: _name.isEmpty ? '—' : _name,
+              trailing: Icon(Icons.edit_rounded, size: 20, color: AppColors.muted),
+              onTap: _rename,
+            ),
+            ProLinkTile(
+              icon: Icons.phone_iphone_rounded,
+              title: 'ژمارەی مۆبایل',
+              subtitle: 'بۆ چوونەژوورەوە بەکاردێت',
+              trailing: Text(widget.phone.isEmpty ? '—' : widget.phone,
+                  textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
+            ),
+            if (widget.appBuild > 0)
+              ProLinkTile(
+                icon: Icons.system_update_rounded,
+                title: 'وەشانی ئەپ',
+                trailing: ProTag('${widget.appBuild}'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        ProPanel(
+          title: 'پاراستنی هەژمار',
+          icon: Icons.shield_rounded,
+          children: [
+            ProLinkTile(
+              key: const Key('profile-password'),
+              icon: Icons.lock_reset_rounded,
+              title: 'گۆڕینی پاسۆرد',
+              subtitle: 'پاسۆردی ئێستا و پاسۆردی نوێ دەنووسیت',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChangePasswordScreen())),
+            ),
+            ProLinkTile(
+              key: const Key('profile-2fa'),
+              icon: Icons.phonelink_lock_rounded,
+              title: 'پاراستنی دوو هەنگاو (2FA)',
+              subtitle: 'کۆدی Google Authenticator لە پاڵ پاسۆرد',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MfaSettingsScreen())),
+            ),
+          ],
+        ),
+        if (widget.onSignOut != null) ...[
+          const SizedBox(height: 14),
+          ProPanel(children: [
+            ProLinkTile(icon: Icons.logout_rounded, title: 'چوونەدەرەوە', danger: true, trailing: const SizedBox.shrink(), onTap: _signOut),
+          ]),
+        ],
+      ];
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      boxShadow: AppColors.softShadow,
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: Material(
-      type: MaterialType.transparency,
-      child: Column(children: children),
-    ),
-  );
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('پرۆفایلەکەم')),
+        body: LayoutBuilder(
+          builder: (context, c) => ProPage(
+            maxWidth: c.maxWidth >= 900 ? 1080 : 620,
+            children: [
+              if (c.maxWidth >= 900)
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: 340, child: _identity()),
+                  const SizedBox(width: 20),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _panels())),
+                ])
+              else ...[
+                _identity(),
+                const SizedBox(height: 14),
+                ..._panels(),
+              ],
+            ],
+          ),
+        ),
+      );
 }
 
 /// 🔑 گۆڕینی پاسۆردی خۆی

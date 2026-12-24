@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../widgets/pro_ui.dart';
 import 'attendance_widgets.dart';
 
 /// جۆرەکان بەپێی گرنگی (سەرەوە گرنگترە)
@@ -170,7 +171,7 @@ class _TrackAlertsScreenState extends State<TrackAlertsScreen> {
   Widget build(BuildContext context) => Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
-          backgroundColor: AppColors.wash,
+          backgroundColor: AppColors.paper,
           appBar: AppBar(
             title: Column(mainAxisSize: MainAxisSize.min, children: [
               const Text('ئاگادارییەکان', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -189,53 +190,55 @@ class _TrackAlertsScreenState extends State<TrackAlertsScreen> {
         ),
       );
 
-  Widget _body() {
-    final all = widget.alerts();
-    if (all.isEmpty) return ListView(children: [attEmptyView(Icons.verified_rounded, 'هیچ ئاگادارییەک نییە')]);
-    final q = _query.trim();
-    final found = [for (final a in all) if (q.isEmpty || a.name.contains(q) || a.team.contains(q)) a];
-    final groups = {
-      for (final k in TrackAlertKind.values)
-        if (found.any((a) => a.kind == k)) k: [for (final a in found) if (a.kind == k) a]..sort(_order),
-    };
-    final kind = groups.containsKey(_kind) ? _kind : null;
-    return ListView(
-      padding: EdgeInsets.fromLTRB(14, 14, 14, 24 + MediaQuery.paddingOf(context).bottom),
-      children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (all.length > 8) ...[
-                TextField(
-                  key: const Key('alerts-search'),
-                  onChanged: (v) => setState(() => _query = v),
-                  decoration: InputDecoration(
-                    hintText: 'گەڕان بە ناو یان تیم',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    filled: true,
-                    fillColor: AppColors.surface,
-                  ),
-                ),
-                const SizedBox(height: 10),
-              ],
-              if (groups.length > 1) ...[
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  _chip('هەموو', found.length, attGreen, kind == null, () => setState(() => _kind = null)),
-                  for (final MapEntry(:key, :value) in groups.entries)
-                    _chip(key.short, value.length, key.color, kind == key, () => setState(() => _kind = key)),
-                ]),
-                const SizedBox(height: 14),
-              ],
-              if (groups.isEmpty) attEmptyView(Icons.search_off_rounded, 'هیچ کەسێک نەدۆزرایەوە'),
-              for (final MapEntry(:key, :value) in groups.entries)
-                if (kind == null || kind == key) _group(key, value, short: kind == null && groups.length > 1),
-            ]),
+  Widget _body() => LayoutBuilder(builder: (context, box) {
+        final all = widget.alerts();
+        if (all.isEmpty) return ListView(children: [attEmptyView(Icons.verified_rounded, 'هیچ ئاگادارییەک نییە')]);
+        final wide = box.maxWidth >= 1000;
+        final q = _query.trim();
+        final found = [for (final a in all) if (q.isEmpty || a.name.contains(q) || a.team.contains(q)) a];
+        final groups = {
+          for (final k in TrackAlertKind.values)
+            if (found.any((a) => a.kind == k)) k: [for (final a in found) if (a.kind == k) a]..sort(_order),
+        };
+        final kind = groups.containsKey(_kind) ? _kind : null;
+        final search = TextField(
+          key: const Key('alerts-search'),
+          onChanged: (v) => setState(() => _query = v),
+          decoration: InputDecoration(
+            hintText: 'گەڕان بە ناو یان تیم',
+            prefixIcon: const Icon(Icons.search_rounded),
+            filled: true,
+            fillColor: AppColors.surface,
           ),
-        ),
-      ],
-    );
-  }
+        );
+        final chips = Wrap(spacing: 8, runSpacing: 8, children: [
+          _chip('هەموو', found.length, attGreen, kind == null, () => setState(() => _kind = null)),
+          for (final MapEntry(:key, :value) in groups.entries)
+            _chip(key.short, value.length, key.color, kind == key, () => setState(() => _kind = key)),
+        ]);
+        final many = all.length > 8;
+        return ProPage(
+          maxWidth: wide ? ProWidth.page : 760,
+          children: [
+            if (wide && many)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Row(children: [
+                  Expanded(child: groups.length > 1 ? chips : const SizedBox.shrink()),
+                  const SizedBox(width: 16),
+                  SizedBox(width: 360, child: search),
+                ]),
+              )
+            else ...[
+              if (many) Padding(padding: const EdgeInsets.only(bottom: 10), child: search),
+              if (groups.length > 1) Padding(padding: const EdgeInsets.only(bottom: 14), child: chips),
+            ],
+            if (groups.isEmpty) attEmptyView(Icons.search_off_rounded, 'هیچ کەسێک نەدۆزرایەوە'),
+            for (final MapEntry(:key, :value) in groups.entries)
+              if (kind == null || kind == key) _group(key, value, short: kind == null && groups.length > 1, wide: wide),
+          ],
+        );
+      });
 
   static int _order(TrackAlert a, TrackAlert b) {
     final t = a.team.compareTo(b.team);
@@ -257,30 +260,28 @@ class _TrackAlertsScreenState extends State<TrackAlertsScreen> {
         ),
       );
 
-  Widget _group(TrackAlertKind k, List<TrackAlert> list, {required bool short}) {
-    final cut = short && list.length > _preview + 1;
-    final shown = cut ? list.take(_preview).toList() : list;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: AppColors.line),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        type: MaterialType.transparency,
+  /// جۆرێک: ڕوونکردنەوەکە یەک جار لە سەرەوە، پاشان کەسەکان.
+  /// شاشەی پان: کەسەکان بە تیم جیا دەکرێنەوە و لە سێ ستووندا ڕیز دەبن
+  Widget _group(TrackAlertKind k, List<TrackAlert> list, {required bool short, required bool wide}) {
+    final keep = wide ? 9 : _preview;
+    final cut = short && list.length > keep + 1;
+    final shown = cut ? list.take(keep).toList() : list;
+    final teams = {for (final a in shown) a.team}.toList();
+    final byTeam = wide && teams.length > 1 && shown.length > 3;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: ProCard(
+        padding: EdgeInsets.zero,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(
-            color: k.color.withValues(alpha: .08),
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _KindIcon(k.icon, k.color),
+            color: k.color.withValues(alpha: .07),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Row(children: [
+              ProIcon(k.icon, color: k.color, solid: true),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(k.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md)),
-                  const SizedBox(height: 2),
                   Text(k.about, style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
                 ]),
               ),
@@ -288,14 +289,42 @@ class _TrackAlertsScreenState extends State<TrackAlertsScreen> {
               _Count(list.length, k.color),
             ]),
           ),
-          for (final (i, a) in shown.indexed) ...[
-            if (i > 0) Divider(height: 1, indent: 14, endIndent: 14, color: AppColors.line),
-            _row(a),
-          ],
+          if (!wide)
+            for (final (i, a) in shown.indexed) ...[
+              if (i > 0) Divider(height: 1, indent: 14, endIndent: 14, color: AppColors.line),
+              _row(a),
+            ]
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final t in byTeam ? teams : [null]) ...[
+                  if (t != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12, bottom: 8),
+                      child: Row(children: [
+                        Icon(Icons.groups_rounded, size: 18, color: AppColors.muted),
+                        const SizedBox(width: 6),
+                        Text(t.isEmpty ? 'بێ تیم' : t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm)),
+                        const SizedBox(width: 6),
+                        Text('${list.where((a) => a.team == t).length}',
+                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.sm, color: AppColors.muted)),
+                      ]),
+                    )
+                  else
+                    const SizedBox(height: 12),
+                  ProGrid(minWidth: 300, maxCols: 3, gap: 8, children: [
+                    for (final a in shown)
+                      if (t == null || a.team == t) _tile(a, team: t == null),
+                  ]),
+                ],
+              ]),
+            ),
           if (cut) ...[
             Divider(height: 1, color: AppColors.line),
             TextButton.icon(
               key: ValueKey('alerts-more-${k.name}'),
+              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(46), shape: const RoundedRectangleBorder()),
               onPressed: () => setState(() => _kind = k),
               icon: const Icon(Icons.expand_more_rounded),
               label: Text('پیشاندانی هەموو (${list.length})', style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -306,8 +335,39 @@ class _TrackAlertsScreenState extends State<TrackAlertsScreen> {
     );
   }
 
+  String _sub(TrackAlert a, {bool team = true}) =>
+      [if (team && a.team.isNotEmpty) a.team, if (a.detail.isNotEmpty) a.detail].join(' • ');
+
+  /// کەسێک لە شاشەی پان: کارتێکی بچووک
+  Widget _tile(TrackAlert a, {required bool team}) {
+    final can = widget.onOpen != null && a.workerId != null;
+    final sub = _sub(a, team: team);
+    return ProCard(
+      onTap: can ? () => _open(a) : null,
+      radius: AppRadius.md,
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 9, 8, 9),
+      child: Row(children: [
+        Expanded(
+          child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(a.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md, height: 1.4)),
+                if (sub.isNotEmpty)
+                  Text(sub, style: TextStyle(color: AppColors.muted, fontSize: AppText.sm, height: 1.45)),
+              ]),
+        ),
+        if (can) Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.muted),
+      ]),
+    );
+  }
+
   Widget _row(TrackAlert a) {
     final can = widget.onOpen != null && a.workerId != null;
+    final sub = _sub(a);
     return InkWell(
       onTap: can ? () => _open(a) : null,
       child: Padding(
@@ -316,9 +376,7 @@ class _TrackAlertsScreenState extends State<TrackAlertsScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(a.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
-              if (a.team.isNotEmpty || a.detail.isNotEmpty)
-                Text([if (a.team.isNotEmpty) a.team, if (a.detail.isNotEmpty) a.detail].join(' • '),
-                    style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
+              if (sub.isNotEmpty) Text(sub, style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
             ]),
           ),
           if (can) Icon(Icons.chevron_right_rounded, color: AppColors.muted),

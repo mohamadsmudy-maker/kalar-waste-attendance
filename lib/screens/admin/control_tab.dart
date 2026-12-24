@@ -23,7 +23,8 @@ import 'app_errors_screen.dart';
 import 'audit_screen.dart';
 import '../../theme.dart';
 import '../../widgets/att_alert.dart';
-import '../../widgets/even_grid.dart';
+import '../../widgets/pro_ui.dart';
+import 'alert_switches.dart';
 
 class ControlTab extends StatefulWidget {
   const ControlTab({super.key});
@@ -70,20 +71,6 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
       if (mounted) setState(() => _notifOff = <String>{});
     });
   }
-
-  static IconData _notifIcon(String g) => switch (g) {
-        'requests' => Icons.inbox_rounded,
-        'leaves' => Icons.event_busy_rounded,
-        'overtime' => Icons.more_time_rounded,
-        'faces' => Icons.face_rounded,
-        'complaints' => Icons.campaign_rounded,
-        'repairs' => Icons.build_circle_rounded,
-        'field' => Icons.gps_not_fixed_rounded,
-        'expiring' => Icons.event_busy_rounded,
-        'weekly' => Icons.summarize_rounded,
-        'monthly' => Icons.calendar_month_rounded,
-        _ => Icons.assignment_late_rounded,
-      };
 
   /// تیمەکان بۆ پایلۆتی قۆناغی ٢
   List<AttTeam>? _teams;
@@ -230,45 +217,49 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         _dirty = true;
       });
 
-  /// ئایکۆن لەناو چوارگۆشەیەکی خڕی سەوزی کاڵ (وەک ڕێکخستنەکانی ڕێبەری کەلار)
-  static Widget iconBox(IconData icon, {bool on = true}) => Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: on ? AppColors.mint : AppColors.wash,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
-        child: Icon(icon, size: 22, color: on ? AppColors.brand : AppColors.muted),
-      );
-
-  Widget _switch(String key, String title, String subtitle, IconData icon) => SwitchListTile(
-        secondary: iconBox(icon, on: _values![key] == true),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: AppText.sm)),
+  Widget _switch(String key, String title, String subtitle, IconData icon) => ProSwitchTile(
+        icon: icon,
+        title: title,
+        subtitle: subtitle,
         value: _values![key] == true,
         onChanged: (v) => _set(key, v),
       );
 
+  /// ژمارەیەک کە سەر بە سویچی پێشووە: − ژمارە +
   Widget _number(String key, String title, String unit, int min, int max, {bool enabled = true, int step = 1}) {
     final v = (_values![key] as num?)?.toInt() ?? min;
-    return ListTile(
-      enabled: enabled,
-      contentPadding: const EdgeInsetsDirectional.only(start: 72, end: 4),
-      title: Text(title, style: const TextStyle(fontSize: AppText.md)),
-      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        IconButton(tooltip: 'کەمکردنەوە', 
-          onPressed: !enabled || v <= min ? null : () => _set(key, (v - step).clamp(min, max)),
-          icon: const Icon(Icons.remove_circle_outline_rounded),
-        ),
-        SizedBox(
-          width: 64,
-          child: Text('$v $unit', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900)),
-        ),
-        IconButton(tooltip: 'زیادکردن', 
-          onPressed: !enabled || v >= max ? null : () => _set(key, (v + step).clamp(min, max)),
-          icon: const Icon(Icons.add_circle_outline_rounded),
-        ),
-      ]),
+    Widget btn(IconData icon, String tip, VoidCallback? on) => IconButton(
+          tooltip: tip,
+          visualDensity: VisualDensity.compact,
+          color: AppColors.brand,
+          onPressed: on,
+          icon: Icon(icon, size: 20),
+        );
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(64, 0, 8, 10),
+      child: Opacity(
+        opacity: enabled ? 1 : .5,
+        child: Row(children: [
+          Expanded(child: Text(title, style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700))),
+          const SizedBox(width: 8),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.wash,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              btn(Icons.remove_rounded, 'کەمکردنەوە', !enabled || v <= min ? null : () => _set(key, (v - step).clamp(min, max))),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 74),
+                child: Text('$v $unit',
+                    textAlign: TextAlign.center, style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w900)),
+              ),
+              btn(Icons.add_rounded, 'زیادکردن', !enabled || v >= max ? null : () => _set(key, (v + step).clamp(min, max))),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 
@@ -349,116 +340,167 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     }
   }
 
-  Widget _phaseCard(bool phase2) => Card(
-        child: Padding(
+  /// یەکێک لە دوو قۆناغەکە
+  Widget _phaseOption(bool phase, bool phase2, IconData icon, String title, String about) => Semantics(
+        selected: phase == phase2,
+        button: true,
+        child: ProCard(
+          selected: phase == phase2,
+          radius: AppRadius.lg,
           padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              iconBox(Icons.flag_rounded, on: true),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Text('قۆناغی کار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-              ),
-              if (_phaseSaving) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-            ]),
-            const SizedBox(height: 12),
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('قۆناغی ١: چاودێر'), icon: Icon(Icons.fact_check_rounded)),
-                ButtonSegment(value: true, label: Text('قۆناغی ٢: کرێکار خۆی'), icon: Icon(Icons.touch_app_rounded)),
-              ],
-              selected: {phase2},
-              onSelectionChanged: _phaseSaving ? null : (s) => _setPhase(s.first),
+          onTap: _phaseSaving || phase == phase2 ? null : () => _setPhase(phase),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ProIcon(icon, solid: phase == phase2, color: phase == phase2 ? AppColors.brand : AppColors.muted),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w900, height: 1.4)),
+                const SizedBox(height: 2),
+                Text(about, style: TextStyle(fontSize: AppText.sm, height: 1.55, color: AppColors.muted)),
+              ]),
             ),
-            if (phase2) ...[
-              const SizedBox(height: 8),
-              SwitchListTile(
-                key: const Key('phone-auto-switch'),
-                contentPadding: EdgeInsets.zero,
-                secondary: _autoSaving
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.phone_android_rounded),
-                title: const Text('خاوەن مۆبایل خۆی ئامادە دەبێت',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: const Text(
-                    'بە دوگمەی «دەستپێکردنی کار». چاودێر تەنها بێ مۆبایلەکان و خۆی دەنێرێت.',
-                    style: TextStyle(fontSize: AppText.sm)),
-                value: _values?['phone_auto_attendance'] == true,
-                onChanged: _autoSaving ? null : _setPhoneAuto,
-              ),
-            ],
-            if (!phase2 && _teams != null && _teams!.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              const Text('پایلۆت: ئەم تیمانە پێشتر بچنە قۆناغی ٢',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
-              for (final t in _teams!)
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(t.selfAttendance ? 'قۆناغی ٢ — کرێکار خۆی' : 'قۆناغی ١ — چاودێر',
-                      style: TextStyle(fontSize: AppText.sm, color: AppColors.fg(t.selfAttendance ? attGreen : AppColors.muted))),
-                  value: t.selfAttendance,
-                  onChanged: _teamBusy.contains(t.key) ? null : (v) => _setTeamPhase(t, v),
-                ),
-            ],
-            const SizedBox(height: 10),
-            Text(
-              phase2
-                  ? 'ئێستا: کرێکار و شۆفێرەکان خۆیان دوگمەی «دەستپێکردنی کار» دادەگرن؛ چاودێر دەبینێت کێ هاتووە و ئامادەنەبوون دەنێرێت.'
-                  : 'ئێستا: تەنها چاودێر ئەو کرێکار و شۆفێرانە نیشانە دەکات کە نەهاتوون و دەینێرێت. ئەپی کرێکار دوگمەی کاری تێدا نییە.',
-              style: const TextStyle(fontSize: AppText.sm, height: 1.6),
-            ),
+            const SizedBox(width: 8),
+            Icon(phase == phase2 ? Icons.check_circle_rounded : Icons.circle_outlined,
+                size: 22, color: phase == phase2 ? AppColors.brand : AppColors.outlineStrong),
           ]),
         ),
       );
 
-  /// بەش: ناونیشان (ئایکۆن + ناو + ڕوونکردنەوە) لە دەرەوە، ناوەڕۆک لەناو کارتێکی سپی خڕ، هێڵ لە نێوانیان
-  Widget _group(IconData icon, String title, List<Widget> children, {String? hint}) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(icon, size: 20, color: AppColors.brand),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-                  if (hint != null) Text(hint, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
-                ]),
-              ),
-            ]),
-          ),
-          Card(
-            margin: EdgeInsets.zero,
-            clipBehavior: Clip.antiAlias,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Column(children: [
-                for (final (i, c) in children.indexed) ...[
-                  // هێڵ تەنها پێش سویچ/دوگمەیەکی نوێ، نەک پێش ژمارە و تێبینییەکانی هەمان سویچ
-                  if (i > 0 && c is! _Sub) const Divider(height: 1, indent: 72),
-                  c is _Sub ? c.child : c,
-                ],
-              ]),
-            ),
-          ),
-        ],
+  /// سویچی قۆناغی ٢ بۆ یەک تیم
+  Widget _pilot(AttTeam t) => ProSwitchTile(
+        title: t.name,
+        subtitle: t.selfAttendance ? 'قۆناغی ٢ — کرێکار خۆی' : 'قۆناغی ١ — چاودێر',
+        value: t.selfAttendance,
+        onChanged: _teamBusy.contains(t.key) ? null : (v) => _setTeamPhase(t, v),
       );
+
+  Widget _phaseCard(bool phase2) => ProCard(
+        child: LayoutBuilder(builder: (context, c) {
+          final wide = c.maxWidth >= 720;
+          final one = _phaseOption(false, phase2, Icons.fact_check_rounded, 'قۆناغی ١: چاودێر',
+              'چاودێر ئەو کرێکار و شۆفێرانە نیشانە دەکات کە نەهاتوون و دەینێرێت. ئەپی کرێکار دوگمەی کاری تێدا نییە.');
+          final two = _phaseOption(true, phase2, Icons.touch_app_rounded, 'قۆناغی ٢: کرێکار خۆی',
+              'کرێکار و شۆفێر خۆیان «دەستپێکردنی کار» دادەگرن (سێلفی و شوێن). چاودێر دەبینێت کێ هاتووە.');
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ProHeading(
+              'قۆناغی کار',
+              icon: Icons.flag_rounded,
+              hint: phase2
+                  ? 'ئێستا: کرێکار و شۆفێرەکان خۆیان دوگمەی کار دادەگرن'
+                  : 'ئێستا: تەنها چاودێر لیستی ئامادەنەبوون دەنێرێت',
+              trailing: _phaseSaving
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : null,
+            ),
+            const SizedBox(height: 14),
+            if (wide)
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: one),
+                const SizedBox(width: 12),
+                Expanded(child: two),
+              ])
+            else ...[one, const SizedBox(height: 10), two],
+            if (phase2) ...[
+              const SizedBox(height: 10),
+              ProSwitchTile(
+                switchKey: const Key('phone-auto-switch'),
+                icon: _autoSaving ? Icons.hourglass_top_rounded : Icons.phone_android_rounded,
+                title: 'خاوەن مۆبایل خۆی ئامادە دەبێت',
+                subtitle: 'بە دوگمەی «دەستپێکردنی کار». چاودێر تەنها بێ مۆبایلەکان و خۆی دەنێرێت.',
+                value: _values?['phone_auto_attendance'] == true,
+                onChanged: _autoSaving ? null : _setPhoneAuto,
+              ),
+            ],
+            // پایلۆت: هەر تیمێک بە جیا
+            if (!phase2 && _teams != null && _teams!.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              const Text('تاقیکردنەوە: ئەم تیمانە پێشتر بچنە قۆناغی ٢', style: TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 10),
+              if (wide)
+                ProGrid(minWidth: 235, maxCols: 4, children: [
+                  for (final t in _teams!)
+                    ProCard(radius: AppRadius.lg, padding: const EdgeInsets.symmetric(horizontal: 6), child: _pilot(t)),
+                ])
+              else
+                ProCard(
+                  radius: AppRadius.lg,
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Column(children: [
+                    for (final (i, t) in _teams!.indexed) ...[
+                      if (i > 0) Divider(height: 1, indent: 8, endIndent: 8, color: AppColors.line),
+                      _pilot(t),
+                    ],
+                  ]),
+                ),
+            ],
+          ]);
+        }),
+      );
+
+  /// ناوەڕۆکی پەڕەی بەشێک: سەر، ڕوونکردنەوە و ڕیزەکان لەناو پانێڵێکدا
+  List<Widget> _groupBody(_G g) => [
+        ProHeading(g.title, icon: g.icon, hint: g.hint),
+        const SizedBox(height: 16),
+        if (g.intro != null) ...[g.intro!, const SizedBox(height: 14)],
+        if (g.plain)
+          ...g.children
+        else
+          ProPanel(dividers: false, children: [
+            for (final (i, c) in g.children.indexed) ...[
+              // هێڵ تەنها پێش سویچ/دوگمەیەکی نوێ، نەک پێش ژمارە و تێبینییەکانی هەمان سویچ
+              if (i > 0 && c is! _Sub) Divider(height: 1, indent: 8, endIndent: 8, color: AppColors.line),
+              c is _Sub ? c.child : c,
+            ],
+          ]),
+      ];
+
+  /// 🧮 مووچە چۆن دەژمێردرێت: بەپێی سویچەکان دەگۆڕێت
+  Widget _payFormula(Map<String, dynamic> v) {
+    final byDays = v['pay_by_days'] == true, extra = v['rest_day_overtime'] == true;
+    Widget part(String t, {Color? c, bool solid = false}) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: solid ? AppColors.gold : Colors.white.withValues(alpha: .1),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          child: Text(t,
+              style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: solid ? AppColors.brandDeep : c ?? Colors.white)),
+        );
+    Widget op(String t) =>
+        Text(t, style: const TextStyle(color: AppColors.gold, fontSize: AppText.xl, fontWeight: FontWeight.w900, height: 1.2));
+    Widget line(List<Widget> l) => Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: l);
+    return Container(
+      key: const Key('pay-formula'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(gradient: AppColors.emblemGradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('ئێستا مووچە ئاوا دەژمێردرێت', style: TextStyle(color: AppColors.goldSoft, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 12),
+        line(byDays
+            ? [part('ڕۆژانی ئامادە'), op('+'), part('هەینی و پشووەکان'), op('+'), part('مۆڵەت'), op('='), part('ڕۆژی کار', solid: true)]
+            : [part('30 ڕۆژ'), op('−'), part('ڕۆژانی ئامادەنەبوون'), op('='), part('ڕۆژی کار', solid: true)]),
+        const SizedBox(height: 10),
+        line([part('ڕۆژی کار', solid: true), op('×'), part('مووچەی مانگ ÷ 30'), op('='), part('مووچە')]),
+        const SizedBox(height: 12),
+        Text(
+          [
+            if (byDays) 'ڕۆژێک کە هیچ تۆمارێکی نییە پارەی بۆ نادرێت',
+            'ئەوەی شەممە نەیەت، پارەی هەینی پێشووی نادرێت',
+            extra ? 'کارکردن لە هەینی یان پشوو = ڕۆژێکی ئیزافی' : 'کارکردن لە هەینی یان پشوو ئیزافی نییە',
+          ].map((t) => '•  $t').join('\n'),
+          style: const TextStyle(color: Colors.white70, fontSize: AppText.sm, height: 1.7),
+        ),
+      ]),
+    );
+  }
 
   Widget _hint(String text) => Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(72, 0, 16, 8),
-        child: Text(text, style: TextStyle(fontSize: AppText.sm, color: Theme.of(context).hintColor)),
+        padding: const EdgeInsetsDirectional.fromSTEB(64, 0, 8, 12),
+        child: Text(text, style: TextStyle(fontSize: AppText.sm, height: 1.55, color: AppColors.muted)),
       );
 
-  Widget _tool(IconData icon, String title, String subtitle, Widget trailing, VoidCallback? onTap) => ListTile(
-        leading: iconBox(icon),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: AppText.sm)),
-        trailing: trailing,
-        onTap: onTap,
-      );
+  Widget _tool(IconData icon, String title, String subtitle, Widget trailing, VoidCallback? onTap) =>
+      ProLinkTile(icon: icon, title: title, subtitle: subtitle, trailing: trailing, onTap: onTap);
 
   /// بەشەکانی ڕێکخستن (هەر یەکە کارتێکە و پەڕەی خۆی هەیە)
   List<_G> _groups(Map<String, dynamic> v) => [
@@ -499,21 +541,21 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       () => Navigator.of(context).push(MaterialPageRoute(
                           builder: (_) => const HelpScreen(role: HelpRole.admin)))),
                 ], keys: const []),
-        if (_notifOff != null) _G(Icons.notifications_rounded, 'ئاگادارکردنەوەکانی ئەم مۆبایلە',
+        if (_notifOff != null) _G(Icons.notifications_rounded, 'ئاگادارکردنەوەکانی ئەم ئامێرە',
                       hint: 'کاتێک شتێکی نوێ دێت لەسەر مۆبایلەکەت دەردەکەوێت؛ دەستی لێ بدە، بەشەکەی دەکرێتەوە. '
                           'ئەم ڕێکخستنە یەکسەر پاشەکەوت دەبێت و تەنها بۆ ئەم مۆبایلەیە.',
+                      plain: true,
                       [
-                        for (final MapEntry(key: g, value: (title, sub)) in AdminAlerts.groups.entries)
-                          SwitchListTile(
-                            secondary: iconBox(_notifIcon(g), on: !_notifOff!.contains(g)),
-                            title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-                            subtitle: Text(sub, style: const TextStyle(fontSize: AppText.sm)),
-                            value: !_notifOff!.contains(g),
-                            onChanged: (v) {
-                              setState(() => v ? _notifOff!.remove(g) : _notifOff!.add(g));
-                              AdminAlerts.setGroup(g, v).then((_) => PushService.syncSettings());
-                            },
-                          ),
+                        AlertSwitches(
+                          off: _notifOff!,
+                          onChanged: (kinds, on) async {
+                            setState(() => on ? _notifOff!.removeAll(kinds) : _notifOff!.addAll(kinds));
+                            for (final k in kinds) {
+                              await AdminAlerts.setGroup(k, on);
+                            }
+                            await PushService.syncSettings();
+                          },
+                        ),
                       ], keys: const []),
         _G(Icons.face_rounded, 'ناسینەوەی کرێکار', hint: 'سێلفی، ڕووخسار و GPS لە کاتی دەستپێکردنی کار', [
                   _switch('checkin_selfie', 'سێلفی لە کاتی دەستپێکردن', 'کرێکار پێش دەستپێکردنی کار وێنەی خۆی دەگرێت',
@@ -556,15 +598,16 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                           'دەتوانێت ئامادەبوون بنێرێت: چاودێر (لیست و ئامادەبوونی خۆی) و کرێکار (دەستپێکردنی کار). '
                           'ئەوانەی شوێنیان بۆ دانەنراوە سنووردار نین.',
                       Icons.share_location_rounded),
-                  _Sub(ListTile(
-                    key: const Key('open-attendance-points'),
-                    contentPadding: const EdgeInsetsDirectional.only(start: 72, end: 8),
-                    leading: Icon(Icons.map_rounded, color: AppColors.fg(Color(0xFF1565C0))),
-                    title: const Text('شوێنی کارکردنی کارمەندان', style: TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: const Text('بازنە یان هێڵ، بۆ یەک یان چەند کەس پێکەوە', style: TextStyle(fontSize: AppText.sm)),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.of(context)
-                        .push(MaterialPageRoute(builder: (_) => const WorkPlacesScreen())),
+                  _Sub(Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 56, bottom: 6),
+                    child: ProLinkTile(
+                      key: const Key('open-attendance-points'),
+                      icon: Icons.map_rounded,
+                      color: attBlue,
+                      title: 'شوێنی کارکردنی کارمەندان',
+                      subtitle: 'بازنە یان هێڵ، بۆ یەک یان چەند کەس پێکەوە',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkPlacesScreen())),
+                    ),
                   )),
                 ], keys: const ['location_tracking', 'detailed_tracking', 'attendance_point']),
         _G(Icons.notifications_active_rounded, 'پشکنینەکان', hint: 'دڵنیابوون لەوەی کرێکار لە سەر کارە', [
@@ -603,15 +646,13 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                           'لە نەخشە، تیمی «چاودێران» هەڵبژێرە (لە قۆناغی یەکیشدا).',
                       Icons.route_rounded),
                 ], keys: const ['absence_deadline', 'supervisor_requests', 'supervisor_adjustments', 'supervisor_tracking']),
-        _G(Icons.calculate_rounded, 'ژماردنی مووچە', [
+        _G(Icons.calculate_rounded, 'ژماردنی مووچە', hint: 'گۆڕانکاری لێرە کار لە مووچەی هەمووان دەکات', intro: _payFormula(v), [
                   _switch('pay_by_days', 'ڕۆژی کار لە لیستی ئامادەبوونەوە',
-                      'مووچە = ڕۆژی کار × مووچەی ڕۆژانە. ڕۆژی کار = ڕۆژانی ئامادە + هەینی و پشووەکان + مۆڵەت. '
-                          'ڕۆژێک کە هیچ تۆمارێکی نییە پارەی بۆ نادرێت. ئەوەی شەممە نەیەت، پارەی هەینی پێشووی نادرێت. '
-                          'ئەگەر کوژاوە بێت: ٣٠ ڕۆژ − ئامادەنەبوون',
+                      'هەڵکراو: تەنها ئەو ڕۆژانەی تۆمار کراون پارەیان هەیە. کوژاوە: 30 ڕۆژ − ئامادەنەبوون.',
                       Icons.calendar_month_rounded),
                   _switch('rest_day_overtime', 'کارکردن لە هەینی و پشوو = ئیزافی',
-                      'ئەگەر کوژاوە بێت (بنەڕەت): هەینی بەشێکە لە ٣٠ ڕۆژەکە. ئەگەر هەڵبکرێت: هەر کەسێک لە هەینی یان پشوو '
-                          'کار بکات ڕۆژێکی ئیزافی وەردەگرێت',
+                      'هەڵکراو: هەر کەسێک لە هەینی یان پشوو کار بکات ڕۆژێکی ئیزافی وەردەگرێت. '
+                          'کوژاوە (بنەڕەت): هەینی بەشێکە لە 30 ڕۆژەکە.',
                       Icons.weekend_rounded),
                 ], keys: const ['pay_by_days', 'rest_day_overtime']),
         _G(Icons.campaign_rounded, 'ئاگادارییەکان', [
@@ -639,58 +680,35 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
 
   Widget _groupTile(_G g, int i) {
     final v = _values!;
-    final on = g.keys.where((k) => v[k] == true).length;
     final isNotif = g.keys.isEmpty && g.title.startsWith('ئاگادارکردنەوەکانی');
-    final notifOn = isNotif ? AdminAlerts.groups.keys.where((k) => !(_notifOff ?? const {}).contains(k)).length : 0;
+    final total = isNotif ? AdminAlerts.groups.length : g.keys.length;
+    final on = isNotif
+        ? AdminAlerts.groups.keys.where((k) => !(_notifOff ?? const {}).contains(k)).length
+        : g.keys.where((k) => v[k] == true).length;
     final items = g.children.where((c) => c is! _Sub).length;
-    final (String sum, Color col) = g.keys.isNotEmpty
-        ? ('$on لە ${g.keys.length} چالاکە', on == 0 ? AppColors.muted : on == g.keys.length ? attGreen : attOrange)
-        : isNotif
-            ? ('$notifOn لە ${AdminAlerts.groups.length} چالاکە', notifOn == 0 ? AppColors.muted : attGreen)
-            : ('$items بڕگە', AppColors.brand);
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      child: InkWell(
-        key: ValueKey('control-group-$i'),
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        onTap: () => _openGroup(g.title),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 128),
-          padding: const EdgeInsets.fromLTRB(13, 12, 13, 11),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.xl),
-            border: Border.all(color: AppColors.line),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                    color: AppColors.brand.withValues(alpha: .10), borderRadius: BorderRadius.circular(AppRadius.md)),
-                child: Icon(g.icon, size: 21, color: AppColors.brand),
-              ),
-              const Spacer(),
-              if (g.keys.isNotEmpty || isNotif)
-                Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(color: col, shape: BoxShape.circle),
-                ),
-              const SizedBox(width: 4),
-              Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.muted),
+    return ProCard(
+      inkKey: ValueKey('control-group-$i'),
+      padding: const EdgeInsets.all(14),
+      onTap: () => _openGroup(g.title),
+      // خاڵەکان هەمیشە لە خوارەوە، تا کارتەکانی هەمان ڕیز ڕێک بن
+      child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ProIcon(g.icon, color: total > 0 && on == 0 ? AppColors.muted : AppColors.brand),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(g.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w900, height: 1.35)),
+              Text(total > 0 ? '$on لە $total چالاکە' : '$items بڕگە',
+                  style: TextStyle(fontSize: AppText.sm, height: 1.5, fontWeight: FontWeight.w700, color: AppColors.muted)),
             ]),
-            const SizedBox(height: 16),
-            Text(g.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, height: 1.3)),
-            const SizedBox(height: 3),
-            Text(sum, style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: col)),
-          ]),
-        ),
-      ),
+          ),
+          Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.muted),
+        ]),
+        if (total > 0) Padding(padding: const EdgeInsets.only(top: 12), child: ProDots(on, total)),
+      ]),
     );
   }
 
@@ -704,7 +722,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
             final g = _values == null ? null : _groups(_values!).where((g) => g.title == title).firstOrNull;
             return Scaffold(
               key: const Key('control-group-page'),
-              appBar: AppBar(title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900))),
+              appBar: AppBar(title: const Text('کۆنترۆڵ', style: TextStyle(fontWeight: FontWeight.w900))),
               floatingActionButton: _dirty
                   ? FloatingActionButton.extended(
                       heroTag: 'control-save-page',
@@ -718,16 +736,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   : null,
               body: g == null
                   ? const Center(child: CircularProgressIndicator())
-                  : Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 760),
-                        child: ListView(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
-                          children: [_group(g.icon, g.title, g.children, hint: g.hint)],
-                        ),
-                      ),
-                    ),
+                  : ProPage(maxWidth: g.plain ? 1080 : ProWidth.form, bottom: 96, children: _groupBody(g)),
             );
           },
         ),
@@ -755,49 +764,28 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
           : null,
       body: RefreshIndicator(
         onRefresh: _load,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 880),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 96),
-              children: [
-                _phaseCard(v['self_attendance'] == true),
-                const SizedBox(height: 4),
-                // ڕوونکردنەوەی گشتی + ئاگاداری کاتێک گۆڕانکاری پاشەکەوت نەکراوە
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: _dirty ? attOrange.withValues(alpha: 0.10) : AppColors.brand.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                  ),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Icon(_dirty ? Icons.edit_note_rounded : Icons.info_outline_rounded,
-                        size: 20, color: _dirty ? attOrange : AppColors.brand),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _dirty
-                            ? 'گۆڕانکارییەکانت هێشتا پاشەکەوت نەکراون. لە خوارەوە «پاشەکەوتکردن» دابگرە.'
-                            : 'هەر شتێک لێرە بکوژێنیتەوە بۆ هەموو کرێکار و چاودێرەکان ناچالاک دەبێت، و سێرڤەر خۆی جێبەجێی دەکات. '
-                                'دوای گۆڕین «پاشەکەوتکردن» دابگرە.',
-                        style: TextStyle(
-                            fontSize: AppText.sm,
-                            color: _dirty ? attOrange : null,
-                            fontWeight: _dirty ? FontWeight.w700 : null),
-                      ),
-                    ),
-                  ]),
-                ),
-
-                const SizedBox(height: 12),
-                // 🧩 بەشەکان وەک کارت؛ هەر یەکە پەڕەیەکی جیا دەکاتەوە
-                EvenGrid(cols: (w) => w >= 760 ? 3 : 2, children: [
-                  for (final (i, g) in _groups(v).indexed) _groupTile(g, i),
-                ]),
-              ],
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 96),
+          children: [
+            _phaseCard(v['self_attendance'] == true),
+            const SizedBox(height: 14),
+            // ڕوونکردنەوەی گشتی + ئاگاداری کاتێک گۆڕانکاری پاشەکەوت نەکراوە
+            ProCard(
+              color: _dirty ? Color.alphaBlend(attOrange.withValues(alpha: .08), AppColors.surface) : null,
+              border: _dirty ? attOrange.withValues(alpha: .4) : null,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: _dirty
+                  ? ProHint('گۆڕانکارییەکانت هێشتا پاشەکەوت نەکراون. لە خوارەوە «پاشەکەوتکردن» دابگرە.',
+                      icon: Icons.edit_note_rounded, color: attOrange)
+                  : const ProHint('هەر شتێک لێرە بکوژێنیتەوە بۆ هەموو کرێکار و چاودێرەکان ناچالاک دەبێت، و سێرڤەر خۆی جێبەجێی دەکات. '
+                      'دوای گۆڕین «پاشەکەوتکردن» دابگرە.'),
             ),
-          ),
+            const SizedBox(height: 14),
+            // 🧩 بەشەکان وەک کارت؛ هەر یەکە پەڕەیەکی جیا دەکاتەوە
+            ProGrid(minWidth: 260, maxCols: 4, gap: 12, children: [
+              for (final (i, g) in _groups(v).indexed) _groupTile(g, i),
+            ]),
+          ],
         ),
       ),
     );
@@ -816,11 +804,17 @@ class _Sub extends StatelessWidget {
 
 /// بەشێکی ڕێکخستن: ئایکۆن، ناو، ناوەڕۆک و ئەو سویچانەی بۆ «چەند چالاکە» دەژمێردرێن
 class _G {
-  const _G(this.icon, this.title, this.children, {this.hint, this.keys = const []});
+  const _G(this.icon, this.title, this.children, {this.hint, this.intro, this.plain = false, this.keys = const []});
 
   final IconData icon;
   final String title;
   final List<Widget> children;
   final String? hint;
+
+  /// ڕوونکردنەوەیەکی وێنەیی پێش ڕیزەکان
+  final Widget? intro;
+
+  /// ناوەڕۆکەکە خۆی پانێڵی هەیە
+  final bool plain;
   final List<String> keys;
 }

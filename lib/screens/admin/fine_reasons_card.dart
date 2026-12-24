@@ -9,6 +9,7 @@ import '../../theme.dart';
 import '../../services/attendance_service.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/att_alert.dart';
+import '../../widgets/pro_ui.dart';
 
 class FineReasonsCard extends StatefulWidget {
   const FineReasonsCard({super.key});
@@ -105,66 +106,65 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
     }
   }
 
+  Widget _row(FineReason r) => Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          contentPadding: const EdgeInsetsDirectional.only(start: 8),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+          title: Text(r.title,
+              style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: r.active ? null : AppColors.muted,
+                  decoration: r.active ? null : TextDecoration.lineThrough)),
+          subtitle: r.active ? null : const Text('ناچالاک: چاودێر نایبینێت', style: TextStyle(fontSize: AppText.sm)),
+          onTap: () => _edit(r),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            ProTag('${AttendanceService.money(r.amount)} دینار', color: r.active ? attRed : AppColors.muted),
+            const SizedBox(width: 6),
+            IconButton(
+              tooltip: 'گۆڕینی بڕ و ناو',
+              onPressed: () => _edit(r),
+              icon: Icon(Icons.edit_rounded, size: 20, color: AppColors.brand),
+            ),
+            IconButton(
+              tooltip: 'سڕینەوە',
+              onPressed: () => _delete(r),
+              icon: Icon(Icons.delete_outline_rounded, size: 21, color: AppColors.muted),
+            ),
+          ]),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final items = _items;
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Icon(Icons.gavel_rounded, color: attRed),
-            SizedBox(width: 8),
-            Expanded(child: Text('هۆکار و بڕی لێبڕین', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),
-          ]),
-          const SizedBox(height: 4),
-          Text(
-            'بۆ گۆڕینی بڕ دەست لە هۆکارەکە بدە. چاودێر کاتی لێبڕین تەنها لەم لیستە هەڵدەبژێرێت و بڕەکە ناتوانێت بیگۆڕێت. '
-            'بۆ حاڵەتی تر «هۆکاری تر» هەیە، بەڵام دەبێت ڕوونکردنەوە بنووسێت.',
-            style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
-          ),
-          const SizedBox(height: 6),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const ProHint(
+        'بۆ گۆڕینی بڕ دەست لە هۆکارەکە بدە. چاودێر کاتی لێبڕین تەنها لەم لیستە هەڵدەبژێرێت و بڕەکە ناتوانێت بیگۆڕێت. '
+        'بۆ حاڵەتی تر «هۆکاری تر» هەیە، بەڵام دەبێت ڕوونکردنەوە بنووسێت.',
+      ),
+      const SizedBox(height: 14),
+      ProPanel(
+        title: 'هۆکار و بڕی لێبڕین',
+        icon: Icons.gavel_rounded,
+        color: attRed,
+        count: items == null || items.isEmpty ? null : items.length,
+        trailing: FilledButton.icon(
+          onPressed: () => _edit(),
+          icon: const Icon(Icons.add_rounded, size: 20),
+          label: const Text('هۆکاری نوێ'),
+        ),
+        children: [
           if (_error)
             attErrorView('نەتوانرا بار بکرێت', _load)
           else if (items == null)
-            const LinearProgressIndicator()
+            const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator())
           else if (items.isEmpty)
-            Text('هێشتا هیچ هۆکارێک نییە', style: TextStyle(color: AppColors.muted))
+            attEmptyView(Icons.gavel_rounded, 'هێشتا هیچ هۆکارێک نییە')
           else
-            for (final r in items)
-              ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.gavel_rounded, color: r.active ? attRed : AppColors.muted),
-                title: Text(r.title,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700, decoration: r.active ? null : TextDecoration.lineThrough)),
-                subtitle: Text('${AttendanceService.money(r.amount)} دینار${r.active ? '' : ' • ناچالاک'}'),
-                onTap: () => _edit(r),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(
-                    tooltip: 'گۆڕینی بڕ و ناو',
-                    onPressed: () => _edit(r),
-                    icon: Icon(Icons.edit_rounded, color: attGreen),
-                  ),
-                  IconButton(
-                    tooltip: 'سڕینەوە',
-                    onPressed: () => _delete(r),
-                    icon: const Icon(Icons.delete_outline_rounded),
-                  ),
-                ]),
-              ),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: TextButton.icon(
-              onPressed: () => _edit(),
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('هۆکاری نوێ'),
-            ),
-          ),
-        ]),
+            for (final r in items) _row(r),
+        ],
       ),
-    );
+    ]);
   }
 }

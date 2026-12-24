@@ -12,6 +12,7 @@
 import '../help_screen.dart';
 import '../settings_screen.dart';
 import 'dart:math';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -68,6 +69,7 @@ import 'admin_security.dart';
 import 'vehicles_tab.dart';
 import '../../theme.dart';
 import '../../widgets/pro_bottom_nav.dart';
+import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
 import '../worker_profile_screen.dart';
@@ -582,6 +584,9 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     ));
   }
 
+  /// پانیی ناوەڕۆک لە کۆمپیوتەر (بۆشایی ناوەوەی هەر پەڕەیەک ١٤ لە هەر لایەک)
+  static const _contentWidth = 1268.0;
+
   /// کۆمپیوتەر: لیستی ئاسفاڵتی لای ڕاست + ناوەڕۆک
   Widget _wide() => CallbackShortcuts(
     bindings: {
@@ -605,10 +610,11 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       Expanded(
         child: Column(children: [
           _AdminHeader(sections: _sections, onRefresh: _loadBase, onSearch: _search),
+          // ناوەڕۆک لە ناوەڕاست: بۆشایی هەردوو لا یەکسانە
           Expanded(
             child: Align(
-              alignment: AlignmentDirectional.topStart,
-              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1180), child: _content()),
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: _contentWidth), child: _content()),
             ),
           ),
         ]),
@@ -890,12 +896,17 @@ class _AdminHeader extends StatelessWidget {
     return AnimatedBuilder(
       animation: tabs,
       builder: (context, _) => Container(
-        padding: const EdgeInsets.fromLTRB(28, 22, 20, 16),
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: AppColors.paper,
           border: Border(bottom: BorderSide(color: AppColors.line)),
         ),
-        child: Row(children: [
+        // هەمان پانیی ناوەڕۆک: ناونیشان و کارتەکان لە یەک هێڵدان
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: _AdminAttendanceScreenState._contentWidth),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(children: [
           Expanded(
             child: Text(sections[tabs.index].$2, style: Theme.of(context).textTheme.headlineSmall),
           ),
@@ -924,6 +935,7 @@ class _AdminHeader extends StatelessWidget {
           const SizedBox(width: 8),
           IconButton(tooltip: 'نوێکردنەوە', onPressed: onRefresh, icon: const Icon(Icons.refresh_rounded)),
         ]),
+        ),
       ),
     );
   }

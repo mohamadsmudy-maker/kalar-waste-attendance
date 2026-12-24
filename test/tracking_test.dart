@@ -111,7 +111,7 @@ void main() {
     expect(batteryNote(null), '');
     expect(batteryNote(63), contains('63%'));
     expect(batteryNote(63), contains('شەحنی تەواو نەبووبوو'));
-    expect(batteryNote(8), contains('🪫'));
+    expect(batteryNote(8), contains('شەحنی خەریک بوو تەواو بێت'));
     expect(batteryNote(40, last: true), contains('دوایین باتری 40%'));
   });
 
