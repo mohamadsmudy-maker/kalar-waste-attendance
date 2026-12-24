@@ -298,21 +298,24 @@ class _LoginScreenState extends State<LoginScreen> {
 
 /// نیشانە: لۆگۆ + ناو
 class _BrandMark extends StatelessWidget {
-  const _BrandMark({required this.dark});
+  const _BrandMark({required this.dark, this.big = false});
 
   final bool dark;
+
+  /// کۆمپیوتەر: لۆگۆ و ناو گەورەتر
+  final bool big;
 
   @override
   Widget build(BuildContext context) {
     final fg = dark ? Colors.white : AppColors.ink;
     return Row(children: [
-      const AppLogo(size: 84),
-      const SizedBox(width: 14),
+      AppLogo(size: big ? 136 : 84),
+      SizedBox(width: big ? 20 : 14),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('ژینگەپارێزی کەلار',
               style: TextStyle(
-                  fontFamily: AppTheme.display, fontSize: AppText.h2, fontWeight: FontWeight.w800, color: fg, height: 1.3)),
+                  fontFamily: AppTheme.display, fontSize: big ? AppText.h1 : AppText.h2, fontWeight: FontWeight.w800, color: fg, height: 1.3)),
           Text('سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار',
               style: TextStyle(fontSize: AppText.md, color: dark ? AppColors.goldSoft : AppColors.muted)),
         ]),
@@ -334,7 +337,7 @@ class _BrandPanel extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(48, 56, 48, 160),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const _BrandMark(dark: true),
+            const _BrandMark(dark: true, big: true),
             const Spacer(),
             Text(
               'ئامادەبوون، شوێن و\nمووچەی هەموو تیمەکان\nلە یەک شوێن.',
