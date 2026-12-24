@@ -107,7 +107,14 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
 
   // ── کارەکان ──
 
+  /// کۆمپیوتەر: دەستکاری لە هەمان پەڕەدا، لە جیاتی نەخشەی گشتی (بێ کردنەوەی پەڕەی نوێ)
+  List<AttWorker>? _editing;
+
   Future<void> _edit(List<AttWorker> people) async {
+    if (MediaQuery.sizeOf(context).width >= 1000 && _data != null) {
+      setState(() => _editing = people);
+      return;
+    }
     final changed = await PlaceEditorScreen.open(context, [for (final w in people) PlacePerson.of(w)],
         places: _data?.places);
     if (!changed || !mounted) return;
@@ -228,7 +235,22 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
               if (cs.maxWidth >= 1000) {
                 return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   SizedBox(width: 440, child: _list(d, shown, wide: true)),
-                  Expanded(child: _overview(d, controller: _map)),
+                  Expanded(
+                    child: _editing == null
+                        ? _overview(d, controller: _map)
+                        : PlaceEditorScreen.forPeople(
+                            [for (final w in _editing!) PlacePerson.of(w)],
+                            d.places,
+                            key: ValueKey('edit-${_editing!.map((w) => w.id).join(',')}'),
+                            onDone: (changed) async {
+                              setState(() {
+                                _editing = null;
+                                if (changed) _endSelection();
+                              });
+                              if (changed) await _load();
+                            },
+                          ),
+                  ),
                 ]);
               }
               return _list(d, shown, wide: false);
@@ -483,7 +505,8 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
 
   Widget _row(AttWorker w, AttendancePoint? p, {required bool wide}) {
     final color = _color(w.team);
-    final checked = _selected.contains(w.id);
+    // هەڵبژێردراو، یان ئەوەی ئێستا لە لای چەپ دەستکاری دەکرێت
+    final checked = _selected.contains(w.id) || (_editing?.any((e) => e.id == w.id) ?? false);
     return Material(
       color: checked ? placeBlue.withValues(alpha: .08) : AppColors.surface,
       borderRadius: BorderRadius.circular(AppRadius.lg),

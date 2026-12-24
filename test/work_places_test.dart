@@ -217,4 +217,31 @@ void main() {
     expect(find.text('دانانی شوێن بۆ 1 کەس'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('places page on a computer: tapping a person edits in the same page', (tester) async {
+    FeatureService.current.value = const Features({});
+    addTearDown(() => FeatureService.current.value = const Features());
+    tester.view.physicalSize = const Size(1600, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: WorkPlacesScreen(loader: () async => const WorkPlacesData(
+          people: [AttWorker(id: 1, team: '', name: 'کرێکاری یەک'), AttWorker(id: 2, team: '', name: 'کرێکاری دوو')],
+          places: [],
+        ))));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final route = ModalRoute.of(tester.element(find.byType(WorkPlacesScreen)));
+    await tester.tap(find.byKey(const ValueKey('place-row-1')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(PlaceEditorScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('place-row-2')), findsOneWidget, reason: 'the list stays beside the editor');
+    expect(route?.isCurrent, isTrue, reason: 'no new page was opened');
+    // کەسێکی تر ← ڕاستەوخۆ دەستکاری ئەو
+    await tester.tap(find.byKey(const ValueKey('place-row-2')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const ValueKey('edit-2')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

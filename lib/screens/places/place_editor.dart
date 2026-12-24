@@ -51,7 +51,11 @@ class PlaceEditorScreen extends StatefulWidget {
     this.lastSeenLoader,
     this.areaLoader,
     this.streetsLoader,
+    this.onDone,
   });
+
+  /// ئەگەر درا: لە ناو پەڕەیەکی ترەوەیە (کۆمپیوتەر)؛ لە جیاتی داخستنی پەڕە ئەمە بانگ دەکرێت
+  final ValueChanged<bool>? onDone;
 
   final List<PlacePerson> people;
   final AttendancePoint? initial;
@@ -77,14 +81,23 @@ class PlaceEditorScreen extends StatefulWidget {
       }
     }
     if (!context.mounted) return false;
+    final page = forPeople(people, all);
+    final r = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => page));
+    return r == true;
+  }
+
+  /// دەستکاریکەری شوێنی [people]، لەگەڵ شوێنی کەسانی تر لە [all]
+  static PlaceEditorScreen forPeople(List<PlacePerson> people, List<AttendancePoint> all,
+      {Key? key, ValueChanged<bool>? onDone}) {
     final ids = {for (final p in people) p.id};
     final one = people.length == 1 ? people.first : null;
     final saved = one == null ? null : all.where((p) => p.workerId == one.id).firstOrNull;
-    final r = await Navigator.of(context).push<bool>(MaterialPageRoute(
-      builder: (_) => PlaceEditorScreen(
+    return PlaceEditorScreen(
+        key: key,
+        onDone: onDone,
         people: people,
         initial: saved,
-        others: all!.where((p) => one == null ? !ids.contains(p.workerId) : p.workerId != one.id).toList(),
+        others: all.where((p) => one == null ? !ids.contains(p.workerId) : p.workerId != one.id).toList(),
         lastSeenLoader: one == null || one.team.isEmpty
             ? null
             : () async {
@@ -96,9 +109,7 @@ class PlaceEditorScreen extends StatefulWidget {
             ? null
             : () async =>
                 (await TeamAreas.list()).where((a) => a.team == one.team).firstOrNull?.points ?? const <LatLng>[],
-      ),
-    ));
-    return r == true;
+      );
   }
 
   @override
@@ -371,6 +382,15 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
 
   // ── پاشەکەوت ──
 
+  void _close(bool changed) {
+    final f = widget.onDone;
+    if (f != null) {
+      f(changed);
+    } else {
+      Navigator.pop(context, changed);
+    }
+  }
+
   Future<void> _save() async {
     final p = _place;
     if (p == null) return;
@@ -384,7 +404,7 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
             _multi
                 ? 'شوێنی کارکردن بۆ ${widget.people.length} کەس پاشەکەوت کرا ✅'
                 : 'شوێنی کارکردنی ${widget.people.first.name} پاشەکەوت کرا ✅');
-        Navigator.pop(context, true);
+        _close(true);
       } else {
         attSnack(context, AttendanceService.message(r), ok: false);
       }
@@ -418,7 +438,7 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
       final r = await AttendancePointService.clearMany([widget.people.first.id]);
       if (!mounted) return;
       attSnack(context, r == 'ok' ? 'شوێنەکە لابرا' : AttendanceService.message(r), ok: r == 'ok');
-      if (r == 'ok') Navigator.pop(context, true);
+      if (r == 'ok') _close(true);
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e, 'لانەبرا'), ok: false);
     } finally {
@@ -583,7 +603,7 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
           IconButton(
             tooltip: 'گەڕانەوە',
             icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => _close(false),
           ),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
