@@ -144,9 +144,14 @@ class AppTheme {
 
   // فۆنتی کوردی هەمان فۆنتی ئەپی ڕێبەری کەلار (NRT)؛ هێما و ئیمۆجی کە تێیدا نین لە Vazirmatn وەردەگیرێن
   // ⚙️ لە «ڕێکخستنەکان» دەگۆڕدرێت (بنەڕەت: گۆران)
-  static String get body => AppSettings.font.value.family;
+  // 🔢 ژمارەکان: فۆنتێکی بچووکی تایبەت لە پێشەوەیە و تەنها ژمارەی تێدایە؛ پیتەکان لە فۆنتی هەڵبژێردراوەوە دێن
+  static const numerals = 'KalarNum';
+  static String get body => AppSettings.font.value.ownNumerals ? AppSettings.font.value.family : numerals;
   static String get display => body;
-  static List<String> get fallback => AppSettings.fallbackFor(body);
+  static List<String> get fallback {
+    final f = AppSettings.font.value;
+    return [if (!f.ownNumerals) f.family, ...AppSettings.fallbackFor(f.family)];
+  }
 
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF14563C), brightness: AppColors.dark ? Brightness.dark : Brightness.light).copyWith(

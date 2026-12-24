@@ -16,13 +16,16 @@ enum AppFont {
   final String family;
   final String label;
   final String latin;
+
+  /// گۆران و ڕەبەر یەک ئەستووریان هەیە و ژمارەکانیان زۆر گەورەن: ژمارە لە KalarNum وەردەگیرێت
+  bool get ownNumerals => this == vazir || this == kufi;
 }
 
 /// ڕەنگی ئەپ
 enum AppThemeMode {
   light('ڕووناک', 'Light'),
   dark('تاریک', 'Dark'),
-  system('وەک مۆبایلەکە', 'System');
+  system('وەک ئامێرەکە', 'System');
 
   const AppThemeMode(this.label, this.latin);
   final String label;
@@ -48,7 +51,7 @@ class AppSettings {
   static final textSize = ValueNotifier<AppTextSize>(AppTextSize.normal);
   static final themeMode = ValueNotifier<AppThemeMode>(AppThemeMode.light);
 
-  /// ڕەنگی تاریک/ڕووناکی سیستەمی مۆبایل (بۆ «وەک مۆبایلەکە»)
+  /// ڕەنگی تاریک/ڕووناکی سیستەمی مۆبایل (بۆ «وەک ئامێرەکە»)
   static final platformDark = ValueNotifier<bool>(false);
 
   /// ئایا ئێستا ڕەنگی تاریک بەکاردێت؟
