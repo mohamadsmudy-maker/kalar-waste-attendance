@@ -270,9 +270,35 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   }
 
   /// تابێکی شاراوە ڕاستەوخۆ کرایەوە (بۆ نموونە `index = 8`): دەگوازرێتەوە بۆ بەشە گەورەکە
+  /// کۆمپیوتەر: بەشەکانی پێشوو بۆ دوگمەی گەڕانەوە (وەک وێبگەڕ)
+  final _backStack = <int>[];
+  int _lastTab = 0;
+  bool _goingBack = false;
+
   void _onTabChange() {
     final i = _tabs?.index;
-    if (i != null && _hidden.contains(i)) _goTab(i);
+    if (i == null) return;
+    if (_hidden.contains(i)) {
+      _goTab(i);
+      return;
+    }
+    if (i == _lastTab) return;
+    if (i == 0) {
+      // ئامار بنەڕەتە: لەوێوە هیچ گەڕانەوەیەک نییە
+      _backStack.clear();
+    } else if (!_goingBack) {
+      _backStack.add(_lastTab);
+      if (_backStack.length > 20) _backStack.removeAt(0);
+    }
+    _goingBack = false;
+    _lastTab = i;
+    if (mounted) setState(() {});
+  }
+
+  void _back() {
+    if (_backStack.isEmpty) return;
+    _goingBack = true;
+    _tabs?.animateTo(_backStack.removeLast());
   }
 
   /// بەشەکانی پانێڵ: ئایکۆن، ناو، ژمارەی چاوەڕوان
@@ -612,6 +638,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   Widget _wide() => CallbackShortcuts(
     bindings: {
       const SingleActivator(LogicalKeyboardKey.keyK, control: true): _search,
+      // Alt+← : گەڕانەوە بۆ بەشی پێشوو
+      const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): _back,
       const SingleActivator(LogicalKeyboardKey.keyK, meta: true): _search,
     },
     child: Focus(
@@ -630,7 +658,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       ),
       Expanded(
         child: Column(children: [
-          _AdminHeader(sections: _sections, onRefresh: _refreshAll, busy: _refreshing, onSearch: _search),
+          _AdminHeader(
+              sections: _sections,
+              onRefresh: _refreshAll,
+              busy: _refreshing,
+              onSearch: _search,
+              onBack: _backStack.isEmpty ? null : _back),
           // ناوەڕۆک لە ناوەڕاست: بۆشایی هەردوو لا یەکسانە
           Expanded(
             child: Align(
@@ -903,7 +936,10 @@ class _SideItem extends StatelessWidget {
 
 /// سەرەوەی ناوەڕۆک لە کۆمپیوتەر: ناوی بەش + ڕۆژی ئەمڕۆ
 class _AdminHeader extends StatelessWidget {
-  const _AdminHeader({required this.sections, required this.onRefresh, required this.onSearch, this.busy = false});
+  const _AdminHeader({required this.sections, required this.onRefresh, required this.onSearch, this.busy = false, this.onBack});
+
+  /// null = هیچ بەشێکی پێشوو نییە
+  final VoidCallback? onBack;
 
   /// نوێکردنەوە لە کاردایە
   final bool busy;
@@ -930,6 +966,16 @@ class _AdminHeader extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: _AdminAttendanceScreenState._contentWidth),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(children: [
+          if (onBack != null) ...[
+            IconButton.outlined(
+              key: const Key('admin-back'),
+              tooltip: 'گەڕانەوە (Alt+←)',
+              style: IconButton.styleFrom(side: BorderSide(color: AppColors.line), backgroundColor: AppColors.surface),
+              onPressed: onBack,
+              icon: const Icon(Icons.arrow_back_rounded),
+            ),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Text(sections[tabs.index].$2, style: Theme.of(context).textTheme.headlineSmall),
           ),

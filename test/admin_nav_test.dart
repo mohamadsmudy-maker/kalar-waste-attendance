@@ -190,6 +190,26 @@ void main() {
     expect(t.takeException(), isNull);
     await t.binding.setSurfaceSize(null);
   });
+
+  testWidgets('computer: a section opened from home has a back button, and back returns step by step', (t) async {
+    await t.binding.setSurfaceSize(const Size(1600, 1000));
+    await t.pumpWidget(const MaterialApp(home: AdminAttendanceScreen(preview: (teams, shifts))));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('admin-back')), findsNothing, reason: 'nothing to go back to from home');
+    final tabs = DefaultTabController.of(t.element(find.byKey(const Key('admin-search'))));
+    tabs.animateTo(5);
+    await t.pump(const Duration(milliseconds: 500));
+    tabs.animateTo(7);
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.byKey(const Key('admin-back')));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(tabs.index, 5);
+    await t.tap(find.byKey(const Key('admin-back')));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(tabs.index, 0);
+    expect(find.byKey(const Key('admin-back')), findsNothing);
+    await t.binding.setSurfaceSize(null);
+  });
 }
 
 final _d = DateTime(2026, 12, 9);
