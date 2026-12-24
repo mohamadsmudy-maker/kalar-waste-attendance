@@ -12,6 +12,19 @@ import 'neighborhood_service.dart';
 import 'street_coverage.dart';
 import 'vehicle_zones.dart';
 
+/// پارچە پێکەوەلکاوەکان وەک هێڵی درێژ (بۆ کێشانی ڕێکتر)
+List<List<LatLng>> joinSegs(List<(LatLng, LatLng)> segs) {
+  final out = <List<LatLng>>[];
+  for (final (a, b) in segs) {
+    if (out.isNotEmpty && out.last.last == a) {
+      out.last.add(b);
+    } else {
+      out.add([a, b]);
+    }
+  }
+  return out;
+}
+
 /// کۆڵانێکی هەڵنەگیراو لە گەڕەکێکدا
 class MissingStreet {
   MissingStreet(this.street, this.wayId, this.name, this.hood);
@@ -28,18 +41,7 @@ class MissingStreet {
 
   String get label => name ?? 'کۆڵانی بێ ناو';
 
-  /// پارچە پێکەوەلکاوەکان وەک هێڵی درێژ (بۆ کێشانی ڕێکتر)
-  List<List<LatLng>> get lines {
-    final out = <List<LatLng>>[];
-    for (final (a, b) in segs) {
-      if (out.isNotEmpty && out.last.last == a) {
-        out.last.add(b);
-      } else {
-        out.add([a, b]);
-      }
-    }
-    return out;
-  }
+  late final List<List<LatLng>> lines = joinSegs(segs);
   LatLng get at => segs.isEmpty ? const LatLng(34.63, 45.32) : segs[segs.length ~/ 2].$1;
 }
 
@@ -54,12 +56,19 @@ class HoodMissing {
   double skippedM = 0;
   final List<MissingStreet> streets = [];
 
+  /// پارچە هەڵگیراوەکان (بۆ کێشان لەسەر نەخشە)
+  final List<(LatLng, LatLng)> doneSegs = [];
+  late final List<List<LatLng>> doneLines = joinSegs(doneSegs);
+
   double get missingM => totalM - coveredM;
   double get percent => totalM == 0 ? 100 : coveredM / totalM * 100;
 }
 
 class MissingReport {
-  const MissingReport(this.hoods);
+  const MissingReport(this.hoods, [this.unmapped = const []]);
+
+  /// گەڕەکە دیاریکراوەکان کە هێشتا هیچ کۆڵانێکیان لە نەخشەکەدا نییە (ناژمێردرێن)
+  final List<String> unmapped;
 
   /// زۆرترین هەڵنەگیراو یەکەم
   final List<HoodMissing> hoods;
@@ -161,6 +170,7 @@ MissingReport computeMissing({
     h.totalM += p.meters;
     if (covered.contains(e.key)) {
       h.coveredM += p.meters;
+      h.doneSegs.add((p.a, p.b));
       continue;
     }
     final m = miss['${p.hood}|$si'] ??= MissingStreet(si, streets[si].id, streets[si].name, p.hood!);
@@ -183,18 +193,20 @@ MissingReport computeMissing({
   }
   final list = out.values.where((h) => h.totalM > 0).toList()
     ..sort((a, b) => b.missingM.compareTo(a.missingM));
-  return MissingReport(list);
+  return MissingReport(list, [for (final h in out.values) if (h.totalM <= 0 && h.skippedM <= 0) h.hood]);
 }
 
 /// دەقی کورت بۆ ناردن (WhatsApp / Viber)
-String missingReportText(HoodMissing h, String date, String vehicles) {
+/// [near]: ناوی نزیکترین شەقام بۆ کۆڵانێکی بێ ناو (null = نییە)
+String missingReportText(HoodMissing h, String date, String vehicles, {String? Function(MissingStreet s)? near}) {
   String km(double m) => m >= 1000 ? '${(m / 1000).toStringAsFixed(1)} کم' : '${m.round()} م';
   return [
     '🧹 کۆڵانە هەڵنەگیراوەکانی گەڕەکی ${h.hood}',
     '📅 $date • $vehicles',
     '${h.streets.length} کۆڵان • ${km(h.missingM)} • ${h.percent.round()}٪ هەڵگیراوە',
     '',
-    for (var i = 0; i < h.streets.length; i++) '${i + 1}. ${h.streets[i].label} (${km(h.streets[i].meters)})',
+    for (final (i, s) in h.streets.indexed)
+      '${i + 1}. ${s.label}${near?.call(s) == null ? '' : '، نزیک ${near!(s)}'} (${km(s.meters)})',
   ].join('\n');
 }
 

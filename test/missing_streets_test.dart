@@ -74,6 +74,15 @@ void main() {
     final txt = missingReportText(r.hoods.single, '14/12/2026', '255');
     expect(txt, contains('گەڕەکی تاقی'));
     expect(txt, contains('1. شەقامی دوو'));
+
+    final unnamed = computeMissing(
+      streets: const [streetA, Street(null, [LatLng(34.6335, 45.3205), LatLng(34.6335, 45.325)], 109)],
+      hoods: const [hood],
+      zones: const [VehicleZone(1, 'm', 'تاقی')],
+      tracks: const {1: trackA},
+    );
+    expect(missingReportText(unnamed.hoods.single, '14/12/2026', '255', near: (_) => 'شەقامی یەک'),
+        contains('1. کۆڵانی بێ ناو، نزیک شەقامی یەک'));
   });
 
   testWidgets('screen: hood card → window → street on map → mark done', (t) async {
@@ -111,7 +120,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(find.text('🎉 هیچ کۆڵانێکی هەڵنەگیراو نەماوە'), findsOneWidget);
 
-    await t.tap(find.byIcon(Icons.arrow_back_rounded).last);
+    await t.tap(find.byType(BackButton).last);
     await t.pumpAndSettle();
     expect((t.widget(find.byKey(const Key('ms-count'))) as Text).data, '0 کۆڵان هەڵنەگیراوە');
   });
@@ -144,6 +153,50 @@ void main() {
     await t.tap(find.byKey(const Key('ms-veh-1')));
     await t.pump();
     expect(find.byKey(const Key('mhood-دووەم')), findsNothing);
+  });
+
+  test('an assigned hood without streets on the map is reported, not counted', () {
+    final r = computeMissing(
+      streets: const [streetA],
+      hoods: const [hood, hood2],
+      zones: const [VehicleZone(1, 'm', 'تاقی'), VehicleZone(1, 'm', 'دووەم')],
+      tracks: const {1: trackA},
+    );
+    expect(r.unmapped, ['دووەم']);
+    expect(r.hoods.single.hood, 'تاقی');
+    expect(r.hoods.single.doneLines, isNotEmpty);
+  });
+
+  testWidgets('computer: hood and street open beside the map, in the same page', (t) async {
+    t.view.physicalSize = const Size(1536, 793);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      home: const MissingStreetsScreen(
+        vehicles: [Vehicle(id: 1, name: '255', driverId: 5, driverName: 'کاروان')],
+        shifts: [AttShift(key: 'm', name: 'شەفتی بەیانیان')],
+        zones: [VehicleZone(1, 'm', 'تاقی')],
+        hoods: [hood],
+        streets: [streetA, streetB],
+        tracks: {1: trackA},
+      ),
+    ));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byKey(const Key('mhood-تاقی')));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('ms-hood-panel')), findsOneWidget);
+    await t.tap(find.byKey(const Key('mstreet-1')));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.byKey(const Key('ms-done')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('هەموو کۆڵانەکان هەڵگیراون'), findsOneWidget);
+    await t.tap(find.byKey(const Key('ms-back')));
+    await t.pump(const Duration(milliseconds: 400));
+    expect((t.widget(find.byKey(const Key('ms-count'))) as Text).data, '0 کۆڵان هەڵنەگیراوە');
+    await t.pump(const Duration(seconds: 5));
   });
 }
 

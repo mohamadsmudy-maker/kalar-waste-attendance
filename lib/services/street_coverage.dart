@@ -1,17 +1,15 @@
 // 🛣️ کۆڵانەکانی کەلار و داپۆشینی ئۆتۆمبێلەکان
 //
-// • کۆڵانەکان یەکجار لە OpenStreetMap (Overpass) دادەبەزرێن و لە مۆبایلەکە هەڵدەگیرێن.
+// • کۆڵانەکان لەگەڵ ئەپەکەدان (assets/data/kalar_streets.json)، لە OpenStreetMap ـەوە.
+//   ئینتەرنێتیان پێ ناوێت؛ بۆ نوێکردنەوەیان: tool/kalar_streets.py
 // • هەر کۆڵانێک دابەش دەکرێت بۆ پارچەی ≤ ٤٠ مەتر؛ ئەگەر ڕێڕەوی GPS ـی ئۆتۆمبێلەکە
 //   لە نزیکی پارچەکە تێپەڕیبێت ← ڕۆیشتووە (سەوز)، ئەگەر نا ← نەڕۆیشتووە (سوور).
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
+import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'neighborhood_service.dart';
@@ -230,101 +228,57 @@ CoverageResult computeCoverage({
   return CoverageResult(inside, outside, skipped);
 }
 
-/// کۆڵانەکانی کەلار لە OpenStreetMap
+/// کۆڵانەکانی کەلار (OpenStreetMap)، لەناو ئەپەکەدا
 class StreetService {
   StreetService._();
 
   static List<Street>? _cache;
-  static const _file = 'kalar_streets_v2.json';
-
-  /// سنووری کەلار
-  static const bbox = (34.575, 45.255, 34.690, 45.390);
 
   @visibleForTesting
   static set debugStreets(List<Street>? s) => _cache = s;
 
-  static bool get loaded => _cache != null;
-
-  /// [refresh]: دووبارە لە ئینتەرنێتەوە دابەزێنە
-  static Future<List<Street>> load({bool refresh = false}) async {
-    if (_cache != null && !refresh) return _cache!;
-    if (!refresh) {
-      final saved = await _readSaved();
-      if (saved != null) return _cache = parseCompact(saved);
-    }
-    final (s, w, n, e) = bbox;
-    const types = 'primary|secondary|tertiary|unclassified|residential|living_street|service|road|trunk|pedestrian';
-    final q = '[out:json][timeout:90];way["highway"~"^($types)\$"]($s,$w,$n,$e);out tags geom;';
-    final r = await http
-        .post(Uri.parse('https://overpass-api.de/api/interpreter'), body: {'data': q})
-        .timeout(const Duration(seconds: 120));
-    if (r.statusCode != 200) throw Exception('overpass ${r.statusCode}');
-    final compact = compactFromOverpass(utf8.decode(r.bodyBytes));
-    await _save(compact);
-    return _cache = parseCompact(compact);
+  static Future<List<Street>> load() async {
+    if (_cache case final c?) return c;
+    final raw = await rootBundle.load('assets/data/kalar_streets.json');
+    return _cache = parse(utf8.decode(Uint8List.sublistView(raw)));
   }
 
-  /// Overpass JSON ← شێوەی کورت: [[ناو، [lat,lng,lat,lng…]], …]
-  static String compactFromOverpass(String body) {
-    final j = jsonDecode(body) as Map<String, dynamic>;
-    final out = <List<Object?>>[];
-    for (final el in (j['elements'] as List? ?? const [])) {
-      final m = el as Map<String, dynamic>;
-      final geom = m['geometry'] as List?;
-      if (geom == null || geom.length < 2) continue;
-      final tags = (m['tags'] as Map?) ?? const {};
-      final name = (tags['name:ckb'] ?? tags['name:ku'] ?? tags['name']) as String?;
-      out.add([
-        (m['id'] as num?)?.toInt() ?? 0,
-        name,
-        [
-          for (final g in geom) ...[
-            double.parse(((g as Map)['lat'] as num).toStringAsFixed(6)),
-            double.parse((g['lon'] as num).toStringAsFixed(6)),
-          ],
-        ],
-      ]);
-    }
-    return jsonEncode(out);
-  }
+  /// [[ژمارە، ناو، [lat, lng, lat, lng, …]], …]
+  static List<Street> parse(String s) => [
+        for (final e in (jsonDecode(s) as List).cast<List>())
+          Street(
+            e[1] as String?,
+            [
+              for (var i = 0; i + 1 < (e[2] as List).length; i += 2)
+                LatLng(((e[2] as List)[i] as num).toDouble(), ((e[2] as List)[i + 1] as num).toDouble()),
+            ],
+            (e[0] as num).toInt(),
+          ),
+      ];
+}
 
-  /// [id, ناو, [lat,lng…]] (کۆنەکەش: [ناو, [lat,lng…]])
-  static List<Street> parseCompact(String s) {
-    final list = jsonDecode(s) as List;
-    final out = <Street>[];
-    for (final raw in list) {
-      final e = raw as List;
-      final v2 = e.length == 3;
-      final coords = (v2 ? e[2] : e[1]) as List;
-      out.add(Street(
-        (v2 ? e[1] : e[0]) as String?,
-        [for (var i = 0; i + 1 < coords.length; i += 2) LatLng((coords[i] as num).toDouble(), (coords[i + 1] as num).toDouble())],
-        v2 ? (e[0] as num).toInt() : 0,
-      ));
-    }
-    return out;
-  }
+/// ناوی نزیکترین شەقامی ناودار بۆ کۆڵانێکی بێ ناو («نزیک شەقامی کفری»)
+class StreetNames {
+  StreetNames(List<Street> streets) : _named = [for (final s in streets) if (s.name != null && s.points.length > 1) s];
 
-  static Future<String?> _readSaved() async {
-    try {
-      if (kIsWeb) return (await SharedPreferences.getInstance()).getString(_file);
-      final f = File('${(await getApplicationSupportDirectory()).path}/$_file');
-      return await f.exists() ? await f.readAsString() : null;
-    } catch (_) {
-      return null;
-    }
-  }
+  final List<Street> _named;
+  final _seen = <LatLng, String?>{};
 
-  static Future<void> _save(String s) async {
-    try {
-      if (kIsWeb) {
-        await (await SharedPreferences.getInstance()).setString(_file, s);
-        return;
-      }
-      final f = File('${(await getApplicationSupportDirectory()).path}/$_file');
-      await f.writeAsString(s);
-    } catch (_) {}
-  }
+  /// null: لەم [within] مەترەدا هیچ شەقامێکی ناودار نییە
+  String? near(LatLng p, {double within = 250}) => _seen.putIfAbsent(p, () {
+        String? best;
+        var d = within;
+        for (final s in _named) {
+          for (var i = 1; i < s.points.length; i++) {
+            final x = _segDist(p, s.points[i - 1], s.points[i]);
+            if (x < d) {
+              d = x;
+              best = s.name;
+            }
+          }
+        }
+        return best;
+      });
 }
 
 /// دەستکارییەکانی کۆڵان (هەمیشەیی و ڕۆژانە) لە Supabase

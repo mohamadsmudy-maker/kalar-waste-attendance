@@ -185,7 +185,9 @@ Widget _satCredit() => ValueListenableBuilder<MapStyle>(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 color: Colors.white.withValues(alpha: .75),
-                child: Text('Imagery © Esri', textDirection: TextDirection.ltr, style: TextStyle(fontSize: AppText.micro, color: AppColors.ink)),
+                // کۆڵان و گەڕەکەکان لە OpenStreetMap ـەوەن (ODbL)
+                child: const Text('Imagery © Esri • © OpenStreetMap',
+                    textDirection: TextDirection.ltr, style: TextStyle(fontSize: AppText.micro, color: Color(0xFF13221A))),
               ),
             ),
     );

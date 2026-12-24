@@ -56,6 +56,8 @@ flutter:
     - assets/models/mobilefacenet.tflite
     # 🏘️ سنووری گەڕەکەکانی کەلار (هەمان داتای ئەپی ڕێبەری کەلار)
     - assets/data/kalar_neighborhoods.geojson
+    # 🛣️ کۆڵانەکانی کەلار (© OpenStreetMap contributors، ODbL) — tool/kalar_streets.py
+    - assets/data/kalar_streets.json
   # فۆنتەکان (SIL Open Font License — assets/fonts/OFL.txt)
   fonts:
     # فۆنتی کوردی (هەمان فۆنتی ئەپی ڕێبەری کەلار — NRT)

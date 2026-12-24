@@ -1,0 +1,8 @@
+kalar_streets.json
+
+Streets of Kalar, extracted from OpenStreetMap.
+(c) OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0:
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Source file: HOT raw-data export of Iraq roads, 6 May 2026. Rebuild with tool/kalar_streets.py.

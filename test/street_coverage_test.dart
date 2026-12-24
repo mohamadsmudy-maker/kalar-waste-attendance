@@ -41,14 +41,22 @@ void main() {
     expect(r.coveredM, 0);
   });
 
-  test('overpass json is compacted and parsed back', () {
-    const body = '{"elements":[{"type":"way","tags":{"name":"شەقامی کفری","highway":"primary"},'
-        '"geometry":[{"lat":34.63,"lon":45.32},{"lat":34.631,"lon":45.321}]},'
-        '{"type":"way","tags":{"highway":"residential"},"geometry":[{"lat":34.62,"lon":45.31}]}]}';
-    final s = StreetService.parseCompact(StreetService.compactFromOverpass(body));
-    expect(s, hasLength(1));
-    expect(s.first.name, 'شەقامی کفری');
-    expect(s.first.points.last, const LatLng(34.631, 45.321));
+  test('the street map ships with the app and covers the neighbourhoods', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final streets = await StreetService.load();
+    expect(streets.length, greaterThan(3000));
+    expect({for (final s in streets) s.id}.length, streets.length, reason: 'way id ـەکان دووبارە نابنەوە');
+    expect(streets.every((s) => s.id > 0 && s.points.length > 1), isTrue);
+    final hoods = await NeighborhoodService.load();
+    final r = computeCoverage(streets: streets, track: const [], hoods: hoods);
+    expect(r.byHood.length, greaterThan(40));
+    expect(r.totalM, greaterThan(400000));
+  });
+
+  test('an unnamed street is described by the nearest named one', () {
+    final names = StreetNames(const [streetA, Street(null, [LatLng(34.6312, 45.3205), LatLng(34.6312, 45.325)], 7)]);
+    expect(names.near(const LatLng(34.6312, 45.3227)), streetA.name);
+    expect(names.near(const LatLng(34.65, 45.3227)), isNull);
   });
 
   testWidgets('coverage screen shows percent and the missing street', (t) async {

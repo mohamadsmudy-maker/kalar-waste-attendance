@@ -1,8 +1,8 @@
 // lib/screens/admin/vehicle_zones_screen.dart
 //
 // 🚛🏘️ گەڕەکی ئۆتۆمبێلەکان: کام ئۆتۆمبێل لە کام گەڕەک و لە کام شەفت کار دەکات.
-// نەخشەی تاریک بە گەڕەکەکان؛ هەر گەڕەکێک ژمارەی ئۆتۆمبێلەکانی لەسەرە،
-// گەڕەکی بێ ئۆتۆمبێل بە خۆڵەمێشی دەردەکەوێت. سەرپەرشتیار لە نەخشە یان لە لیستەوە دەیگۆڕێت.
+// لیست و نەخشە لە یەک پەڕەدان. کۆمپیوتەر: ئۆتۆمبێلێک هەڵبژێرە و لەسەر نەخشەکە دەست لە گەڕەکەکان بدە،
+// یەکسەر پاشەکەوت دەبن و پەڕەکە ناگۆڕێت. مۆبایل: هەمان شت لە پەنجەرەیەکدا.
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -12,14 +12,15 @@ import '../../services/neighborhood_service.dart';
 import '../../services/ops_service.dart';
 import '../../services/vehicle_zones.dart';
 import '../../theme.dart';
-import '../attendance_widgets.dart';
-import 'vehicle_coverage_screen.dart';
-import '../tracking_screen.dart' show MapTilesNotice, kalarCenter, mapWithNotice, osmTiles, pickMapStyle, mapStyle, mapStyleIcon, MapStyle;
 import '../../widgets/app_window.dart';
+import '../../widgets/pro_map.dart';
+import '../../widgets/pro_ui.dart';
+import '../attendance_widgets.dart';
+import '../tracking_screen.dart' show MapTilesNotice, kalarCenter, mapWithNotice, osmTiles, pickMapStyle, mapStyle, mapStyleIcon, MapStyle;
+import 'vehicle_coverage_screen.dart';
 
-Color get _ink => AppColors.fg(Color(0xFF1B2030));
-const _panel = Color(0xFF232838);
-const _soft = Color(0xFFB9C0D4);
+/// گەڕەکی بێ ئۆتۆمبێل لەسەر نەخشە
+const _none = Color(0xFFDDE3E0);
 
 class VehicleZonesScreen extends StatefulWidget {
   const VehicleZonesScreen({
@@ -58,8 +59,19 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
   /// null = هەموو شەفتەکان
   String? _shift;
   int? _focus;
+
+  /// ئەو گەڕەکەی زانیارییەکانی کراوەتەوە
   String? _selHood;
+
+  /// کۆمپیوتەر: ئەو ئۆتۆمبێلەی ئێستا گەڕەکەکانی لەسەر نەخشە دیاری دەکرێن
+  int? _edit;
+  String _editShift = '';
+
+  /// لیست: ئۆتۆمبێلەکان، یان ئەو گەڕەکانەی هیچ ئۆتۆمبێلێکیان نییە
+  bool _free = false;
+  String _q = '';
   final _ctrl = MapController();
+  final _hit = LayerHitNotifier<String>(null);
 
   @override
   void initState() {
@@ -125,13 +137,11 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
     return m;
   }
 
-  Color _hoodColor(String hood, Map<String, List<VehicleZone>> by) {
-    final zs = by[hood];
-    if (zs == null || zs.isEmpty) return const Color(0xFF6B7285);
-    if (_focus != null) {
-      return zs.any((z) => z.vehicleId == _focus) ? Color(vehicleZoneColor(_focus!)) : const Color(0xFF6B7285);
+  Neighborhood? _hood(String? name) {
+    for (final h in _hoods) {
+      if (h.name == name) return h;
     }
-    return Color(vehicleZoneColor(zs.first.vehicleId));
+    return null;
   }
 
   // ── گۆڕانکاری ──
@@ -179,66 +189,92 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
     }
   }
 
-  // ── دەستلێدان لە گەڕەک ──
-  Future<void> _hoodSheet(Neighborhood h) async {
+  // ── گەڕەکێک: کام ئۆتۆمبێل لە کام شەفت ──
+  List<VehicleZone> _inHood(String hood) => [for (final z in _zones) if (z.hood == hood && _v(z.vehicleId) != null) z];
+
+  String _hoodLine(Neighborhood h) {
+    final n = {for (final z in _inHood(h.name)) z.vehicleId}.length;
+    return n == 0 ? 'هیچ ئۆتۆمبێلێک بۆ ئەم گەڕەکە دیاری نەکراوە' : '$n ئۆتۆمبێل • ${h.areaKm2.toStringAsFixed(2)} کم چوارگۆشە';
+  }
+
+  /// بۆ هەر شەفتێک: ئۆتۆمبێلەکانی گەڕەکەکە و زیادکردن. لە پەیجی مۆبایل و پانێڵی کۆمپیوتەردا یەکە.
+  List<Widget> _hoodShifts(BuildContext ctx, Neighborhood h, VoidCallback changed) {
+    final mine = _inHood(h.name);
+    return [
+      for (final s in _shifts) ...[
+        AttSheetFrame.label(s.name,
+            trailing: !widget.isAdmin
+                ? null
+                : TextButton.icon(
+                    key: Key('hood-add-${s.key}'),
+                    onPressed: () async {
+                      final v = await _pickVehicle(ctx, exclude: {for (final z in mine) if (z.shift == s.key) z.vehicleId});
+                      if (v == null) return;
+                      await _toggle(v.id, s.key, h.name, true);
+                      changed();
+                    },
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('ئۆتۆمبێل'),
+                  )),
+        if (!mine.any((z) => z.shift == s.key))
+          Text('بێ ئۆتۆمبێل', style: TextStyle(color: AppColors.muted, fontSize: AppText.sm))
+        else
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final z in mine)
+              if (z.shift == s.key)
+                _VehicleChip(
+                  vehicle: _v(z.vehicleId)!,
+                  onDelete: !widget.isAdmin
+                      ? null
+                      : () async {
+                          await _toggle(z.vehicleId, z.shift, z.hood, false);
+                          changed();
+                        },
+                ),
+          ]),
+      ],
+    ];
+  }
+
+  Future<void> _openHood(Neighborhood h) async {
     setState(() => _selHood = h.name);
-    final c = Color(neighborhoodColor(h.name));
+    if (ProMapSplit.wide(context)) return;
     await showAppPage(
       context,
-      (ctx) => StatefulBuilder(builder: (ctx, setSheet) {
-        final mine = [for (final z in _zones) if (z.hood == h.name && _v(z.vehicleId) != null) z];
-        return AttSheetFrame(
+      (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => AttSheetFrame(
           title: h.name,
-          subtitle: mine.isEmpty ? 'هیچ ئۆتۆمبێلێک بۆ ئەم گەڕەکە دیاری نەکراوە' : '${{for (final z in mine) z.vehicleId}.length} ئۆتۆمبێل • ${h.areaKm2.toStringAsFixed(2)} کم چوارگۆشە',
+          subtitle: _hoodLine(h),
           icon: Icons.location_city_rounded,
-          accent: c,
-          button: attSheetButton(
-              label: 'داخستن', icon: Icons.check_rounded, color: c, onPressed: () => Navigator.pop(ctx)),
-          children: [
-            for (final s in _shifts) ...[
-              AttSheetFrame.label(s.name,
-                  trailing: !widget.isAdmin
-                      ? null
-                      : TextButton.icon(
-                          key: Key('hood-add-${s.key}'),
-                          onPressed: () async {
-                            final v = await _pickVehicle(ctx,
-                                exclude: {for (final z in mine) if (z.shift == s.key) z.vehicleId});
-                            if (v == null) return;
-                            await _toggle(v.id, s.key, h.name, true);
-                            setSheet(() {});
-                          },
-                          icon: const Icon(Icons.add_rounded, size: 18),
-                          label: const Text('ئۆتۆمبێل'),
-                        )),
-              Builder(builder: (_) {
-                final list = [for (final z in mine) if (z.shift == s.key) z];
-                if (list.isEmpty) {
-                  return Padding(
-                    padding: EdgeInsets.only(bottom: 4),
-                    child: Text('— بێ ئۆتۆمبێل', style: TextStyle(color: AppColors.muted)),
-                  );
-                }
-                return Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final z in list)
-                    _VehicleChip(
-                      vehicle: _v(z.vehicleId)!,
-                      onDelete: !widget.isAdmin
-                          ? null
-                          : () async {
-                              await _toggle(z.vehicleId, z.shift, z.hood, false);
-                              setSheet(() {});
-                            },
-                    ),
-                ]);
-              }),
-            ],
-          ],
-        );
-      }),
+          accent: AppColors.brand,
+          children: _hoodShifts(ctx, h, () => setSheet(() {})),
+        ),
+      ),
     );
     if (mounted) setState(() => _selHood = null);
   }
+
+  void _startEdit(Vehicle v) {
+    if (!ProMapSplit.wide(context)) {
+      _editVehicle(v);
+      return;
+    }
+    setState(() {
+      _edit = _focus = v.id;
+      _selHood = null;
+      _q = '';
+      _editShift = _shift ?? _zones.where((z) => z.vehicleId == v.id).map((z) => z.shift).firstOrNull ?? _shifts.firstOrNull?.key ?? '';
+    });
+    _fitVehicle(v.id);
+  }
+
+  void _endEdit() => setState(() {
+        _edit = _focus = null;
+        _q = '';
+      });
+
+  bool _isOn(int vehicle, String shift, String hood) =>
+      _zones.any((z) => z.vehicleId == vehicle && z.shift == shift && z.hood == hood);
 
   Future<Vehicle?> _pickVehicle(BuildContext ctx, {Set<int> exclude = const {}}) => attPickSheet<Vehicle>(
         ctx,
@@ -251,353 +287,452 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
       );
 
   // ── نەخشە ──
-  Widget _map(Map<String, List<VehicleZone>> by) {
-    final focusHoods = _focus == null ? const <String>{} : {for (final z in _shown) if (z.vehicleId == _focus) z.hood};
-    return FlutterMap(
-      mapController: _ctrl,
-      options: MapOptions(initialCenter: kalarCenter, initialZoom: 14, backgroundColor: _ink),
-      children: [
-        osmTiles(),
-        PolygonLayer(polygons: [
-          for (final h in _hoods) _polygon(h, by, focusHoods),
-        ]),
-        MarkerLayer(markers: [
-          for (final h in _hoods)
-            Marker(
-              point: h.center,
-              width: 150,
-              height: 52,
-              child: _ZoneLabel(
-                hood: h.name,
-                color: _hoodColor(h.name, by),
-                vehicles: [
-                  for (final z in by[h.name] ?? const <VehicleZone>[])
-                    if (_v(z.vehicleId) != null) (_v(z.vehicleId)!.name, Color(vehicleZoneColor(z.vehicleId)), _shift == null ? _shiftName(z.shift) : null),
-                ],
-                dim: _focus != null && !focusHoods.contains(h.name),
-                onTap: () => _hoodSheet(h),
-              ),
-            ),
-        ]),
-      ],
-    );
+  void _tapMap() {
+    final name = _hit.value?.hitValues.firstOrNull;
+    final h = _hood(name);
+    if (h != null) _tapHood(h);
   }
 
-  Polygon _polygon(Neighborhood h, Map<String, List<VehicleZone>> by, Set<String> focusHoods) {
-    final c = _hoodColor(h.name, by);
-    final covered = by.containsKey(h.name);
-    final hi = h.name == _selHood || focusHoods.contains(h.name);
-    return Polygon(
-      points: h.points,
-      color: c.withValues(alpha: hi ? .42 : (covered ? .16 : .05)),
-      borderColor: c.withValues(alpha: covered ? .95 : .45),
-      borderStrokeWidth: hi ? 4 : (covered ? 2.2 : 1.2),
+  void _tapHood(Neighborhood h) {
+    final id = _edit;
+    if (id == null) {
+      _openHood(h);
+    } else if (_editShift.isNotEmpty) {
+      _toggle(id, _editShift, h.name, !_isOn(id, _editShift, h.name));
+    }
+  }
+
+  Widget _map() {
+    final by = _byHood;
+    final edit = _edit;
+    // گەڕەکە دیارەکان: هی ئەو ئۆتۆمبێلەی هەڵبژێردراوە (لە کاتی دیاریکردندا تەنها شەفتەکەی)
+    bool mine(Neighborhood h) => edit != null
+        ? _isOn(edit, _editShift, h.name)
+        : _focus == null
+            ? by.containsKey(h.name)
+            : (by[h.name] ?? const []).any((z) => z.vehicleId == _focus);
+    Color? color(Neighborhood h) => !mine(h)
+        ? null
+        : Color(vehicleZoneColor(edit ?? _focus ?? by[h.name]!.first.vehicleId));
+    // ژمارەی ئۆتۆمبێلەکانی گەڕەکەکە (شەفتەکان لە لیستەکەدا نووسراون)
+    String names(Neighborhood h) {
+      final l = {
+        for (final z in edit == null ? by[h.name] ?? const <VehicleZone>[] : _inHood(h.name).where((z) => z.shift == _editShift))
+          _v(z.vehicleId)!.name,
+      };
+      return l.length <= 3 ? l.join('، ') : '${l.take(3).join('، ')} +${l.length - 3}';
+    }
+
+    final order = [..._hoods]..sort((a, b) {
+        int rank(Neighborhood h) => h.name == _selHood ? 0 : mine(h) ? 1 : by.containsKey(h.name) ? 2 : 3;
+        return rank(a).compareTo(rank(b));
+      });
+    return FlutterMap(
+      mapController: _ctrl,
+      options: MapOptions(initialCenter: kalarCenter, initialZoom: 14, backgroundColor: AppColors.wash),
+      children: [
+        osmTiles(),
+        MouseRegion(
+          hitTestBehavior: HitTestBehavior.deferToChild,
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: _tapMap,
+            child: PolygonLayer<String>(hitNotifier: _hit, polygons: [
+              for (final h in order.reversed)
+                Polygon<String>(
+                  points: h.points,
+                  hitValue: h.name,
+                  color: (color(h) ?? _none).withValues(alpha: h.name == _selHood ? .45 : (mine(h) ? .34 : .05)),
+                  borderColor: h.name == _selHood ? Colors.white : (color(h) ?? _none).withValues(alpha: mine(h) ? 1 : .55),
+                  borderStrokeWidth: h.name == _selHood ? 3.5 : (mine(h) ? 2.6 : 1.1),
+                ),
+            ]),
+          ),
+        ),
+        ProLabelLayer([
+          for (final h in order)
+            ProLabel(h.center, h.name,
+                color: color(h) ?? (h.name == _selHood ? AppColors.brand : null),
+                sub: mine(h) || (edit != null && names(h).isNotEmpty) ? names(h) : null,
+                strong: h.name == _selHood,
+                onTap: () => _tapHood(h)),
+        ]),
+      ],
     );
   }
 
   void _fitVehicle(int id) {
     final pts = <LatLng>[
       for (final z in _shown)
-        if (z.vehicleId == id)
-          for (final h in _hoods)
-            if (h.name == z.hood) ...h.points,
+        if (z.vehicleId == id) ...?_hood(z.hood)?.points,
     ];
     if (pts.length < 3) return;
-    _ctrl.fitCamera(CameraFit.coordinates(coordinates: pts, padding: const EdgeInsets.fromLTRB(40, 150, 40, 260), maxZoom: 16));
+    _fit(pts, 15);
+  }
+
+  void _fit(List<LatLng> pts, double maxZoom) {
+    final wide = ProMapSplit.wide(context);
+    _ctrl.fitCamera(CameraFit.coordinates(
+        coordinates: pts, padding: wide ? const EdgeInsets.all(70) : const EdgeInsets.fromLTRB(40, 40, 40, 340), maxZoom: maxZoom));
   }
 
   @override
   Widget build(BuildContext context) {
-    final by = _byHood;
-    final covered = _hoods.where((h) => by.containsKey(h.name)).length;
-    final used = {for (final z in _shown) z.vehicleId}.where((id) => _v(id) != null).length;
+    final wide = ProMapSplit.wide(context);
     return Scaffold(
-      backgroundColor: _ink,
+      backgroundColor: AppColors.paper,
+      appBar: AppBar(title: const Text('گەڕەکی ئۆتۆمبێلەکان')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error
               ? attErrorView('بار نەکرا', _load)
-              : Stack(children: [
-                  Positioned.fill(child: mapWithNotice(controls: false, _map(by))),
-
-                  // ── سەرەوە ──
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          Container(
-                            height: 54,
-                            decoration: BoxDecoration(
-                              color: _panel,
-                              borderRadius: BorderRadius.circular(AppRadius.lg),
-                              boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))],
-                            ),
-                            child: Row(children: [
-                              IconButton(tooltip: 'گەڕانەوە', 
-                                onPressed: () => Navigator.maybePop(context),
-                                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-                              ),
-                              const Icon(Icons.local_shipping_rounded, color: Color(0xFF7FD8B0)),
-                              const SizedBox(width: 8),
-                              const Expanded(
-                                child: Text('گەڕەکی ئۆتۆمبێلەکان',
-                                    style: TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
-                              ),
-                              ValueListenableBuilder<MapStyle>(
-                                valueListenable: mapStyle,
-                                builder: (_, st, _) => IconButton(
-                                  tooltip: 'جۆری نەخشە',
-                                  onPressed: () => pickMapStyle(context),
-                                  icon: Icon(mapStyleIcon(st), color: _soft),
-                                ),
-                              ),
-                            ]),
+              : ProMapSplit(
+                  map: Stack(children: [
+                    Positioned.fill(child: mapWithNotice(controls: false, _map())),
+                    if (_edit != null)
+                      const Positioned(
+                        top: 12,
+                        left: 12,
+                        right: 12,
+                        child: Center(child: _MapHint('دەست لە گەڕەکێک بدە بۆ زیادکردن یان لابردن')),
+                      ),
+                    const Positioned(top: 4, left: 12, right: 12, child: Center(child: MapTilesNotice())),
+                    PositionedDirectional(
+                      end: 12,
+                      top: wide ? null : 12,
+                      bottom: wide ? 26 : null,
+                      child: ValueListenableBuilder<MapStyle>(
+                        valueListenable: mapStyle,
+                        builder: (_, st, _) => ProMapTools([
+                          (const Key('zones-style'), mapStyleIcon(st), 'جۆری نەخشە', () => pickMapStyle(context)),
+                          (
+                            const Key('zones-fit'),
+                            Icons.center_focus_strong_rounded,
+                            'هەموو شارەکە',
+                            () => _ctrl.move(kalarCenter, wide ? 14 : 13.2)
                           ),
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            height: 36,
-                            child: ListView(scrollDirection: Axis.horizontal, children: [
-                              if (_focus != null && _v(_focus!) != null)
-                                _chip('ئۆتۆمبێلی ${_v(_focus!)!.name}  ✕', true, () => setState(() => _focus = null),
-                                    color: Color(vehicleZoneColor(_focus!)), key: 'zfocus-clear'),
-                              _chip('هەموو شەفتەکان', _shift == null, () => setState(() => _shift = null), key: 'zshift-all'),
-                              for (final s in _shifts)
-                                _chip(s.name, _shift == s.key, () => setState(() => _shift = s.key), key: 'zshift-${s.key}'),
-                            ]),
-                          ),
-                          const MapTilesNotice(),
                         ]),
                       ),
                     ),
-                  ),
-
-                  // ── لیستی ئۆتۆمبێلەکان ──
-                  DraggableScrollableSheet(
-                    initialChildSize: .3,
-                    minChildSize: .12,
-                    maxChildSize: .85,
-                    snap: true,
-                    snapSizes: const [.3, .6],
-                    builder: (ctx, sc) => Container(
-                      decoration: const BoxDecoration(
-                        color: _panel,
-                        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-                        boxShadow: [BoxShadow(color: Color(0x80000000), blurRadius: 16)],
-                      ),
-                      child: ListView(controller: sc, padding: const EdgeInsets.fromLTRB(14, 8, 14, 30), children: [
-                        Center(
-                          child: Container(
-                            width: 42,
-                            height: 5,
-                            margin: const EdgeInsets.only(bottom: 12),
-                            decoration: BoxDecoration(color: const Color(0xFF4A5068), borderRadius: BorderRadius.circular(4)),
-                          ),
-                        ),
-                        Row(children: [
-                          Expanded(child: _stat(Icons.location_city_rounded, '$covered / ${_hoods.length}', 'گەڕەکی داپۆشراو', const Color(0xFF7FD8B0))),
-                          const SizedBox(width: 8),
-                          Expanded(
-                              child: _stat(Icons.report_rounded, '${_hoods.length - covered}', 'گەڕەکی بێ ئۆتۆمبێل',
-                                  _hoods.length - covered > 0 ? const Color(0xFFFF8A80) : const Color(0xFF7FD8B0))),
-                          const SizedBox(width: 8),
-                          Expanded(child: _stat(Icons.local_shipping_rounded, '$used', 'ئۆتۆمبێلی دیاریکراو', const Color(0xFF9DB4FF))),
-                        ]),
-                        const SizedBox(height: 14),
-                        if (_vehicles.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.all(20),
-                            child: Text('هیچ ئۆتۆمبێلێک نییە', textAlign: TextAlign.center, style: TextStyle(color: _soft)),
-                          ),
-                        for (final v in _vehicles) _vehicleRow(v),
-                      ]),
-                    ),
-                  ),
-                ]),
+                  ]),
+                  panel: (ctx, sc) {
+                    final v = _edit == null ? null : _v(_edit!);
+                    if (wide && v != null) return _editPanel(v);
+                    final h = _hood(_selHood);
+                    if (wide && h != null) return _hoodPanel(ctx, h);
+                    return _listPanel(sc);
+                  },
+                ),
     );
   }
 
-  Widget _chip(String label, bool sel, VoidCallback onTap, {Color color = const Color(0xFF2E9E6B), String? key}) => Padding(
-        padding: const EdgeInsetsDirectional.only(end: 7),
-        child: Material(
-          color: sel ? color : _panel,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          child: InkWell(
-            key: key == null ? null : Key(key),
-            borderRadius: BorderRadius.circular(AppRadius.xl),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Text(label,
-                  style: TextStyle(color: sel ? Colors.white : _soft, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
-            ),
-          ),
+  // ── لیست ──
+  Widget _listPanel(ScrollController? sc) {
+    final by = _byHood;
+    final free = [for (final h in _hoods) if (!by.containsKey(h.name)) h]..sort((a, b) => a.name.compareTo(b.name));
+    final covered = _hoods.length - free.length;
+    final used = {for (final z in _shown) if (_v(z.vehicleId) != null) z.vehicleId};
+    final q = _q.trim();
+    final vehicles = [
+      for (final v in _vehicles)
+        if (q.isEmpty || '${v.name} ${v.driverName ?? ''}'.contains(q) || _zones.any((z) => z.vehicleId == v.id && z.hood.contains(q))) v,
+    ]..sort((a, b) {
+        final c = (used.contains(b.id) ? 1 : 0) - (used.contains(a.id) ? 1 : 0);
+        return c != 0 ? c : a.name.compareTo(b.name);
+      });
+    final hoods = [for (final h in free) if (q.isEmpty || h.name.contains(q)) h];
+    return ListView(controller: sc, padding: const EdgeInsets.fromLTRB(14, 0, 14, 28), children: [
+      const ProSheetHandle(),
+      const SizedBox(height: 14),
+      SegmentedButton<String?>(
+        showSelectedIcon: false,
+        style: const ButtonStyle(visualDensity: VisualDensity.compact),
+        segments: [
+          const ButtonSegment(value: null, label: Text('هەموو شەفتەکان', key: Key('zshift-all'), maxLines: 1)),
+          for (final s in _shifts) ButtonSegment(value: s.key, label: Text(_shiftName(s.key), key: Key('zshift-${s.key}'), maxLines: 1)),
+        ],
+        selected: {_shift},
+        onSelectionChanged: (x) => setState(() => _shift = x.first),
+      ),
+      const SizedBox(height: 12),
+      ProGrid(minWidth: 130, maxCols: 2, minCols: 2, children: [
+        ProStat(
+          inkKey: const Key('zones-tab-vehicles'),
+          icon: Icons.local_shipping_rounded,
+          label: 'گەڕەکیان هەیە',
+          value: '${used.length}',
+          unit: 'لە ${_vehicles.length}',
+          selected: !_free,
+          onTap: () => setState(() => _free = false),
         ),
-      );
+        ProStat(
+          inkKey: const Key('zones-tab-free'),
+          icon: Icons.wrong_location_rounded,
+          label: 'بێ ئۆتۆمبێل',
+          value: '${free.length}',
+          unit: 'لە ${_hoods.length} گەڕەک',
+          color: AppColors.hiVisText,
+          quiet: free.isEmpty,
+          selected: _free,
+          onTap: () => setState(() => _free = true),
+        ),
+      ]),
+      const SizedBox(height: 10),
+      ProMeter(_hoods.isEmpty ? 0 : covered / _hoods.length),
+      const SizedBox(height: 12),
+      TextField(
+        key: const Key('zones-search'),
+        onChanged: (v) => setState(() => _q = v),
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search_rounded),
+          hintText: _free ? 'گەڕان بۆ گەڕەک…' : 'گەڕان: ئۆتۆمبێل، شۆفێر یان گەڕەک…',
+        ),
+      ),
+      const SizedBox(height: 12),
+      if (_free) ...[
+        if (hoods.isEmpty) attEmptyView(Icons.task_alt_rounded, q.isEmpty ? 'هەموو گەڕەکەکان ئۆتۆمبێلیان هەیە' : 'هیچ گەڕەکێک نەدۆزرایەوە'),
+        for (final h in hoods) _hoodRow(h),
+      ] else ...[
+        if (vehicles.isEmpty) attEmptyView(Icons.local_shipping_outlined, q.isEmpty ? 'هیچ ئۆتۆمبێلێک نییە' : 'هیچ شتێک نەدۆزرایەوە'),
+        for (final v in vehicles) _vehicleRow(v),
+      ],
+    ]);
+  }
 
-  Widget _stat(IconData icon, String value, String label, Color c) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-        decoration: BoxDecoration(
-          color: c.withValues(alpha: .10),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: c.withValues(alpha: .35)),
+  Widget _hoodRow(Neighborhood h) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: ProCard(
+          inkKey: Key('zhood-${h.name}'),
+          radius: AppRadius.lg,
+          padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
+          onTap: () {
+            _fit(h.points, 15.5);
+            _openHood(h);
+          },
+          child: Row(children: [
+            ProIcon(Icons.location_city_rounded, color: AppColors.hiVisText, size: 36),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(h.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+            ),
+            if (widget.isAdmin)
+              Text('دیاری بکە', style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.fg(AppColors.brand))),
+            Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.muted),
+          ]),
         ),
-        child: Column(children: [
-          Icon(icon, color: c, size: 22),
-          const SizedBox(height: 4),
-          Text(value, style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _soft, fontSize: AppText.xs)),
-        ]),
       );
 
   Widget _vehicleRow(Vehicle v) {
     final c = Color(vehicleZoneColor(v.id));
     final mine = [for (final z in _zones) if (z.vehicleId == v.id) z];
     final focused = _focus == v.id;
+    final wide = ProMapSplit.wide(context);
+    void focus() {
+      setState(() => _focus = focused ? null : v.id);
+      if (!focused) _fitVehicle(v.id);
+    }
+
+    final number = ProVehicleBadge.isNumber(v.name);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: focused ? c.withValues(alpha: .18) : const Color(0xFF2A3042),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(color: focused ? c : Colors.transparent, width: 1.6),
-        ),
-        child: InkWell(
-          key: Key('zveh-${v.id}'),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          onTap: () {
-            setState(() => _focus = focused ? null : v.id);
-            if (!focused) _fitVehicle(v.id);
-          },
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                width: 46,
-                height: 46,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(AppRadius.lg)),
-                child: Text(v.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.md)),
+      child: ProCard(
+        inkKey: Key('zveh-${v.id}'),
+        radius: AppRadius.lg,
+        accent: c,
+        selected: focused,
+        padding: const EdgeInsets.fromLTRB(4, 8, 10, 8),
+        onTap: wide && widget.isAdmin ? () => _startEdit(v) : focus,
+        child: Row(children: [
+          ProVehicleBadge(v.name, color: mine.isEmpty ? AppColors.muted : c, width: 52, height: 42),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                number ? v.driverName ?? 'شۆفێری بۆ دانەنراوە' : [v.name, ?v.driverName].join(' • '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w800, height: 1.4),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(
-                    v.driverName == null ? 'ئۆتۆمبێلی ${v.name}' : 'ئۆتۆمبێلی ${v.name} • ${v.driverName}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  if (mine.isEmpty)
-                    const Text('هێشتا گەڕەکی بۆ دیاری نەکراوە', style: TextStyle(color: Color(0xFFFFB74D), fontSize: AppText.sm))
-                  else
-                    for (final s in _shifts)
-                      if (mine.any((z) => z.shift == s.key))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text.rich(
-                            TextSpan(children: [
-                              TextSpan(
-                                  text: '${_shiftName(s.key)}: ',
-                                  style: TextStyle(color: c, fontWeight: FontWeight.w900)),
-                              TextSpan(text: [for (final z in mine) if (z.shift == s.key) z.hood].join('، ')),
-                            ]),
-                            style: const TextStyle(color: _soft, fontSize: AppText.sm, height: 1.4),
-                          ),
-                        ),
-                ]),
-              ),
-              IconButton(
-                key: Key('zroute-${v.id}'),
-                tooltip: 'ڕێڕەوی کۆڵانەکان',
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => VehicleCoverageScreen(vehicle: v, shift: _shift))),
-                icon: const Icon(Icons.alt_route_rounded, color: Color(0xFF9DB4FF)),
-              ),
-              if (widget.isAdmin)
-                IconButton(
-                  key: Key('zedit-${v.id}'),
-                  tooltip: 'دیاریکردنی گەڕەک',
-                  onPressed: () => _editVehicle(v),
-                  icon: const Icon(Icons.edit_location_alt_rounded, color: Color(0xFF7FD8B0)),
-                ),
+              if (mine.isEmpty)
+                Text('هێشتا گەڕەکی بۆ دیاری نەکراوە', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted))
+              else
+                for (final s in _shifts)
+                  if (mine.any((z) => z.shift == s.key))
+                    Text.rich(
+                      TextSpan(children: [
+                        TextSpan(
+                            text: '${_shiftName(s.key)}: ',
+                            style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800)),
+                        TextSpan(text: [for (final z in mine) if (z.shift == s.key) z.hood].join('، ')),
+                      ]),
+                      style: TextStyle(color: AppColors.muted, fontSize: AppText.sm, height: 1.45),
+                    ),
             ]),
           ),
-        ),
+          if (mine.isNotEmpty) _routeButton(v),
+          if (widget.isAdmin)
+            IconButton(
+              key: Key('zedit-${v.id}'),
+              tooltip: 'دیاریکردنی گەڕەک',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _startEdit(v),
+              icon: Icon(Icons.edit_location_alt_rounded, size: 21, color: AppColors.fg(AppColors.brand)),
+            ),
+        ]),
       ),
     );
   }
-}
 
-/// ناوی گەڕەک + ژمارەی ئۆتۆمبێلەکان لە ژێریدا
-class _ZoneLabel extends StatelessWidget {
-  const _ZoneLabel({required this.hood, required this.color, required this.vehicles, required this.onTap, this.dim = false});
+  Widget _routeButton(Vehicle v) => IconButton(
+        key: Key('zroute-${v.id}'),
+        tooltip: 'ڕێڕەوی کۆڵانەکان',
+        visualDensity: VisualDensity.compact,
+        onPressed: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => VehicleCoverageScreen(vehicle: v, shift: _shift, isAdmin: widget.isAdmin))),
+        icon: Icon(Icons.alt_route_rounded, size: 21, color: AppColors.muted),
+      );
 
-  final String hood;
-  final Color color;
-  final List<(String, Color, String?)> vehicles;
-  final VoidCallback onTap;
-  final bool dim;
+  // ── کۆمپیوتەر: دیاریکردنی گەڕەکەکانی ئۆتۆمبێلێک لەسەر نەخشە ──
+  Widget _panelHead(VoidCallback onBack, Widget child, [Widget? trailing]) => Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(4, 8, 8, 8),
+        decoration: BoxDecoration(color: AppColors.surface, border: Border(bottom: BorderSide(color: AppColors.line))),
+        child: Row(children: [
+          IconButton(key: const Key('zones-back'), tooltip: 'گەڕانەوە بۆ لیست', onPressed: onBack, icon: const Icon(Icons.arrow_back_rounded)),
+          Expanded(child: child),
+          ?trailing,
+        ]),
+      );
 
-  @override
-  Widget build(BuildContext context) => Opacity(
-        // گەڕەکی بێ ئۆتۆمبێل کاڵترە بۆ ئەوەی نەخشەکە قەرەباڵغ نەبێت
-        opacity: dim ? .45 : (vehicles.isEmpty ? .7 : 1),
-        child: Center(
-          child: GestureDetector(
-            onTap: onTap,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3),
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(AppRadius.xl),
-                  border: Border.all(color: Colors.white, width: 1.8),
-                  boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 6, offset: Offset(0, 2))],
-                ),
-                child: Text(hood,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: AppText.xs, fontWeight: FontWeight.w800)),
-              ),
-              if (vehicles.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 3),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    for (final (name, c, shift) in vehicles.take(3))
-                      Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: _ink,
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                          border: Border.all(color: c, width: 1.4),
-                        ),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(Icons.local_shipping_rounded, size: 10, color: c),
-                          const SizedBox(width: 2),
-                          Text(shift == null || shift.isEmpty ? name : '$name ${shift.substring(0, 1)}',
-                              style: const TextStyle(color: Colors.white, fontSize: AppText.tiny, fontWeight: FontWeight.w900)),
-                        ]),
-                      ),
-                    if (vehicles.length > 3)
-                      Text(' +${vehicles.length - 3}',
-                          style: const TextStyle(color: Colors.white, fontSize: AppText.tiny, fontWeight: FontWeight.w900)),
-                  ]),
-                  ),
+  Widget _editPanel(Vehicle v) {
+    final c = Color(vehicleZoneColor(v.id));
+    final on = [for (final z in _zones) if (z.vehicleId == v.id && z.shift == _editShift) z.hood];
+    int count(String shift) => _zones.where((z) => z.vehicleId == v.id && z.shift == shift).length;
+    final rest = [for (final h in _hoods) if (!on.contains(h.name) && (_q.trim().isEmpty || h.name.contains(_q.trim()))) h.name]..sort();
+    return Column(key: const Key('zones-edit'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _panelHead(
+        _endEdit,
+        Row(children: [
+          ProVehicleBadge(v.name, color: c, width: 52, height: 40),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(v.driverName ?? (ProVehicleBadge.isNumber(v.name) ? 'شۆفێری بۆ دانەنراوە' : v.name),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
+          ),
+        ]),
+        _routeButton(v),
+      ),
+      Expanded(
+        child: ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 20), children: [
+          if (_shifts.length > 1) ...[
+            SegmentedButton<String>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(visualDensity: VisualDensity.compact),
+              segments: [
+                for (final s in _shifts)
+                  ButtonSegment(
+                      value: s.key,
+                      label: Text(count(s.key) == 0 ? _shiftName(s.key) : '${_shiftName(s.key)} (${count(s.key)})',
+                          key: Key('zed-shift-${s.key}'), maxLines: 1)),
+              ],
+              selected: {_editShift},
+              onSelectionChanged: (x) => setState(() => _editShift = x.first),
+            ),
+            const SizedBox(height: 14),
+          ],
+          if (on.isEmpty)
+            const ProHint('هێشتا هیچ گەڕەکێک بۆ ئەم شەفتە نییە. لەسەر نەخشەکە یان لێرە هەڵیبژێرە.')
+          else ...[
+            ProHeading('گەڕەکەکانی', count: on.length, color: c),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final n in on)
+                InputChip(
+                  key: Key('zed-on-$n'),
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  label: Text(n),
+                  labelStyle: TextStyle(fontWeight: FontWeight.w800, color: AppColors.onTint(c)),
+                  backgroundColor: c.withValues(alpha: .11),
+                  side: BorderSide(color: c.withValues(alpha: .45)),
+                  deleteIconColor: AppColors.onTint(c),
+                  deleteButtonTooltipMessage: 'لابردن',
+                  onPressed: () {
+                    final h = _hood(n);
+                    if (h != null) _fit(h.points, 15.5);
+                  },
+                  onDeleted: () => _toggle(v.id, _editShift, n, false),
                 ),
             ]),
+          ],
+          const SizedBox(height: 18),
+          TextField(
+            key: const Key('zed-search'),
+            onChanged: (x) => setState(() => _q = x),
+            decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'گەڕان بۆ گەڕەک…'),
           ),
+          const SizedBox(height: 10),
+          Wrap(spacing: 6, runSpacing: 8, children: [
+            for (final n in rest)
+              ActionChip(
+                key: Key('zed-hood-$n'),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                avatar: Icon(Icons.add_rounded, size: 16, color: AppColors.muted),
+                label: Text(n),
+                onPressed: () => _toggle(v.id, _editShift, n, true),
+              ),
+          ]),
+        ]),
+      ),
+      Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+        decoration: BoxDecoration(color: AppColors.surface, border: Border(top: BorderSide(color: AppColors.line))),
+        child: Row(children: [
+          Expanded(
+            child: Text('هەر گۆڕانێک یەکسەر پاشەکەوت دەبێت', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+          ),
+          const SizedBox(width: 10),
+          FilledButton(key: const Key('zones-done'), onPressed: _endEdit, child: const Text('تەواو')),
+        ]),
+      ),
+    ]);
+  }
+
+  Widget _hoodPanel(BuildContext ctx, Neighborhood h) => Column(
+        key: const Key('zones-hood'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _panelHead(
+            () => setState(() => _selHood = null),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(h.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+              Text(_hoodLine(h), style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+            ]),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+              children: _hoodShifts(ctx, h, () => setState(() {})),
+            ),
+          ),
+        ],
+      );
+}
+
+/// ڕێنماییەکی کورت لەسەر نەخشەکە
+class _MapHint extends StatelessWidget {
+  const _MapHint(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          decoration: BoxDecoration(color: const Color(0xE60B3326), borderRadius: BorderRadius.circular(AppRadius.xl)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.touch_app_rounded, size: 18, color: AppColors.gold),
+            const SizedBox(width: 8),
+            Flexible(child: Text(text, style: const TextStyle(color: Colors.white, fontSize: AppText.sm, fontWeight: FontWeight.w800))),
+          ]),
         ),
       );
 }

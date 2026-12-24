@@ -1,8 +1,8 @@
 // lib/screens/admin/missing_streets_screen.dart
 //
-// 🧹 کۆڵانە هەڵنەگیراوەکان: بۆ ڕۆژ و شەفتێک، گەڕەک بە گەڕەک، لەگەڵ ئۆتۆمبێل و
-// شۆفێری هەر گەڕەکێک. دەستلێدان لە کۆڵانێک ← لەسەر نەخشە نیشان دەدرێت.
-import '../../theme.dart';
+// 🧹 کۆڵانە هەڵنەگیراوەکان: بۆ ڕۆژ و شەفتێک، گەڕەک بە گەڕەک، لەگەڵ ئۆتۆمبێل و شۆفێری هەر گەڕەکێک.
+// کۆمپیوتەر: لیست لە لای ڕاست و نەخشە لە تەنیشتی؛ گەڕەک و کۆڵان لە هەمان پەڕەدا دەکرێنەوە.
+// مۆبایل: لیست ← گەڕەک ← نەخشە.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -16,25 +16,17 @@ import '../../services/neighborhood_service.dart';
 import '../../services/ops_service.dart';
 import '../../services/street_coverage.dart';
 import '../../services/vehicle_zones.dart';
-import '../attendance_widgets.dart';
-import '../tracking_screen.dart' show MapTilesNotice, kalarCenter, mapWithNotice, osmTiles;
-import 'coverage_history_screen.dart';
-import 'vehicle_coverage_screen.dart';
+import '../../theme.dart';
 import '../../widgets/app_window.dart';
 import '../../widgets/map_pin.dart';
-
-Color get _ink => AppColors.fg(Color(0xFF1B2030));
-const _panel = Color(0xFF232838);
-const _card = Color(0xFF2A3042);
-const _soft = Color(0xFFB9C0D4);
-const _green = Color(0xFF34D399);
-const _red = Color(0xFFFF5A5F);
-const _amber = Color(0xFFFFB547);
-const _mint = Color(0xFFA7F3D0);
-
-String _km(double m) => m >= 1000 ? '${(m / 1000).toStringAsFixed(1)} کم' : '${m.round()} م';
-
-Color _pctColor(double p) => p >= 90 ? _green : (p >= 60 ? _amber : _red);
+import '../../widgets/pro_map.dart';
+import '../../widgets/pro_ui.dart';
+import '../attendance_widgets.dart';
+import '../tracking_screen.dart' show MapTilesNotice, kalarCenter, mapWithNotice, osmTiles, pickMapStyle, mapStyle, mapStyleIcon, MapStyle;
+import 'coverage_history_screen.dart';
+import 'coverage_style.dart';
+import 'vehicle_coverage_screen.dart';
+import 'vehicle_zones_screen.dart';
 
 class MissingStreetsScreen extends StatefulWidget {
   const MissingStreetsScreen({
@@ -87,8 +79,18 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
   bool _busy = true;
   String? _status;
   String? _error;
+  StreetNames? _names;
+
+  /// کۆمپیوتەر: گەڕەکی کراوە و ئەو کۆڵانەی لەسەر نەخشەکە دیاری کراوە
+  String? _open;
+  int _cur = -1;
+  final _ctrl = MapController();
+  final _hoodHit = LayerHitNotifier<String>(null);
+  final _streetHit = LayerHitNotifier<(String, int)>(null);
 
   bool get _preview => widget.streets != null;
+
+  HoodMissing? get _openHood => _report?.hoods.where((h) => h.hood == _open).firstOrNull;
 
   @override
   void initState() {
@@ -122,7 +124,6 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
         _shifts = r[1] as List<AttShift>;
         _zones = r[2] as List<VehicleZone>;
         _hoods = r[3] as List<Neighborhood>;
-        if (!StreetService.loaded && mounted) setState(() => _status = 'نەخشەی کۆڵانەکان دادەبەزێت (تەنها جاری یەکەم)');
         _streets = await StreetService.load();
         // سێرڤەر نەخشەی کۆڵانەکانی پێویستە بۆ ژماردنی خۆکار (یەکجار، لە پشتەوە)
         if (widget.isAdmin) unawaited(StreetServerSync.ensure(_streets!));
@@ -130,13 +131,12 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
           _rules = await StreetRuleService.rules();
         } catch (_) {}
       }
+      _names = _streets == null ? null : StreetNames(_streets!);
       _shift ??= _shifts.where((s) => _zones.any((z) => z.shift == s.key)).map((s) => s.key).firstOrNull ??
           (_shifts.isEmpty ? null : _shifts.first.key);
       await _loadDay();
     } catch (e) {
-      _error = _streets == null
-          ? 'نەخشەی کۆڵانەکان دانەبەزی — ئینتەرنێت بپشکنە و دووبارە هەوڵ بدەوە'
-          : 'بار نەکرا — ئینتەرنێت بپشکنە';
+      _error = 'بار نەکرا';
       debugPrint('⚠️ missing streets: $e');
     }
     if (mounted) setState(() => _busy = false);
@@ -207,10 +207,20 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
+  void _setShift(String s) {
+    if (_shift == s || _busy) return;
+    _shift = s;
+    _vFilter = null;
+    _open = null;
+    _cur = -1;
+    _reloadDay();
+  }
+
   Future<void> _pickDate() async {
     final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2025), lastDate: DateTime.now());
     if (d == null) return;
     _date = d;
+    _cur = -1;
     await _reloadDay();
   }
 
@@ -222,7 +232,9 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
 
   String _streetName(int wayId) {
     for (final s in _streets ?? const <Street>[]) {
-      if (s.id == wayId) return s.name ?? 'کۆڵانی بێ ناو';
+      if (s.id != wayId) continue;
+      final near = s.name == null ? _names?.near(s.points[s.points.length ~/ 2]) : null;
+      return s.name ?? (near == null ? 'کۆڵانی بێ ناو' : 'کۆڵانێک نزیک $near');
     }
     return 'کۆڵانی بێ ناو';
   }
@@ -300,221 +312,201 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
 
   Future<void> _copy(HoodMissing h) async {
     final vs = h.vehicleIds.map(_vehicleLine).join('، ');
-    await Clipboard.setData(ClipboardData(text: missingReportText(h, AttendanceService.dmy(_date), vs)));
+    await Clipboard.setData(ClipboardData(text: missingReportText(h, AttendanceService.dmy(_date), vs, near: _near)));
     if (mounted) attSnack(context, 'لیستی «${h.hood}» کۆپی کرا — لە WhatsApp دایبنێ');
   }
 
-  // ── پەنجەرەی گەڕەک ──
-  Future<void> _hoodWindow(HoodMissing h) async {
-    final pc = _pctColor(h.percent);
-    await showAppPage<void>(
-      context,
-      (ctx) => AppWindow(
-        title: 'گەڕەکی ${h.hood}',
-        subtitle: AttendanceService.dmy(_date),
-        icon: Icons.holiday_village_rounded,
-        accent: pc,
-        panel: _panel,
-        body: ListView(
-            key: const Key('hood-window'),
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(18, 6, 18, 24),
-            children: [
-              Row(children: [
-                _stat('${h.streets.length}', 'کۆڵان', _red),
-                const SizedBox(width: 8),
-                _stat(_km(h.missingM), 'هەڵنەگیراو', _red),
-                const SizedBox(width: 8),
-                _stat('${h.percent.round()}٪', 'هەڵگیراوە', pc),
-              ]),
-              const SizedBox(height: 14),
-              const Text('بەرپرسی گەڕەکەکە', style: TextStyle(color: _soft, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
-              const SizedBox(height: 8),
-              for (final id in h.vehicleIds) _vehicleRow(id),
-              const SizedBox(height: 10),
-              Row(children: [
-                Expanded(
-                  child: _btn(Icons.map_rounded, 'نەخشەی گەڕەک', _green, key: 'hood-map', () {
+  String? _near(MissingStreet s) => s.name == null ? _names?.near(s.at) : null;
+
+  // ── گەڕەکێک: بەرپرسەکان و کۆڵانە ماوەکانی ──
+  List<Widget> _hoodBody(HoodMissing h, {required void Function(int i) onStreet, bool panel = false}) => [
+        ProPanel(children: [for (final id in h.vehicleIds) if (_v(id) != null) _vehicleRow(id)]),
+        const SizedBox(height: 14),
+        if (h.streets.isEmpty)
+          attEmptyView(Icons.task_alt_rounded, 'هەموو کۆڵانەکان هەڵگیراون')
+        else ...[
+          ProHeading('کۆڵانە هەڵنەگیراوەکان',
+              count: h.streets.length,
+              color: AppColors.danger,
+              trailing: TextButton.icon(
+                key: const Key('hood-copy'),
+                onPressed: () => _copy(h),
+                icon: const Icon(Icons.copy_rounded, size: 18),
+                label: const Text('کۆپی'),
+              )),
+          const SizedBox(height: 4),
+          for (final (i, s) in h.streets.indexed) ...[
+            CovStreetRow(
+              key: Key('mstreet-${s.street}'),
+              n: i + 1,
+              name: s.label,
+              near: _near(s),
+              meters: s.meters,
+              selected: panel && _cur == i,
+              onTap: () => onStreet(i),
+            ),
+            if (panel && _cur == i && widget.isAdmin) _streetActions(h, i),
+          ],
+        ],
+      ];
+
+  Future<void> _hoodWindow(HoodMissing h) => showAppPage<void>(
+        context,
+        (ctx) => AppWindow(
+          title: 'گەڕەکی ${h.hood}',
+          subtitle: AttendanceService.dmy(_date),
+          icon: Icons.holiday_village_rounded,
+          body: ListView(key: const Key('hood-window'), padding: const EdgeInsets.fromLTRB(16, 14, 16, 24), children: [
+            _hoodHead(h),
+            const SizedBox(height: 12),
+            ..._hoodBody(h, onStreet: (i) {
+              Navigator.pop(ctx);
+              _openMap(h.streets, focus: i, hoodNames: [h.hood]);
+            }),
+          ]),
+          footer: h.streets.isEmpty
+              ? null
+              : appWindowButton(
+                  key: const Key('hood-map'),
+                  label: 'نەخشەی گەڕەک',
+                  icon: Icons.map_rounded,
+                  onPressed: () {
                     Navigator.pop(ctx);
                     _openMap(h.streets, hoodNames: [h.hood]);
                   }),
-                ),
-                const SizedBox(width: 8),
-                Expanded(child: _btn(Icons.copy_rounded, 'کۆپیکردنی لیست', const Color(0xFF60A5FA), () => _copy(h))),
-              ]),
-              const SizedBox(height: 16),
-              Text('کۆڵانە هەڵنەگیراوەکان (${h.streets.length})',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-              const SizedBox(height: 8),
-              if (h.streets.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Text('🎉 هەموو کۆڵانەکان هەڵگیراون', textAlign: TextAlign.center, style: TextStyle(color: _green)),
-                ),
-              for (var i = 0; i < h.streets.length; i++)
-                _streetRow(h.streets[i], i + 1, () {
-                  Navigator.pop(ctx);
-                  _openMap(h.streets, focus: i, hoodNames: [h.hood]);
-                }),
-            ],
-        ),
-      ),
-    );
-  }
-
-  Widget _stat(String v, String l, Color c) => Expanded(
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-          decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.lg)),
-          child: Column(children: [
-            FittedBox(child: Text(v, style: TextStyle(color: c, fontSize: AppText.xl, fontWeight: FontWeight.w900))),
-            Text(l, style: const TextStyle(color: _soft, fontSize: AppText.xs)),
-          ]),
         ),
       );
 
-  Widget _btn(IconData icon, String label, Color c, VoidCallback onTap, {String? key}) => Material(
-        color: c.withValues(alpha: .16),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: InkWell(
-          key: key == null ? null : Key(key),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, color: c, size: 20),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(label,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-              ),
+  /// ڕێژە، ژمارەی کۆڵان و درێژی
+  Widget _hoodHead(HoodMissing h) => ProCard(
+        child: Row(children: [
+          CovRing(h.percent, size: 68),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              CovLegend(covDone, 'هەڵگیراو', covKm(h.coveredM)),
+              CovLegend(covMiss, '${h.streets.length} کۆڵان ماوە', covKm(h.missingM)),
+              if (h.skippedM > 0) CovLegend(covSkip, 'ئۆتۆمبێل ناچێت', covKm(h.skippedM)),
             ]),
           ),
-        ),
+        ]),
       );
 
   Widget _vehicleRow(int id) {
-    final v = _v(id);
-    if (v == null) return const SizedBox.shrink();
-    final c = Color(vehicleZoneColor(id));
-    final noGps = _noGps(id);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
-      decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(AppRadius.lg)),
+    final v = _v(id)!;
+    final number = ProVehicleBadge.isNumber(v.name);
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 7, 0, 7),
       child: Row(children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(AppRadius.md)),
-          child: const Icon(Icons.local_shipping_rounded, color: Colors.white, size: 18),
-        ),
-        const SizedBox(width: 10),
+        ProVehicleBadge(v.name, color: Color(vehicleZoneColor(id)), width: 50, height: 38),
+        const SizedBox(width: 11),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(v.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-            Text(v.driverName == null ? 'شۆفێری بۆ دانەنراوە' : 'شۆفێر: ${v.driverName}',
-                style: const TextStyle(color: _soft, fontSize: AppText.sm)),
+            Text(v.driverName ?? (number ? 'شۆفێری بۆ دانەنراوە' : v.name),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, height: 1.4)),
+            Text(_noGps(id) ? 'لەم ڕۆژەدا GPS ـی نییە' : 'شۆفێر',
+                style: TextStyle(fontSize: AppText.sm, color: _noGps(id) ? AppColors.hiVisText : AppColors.muted)),
           ]),
         ),
-        if (noGps)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(color: _amber.withValues(alpha: .16), borderRadius: BorderRadius.circular(AppRadius.md)),
-            child: const Text('GPS نییە', style: TextStyle(color: _amber, fontSize: AppText.xs, fontWeight: FontWeight.w800)),
-          ),
         IconButton(
           tooltip: 'ڕێڕەوی ئۆتۆمبێل',
-          icon: const Icon(Icons.route_rounded, color: _soft),
+          icon: Icon(Icons.alt_route_rounded, color: AppColors.muted),
           onPressed: () => _openRoute(id),
         ),
       ]),
     );
   }
 
-  Widget _streetRow(MissingStreet s, int n, VoidCallback onTap) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Material(
-          color: _card,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: InkWell(
-            key: Key('mstreet-${s.street}'),
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-              child: Row(children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: _red.withValues(alpha: .16), shape: BoxShape.circle),
-                  child: Text('$n', style: const TextStyle(color: _red, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(s.label,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                ),
-                Text(_km(s.meters), style: const TextStyle(color: _red, fontWeight: FontWeight.w800)),
-                const SizedBox(width: 6),
-                const Icon(Icons.place_rounded, color: _soft, size: 18),
-              ]),
-            ),
+  Widget _streetActions(HoodMissing h, int i) {
+    Future<void> go(String action) async {
+      final s = h.streets[i];
+      if (h.vehicleIds.isEmpty || !await _act(s, action, h.vehicleIds.first) || !mounted) return;
+      attSnack(context, action == 'done' ? '«${s.label}» وەک ڕۆیشتووە دیاری کرا' : '«${s.label}»: ${streetRuleKinds[action]}');
+      final left = _openHood?.streets.length ?? 0;
+      if (left == 0) {
+        setState(() => _cur = -1);
+      } else {
+        _selectStreet(i.clamp(0, left - 1));
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
+      child: Row(children: [
+        Expanded(
+          child: FilledButton.icon(
+            key: const Key('ms-done'),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 42), padding: const EdgeInsets.symmetric(horizontal: 8)),
+            onPressed: () => go('done'),
+            icon: const Icon(Icons.task_alt_rounded, size: 18),
+            label: const Text('ڕۆیشتووە', maxLines: 1),
           ),
         ),
-      );
-
-  // ── شاشە ──
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _ink,
-      body: SafeArea(
-        child: Column(children: [
-          _top(),
-          Expanded(child: _body()),
-        ]),
-      ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const Key('ms-narrow'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 42), padding: const EdgeInsets.symmetric(horizontal: 8)),
+            onPressed: () => go('narrow'),
+            icon: const Icon(Icons.compress_rounded, size: 18),
+            label: const Text('تەسکە، ناچێت', maxLines: 1),
+          ),
+        ),
+      ]),
     );
   }
 
-  Widget _top() {
-    final shiftKeys = {for (final z in _zones) z.shift};
-    final vIds = {for (final z in _shiftZones) z.vehicleId}.toList()..sort();
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-      decoration: const BoxDecoration(
-        color: _panel,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.xl)),
-      ),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Row(children: [
-          IconButton(tooltip: 'گەڕانەوە', 
-            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-            onPressed: () => Navigator.maybePop(context),
-          ),
-          const Expanded(
-            child: Text('کۆڵانە هەڵنەگیراوەکان',
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
-          ),
-          ActionChip(
-            key: const Key('ms-date'),
-            avatar: const Icon(Icons.calendar_month_rounded, size: 18, color: _soft),
-            label: Text(AttendanceService.dmy(_date)),
-            labelStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-            backgroundColor: _card,
-            side: BorderSide.none,
-            visualDensity: VisualDensity.compact,
-            onPressed: _busy ? null : _pickDate,
-          ),
+  // ── شاشە ──
+  void _tapHood(HoodMissing h) {
+    if (!ProMapSplit.wide(context)) {
+      _hoodWindow(h);
+      return;
+    }
+    setState(() {
+      _open = h.hood;
+      _cur = -1;
+    });
+    final pts = _hoods.where((x) => x.name == h.hood).firstOrNull?.points;
+    if (pts != null) _fit(pts, 17);
+  }
+
+  void _selectStreet(int i) {
+    final s = _openHood?.streets.elementAtOrNull(i);
+    if (s == null) return;
+    setState(() => _cur = i);
+    _fit([for (final l in s.lines) ...l], 18, 160);
+  }
+
+  void _fit(List<LatLng> pts, double maxZoom, [double pad = 60]) {
+    if (pts.length < 2) return;
+    try {
+      _ctrl.fitCamera(CameraFit.coordinates(coordinates: pts, padding: EdgeInsets.all(pad), maxZoom: maxZoom));
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = ProMapSplit.wide(context);
+    final r = _report;
+    final ready = !_busy && _error == null && r != null;
+    return Scaffold(
+      backgroundColor: AppColors.paper,
+      appBar: AppBar(
+        title: const Text('کۆڵانە هەڵنەگیراوەکان'),
+        actions: [
+          if (!wide)
+            IconButton(
+              key: const Key('ms-map-all'),
+              tooltip: 'هەمووی لەسەر نەخشە',
+              icon: const Icon(Icons.map_rounded),
+              onPressed: !ready || r.hoods.isEmpty
+                  ? null
+                  : () => _openMap([for (final h in _shown) ...h.streets], hoodNames: [for (final h in _shown) h.hood]),
+            ),
           IconButton(
             key: const Key('ms-history'),
-            tooltip: 'مێژووی ٣٠ ڕۆژ',
-            icon: const Icon(Icons.insights_rounded, color: Color(0xFF9DB4FF)),
+            tooltip: 'مێژووی 30 ڕۆژ',
+            icon: const Icon(Icons.insights_rounded),
             onPressed: _shift == null
                 ? null
                 : () => Navigator.of(context).push(MaterialPageRoute(
@@ -527,285 +519,370 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
                     )),
           ),
           IconButton(
-            key: const Key('ms-map-all'),
-            tooltip: 'هەمووی لەسەر نەخشە',
-            icon: const Icon(Icons.map_rounded, color: _green),
-            onPressed: _report == null || _busy
-                ? null
-                : () => _openMap([for (final h in _shown) ...h.streets], hoodNames: [for (final h in _shown) h.hood]),
-          ),
-        ]),
-        if (_shifts.length > 1)
-          SizedBox(
-            height: 40,
-            child: ListView(scrollDirection: Axis.horizontal, children: [
-              for (final s in _shifts)
-                if (shiftKeys.contains(s.key))
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 6),
-                    child: ChoiceChip(
-                      key: Key('ms-shift-${s.key}'),
-                      label: Text(s.name),
-                      selected: _shift == s.key,
-                      showCheckmark: false,
-                      labelStyle: TextStyle(color: _shift == s.key ? Colors.white : _soft, fontWeight: FontWeight.w800),
-                      backgroundColor: _card,
-                      selectedColor: const Color(0xFF4F5BD5),
-                      side: BorderSide.none,
-                      onSelected: (_) {
-                        if (_shift == s.key || _busy) return;
-                        _shift = s.key;
-                        _vFilter = null;
-                        _reloadDay();
-                      },
-                    ),
-                  ),
-            ]),
-          ),
-        const SizedBox(height: 6),
-        TextField(
-          key: const Key('ms-search'),
-          onChanged: (v) => setState(() => _q = v),
-          style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
-            isDense: true,
-            filled: true,
-            fillColor: _card,
-            hintText: 'گەڕان: گەڕەک، کۆڵان، ئۆتۆمبێل یان شۆفێر',
-            hintStyle: const TextStyle(color: _soft),
-            prefixIcon: const Icon(Icons.search_rounded, color: _soft),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
-          ),
+              key: const Key('ms-refresh'), tooltip: 'نوێکردنەوە', onPressed: _busy ? null : _load, icon: const Icon(Icons.refresh_rounded)),
+        ],
+      ),
+      body: _error != null
+          ? attErrorView(_error!, _load)
+          : !wide
+              ? RefreshIndicator(onRefresh: _reloadDay, child: ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 28), children: _list()))
+              : ProMapSplit(
+                  map: _overview(),
+                  panel: (_, _) {
+                    final h = ready ? _openHood : null;
+                    return h == null
+                        ? ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 24), children: _list())
+                        : _hoodPanel(h);
+                  },
+                ),
+    );
+  }
+
+  Widget _hoodPanel(HoodMissing h) => Column(key: const Key('ms-hood-panel'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(4, 8, 14, 8),
+          decoration: BoxDecoration(color: AppColors.surface, border: Border(bottom: BorderSide(color: AppColors.line))),
+          child: Row(children: [
+            IconButton(
+              key: const Key('ms-back'),
+              tooltip: 'گەڕانەوە بۆ لیست',
+              onPressed: () => setState(() {
+                _open = null;
+                _cur = -1;
+              }),
+              icon: const Icon(Icons.arrow_back_rounded),
+            ),
+            Expanded(
+              child: Text('گەڕەکی ${h.hood}',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+            ),
+          ]),
         ),
-        if (vIds.length > 1) ...[
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 36,
-            child: ListView(scrollDirection: Axis.horizontal, children: [
-              _vChip(null, 'هەموو ئۆتۆمبێلەکان'),
-              for (final id in vIds) _vChip(id, _v(id)?.name ?? '$id'),
-            ]),
+        Expanded(
+          child: ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 24), children: [
+            _hoodHead(h),
+            const SizedBox(height: 12),
+            ..._hoodBody(h, onStreet: _selectStreet, panel: true),
+          ]),
+        ),
+      ]);
+
+  /// ناوەڕۆکی لیستەکە: لە مۆبایل پەڕەکە خۆیەتی، لە کۆمپیوتەر پانێڵی لای ڕاست
+  List<Widget> _list() {
+    final shiftKeys = {for (final z in _zones) z.shift};
+    final shifts = [for (final s in _shifts) if (shiftKeys.contains(s.key)) s];
+    final date = OutlinedButton.icon(
+      key: const Key('ms-date'),
+      style: OutlinedButton.styleFrom(backgroundColor: AppColors.surface, padding: const EdgeInsets.symmetric(horizontal: 10)),
+      onPressed: _busy ? null : _pickDate,
+      icon: const Icon(Icons.calendar_month_rounded, size: 18),
+      label: FittedBox(child: Text(AttendanceService.dmy(_date), maxLines: 1)),
+    );
+    final head = [
+      Row(children: [
+        Expanded(flex: 3, child: date),
+        if (shifts.length > 1) ...[
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 4,
+            child: SegmentedButton<String>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(visualDensity: VisualDensity.compact),
+              segments: [
+                for (final s in shifts)
+                  ButtonSegment(value: s.key, label: Text(s.name.replaceFirst('شەفتی ', ''), key: Key('ms-shift-${s.key}'), maxLines: 1)),
+              ],
+              selected: {?_shift},
+              emptySelectionAllowed: true,
+              onSelectionChanged: (x) => _setShift(x.first),
+            ),
           ),
         ],
       ]),
-    );
-  }
-
-  Widget _vChip(int? id, String label) {
-    final sel = _vFilter == id;
-    final c = id == null ? const Color(0xFF5B6478) : Color(vehicleZoneColor(id));
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: 6),
-      child: ChoiceChip(
-        key: Key('ms-veh-${id ?? 'all'}'),
-        avatar: id == null ? null : CircleAvatar(backgroundColor: c, radius: 6),
-        label: Text(label),
-        selected: sel,
-        showCheckmark: false,
-        visualDensity: VisualDensity.compact,
-        labelStyle: TextStyle(color: sel ? Colors.white : _soft, fontWeight: FontWeight.w800, fontSize: AppText.sm),
-        backgroundColor: _card,
-        selectedColor: c.withValues(alpha: .55),
-        side: BorderSide.none,
-        onSelected: (_) => setState(() => _vFilter = id),
-      ),
-    );
-  }
-
-  Widget _body() {
+      const SizedBox(height: 12),
+    ];
     if (_busy) {
-      return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const CircularProgressIndicator(color: _green),
-          const SizedBox(height: 14),
-          Text(_status ?? '', style: const TextStyle(color: _soft)),
-        ]),
-      );
+      return [
+        ...head,
+        const ProLoading(height: 180),
+        Text(_status ?? '', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
+      ];
     }
-    if (_error != null) return Theme(data: ThemeData.dark(), child: attErrorView(_error!, _load));
     final r = _report;
+    final zones = widget.isAdmin && !_preview
+        ? () async {
+            await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VehicleZonesScreen()));
+            _load();
+          }
+        : null;
     if (r == null || r.hoods.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(30),
-          child: Text('بۆ ئەم شەفتە هیچ گەڕەکێک بە ئۆتۆمبێلێکەوە نەبەستراوە.\nلە «گەڕەکی ئۆتۆمبێلەکان» دایبنێ.',
-              textAlign: TextAlign.center, style: TextStyle(color: _soft, height: 1.6)),
+      return [
+        ...head,
+        attEmptyView(Icons.wrong_location_outlined, 'بۆ ئەم شەفتە هیچ گەڕەکێک بە ئۆتۆمبێلێکەوە نەبەستراوە'),
+        if (r != null && r.unmapped.isNotEmpty) ...[_unmapped(r), const SizedBox(height: 12)],
+        Center(
+          child: FilledButton.icon(
+            key: const Key('ms-zones'),
+            onPressed: zones,
+            icon: const Icon(Icons.edit_location_alt_rounded),
+            label: const Text('گەڕەکی ئۆتۆمبێلەکان دیاری بکە'),
+          ),
         ),
-      );
+      ];
     }
+    final vIds = {for (final z in _shiftZones) z.vehicleId}.toList()..sort((a, b) => (_v(a)?.name ?? '').compareTo(_v(b)?.name ?? ''));
     final shown = _shown;
-    return RefreshIndicator(
-      onRefresh: _reloadDay,
-      child: LayoutBuilder(builder: (context, c) {
-        final cols = c.maxWidth >= 1100 ? 3 : (c.maxWidth >= 700 ? 2 : 1);
-        final w = (c.maxWidth - 28 - 10 * (cols - 1)) / cols;
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
-          children: [
-            _hero(r),
-            const SizedBox(height: 14),
-            if (shown.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(30),
-                child: Text('هیچ شتێک نەدۆزرایەوە', textAlign: TextAlign.center, style: TextStyle(color: _soft)),
-              ),
-            Wrap(spacing: 10, runSpacing: 10, children: [
-              for (final h in shown) SizedBox(width: w, child: _hoodCard(h)),
-            ]),
-          ],
-        );
-      }),
-    );
-  }
-
-  Widget _hero(MissingReport r) {
-    final pc = _pctColor(r.percent);
-    final done = r.hoods.where((h) => h.streets.isEmpty).length;
-    final noGps = {for (final z in _shiftZones) z.vehicleId}.where(_noGps).length;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        gradient: const LinearGradient(colors: [Color(0xFF3A1E27), Color(0xFF232838)]),
-        border: Border.all(color: _red.withValues(alpha: .35)),
+    final free = _hoods.length - {for (final z in _shiftZones) z.hood}.length;
+    return [
+      ...head,
+      _summary(r),
+      const SizedBox(height: 10),
+      if (free > 0 && widget.isAdmin) ...[
+        CovNote(Icons.info_outline_rounded, '$free گەڕەک لەم شەفتەدا ئۆتۆمبێلیان بۆ دیاری نەکراوە و لێرە ناژمێردرێن.',
+            action: zones == null ? null : 'دیاریان بکە', onTap: zones, color: AppColors.muted),
+        const SizedBox(height: 10),
+      ],
+      if (r.unmapped.isNotEmpty) ...[_unmapped(r), const SizedBox(height: 10)],
+      TextField(
+        key: const Key('ms-search'),
+        onChanged: (v) => setState(() => _q = v),
+        decoration: const InputDecoration(
+          hintText: 'گەڕان: گەڕەک، کۆڵان، ئۆتۆمبێل…',
+          prefixIcon: Icon(Icons.search_rounded),
+        ),
       ),
-      child: Row(children: [
+      if (vIds.length > 1) ...[
+        const SizedBox(height: 8),
         SizedBox(
-          width: 86,
-          height: 86,
-          child: Stack(alignment: Alignment.center, children: [
-            SizedBox.expand(
-              child: CircularProgressIndicator(
-                value: r.percent / 100,
-                strokeWidth: 9,
-                backgroundColor: _red.withValues(alpha: .25),
-                color: pc,
+          height: 40,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final id in [null, ...vIds])
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 6),
+                child: ChoiceChip(
+                  key: Key('ms-veh-${id ?? 'all'}'),
+                  showCheckmark: false,
+                  label: Text(id == null ? 'هەموو' : _v(id)?.name ?? '$id'),
+                  selected: _vFilter == id,
+                  selectedColor: id == null ? null : AppColors.fill(Color(vehicleZoneColor(id))),
+                  onSelected: (_) => setState(() => _vFilter = id),
+                ),
               ),
-            ),
-            Text('${r.percent.round()}٪',
-                key: const Key('ms-percent'),
-                style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900)),
           ]),
         ),
+      ],
+      const SizedBox(height: 10),
+      if (shown.isEmpty) attEmptyView(Icons.search_off_rounded, 'هیچ شتێک نەدۆزرایەوە'),
+      for (final h in shown) Padding(padding: const EdgeInsets.only(bottom: 8), child: _hoodCard(h)),
+    ];
+  }
+
+  Widget _unmapped(MissingReport r) =>
+      CovNote(Icons.map_outlined, 'نەخشەی کۆڵانی ئەم گەڕەکانە هێشتا نییە: ${r.unmapped.join('، ')}', color: AppColors.muted);
+
+  Widget _summary(MissingReport r) {
+    final done = r.hoods.where((h) => h.streets.isEmpty).length;
+    final noGps = {for (final z in _shiftZones) z.vehicleId}.where(_noGps).length;
+    return ProCard(
+      child: Row(children: [
+        CovRing(r.percent, size: 86, textKey: const Key('ms-percent')),
         const SizedBox(width: 16),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${r.streetCount} کۆڵان هەڵنەگیراوە',
-                key: const Key('ms-count'),
-                style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text('${_km(r.missingM)} لە ${_km(r.totalM)} • ${r.hoods.length} گەڕەک',
-                style: const TextStyle(color: _soft, fontSize: AppText.sm)),
-            const SizedBox(height: 8),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              if (done > 0) _pill('$done گەڕەک تەواو', _green),
-              if (noGps > 0) _pill('$noGps ئۆتۆمبێل GPS ـی نییە', _amber),
-            ]),
+                key: const Key('ms-count'), style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 2),
+            Text('${covKm(r.missingM)} لە ${covKm(r.totalM)} • ${r.hoods.length} گەڕەک',
+                style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
+            if (done > 0 || noGps > 0) ...[
+              const SizedBox(height: 8),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                if (done > 0) ProTag('$done گەڕەک تەواو', color: AppColors.present, icon: Icons.check_rounded),
+                if (noGps > 0) ProTag('$noGps ئۆتۆمبێل بێ GPS', color: AppColors.hiVisText, icon: Icons.gps_off_rounded),
+              ]),
+            ],
           ]),
         ),
       ]),
     );
   }
 
-  Widget _pill(String t, Color c) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(color: c.withValues(alpha: .16), borderRadius: BorderRadius.circular(AppRadius.md)),
-        child: Text(t, style: TextStyle(color: c, fontSize: AppText.xs, fontWeight: FontWeight.w800)),
-      );
-
   Widget _hoodCard(HoodMissing h) {
-    final pc = _pctColor(h.percent);
-    return Material(
-      color: _panel,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      child: InkWell(
-        key: Key('mhood-${h.hood}'),
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        onTap: () => _hoodWindow(h),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(h.hood,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
-                  Text(
-                    h.streets.isEmpty ? 'هەموو کۆڵانەکان هەڵگیراون' : '${h.streets.length} کۆڵان • ${_km(h.missingM)} هەڵنەگیراوە',
-                    style: TextStyle(color: h.streets.isEmpty ? _green : _soft, fontSize: AppText.sm),
-                  ),
-                ]),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: pc.withValues(alpha: .16), borderRadius: BorderRadius.circular(AppRadius.md)),
-                child: Text('${h.percent.round()}٪', style: TextStyle(color: pc, fontWeight: FontWeight.w900)),
-              ),
-            ]),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: h.percent / 100,
-                minHeight: 7,
-                color: pc,
-                backgroundColor: _red.withValues(alpha: .22),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final id in h.vehicleIds)
-                if (_v(id) != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Color(vehicleZoneColor(id)).withValues(alpha: .2),
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      border: Border.all(color: Color(vehicleZoneColor(id)).withValues(alpha: .6)),
-                    ),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.local_shipping_rounded, size: 14, color: Colors.white),
-                      const SizedBox(width: 4),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 220),
-                        child: Text(_vehicleLine(id),
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontSize: AppText.xs, fontWeight: FontWeight.w700)),
-                      ),
-                      if (_noGps(id)) ...[
-                        const SizedBox(width: 4),
-                        const Icon(Icons.gps_off_rounded, size: 13, color: _amber),
-                      ],
-                    ]),
-                  ),
-            ]),
-            if (h.streets.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              for (final s in h.streets.take(3))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Row(children: [
-                    const Icon(Icons.circle, size: 7, color: _red),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(s.label,
-                          overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: AppText.sm)),
-                    ),
-                    Text(_km(s.meters), style: const TextStyle(color: _soft, fontSize: AppText.sm)),
-                  ]),
-                ),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: Text(h.streets.length > 3 ? 'هەموو ${h.streets.length} کۆڵان ‹' : 'وردەکاری ‹',
-                    style: const TextStyle(color: _green, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
-              ),
-            ],
-          ]),
+    final c = covColor(h.percent);
+    return ProCard(
+      inkKey: Key('mhood-${h.hood}'),
+      radius: AppRadius.lg,
+      accent: c,
+      padding: const EdgeInsets.fromLTRB(14, 11, 14, 12),
+      onTap: () => _tapHood(h),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+            child: Text(h.hood, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md)),
+          ),
+          Text('${h.percent.round()}٪', style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.onTint(c))),
+        ]),
+        const SizedBox(height: 7),
+        ProMeter(h.percent / 100, color: c),
+        const SizedBox(height: 7),
+        Text(
+          h.streets.isEmpty ? 'هەموو کۆڵانەکان هەڵگیراون' : '${h.streets.length} کۆڵان ماوە • ${covKm(h.missingM)}',
+          style: TextStyle(fontSize: AppText.sm, color: h.streets.isEmpty ? AppColors.onTint(AppColors.present) : AppColors.muted),
         ),
-      ),
+        for (final id in h.vehicleIds)
+          if (_v(id) != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Row(children: [
+                ProSwatch(Color(vehicleZoneColor(id))),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(_vehicleLine(id),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+                ),
+                if (_noGps(id)) Tooltip(message: 'لەم ڕۆژەدا GPS ـی نییە', child: Icon(Icons.gps_off_rounded, size: 15, color: AppColors.hiVisText)),
+              ]),
+            ),
+      ]),
     );
   }
+
+  // ── کۆمپیوتەر: هەموو گەڕەکەکان لەسەر یەک نەخشە ──
+  Widget _overview() {
+    final r = _busy ? null : _report;
+    final byName = {for (final h in r?.hoods ?? const <HoodMissing>[]) h.hood: h};
+    final open = _busy ? null : _openHood;
+    final cur = _cur < 0 ? null : open?.streets.elementAtOrNull(_cur);
+    final hoods = [..._hoods]..sort((a, b) {
+        int rank(Neighborhood h) => h.name == _open ? 0 : byName.containsKey(h.name) ? 1 : 2;
+        return rank(a).compareTo(rank(b));
+      });
+    final first = byName.isEmpty ? const <LatLng>[] : [for (final h in _hoods) if (byName.containsKey(h.name)) ...h.points];
+    return Stack(children: [
+      Positioned.fill(
+        child: mapWithNotice(
+          controls: false,
+          FlutterMap(
+            key: ValueKey('ms-map-${first.length > 2}'),
+            mapController: _ctrl,
+            options: MapOptions(
+              initialCenter: kalarCenter,
+              initialZoom: 14,
+              initialCameraFit: first.length > 2
+                  ? CameraFit.coordinates(coordinates: first, padding: const EdgeInsets.all(60), maxZoom: 16)
+                  : null,
+              backgroundColor: AppColors.wash,
+            ),
+            children: [
+              osmTiles(),
+              MouseRegion(
+                hitTestBehavior: HitTestBehavior.deferToChild,
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  onTap: () {
+                    final h = byName[_hoodHit.value?.hitValues.firstOrNull];
+                    if (h != null) _tapHood(h);
+                  },
+                  child: PolygonLayer<String>(hitNotifier: _hoodHit, polygons: [
+                    for (final h in hoods.reversed)
+                      Polygon<String>(
+                        points: h.points,
+                        hitValue: h.name,
+                        color: byName.containsKey(h.name) ? const Color(0x1FFFFFFF) : const Color(0x05FFFFFF),
+                        borderColor: Colors.white.withValues(alpha: h.name == _open ? 1 : (byName.containsKey(h.name) ? .75 : .3)),
+                        borderStrokeWidth: h.name == _open ? 3 : (byName.containsKey(h.name) ? 1.8 : 1),
+                      ),
+                  ]),
+                ),
+              ),
+              PolylineLayer(polylines: [
+                for (final h in byName.values)
+                  for (final l in h.doneLines) Polyline(points: l, color: covDone, strokeWidth: open == h ? 4 : 2.6, strokeCap: StrokeCap.round),
+              ]),
+              MouseRegion(
+                hitTestBehavior: HitTestBehavior.deferToChild,
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  onTap: () {
+                    final hit = _streetHit.value?.hitValues.firstOrNull;
+                    if (hit == null) return;
+                    if (_open != hit.$1) setState(() => _open = hit.$1);
+                    _selectStreet(hit.$2);
+                  },
+                  child: PolylineLayer<(String, int)>(hitNotifier: _streetHit, minimumHitbox: 12, polylines: [
+                    for (final h in byName.values)
+                      for (final (i, s) in h.streets.indexed)
+                        if (s != cur)
+                          for (final l in s.lines)
+                            Polyline<(String, int)>(
+                              points: l,
+                              color: covMiss,
+                              strokeWidth: open == h ? 4.5 : 2.8,
+                              strokeCap: StrokeCap.round,
+                              hitValue: (h.hood, i),
+                            ),
+                  ]),
+                ),
+              ),
+              if (cur != null) ...[
+                PolylineLayer(polylines: [
+                  for (final l in cur.lines)
+                    Polyline(
+                        points: l, color: covMiss, strokeWidth: 8, borderStrokeWidth: 3, borderColor: Colors.white, strokeCap: StrokeCap.round),
+                ]),
+                MarkerLayer(markers: [pinMarker(cur.at, color: covMiss)]),
+              ],
+              if (open == null)
+                ProLabelLayer([
+                  for (final h in hoods)
+                    ProLabel(h.center, h.name,
+                        color: byName[h.name] == null ? null : covColor(byName[h.name]!.percent),
+                        sub: byName[h.name] == null ? null : '${byName[h.name]!.percent.round()}٪',
+                        onTap: byName[h.name] == null ? null : () => _tapHood(byName[h.name]!)),
+                ]),
+            ],
+          ),
+        ),
+      ),
+      const Positioned(top: 4, left: 12, right: 12, child: Center(child: MapTilesNotice())),
+      PositionedDirectional(end: 12, bottom: 26, child: _mapTools(first)),
+      if (byName.isNotEmpty) const PositionedDirectional(start: 12, bottom: 26, child: _MapKey()),
+    ]);
+  }
+
+  Widget _mapTools(List<LatLng> all) => ValueListenableBuilder<MapStyle>(
+        valueListenable: mapStyle,
+        builder: (_, st, _) => ProMapTools([
+          (const Key('ms-style'), mapStyleIcon(st), 'جۆری نەخشە', () => pickMapStyle(context)),
+          (const Key('ms-fit'), Icons.center_focus_strong_rounded, 'هەموو گەڕەکەکان', all.length < 3 ? null : () => _fit(all, 16)),
+        ]),
+      );
+}
+
+/// واتای ڕەنگەکانی سەر نەخشە
+class _MapKey extends StatelessWidget {
+  const _MapKey();
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: Material(
+          color: AppColors.surface,
+          elevation: 3,
+          shadowColor: const Color(0x33000000),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              for (final (i, (c, t)) in const [(covDone, 'هەڵگیراو'), (covMiss, 'هەڵنەگیراو')].indexed) ...[
+                if (i > 0) const SizedBox(width: 14),
+                Container(width: 18, height: 5, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
+                const SizedBox(width: 6),
+                Text(t, style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700)),
+              ],
+            ]),
+          ),
+        ),
+      );
 }
 
 /// 🗺️ نیشاندانی کۆڵانە هەڵنەگیراوەکان لەسەر نەخشە، یەک یەک
@@ -864,7 +941,7 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
     if (pts.length < 2) return;
     try {
       _ctrl.fitCamera(CameraFit.coordinates(
-          coordinates: pts, padding: const EdgeInsets.fromLTRB(60, 120, 60, 300), maxZoom: s == null ? 16 : 18));
+          coordinates: pts, padding: const EdgeInsets.fromLTRB(60, 60, 60, 280), maxZoom: s == null ? 16 : 18));
     } catch (_) {}
   }
 
@@ -901,12 +978,23 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
     final cur = _cur;
     final vIds = {for (final h in widget.hoods) ...?widget.report.hoods.where((r) => r.hood == h.name).firstOrNull?.vehicleIds};
     return Scaffold(
-      backgroundColor: _ink,
+      appBar: AppBar(
+        title: Text(widget.hoods.length == 1 ? 'گەڕەکی ${widget.hoods.first.name}' : 'کۆڵانە هەڵنەگیراوەکان'),
+        actions: [
+          Center(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 16),
+              child: Text(_list.isEmpty ? '0' : '${_i + 1} لە ${_list.length}',
+                  key: const Key('msm-pos'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+            ),
+          ),
+        ],
+      ),
       body: Stack(children: [
         mapWithNotice(
           FlutterMap(
             mapController: _ctrl,
-            options: MapOptions(initialCenter: kalarCenter, initialZoom: 15, backgroundColor: _ink),
+            options: MapOptions(initialCenter: kalarCenter, initialZoom: 15, backgroundColor: AppColors.wash),
             children: [
               osmTiles(),
               PolygonLayer(polygons: [
@@ -934,7 +1022,7 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
                         for (final line in _list[k].lines)
                           Polyline<int>(
                             points: line,
-                            color: _red.withValues(alpha: .55),
+                            color: covMiss.withValues(alpha: .6),
                             strokeWidth: 4,
                             strokeCap: StrokeCap.round,
                             hitValue: k,
@@ -947,7 +1035,7 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
                   for (final line in cur.lines)
                     Polyline(
                       points: line,
-                      color: _red,
+                      color: covMiss,
                       strokeWidth: 8,
                       borderStrokeWidth: 3,
                       borderColor: Colors.white,
@@ -955,42 +1043,12 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
                     ),
                 ]),
               if (cur != null)
-                MarkerLayer(markers: [pinMarker(cur.at, color: _red)]),
+                MarkerLayer(markers: [pinMarker(cur.at, color: covMiss)]),
             ],
           ),
           controls: false,
         ),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Material(
-                color: _panel.withValues(alpha: .95),
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                child: Row(children: [
-                  IconButton(
-                    tooltip: 'گەڕانەوە',
-                    icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-                    onPressed: () => Navigator.maybePop(context),
-                  ),
-                  Expanded(
-                    child: Text(
-                      widget.hoods.length == 1 ? 'گەڕەکی ${widget.hoods.first.name}' : 'کۆڵانە هەڵنەگیراوەکان',
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(_list.isEmpty ? '0' : '${_i + 1} لە ${_list.length}',
-                        key: const Key('msm-pos'), style: const TextStyle(color: _soft, fontWeight: FontWeight.w800)),
-                  ),
-                ]),
-              ),
-              const MapTilesNotice(),
-            ]),
-          ),
-        ),
+        const Positioned(top: 4, left: 12, right: 12, child: Center(child: MapTilesNotice())),
         Align(
           alignment: Alignment.bottomCenter,
           child: SafeArea(
@@ -1006,25 +1064,21 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
 
   Widget _card2(MissingStreet? s) {
     if (s == null) {
-      return Container(
+      return ProCard(
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(AppRadius.xl)),
-        child: const Text('🎉 هیچ کۆڵانێکی هەڵنەگیراو نەماوە',
-            textAlign: TextAlign.center, style: TextStyle(color: _green, fontWeight: FontWeight.w800)),
+        child: Text('🎉 هیچ کۆڵانێکی هەڵنەگیراو نەماوە',
+            textAlign: TextAlign.center, style: TextStyle(color: AppColors.onTint(AppColors.present), fontWeight: FontWeight.w800)),
       );
     }
     final vs = _vehiclesOf(s);
-    return Container(
+    return ProCard(
       key: const Key('msm-card'),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      decoration: BoxDecoration(
-        color: _panel,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 18)],
-      ),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          IconButton.filledTonal(tooltip: 'پێشوو', 
+          IconButton.filledTonal(
+            style: IconButton.styleFrom(backgroundColor: AppColors.mint, foregroundColor: AppColors.deepText),
+            tooltip: 'پێشوو',
             key: const Key('msm-prev'),
             onPressed: _list.length > 1 ? () => _go(-1) : null,
             icon: const Icon(Icons.chevron_left_rounded),
@@ -1034,81 +1088,62 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
               Text(s.label,
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
-              Text('${s.hood} • ${_km(s.meters)} هەڵنەگیراوە',
-                  textAlign: TextAlign.center, style: const TextStyle(color: _red, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
+                  style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
+              Text('${s.hood} • ${covKm(s.meters)} ماوە',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.fg(AppColors.danger), fontSize: AppText.sm, fontWeight: FontWeight.w700)),
             ]),
           ),
-          IconButton.filledTonal(tooltip: 'دواتر', 
+          IconButton.filledTonal(
+            style: IconButton.styleFrom(backgroundColor: AppColors.mint, foregroundColor: AppColors.deepText),
+            tooltip: 'دواتر',
             key: const Key('msm-next'),
             onPressed: _list.length > 1 ? () => _go(1) : null,
             icon: const Icon(Icons.chevron_right_rounded),
           ),
         ]),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         for (final id in vs)
-          if (widget.vehicle(id) != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Row(children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(color: Color(vehicleZoneColor(id)), shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    [widget.vehicle(id)!.label, if (widget.vehicle(id)!.driverName != null) 'شۆفێر: ${widget.vehicle(id)!.driverName}']
-                        .join(' • '),
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: _soft, fontSize: AppText.sm),
-                  ),
-                ),
-                InkWell(
-                  onTap: () => widget.onRoute(id),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    child: Text('ڕێڕەو', style: TextStyle(color: _green, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
-                  ),
-                ),
-              ]),
-            ),
+          if (widget.vehicle(id) case final v?)
+            Row(children: [
+              const SizedBox(width: 4),
+              ProSwatch(Color(vehicleZoneColor(id))),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text([v.label, if (v.driverName != null) 'شۆفێر: ${v.driverName}'].join(' • '),
+                    overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                onPressed: () => widget.onRoute(id),
+                child: const Text('ڕێڕەو'),
+              ),
+            ]),
         if (widget.isAdmin) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Row(children: [
             Expanded(
-              child: _act('msm-done', Icons.task_alt_rounded, 'ڕۆیشتووە (بە دەست)', _mint, () => _do('done')),
+              child: FilledButton.icon(
+                key: const Key('msm-done'),
+                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
+                onPressed: () => _do('done'),
+                icon: const Icon(Icons.task_alt_rounded, size: 18),
+                label: const FittedBox(child: Text('ڕۆیشتووە')),
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: _act('msm-narrow', Icons.compress_rounded, 'تەسکە، ئۆتۆمبێل ناچێت', _soft, () => _do('narrow')),
+              child: OutlinedButton.icon(
+                key: const Key('msm-narrow'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46), padding: const EdgeInsets.symmetric(horizontal: 8)),
+                onPressed: () => _do('narrow'),
+                icon: const Icon(Icons.compress_rounded, size: 18),
+                label: const FittedBox(child: Text('تەسکە، ناچێت')),
+              ),
             ),
           ]),
         ],
       ]),
     );
   }
-
-  Widget _act(String key, IconData icon, String label, Color c, VoidCallback onTap) => Material(
-        color: c.withValues(alpha: .14),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: InkWell(
-          key: Key(key),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, color: c, size: 18),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(label,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
-              ),
-            ]),
-          ),
-        ),
-      );
 }
