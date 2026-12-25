@@ -3,8 +3,8 @@
 // 👁️ پشکنینی زیندوویی: دڵنیابوونەوە کە مرۆڤێکی زیندوو لەبەردەم کامێرایە، نەک
 // وێنەیەکی چاپکراو یان وێنەیەک لەسەر مۆبایلێکی تر.
 //
-// هەنگاوەکان:  ١) ڕاستەوخۆ سەیری کامێرا بکە  ٢) چاوەکانت بتروکێنە
-//              ٣) سەرت بۆ لایەک بسووڕێنە  ٤) بگەڕێوە بۆ ناوەڕاست ← وێنە دەگیرێت
+// هەنگاوەکان (سادە بۆ کرێکار):  ١) ڕاستەوخۆ سەیری کامێرا بکە  ٢) چاوەکانت بتروکێنە ← وێنە دەگیرێت.
+// وێنەی چاپکراو یان وێنەی سەر مۆبایلێکی تر چاو ناتروکێنێت، بۆیە سووڕاندنی سەر پێویست نییە.
 //
 // ئەم بەشە هیچ پەیوەندییەکی بە کامێراوە نییە؛ تەنها ژمارەکانی ML Kit وەردەگرێت
 // (چاوی کراوە، سووڕانی سەر، قەبارەی ڕووخسار) بۆ ئەوەی بتوانرێت تاقی بکرێتەوە.
@@ -35,6 +35,7 @@ class FaceFrame {
   double? get eyes => leftEye == null || rightEye == null ? null : (leftEye! + rightEye!) / 2;
 }
 
+/// [turn] و [center] ئیتر بەکارنایەن (پشکنینەکە سادە کرایەوە)
 enum LivenessStep { lookStraight, blink, turn, center, done }
 
 class LivenessChallenge {
@@ -117,15 +118,17 @@ class LivenessChallenge {
           warning = 'مۆبایلەکە بەرز بکەرەوە بۆ ئاستی چاوت و چاوەکانت بە تەواوی بکەرەوە';
         }
         if (e < closedBelow) _eyesClosed = true;
-        if (_eyesClosed && e > openAbove) _step = LivenessStep.turn;
-      case LivenessStep.turn:
-        if (f.yaw.abs() > 20) _step = LivenessStep.center;
-      case LivenessStep.center:
-        if (f.yaw.abs() < 12 && (e ?? 1) > openAbove * 0.8) {
-          if (++_steady >= 2) _step = LivenessStep.done;
-        } else {
-          _steady = 0;
+        // چاوی کردەوە و ڕاستەوخۆ سەیری کامێرا دەکات ← هەر ئەو کاتە وێنە دەگیرێت
+        if (_eyesClosed && e > openAbove) {
+          if (f.yaw.abs() < 20) {
+            _step = LivenessStep.done;
+          } else {
+            warning = 'ڕاستەوخۆ سەیری کامێرا بکە';
+          }
         }
+      case LivenessStep.turn:
+      case LivenessStep.center:
+        _step = LivenessStep.done;
       case LivenessStep.done:
         break;
     }
@@ -134,10 +137,9 @@ class LivenessChallenge {
 
   /// پێشکەوتن ٠ تا ١ (بۆ بازنەی پیشاندان)
   double get progress => switch (_step) {
-        LivenessStep.lookStraight => 0.1,
-        LivenessStep.blink => 0.35,
-        LivenessStep.turn => 0.6,
-        LivenessStep.center => 0.85,
+        LivenessStep.lookStraight => 0.15,
+        LivenessStep.blink => 0.55,
+        LivenessStep.turn || LivenessStep.center => 0.9,
         LivenessStep.done => 1,
       };
 }

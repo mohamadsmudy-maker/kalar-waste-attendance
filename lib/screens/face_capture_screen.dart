@@ -347,8 +347,6 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
   static const _steps = [
     (LivenessStep.lookStraight, Icons.center_focus_strong_rounded, 'سەیرکردن'),
     (LivenessStep.blink, Icons.visibility_off_rounded, 'تروکاندن'),
-    (LivenessStep.turn, Icons.threesixty_rounded, 'سووڕاندن'),
-    (LivenessStep.center, Icons.face_rounded, 'ناوەڕاست'),
   ];
 
   /// هەنگاوەکانی پشکنین لە سەرەوە: ئەوەی تەواو بووە سەوز، ئەوەی ئێستا سپی

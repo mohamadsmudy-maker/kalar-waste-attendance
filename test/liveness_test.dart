@@ -29,15 +29,19 @@ void main() {
     expect(out, [1, 2, 3, 4, 5, 6, 7, 8, 20, 10, 21, 11]);
   });
 
-  test('a live person: look, blink, turn, back to center', () {
+  test('a live person: look, blink — the photo is taken; no head turn needed', () {
     final c = LivenessChallenge();
     expect(_run(c, [_straight, _straight, _straight]), isFalse);
     expect(c.step, LivenessStep.blink);
-    expect(_run(c, [_closed, _straight]), isFalse);
-    expect(c.step, LivenessStep.turn);
-    expect(_run(c, [_turned]), isFalse);
-    expect(c.step, LivenessStep.center);
-    expect(_run(c, [_straight, _straight]), isTrue);
+    expect(_run(c, [_closed, _straight]), isTrue);
+  });
+
+  test('opens the eyes while turned away: waits until facing the camera', () {
+    final c = LivenessChallenge();
+    _run(c, [_straight, _straight, _straight, _closed, _turned]);
+    expect(c.done, isFalse);
+    expect(c.warning, 'ڕاستەوخۆ سەیری کامێرا بکە');
+    expect(c.feed(_straight), isTrue);
   });
 
   test('narrow eyes: blinking is measured against the person\'s own open eyes', () {
@@ -47,12 +51,10 @@ void main() {
     _run(c, [open, open, open]);
     expect(c.step, LivenessStep.blink, reason: 'eyes that are never "wide open" still pass the first step');
     _run(c, [open, shut, open]);
-    expect(c.step, LivenessStep.turn);
-    _run(c, [const FaceFrame(faces: 1, leftEye: 0.35, rightEye: 0.4, yaw: 24, widthRatio: 0.4), open, open]);
     expect(c.done, isTrue);
   });
 
-  test('a printed photo never blinks or turns', () {
+  test('a printed photo never blinks', () {
     final c = LivenessChallenge();
     expect(_run(c, List.filled(200, _straight)), isFalse);
     expect(c.step, LivenessStep.blink);
@@ -60,8 +62,8 @@ void main() {
 
   test('two faces restart the check', () {
     final c = LivenessChallenge();
-    _run(c, [_straight, _straight, _straight, _closed, _straight]);
-    expect(c.step, LivenessStep.turn);
+    _run(c, [_straight, _straight, _straight, _closed]);
+    expect(c.step, LivenessStep.blink);
     c.feed(const FaceFrame(faces: 2, widthRatio: 0.4));
     expect(c.step, LivenessStep.lookStraight);
     expect(c.warning, isNotNull);
@@ -104,6 +106,6 @@ void main() {
     c.feed(f(0.25));
     c.feed(f(0.05));
     c.feed(f(0.25));
-    expect(c.step, LivenessStep.turn);
+    expect(c.done, isTrue);
   });
 }
