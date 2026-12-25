@@ -32,6 +32,8 @@ import '../../services/server_clock.dart';
 import '../../services/start_ready.dart';
 import '../../services/staff_tools.dart';
 import '../../services/worker_notices.dart';
+import '../../widgets/announcement_bar.dart';
+import '../../widgets/push_off_hint.dart';
 import '../admin/admin_screen.dart' show confirmSignOut;
 import '../admin/vehicles_tab.dart';
 import '../../services/battery_guard.dart';
@@ -235,6 +237,8 @@ class _WorkerHomeState extends State<WorkerHome> {
             ),
           ),
           body: WideBody(maxWidth: 760, child: Column(children: [
+            const AnnouncementBar(),
+            const PushOffHint(),
             const ReceiptsBanner(),
             Expanded(child: TabBarView(children: [
             // قۆناغی ١: تەنها چاودێر ئامادەنەبوون دەنێرێت — کرێکار دوگمەی کاری نییە

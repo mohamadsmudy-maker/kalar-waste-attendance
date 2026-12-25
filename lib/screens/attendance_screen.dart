@@ -55,6 +55,8 @@ import '../widgets/att_alert.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_window.dart';
 import '../widgets/min_box.dart';
+import '../widgets/announcement_bar.dart';
+import '../widgets/push_off_hint.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({
@@ -1289,7 +1291,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 )
               : widget.adminMode
               ? _body(teams)
-              : Column(children: [const ReceiptsBanner(), Expanded(child: _body(teams))])),
+              : Column(children: [
+                  if (!widget.adminMode) ...const [AnnouncementBar(), PushOffHint()],
+                  const ReceiptsBanner(),
+                  Expanded(child: _body(teams)),
+                ])),
           bottomNavigationBar: _bottomBar(),
         ),
       ),

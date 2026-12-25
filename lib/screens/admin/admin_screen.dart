@@ -20,6 +20,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../places/place_editor.dart';
 import '../places/work_places_screen.dart';
+import 'announcements_screen.dart';
 import 'shift_work_screen.dart';
 import '../../services/payout_service.dart';
 import '../payout_screen.dart';
@@ -326,12 +327,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   static const _summary = 11;
 
   /// بەشەکانی دەرەوەی تابەکان (پەڕەی جیا دەکەنەوە)
-  static const _store = -1, _workshop = -2, _reports = -3, _gas = -4, _places = -5, _shiftWork = -6;
+  static const _store = -1, _workshop = -2, _reports = -3, _gas = -4, _places = -5, _shiftWork = -6, _announce = -7;
 
   /// گرووپی بەشەکان، بۆ ئەوەی هەر شتێک بە ئاسانی بدۆزرێتەوە و تێکەڵ نەبن
   /// ڕیز: کاری ڕۆژانە ← کارمەندان ← مووچە ← ئۆتۆمبێل ← ڕێکخستنی سیستەم
   static const _groups = <(String, List<int>)>[
-    ('کاری ڕۆژانە', [4, 1, 3, _places, _shiftWork, 5]),
+    ('کاری ڕۆژانە', [4, 1, 3, _announce, _places, _shiftWork, 5]),
     ('ئۆتۆمبێل و مەخزەن', [7, _store, _gas, _workshop]),
     ('سیستەم', [9]),
   ];
@@ -341,6 +342,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     (Icons.warehouse_rounded, 'مەخزەن', 0, _store),
     (Icons.local_gas_station_rounded, 'گاز', 0, _gas),
     (Icons.car_repair_rounded, 'وەرشە', 0, _workshop),
+    (Icons.campaign_rounded, 'ئاگاداری', 0, _announce),
     (Icons.share_location_rounded, 'شوێنی کارکردن', 0, _places),
     (Icons.more_time_rounded, 'کۆنترۆڵی شەفت', 0, _shiftWork),
   ];
@@ -349,6 +351,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       builder: (_) => switch (i) {
             _store => const StoreScreen(admin: true),
             _gas => const StoreScreen(admin: true, fuelOnly: true),
+            _announce => AnnouncementsScreen(teams: _teams ?? const []),
             _places => const WorkPlacesScreen(),
             _shiftWork => const ShiftWorkScreen(),
             _ => const WorkshopScreen(admin: true),
