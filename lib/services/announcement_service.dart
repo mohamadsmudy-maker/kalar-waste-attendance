@@ -28,6 +28,9 @@ class Announcement {
     required this.body,
     this.kind = AnnounceKind.info,
     this.teams = const [],
+    this.people = const [],
+    this.names = const [],
+    this.personal = false,
     this.active = true,
     this.endsAt,
     this.pushedAt,
@@ -39,8 +42,15 @@ class Announcement {
   final String body;
   final AnnounceKind kind;
 
-  /// بەتاڵ = هەموو کارمەندان
+  /// بەتاڵ = هەموو کارمەندان (ئەگەر [people]یش بەتاڵ بێت)
   final List<String> teams;
+
+  /// تەنها ئەم کەسانە، و ناوەکانیان
+  final List<int> people;
+  final List<String> names;
+
+  /// لە ئەپی کارمەند: تەنها بۆ من نێردراوە
+  final bool personal;
   final bool active;
 
   /// null = بێ کۆتایی
@@ -70,11 +80,59 @@ class Announcement {
         body: '${m['body'] ?? ''}',
         kind: AnnounceKind.of(m['kind']),
         teams: [for (final t in (m['teams'] as List? ?? const [])) '$t'],
+        people: [for (final p in (m['people'] as List? ?? const [])) (p as num).toInt()],
+        names: [for (final n in (m['names'] as List? ?? const [])) '$n'],
+        personal: m['personal'] == true,
         active: m['active'] != false,
         endsAt: DateTime.tryParse('${m['ends_at'] ?? ''}')?.toLocal(),
         pushedAt: DateTime.tryParse('${m['pushed_at'] ?? ''}')?.toLocal(),
         by: '${m['created_by_name'] ?? ''}',
         at: DateTime.tryParse('${m['at'] ?? m['created_at'] ?? ''}')?.toLocal(),
+      );
+}
+
+/// کارمەندێک بۆ هەڵبژاردن، لەگەڵ غیاب و وەستانی ٣٠ ڕۆژی ڕابردوو
+class AnnounceStaff {
+  const AnnounceStaff({
+    required this.id,
+    required this.name,
+    this.job = '',
+    this.team = '',
+    this.absent = 0,
+    this.still = 0,
+    this.stillMinutes = 0,
+    this.account = true,
+    this.phone = false,
+  });
+
+  final int id;
+  final String name;
+  final String job;
+  final String team;
+
+  /// ڕۆژانی ئامادەنەبوون (مۆڵەت، هەینی و ڕۆژی بێ لیست ناژمێردرێن)
+  final int absent;
+
+  /// چەند جار لە کاتی کاردا ماوەیەکی زۆر لە یەک شوێن وەستاوە، و کۆی خولەکەکان
+  final int still;
+  final int stillMinutes;
+
+  /// بێ ئەکاونت ئاگادارییەکە نابینێت
+  final bool account;
+
+  /// مۆبایلەکەی ئاگادارکردنەوە وەردەگرێت
+  final bool phone;
+
+  factory AnnounceStaff.fromMap(Map<String, dynamic> m) => AnnounceStaff(
+        id: (m['id'] as num).toInt(),
+        name: '${m['name'] ?? ''}',
+        job: '${m['job'] ?? ''}',
+        team: '${m['team'] ?? ''}',
+        absent: (m['absent'] as num?)?.toInt() ?? 0,
+        still: (m['still'] as num?)?.toInt() ?? 0,
+        stillMinutes: (m['still_min'] as num?)?.toInt() ?? 0,
+        account: m['account'] == true,
+        phone: m['phone'] == true,
       );
 }
 
@@ -91,7 +149,9 @@ class AnnouncementService {
   @visibleForTesting
   static Future<(String, int)> Function(Announcement a, int? hours, bool push)? debugSave;
   @visibleForTesting
-  static Future<(int, int)> Function(List<String> teams)? debugReach;
+  static Future<(int, int)> Function(List<String> teams, List<int> people)? debugReach;
+  @visibleForTesting
+  static Future<List<AnnounceStaff>> Function()? debugStaff;
 
   static List<Announcement> _parse(Object? rows) =>
       [for (final r in (rows as List? ?? const [])) Announcement.fromMap(Map<String, dynamic>.from(r as Map))];
@@ -108,11 +168,21 @@ class AnnouncementService {
       debugList != null ? await debugList!() : _parse(await _db.rpc('announcements_list'));
 
   /// چەند کەس دەیبینن، و چەند مۆبایل ئاگادارکردنەوە وەردەگرن
-  static Future<(int, int)> reach(List<String> teams) async {
-    if (debugReach != null) return debugReach!(teams);
-    final r = await _db.rpc('announcement_reach', params: {'p_teams': teams.isEmpty ? null : teams});
+  static Future<(int, int)> reach(List<String> teams, [List<int> people = const []]) async {
+    if (debugReach != null) return debugReach!(teams, people);
+    final r = await _db.rpc('announcement_reach', params: {
+      'p_teams': teams.isEmpty ? null : teams,
+      'p_people': people.isEmpty ? null : people,
+    });
     final m = r is Map ? r : const {};
     return ((m['people'] as num?)?.toInt() ?? 0, (m['phones'] as num?)?.toInt() ?? 0);
+  }
+
+  /// هەموو کارمەندی چالاک، بۆ هەڵبژاردنی کەسی دیاریکراو
+  static Future<List<AnnounceStaff>> staff() async {
+    if (debugStaff != null) return debugStaff!();
+    final rows = await _db.rpc('announcement_staff', params: {'p_days': 30}) as List;
+    return [for (final r in rows) AnnounceStaff.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
   /// [hours]: ماوە لە ئێستاوە؛ null = بێ کۆتایی؛ -1 = وەک خۆی.
@@ -127,6 +197,7 @@ class AnnouncementService {
       'p_hours': hours,
       'p_active': a.active,
       'p_push': push,
+      'p_people': a.people.isEmpty ? null : a.people,
     });
     final m = r is Map ? r : const {};
     return ('${m['status'] ?? 'invalid'}', (m['pushed'] as num?)?.toInt() ?? 0);

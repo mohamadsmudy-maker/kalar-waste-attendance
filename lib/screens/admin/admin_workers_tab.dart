@@ -187,6 +187,9 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
               subtitle: 'بۆ مەخزەن: پیشاندان یان چاپکردنی باج', color: AppColors.fuel),
           const SheetAction('point', Icons.share_location_rounded, 'شوێنی کارکردن',
               subtitle: 'لەسەر نەخشە: بازنە یان هێڵ بەسەر کۆڵانەکاندا', color: Color(0xFF1565C0)),
+          if (w.active)
+            const SheetAction('announce', Icons.campaign_rounded, 'ئاگاداری بۆ بنێرە',
+                subtitle: 'تەنها ئەم کەسە لە ئەپەکەی و مۆبایلەکەی دەیبینێت', color: AppColors.brandDeep),
         ]),
         SheetSection('دەستکاری', [
           SheetAction('edit', Icons.edit_note_rounded, 'دەستکاری / مووچە',
@@ -210,6 +213,9 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
         await _profile(w);
       case 'calendar':
         await _calendar(w);
+      case 'announce':
+        final done = await showAnnouncementEditor(context, widget.teams, people: [AnnounceStaff(id: w.id, name: w.name)]);
+        if (done != null && mounted) attSnack(context, done);
       case 'deactivate':
         if (await _confirmRemove(w)) _setActive(w, false);
       case 'activate':

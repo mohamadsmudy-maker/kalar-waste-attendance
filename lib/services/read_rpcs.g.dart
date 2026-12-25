@@ -14,6 +14,7 @@ const readOnlyRpcs = <String>{
   'all_teams',
   'announce_people',
   'announcement_reach',
+  'announcement_staff',
   'announcements_list',
   'app_errors_list',
   'attendance_counted',

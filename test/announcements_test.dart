@@ -28,6 +28,7 @@ void _phone(WidgetTester t) {
     AnnouncementService.debugList = null;
     AnnouncementService.debugSave = null;
     AnnouncementService.debugReach = null;
+    AnnouncementService.debugStaff = null;
   });
 }
 
@@ -108,6 +109,82 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the list of people who are absent a lot: picked at once, only they get it', (tester) async {
+    _phone(tester);
+    (Announcement, int?, bool)? saved;
+    AnnouncementService.debugList = () async => const [];
+    AnnouncementService.debugReach = (t, p) async => p.isEmpty ? (178, 9) : (p.length, 1);
+    AnnouncementService.debugStaff = () async => const [
+          AnnounceStaff(id: 1, name: 'ئەحمەد', absent: 8, phone: true),
+          AnnounceStaff(id: 2, name: 'کەریم', absent: 4),
+          AnnounceStaff(id: 3, name: 'سەلام', absent: 1, still: 4, stillMinutes: 160),
+          AnnounceStaff(id: 4, name: 'بێ ئەکاونت', absent: 9, account: false),
+        ];
+    AnnouncementService.debugSave = (a, h, p) async {
+      saved = (a, h, p);
+      return ('ok', 1);
+    };
+    await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light(),
+        home: const Directionality(textDirection: TextDirection.rtl, child: AnnouncementsScreen(teams: [AttTeam(key: 'market', name: 'ناوبازاڕ')]))));
+    await tester.pump();
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+
+    await tester.tap(find.byKey(const Key('ann-new')));
+    await settle();
+    await tester.tap(find.byKey(const ValueKey('ann-list-absent')));
+    await settle();
+    // ٣ ڕۆژ و زیاتر: دوو کەس هەڵبژێردراون؛ بێ ئەکاونت دیارە بەڵام هەڵنابژێردرێت؛ زۆرترین سەرەتا
+    expect(find.text('تەواو • 2 کەس'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pick-3')), findsNothing);
+    expect(find.textContaining('ئەکاونتی ئەپی نییە'), findsOneWidget);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('pick-1'))).dy < tester.getTopLeft(find.byKey(const ValueKey('pick-2'))).dy, isTrue);
+    await tester.tap(find.byKey(const ValueKey('pick-least-5')));
+    await settle();
+    expect(find.text('تەواو • 1 کەس'), findsOneWidget);
+    await tester.tap(find.text('زۆر وەستان'));
+    await settle();
+    expect(find.text('4 جار • 160 خولەک'), findsOneWidget);
+    await tester.tap(find.text('زۆر غیاب'));
+    await settle();
+    await tester.tap(find.byKey(const Key('pick-done')));
+    await settle();
+    expect(find.text('کەسانی دیاریکراو (1)'), findsOneWidget);
+    expect(find.text('تەنها ئەمانە دەیبینن: ئەحمەد'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ann-save')));
+    await settle();
+    expect(saved!.$1.people, [1]);
+    expect(saved!.$1.teams, isEmpty);
+    expect(saved!.$1.kind, AnnounceKind.info);
+    expect(saved!.$1.body, absentTemplate);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('one person without an app account: it says so and cannot be sent', (tester) async {
+    _phone(tester);
+    AnnouncementService.debugReach = (t, p) async => (0, 0);
+    await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+            body: Builder(
+                builder: (c) => TextButton(
+                    onPressed: () => showAnnouncementEditor(c, const [], people: const [AnnounceStaff(id: 9, name: 'کەریم')]),
+                    child: const Text('کردنەوە'))))));
+    await tester.tap(find.text('کردنەوە'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.enterText(find.byKey(const Key('ann-text')), 'وەرە بۆ ئیدارە');
+    await tester.pump();
+    expect(find.textContaining('هێشتا ئەکاونتی ئەپی نییە'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byKey(const Key('ann-save'))).onPressed, isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('phone messages switched off: a small card says so, turns them on, or waits a week', (tester) async {
     _phone(tester);
     SharedPreferences.setMockInitialValues({});
@@ -145,7 +222,7 @@ void main() {
           const Announcement(id: 7, body: 'کۆنەکە', active: false),
           Announcement(id: 8, body: 'چالاکەکە', endsAt: DateTime.now().add(const Duration(days: 2))),
         ];
-    AnnouncementService.debugReach = (t) async => t.isEmpty ? (178, 9) : (37, 3);
+    AnnouncementService.debugReach = (t, _) async => t.isEmpty ? (178, 9) : (37, 3);
     AnnouncementService.debugSave = (a, h, p) async {
       saved = (a, h, p);
       return ('ok', 3);

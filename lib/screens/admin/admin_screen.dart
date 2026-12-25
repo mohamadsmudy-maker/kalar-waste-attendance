@@ -22,6 +22,7 @@ import '../places/place_editor.dart';
 import '../places/work_places_screen.dart';
 import 'announcements_screen.dart';
 import 'shift_work_screen.dart';
+import '../../services/announcement_service.dart';
 import '../../services/payout_service.dart';
 import '../payout_screen.dart';
 import '../../services/attendance_pdf_service.dart';

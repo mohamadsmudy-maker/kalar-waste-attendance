@@ -81,6 +81,7 @@ Future<void> showAnnouncements(BuildContext context, List<Announcement> items) =
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   ProTag(a.kind.label, icon: a.kind.icon, color: a.kind.color, solid: true),
+                  if (a.personal) ...[const SizedBox(width: 6), ProTag('تەنها بۆ تۆ', icon: Icons.person_rounded, color: AppColors.muted)],
                   const Spacer(),
                   if (a.at != null)
                     Text(AttendanceService.dmy(a.at!), style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),

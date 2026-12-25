@@ -16,6 +16,7 @@ insert into push_tokens (token, user_id, platform) values
   ('tok-ann-a-xxxxxxxxxxxxxxxxxxxxxxxx', '00000000-0000-0000-0000-000000002901', 'android'),
   ('tok-ann-b-xxxxxxxxxxxxxxxxxxxxxxxx', '00000000-0000-0000-0000-000000002902', 'android');
 delete from push_outbox where key like 'ann-%';
+create or replace function t.ann(p bigint) returns announcements language sql security definer as $$ select * from public.announcements where id = p $$;
 create temp table an (k text primary key, id bigint); grant all on an to authenticated;
 set role authenticated;
 
@@ -56,6 +57,51 @@ select t.check((save_announcement((select id from an where k = 'a'), 'گۆڕدر
 reset role;
 select t.check((select count(*) = 2 and bool_and(user_id = '00000000-0000-0000-0000-000000002901' and title = '🔴 بەپەلە')
                   from push_outbox where key like 'ann-%'), 'two messages waiting for one phone');
+-- 👤 تەنها کەسێک
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+insert into an select 'one', (save_announcement(null, 'تەنها بۆ تۆ', 'info', null, 24, true, true, '{2902,2902}') ->> 'id')::bigint;
+select t.check((select people = '{2902}' and teams is null from t.ann((select id from an where k = 'one'))), 'one person, once');
+select t.check(save_announcement(null, 'x', 'info', null, 24, true, false, '{}') ->> 'status' = 'invalid', 'an empty list of people is never "everyone"');
+select t.check(save_announcement(null, 'x', 'info', '{anna}', 24, true, false, '{2902}') ->> 'status' = 'invalid', 'teams or people, not both');
+select t.check(save_announcement(null, 'x', 'info', null, 24, true, false, '{999999}') ->> 'status' = 'invalid', 'unknown person');
+select t.check(announcement_reach(null, '{2902}') = '{"people": 1, "phones": 1}'::jsonb, 'reach of one person');
+select t.check((select x -> 'names' = '["کرێکاری ب"]'::jsonb from jsonb_array_elements(announcements_list()) x
+                 where (x ->> 'id')::bigint = (select id from an where k = 'one')), 'the list says who');
+select t.as_user('00000000-0000-0000-0000-000000002902');
+select t.check((select count(*) = 1 from jsonb_array_elements(my_announcements()) x where x ->> 'body' = 'تەنها بۆ تۆ' and (x ->> 'personal')::boolean),
+               'that person sees it, marked as personal');
+select t.as_user('00000000-0000-0000-0000-000000002901');
+select t.check(not exists (select 1 from jsonb_array_elements(my_announcements()) x where x ->> 'body' = 'تەنها بۆ تۆ'), 'nobody else does');
+select t.check(announcement_staff(30) = '[]'::jsonb, 'workers cannot read the staff list');
+reset role;
+select t.check((select count(*) = 1 from push_outbox where key like 'ann-' || (select id from an where k = 'one') || '-%'
+                 and user_id = '00000000-0000-0000-0000-000000002902'), 'one phone message');
+-- 📋 زۆر غیاب / زۆر وەستان
+insert into attendance (worker_id, team, shift, work_date, present)
+select 2901, 'anna', 'morning', d::date, false from generate_series(iraq_now()::date - 9, iraq_now()::date - 1, interval '1 day') d
+on conflict do nothing;
+insert into submissions (team, shift, work_date, submitted_by_name, submitted_at)
+select 'anna', 'morning', d::date, 'x', now() from generate_series(iraq_now()::date - 9, iraq_now()::date - 1, interval '1 day') d
+on conflict do nothing;
+insert into duty_sessions (id, worker_id, shift, work_date, started_at) values
+  ('00000000-0000-0000-0000-00000000aa01', 2902, 'morning', iraq_now()::date, now() - interval '3 hours');
+insert into presence_checks (id, session_id, worker_id, requested_at, window_minutes, reason, still_minutes) values
+  ('00000000-0000-0000-0000-00000000ab01', '00000000-0000-0000-0000-00000000aa01', 2902, now() - interval '2 hours', 10, 'stationary', 30),
+  ('00000000-0000-0000-0000-00000000ab02', '00000000-0000-0000-0000-00000000aa01', 2902, now() - interval '1 hour', 10, 'stationary', 45),
+  ('00000000-0000-0000-0000-00000000ab03', '00000000-0000-0000-0000-00000000aa01', 2902, now() - interval '30 minutes', 10, 'random', null);
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+create temp table sf as select (x ->> 'id')::bigint as id, x from jsonb_array_elements(announcement_staff(30)) x;
+select t.check((select (x ->> 'absent')::int = (select count(*) from generate_series(iraq_now()::date - 9, iraq_now()::date - 1, interval '1 day') d
+                                                  where extract(isodow from d) <> 5 and not exists (select 1 from holidays h where h.day = d::date))
+                   and (x ->> 'still')::int = 0 and (x ->> 'account')::boolean and (x ->> 'phone')::boolean
+                  from sf where id = 2901), 'absences: Fridays and holidays are not counted');
+select t.check((select (x ->> 'still')::int = 2 and (x ->> 'still_min')::int = 75 and (x ->> 'absent')::int = 0 from sf where id = 2902),
+               'long stops: times and minutes, random checks are not stops');
+select t.check((select not (x ->> 'phone')::boolean from sf where id = 2903), 'no phone registered');
+select t.check(announcement_delete((select id from an where k = 'one')) = 'ok', 'personal one deleted');
+reset role;
 -- کۆتایی هات
 update announcements set ends_at = now() - interval '1 minute' where id = (select id from an where k = 'all');
 set role authenticated;
