@@ -23,3 +23,4 @@ run -f supabase/tests/24_people_reports_test.sql
 run -f supabase/tests/25_shift_work_test.sql
 run -f supabase/tests/26_closed_screens_test.sql
 run -f supabase/tests/27_list_lock_offline_test.sql
+run -f supabase/tests/28_team_fridays_test.sql

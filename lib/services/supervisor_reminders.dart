@@ -2,7 +2,8 @@
 //
 // ⏰ ئاگادارکردنەوەی چاودێر: ١٥ خولەک پێش کۆتا کاتی ناردنی ئامادەنەبوون (بۆ هەر تیم و شەفتێکی).
 // بۆ ٧ ڕۆژی داهاتوو لەسەر مۆبایلەکەی خۆی دادەنرێت (بێ ئینتەرنێتیش کار دەکات).
-// ئەگەر ئەمڕۆ ناردی، ئاگادارکردنەوەی ئەمڕۆی ئەو شەفتە لادەبرێت. هەینی و پشووەکان ئاگادارکردنەوە نییە.
+// ئەگەر ئەمڕۆ ناردی، ئاگادارکردنەوەی ئەمڕۆی ئەو شەفتە لادەبرێت. هەینی و پشووەکان ئاگادارکردنەوە نییە،
+// مەگەر تیمەکە هەینی کار بکات (ناوبازاڕ).
 import 'app_settings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -15,7 +16,11 @@ class ReminderSlot {
     required this.shiftName,
     required this.deadline,
     this.submittedToday = false,
+    this.fridays = false,
   });
+
+  /// تیمەکە هەینیش کار دەکات
+  final bool fridays;
 
   final String teamName;
   final String shiftName;
@@ -54,9 +59,10 @@ class SupervisorReminders {
     final today = DateTime.utc(iraqNow.year, iraqNow.month, iraqNow.day);
     for (var d = 0; d < days; d++) {
       final day = today.add(Duration(days: d));
-      if (day.weekday == DateTime.friday || holidays.contains(DateTime(day.year, day.month, day.day))) continue;
+      if (holidays.contains(DateTime(day.year, day.month, day.day))) continue;
       for (var i = 0; i < slots.length && i < _maxPerDay; i++) {
         final s = slots[i];
+        if (day.weekday == DateTime.friday && !s.fridays) continue;
         final p = s.deadline.split(':');
         final h = int.tryParse(p.first), m = p.length > 1 ? int.tryParse(p[1]) : 0;
         if (h == null || m == null) continue;

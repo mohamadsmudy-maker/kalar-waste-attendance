@@ -145,6 +145,7 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
   bool _moved = false; // بەکارهێنەر خۆی نەخشەکەی جووڵاندووە
 
   bool get _multi => widget.people.length > 1;
+  bool get _supervisor => !_multi && widget.people.first.job == 'supervisor';
   bool get _isLine => _shape == PlaceShape.line;
 
   @override
@@ -626,7 +627,12 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
               Text(
-                one == null ? names : [if (jobNames[one.job] != null) jobNames[one.job]!, 'شوێنی کارکردن'].join(' • '),
+                one == null
+                    ? names
+                    : [
+                        if (jobNames[one.job] != null) jobNames[one.job]!,
+                        _supervisor ? 'شوێنی ناردنی ئامادەبوونی خۆی و تیمەکەی' : 'شوێنی کارکردن',
+                      ].join(' • '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
@@ -931,8 +937,9 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
       Text(
         _place == null
             ? 'هێشتا شوێن دانەنراوە'
-            : '${_multi ? 'ئەم ${widget.people.length} کەسە' : 'ئەم کەسە'} تەنها '
-                '${_isLine ? 'لە $_buffer مەتری ئەم هێڵەوە' : 'لە ناو ئەم بازنەیەوە'} دەتوانن ئامادەبوون بنێرن '
+            : '${_multi ? 'ئەم ${widget.people.length} کەسە' : _supervisor ? 'ئەم چاودێرە' : 'ئەم کەسە'} تەنها '
+                '${_isLine ? 'لە $_buffer مەتری ئەم هێڵەوە' : 'لە ناو ئەم بازنەیەوە'} '
+                '${_multi ? 'دەتوانن ئامادەبوون بنێرن' : _supervisor ? 'دەتوانێت ئامادەبوونی خۆی و لیستی تیمەکەی بنێرێت' : 'دەتوانێت ئامادەبوون بنێرێت'} '
                 '(وردی GPS تا ٥٠ مەتر لێخۆشبوونی هەیە).',
         style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
       ),

@@ -31,6 +31,7 @@ class _SettingsTabState extends State<_SettingsTab> {
   /// تیمەکانی کە کرێکارەکانی بەیەکەوە کار دەکەن
   late final Map<String, bool> _worksTogether = {for (final t in widget.teams) t.key: t.worksTogether};
   late final Map<String, bool> _detailed = {for (final t in widget.teams) t.key: t.detailedTracking};
+  late final Map<String, bool> _fridays = {for (final t in widget.teams) t.key: t.worksFridays};
   bool _saving = false;
 
   /// گۆڕانکارییەک (کات، ناو، سویچ) کە هێشتا پاشەکەوت نەکراوە
@@ -94,6 +95,11 @@ class _SettingsTabState extends State<_SettingsTab> {
       for (final t in widget.teams) {
         await AttendanceService.saveTeam(t.key, _teamName[t.key]!.text,
             worksTogether: _worksTogether[t.key], detailedTracking: _detailed[t.key]);
+        final fri = _fridays[t.key] ?? false;
+        if (fri != t.worksFridays) {
+          final r = await AttendanceService.setTeamFriday(t.key, fri);
+          if (r != 'ok') throw StateError('set_team_friday: $r');
+        }
       }
       for (final s in widget.shifts) {
         await AttendanceService.saveShift(s.key, _shiftName[s.key]!.text);
@@ -311,6 +317,17 @@ class _SettingsTabState extends State<_SettingsTab> {
                     _dirty = true;
                   }),
                 ),
+                ProSwitchTile(
+                  key: ValueKey('team-friday-${t.key}'),
+                  icon: Icons.add_task_rounded,
+                  title: 'هەینیش کار دەکات',
+                  subtitle: 'ئامادە بێت: هەینی + یەک ئیزافی (بۆ هەر شەفتێک). نەیەت: تەنها هەینی',
+                  value: _fridays[t.key] ?? false,
+                  onChanged: (v) => setState(() {
+                    _fridays[t.key] = v;
+                    _dirty = true;
+                  }),
+                ),
               ]),
             ),
         ]),
@@ -470,6 +487,7 @@ class _SettingsTabState extends State<_SettingsTab> {
             [
               if (_worksTogether[t.key] ?? false) 'بەیەکەوە',
               if (_detailed[t.key] ?? true) 'ڕێڕەوی ورد',
+              if (_fridays[t.key] ?? false) 'هەینی کار دەکات',
             ].join(' • '),
           ),
         const SizedBox(height: 6),

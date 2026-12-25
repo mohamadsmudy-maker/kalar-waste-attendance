@@ -1,6 +1,7 @@
 // lib/screens/places/work_places_screen.dart
 //
 // 📍 شوێنی کارکردن (سەرپەرشتیار): شوێنی هەر چاودێر، کرێکار و شۆفێرێک لەسەر نەخشە —
+// چاودێرەکان لە سەرەوە: لەم شوێنەوە ئامادەبوونی خۆیان و لیستی تیمەکەیان دەنێرن.
 // بازنە یان هێڵ. دانانی کۆمەڵ، فلتەر، و سویچی «تەنها لە شوێنی خۆیەوە ئامادەبوون».
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -9,6 +10,7 @@ import '../../services/attendance_point_service.dart';
 import '../../services/attendance_service.dart';
 import '../../services/features.dart';
 import '../../theme.dart';
+import '../../widgets/pro_ui.dart';
 import '../admin/quick_search.dart' show quickMatches;
 import '../attendance_widgets.dart';
 import '../tracking_screen.dart' show NeighborhoodLayer, kalarCenter, mapWithNotice, osmTiles;
@@ -16,11 +18,16 @@ import 'place_editor.dart';
 import 'place_layers.dart';
 
 class WorkPlacesData {
-  const WorkPlacesData({required this.people, required this.places, this.teams = const []});
+  const WorkPlacesData(
+      {required this.people, required this.places, this.teams = const [], this.shifts = const [], this.supervises = const {}});
 
   final List<AttWorker> people;
   final List<AttendancePoint> places;
   final List<AttTeam> teams;
+  final List<AttShift> shifts;
+
+  /// چاودێر ← ئەو تیمانەی لیستەکەیان دەنێرێت
+  final Map<int, List<String>> supervises;
 }
 
 /// چاودێر ← کرێکار ← شۆفێر ← ستاف
@@ -69,18 +76,44 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
   }
 
   static Future<WorkPlacesData> _fetch() async {
-    final r = await Future.wait<Object>(
-        [AttendanceService.workers(), AttendancePointService.list(), AttendanceService.teams()]);
+    final r = await Future.wait<Object>([
+      AttendanceService.workers(),
+      AttendancePointService.list(),
+      AttendanceService.teams(),
+      AttendanceService.shifts(),
+      // تەنها بۆ نیشاندانی ناوی تیمەکە؛ ئەگەر نەهات، شاشەکە هەر کار دەکات
+      AttendanceService.users().catchError((Object e) {
+        debugPrint('⚠️ places users: $e');
+        return const <AppUser>[];
+      }),
+    ]);
     return WorkPlacesData(
       people: r[0] as List<AttWorker>,
       places: r[1] as List<AttendancePoint>,
       teams: r[2] as List<AttTeam>,
+      shifts: r[3] as List<AttShift>,
+      supervises: {
+        for (final u in r[4] as List<AppUser>)
+          if (u.isSupervisor && u.workerId != null) u.workerId!: u.teams,
+      },
     );
   }
 
   Map<int, AttendancePoint> get _placeOf => {for (final p in _data?.places ?? const <AttendancePoint>[]) p.workerId: p};
 
   String _teamName(String key) => _data?.teams.where((t) => t.key == key).firstOrNull?.name ?? '';
+
+  /// «تیمی ناوبازاڕ • بەیانیان»: چاودێر بەو تیمەی لیستەکەی دەنێرێت دەناسرێتەوە
+  String _supervisorLine(AttWorker w) {
+    final d = _data;
+    if (d == null) return '';
+    final teams = [for (final k in d.supervises[w.id] ?? const <String>[]) if (_teamName(k).isNotEmpty) _teamName(k)];
+    final shifts = [for (final s in w.shifts) ...d.shifts.where((x) => x.key == s.shift).map((x) => x.name)];
+    return [
+      teams.isEmpty ? 'هیچ تیمێکی بۆ دیاری نەکراوە' : 'تیمی ${teams.join('، ')}',
+      if (shifts.isNotEmpty) shifts.join(' و '),
+    ].join(' • ');
+  }
 
   Color _color(String team) => teamMapColor(_data?.teams ?? const [], team);
 
@@ -292,6 +325,10 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
   Widget _list(WorkPlacesData d, List<AttWorker> shown, {required bool wide}) {
     final places = _placeOf;
     final placedCount = d.people.where((w) => places.containsKey(w.id)).length;
+    // بێ فلتەر: چاودێرەکان لە سەرەوەن، بۆیە لە لیستی خوارەوە دووبارە نابنەوە
+    final plain = _q.trim().isEmpty && _job == null && _team == null && _placed == null;
+    final supervisors = plain ? shown.where((w) => w.isSupervisor).toList() : const <AttWorker>[];
+    if (supervisors.isNotEmpty) shown = shown.where((w) => !w.isSupervisor).toList();
     return RefreshIndicator(
       onRefresh: _load,
       child: CustomScrollView(slivers: [
@@ -300,6 +337,12 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
           sliver: SliverList.list(children: [
             _enforceCard(compact: wide),
             const SizedBox(height: 10),
+            if (supervisors.isNotEmpty) ...[
+              _supervisorsCard(supervisors, places, wide: wide),
+              const SizedBox(height: 14),
+              const ProHeading('هەموو کارمەندەکان', icon: Icons.groups_rounded),
+              const SizedBox(height: 10),
+            ],
             Row(children: [
               Expanded(
                   child: _statTile(true, placedCount, wide ? 'دانراوە' : 'شوێنیان دانراوە', Icons.where_to_vote_rounded,
@@ -366,6 +409,23 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
       ]),
     );
   }
+
+  /// 📍 هەر چاودێرێک و شوێنی ناردنی خۆی
+  Widget _supervisorsCard(List<AttWorker> list, Map<int, AttendancePoint> places, {required bool wide}) => Column(
+        key: const Key('places-supervisors'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ProHeading('شوێنی ناردنی ئامادەبوون', icon: Icons.share_location_rounded, count: list.length, color: AppColors.fg(placeBlue)),
+          const SizedBox(height: 4),
+          Text('هەر چاودێرێک لەم شوێنەوە ئامادەبوونی خۆی و لیستی تیمەکەی دەنێرێت. دەست لە ناوەکە بدە بۆ دانان یان گۆڕین.',
+              style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, height: 1.5)),
+          const SizedBox(height: 8),
+          for (final (i, w) in list.indexed) ...[
+            if (i > 0) const SizedBox(height: 8),
+            _row(w, places[w.id], wide: wide),
+          ],
+        ],
+      );
 
   Widget _filterRow(List<Widget> chips) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -556,38 +616,43 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
                 const SizedBox(height: 2),
                 Text(
-                  [
+                  w.isSupervisor
+                      ? [_supervisorLine(w), if (p != null && p.label.isNotEmpty) p.label].join(' • ')
+                      : [
                     if (jobNames[w.job] != null) jobNames[w.job]!,
                     if (_teamName(w.team).isNotEmpty && !_teamName(w.team).startsWith(jobNames[w.job] ?? '—'))
                       _teamName(w.team),
                     if (p != null && p.label.isNotEmpty) p.label,
                   ].join(' • '),
-                  maxLines: 1,
+                  maxLines: w.isSupervisor ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                 ),
               ]),
             ),
             const SizedBox(width: 8),
-            _pill(p),
+            _pill(p, needed: w.isSupervisor),
           ]),
         ),
       ),
     );
   }
 
-  Widget _pill(AttendancePoint? p) {
-    final color = p == null ? AppColors.muted : AppColors.fg(placeBlue);
+  /// [needed]: چاودێر، کە شوێنی ناردنی بۆ دیاری نەکراوە ← «دیاری بکە»
+  Widget _pill(AttendancePoint? p, {bool needed = false}) {
+    final color = p == null ? (needed ? AppColors.fg(AppColors.hiVisText) : AppColors.muted) : AppColors.fg(placeBlue);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: p == null ? AppColors.paper : placeBlue.withValues(alpha: .1),
+        color: p == null
+            ? (needed ? AppColors.hiVisText.withValues(alpha: .1) : AppColors.paper)
+            : placeBlue.withValues(alpha: .1),
         borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(
             p == null
-                ? Icons.location_off_outlined
+                ? (needed ? Icons.add_location_alt_outlined : Icons.location_off_outlined)
                 : p.isLine
                     ? Icons.timeline_rounded
                     : Icons.radio_button_checked_rounded,
@@ -596,7 +661,7 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
         const SizedBox(width: 4),
         Text(
           p == null
-              ? 'نییە'
+              ? (needed ? 'دیاری بکە' : 'نییە')
               : AttendancePointService.formatMeters(p.isLine ? p.lineLength : p.radius.toDouble()),
           style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: color),
         ),

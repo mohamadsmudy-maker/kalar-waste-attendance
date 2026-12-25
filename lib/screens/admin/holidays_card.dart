@@ -152,7 +152,8 @@ class _HolidaysCardState extends State<HolidaysCard> {
     final items = _items;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const ProHint(
-        'هەینی خۆکارانە پشووە. لە ڕۆژی پشوودا نەهاتن ئامادەنەبوون نییە، و هاتن = ڕۆژێکی ئیزافی. '
+        'هەینی خۆکارانە پشووە و پارەی پێدەدرێت؛ نەهاتن تیایدا ئامادەنەبوون نییە. '
+        'تیمێک کە هەینیش کار دەکات لە «تیم و شەفتەکان» دیاری دەکرێت: هەر کەسێک ئامادە بێت یەک ئیزافی وەردەگرێت. '
         'ئەوەی ڕۆژی شەممە ئامادەنەبوون بێت، هەینی پێشووتریشی بە ئامادەنەبوون هەژمار دەکرێت.',
       ),
       const SizedBox(height: 14),

@@ -11,6 +11,10 @@ part of 'admin_screen.dart';
 @visibleForTesting
 Future<(List<AttSubmission>, Map<String, List<AttRosterEntry>>)> Function(DateTime day)? debugDailyLoader;
 
+/// بۆ تاقیکردنەوە: ڕۆژی سەرەتا لەبری ئەمڕۆ
+@visibleForTesting
+DateTime? debugDailyDate;
+
 class _DailyTab extends StatefulWidget {
   const _DailyTab({required this.teams, required this.shifts});
 
@@ -25,7 +29,7 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
   @override
   void onRefreshAll() => _load();
 
-  DateTime _date = DateTime.now();
+  DateTime _date = debugDailyDate ?? DateTime.now();
   List<AttSubmission>? _subs;
   /// "team/shift" ← لیستی تەواو (بۆ ڕەنگەکان)
   final Map<String, List<AttRosterEntry>> _rosters = {};
@@ -115,10 +119,14 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
             if (_rosters.containsKey('${t.key}/${s.key}') || subs.any((x) => x.team == t.key && x.shift == s.key))
               (t, s, subs.where((x) => x.team == t.key && x.shift == s.key).firstOrNull),
     ];
+    // 🕌 هەینی: تیمێک کە کار ناکات چاوەڕێی لیستی لێ ناکرێت
+    bool off(AttTeam t) => _date.weekday == DateTime.friday && !t.fridayWork(_date);
+    bool waits((AttTeam, List<(AttShift, AttSubmission?)>) g) => !off(g.$1) && g.$2.any((x) => x.$2 == null);
     // نەنێردراوەکان سەرەتا
     lists.sort((x, y) => (x.$3 == null ? 0 : 1).compareTo(y.$3 == null ? 0 : 1));
     var present = 0, absent = 0, leave = 0, people = 0;
     for (final (t, s, sub) in lists) {
+      if (sub == null && off(t)) continue;
       final r = _rosters['${t.key}/${s.key}'] ?? const <AttRosterEntry>[];
       people += r.length;
       if (sub == null) continue;
@@ -129,6 +137,7 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
       present += r.length - a - l;
     }
     final sent = lists.where((x) => x.$3 != null).length;
+    final expected = lists.where((x) => x.$3 != null || !off(x.$1)).length;
     // کۆکردنەوە بەپێی تیم (بە ڕیزی تیمەکان، بەیانیان پێش ئێواران)
     final allTeams = <(AttTeam, List<(AttShift, AttSubmission?)>)>[
       for (final t in widget.teams)
@@ -154,7 +163,7 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
               weekday: _wd[_date.weekday - 1],
               isToday: _isToday,
               sent: sent,
-              total: lists.length,
+              total: expected,
               present: present,
               absent: absent,
               leave: leave,
@@ -175,7 +184,7 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
                     icon: Icons.apps_rounded,
                     count: people,
                     selected: _teamFilter == null,
-                    dot: sent == lists.length ? attGreen : attOrange,
+                    dot: sent == expected ? attGreen : attOrange,
                     onTap: () => setState(() => _teamFilter = null),
                   ),
                   for (final (t, sh) in allTeams)
@@ -189,7 +198,11 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
                       },
                       count: teamPeople(t.key),
                       selected: _teamFilter == t.key,
-                      dot: sh.every((x) => x.$2 != null) ? attGreen : attOrange,
+                      dot: sh.every((x) => x.$2 != null)
+                          ? attGreen
+                          : off(t)
+                              ? AppColors.muted
+                              : attOrange,
                       onTap: () => setState(() => _teamFilter = _teamFilter == t.key ? null : t.key),
                     ),
                 ]),
@@ -204,12 +217,14 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
               attEmptyView(Icons.event_busy_rounded, 'هیچ لیستێک بۆ ئەم ڕۆژە نییە')
             else ...[
               // هەر تیمێک یەک کارت؛ هەر شەفتێک یەک ڕیزی کورت
-              if (byTeam.any((g) => g.$2.any((x) => x.$2 == null)))
-                _sectionLabel('چاوەڕێی ناردن', [for (final g in byTeam) ...g.$2].where((x) => x.$2 == null).length, attOrange),
-              EvenGrid(cols: (_) => cols, gap: 12, children: [
-                for (final g in byTeam)
-                  if (g.$2.any((x) => x.$2 == null)) _teamCard(g.$1, g.$2),
-              ]),
+              if (byTeam.any(waits)) ...[
+                _sectionLabel('چاوەڕێی ناردن',
+                    [for (final g in byTeam) if (waits(g)) ...g.$2].where((x) => x.$2 == null).length, attOrange),
+                EvenGrid(cols: (_) => cols, gap: 12, children: [
+                  for (final g in byTeam)
+                    if (waits(g)) _teamCard(g.$1, g.$2),
+                ]),
+              ],
               if (byTeam.any((g) => g.$2.every((x) => x.$2 != null))) ...[
                 const SizedBox(height: 14),
                 _sectionLabel('هەمووی نێردراوە', byTeam.where((g) => g.$2.every((x) => x.$2 != null)).length, attGreen,
@@ -217,6 +232,16 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
                 EvenGrid(cols: (_) => cols, gap: 12, children: [
                   for (final g in byTeam)
                     if (g.$2.every((x) => x.$2 != null)) _teamCard(g.$1, g.$2),
+                ]),
+              ],
+              // هەینی پشوون: چاوەڕێی لیستیان لێ ناکرێت، بەڵام هێشتا دەکرێنەوە
+              if (byTeam.any((g) => off(g.$1) && g.$2.any((x) => x.$2 == null))) ...[
+                const SizedBox(height: 14),
+                _sectionLabel('هەینی پشوون',
+                    byTeam.where((g) => off(g.$1) && g.$2.any((x) => x.$2 == null)).length, AppColors.muted, unit: 'تیم'),
+                EvenGrid(cols: (_) => cols, gap: 12, children: [
+                  for (final g in byTeam)
+                    if (off(g.$1) && g.$2.any((x) => x.$2 == null)) _teamCard(g.$1, g.$2, rest: true),
                 ]),
               ],
             ],
@@ -237,7 +262,7 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
         ]),
       );
 
-  Widget _teamCard(AttTeam t, List<(AttShift, AttSubmission?)> shifts) {
+  Widget _teamCard(AttTeam t, List<(AttShift, AttSubmission?)> shifts, {bool rest = false}) {
     final rows = <_ShiftRow>[];
     var people = 0;
     for (final (s, sub) in shifts) {
@@ -247,6 +272,7 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
         shift: s.name,
         evening: s.key == 'evening',
         sub: sub,
+        rest: rest && sub == null,
         total: roster.length,
         absent: [for (final e in roster) if (e.present == false && !e.onLeave) e.name],
         leave: roster.where((e) => e.onLeave).length,
@@ -419,7 +445,11 @@ class _ShiftRow {
     required this.mismatch,
     required this.onTap,
     this.onMap,
+    this.rest = false,
   });
+
+  /// هەینی پشووە و لیستی نییە
+  final bool rest;
   final String shift;
   final bool evening;
   final AttSubmission? sub;
@@ -470,7 +500,11 @@ class _DailyTeamCard extends StatelessWidget {
 
   Widget _row(_ShiftRow r) {
     final sent = r.sub != null;
-    final accent = sent ? attGreen : attOrange;
+    final accent = sent
+        ? attGreen
+        : r.rest
+            ? AppColors.muted
+            : attOrange;
     final present = r.total - r.absent.length - r.leave;
     final shiftColor = r.evening ? attBlue : attOrange;
     Widget chip(IconData icon, String text, Color c, {VoidCallback? onTap}) => Padding(
@@ -514,12 +548,15 @@ class _DailyTeamCard extends StatelessWidget {
                           if (r.absent.isNotEmpty) '${r.absent.length} ئامادەنەبوو',
                           if (r.leave > 0) '${r.leave} مۆڵەت',
                         ].join('  •  ')
-                      : r.started > 0
+                      : r.rest
+                          ? 'پشوو'
+                          : r.started > 0
                           ? 'نەنێردراوە • ${r.started} لە ئەپ دەستیان پێکردووە'
                           : 'لیست نەنێردراوە',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: sent ? AppColors.muted : attOrange, fontSize: AppText.sm, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                      color: sent || r.rest ? AppColors.muted : attOrange, fontSize: AppText.sm, fontWeight: FontWeight.w700),
                 ),
               ]),
             ),
@@ -528,9 +565,21 @@ class _DailyTeamCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.xl)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(sent ? Icons.check_rounded : Icons.hourglass_top_rounded, size: 14, color: AppColors.fg(accent)),
+                Icon(
+                    sent
+                        ? Icons.check_rounded
+                        : r.rest
+                            ? Icons.weekend_rounded
+                            : Icons.hourglass_top_rounded,
+                    size: 14,
+                    color: AppColors.fg(accent)),
                 const SizedBox(width: 3),
-                Text(sent ? (sentAt != null ? attClock(sentAt) : 'نێردرا') : 'چاوەڕێ',
+                Text(
+                    sent
+                        ? (sentAt != null ? attClock(sentAt) : 'نێردرا')
+                        : r.rest
+                            ? 'هەینی'
+                            : 'چاوەڕێ',
                     style: TextStyle(color: AppColors.fg(accent), fontWeight: FontWeight.w800, fontSize: AppText.sm)),
               ]),
             ),

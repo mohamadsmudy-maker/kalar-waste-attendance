@@ -486,7 +486,9 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
           [
             if (byDays) 'ڕۆژێک کە هیچ تۆمارێکی نییە پارەی بۆ نادرێت',
             'ئەوەی شەممە نەیەت، پارەی هەینی پێشووی نادرێت',
-            extra ? 'کارکردن لە هەینی یان پشوو = ڕۆژێکی ئیزافی' : 'کارکردن لە هەینی یان پشوو ئیزافی نییە',
+            extra
+                ? 'کارکردن لە هەینی یان پشوو = ڕۆژێکی ئیزافی، بۆ هەموو تیمەکان'
+                : 'کارکردن لە هەینی = یەک ئیزافی، تەنها بۆ ئەو تیمانەی «هەینیش کار دەکات»یان بۆ هەڵکراوە',
           ].map((t) => '•  $t').join('\n'),
           style: const TextStyle(color: Colors.white70, fontSize: AppText.sm, height: 1.7),
         ),
@@ -652,7 +654,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       Icons.calendar_month_rounded),
                   _switch('rest_day_overtime', 'کارکردن لە هەینی و پشوو = ئیزافی',
                       'هەڵکراو: هەر کەسێک لە هەینی یان پشوو کار بکات ڕۆژێکی ئیزافی وەردەگرێت. '
-                          'کوژاوە (بنەڕەت): هەینی بەشێکە لە 30 ڕۆژەکە.',
+                          'کوژاوە (بنەڕەت): تەنها ئەو تیمانەی لە «تیم و شەفتەکان» «هەینیش کار دەکات»یان بۆ هەڵکراوە.',
                       Icons.weekend_rounded),
                 ], keys: const ['pay_by_days', 'rest_day_overtime']),
         _G(Icons.campaign_rounded, 'ئاگادارییەکان', [

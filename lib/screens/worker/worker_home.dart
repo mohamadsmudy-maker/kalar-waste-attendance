@@ -2298,7 +2298,10 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
               _line('پارەی ئەو ڕۆژانە', '${m(_basePay(r))} د.'),
               if (r.daysAbsent > 0) _line('ڕۆژانی بێ پارە', '${r.daysAbsent}', color: attRed),
               if (r.movedDays > 0) _line('ڕۆژانی شوێنی تر (بە جیا)', '${r.movedDays}'),
-              if (r.overtime > 0) _line('ئیزافی کار', '+${m(r.overtime)} د.', color: attGreen),
+              if (r.overtime > 0)
+                _line('ئیزافی کار', '+${m(r.overtime)} د.',
+                    color: attGreen,
+                    hint: r.restDaysWorked > 0 ? '${r.restDaysWorked} هەینی کارت کردووە: هەر یەکەیان یەک ڕۆژی ئیزافی' : null),
               if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)} د.', color: attRed),
               if (_extra(r) != 0) _line('خەرجیی تر', '${_extra(r) > 0 ? '+' : '−'}${m(_extra(r).abs())} د.'),
               _total2('کۆ تا ئەمڕۆ', '${m(_earned(r))} د.'),
@@ -2312,7 +2315,10 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
               if (r.movedDays > 0) _line('ڕۆژانی شوێنی تر (بە جیا)', '${r.movedDays}'),
               if (r.absenceDeduction > 0) _line('لێبڕینی ئامادەنەبوون', '−${m(r.absenceDeduction)} د.', color: attRed),
               if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)} د.', color: attRed),
-              if (r.overtime > 0) _line('ئیزافی کار', '+${m(r.overtime)} د.', color: attGreen),
+              if (r.overtime > 0)
+                _line('ئیزافی کار', '+${m(r.overtime)} د.',
+                    color: attGreen,
+                    hint: r.restDaysWorked > 0 ? '${r.restDaysWorked} هەینی کارت کردووە: هەر یەکەیان یەک ڕۆژی ئیزافی' : null),
               _total2('کۆتایی', '${m(r.net)} د.'),
               _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠'),
             ],

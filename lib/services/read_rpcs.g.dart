@@ -40,6 +40,8 @@ const readOnlyRpcs = <String>{
   'feature_on',
   'features',
   'fleet_report',
+  'friday_due',
+  'friday_work',
   'fuel_anomalies',
   'fuel_report',
   'geo_km',

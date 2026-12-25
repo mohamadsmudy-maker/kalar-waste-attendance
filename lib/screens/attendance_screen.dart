@@ -128,7 +128,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   String? _restDay;
 
   /// ئەگەر کارکردن لە پشوودا ئیزافی بێت، لیستەکە پێچەوانە دەبێتەوە: هەمووان «نەهاتوو» ن تا لەسەر ناویان بدرێت
-  bool get _invert => _restDay != null && _features.restDayOvertime;
+  bool get _invert => _restDay != null && _features.restDayOvertime && !_fridayWork;
+
+  /// 🕌 هەینییە و ئەم تیمە کار دەکات (ناوبازاڕ): لیستێکی ئاسایی، و هەر کەسێک ئامادە بێت یەک ئیزافی وەردەگرێت
+  bool get _fridayWork => _team?.fridayWork(widget.date ?? _status?.date ?? ServerClock.now()) ?? false;
 
   /// ئامادەنەبوونەکانی سەرەتا: ئەوانەی ئامادەنەبوون تۆمارکراون؛ لە ڕۆژی پشوودا هەموو ئەوانەی هێشتا تۆمار نەکراون
   Iterable<int> _initialAbsent(List<AttRosterEntry> roster) => roster
@@ -519,6 +522,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   'ئامادە: ${roster.where((r) => !r.onLeave).length - absentNames.length}   •   ئامادەنەبوون: ${absentNames.length}'
                   '${roster.any((r) => r.onLeave) ? '   •   مۆڵەت: ${roster.where((r) => r.onLeave).length}' : ''}',
                 ),
+                if (_fridayWork)
+                  Text(
+                    'هەینی: ${roster.where((r) => !r.onLeave).length - absentNames.length} کەس یەک ئیزافی وەردەگرن',
+                    key: const Key('friday-extra'),
+                    style: TextStyle(color: AppColors.fg(attGreen), fontWeight: FontWeight.w800),
+                  ),
                 if (roster.any((r) => r.isBorrowed))
                   Text(
                     'جێگرەوە: ${roster.where((r) => r.isBorrowed).map((r) => r.name).join('، ')}',
@@ -778,6 +787,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               teamName: t.name,
               shiftName: sh.name,
               deadline: st.deadline,
+              fridays: t.worksFridays,
               submittedToday: st.submitted ||
                   await OfflineQueue.find(t.key, sh.key, AttendanceService.ymd(ServerClock.now())) != null,
             ),
@@ -1733,7 +1743,29 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         label: const Text('زیادکردنی جێگرەوە لە تیمێکی تر'),
                       ),
                     ),
-                  if (_restDay != null)
+                  if (_fridayWork)
+                    Container(
+                      key: const Key('friday-work'),
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: attGreen.withValues(alpha: 0.10),
+                        border: Border.all(color: attGreen.withValues(alpha: 0.6)),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Icon(Icons.add_task_rounded, size: 20, color: AppColors.fg(attGreen)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'هەینییە و «${_team!.name}» کار دەکات. وەک ڕۆژانی تر لەسەر ناوی ئەوانە بدە کە نەهاتوون.\n'
+                            'ئامادە بوو: هەینییەکەی + یەک ئیزافی. نەهات: تەنها هەینییەکەی.',
+                            style: TextStyle(fontWeight: FontWeight.w800, height: 1.5, color: AppColors.fg(attGreen)),
+                          ),
+                        ),
+                      ]),
+                    )
+                  else if (_restDay != null)
                     Container(
                       margin: const EdgeInsets.symmetric(vertical: 4),
                       padding: const EdgeInsets.all(10),
@@ -2583,6 +2615,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final plain =
         !_phase2 &&
         _restDay == null &&
+        !_fridayWork &&
         !absent &&
         !w.onLeave &&
         !w.isBorrowed &&
@@ -2699,8 +2732,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           AppPresence.noPhone => ('بێ مۆبایل', AppColors.muted, Icons.phone_disabled_rounded),
         },
       if (!w.onLeave && !auto && absent)
-        (_restDay != null ? 'نەهات (پشوو)' : 'ئامادەنەبوو', attRed, Icons.close_rounded),
-      if (!w.onLeave && !auto && !absent && _invert) ('هات — ئیزافی', attGreen, Icons.add_task_rounded),
+        (_fridayWork ? 'نەهات (تەنها هەینی)' : _restDay != null ? 'نەهات (پشوو)' : 'ئامادەنەبوو', attRed, Icons.close_rounded),
+      if (!w.onLeave && !auto && !absent && (_invert || _fridayWork)) ('هات — ئیزافی', attGreen, Icons.add_task_rounded),
       if (mismatch) ('ناکۆکە', attOrange, Icons.warning_amber_rounded),
     ];
     final lines = <(String, Color)>[

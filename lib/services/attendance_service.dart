@@ -24,7 +24,25 @@ class AttTeam {
     this.worksTogether = false,
     this.detailedTracking = true,
     this.selfAttendance = false,
+    this.fridayFrom,
+    this.fridayTo,
   });
+
+  /// 🕌 لەم ڕۆژەوە هەینی کار دەکات (null = هەینی پشووە)، تا [fridayTo] ئەگەر کوژێنرابێتەوە
+  final DateTime? fridayFrom;
+  final DateTime? fridayTo;
+
+  /// ئێستا سویچی «هەینی کار دەکات» هەڵکراوە؟
+  bool get worksFridays => fridayFrom != null && fridayTo == null;
+
+  /// ئەم ڕۆژە هەینییە و ئەم تیمە کار دەکات: هەر کەسێک ئامادە بێت یەک ڕۆژی ئیزافی وەردەگرێت.
+  /// هەمان یاسای سێرڤەر (friday_work): لە سەرەتای ئەو مانگەوەی هەڵکراوە.
+  bool fridayWork(DateTime day) {
+    final from = fridayFrom, to = fridayTo;
+    if (day.weekday != DateTime.friday || from == null) return false;
+    final d = DateTime(day.year, day.month, day.day);
+    return !d.isBefore(DateTime(from.year, from.month)) && (to == null || !d.isAfter(to));
+  }
 
   /// 🛣 ڕێڕەوی ورد بۆ کرێکارانی ئەم تیمە
   final bool detailedTracking;
@@ -46,6 +64,8 @@ class AttTeam {
     worksTogether: m['works_together'] == true,
     detailedTracking: m['detailed_tracking'] != false,
     selfAttendance: m['self_attendance'] == true,
+    fridayFrom: DateTime.tryParse('${m['friday_from'] ?? ''}'),
+    fridayTo: DateTime.tryParse('${m['friday_to'] ?? ''}'),
   );
 }
 
@@ -955,7 +975,11 @@ class AttReportRow {
     this.rate,
     this.paidDays,
     this.movedDays = 0,
+    this.restDaysWorked = 0,
   });
+
+  /// هەینی (یان پشوو)ـی کارکراو: هەر یەکەیان یەک ڕۆژی ئیزافییە و لە [overtime]ـدایە
+  final int restDaysWorked;
 
   final int workerId;
   final String name;
@@ -1006,6 +1030,7 @@ class AttReportRow {
     rate: m['rate'] as num?,
     paidDays: (m['paid_days'] as num?)?.toInt(),
     movedDays: (m['moved_days'] as num?)?.toInt() ?? 0,
+    restDaysWorked: (m['rest_days_worked'] as num?)?.toInt() ?? 0,
   );
 }
 
@@ -2436,6 +2461,10 @@ class AttendanceService {
   /// 🚦 قۆناغی ٢ بۆ یەک تیم (پایلۆت) — تەنها سەرپەرشتیار
   static Future<void> setTeamPhase2(String key, bool on) =>
       _db.from('teams').update({'self_attendance': on}).eq('key', key);
+
+  /// 🕌 تیمەکە هەینیش کار دەکات؟ (لە ئەمڕۆوە) → 'ok' | 'forbidden' | 'invalid'
+  static Future<String> setTeamFriday(String key, bool on) async =>
+      '${await _db.rpc('set_team_friday', params: {'p_team': key, 'p_on': on})}';
 
   static Future<void> saveShift(String key, String name) =>
       _db.from('shifts').update({'name': name.trim()}).eq('key', key);
