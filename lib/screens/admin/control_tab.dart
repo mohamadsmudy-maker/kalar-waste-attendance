@@ -662,6 +662,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       Icons.phonelink_ring_rounded),
                   _switch('mismatch_alerts', 'چاودێر و ئەپ یەک ناڵێن',
                       'ئامادەنەبوون بەڵام دوگمەی داگرتووە، یان بە پێچەوانەوە', Icons.compare_arrows_rounded),
+                  _Sub(_hint('ئەمانە بۆ خۆتن. ئاگادارییەکانی کارمەندان (غیاب، لێبڕین، مووچە، پشوو …) لە مێنیوەکە ← «ئاگاداری» ← «خۆکار» کۆنترۆڵ دەکرێن.')),
                 ], keys: const ['together_alerts', 'mismatch_alerts']),
         _G(Icons.photo_library_rounded, 'وێنەکان', [
                   _number('selfie_keep_days', 'سێلفی دوای چەند ڕۆژ بسڕدرێتەوە', 'ڕۆژ', 14, 365, step: 7),

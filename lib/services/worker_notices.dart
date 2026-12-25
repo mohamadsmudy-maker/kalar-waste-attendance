@@ -13,6 +13,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'announcement_service.dart';
 import 'attendance_service.dart';
 import 'push_service.dart';
 
@@ -24,6 +25,16 @@ class WorkerNotices {
 
   /// بۆ تاقیکردنەوە
   static Future<List<WorkerNotice>> Function() loader = AttendanceService.myNotices;
+
+  /// جۆرە چالاکەکانی ئاگاداریی خۆکار (سەرپەرشتیار کۆنترۆڵیان دەکات)؛ null = هێشتا نازانرێت
+  static Set<String>? _on;
+
+  /// بۆ تاقیکردنەوە
+  static Future<Set<String>> Function() typesLoader = AnnouncementService.autoOn;
+
+  /// ئەم مۆبایلە خۆی پیشانی بدات؟ ئەگەر Firebase کار بکات سێرڤەر خۆی دەینێرێت (دووبارە نەبێتەوە)
+  static bool showsLocally(WorkerNotice n, {required bool push, Set<String>? on}) =>
+      !push && (on == null || on.contains(n.isItem ? 'items' : n.isFine ? 'fine' : 'absent'));
 
   static const _kSeen = 'worker.notices.seen';
   static final _plugin = FlutterLocalNotificationsPlugin();
@@ -66,11 +77,15 @@ class WorkerNotices {
     final p = await SharedPreferences.getInstance();
     final had = p.getStringList(_kSeen);
     final seen = had?.toSet() ?? <String>{};
-    // کەرەستە: ئەگەر Firebase کار بکات سێرڤەر خۆی ئاگاداری دەکاتەوە (دووبارە نەبێتەوە)
-    final fresh = [
-      for (final n in list)
-        if (!seen.contains(n.key) && !(n.isItem && PushService.active)) n,
-    ];
+    final unseen = [for (final n in list) if (!seen.contains(n.key)) n];
+    if (unseen.isNotEmpty && had != null) {
+      try {
+        _on = await typesLoader();
+      } catch (e) {
+        debugPrint('⚠️ notice types: $e');
+      }
+    }
+    final fresh = [for (final n in unseen) if (showsLocally(n, push: PushService.active, on: _on)) n];
     await p.setStringList(_kSeen, [for (final n in list) n.key]);
     if (had == null || fresh.isEmpty || !AppSettings.workerNotices.value) return;
     if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;

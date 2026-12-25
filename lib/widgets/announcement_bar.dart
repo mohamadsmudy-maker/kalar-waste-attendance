@@ -1,10 +1,11 @@
 // lib/widgets/announcement_bar.dart
 //
-// 📢 شریتی ئاگاداری لە سەرەوەی ئەپی کرێکار و چاودێر: جۆرەکەی لە لای ڕاست، دەقەکە بە هێواشی دەڕوات.
-// دەستلێدان = هەموو ئاگادارییەکان بە دەقی تەواو.
+// 📢 شریتی «ئاگاداری» لە سەرەوەی ئەپی کرێکار و چاودێر: سەوز و سپی، یان سوور و سپی؛ دەقەکە بە هێواشی دەڕوات.
+// دەستلێدان = هەموو ئاگادارییەکان بە دەقی تەواو. خۆکارەکان (غیاب، لێبڕین …) دوای بینینیان لە شریتەکە نامێنن.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/announcement_service.dart';
 import '../services/attendance_service.dart';
@@ -23,6 +24,7 @@ class AnnouncementBar extends StatefulWidget {
 }
 
 class _AnnouncementBarState extends State<AnnouncementBar> {
+  static const _kSeen = 'announcements.seen';
   List<Announcement> _items = const [];
   Timer? _timer;
   late final AppLifecycleListener _life;
@@ -45,12 +47,25 @@ class _AnnouncementBarState extends State<AnnouncementBar> {
   Future<void> _load() async {
     try {
       final list = await AnnouncementService.mine();
-      if (mounted) setState(() => _items = list);
+      final seen = (await SharedPreferences.getInstance()).getStringList(_kSeen)?.toSet() ?? const <String>{};
+      if (mounted) setState(() => _items = [for (final a in list) if (a.auto == null || !seen.contains('${a.id}')) a]);
     } catch (e) {
       debugPrint('⚠️ announcements: $e');
       // ئەوەی کۆتایی هاتووە با نەمێنێتەوە
       if (mounted) setState(() => _items = [for (final a in _items) if (a.live) a]);
     }
+  }
+
+  /// پەڕەی تەواو کرایەوە: ئاگادارییە خۆکارەکان بینران، بۆیە ئیتر لە شریتەکە نین
+  Future<void> _open() async {
+    final shown = _items;
+    await showAnnouncements(context, shown);
+    final auto = [for (final a in shown) if (a.auto != null) '${a.id}'];
+    if (auto.isEmpty) return;
+    if (mounted) setState(() => _items = [for (final a in _items) if (a.auto == null || !auto.contains('${a.id}')) a]);
+    final p = await SharedPreferences.getInstance();
+    final all = [...?p.getStringList(_kSeen), ...auto];
+    await p.setStringList(_kSeen, all.length > 200 ? all.sublist(all.length - 200) : all);
   }
 
   @override
@@ -61,7 +76,7 @@ class _AnnouncementBarState extends State<AnnouncementBar> {
             ? const SizedBox(width: double.infinity)
             : Padding(
                 padding: widget.margin,
-                child: AnnouncementTicker(items: _items, onTap: () => showAnnouncements(context, _items)),
+                child: AnnouncementTicker(items: _items, onTap: _open),
               ),
       );
 }
@@ -80,7 +95,7 @@ Future<void> showAnnouncements(BuildContext context, List<Announcement> items) =
               key: ValueKey('ann-${a.id}'),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  ProTag(a.kind.label, icon: a.kind.icon, color: a.kind.color, solid: true),
+                  ProTag(AnnounceKind.title, icon: a.kind.icon, color: a.kind.color, solid: true),
                   if (a.personal) ...[const SizedBox(width: 6), ProTag('تەنها بۆ تۆ', icon: Icons.person_rounded, color: AppColors.muted)],
                   const Spacer(),
                   if (a.at != null)
@@ -120,14 +135,18 @@ class _AnnouncementTickerState extends State<AnnouncementTicker> {
     if (widget.items.isEmpty) return const SizedBox.shrink();
     final a = widget.items[_i];
     final n = widget.items.length;
+    const white = Colors.white;
     final height = 46 + (MediaQuery.textScalerOf(context).scale(10) - 10) * 2;
     return Semantics(
       button: widget.onTap != null,
-      label: '${a.kind.label}: ${a.body}',
+      label: '${AnnounceKind.title}: ${a.body}',
       excludeSemantics: true,
       child: Material(
         color: a.kind.color,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: BorderSide(color: a.kind.color, width: 1.5),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: const Key('announcement-bar'),
@@ -136,16 +155,16 @@ class _AnnouncementTickerState extends State<AnnouncementTicker> {
             height: height,
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               ColoredBox(
-                color: a.kind.dark,
+                color: white,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Row(children: [
-                    Icon(a.kind.icon, size: 20, color: a.kind == AnnounceKind.urgent ? const Color(0xFFFFD257) : AppColors.goldSoft),
+                    Icon(a.kind.icon, size: 20, color: a.kind.color),
                     const SizedBox(width: 6),
-                    Text(a.kind.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                    Text(AnnounceKind.title, style: TextStyle(color: a.kind.color, fontWeight: FontWeight.w900)),
                     if (n > 1) ...[
                       const SizedBox(width: 6),
-                      Text('${_i + 1}/$n', style: const TextStyle(color: Colors.white70, fontSize: AppText.sm)),
+                      Text('${_i + 1}/$n', style: TextStyle(color: a.kind.color, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
                     ],
                   ]),
                 ),

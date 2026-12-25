@@ -1,7 +1,7 @@
 -- 📢 ئاگاداری بۆ کارمەندان: سەرپەرشتیار دەینووسێت، لە سەرەوەی ئەپی کرێکار و چاودێر وەک شریتێکی جووڵاو دەردەکەوێت،
 --    و ئەگەر بیەوێت وەک ئاگادارکردنەوە (Push) دەچێتە سەر مۆبایلەکانیان، تەنانەت کاتێک ئەپەکە داخراوە.
 --
--- kind:  urgent = بەپەلە (سوور) • pay = مووچە (سەوز) • info = ئاگاداری (شین)
+-- kind:  info = سەوز و سپی • urgent = سوور و سپی (بەپەلە)
 -- teams: null = هەموو کارمەندان؛ ئەگەر نا تەنها ئەندام و چاودێرانی ئەو تیمانە
 -- people: ئەگەر هەبێت، تەنها ئەو کەسانە (کەسی تر نایبینێت) — بۆ نموونە ئەوانەی زۆر غیابن
 -- ends_at: null = بێ کۆتایی
@@ -9,7 +9,7 @@
 create table if not exists public.announcements (
   id         bigserial primary key,
   body       text not null check (char_length(body) between 1 and 300),
-  kind       text not null default 'info' check (kind in ('urgent', 'pay', 'info')),
+  kind       text not null default 'info' check (kind in ('urgent', 'info')),
   teams      text[],
   people     bigint[],
   active     boolean not null default true,
@@ -41,12 +41,12 @@ returns setof uuid language sql stable security definer set search_path = public
 $$;
 revoke all on function public.announce_people(text[], bigint[]) from public, anon, authenticated;
 
--- ئاگادارییەکانی خۆم: بەپەلە ← مووچە ← ئاگاداری، نوێترین سەرەتا
+-- ئاگادارییەکانی خۆم: سوور سەرەتا، ئینجا نوێترین
 create or replace function public.my_announcements()
 returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'body', a.body, 'kind', a.kind, 'ends_at', a.ends_at, 'at', a.created_at,
                                                'personal', a.people is not null)
-                            order by case a.kind when 'urgent' then 0 when 'pay' then 1 else 2 end, a.created_at desc), '[]'::jsonb)
+                            order by (a.kind = 'urgent') desc, a.created_at desc), '[]'::jsonb)
     from public.announcements a
    where auth.uid() is not null
      and a.active and (a.ends_at is null or a.ends_at > now())
@@ -97,7 +97,7 @@ declare
   v_n     int := 0;
 begin
   if not public.is_admin() then return jsonb_build_object('status', 'forbidden'); end if;
-  if char_length(v_body) not between 1 and 300 or p_kind is null or p_kind not in ('urgent', 'pay', 'info')
+  if char_length(v_body) not between 1 and 300 or p_kind is null or p_kind not in ('urgent', 'info')
      or (p_hours is not null and p_hours <> -1 and p_hours not between 1 and 24 * 90)
      or (p_id is null and p_hours = -1)
      -- «کەسانی دیاریکراو» بە لیستێکی بەتاڵ هەرگیز نابێتە «هەموو کارمەندان»
@@ -124,7 +124,7 @@ begin
     update public.announcements set pushes = pushes + 1, pushed_at = now() where id = v_row.id returning * into v_row;
     insert into public.push_outbox (user_id, key, title, body)
     select u.id, 'ann-' || v_row.id || '-' || v_row.pushes,
-           case v_row.kind when 'urgent' then '🔴 بەپەلە' when 'pay' then '💰 مووچە' else '📢 ئاگاداری' end, v_row.body
+           case v_row.kind when 'urgent' then '🔴 ئاگاداری' else '🟢 ئاگاداری' end, v_row.body
       from public.announce_people(v_row.teams, v_row.people) u(id)
      where exists (select 1 from public.push_tokens t where t.user_id = u.id)
     on conflict (user_id, key) do nothing;

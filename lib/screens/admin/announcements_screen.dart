@@ -12,17 +12,18 @@ import '../../widgets/app_window.dart';
 import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 import 'announce_people_screen.dart';
+import 'auto_notices_view.dart';
 
 const _months = [
   'کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران',
   'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم', //
 ];
 
-/// نموونەی ئامادە: (ناو، جۆر، دەق). مووچە: دوای ٢٥ی مانگ ← ئەم مانگە، ئەگەر نا مانگی پێشوو
+/// نموونەی ئامادە: (ناو، ڕەنگ، دەق). مووچە: دوای ٢٥ی مانگ ← ئەم مانگە، ئەگەر نا مانگی پێشوو
 List<(String, AnnounceKind, String)> announcementTemplates(DateTime now) {
   final m = now.day >= 25 ? now.month : (now.month + 10) % 12 + 1;
   return [
-    ('مووچە', AnnounceKind.pay, 'مووچەی مانگی ${_months[m - 1]} ئامادەیە. تکایە سبەینێ کاتژمێر 9ی بەیانی بۆ وەرگرتنی وەرن.'),
+    ('مووچە', AnnounceKind.info, 'مووچەی مانگی ${_months[m - 1]} ئامادەیە. تکایە سبەینێ کاتژمێر 9ی بەیانی بۆ وەرگرتنی وەرن.'),
     ('پشوو', AnnounceKind.info, 'سبەینێ پشووە.'),
     ('کەش و هەوا', AnnounceKind.urgent, 'سبەینێ ئەگەری خۆڵبارین هەیە. دەمامک لەگەڵ خۆتان بهێنن و ئاگاداری خۆتان بن.'),
     ('کۆبوونەوە', AnnounceKind.info, 'سبەینێ کاتژمێر 9ی بەیانی کۆبوونەوەیە. ئامادەبوونی هەمووان پێویستە.'),
@@ -53,6 +54,9 @@ class AnnouncementsScreen extends StatefulWidget {
 class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   List<Announcement>? _items;
   String? _error;
+
+  /// true = بەشی «خۆکار»
+  bool _auto = false;
 
   @override
   void initState() {
@@ -125,7 +129,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         title: const Text('ئاگاداری بۆ کارمەندان'),
         actions: [IconButton(tooltip: 'نوێکردنەوە', icon: const Icon(Icons.refresh_rounded), onPressed: _load)],
       ),
-      floatingActionButton: wide
+      floatingActionButton: wide || _auto
           ? null
           : FloatingActionButton.extended(
               key: const Key('ann-new'),
@@ -133,7 +137,32 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
               icon: const Icon(Icons.add_rounded),
               label: const Text('ئاگاداریی نوێ', style: TextStyle(fontWeight: FontWeight.w900)),
             ),
-      body: _error != null
+      body: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<bool>(
+                key: const Key('ann-mode'),
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: false, icon: Icon(Icons.edit_note_rounded), label: Text('نووسراو')),
+                  ButtonSegment(value: true, icon: Icon(Icons.auto_awesome_rounded), label: Text('خۆکار')),
+                ],
+                selected: {_auto},
+                onSelectionChanged: (s) => setState(() => _auto = s.first),
+              ),
+            ),
+          ),
+        ),
+        Expanded(child: _auto ? const AutoNoticesView() : _written(items, live, rest, wide)),
+      ]),
+    );
+  }
+
+  Widget _written(List<Announcement>? items, List<Announcement> live, List<Announcement> rest, bool wide) => _error != null
           ? attErrorView(_error!, _load)
           : items == null
               ? const Center(child: CircularProgressIndicator())
@@ -166,9 +195,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                     const SizedBox(height: 10),
                     for (final a in rest) ...[_card(a), const SizedBox(height: 10)],
                   ],
-                ]),
-    );
-  }
+                ]);
 
   Widget _card(Announcement a) {
     final ended = a.endedAt(DateTime.now());
@@ -222,7 +249,7 @@ class _EditorState extends State<_Editor> {
   static const _hours = <(int?, String)>[(6, '6 کاتژمێر'), (24, '1 ڕۆژ'), (72, '3 ڕۆژ'), (168, '7 ڕۆژ'), (null, 'بێ کۆتایی')];
 
   late final TextEditingController _text = TextEditingController(text: widget.initial?.body ?? '');
-  late AnnounceKind _kind = widget.initial?.kind ?? (widget.people.isEmpty ? AnnounceKind.pay : AnnounceKind.info);
+  late AnnounceKind _kind = widget.initial?.kind ?? AnnounceKind.info;
 
   /// کەسانی دیاریکراو: ژمارە ← ناو (بەتاڵ = بەپێی تیم)
   late Map<int, String> _people = {
@@ -387,7 +414,7 @@ class _EditorState extends State<_Editor> {
             alignLabelWithHint: true,
           ),
         ),
-        _label('جۆر'),
+        _label('ڕەنگ'),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final k in AnnounceKind.values)
             _chip(k.label, _kind == k, () => setState(() => _kind = k), key: ValueKey('ann-kind-${k.name}'), icon: k.icon, color: k.color),

@@ -6,18 +6,19 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'offline_cache.dart';
 
-/// جۆر ← ناو، ئایکۆن و ڕەنگەکانی شریتەکە (ناوەڕاست، بەشی ناونیشان)
+/// ڕەنگی شریتەکە. لە هەردووکیاندا «ئاگاداری» نووسراوە: بەشی ناونیشان سپی، دەقەکە لەسەر ڕەنگەکە
 enum AnnounceKind {
-  urgent('بەپەلە', Icons.bolt_rounded, Color(0xFFA92B25), Color(0xFF701511)),
-  pay('مووچە', Icons.payments_rounded, Color(0xFF14663F), Color(0xFF0B3F27)),
-  info('ئاگاداری', Icons.campaign_rounded, Color(0xFF215C9E), Color(0xFF123B69));
+  info('سەوز و سپی', Icons.campaign_rounded, Color(0xFF14663F)),
+  urgent('سوور و سپی', Icons.warning_amber_rounded, Color(0xFFB3261E));
 
-  const AnnounceKind(this.label, this.icon, this.color, this.dark);
+  const AnnounceKind(this.label, this.icon, this.color);
 
+  /// ناوی ڕەنگەکە (بۆ هەڵبژاردن)
   final String label;
   final IconData icon;
   final Color color;
-  final Color dark;
+
+  static const title = 'ئاگاداری';
 
   static AnnounceKind of(Object? v) => values.asNameMap()['$v'] ?? info;
 }
@@ -31,6 +32,7 @@ class Announcement {
     this.people = const [],
     this.names = const [],
     this.personal = false,
+    this.auto,
     this.active = true,
     this.endsAt,
     this.pushedAt,
@@ -51,6 +53,9 @@ class Announcement {
 
   /// لە ئەپی کارمەند: تەنها بۆ من نێردراوە
   final bool personal;
+
+  /// جۆری ئاگاداریی خۆکار (absent، fine، …)؛ null = سەرپەرشتیار نووسیویەتی
+  final String? auto;
   final bool active;
 
   /// null = بێ کۆتایی
@@ -83,12 +88,27 @@ class Announcement {
         people: [for (final p in (m['people'] as List? ?? const [])) (p as num).toInt()],
         names: [for (final n in (m['names'] as List? ?? const [])) '$n'],
         personal: m['personal'] == true,
+        auto: m['auto'] as String?,
         active: m['active'] != false,
         endsAt: DateTime.tryParse('${m['ends_at'] ?? ''}')?.toLocal(),
         pushedAt: DateTime.tryParse('${m['pushed_at'] ?? ''}')?.toLocal(),
         by: '${m['created_by_name'] ?? ''}',
         at: DateTime.tryParse('${m['at'] ?? m['created_at'] ?? ''}')?.toLocal(),
       );
+}
+
+/// سویچی جۆرێکی ئاگاداریی خۆکار
+class AutoNotice {
+  const AutoNotice({required this.type, this.on = true, this.n, this.sent = 0});
+
+  final String type;
+  final bool on;
+
+  /// سنوور (زۆر غیاب: چەند ڕۆژ، زۆر وەستان: چەند جار)
+  final int? n;
+
+  /// لە ٣٠ ڕۆژی ڕابردوودا چەند دانە چووە
+  final int sent;
 }
 
 /// کارمەندێک بۆ هەڵبژاردن، لەگەڵ غیاب و وەستانی ٣٠ ڕۆژی ڕابردوو
@@ -152,6 +172,10 @@ class AnnouncementService {
   static Future<(int, int)> Function(List<String> teams, List<int> people)? debugReach;
   @visibleForTesting
   static Future<List<AnnounceStaff>> Function()? debugStaff;
+  @visibleForTesting
+  static Future<List<AutoNotice>> Function()? debugAuto;
+  @visibleForTesting
+  static Future<String> Function(String type, bool on, int? n)? debugSetAuto;
 
   static List<Announcement> _parse(Object? rows) =>
       [for (final r in (rows as List? ?? const [])) Announcement.fromMap(Map<String, dynamic>.from(r as Map))];
@@ -202,6 +226,26 @@ class AnnouncementService {
     final m = r is Map ? r : const {};
     return ('${m['status'] ?? 'invalid'}', (m['pushed'] as num?)?.toInt() ?? 0);
   }
+
+  /// سویچەکانی ئاگاداریی خۆکار
+  static Future<List<AutoNotice>> auto() async {
+    if (debugAuto != null) return debugAuto!();
+    final rows = await _db.rpc('notice_settings_list') as List;
+    return [
+      for (final r in rows)
+        if (r is Map)
+          AutoNotice(
+              type: '${r['type']}', on: r['on'] == true, n: (r['n'] as num?)?.toInt(), sent: (r['sent'] as num?)?.toInt() ?? 0),
+    ];
+  }
+
+  static Future<String> setAuto(String type, bool on, {int? n}) async => debugSetAuto != null
+      ? debugSetAuto!(type, on, n)
+      : '${await _db.rpc('set_notice', params: {'p_type': type, 'p_on': on, 'p_n': n})}';
+
+  /// ئەپی کارمەند: جۆرە چالاکەکان
+  static Future<Set<String>> autoOn() async =>
+      {for (final t in (await OfflineCache.fetch('notices_on', () => _db.rpc('notices_on')) as List? ?? const [])) '$t'};
 
   static Future<String> setActive(int id, bool on) async =>
       '${await _db.rpc('announcement_active', params: {'p_id': id, 'p_on': on})}';

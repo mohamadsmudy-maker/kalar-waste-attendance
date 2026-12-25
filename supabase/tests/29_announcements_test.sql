@@ -31,7 +31,7 @@ select t.check(save_announcement(null, '   ', 'info', null, 24) ->> 'status' = '
            and save_announcement(null, 'x', 'info', '{nope}', 24) ->> 'status' = 'invalid'
            and save_announcement(null, 'x', 'info', null, 0) ->> 'status' = 'invalid'
            and save_announcement(null, repeat('x', 301), 'info', null, 24) ->> 'status' = 'invalid', 'bad input refused');
-insert into an select 'all', (save_announcement(null, E'  مووچەی ئەم مانگە\n  سبەینێ دەدرێت ', 'pay', null, 72) ->> 'id')::bigint;
+insert into an select 'all', (save_announcement(null, E'  مووچەی ئەم مانگە\n  سبەینێ دەدرێت ', 'info', null, 72) ->> 'id')::bigint;
 insert into an select 'a', (save_announcement(null, 'تەنها تیمی ئا', 'urgent', '{anna}', null) ->> 'id')::bigint;
 insert into an select 'off', (save_announcement(null, 'کوژاوە', 'info', null, 24, false, true) ->> 'id')::bigint;
 
@@ -39,7 +39,7 @@ select t.as_user('00000000-0000-0000-0000-000000002901');
 select t.check((select jsonb_array_length(my_announcements()) = 2 and my_announcements() -> 0 ->> 'kind' = 'urgent'
                    and my_announcements() -> 1 ->> 'body' = 'مووچەی ئەم مانگە سبەینێ دەدرێت'), 'team A: both, urgent first, spaces tidied');
 select t.as_user('00000000-0000-0000-0000-000000002902');
-select t.check((select jsonb_array_length(my_announcements()) = 1 and my_announcements() -> 0 ->> 'kind' = 'pay'), 'team B: only the general one');
+select t.check((select jsonb_array_length(my_announcements()) = 1 and my_announcements() -> 0 ->> 'kind' = 'info'), 'team B: only the general one');
 select t.as_user('00000000-0000-0000-0000-000000002903');
 select t.check(jsonb_array_length(my_announcements()) = 2, 'someone whose evening shift is in team A sees it too');
 select t.as_user('00000000-0000-0000-0000-000000002904');
@@ -55,7 +55,7 @@ select t.check((save_announcement((select id from an where k = 'a'), 'تەنها
 select t.check((save_announcement((select id from an where k = 'a'), 'گۆڕدرا', 'urgent', '{anna}', -1, true, false) ->> 'pushed')::int = 0, 'editing does not push again');
 select t.check((save_announcement((select id from an where k = 'a'), 'گۆڕدرا', 'urgent', '{anna}', -1, true, true) ->> 'pushed')::int = 1, 'unless asked to');
 reset role;
-select t.check((select count(*) = 2 and bool_and(user_id = '00000000-0000-0000-0000-000000002901' and title = '🔴 بەپەلە')
+select t.check((select count(*) = 2 and bool_and(user_id = '00000000-0000-0000-0000-000000002901' and title = '🔴 ئاگاداری')
                   from push_outbox where key like 'ann-%'), 'two messages waiting for one phone');
 -- 👤 تەنها کەسێک
 set role authenticated;
@@ -106,7 +106,7 @@ reset role;
 update announcements set ends_at = now() - interval '1 minute' where id = (select id from an where k = 'all');
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000002902');
-select t.check(my_announcements() = '[]'::jsonb, 'ended: gone from the workers');
+select t.check(not exists (select 1 from jsonb_array_elements(my_announcements()) x where x ->> 'auto' is null), 'ended: gone from the workers');
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(announcement_active((select id from an where k = 'all'), true) = 'ended', 'an ended one needs a new time');
 select t.check(announcement_active((select id from an where k = 'a'), false) = 'ok', 'switched off');
@@ -115,7 +115,7 @@ select t.check(announcement_delete((select id from an where k = 'a')) = 'ok', 'd
 select t.check(announcement_delete((select id from an where k = 'a')) = 'not_found', 'only once');
 select t.check((select count(*) >= 5 from audit_log where tbl = 'announcements'), 'every change is in the log');
 select t.as_user('00000000-0000-0000-0000-000000002901');
-select t.check(my_announcements() = '[]'::jsonb, 'nothing left to show');
+select t.check(not exists (select 1 from jsonb_array_elements(my_announcements()) x where x ->> 'auto' is null), 'nothing left to show');
 reset role;
 select t.check(not exists (select 1 from push_outbox where key like 'ann-%' and sent_at is null), 'deleting also cancels messages that were not sent yet');
 delete from announcements;
