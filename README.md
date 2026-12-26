@@ -295,6 +295,29 @@ APK ـی نوێ دابمەزرێنن. لەوە بەدواوە نوێکردنەو
 2. `powershell -ExecutionPolicy Bypass -File .\build_windows.ps1`
 3. فۆڵدەری `ghiyabat-admin-windows` ← `kalar_waste_attendance.exe`. بۆ کۆمپیوتەرێکی تر: `ghiyabat-admin-windows.zip` کۆپی بکە و بیکەرەوە.
 
+### 🤖 یەدەگ و بیلدی خۆکار (یەکجار)
+```
+.\setup_github.ps1
+```
+کلیلەکان لە فایلەکانی خۆتەوە دەخوێنێتەوە و وەک نهێنیی شفرەکراو لە GitHub دایاندەنێت (پێویستی بە GitHub CLI ـە:
+`winget install --id GitHub.cli`). دوای ئەوە:
+
+- **💾 یەدەگی شەوانە**: هەموو شەوێک کاتژمێر ٣ی بەیانی، شفرەکراو، ٣٠ ڕۆژ لە [Actions](../../actions/workflows/backup.yml) دەمێنێتەوە.
+  وشەی کردنەوەی لە `kalar-signing-backup\backup-passphrase.txt` دایە (فۆڵدەری بەکارهێنەرەکەت): کۆپیی بکە بۆ شوێنێکی تر.
+- **📦 بیلد**: هەر جارێک گۆڕانکاری دەچێتە سەر `main`، APK ی واژۆکراو و ئەپی Windows لە
+  [Release](../../actions/workflows/release.yml) ئامادە دەبن (خوارەوەی پەڕەکە، Artifacts) و وێب خۆی بڵاو دەبێتەوە.
+
+### 💾 یەدەگ لە ناو ئەپەکە
+- **کۆمپیوتەری سەرپەرشتیار**: ڕۆژی جارێک خۆی یەدەگێکی تەواو لە `Documents\Kalar-Backup` دادەنێت (هەموو خشتەکان + وێنە و
+  بەڵگەنامەکان). ٣٠ ڕۆژی دوایی و یەکەمی هەر مانگێک دەمێننەوە.
+- **هەموو ئامێرێک**: ڕێکخستن ← کۆنترۆڵ ← ئامرازەکان ← «یەدەگ (Backup)».
+- **گەڕاندنەوە** بۆ پڕۆژەیەکی نوێی Supabase (دوای جێبەجێکردنی هەموو `supabase/migrations`):
+  ```
+  python tool/restore_backup.py kalar-2026-12-26.zip > restore.sql
+  psql "<Session pooler>" -f restore.sql
+  ```
+  پاسۆردەکان لە یەدەگەکەدا نین: دواتر لە ئەپەکەوە پاسۆردی نوێ دەدرێت. (یەدەگی شەوانەی GitHub پاسۆردەکانیشی تێدایە.)
+
 ### ٣. یەکەم سەرپەرشتیار
 1. لە ئەپەکە بە ژمارەی مۆبایلی خۆت ئەکاونت دروست بکە.
 2. لە Supabase ← SQL Editor:

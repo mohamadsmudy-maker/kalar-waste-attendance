@@ -15,7 +15,8 @@ flutter pub get
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "🔨 دروستکردنی ئەپی Windows (چەند خولەکێک دەخایەنێت) ..." -ForegroundColor Cyan
-flutter build windows --release --dart-define-from-file=supabase_config.json
+$bn = [int]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() / 60)
+flutter build windows --release --dart-define-from-file=supabase_config.json --dart-define=APP_BUILD=$bn
 if ($LASTEXITCODE -ne 0) {
     Write-Host "❌ دروست نەبوو. ئەگەر هەڵەی Visual Studio بوو: Visual Studio Installer ← Desktop development with C++ دابمەزرێنە." -ForegroundColor Red
     exit $LASTEXITCODE

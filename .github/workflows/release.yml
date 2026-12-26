@@ -1,0 +1,200 @@
+# 📦 بیلدی خۆکار: APK ی واژۆکراو، ئەپی Windows و وێب.
+#
+# کەی: هەر کاتێک گۆڕانکاری دەچێتە سەر main، یان بە دەست:
+#   GitHub ← Actions ← «Release» ← Run workflow
+# دابەزاندن: لە خوارەوەی هەمان پەڕە، بەشی Artifacts (kalar-android، kalar-windows). وێب خۆی بڵاو دەبێتەوە.
+#
+# نهێنییەکان (یەکجار، لە کۆمپیوتەرەکەت): .\setup_github.ps1
+#   SUPABASE_URL، SUPABASE_ANON_KEY           بۆ هەموویان
+#   ANDROID_KEYSTORE_B64، ANDROID_KEY_PROPS   کلیلی واژۆ: بێ ئەمە APK دروست ناکرێت (مۆبایلەکان وەریناگرن)
+#   GOOGLE_SERVICES_JSON                      ئاگادارکردنەوە (Push)
+#   FIREBASE_SERVICE_ACCOUNT + گۆڕاوی FIREBASE_PROJECT_ID   وێب
+#
+# هیچ actionێکی کەسی سێیەم لەم فایلەدا نییە، چونکە کلیلی واژۆی لەبەردەستدایە: Flutter ڕاستەوخۆ لە
+# سەرچاوەی خۆیەوە دەهێنرێت.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: ['lib/**', 'assets/**', 'third_party/**', 'android/**', 'windows/**', 'web/**', 'pubspec.*', 'firebase.json', '.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.9
+
+jobs:
+  plan:
+    name: What can be built
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.v.outputs.build }}
+      app: ${{ steps.v.outputs.app }}
+      android: ${{ steps.v.outputs.android }}
+      web: ${{ steps.v.outputs.web }}
+    steps:
+      - id: v
+        env:
+          APP: ${{ secrets.SUPABASE_URL != '' && secrets.SUPABASE_ANON_KEY != '' }}
+          KEY: ${{ secrets.ANDROID_KEYSTORE_B64 != '' && secrets.ANDROID_KEY_PROPS != '' }}
+          FIREBASE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' && vars.FIREBASE_PROJECT_ID != '' }}
+        run: |
+          # هەمان ژمارەی build_release.ps1: خولەکەکان لە 1970 ـەوە
+          echo "build=$(( $(date +%s) / 60 ))" >> "$GITHUB_OUTPUT"
+          echo "app=$APP" >> "$GITHUB_OUTPUT"
+          echo "android=$([ "$APP" = true ] && [ "$KEY" = true ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "web=$([ "$APP" = true ] && [ "$FIREBASE" = true ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          say() { [ "$1" = true ] && echo "- ✅ $2" || echo "- ⏭ $2: $3"; }
+          {
+            echo "### 📦 بیلد"
+            say "$APP" "ئەپی Windows" "SUPABASE_URL و SUPABASE_ANON_KEY دانەنراون"
+            say "$([ "$APP" = true ] && [ "$KEY" = true ] && echo true)" "APK" "کلیلی واژۆ دانەنراوە"
+            say "$([ "$APP" = true ] && [ "$FIREBASE" = true ] && echo true)" "وێب" "Firebase دانەنراوە"
+            echo; echo "بۆ دانانی هەموویان: \`.\\setup_github.ps1\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  android:
+    name: Android
+    needs: plan
+    if: needs.plan.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      BUILD: ${{ needs.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - name: Keys
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          PROPS: ${{ secrets.ANDROID_KEY_PROPS }}
+          GOOGLE: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          umask 077
+          printf '%s' "$KEYSTORE" | base64 -d > android/release.jks
+          # ڕێڕەوی فایلەکە لێرە جیاوازە لە هی کۆمپیوتەرەکەت
+          printf '%s\n' "$PROPS" | tr -d '\r' | grep -v '^[[:space:]]*storeFile' > android/key.properties
+          echo "storeFile=release.jks" >> android/key.properties
+          if [ -n "$GOOGLE" ]; then printf '%s' "$GOOGLE" > android/app/google-services.json
+          else echo "::warning::GOOGLE_SERVICES_JSON دانەنراوە: ئاگادارکردنەوە لەم APK ـەدا کار ناکات"; fi
+      - name: Build
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build apk --release --split-per-abi --build-number="$BUILD" \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=APP_BUILD="$BUILD" --obfuscate --split-debug-info="build/symbols/$BUILD"
+          mkdir out
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "out/ghiyabat-karkaran-$BUILD.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "out/ghiyabat-karkaran-32bit.apk"
+      # APK بە کلیلی debug هەرگیز نابێت بگاتە مۆبایلی کرێکاران: نوێکردنەوەکە ڕەت دەکرێتەوە
+      - name: Check the signature
+        run: |
+          tool=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          for a in out/*.apk; do
+            "$tool" verify --print-certs "$a" | tee /tmp/cert.txt
+            if grep -qi 'CN=Android Debug' /tmp/cert.txt; then echo "::error::$a بە کلیلی debug واژۆ کراوە"; exit 1; fi
+          done
+      - name: Remove the keys
+        if: always()
+        run: rm -f android/release.jks android/key.properties android/app/google-services.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kalar-android
+          path: out/*.apk
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: symbols-${{ needs.plan.outputs.build }}
+          path: build/symbols
+          retention-days: 90
+
+  windows:
+    name: Windows
+    needs: plan
+    if: needs.plan.outputs.app == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      BUILD: ${{ needs.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Flutter
+        shell: bash
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          cygpath -w "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - name: Build
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build windows --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=APP_BUILD="$BUILD"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kalar-windows
+          path: build/windows/x64/runner/Release
+          retention-days: 30
+          if-no-files-found: error
+
+  web:
+    name: Web
+    needs: plan
+    if: needs.plan.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      BUILD: ${{ needs.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - name: Build
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build web --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=APP_BUILD="$BUILD"
+          if grep -qaE "service_role|sb_secret_" build/web/main.dart.js; then
+            echo "::error::secret key found in the web build"; exit 1
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy to Firebase Hosting
+        env:
+          ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PROJECT: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: |
+          umask 077
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase.json"
+          printf '%s' "$ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          npx --yes firebase-tools@16.0.1 deploy --only hosting --project "$PROJECT" --non-interactive
