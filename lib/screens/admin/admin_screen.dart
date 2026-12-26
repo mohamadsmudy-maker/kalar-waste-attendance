@@ -59,6 +59,7 @@ import 'holidays_card.dart';
 import 'leaves_tab.dart';
 import 'payroll_import_screen.dart';
 import 'quick_search.dart';
+import 'staff_import_screen.dart';
 import 'stats_tab.dart';
 import '../reports/people_report_screens.dart';
 import '../../services/store_report.dart' show ReportRange, ReportSpan;

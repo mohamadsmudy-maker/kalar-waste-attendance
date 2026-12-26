@@ -30,3 +30,4 @@ run -f supabase/tests/31_once_test.sql
 run -f supabase/tests/32_backup_test.sql
 run -f supabase/tests/33_supervisor_announcements_test.sql
 run -f supabase/tests/34_month_grid_moved_test.sql
+run -f supabase/tests/35_staff_import_test.sql

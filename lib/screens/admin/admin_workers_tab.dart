@@ -313,6 +313,11 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
               ],
               onAdd: () => _edit(),
               onExport: _exporting ? null : _exportStaff,
+              onImport: () async {
+                final done = await Navigator.of(context).push<bool>(MaterialPageRoute(
+                    builder: (_) => StaffImportScreen(teams: widget.teams, shifts: widget.shifts)));
+                if (done == true) _load();
+              },
               exporting: _exporting,
               noAccount: _acc == null ? null : items?.where((w) => w.active && !_acc!.containsKey(w.id)).length,
               onAccounts: () => DefaultTabController.maybeOf(context)?.index = 8,
@@ -463,6 +468,7 @@ class _WorkersHero extends StatelessWidget {
     required this.salaries,
     required this.onAdd,
     required this.onExport,
+    this.onImport,
     required this.exporting,
     this.noAccount,
     this.onAccounts,
@@ -474,6 +480,9 @@ class _WorkersHero extends StatelessWidget {
   final List<(String, String)> salaries;
   final VoidCallback onAdd;
   final VoidCallback? onExport;
+
+  /// نوێکردنەوەی لیستەکە بە Excel
+  final VoidCallback? onImport;
   final bool exporting;
 
   /// ژمارەی کارمەندە چالاکەکانی بێ ئەکاونتی ئەپ (null = نەزانراو)
@@ -536,6 +545,15 @@ class _WorkersHero extends StatelessWidget {
           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
           : const Icon(Icons.table_view_rounded),
     );
+    final update = onImport == null
+        ? null
+        : IconButton(
+            key: const ValueKey('workers-import'),
+            tooltip: 'نوێکردنەوەی کارمەندان بە Excel',
+            style: IconButton.styleFrom(backgroundColor: const Color(0x1FFFFFFF), foregroundColor: Colors.white),
+            onPressed: onImport,
+            icon: const Icon(Icons.upload_file_rounded),
+          );
     final head = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       FittedBox(
         fit: BoxFit.scaleDown,
@@ -561,7 +579,7 @@ class _WorkersHero extends StatelessWidget {
             Expanded(child: head),
             const SizedBox(width: 16),
             Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-              Row(mainAxisSize: MainAxisSize.min, children: [excel, const SizedBox(width: 8), add]),
+              Row(mainAxisSize: MainAxisSize.min, children: [?update, const SizedBox(width: 8), excel, const SizedBox(width: 8), add]),
               if (accounts != null || docs != null) ...[
                 const SizedBox(height: 8),
                 Row(mainAxisSize: MainAxisSize.min, children: [
@@ -574,7 +592,7 @@ class _WorkersHero extends StatelessWidget {
           ]);
         }
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: head), excel]),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: head), ?update, const SizedBox(width: 6), excel]),
           const SizedBox(height: 14),
           add,
           if (accounts != null) ...[const SizedBox(height: 8), accounts],
