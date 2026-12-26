@@ -70,7 +70,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         textDirection: TextDirection.rtl,
         child: Scaffold(
           backgroundColor: AppColors.paper,
-          appBar: AppBar(title: const Text('ڕێکخستنەکان')),
+          appBar: AppBar(title: const Text('ڕێکخستنی ئەپ')),
           body: ListenableBuilder(
             listenable: Listenable.merge([
               AppSettings.look,

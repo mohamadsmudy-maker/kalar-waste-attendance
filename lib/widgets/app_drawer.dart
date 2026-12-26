@@ -121,7 +121,7 @@ class AppDrawer extends StatelessWidget {
                     },
                   ),
                 _Item(
-                  SheetAction('settings', Icons.settings_rounded, 'ڕێکخستنەکان', color: AppColors.brand),
+                  SheetAction('settings', Icons.settings_rounded, 'ڕێکخستنی ئەپ', color: AppColors.brand),
                   onTap: () {
                     close();
                     openSettings(context, settings, help: help);

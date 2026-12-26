@@ -21,13 +21,17 @@ import '../attendance_widgets.dart';
 import '../places/work_places_screen.dart';
 import 'app_errors_screen.dart';
 import 'audit_screen.dart';
+import 'readiness_screen.dart';
 import '../../theme.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/pro_ui.dart';
 import 'alert_switches.dart';
 
 class ControlTab extends StatefulWidget {
-  const ControlTab({super.key});
+  const ControlTab({super.key, this.onOpen});
+
+  /// بەشێک دەکاتەوە (بۆ نموونە لە «ئامادەبوونی خستنەکار» ەوە)
+  final ValueChanged<String>? onOpen;
 
   @override
   State<ControlTab> createState() => _ControlTabState();
@@ -507,6 +511,13 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
   /// بەشەکانی ڕێکخستن (هەر یەکە کارتێکە و پەڕەی خۆی هەیە)
   List<_G> _groups(Map<String, dynamic> v) => [
         _G(Icons.build_rounded, 'ئامرازەکان', [
+                  _tool(Icons.rocket_launch_rounded, 'ئامادەبوونی خستنەکار',
+                      'ئەو خاڵانەی پێش بەکارهێنانی تەواو دەبێت چاک بکرێن', const Icon(Icons.chevron_right_rounded),
+                      () async {
+                    final key = await Navigator.of(context)
+                        .push<String>(MaterialPageRoute(builder: (_) => const ReadinessScreen()));
+                    if (key != null) widget.onOpen?.call(key);
+                  }),
                   _tool(Icons.bug_report_rounded, 'هەڵەکانی ئەپ',
                       'ئەو هەڵانەی لەسەر مۆبایلی کرێکار و چاودێران ڕوویانداوە', const Icon(Icons.chevron_right_rounded),
                       () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppErrorsScreen()))),

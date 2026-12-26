@@ -55,7 +55,7 @@ void main() {
     await open(t);
     expect(find.descendant(of: menu, matching: find.text('ئاکۆ')), findsOneWidget);
     expect(find.descendant(of: menu, matching: find.text('سەرپەرشتیار')), findsOneWidget);
-    for (final x in ['نەخشەی کرێکاران', 'هەژمارەکەم', 'ڕێکخستنەکان', 'دۆخی تاریک', 'یارمەتی', 'چوونەدەرەوە لە هەژمار']) {
+    for (final x in ['نەخشەی کرێکاران', 'هەژمارەکەم', 'ڕێکخستنی ئەپ', 'دۆخی تاریک', 'یارمەتی', 'چوونەدەرەوە لە هەژمار']) {
       expect(find.descendant(of: menu, matching: find.text(x)), findsOneWidget);
     }
     await t.tap(find.byKey(const Key('menu-faces')));

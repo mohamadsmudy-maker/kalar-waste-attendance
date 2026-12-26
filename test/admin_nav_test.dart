@@ -5,9 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/tracking_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/admin_screen.dart';
-import 'package:kalar_waste_attendance/screens/admin/summary_tab.dart';
+import 'package:kalar_waste_attendance/screens/admin/announcements_screen.dart';
+import 'package:kalar_waste_attendance/screens/places/work_places_screen.dart';
+import 'package:kalar_waste_attendance/screens/admin/weekly_screen.dart';
 import 'package:kalar_waste_attendance/services/admin_tools.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
+import 'package:kalar_waste_attendance/widgets/pro_bottom_nav.dart';
 
 void main() {
   const teams = [AttTeam(key: 'bazar', name: 'ناوبازاڕ')];
@@ -23,19 +26,19 @@ void main() {
     await t.pump(const Duration(milliseconds: 500));
   }
 
-  testWidgets('today page replaces the old "more" sheet and holds sign-out', (t) async {
+  testWidgets('one home page: no second summary, and reports are in the bottom bar', (t) async {
     await pump(t);
-    expect(find.text('زیاتر'), findsNothing);
-    await t.tap(find.text('کورتەی ئەمڕۆ').last);
+    expect(find.text('کورتەی ئەمڕۆ'), findsNothing);
+    final bar = find.byType(ProBottomNav);
+    for (final l in ['ئامار', 'ڕۆژانە', 'داواکاری', 'کارمەندان', 'ڕاپۆرت']) {
+      expect(find.descendant(of: bar, matching: find.text(l)), findsOneWidget, reason: l);
+    }
+    await t.tap(find.descendant(of: bar, matching: find.text('ڕاپۆرت')));
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    expect(find.text('پێویستی بە کارە'), findsOneWidget);
-    expect(find.text('هیچ شتێک چاوەڕوانت نییە'), findsOneWidget);
-    expect(find.text('کورتەڕێ'), findsOneWidget);
-    await t.scrollUntilVisible(find.text('چوونەدەرەوە'), 200, scrollable: find.byType(Scrollable).last);
-    expect(find.text('چوونەدەرەوە'), findsOneWidget);
-    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byKey(const Key('sub-مووچەی مانگ')), findsOneWidget);
+    expect(find.byKey(const Key('sub-ڕاپۆرتەکان')), findsOneWidget);
     await t.binding.setSurfaceSize(null);
   });
 
@@ -94,43 +97,32 @@ void main() {
     await t.binding.setSurfaceSize(null);
   });
 
-  testWidgets('today page shows the last week', (t) async {
-    await t.binding.setSurfaceSize(const Size(412, 2000));
+  testWidgets('the last week has its own page', (t) async {
+    await t.binding.setSurfaceSize(const Size(412, 1400));
     await t.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: SummaryTab(
-          shifts: shifts,
-          alerts: const AdminAlerts({'leaves': 2}, ['ناوبازاڕ — بەیانیان']),
-          loader: () async => ('هاوڕێ', [
-                AttSubmission(team: 'bazar', shift: 'morning', date: _d, absentCount: 3, totalCount: 40),
-              ]),
-          weeklyLoader: () async => WeeklyReport.fromJson({
-            'from': '2026-12-03', 'to': '2026-12-09', 'present': 900, 'absent': 100,
-            'top_absent': [{'worker_id': 5, 'name': 'ئارام', 'days': 4}],
-            'deductions': 25000, 'deduction_count': 2, 'overtime_count': 0, 'leaves': 0, 'complaints': 1,
-          }),
-          onOpen: (_) {},
-          onFaces: () {},
-          onSignOut: () {},
-        ),
+      home: WeeklyScreen(
+        shifts: shifts,
+        loader: () async => WeeklyReport.fromJson({
+          'from': '2026-12-03', 'to': '2026-12-09', 'present': 900, 'absent': 100,
+          'top_absent': [{'worker_id': 5, 'name': 'ئارام', 'days': 4}],
+          'deductions': 25000, 'deduction_count': 2, 'overtime_count': 0, 'leaves': 0, 'complaints': 1,
+        }),
       ),
     ));
     await t.pumpAndSettle();
-    expect(find.textContaining('، هاوڕێ'), findsOneWidget);
-    expect(find.text('37'), findsOneWidget, reason: 'present today');
-    expect(find.text('داوای مۆڵەت'), findsOneWidget);
-    expect(find.text('لیستی نەنێردراو'), findsOneWidget, reason: 'not-submitted teams are one compact tile');
-    await t.tap(find.byKey(const Key('todo-not_submitted')));
-    await t.pumpAndSettle();
-    expect(find.text('ناوبازاڕ — بەیانیان'), findsOneWidget);
-    Navigator.of(t.element(find.text('ناوبازاڕ — بەیانیان'))).pop();
-    await t.pumpAndSettle();
-    expect(find.text('هەفتەی ڕابردوو'), findsOneWidget);
     expect(find.text('3/12 – 9/12'), findsOneWidget);
     expect(find.text('90٪'), findsOneWidget);
-    expect(find.text('2 لێبڕین • 25,000'), findsOneWidget);
-    expect(find.text('ئارام'), findsOneWidget);
+    expect(find.text('25,000 د.'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('week-absent-5')), matching: find.text('ئارام')), findsOneWidget);
     expect(find.text('4 ڕۆژ'), findsOneWidget);
+
+    // هەفتەیەکی بەتاڵ و بێ ئینتەرنێت
+    await t.pumpWidget(MaterialApp(home: WeeklyScreen(key: UniqueKey(), loader: () async => null)));
+    await t.pumpAndSettle();
+    expect(find.text('لەم هەفتەیەدا هیچ ئامادەبوونێک تۆمار نەکراوە'), findsOneWidget);
+    await t.pumpWidget(MaterialApp(home: WeeklyScreen(key: UniqueKey(), loader: () async => throw Exception('offline'))));
+    await t.pumpAndSettle();
+    expect(find.text('نەتوانرا بار بکرێت'), findsOneWidget);
     await t.binding.setSurfaceSize(null);
   });
 
@@ -236,6 +228,53 @@ void main() {
     expect(find.byKey(const Key('admin-back')), findsNothing);
     await t.binding.setSurfaceSize(null);
   });
-}
 
-final _d = DateTime(2026, 12, 9);
+  testWidgets('computer: the side list stays beside every section, and back returns to where you were', (t) async {
+    await t.binding.setSurfaceSize(const Size(1536, 793));
+    await t.pumpWidget(const MaterialApp(home: AdminAttendanceScreen(preview: (teams, shifts))));
+    await t.pump(const Duration(milliseconds: 500));
+    final side = find.byKey(const Key('admin-side'));
+    Finder item(String l) => find.descendant(of: side, matching: find.text(l));
+    bool active(String l) => t.widget<Text>(item(l)).style!.fontWeight == FontWeight.w800;
+    Future<void> go(Finder f) async {
+      await t.tap(f);
+      for (var i = 0; i < 12; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    // ڕێکخستن و چوونەدەرەوە لە شاشەی ئاساییدا دیارن، بێ خشاندن
+    expect(find.byKey(const Key('side-out')).hitTestable(), findsOneWidget);
+    expect(find.byKey(const Key('side-settings')).hitTestable(), findsOneWidget);
+    // هەموو بەشەکان پێکەوە دیارن لە پەنجەرەیەکی 793 بەرزدا
+    for (final l in ['ئامار', 'وەرشە', 'ڕێکخستن', 'وێنەی سەرەکی']) {
+      expect(item(l).hitTestable(), findsOneWidget, reason: l);
+    }
+    expect(active('ئامار'), isTrue);
+
+    await go(item('شوێنی کارکردن'));
+    expect(find.byType(WorkPlacesScreen), findsOneWidget);
+    expect(side.hitTestable(), findsOneWidget, reason: 'the list is still there');
+    expect((active('شوێنی کارکردن'), active('ئامار')), (true, false));
+    expect(t.getSize(find.byType(WorkPlacesScreen)).width, 1536 - 252);
+
+    // لە بەشێکەوە بۆ بەشێکی تر: یەکەم دادەخرێت، نەک لەسەر یەک کەڵەکە بن
+    await go(item('ئاگاداری'));
+    expect(find.byType(AnnouncementsScreen), findsOneWidget);
+    expect(find.byType(WorkPlacesScreen, skipOffstage: false), findsNothing);
+    await go(item('ئاگاداری'));
+    expect(find.byType(AnnouncementsScreen, skipOffstage: false), findsOneWidget, reason: 'not opened twice');
+
+    await go(item('ڕۆژانە'));
+    expect(find.byType(AnnouncementsScreen, skipOffstage: false), findsNothing);
+    expect(active('ڕۆژانە'), isTrue);
+
+    // گەڕانەوە لە بەشێکەوە دەچێتەوە ئەو شوێنەی لێی هاتبووین
+    await go(item('ئاگاداری'));
+    await go(find.byType(BackButton));
+    expect(find.byType(AnnouncementsScreen, skipOffstage: false), findsNothing);
+    expect(active('ڕۆژانە'), isTrue);
+    expect(t.takeException(), isNull);
+    await t.binding.setSurfaceSize(null);
+  });
+}

@@ -60,7 +60,8 @@ import 'quick_search.dart';
 import 'stats_tab.dart';
 import '../reports/people_report_screens.dart';
 import '../../services/store_report.dart' show ReportRange, ReportSpan;
-import 'summary_tab.dart';
+import 'readiness_screen.dart';
+import 'weekly_screen.dart';
 import '../../widgets/identity_qr.dart';
 import '../../widgets/fine_evidence.dart';
 import '../store/store_report_screen.dart';
@@ -118,11 +119,39 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       // هەر پەڕە یان پەنجەرەیەک لەسەر ئەم شاشەیە کراوە بێت دادەخرێت
-      final me = ModalRoute.of(context);
-      if (me != null && !me.isCurrent) Navigator.of(context).popUntil((r) => r == me);
-      _openKey(key);
+      _openFromPage(key);
       _loadBase();
     });
+  }
+
+  // ═══ کۆمپیوتەر: پەڕەکان لە تەنیشت لیستی لای ڕاستەوە دەکرێنەوە ═══
+  // مەخزەن، وەرشە، نەخشە، پرۆفایل… هەموویان لە ناوچەی ناوەڕۆکدان، بۆیە لیستەکە هەمیشە دیارە.
+  final _pages = GlobalKey<NavigatorState>();
+  final _watch = _PageWatch();
+
+  /// مۆبایل: هەموو شاشەکە؛ کۆمپیوتەر: ناوچەی ناوەڕۆک
+  NavigatorState get _nav => _pages.currentState ?? Navigator.of(context);
+  bool get _pageOpen => _pages.currentState != null && _watch.stack.length > 1;
+
+  Future<T?> _push<T>(Widget page, {String? name}) =>
+      _nav.push<T>(MaterialPageRoute(settings: RouteSettings(name: name), builder: (_) => page));
+
+  /// پەڕە کراوەکان دادەخات، تا [keep]. false = پەڕەیەک ڕێگەی نەدا (گۆڕانکاریی پاشەکەوت نەکراو)
+  Future<bool> _closePages({String? keep}) async {
+    while (_pageOpen) {
+      final top = _watch.stack.last;
+      if (keep != null && top.settings.name == keep) return true;
+      await _pages.currentState!.maybePop();
+      if (!mounted || (_watch.stack.isNotEmpty && identical(_watch.stack.last, top))) return false;
+    }
+    return true;
+  }
+
+  /// بەشێک لە ناو پەڕەیەکی کراوەوە: سەرەتا پەڕەکان دادەخرێن
+  Future<void> _openFromPage(String key) async {
+    final me = ModalRoute.of(context);
+    if (me != null && !me.isCurrent) Navigator.of(context).popUntil((r) => r == me);
+    if (await _closePages()) _openKey(key);
   }
 
   /// بەشی پەیوەندیدار بە ئاگادارییەک دەکاتەوە
@@ -133,36 +162,35 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       case 'leaves':
         _goTab(2);
       case 'not_submitted':
-        _tabs?.animateTo(4);
+        _goTab(4);
       case 'complaints':
         _goTab(6);
       case 'repairs':
-        _tabs?.animateTo(7);
+        _goTab(7);
       case 'faces':
         _goTab(_faces);
       case 'accounts' || 'devices':
         _goTab(_accountRequests);
       case 'weekly':
-        _tabs?.animateTo(_summary);
+        _push(WeeklyScreen(teams: _teams ?? const [], shifts: _shifts));
       case 'monthly':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StatsDashboardScreen()));
+        _push(const StatsDashboardScreen());
       case 'tab_workers':
-        _tabs?.animateTo(3);
+        _goTab(3);
       case 'tab_vehicles':
-        _tabs?.animateTo(7);
+        _goTab(7);
       case 'tab_accounts':
         _goTab(8);
       case 'store':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true)));
+        _openExtra(_store);
       case 'mfa':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MfaSettingsScreen()));
+        _push(const MfaSettingsScreen());
       case 'lots':
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreLotsScreen(keeper: true)));
+        _push(const StoreLotsScreen(keeper: true));
       case 'swaps':
         _goTab(_swaps);
       case 'expiring':
-        Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => ExpiringDocsScreen(teams: _teams ?? const [], shifts: _shifts)));
+        _push(ExpiringDocsScreen(teams: _teams ?? const [], shifts: _shifts));
       default:
         _openMap();
     }
@@ -267,6 +295,13 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
 
   /// تابێک دەکاتەوە؛ ئەگەر لە ناو بەشێکی تر بێت، ئەو بەشە و دوگمەکەی دەکاتەوە
   void _goTab(int t) {
+    // کۆمپیوتەر: پەڕەیەک لەسەر بەشەکەیە، یەکەم جار دادەخرێت
+    if (_pageOpen) {
+      _closePages().then((ok) {
+        if (ok) _goTab(t);
+      });
+      return;
+    }
     final at = _inside[t];
     if (at != null) {
       _subs[at.$1]!.value = at.$2;
@@ -302,6 +337,10 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   }
 
   void _back() {
+    if (_pageOpen) {
+      _pages.currentState!.maybePop();
+      return;
+    }
     if (_backStack.isEmpty) return;
     _goingBack = true;
     _tabs?.animateTo(_backStack.removeLast());
@@ -309,7 +348,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
 
   /// بەشەکانی پانێڵ: ئایکۆن، ناو، ژمارەی چاوەڕوان
   List<(IconData, String, int)> get _sections => [
-    (Icons.insights_rounded, 'ئامار', 0),
+    (Icons.insights_rounded, 'ئامار', _alerts?.total ?? 0),
     (Icons.inbox_rounded, 'داواکاری', _pending + _pendingLeaves + _accountAsks + _facesWaiting + _swapsWaiting),
     (Icons.event_busy_rounded, 'مۆڵەت', _pendingLeaves),
     (Icons.groups_rounded, 'کارمەندان', 0),
@@ -320,16 +359,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     (Icons.manage_accounts_rounded, 'ئەکاونتەکان', 0),
     (Icons.tune_rounded, 'ڕێکخستن', 0),
     (Icons.toggle_on_rounded, 'کۆنترۆڵ', 0),
-    (Icons.wb_sunny_rounded, 'کورتەی ئەمڕۆ', _alerts?.total ?? 0),
   ];
 
   /// داواکاری ئەکاونت و مۆبایلی نوێ
   int get _accountAsks => (_alerts?.counts['accounts'] ?? 0) + (_alerts?.counts['devices'] ?? 0);
   int get _facesWaiting => _alerts?.counts['faces'] ?? 0;
   int get _swapsWaiting => _alerts?.counts['swaps'] ?? 0;
-
-  /// ژمارەی «کورتەی ئەمڕۆ» لە لیستی بەشەکان
-  static const _summary = 11;
 
   /// بەشەکانی دەرەوەی تابەکان (پەڕەی جیا دەکەنەوە)
   static const _store = -1, _workshop = -2, _reports = -3, _gas = -4, _places = -5, _shiftWork = -6, _announce = -7, _map = -8;
@@ -354,16 +389,28 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     if (_teams?.isNotEmpty ?? false) (Icons.map_rounded, 'نەخشەی کرێکاران', 0, _map),
   ];
 
-  void _openExtra(int i) => Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => switch (i) {
-            _store => const StoreScreen(admin: true),
-            _gas => const StoreScreen(admin: true, fuelOnly: true),
-            _announce => AnnouncementsScreen(teams: _teams ?? const []),
-            _places => const WorkPlacesScreen(),
-            _shiftWork => const ShiftWorkScreen(),
-            _map => TrackingScreen(teams: _teams ?? const [], isAdmin: true),
-            _ => const WorkshopScreen(admin: true),
-          }));
+  Future<void> _openExtra(int i) async {
+    final name = '${_PageWatch.section}$i';
+    // هەمان بەش کراوەیە: تەنها پەڕەکانی ناوەوەی دادەخرێن
+    if (_pageOpen && (!await _closePages(keep: name) || _watch.open == i)) return;
+    await _push(
+      switch (i) {
+        _store => const StoreScreen(admin: true),
+        _gas => const StoreScreen(admin: true, fuelOnly: true),
+        _announce => AnnouncementsScreen(teams: _teams ?? const []),
+        _places => const WorkPlacesScreen(),
+        _shiftWork => const ShiftWorkScreen(),
+        _map => TrackingScreen(teams: _teams ?? const [], isAdmin: true),
+        _ => const WorkshopScreen(admin: true),
+      },
+      name: name,
+    );
+  }
+
+  /// لیستی لای ڕاست: پەڕەیەکی هەژمار یان ڕێکخستن
+  Future<void> _fromSide(void Function() open) async {
+    if (await _closePages()) open();
+  }
 
   /// 🔎 گەڕانی خێرا: کارمەند، ئۆتۆمبێل و هەموو بەشەکان
   void _search() => QuickSearch.show(
@@ -384,20 +431,19 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
 
   /// کلیک لەسەر کارتێکی داشبۆرد
   void _openDash(String key) {
-    final nav = Navigator.of(context);
     switch (key) {
       case 'pay':
         _goTab(5);
       case 'store':
-        nav.push(MaterialPageRoute(builder: (_) => const StoreScreen(admin: true)));
+        _openExtra(_store);
       case 'fuel':
-        nav.push(MaterialPageRoute(builder: (_) => const StoreReportScreen()));
+        _push(const StoreReportScreen());
       case 'workshop':
-        nav.push(MaterialPageRoute(builder: (_) => const WorkshopScreen(admin: true)));
+        _openExtra(_workshop);
       case 'vehicles':
         _goTab(7);
       case 'docs':
-        nav.push(MaterialPageRoute(builder: (_) => ExpiringDocsScreen(teams: _teams ?? const [], shifts: _shifts)));
+        _push(ExpiringDocsScreen(teams: _teams ?? const [], shifts: _shifts));
     }
   }
 
@@ -424,6 +470,9 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           groups: _groups,
           onOpen: _openExtra,
           onRefresh: _reloadAlerts,
+          onWeekly: () => _openKey('weekly'),
+          // تەنها تا هەموو خاڵەکان تەواو دەبن
+          notice: widget.preview == null ? ReadinessCard(onOpen: _openKey) : null,
           dashboard: (m, tick, beside, below) => HomeDashboard(
             month: m,
             refresh: tick,
@@ -435,7 +484,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           ),
           menu: [
         for (final (i, (icon, label, n)) in _sections.indexed)
-          if (i != 0 && i != _summary && !_hidden.contains(i)) (icon, label, n, i),
+          if (i != 0 && !_hidden.contains(i)) (icon, label, n, i),
         ..._extras,
       ]),
       _SubTabs(
@@ -491,21 +540,10 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         ],
         children: [
           _SettingsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
-          const ControlTab(),
+          ControlTab(onOpen: _openFromPage),
         ],
       ),
       const SizedBox.shrink(),
-      SummaryTab(
-        shifts: _shifts,
-        teams: teams,
-        weeklyLoader: widget.preview == null ? null : () async => null,
-        alerts: _alerts ?? (widget.preview != null ? const AdminAlerts({}, []) : null),
-        loader: widget.preview == null ? null : () async => ('', const <AttSubmission>[]),
-        onOpen: _openKey,
-        onFaces: _openFaces,
-        onMap: (_teams?.isNotEmpty ?? false) ? _openMap : null,
-        onSignOut: () => confirmSignOut(context),
-      ),
     ]);
   }
 
@@ -514,7 +552,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: DefaultTabController(
-        length: 12,
+        length: 11,
         initialIndex: widget.initialTab,
         child: Builder(builder: (context) {
           final tabs = DefaultTabController.of(context);
@@ -530,9 +568,9 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     );
   }
 
-  /// مۆبایل: بەشە سەرەکییەکان لە خوارەوە (ئامار، ڕۆژانە، داواکاری، کارمەندان، کورتەی ئەمڕۆ).
+  /// مۆبایل: بەشە سەرەکییەکان لە خوارەوە (ئامار، ڕۆژانە، داواکاری، کارمەندان، ڕاپۆرت).
   /// بەشەکانی تر لە «ئامار» ەوە دەکرێنەوە و دوگمەی گەڕانەوەیان هەیە.
-  static const _primary = [0, 4, 1, 3, _summary];
+  static const _primary = [0, 4, 1, 3, 5];
 
   final _shell = GlobalKey<ScaffoldState>();
 
@@ -645,13 +683,11 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   Future<void> _openMyProfile() async {
     final me = await AttendanceService.me().catchError((Object _) => null);
     if (!mounted) return;
-    await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => AdminProfileScreen(
-        name: me?.name ?? '',
-        phone: me?.phone ?? '',
-        appBuild: appBuild,
-        onSignOut: () => confirmSignOut(context),
-      ),
+    await _push(AdminProfileScreen(
+      name: me?.name ?? '',
+      phone: me?.phone ?? '',
+      appBuild: appBuild,
+      onSignOut: () => confirmSignOut(context),
     ));
   }
 
@@ -674,42 +710,115 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         sections: _sections,
         groups: _groups,
         extras: _extras,
+        watch: _watch,
+        onTab: _goTab,
         onExtra: _openExtra,
         onFaces: _openFaces,
-        onProfile: _openMyProfile,
+        onProfile: () => _fromSide(_openMyProfile),
+        onSettings: () => _fromSide(() => openSettings(_nav.context, SettingsRole.admin, help: const [HelpRole.admin])),
         onSignOut: () => confirmSignOut(context),
       ),
       Expanded(
-        child: Column(children: [
-          _AdminHeader(
-              sections: _sections,
-              onRefresh: _refreshAll,
-              busy: _refreshing,
-              onSearch: _search,
-              onBack: _backStack.isEmpty ? null : _back),
-          // ناوەڕۆک لە ناوەڕاست: بۆشایی هەردوو لا یەکسانە
-          Expanded(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: _contentWidth), child: _content()),
+        child: LayoutBuilder(builder: (context, area) {
+          final mq = MediaQuery.of(context);
+          return MediaQuery(
+            // پەڕەکان پانیی ناوچەی خۆیان دەبینن، نەک هی هەموو پەنجەرەکە
+            data: mq.copyWith(size: Size(area.maxWidth, mq.size.height)),
+            child: NavigatorPopHandler(
+              onPopWithResult: (_) => _pages.currentState?.maybePop(),
+              child: Navigator(
+                key: _pages,
+                observers: [_watch],
+                onDidRemovePage: (_) {},
+                pages: [
+                  MaterialPage<void>(
+                    key: const ValueKey('sections'),
+                    child: Column(children: [
+                      _AdminHeader(
+                          sections: _sections,
+                          onRefresh: _refreshAll,
+                          busy: _refreshing,
+                          onSearch: _search,
+                          onBack: _backStack.isEmpty ? null : _back),
+                      // ناوەڕۆک لە ناوەڕاست: بۆشایی هەردوو لا یەکسانە
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child:
+                              ConstrainedBox(constraints: const BoxConstraints(maxWidth: _contentWidth), child: _content()),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ]),
+          );
+        }),
       ),
     ]),
   )));
 }
 
-/// لیستی لای سەرپەرشتیار: ئاسفاڵتی تاریک، بەشی هەڵبژێردراو هێڵێکی پرتەقاڵی وەک هێڵی شەقامی هەیە
+/// پەڕە کراوەکانی ناوچەی ناوەڕۆک (کۆمپیوتەر)، بۆ ئەوەی لیستی لای ڕاست بزانێت لە کوێین
+class _PageWatch extends NavigatorObserver {
+  static const section = 'section:';
+
+  final stack = <Route<dynamic>>[];
+  final changes = ValueNotifier<int>(0);
+
+  /// بەشی دەرەوەی تابەکان کە ئێستا کراوەیە (مەخزەن، وەرشە…)
+  int? get open {
+    for (final r in stack) {
+      final n = r.settings.name;
+      if (n != null && n.startsWith(section)) return int.tryParse(n.substring(section.length));
+    }
+    return null;
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (previousRoute == null) {
+      // پەڕەی بنەڕەت: لە کاتی دروستکردنی ڕووکارەکەدایە، هێشتا هیچ شتێک نەگۆڕاوە
+      stack
+        ..clear()
+        ..add(route);
+      return;
+    }
+    stack.add(route);
+    changes.value++;
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _gone(route);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _gone(route);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    final i = oldRoute == null ? -1 : stack.indexOf(oldRoute);
+    if (i < 0 || newRoute == null) return;
+    stack[i] = newRoute;
+    changes.value++;
+  }
+
+  void _gone(Route<dynamic> route) {
+    if (stack.remove(route)) changes.value++;
+  }
+}
+
+/// لیستی لای سەرپەرشتیار: ئاسفاڵتی تاریک، بەشی هەڵبژێردراو هێڵێکی ئاڵتوونی هەیە
 class _AdminSidebar extends StatelessWidget {
-  /// بەشەکان بە گرووپ: سەرەکی (ئامار، ئەمڕۆ) لە سەرەوە، پاشان هەر گرووپێک بە ناونیشانەوە
-  List<Widget> _items(TabController tabs) {
+  /// بەشەکان بە گرووپ: «ئامار» لە سەرەوە، پاشان هەر گرووپێک بە ناونیشانەوە
+  List<Widget> _items(TabController tabs, double height) {
     Widget tab(int i) => _SideItem(
+        height: height,
         icon: sections[i].$1,
         label: sections[i].$2,
         badge: sections[i].$3,
-        active: tabs.index == i,
-        onTap: () => tabs.index = i);
+        active: tabs.index == i && watch.open == null,
+        onTap: () => onTab(i));
     if (groups.isEmpty) return [for (var i = 0; i < sections.length; i++) tab(i)];
     final used = {for (final (_, ids) in groups) ...ids};
     return [
@@ -717,26 +826,34 @@ class _AdminSidebar extends StatelessWidget {
         // ٢ و ٦ (مۆڵەت، سکاڵا) لە ناو «داواکاری» ن
         if (!used.contains(i) && !_AdminAttendanceScreenState._hidden.contains(i)) tab(i),
       for (final (title, ids) in groups) ...[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(22, 10, 22, 2),
+        Container(
+          height: _titleHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          alignment: AlignmentDirectional.bottomStart,
           child: Text(title,
-              style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: Color(0xC7FFFFFF))),
+              style: const TextStyle(
+                  fontSize: AppText.sm, height: 1.4, fontWeight: FontWeight.w800, color: Color(0xC7FFFFFF))),
         ),
         for (final i in ids)
           if (i >= 0)
             tab(i)
           else
             for (final e in extras)
-              if (e.$4 == i) _SideItem(icon: e.$1, label: e.$2, onTap: () => onExtra?.call(i)),
+              if (e.$4 == i)
+                _SideItem(
+                    height: height, icon: e.$1, label: e.$2, active: watch.open == i, onTap: () => onExtra?.call(i)),
       ],
     ];
   }
 
   const _AdminSidebar({
     required this.sections,
+    required this.watch,
+    required this.onTab,
     required this.onFaces,
+    required this.onProfile,
+    required this.onSettings,
     required this.onSignOut,
-    this.onProfile,
     this.groups = const [],
     this.extras = const [],
     this.onExtra,
@@ -748,19 +865,22 @@ class _AdminSidebar extends StatelessWidget {
   final List<(String, List<int>)> groups;
   final List<(IconData, String, int, int)> extras;
   final void Function(int)? onExtra;
-  final VoidCallback onFaces;
-  final VoidCallback? onProfile;
-  final VoidCallback onSignOut;
+  static const _titleHeight = 28.0;
+
+  final _PageWatch watch;
+  final ValueChanged<int> onTab;
+  final VoidCallback onFaces, onProfile, onSettings, onSignOut;
 
   @override
   Widget build(BuildContext context) {
     final tabs = DefaultTabController.of(context);
     return Container(
+      key: const Key('admin-side'),
       width: 252,
       color: AppColors.asphalt,
       child: SafeArea(
         child: AnimatedBuilder(
-          animation: tabs,
+          animation: Listenable.merge([tabs, watch.changes]),
           builder: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
@@ -781,22 +901,48 @@ class _AdminSidebar extends StatelessWidget {
               ]),
             ),
             const Divider(color: AppColors.asphaltLine, height: 1),
-            // هەموو لیستەکە دەخشێت، بۆ ئەوەی لە پەنجەرەی کورتدا هیچ بەشێک نەبڕدرێت
+            // پەنجەرەی کورت: ڕیزەکان کەمێک نزیکتر دەبنەوە تا هەموو بەشەکان پێکەوە دیار بن؛
+            // ئەگەر هێشتا جێیان نەبێتەوە، لیستەکە دەخشێت
             Expanded(
-              child: ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
-                ..._items(tabs),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 6),
-                  child: Divider(color: AppColors.asphaltLine, height: 1),
+              child: LayoutBuilder(builder: (context, box) {
+                final titles = groups.length * _titleHeight;
+                final rows = _items(tabs, 0).whereType<_SideItem>().length + 1;
+                final height = ((box.maxHeight - 16 - 13 - titles) / rows - _SideItem.gap).clamp(34.0, 40.0);
+                return ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
+                  ..._items(tabs, height),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6),
+                    child: Divider(color: AppColors.asphaltLine, height: 1),
+                  ),
+                  _SideItem(
+                      height: height,
+                      icon: Icons.face_retouching_natural_rounded,
+                      label: 'وێنەی سەرەکی',
+                      onTap: onFaces),
+                ]);
+              }),
+            ),
+            // هەژمار هەمیشە لە خوارەوە دیارە، بێ ئەوەی لیستەکە بخشێنرێت
+            const Divider(color: AppColors.asphaltLine, height: 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(children: [
+                Expanded(child: _SideItem(icon: Icons.account_circle_rounded, label: 'هەژمارەکەم', onTap: onProfile)),
+                IconButton(
+                  key: const Key('side-settings'),
+                  tooltip: 'ڕێکخستنی ئەپ',
+                  color: const Color(0xB3FFFFFF),
+                  onPressed: onSettings,
+                  icon: const Icon(Icons.settings_rounded, size: 21),
                 ),
-                _SideItem(icon: Icons.face_retouching_natural_rounded, label: 'وێنەی سەرەکی', onTap: onFaces),
-                if (onProfile != null)
-                  _SideItem(icon: Icons.account_circle_rounded, label: 'هەژمارەکەم', onTap: onProfile!),
-                _SideItem(
-                    icon: Icons.settings_rounded,
-                    label: 'ڕێکخستنی ئەپ',
-                    onTap: () => openSettings(context, SettingsRole.admin, help: const [HelpRole.admin])),
-                _SideItem(icon: Icons.logout_rounded, label: 'چوونەدەرەوە', onTap: onSignOut),
+                IconButton(
+                  key: const Key('side-out'),
+                  tooltip: 'چوونەدەرەوە',
+                  color: const Color(0xB3FFFFFF),
+                  onPressed: onSignOut,
+                  icon: const Icon(Icons.logout_rounded, size: 21),
+                ),
+                const SizedBox(width: 8),
               ]),
             ),
           ]),
@@ -902,7 +1048,18 @@ class PersonCard extends StatelessWidget {
 }
 
 class _SideItem extends StatelessWidget {
-  const _SideItem({required this.icon, required this.label, required this.onTap, this.active = false, this.badge = 0});
+  const _SideItem(
+      {required this.icon,
+      required this.label,
+      required this.onTap,
+      this.active = false,
+      this.badge = 0,
+      this.height = 40});
+
+  /// بۆشایی نێوان دوو ڕیز
+  static const gap = 2.0;
+
+  final double height;
 
   final IconData icon;
   final String label;
@@ -914,7 +1071,7 @@ class _SideItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = active ? Colors.white : const Color(0xB3FFFFFF);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: gap / 2),
       child: Material(
         color: active ? const Color(0x14FFFFFF) : Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -922,7 +1079,7 @@ class _SideItem extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: onTap,
           child: SizedBox(
-            height: 40,
+            height: height,
             child: Row(children: [
               // هێڵی ئاڵتوونی — هاوڕەنگی ئەڵقەی لۆگۆکە
               AnimatedContainer(

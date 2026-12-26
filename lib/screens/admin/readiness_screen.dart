@@ -68,7 +68,7 @@ const _meta = <String, _Meta>{
       '2FA ـی ئەکاونتەکەم', 'mfa'),
 };
 
-/// کارتی بچووک لە لاپەڕەی سەرەکی
+/// کارتی بچووک لە لاپەڕەی سەرەکی: تەنها تا خاڵێک ماوە (دواتر لە کۆنترۆڵ ← ئامرازەکان دەدۆزرێتەوە)
 class ReadinessCard extends StatefulWidget {
   const ReadinessCard({super.key, required this.onOpen});
   final ValueChanged<String> onOpen;
@@ -100,10 +100,10 @@ class _ReadinessCardState extends State<ReadinessCard> {
     final items = _items;
     if (items == null) return const SizedBox.shrink();
     final open = items.where((i) => !i.ok && _meta.containsKey(i.key)).toList();
-    final done = open.isEmpty;
-    final color = done ? attGreen : attOrange;
+    if (open.isEmpty) return const SizedBox.shrink();
+    final color = attOrange;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.only(top: 12),
       child: Material(
         key: const Key('readiness-card'),
         color: color.withValues(alpha: 0.09),
@@ -123,7 +123,7 @@ class _ReadinessCardState extends State<ReadinessCard> {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(AppRadius.lg)),
-                child: Icon(done ? Icons.verified_rounded : Icons.rocket_launch_rounded, color: color),
+                child: Icon(Icons.rocket_launch_rounded, color: AppColors.fg(color)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -131,16 +131,14 @@ class _ReadinessCardState extends State<ReadinessCard> {
                   const Text('ئامادەبوونی خستنەکار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                   const SizedBox(height: 2),
                   Text(
-                    done
-                        ? 'هەموو شتێک ئامادەیە'
-                        : '${open.length} خاڵ ماوە: ${open.take(2).map((i) => _meta[i.key]!.title).join('، ')}',
+                    '${open.length} خاڵ ماوە: ${open.take(2).map((i) => _meta[i.key]!.title).join('، ')}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: AppText.sm, color: color, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: AppText.sm, color: AppColors.fg(color), fontWeight: FontWeight.w700),
                   ),
                 ]),
               ),
-              Icon(Icons.chevron_right_rounded, color: color),
+              Icon(Icons.chevron_right_rounded, color: AppColors.fg(color)),
             ]),
           ),
         ),

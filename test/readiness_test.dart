@@ -56,4 +56,11 @@ void main() {
     await t.pumpAndSettle();
     expect(opened, 'store');
   });
+
+  testWidgets('nothing left: the card is gone from the home page', (t) async {
+    ReadinessApi.load = () async => const [ReadyItem('staff_no_account', 0, [])];
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: ReadinessCard(onOpen: (_) {}))));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('readiness-card')), findsNothing);
+  });
 }

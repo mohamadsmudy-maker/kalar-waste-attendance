@@ -507,7 +507,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                   child: Center(child: Text('هیچ کەسێک لەم بەشەدا نییە', style: TextStyle(color: AppColors.muted))),
                 )
               else
-                for (final i in shown) _personCard(i),
+                for (final i in shown) _personCard(context, i),
             ];
             if (wide) {
               return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -913,7 +913,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
   // ── 🗺️ نەخشەی تەواو: نەخشە هەموو شاشەکە دەگرێت، گەڕان و پاڵاوتن لەسەرییەتی، لیست لە خوارەوە ──
   void _openFullMap() {
     final ctrl = MapController();
-    Navigator.of(context).push(MaterialPageRoute(
+    // کۆمپیوتەر: لیستی لای ڕاستیش دادەپۆشێت، چونکە «هەموو شاشەکە» داوا کراوە
+    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
       builder: (_) => ValueListenableBuilder<int>(
         valueListenable: _rev,
         builder: (ctx, _, _) => _fullMap(ctx, ctrl),
@@ -974,12 +975,13 @@ class _TrackingScreenState extends State<TrackingScreen> {
 
   void _personSheet(BuildContext ctx, DutyOverview i) => showAppPage<void>(
         ctx,
-        (_) => AppWindow(
+        // پەڕەکانی ناو کارتەکە لەسەر هەمان نەخشە دەکرێنەوە
+        (context) => AppWindow(
           title: i.name,
           subtitle: 'زانیاری ئەمڕۆ لەسەر نەخشە',
           icon: Icons.person_pin_circle_rounded,
           accent: attGreen,
-          children: [_personCard(i)],
+          children: [_personCard(context, i)],
         ),
       );
 
@@ -1330,7 +1332,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       ),
                     )
                   else
-                    for (final i in shown) _personCard(i),
+                    for (final i in shown) _personCard(context, i),
                 ],
               ),
             ),
@@ -1342,7 +1344,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
 
   // ── کارتی هەر کەسێک ──
   /// دەستی پێ نەکردووە (زۆرینە لە بەیانیدا): یەک ڕیزی کورت، نەک کارتێکی گەورەی بەتاڵ
-  Widget _idlePerson(DutyOverview i) {
+  Widget _idlePerson(BuildContext context, DutyOverview i) {
     final (IconData icon, String text, Color c) = i.onLeave
         ? (Icons.beach_access_rounded, 'مۆڵەتی هەیە', attBlue)
         : !i.hasPhone
@@ -1373,7 +1375,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
               ]),
             ]),
           ),
-          if (widget.isAdmin) _placeButton(i),
+          if (widget.isAdmin) _placeButton(context, i),
         ]),
       ),
     );
@@ -1385,7 +1387,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
         child: Text(t, style: TextStyle(fontSize: AppText.xs, color: solid ? Colors.white : AppColors.fg(c), fontWeight: FontWeight.w800)),
       );
 
-  Widget _placeButton(DutyOverview i) => IconButton(
+  Widget _placeButton(BuildContext context, DutyOverview i) => IconButton(
         key: ValueKey('set-place-${i.workerId}'),
         tooltip: 'شوێنی کارکردن',
         icon: Icon(_places.containsKey(i.workerId) ? Icons.share_location_rounded : Icons.add_location_alt_outlined,
@@ -1398,8 +1400,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
         },
       );
 
-  Widget _personCard(DutyOverview i) {
-    if (i.startedAt == null) return _idlePerson(i);
+  Widget _personCard(BuildContext context, DutyOverview i) {
+    if (i.startedAt == null) return _idlePerson(context, i);
     final p = appPresence(onLeave: i.onLeave, hasPhone: i.hasPhone, started: i.startedAt != null);
     final pc = presenceColor(p);
     final working = i.startedAt != null && i.endedAt == null;
@@ -1525,7 +1527,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     icon: Icon(Icons.my_location_rounded, color: attOrange, size: 21),
                     onPressed: () => showLocateDialog(context, i.workerId, i.name),
                   ),
-                if (widget.isAdmin) _placeButton(i),
+                if (widget.isAdmin) _placeButton(context, i),
                 if (i.points > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),

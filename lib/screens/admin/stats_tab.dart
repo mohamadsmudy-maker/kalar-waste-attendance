@@ -40,7 +40,15 @@ class StatsTab extends StatefulWidget {
     this.adminAlerts,
     this.onAlert,
     this.onRefresh,
+    this.onWeekly,
+    this.notice,
   });
+
+  /// 📊 پەڕەی هەفتەی ڕابردوو
+  final VoidCallback? onWeekly;
+
+  /// شتێک لە ژێر «پێویستی بە کارە» (بۆ نموونە «ئامادەبوونی خستنەکار»)
+  final Widget? notice;
 
   /// 🔔 ئاگادارییەکان: چوار دێڕی جێگیر، هەر یەکێک پەیجەکەی دەکاتەوە
   final AdminAlerts? adminAlerts;
@@ -179,6 +187,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin,
                   ]),
                 )
               else ...[_todayCard(false), gap, _attention(false)],
+              ?widget.notice,
               if (widget.menuGrid) ...[gap, _menuGrid()],
               const SizedBox(height: 22),
             ],
@@ -434,6 +443,15 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin,
           about: 'لە ڕێژەکەدا هەژمار نەکراون',
           value: '${s.noData}',
           onTap: _openAttendance,
+        ),
+      if (widget.onWeekly case final open?)
+        _ReportRow(
+          key: const ValueKey('stat-week'),
+          icon: Icons.date_range_rounded,
+          color: AppColors.brand,
+          title: 'هەفتەی ڕابردوو',
+          value: '',
+          onTap: open,
         ),
       _ReportRow(
         key: const ValueKey('stat-dashboard'),
