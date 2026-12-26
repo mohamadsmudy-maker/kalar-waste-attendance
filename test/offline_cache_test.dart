@@ -15,12 +15,27 @@ void main() {
     final b = await OfflineCache.fetch('teams', () async => throw const SocketException('Failed host lookup'));
     expect((b as List).first['name'], 'سەر جادە');
     expect(OfflineCache.offline.value, isTrue);
+    OfflineCache.offline.value = false; // ئینتەرنێت گەڕایەوە
     await OfflineCache.fetch('teams', () async => []);
     expect(OfflineCache.offline.value, isFalse, reason: 'back online');
   });
 
   test('offline with nothing saved: the error is shown', () async {
     expect(() => OfflineCache.fetch('never', () async => throw const SocketException('x')), throwsA(isA<SocketException>()));
+  });
+
+  test('known offline: instant cache without network call', () async {
+    await OfflineCache.fetch('teams', () async => [{'key': 'st'}]);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    OfflineCache.offline.value = true;
+    var networkCalled = false;
+    final b = await OfflineCache.fetch('teams', () async {
+      networkCalled = true;
+      throw const SocketException('x');
+    });
+    expect(networkCalled, isFalse, reason: 'known offline skips network');
+    expect((b as List).first['key'], 'st');
+    OfflineCache.offline.value = false;
   });
 
   test('server errors (not network) are never hidden by the cache', () async {

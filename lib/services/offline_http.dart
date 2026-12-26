@@ -89,12 +89,23 @@ class OfflineHttpClient extends http.BaseClient {
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     if (!isReadRequest(request)) return _inner.send(request);
     final key = keyOf(request);
+    // بێ ئینتەرنێت: یەکسەر لە هەڵگیراوەوە بیدەرەوە (٠ چاوەڕوان)
+    if (OfflineCache.offline.value) {
+      final c = await _read(key);
+      if (c != null) {
+        cacheHits++;
+        OfflineCache.savedAt = c.at;
+        debugPrint('📴 offline (instant): ${request.url.path} from cache (${c.at})');
+        return http.StreamedResponse(Stream.value(c.body), c.status,
+            contentLength: c.body.length, request: request, headers: c.headers);
+      }
+    }
     try {
-      final resp = await _inner.send(request).timeout(timeout);
+      final fast = OfflineCache.offline.value;
+      final resp = await _inner.send(request).timeout(fast ? const Duration(seconds: 2) : timeout);
       final bytes = await resp.stream.toBytes();
       if (resp.statusCode >= 200 && resp.statusCode < 300) {
         OfflineCache.offline.value = false;
-        // ئینتەرنێت گەڕایەوە: کارە هەڵگیراوەکان یەکسەر دەنێردرێن
         if (Outbox.pending.value > 0) unawaited(Outbox.flush());
         unawaited(_write(key, resp.statusCode, resp.headers, bytes));
       }
@@ -125,8 +136,8 @@ class OfflineHttpClient extends http.BaseClient {
   // مۆبایل/ویندۆز: فایل لە فۆڵدەری ئەپ (بۆ زانیاریی گەورە)؛ وێب: SharedPreferences (تەنها بچووک)
 
   static const _keep = {'content-type', 'content-range'};
-  static const _maxFiles = 600;
-  static const _maxWebBytes = 300 * 1024;
+  static const _maxFiles = 1200;
+  static const _maxWebBytes = 500 * 1024;
 
   static Future<Directory?> _dir() async {
     if (kIsWeb) return null;

@@ -19,6 +19,7 @@ import '../services/offline_cache.dart';
 import '../services/auth_service.dart';
 import '../services/device_id.dart';
 import '../services/features.dart';
+import '../services/prefetch.dart';
 import '../services/server_clock.dart';
 import '../widgets/splash_emblem.dart';
 import 'admin/admin_screen.dart';
@@ -108,6 +109,8 @@ class _HomeGateState extends State<HomeGate> {
         }
       }
       _setStatus('ئامادەیە');
+      // 📦 پێشخستنی زانیاریی گرنگ بۆ کاتی بێ ئینتەرنێت
+      if (me != null) unawaited(Prefetch.run());
       await minShow;
       if (mounted) {
         setState(() {
@@ -117,6 +120,12 @@ class _HomeGateState extends State<HomeGate> {
       }
     } catch (e) {
       debugPrint('⚠️ me: $e');
+      // بێ ئینتەرنێت و چووەتە ژوورەوە: لە هەڵگیراوەوە بیکەرەوە
+      if (isNetworkError(e) && AuthService.signedIn && _me != null) {
+        OfflineCache.offline.value = true;
+        if (mounted) setState(() => _loading = false);
+        return;
+      }
       if (mounted) setState(() => _error = true);
     } finally {
       if (mounted) setState(() => _loading = false);

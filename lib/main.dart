@@ -15,10 +15,12 @@ import 'screens/home_gate.dart';
 import 'services/app_settings.dart';
 import 'services/attendance_service.dart';
 import 'services/error_reporter.dart';
+import 'services/connectivity.dart';
 import 'services/offline_cache.dart';
 import 'services/offline_http.dart';
 import 'services/outbox.dart';
 import 'services/duty_service.dart';
+import 'services/prefetch.dart';
 import 'services/server_clock.dart';
 import 'services/store_service.dart' show StoreService;
 import 'theme.dart';
@@ -50,6 +52,8 @@ Future<void> main() async {
       if (!OfflineCache.offline.value) sendEverythingKept();
     });
     ErrorReporter.install();
+    // 📶 پشکنینی ئینتەرنێت: زوو دەزانێت و زوو دەگەڕێتەوە
+    await AppConnectivity.init();
   }
   runApp(const WasteAttendanceApp(configured: _url != '' && _key != ''));
 }
@@ -62,6 +66,8 @@ void sendEverythingKept() {
     unawaited(Outbox.flush());
   }
   unawaited(DutyService.instance.flush());
+  // ئینتەرنێت گەڕایەوە: زانیارییە گرنگەکان نوێ بکەرەوە
+  unawaited(Prefetch.run());
 }
 
 /// بۆ پیشاندانی پەنجەرە لە دەرەوەی پەڕەکان (بۆ نموونە لە نووسراوی خوارەوە)
@@ -182,7 +188,7 @@ class OfflineBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([OfflineCache.offline, OfflineQueue.pending, Outbox.pending, Outbox.failed]),
+    listenable: Listenable.merge([OfflineCache.offline, OfflineQueue.pending, Outbox.pending, Outbox.failed, AppConnectivity.online]),
     builder: (context, _) {
       final off = OfflineCache.offline.value;
       final queued = OfflineQueue.pending.value;

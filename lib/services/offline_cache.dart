@@ -52,12 +52,21 @@ class OfflineCache {
   static Future<dynamic> fetch(String key, Future<dynamic> Function() network,
       {Duration timeout = const Duration(seconds: 15)}) async {
     final k = _key(key);
+    // بێ ئینتەرنێت و زانیاریی هەڵگیراو هەیە: یەکسەر بیدەرەوە، پاشان لە باکگراوند نوێبکەرەوە
+    if (offline.value) {
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getString(k);
+      if (raw != null) {
+        final m = jsonDecode(raw) as Map;
+        savedAt = DateTime.tryParse('${m['at']}');
+        debugPrint('📴 offline (instant): $key from cache ($savedAt)');
+        return m['data'];
+      }
+    }
     try {
       final hits = OfflineHttpClient.cacheHits;
-      // دەزانین ئینتەرنێت نییە و وەشانێک هەیە: چاوەڕێی درێژ مەکە، ئەپەکە با خێرا بکرێتەوە
-      final short = offline.value && (await SharedPreferences.getInstance()).containsKey(k);
-      final data = await network().timeout(short ? const Duration(seconds: 4) : timeout);
-      // ئەگەر وەڵامەکە لە هەڵگیراوی http ـەوە بوو، هێشتا بێ ئینتەرنێتین
+      final fast = offline.value;
+      final data = await network().timeout(fast ? const Duration(seconds: 2) : timeout);
       if (OfflineHttpClient.cacheHits == hits) offline.value = false;
       unawaited(SharedPreferences.getInstance().then((p) =>
           p.setString(k, jsonEncode({'at': DateTime.now().toIso8601String(), 'data': data})).catchError((_) => false)));
@@ -73,6 +82,21 @@ class OfflineCache {
       debugPrint('📴 offline: $key from cache ($savedAt)');
       return m['data'];
     }
+  }
+
+  /// نوێکردنەوەی هەڵگیراو لە باکگراوند (کاتێک ئینتەرنێت گەڕایەوە)
+  static Future<void> refreshAll() async {
+    for (final fn in _refreshCallbacks) {
+      try {
+        await fn();
+      } catch (_) {}
+    }
+  }
+
+  static final _refreshCallbacks = <Future<void> Function()>[];
+
+  static void addRefreshCallback(Future<void> Function() fn) {
+    _refreshCallbacks.add(fn);
   }
 
   /// لە کاتی چوونەدەرەوە
