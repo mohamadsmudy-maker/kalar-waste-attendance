@@ -142,7 +142,10 @@ void main() {
     for (final l in ['ڕاپۆرت', 'کارمەندان', 'ڕێکخستن']) {
       expect(find.text(l), findsWidgets);
     }
-    expect(find.text('ئەکاونتەکان'), findsNothing);
+    // «سیستەم»: ڕێکخستن + سێ کورتەڕێ
+    for (final l in ['ئەکاونتەکان', 'وێنەی سەرەکی', 'لیستەکان بە Excel']) {
+      expect(find.text(l), findsOneWidget, reason: l);
+    }
     expect(find.text('کۆنترۆڵ'), findsNothing);
     await t.binding.setSurfaceSize(null);
   });

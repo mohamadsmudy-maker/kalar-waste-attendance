@@ -61,6 +61,7 @@ import 'leaves_tab.dart';
 import 'payroll_import_screen.dart';
 import 'quick_search.dart';
 import 'excel_import_screen.dart';
+import 'excel_lists_panel.dart';
 import 'staff_import_screen.dart';
 import '../../services/import_lists.dart';
 import 'stats_tab.dart';
@@ -385,12 +386,15 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   /// بەشەکانی دەرەوەی تابەکان (پەڕەی جیا دەکەنەوە)
   static const _store = -1, _workshop = -2, _reports = -3, _gas = -4, _places = -5, _shiftWork = -6, _announce = -7, _map = -8;
 
+  /// کورتەڕێکانی «سیستەم»: بۆ بەشێکی ناوەوە دەچن (ئەکاونت، وێنەی سەرەکی) یان پەڕەیەک (Excel)
+  static const _accountsLink = -9, _facesLink = -10, _excelLists = -11;
+
   /// گرووپی بەشەکان، بۆ ئەوەی هەر شتێک بە ئاسانی بدۆزرێتەوە و تێکەڵ نەبن
   /// ڕیز: کاری ڕۆژانە ← کارمەندان ← مووچە ← ئۆتۆمبێل ← ڕێکخستنی سیستەم
   static const _groups = <(String, List<int>)>[
     ('کاری ڕۆژانە', [4, 1, 3, _announce, _places, _shiftWork, 5, _map]),
     ('ئۆتۆمبێل و مەخزەن', [7, _store, _gas, _workshop]),
-    ('سیستەم', [9]),
+    ('سیستەم', [9, _accountsLink, _facesLink, _excelLists]),
   ];
 
   /// بەشەکانی دەرەوەی تابەکان
@@ -403,9 +407,14 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     (Icons.more_time_rounded, 'کۆنترۆڵی شەفت', 0, _shiftWork),
     // بێ تیم، نەخشەکە هیچی بۆ پیشاندان نییە
     if (_teams?.isNotEmpty ?? false) (Icons.map_rounded, 'نەخشەی کرێکاران', 0, _map),
+    (Icons.manage_accounts_rounded, 'ئەکاونتەکان', _accountAsks, _accountsLink),
+    (Icons.face_retouching_natural_rounded, 'وێنەی سەرەکی', _facesWaiting, _facesLink),
+    (Icons.table_view_rounded, 'لیستەکان بە Excel', 0, _excelLists),
   ];
 
   Future<void> _openExtra(int i) async {
+    if (i == _accountsLink) return _goTab(8);
+    if (i == _facesLink) return _goTab(_faces);
     final name = '${_PageWatch.section}$i';
     // هەمان بەش کراوەیە: تەنها پەڕەکانی ناوەوەی دادەخرێن
     if (_pageOpen && (!await _closePages(keep: name) || _watch.open == i)) return;
@@ -417,6 +426,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _places => const WorkPlacesScreen(),
         _shiftWork => const ShiftWorkScreen(),
         _map => TrackingScreen(teams: _teams ?? const [], isAdmin: true),
+        _excelLists => const ExcelListsScreen(),
         _ => const WorkshopScreen(admin: true),
       },
       name: name,
@@ -442,7 +452,9 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           (icon: Icons.how_to_reg_rounded, label: 'داواکاری ئەکاونت', open: () => _goTab(_accountRequests)),
           (icon: Icons.face_retouching_natural_rounded, label: 'وێنەی سەرەکی', open: () => _goTab(_faces)),
           (icon: Icons.swap_horiz_rounded, label: 'گۆڕینی ئۆتۆمبێل', open: () => _goTab(_swaps)),
-          for (final (icon, label, _, i) in _extras) (icon: icon, label: label, open: () => _openExtra(i)),
+          for (final (icon, label, _, i) in _extras)
+            // ئەکاونت و وێنەی سەرەکی لە سەرەوە هەن
+            if (i != _accountsLink && i != _facesLink) (icon: icon, label: label, open: () => _openExtra(i)),
         ],
       );
 
@@ -728,12 +740,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     body: Row(children: [
       _AdminSidebar(
         sections: _sections,
-        groups: _groups,
+        // ئەکاونت لە ناو «کارمەندان» ی هەمان لیستە؛ لێرە جێی نییە
+        groups: [for (final (t, ids) in _groups) (t, [for (final i in ids) if (i != _accountsLink) i])],
         extras: _extras,
         watch: _watch,
         onTab: _goTab,
         onExtra: _openExtra,
-        onFaces: _openFaces,
         onProfile: () => _fromSide(_openMyProfile),
         onSettings: () => _fromSide(() => openSettings(_nav.context, SettingsRole.admin, help: const [HelpRole.admin])),
         onSignOut: () => confirmSignOut(context),
@@ -884,7 +896,6 @@ class _AdminSidebar extends StatelessWidget {
     required this.sections,
     required this.watch,
     required this.onTab,
-    required this.onFaces,
     required this.onProfile,
     required this.onSettings,
     required this.onSignOut,
@@ -903,7 +914,7 @@ class _AdminSidebar extends StatelessWidget {
 
   final _PageWatch watch;
   final ValueChanged<int> onTab;
-  final VoidCallback onFaces, onProfile, onSettings, onSignOut;
+  final VoidCallback onProfile, onSettings, onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -968,21 +979,10 @@ class _AdminSidebar extends StatelessWidget {
             Expanded(
               child: LayoutBuilder(builder: (context, box) {
                 final titles = groups.length * _titleHeight;
-                final rows = _items(tabs, 0).whereType<_SideItem>().length + 1;
-                final height = ((box.maxHeight - 16 - 13 - titles) / rows - _SideItem.gap).clamp(34.0, 40.0);
-                return ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
-                  ..._items(tabs, height, mini: mini),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 6),
-                    child: Divider(color: AppColors.asphaltLine, height: 1),
-                  ),
-                  _SideItem(
-                      mini: mini,
-                      height: height,
-                      icon: Icons.face_retouching_natural_rounded,
-                      label: 'وێنەی سەرەکی',
-                      onTap: onFaces),
-                ]);
+                final rows = _items(tabs, 0).whereType<_SideItem>().length;
+                final height = ((box.maxHeight - 16 - titles) / rows - _SideItem.gap).clamp(32.0, 40.0);
+                // وێنەی سەرەکی لە گرووپی «سیستەم» دایە
+                return ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: _items(tabs, height, mini: mini));
               }),
             ),
             // هەژمار هەمیشە لە خوارەوە دیارە، بێ ئەوەی لیستەکە بخشێنرێت

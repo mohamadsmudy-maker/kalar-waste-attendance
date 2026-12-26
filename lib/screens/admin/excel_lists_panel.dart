@@ -17,6 +17,18 @@ import '../attendance_widgets.dart';
 import 'excel_import_screen.dart';
 import 'staff_import_screen.dart';
 
+/// پەڕەی جیا (لە «سیستەم» ی پانێڵەوە)
+class ExcelListsScreen extends StatelessWidget {
+  const ExcelListsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: AppColors.paper,
+        appBar: AppBar(title: const Text('لیستەکان بە Excel')),
+        body: const ProPage(maxWidth: 900, children: [SizedBox(height: 16), ExcelListsPanel()]),
+      );
+}
+
 /// لیستێک لەم بەشەدا
 class ExcelList {
   const ExcelList(this.key, this.icon, this.title, this.columns, this.table);
