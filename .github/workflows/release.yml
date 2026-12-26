@@ -41,6 +41,21 @@ jobs:
       android: ${{ steps.v.outputs.android }}
       web: ${{ steps.v.outputs.web }}
     steps:
+      # ئەپەکە دەچێتە دەستی هەمووان: کلیلی نهێنی (service_role) هەرگیز نابێت تێیدا بێت
+      - name: Check the key
+        env:
+          KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          bad=0
+          case "$KEY" in
+            sb_secret_*) bad=1 ;;
+            eyJ*) p=$(cut -d. -f2 <<<"$KEY" | tr '_-' '/+'); while [ $(( ${#p} % 4 )) -ne 0 ]; do p="$p="; done
+                  if base64 -d <<<"$p" 2>/dev/null | grep -q service_role; then bad=1; fi ;;
+          esac
+          if [ "$bad" = 1 ]; then
+            echo "::error title=Secret key::SUPABASE_ANON_KEY کلیلی نهێنییە! هیچ شتێک دروست نەکرا. کلیلی publishable / anon دابنێ و کلیلە نهێنییەکە لە Supabase بگۆڕە."
+            exit 1
+          fi
       - id: v
         env:
           APP: ${{ secrets.SUPABASE_URL != '' && secrets.SUPABASE_ANON_KEY != '' }}
@@ -182,7 +197,8 @@ jobs:
           flutter build web --release \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
             --dart-define=APP_BUILD="$BUILD"
-          if grep -qaE "service_role|sb_secret_" build/web/main.dart.js; then
+          # (کتێبخانەی Supabase خۆی دەقی «sb_secret_» ی تێدایە، بۆیە تەنها کلیلێکی تەواو دەگیرێت)
+          if grep -qaE "sb_secret_[A-Za-z0-9_-]{16,}" build/web/main.dart.js; then
             echo "::error::secret key found in the web build"; exit 1
           fi
       - uses: actions/setup-node@v4

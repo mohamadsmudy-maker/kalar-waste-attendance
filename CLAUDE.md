@@ -34,6 +34,9 @@ Flutter + Supabase app for the Kalar waste department. It covers attendance, pay
   - `store_moves` kinds are in, out, return and adjust.
   - An out with a `lot_id` is supervisor→worker and does not reduce stock.
   - Lots take stock at creation; lot returns give it back.
+- A job that adds rows goes through `Once` (`lib/services/once.dart`) and a case in the SQL function `once()`, so a weak connection cannot record it twice.
+- New tables are in the backup by themselves (`backup_index`). Leave one out only by name in `_backup_skip()`.
+- On the computer, pages open beside the side list: in the admin panel push with `_push` / `_nav`, not with `Navigator.of(context)`.
 - Edit Dart files with targeted edits. A formatter hook may split one-line `if` statements; fix any resulting `curly_braces` lints.
 
 ## Checks before committing

@@ -30,6 +30,15 @@ function Set-GitHub($kind, $name, [byte[]]$bytes) {
         Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
     }
 }
+# کلیلی service_role یان sb_secret: نابێت هەرگیز بچێتە ناو ئەپەکە
+function Test-SecretKey($key) {
+    if ($key -like 'sb_secret_*') { return $true }
+    $parts = "$key" -split '\.'
+    if ($parts.Count -ne 3) { return $false }
+    $body = $parts[1].Replace('-', '+').Replace('_', '/')
+    $body += '=' * ((4 - $body.Length % 4) % 4)
+    try { return [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($body)) -match 'service_role' } catch { return $false }
+}
 function Set-Text($kind, $name, $text) { Set-GitHub $kind $name ([Text.Encoding]::UTF8.GetBytes($text)) }
 
 # ── GitHub CLI ──
@@ -53,7 +62,7 @@ Write-Host "📦 $repo" -ForegroundColor Cyan
 # ── ١. Supabase ──
 if (-not (Test-Path "supabase_config.json")) { Stop-WithError "فایلی supabase_config.json نییە." }
 $cfg = Get-Content "supabase_config.json" -Raw -Encoding UTF8 | ConvertFrom-Json
-if ($cfg.SUPABASE_ANON_KEY -match 'service_role|^sb_secret_') { Stop-WithError "کلیلی نهێنی (service_role) لە supabase_config.json ـدایە! کلیلی anon / publishable دابنێ." }
+if (Test-SecretKey $cfg.SUPABASE_ANON_KEY) { Stop-WithError "کلیلی نهێنی (service_role) لە supabase_config.json ـدایە! کلیلی anon / publishable دابنێ." }
 Set-Text secret SUPABASE_URL $cfg.SUPABASE_URL
 Set-Text secret SUPABASE_ANON_KEY $cfg.SUPABASE_ANON_KEY
 $done += "Supabase (بیلدی Windows)"
