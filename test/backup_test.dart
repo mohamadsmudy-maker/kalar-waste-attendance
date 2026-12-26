@@ -74,6 +74,18 @@ void main() {
     expect(day('2026-12-27').existsSync(), isTrue);
   });
 
+  test('switched off on a shared computer: only by hand', () async {
+    await AutoBackup.setOn(false);
+    await AutoBackup.daily();
+    expect(saved, isEmpty);
+    expect(await AutoBackup.run(), isTrue);
+    expect(saved.length, 1);
+    await AutoBackup.setOn(true);
+    AutoBackup.clock = () => DateTime(2026, 12, 27, 7);
+    await AutoBackup.daily();
+    expect(saved.length, 2);
+  });
+
   test('a table that cannot be read: not called a backup, and yesterday stays', () async {
     await AutoBackup.run();
     AutoBackup.clock = () => DateTime(2026, 12, 27, 7);
@@ -85,6 +97,12 @@ void main() {
     expect(saved.length, 1);
     expect(day('2026-12-27').existsSync(), isFalse);
     expect(day('2026-12-26').existsSync(), isTrue);
+    // نیوەکە هەڵدەگیرێت، بە ناوێکی تر، و دواتر کە تەواوەکە هات لادەبرێت
+    expect(table(day('2026-12-27-incomplete'), 'workers').length, 4500);
+    Backup.rows = (t, from, limit) async => db[t]!.skip(from).take(limit).toList();
+    await AutoBackup.daily();
+    expect(day('2026-12-27').existsSync(), isTrue);
+    expect(day('2026-12-27-incomplete').existsSync(), isFalse);
   });
 
   test('no internet in the middle: tries again at the next check', () async {

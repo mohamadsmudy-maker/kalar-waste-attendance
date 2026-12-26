@@ -1,0 +1,46 @@
+# 🌍 گواستنەوە بۆ پڕۆژەیەکی نوێی Supabase (فرانکفۆرت). تەنها بە دەست، یەک جار. ڕێنمایی: README.
+#
+# نهێنییە کاتییەکان (دوای گواستنەوە بیانسڕەوە):
+#   SUPABASE_DB_URL   پڕۆژەی کۆن (پێشتر بۆ یەدەگ دانراوە)
+#   NEW_DB_URL        پڕۆژەی نوێ: Connect → Session pooler
+#   OLD_SERVICE_KEY، NEW_SERVICE_KEY   بۆ گواستنەوەی وێنەکان (Settings → API keys → secret)
+#
+# پڕۆژە کۆنەکە تەنها دەخوێنرێتەوە. دەکرێت چەند جارێک دووبارە بکرێتەوە.
+name: Move to a new region
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'بۆ دڵنیابوون بنووسە: MOVE'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: move-region
+
+jobs:
+  move:
+    if: inputs.confirm == 'MOVE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Postgres 17 tools
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+      - name: Move
+        env:
+          PGBIN: /usr/lib/postgresql/17/bin/
+          OLD_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          NEW_DB_URL: ${{ secrets.NEW_DB_URL }}
+          OLD_SERVICE_KEY: ${{ secrets.OLD_SERVICE_KEY }}
+          NEW_SERVICE_KEY: ${{ secrets.NEW_SERVICE_KEY }}
+        run: tool/move_region.sh

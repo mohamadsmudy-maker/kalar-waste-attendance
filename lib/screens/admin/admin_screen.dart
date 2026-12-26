@@ -421,7 +421,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
 
   /// 🔎 گەڕانی خێرا: کارمەند، ئۆتۆمبێل و هەموو بەشەکان
   void _search() => QuickSearch.show(
-        context,
+        // ئەنجامەکە (پرۆفایلی کارمەند، ئۆتۆمبێل) لە تەنیشت لیستی لای ڕاستەوە دەکرێتەوە
+        _nav.context,
         teams: _teams ?? const [],
         shifts: _shifts,
         sections: [

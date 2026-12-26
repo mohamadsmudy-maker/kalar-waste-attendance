@@ -31,6 +31,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'best_fix.dart';
 import 'device_id.dart';
 import 'features.dart';
+import 'photo_shrink.dart';
 import 'precise_location.dart';
 import 'server_clock.dart';
 
@@ -974,7 +975,8 @@ class DutyService extends ChangeNotifier {
     try {
       await Supabase.instance.client.storage
           .from('selfies')
-          .upload(name, file, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+          .uploadBinary(name, await shrinkSelfie(await file.readAsBytes()),
+              fileOptions: const FileOptions(contentType: 'image/jpeg'));
     } on StorageException catch (e) {
       // پێشتر بار کراوە (وەڵامەکە نەگەیشتبوو)
       if (e.statusCode == '409' || e.message.toLowerCase().contains('exist')) return;

@@ -7,7 +7,9 @@ import 'package:kalar_waste_attendance/screens/tracking_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/admin_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/announcements_screen.dart';
 import 'package:kalar_waste_attendance/screens/places/work_places_screen.dart';
+import 'package:kalar_waste_attendance/screens/admin/quick_search.dart';
 import 'package:kalar_waste_attendance/screens/admin/weekly_screen.dart';
+import 'package:kalar_waste_attendance/screens/worker_profile_screen.dart';
 import 'package:kalar_waste_attendance/services/admin_tools.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/widgets/pro_bottom_nav.dart';
@@ -275,6 +277,30 @@ void main() {
     expect(find.byType(AnnouncementsScreen, skipOffstage: false), findsNothing);
     expect(active('ڕۆژانە'), isTrue);
     expect(t.takeException(), isNull);
+    await t.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('computer: a person found by search opens beside the side list', (t) async {
+    QuickSearch.workersLoader = () async => const [AttWorker(id: 5, team: 'bazar', name: 'هێمن عومەر')];
+    QuickSearch.vehiclesLoader = () async => const [];
+    addTearDown(() {
+      QuickSearch.workersLoader = null;
+      QuickSearch.vehiclesLoader = null;
+    });
+    await t.binding.setSurfaceSize(const Size(1536, 793));
+    await t.pumpWidget(const MaterialApp(home: AdminAttendanceScreen(preview: (teams, shifts))));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.byKey(const Key('admin-search')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, 'هێمن');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.text('هێمن عومەر').last);
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(WorkerProfileScreen), findsOneWidget);
+    expect(find.byKey(const Key('admin-side')).hitTestable(), findsOneWidget);
+    expect(t.getSize(find.byType(WorkerProfileScreen)).width, 1536 - 252);
     await t.binding.setSurfaceSize(null);
   });
 }

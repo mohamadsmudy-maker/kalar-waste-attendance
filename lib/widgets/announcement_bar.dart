@@ -9,12 +9,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/announcement_service.dart';
 import '../services/attendance_service.dart';
+import '../services/push_service.dart';
 import '../theme.dart';
 import 'app_window.dart';
 import 'pro_ui.dart';
 import 'refresh_bus.dart';
 
-/// خۆی باری دەکات و هەر ٥ خولەک جارێک (و کاتێک ئەپەکە دەگەڕێتەوە سەر شاشە) نوێی دەکاتەوە
+/// خۆی باری دەکات؛ کاتێک ئەپەکە دەگەڕێتەوە سەر شاشە یان پەیامێکی Firebase دێت یەکسەر نوێ دەبێتەوە،
+/// و تا لەسەر شاشەیە هەر ١٠ خولەک جارێک
 class AnnouncementBar extends StatefulWidget {
   const AnnouncementBar({super.key, this.margin = const EdgeInsets.fromLTRB(12, 10, 12, 2)});
 
@@ -32,20 +34,31 @@ class _AnnouncementBarState extends State<AnnouncementBar> with RefreshOn {
   static const _kSeen = 'announcements.seen';
   List<Announcement> _items = const [];
   Timer? _timer;
+  bool _onScreen = true;
   late final AppLifecycleListener _life;
 
   @override
   void initState() {
     super.initState();
     _load();
-    _timer = Timer.periodic(const Duration(minutes: 5), (_) => _load());
-    _life = AppLifecycleListener(onResume: _load);
+    _timer = Timer.periodic(const Duration(minutes: 10), (_) {
+      if (_onScreen) _load();
+    });
+    _life = AppLifecycleListener(
+      onResume: () {
+        _onScreen = true;
+        _load();
+      },
+      onHide: () => _onScreen = false,
+    );
+    PushService.received.addListener(_load);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
     _life.dispose();
+    PushService.received.removeListener(_load);
     super.dispose();
   }
 

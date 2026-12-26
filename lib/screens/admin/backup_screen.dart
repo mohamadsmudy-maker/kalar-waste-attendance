@@ -166,12 +166,17 @@ class _BackupScreenState extends State<BackupScreen> {
   Widget _computer() => ValueListenableBuilder(
         valueListenable: AutoBackup.state,
         builder: (context, s, _) => ProPanel(title: 'خۆکار لەسەر ئەم کۆمپیوتەرە', icon: Icons.computer_rounded, children: [
-          ProLinkTile(
+          ProSwitchTile(
+            key: const Key('backup-auto'),
             icon: Icons.event_repeat_rounded,
             title: 'ڕۆژی جارێک',
-            subtitle: s.at == null
-                ? 'کاتێک ئەپەکە کراوە بێت، خۆی یەدەگ دەگرێت'
-                : 'دوایین جار: ${attAgo(s.at!, time: true)}. ${AutoBackup.keepDays} ڕۆژی دوایی و یەکەمی هەر مانگێک دەمێننەوە',
+            subtitle: !s.on
+                ? 'کوژاوەتەوە. لە کۆمپیوتەرێکی هاوبەشدا باشترە وا بێت'
+                : s.at == null
+                    ? 'کاتێک ئەپەکە کراوە بێت، خۆی یەدەگ دەگرێت'
+                    : 'دوایین جار: ${attAgo(s.at!, time: true)}. ${AutoBackup.keepDays} ڕۆژی دوایی و یەکەمی هەر مانگێک دەمێننەوە',
+            value: s.on,
+            onChanged: AutoBackup.setOn,
           ),
           if (s.error != null)
             ProLinkTile(icon: Icons.warning_amber_rounded, color: attRed, title: 'کێشەیەک هەیە', subtitle: s.error),

@@ -28,6 +28,9 @@ class PushService {
   /// true کاتێک تۆکن پاشەکەوت کرا و سێرڤەر ئامادەیە (ئیتر ئاگادارکردنەوەی ناوخۆیی پێویست نییە)
   static bool active = false;
 
+  /// پەیامێک گەیشت کاتێک ئەپەکە کراوە بوو: لیستەکان یەکسەر نوێ دەبنەوە، بێ ئەوەی هەر خولەکێک بپرسن
+  static final received = ValueNotifier<int>(0);
+
   static String? _token;
 
   static bool get _supported => !kIsWeb && Platform.isAndroid;
@@ -63,6 +66,7 @@ class PushService {
 
       // ئەپ کراوەیە: Firebase خۆی پیشانی نادات، بۆیە بە ئاگادارکردنەوەی ناوخۆیی پیشانی دەدەین
       FirebaseMessaging.onMessage.listen((m) {
+        received.value++;
         final n = m.notification;
         if (n == null) return;
         unawaited(AdminAlerts.showLocal(m.data['key'] ?? '', n.title ?? '', n.body ?? ''));

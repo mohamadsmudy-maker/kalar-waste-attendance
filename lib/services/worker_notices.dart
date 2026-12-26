@@ -2,8 +2,8 @@
 //
 // 🔔 ئاگادارکردنەوەی کرێکار: کاتێک چاودێر ئامادەنەبوونی دەدات (بۆ نموونە «زوو ڕۆیشتەوە»)
 // یان لێبڕینی دەکات، کرێکار ئاگادارییەک لەسەر مۆبایلەکەی وەردەگرێت و لە ئەپەکەدا
-// لیستی ئەو ڕۆژانە دەبینێت. تا ئەپەکە کراوە بێت هەر خولەکێک جارێک دەپشکنێت، و هەر کاتێک
-// ئەپەکە دەگەڕێتەوە سەر شاشە (پێویست ناکات دابخرێت و بکرێتەوە).
+// لیستی ئەو ڕۆژانە دەبینێت. کاتێک ئەپەکە دەگەڕێتەوە سەر شاشە، یان پەیامێکی Firebase دێت، یەکسەر نوێ دەبێتەوە؛
+// جگە لەوە تەنها جار جار دەپرسێت ([every])، چونکە 190 مۆبایل کە هەر خولەکێک بپرسن ئینتەرنێت و پاتری دەخۆن.
 import 'app_settings.dart';
 import 'dart:async';
 import 'dart:io';
@@ -42,12 +42,33 @@ class WorkerNotices {
   static Timer? _timer;
   static AppLifecycleListener? _life;
   static bool _busy = false;
+  static bool _onScreen = true;
+  static DateTime? _asked;
+
+  /// هەر چەند خولەک جارێک بپرسێت؟ null = مەپرسە.
+  /// Firebase کار بکات: سێرڤەر خۆی دەینێرێت، و لە پشتەوە هیچ پرسیارێک پێویست نییە.
+  static Duration? every({required bool push, required bool onScreen}) => push
+      ? (onScreen ? const Duration(minutes: 15) : null)
+      : (onScreen ? const Duration(minutes: 3) : const Duration(minutes: 10));
 
   static void start() {
     _timer?.cancel();
     unawaited(refresh());
-    _timer = Timer.periodic(const Duration(minutes: 1), (_) => refresh());
-    _life ??= AppLifecycleListener(onResume: () => unawaited(refresh()));
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      final gap = every(push: PushService.active, onScreen: _onScreen);
+      final last = _asked;
+      if (gap != null && (last == null || DateTime.now().difference(last) >= gap)) unawaited(refresh());
+    });
+    _life ??= AppLifecycleListener(
+      onResume: () {
+        _onScreen = true;
+        unawaited(refresh());
+      },
+      onHide: () => _onScreen = false,
+    );
+    PushService.received
+      ..removeListener(refresh)
+      ..addListener(refresh);
   }
 
   static void stop() {
@@ -55,11 +76,13 @@ class WorkerNotices {
     _timer = null;
     _life?.dispose();
     _life = null;
+    PushService.received.removeListener(refresh);
   }
 
   static Future<void> refresh() async {
     if (_busy) return;
     _busy = true;
+    _asked = DateTime.now();
     try {
       final list = await loader();
       current.value = list;

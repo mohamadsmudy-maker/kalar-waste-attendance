@@ -118,7 +118,10 @@ class Backup {
 
 /// دۆخی یەدەگی خۆکار لەسەر ئەم کۆمپیوتەرە
 class AutoBackupState {
-  const AutoBackupState({this.running = false, this.at, this.error, this.folder});
+  const AutoBackupState({this.on = true, this.running = false, this.at, this.error, this.folder});
+
+  /// لەسەر ئەم کۆمپیوتەرە چالاکە؟
+  final bool on;
   final bool running;
 
   /// دوایین یەدەگی سەرکەوتوو لەسەر ئەم کۆمپیوتەرە
@@ -132,7 +135,7 @@ class AutoBackup {
   AutoBackup._();
 
   static const folderName = 'Kalar-Backup';
-  static const _kLast = 'backup.last';
+  static const _kLast = 'backup.last', _kOn = 'backup.auto';
 
   /// هەموو ڕۆژەکانی مانگێک دەمێننەوە؛ لە کۆنتر: یەکەمی هەر مانگێک بۆ هەمیشە
   static const keepDays = 30;
@@ -170,8 +173,20 @@ class AutoBackup {
       debugFolder ?? Directory('${(await getApplicationDocumentsDirectory()).path}${Platform.pathSeparator}$folderName');
 
   static Future<void> _restore() async {
-    final at = DateTime.tryParse((await SharedPreferences.getInstance()).getString(_kLast) ?? '');
-    state.value = AutoBackupState(at: at, folder: (await folder()).path);
+    try {
+      final p = await SharedPreferences.getInstance();
+      state.value = AutoBackupState(
+          on: p.getBool(_kOn) ?? true, at: DateTime.tryParse(p.getString(_kLast) ?? ''), folder: (await folder()).path);
+    } catch (e) {
+      debugPrint('⚠️ auto backup state: $e');
+    }
+  }
+
+  /// کۆمپیوتەرێکی هاوبەش: یەدەگی خۆکار لێرە بکوژێنەوە (فایلەکە مووچە و زانیاریی کەسیی تێدایە)
+  static Future<void> setOn(bool on) async {
+    await (await SharedPreferences.getInstance()).setBool(_kOn, on);
+    final s = state.value;
+    state.value = AutoBackupState(on: on, at: s.at, error: s.error, folder: s.folder);
   }
 
   static bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
@@ -181,7 +196,9 @@ class AutoBackup {
   /// ئەمڕۆ هێشتا نەکراوە؟ → بیکە
   static Future<void> daily() async {
     if (!available) return;
-    final last = DateTime.tryParse((await SharedPreferences.getInstance()).getString(_kLast) ?? '');
+    final p = await SharedPreferences.getInstance();
+    if (p.getBool(_kOn) == false) return;
+    final last = DateTime.tryParse(p.getString(_kLast) ?? '');
     if (last != null && _sameDay(last, clock())) return;
     await run();
   }
@@ -193,12 +210,16 @@ class AutoBackup {
   static Future<bool> _run(void Function(String, int)? onProgress) async {
     final before = state.value;
     final dir = await folder();
-    state.value = AutoBackupState(running: true, at: before.at, folder: dir.path);
+    state.value = AutoBackupState(on: before.on, running: true, at: before.at, folder: dir.path);
     try {
       final b = await Backup.build(onProgress: onProgress);
-      if (!b.complete) throw 'ئەم بەشانە نەهێنران: ${b.missing.join('، ')}';
       dir.createSync(recursive: true);
       final now = clock();
+      if (!b.complete) {
+        // نیوەی باشترە لە هیچ، بەڵام بە ناوێکی تر: نە جێی یەدەگێکی تەواو دەگرێتەوە و نە وەک یەدەگ دەژمێردرێت
+        File('${dir.path}${Platform.pathSeparator}kalar-${_ymd(now)}-incomplete.zip').writeAsBytesSync(b.bytes, flush: true);
+        throw 'یەدەگەکە تەواو نییە؛ نەهێنران: ${b.missing.join('، ')}';
+      }
       final file = File('${dir.path}${Platform.pathSeparator}kalar-${_ymd(now)}.zip');
       // یەکەم جار بە ناوێکی کاتی: پچڕانێک نابێت یەدەگی پێشوو تێک بدات
       final part = File('${file.path}.part')..writeAsBytesSync(b.bytes, flush: true);
@@ -211,6 +232,7 @@ class AutoBackup {
       // سێرڤەر دەزانێت یەدەگ هەیە (بۆ «ئامادەبوونی خستنەکار» لە مۆبایلیش)
       await Backup.saved(b.rows, folderName).catchError((Object e) => debugPrint('⚠️ backup saved: $e'));
       state.value = AutoBackupState(
+        on: before.on,
         at: now,
         folder: dir.path,
         error: failedFiles == 0 ? null : '$failedFiles وێنە دانەبەزین؛ جاری داهاتوو دووبارە هەوڵ دەدرێتەوە',
@@ -218,7 +240,7 @@ class AutoBackup {
       return true;
     } catch (e) {
       debugPrint('⚠️ auto backup: $e');
-      state.value = AutoBackupState(at: before.at, folder: dir.path, error: '$e');
+      state.value = AutoBackupState(on: before.on, at: before.at, folder: dir.path, error: '$e');
       return false;
     }
   }
@@ -235,12 +257,16 @@ class AutoBackup {
   }
 
   static final _name = RegExp(r'^kalar-(\d{4})-(\d\d)-(\d\d)\.zip$');
+  static final _half = RegExp(r'^kalar-\d{4}-\d\d-\d\d-incomplete\.zip$');
 
   /// تەنها یەدەگە کۆنەکانی خۆمان دەسڕدرێنەوە؛ هەر فایلێکی تر دەستی لێ نادرێت
   static void _prune(Directory dir, DateTime now) {
     final days = <(DateTime, File)>[];
     for (final f in dir.listSync().whereType<File>()) {
-      final m = _name.firstMatch(f.uri.pathSegments.last);
+      final name = f.uri.pathSegments.last;
+      // ئێستا یەدەگێکی تەواو هەیە: نیوەکان پێویست نین
+      if (_half.hasMatch(name)) f.deleteSync();
+      final m = _name.firstMatch(name);
       if (m != null) days.add((DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!)), f));
     }
     days.sort((a, b) => a.$1.compareTo(b.$1));
