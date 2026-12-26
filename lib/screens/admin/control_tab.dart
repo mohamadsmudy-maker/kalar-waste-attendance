@@ -13,14 +13,15 @@ import 'package:file_selector/file_selector.dart';
 import '../../services/admin_tools.dart';
 import '../../services/push_service.dart';
 import '../../services/attendance_service.dart';
+import '../../services/backup_service.dart';
 import '../../services/features.dart';
 import '../../services/guides_pdf.dart';
-import '../../services/file_export.dart';
 import '../../services/ops_service.dart';
 import '../attendance_widgets.dart';
 import '../places/work_places_screen.dart';
 import 'app_errors_screen.dart';
 import 'audit_screen.dart';
+import 'backup_screen.dart';
 import 'readiness_screen.dart';
 import '../../theme.dart';
 import '../../widgets/att_alert.dart';
@@ -42,7 +43,6 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
   bool _saving = false;
   bool _dirty = false;
   bool _cleaning = false;
-  String? _backupProgress;
 
   @override
   bool get wantKeepAlive => true;
@@ -195,24 +195,6 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
       }
     } finally {
       if (mounted) setState(() => _publishing = false);
-    }
-  }
-
-  Future<void> _backup() async {
-    setState(() => _backupProgress = 'ئامادەکردن…');
-    try {
-      final bytes = await Backup.build(onProgress: (t, n) {
-        if (mounted) setState(() => _backupProgress = '$t: $n ڕیز');
-      });
-      final now = DateTime.now();
-      final name = 'backup_${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}.zip';
-      final path = await exportFile(bytes, name, mime: 'application/zip', subject: 'Backup', open: false);
-      if (mounted) attSnack(context, path == null ? 'پشتگیری ئامادەیە ✅' : 'پاشەکەوت کرا ✅ $path');
-    } catch (e) {
-      debugPrint('⚠️ backup: $e');
-      if (mounted) attSnack(context, friendlyError(e), ok: false);
-    } finally {
-      if (mounted) setState(() => _backupProgress = null);
     }
   }
 
@@ -526,11 +508,12 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AuditScreen()))),
                   _tool(
                       Icons.backup_rounded,
-                      'پشتگیری (Backup)',
-                      _backupProgress ??
-                          'هەموو داتاکان دەکاتە فایلێکی zip. هەفتانە جارێک بیکە و لە شوێنێکی پارێزراو هەڵیبگرە.',
-                      _backupProgress != null ? _spin : const Icon(Icons.download_rounded),
-                      _backupProgress != null ? null : _backup),
+                      'یەدەگ (Backup)',
+                      AutoBackup.available
+                          ? 'ئەم کۆمپیوتەرە ڕۆژی جارێک خۆی یەدەگ دەگرێت'
+                          : 'دوایین یەدەگ، و گرتنی یەدەگی نوێ',
+                      const Icon(Icons.chevron_right_rounded),
+                      () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BackupScreen()))),
                   _tool(
                       Icons.system_update_rounded,
                       'وەشانی نوێی ئەپ (APK)',

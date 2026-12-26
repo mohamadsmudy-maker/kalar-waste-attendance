@@ -39,6 +39,7 @@ void main() {
     expect(find.byKey(const Key('ready-workers_no_account')), findsOneWidget);
     expect(find.byKey(const Key('ready-no_store_keeper')), findsOneWidget);
     expect(find.byKey(const Key('ready-ok-staff_no_account')), findsOneWidget);
+    expect(find.text('هەموو ستافێک ئەکاونتی هەیە'), findsOneWidget, reason: 'a finished item says what is right');
     expect(find.text('سارا'), findsOneWidget);
     await t.tap(find.byKey(const Key('ready-fix-workers_no_account')));
     await t.pumpAndSettle();

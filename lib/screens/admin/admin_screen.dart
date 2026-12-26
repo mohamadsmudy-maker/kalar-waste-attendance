@@ -38,6 +38,7 @@ import '../../services/fine_doc_pdf.dart';
 import '../../services/auth_service.dart';
 import '../../services/duty_service.dart';
 import '../../services/ops_service.dart';
+import '../../services/backup_service.dart';
 import '../../services/badge_pdf.dart';
 import 'home_dashboard.dart';
 import 'staff_reports.dart';
@@ -50,6 +51,7 @@ import '../tracking_screen.dart';
 import 'account_requests_screen.dart';
 import 'admin_profile_screen.dart';
 import '../action_sheet.dart';
+import 'backup_screen.dart';
 import 'control_tab.dart';
 import 'exchange_rate_card.dart';
 import 'fine_reasons_card.dart';
@@ -183,6 +185,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _goTab(8);
       case 'store':
         _openExtra(_store);
+      case 'backup':
+        _push(const BackupScreen());
       case 'mfa':
         _push(const MfaSettingsScreen());
       case 'lots':
@@ -209,6 +213,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       _loadBase();
       // سێلفییە کۆنەکان ڕۆژی جارێک دەسڕدرێنەوە (Supabase بێبەرامبەر ١ گیگابایتە)
       SelfieCleanup.daily();
+      // 💾 کۆمپیوتەر: ڕۆژی جارێک یەدەگی تەواو
+      AutoBackup.start();
       // ئاگادارییەکان: هەر ٥ خولەک جارێک؛ شتی نوێ ← ئاگادارکردنەوەی مۆبایل
       AdminAlerts.startPolling((a) {
         if (mounted) setState(() => _alerts = a);
@@ -224,6 +230,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   void dispose() {
     AdminAlerts.tapped.removeListener(_onAlertTap);
     AdminAlerts.stopPolling();
+    AutoBackup.stop();
     for (final n in _subs.values) {
       n.dispose();
     }

@@ -4,12 +4,8 @@
 //   • 🔒 داخستن/کردنەوەی مانگ (دوای دانی مووچە)
 //   • 🧹 سڕینەوەی سێلفی کۆن (Supabase بێبەرامبەر تەنها ١ گیگابایتی هەیە)
 //   • 📊 ئاماری مانگ
-//   • 💾 پشتگیری (Backup) — هەموو خشتەکان لە یەک فایلی zip
 //   • 🚛 ئۆتۆمبێلەکان (گەشت، سووتەمەنی، چاککردنەوە)
 //   • 📣 سکاڵاکان
-import 'dart:convert';
-
-import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -203,62 +199,6 @@ class MonthStats {
   static Future<MonthStats?> load(DateTime month) async {
     final r = await _db.rpc('month_stats', params: {'p_month': _ymd(DateTime(month.year, month.month))});
     return r is Map ? MonthStats.fromMap(Map<String, dynamic>.from(r)) : null;
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════
-// 💾 پشتگیری
-// ═══════════════════════════════════════════════════════════════════
-class Backup {
-  Backup._();
-
-  /// خشتەکان بە ڕیزبەندی گرنگی؛ شوێنەکان (locations) زۆرن، بۆیە جیان
-  static const tables = [
-    'teams', 'shifts', 'team_shift_hours', 'profiles', 'supervisor_teams', 'workers', 'worker_shifts',
-    'worker_private', 'worker_documents', 'worker_requests', 'submissions', 'attendance', 'adjustments',
-    'fine_reasons', 'leaves', 'assignments', 'holidays', 'exchange_rates', 'closed_months', 'duty_sessions',
-    'presence_checks', 'face_flags', 'vehicles', 'vehicle_logs', 'vehicle_repairs', 'vehicle_zones', 'street_rules', 'street_marks', 'coverage_daily', 'complaints', 'audit_log',
-  ];
-
-  static Future<List<Map<String, dynamic>>> _all(String table) async {
-    const page = 1000;
-    final out = <Map<String, dynamic>>[];
-    for (var from = 0;; from += page) {
-      final rows = await _db.from(table).select().range(from, from + page - 1) as List;
-      out.addAll([for (final r in rows) Map<String, dynamic>.from(r as Map)]);
-      if (rows.length < page) break;
-    }
-    return out;
-  }
-
-  /// → فایلی zip: هەر خشتەیەک فایلێکی JSON. [onProgress] (خشتە، ژمارە)
-  static Future<Uint8List> build({bool locations = false, void Function(String, int)? onProgress}) async {
-    final archive = Archive();
-    final counts = <String, Object>{};
-    for (final t in [...tables, if (locations) 'locations']) {
-      try {
-        final rows = await _all(t);
-        final bytes = utf8.encode(jsonEncode(rows));
-        archive.addFile(ArchiveFile('$t.json', bytes.length, bytes));
-        counts[t] = rows.length;
-        onProgress?.call(t, rows.length);
-      } catch (e) {
-        debugPrint('⚠️ backup $t: $e');
-        counts[t] = 'error: $e';
-      }
-    }
-    try {
-      final f = await _db.rpc('features');
-      final b = utf8.encode(jsonEncode(f));
-      archive.addFile(ArchiveFile('features.json', b.length, b));
-    } catch (_) {}
-    final info = utf8.encode(const JsonEncoder.withIndent('  ').convert({
-      'created_at': DateTime.now().toIso8601String(),
-      'tables': counts,
-      'note': 'Kalar waste attendance backup — one JSON file per table',
-    }));
-    archive.addFile(ArchiveFile('_info.json', info.length, info));
-    return Uint8List.fromList(ZipEncoder().encode(archive));
   }
 }
 

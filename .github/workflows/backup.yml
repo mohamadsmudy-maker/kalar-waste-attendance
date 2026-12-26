@@ -1,12 +1,14 @@
-# 💾 یەدەگی شەوانەی داتابەیس (بە شفرە)
+# 💾 یەدەگی شەوانەی داتابەیس (بە شفرە)، لە دەرەوەی کۆمپیوتەرەکەی خۆت.
 # هەموو شەوێک کاتژمێر ٣ی بەیانی عێراق: pg_dump ← شفرە بە AES-256 (gpg) ← لە Actions ـدا ٣٠ ڕۆژ دەمێنێتەوە.
 # فایلەکە بێ وشەی نهێنی ناکرێتەوە، بۆیە تەنانەت ئەگەر ڕیپۆکە گشتی بێت داتاکە پارێزراوە.
 #
-# پێش یەکەمجار، لە GitHub → Settings → Secrets and variables → Actions ئەمانە زیاد بکە:
+# دانانی نهێنییەکان (یەکجار): .\setup_github.ps1
 #   SUPABASE_DB_URL     = Supabase → Connect → Session pooler (postgresql://postgres.xxx:PASSWORD@...:5432/postgres)
 #   BACKUP_PASSPHRASE   = وشەیەکی نهێنیی درێژ (٢٠+ پیت). لە شوێنێکی سەلامەت بینووسە: بێ ئەوە یەدەگەکە ناکرێتەوە.
 #
 # گەڕاندنەوە:  gpg -d backup-YYYY-MM-DD.sql.gz.gpg | gunzip > backup.sql
+#
+# ⚠ ئەگەر نهێنییەکان دانەنرابن، ئەم کارە شکست دەهێنێت: یەدەگێک کە نەگیراوە نابێت سەوز دەربکەوێت.
 name: Nightly backup
 
 on:
@@ -14,18 +16,27 @@ on:
     - cron: '17 0 * * *'   # 00:17 UTC = 03:17 عێراق
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   backup:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      HAS_SECRETS: ${{ secrets.SUPABASE_DB_URL != '' && secrets.BACKUP_PASSPHRASE != '' }}
     steps:
-      - name: Skip (secrets not set yet)
-        if: env.HAS_SECRETS != 'true'
-        run: echo "::notice::Backup skipped — add SUPABASE_DB_URL and BACKUP_PASSPHRASE secrets."
+      - name: Check the secrets
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASS" ]; then
+            echo "::error title=No backup::هیچ یەدەگێک نەگیرا: SUPABASE_DB_URL و BACKUP_PASSPHRASE دانەنراون. لە کۆمپیوتەرەکەت .\\setup_github.ps1 بکارێنە."
+            exit 1
+          fi
+          if [ "${#PASS}" -lt 20 ]; then
+            echo "::error title=Weak passphrase::BACKUP_PASSPHRASE دەبێت لانی کەم 20 پیت بێت، چونکە ڕیپۆکە گشتییە."
+            exit 1
+          fi
       - name: Install pg_dump 17
-        if: env.HAS_SECRETS == 'true'
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
           sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
@@ -34,7 +45,6 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-client-17
       - name: Dump and encrypt
-        if: env.HAS_SECRETS == 'true'
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           PASS: ${{ secrets.BACKUP_PASSPHRASE }}
@@ -46,12 +56,36 @@ jobs:
             | gzip -9 \
             | gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-fd 3 -o "$f" 3<<<"$PASS"
           ls -la "$f"
-          test "$(stat -c%s "$f")" -gt 10000 || { echo "::error::backup is suspiciously small"; exit 1; }
           echo "FILE=$f" >> "$GITHUB_ENV"
+      # فایلێک کە نەکرێتەوە یەدەگ نییە: دەکرێتەوە و دەپشکنرێت کە هەتا کۆتایی نووسراوە
+      - name: Open it again and check
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -o pipefail
+          gpg --batch --quiet --decrypt --passphrase-fd 3 "$FILE" 3<<<"$PASS" | gunzip > /tmp/check.sql
+          tables=$(grep -c '^COPY public\.' /tmp/check.sql || true)
+          workers=$(awk '/^COPY public\.workers /{on=1;next} /^\\\.$/{on=0} on{n++} END{print n+0}' /tmp/check.sql)
+          complete=$(tail -20 /tmp/check.sql | grep -c 'PostgreSQL database dump complete' || true)
+          shred -u /tmp/check.sql
+          echo "tables: $tables, workers: $workers"
+          if [ "$complete" -ne 1 ] || [ "$tables" -lt 40 ] || [ "$workers" -lt 1 ]; then
+            echo "::error title=Bad backup::یەدەگەکە تەواو نییە (خشتە: $tables، کارمەند: $workers)"; exit 1
+          fi
       - uses: actions/upload-artifact@v4
-        if: env.HAS_SECRETS == 'true'
         with:
           name: ${{ env.FILE }}
           path: ${{ env.FILE }}
           retention-days: 30
           compression-level: 0
+          if-no-files-found: error
+      # «ئامادەبوونی خستنەکار» و پەڕەی یەدەگ لە ئەپەکەدا دەزانن یەدەگ هەیە
+      - name: Tell the app
+        continue-on-error: true
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          /usr/lib/postgresql/17/bin/psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "
+            insert into public.app_settings (key, value)
+            values ('backup', jsonb_build_object('at', now(), 'by', 'خۆکار', 'where', 'GitHub'))
+            on conflict (key) do update set value = excluded.value, updated_at = now();"

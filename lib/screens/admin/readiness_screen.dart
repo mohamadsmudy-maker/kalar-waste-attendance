@@ -21,21 +21,60 @@ class ReadyItem {
       );
 }
 
+/// 🛡 دۆخی پارێزگاری: دوایین یەدەگ و ژمارەی سەرپەرشتیاران
+class SafetyStatus {
+  const SafetyStatus({this.backup, this.admins = 0, this.now});
+
+  final ({DateTime at, String by, String where})? backup;
+  final int admins;
+  final DateTime? now;
+
+  /// یەدەگێک کە لە هەفتەیەک کۆنتر بێت وەک نەبوونی وایە
+  static const maxAge = Duration(days: 7);
+  bool get backupFresh => backup != null && (now ?? DateTime.now()).difference(backup!.at) <= maxAge;
+
+  factory SafetyStatus.fromJson(Map m) {
+    final b = m['backup'];
+    final at = b is Map ? DateTime.tryParse('${b['at']}')?.toLocal() : null;
+    return SafetyStatus(
+      backup: at == null ? null : (at: at, by: '${(b as Map)['by'] ?? ''}', where: '${b['where'] ?? ''}'),
+      admins: (m['admins'] as num?)?.toInt() ?? 0,
+      now: DateTime.tryParse('${m['now']}')?.toLocal(),
+    );
+  }
+
+  /// بۆ تاقیکردنەوە دەگۆڕدرێت
+  static Future<SafetyStatus> Function() load =
+      () async => SafetyStatus.fromJson(await Supabase.instance.client.rpc('safety_status') as Map);
+
+  List<ReadyItem> get items => [
+        ReadyItem('no_backup', backupFresh ? 0 : 1, [if (backup case final b?) 'دوایین: ${attAgo(b.at)}']),
+        ReadyItem('one_admin', admins >= 2 ? 0 : 1, const []),
+      ];
+}
+
 class ReadinessApi {
   ReadinessApi._();
 
   /// بۆ تاقیکردنەوە دەگۆڕدرێت
   static Future<List<ReadyItem>> Function() load = () async {
-    final r = await Supabase.instance.client.rpc('launch_readiness') as List;
-    return [for (final e in r) ReadyItem.fromJson(Map<String, dynamic>.from(e as Map))];
+    final (r, safety) = await (
+      Supabase.instance.client.rpc('launch_readiness').then((r) => r as List),
+      // سێرڤەرێکی کۆن safety_status ی نییە: ئەو دوو خاڵە پیشان نادرێن
+      SafetyStatus.load().then((s) => s.items).catchError((Object _) => const <ReadyItem>[]),
+    ).wait;
+    return [for (final e in r) ReadyItem.fromJson(Map<String, dynamic>.from(e as Map)), ...safety];
   };
 }
 
 /// زانیاری هەر خاڵێک: ناونیشان، ڕوونکردنەوە، دوگمە و ئەو بەشەی دەیکاتەوە
 class _Meta {
-  const _Meta(this.icon, this.title, this.why, this.fix, this.open, {this.important = true});
+  const _Meta(this.icon, this.title, this.okTitle, this.why, this.fix, this.open, {this.important = true});
   final IconData icon;
   final String title;
+
+  /// ناونیشان کاتێک چاک کراوە («یەدەگ گیراوە»، نەک «یەدەگ نەگیراوە ✓»)
+  final String okTitle;
   final String why;
   final String fix;
   final String open;
@@ -43,29 +82,35 @@ class _Meta {
 }
 
 const _meta = <String, _Meta>{
-  'workers_no_account': _Meta(Icons.person_off_rounded, 'کرێکار و شۆفێری بێ ئەکاونت',
+  'workers_no_account': _Meta(Icons.person_off_rounded, 'کرێکار و شۆفێری بێ ئەکاونت', 'هەموو کرێکار و شۆفێرێک ئەکاونتی هەیە',
       'ئەمانە مۆبایلیان هەیە بەڵام ناتوانن بچنە ناو ئەپ.', 'دروستکردنی ئەکاونت', 'tab_accounts'),
-  'supervisors_no_account': _Meta(Icons.supervisor_account_rounded, 'چاودێری بێ ئەکاونت',
+  'supervisors_no_account': _Meta(Icons.supervisor_account_rounded, 'چاودێری بێ ئەکاونت', 'هەموو چاودێرێک ئەکاونتی هەیە',
       'چاودێر بێ ئەکاونت ناتوانێت لیستی ئامادەبوون بنێرێت.', 'بڕۆ بۆ کارمەندان', 'tab_workers'),
-  'staff_no_account': _Meta(Icons.business_center_rounded, 'ستافی ئیدارەی بێ ئەکاونت',
+  'staff_no_account': _Meta(Icons.business_center_rounded, 'ستافی ئیدارەی بێ ئەکاونت', 'هەموو ستافێک ئەکاونتی هەیە',
       'ستاف بۆ مۆڵەت، مووچە و مەخزەن ئەکاونتیان پێویستە.', 'ئەکاونت بۆ ستاف', 'tab_accounts',
       important: false),
-  'bad_phone': _Meta(Icons.phone_disabled_rounded, 'ژمارەی مۆبایلی هەڵە',
+  'bad_phone': _Meta(Icons.phone_disabled_rounded, 'ژمارەی مۆبایلی هەڵە', 'ژمارەی مۆبایلەکان دروستن',
       'بەبێ ژمارەی دروست ئەکاونت دروست ناکرێت.', 'چاککردن لە کارمەندان', 'tab_workers'),
-  'vehicles_no_driver': _Meta(Icons.no_crash_rounded, 'ئۆتۆمبێلی بێ شۆفێر',
+  'vehicles_no_driver': _Meta(Icons.no_crash_rounded, 'ئۆتۆمبێلی بێ شۆفێر', 'هەموو ئۆتۆمبێلێک شۆفێری هەیە',
       'ڕێڕەو و گاز بە شۆفێرەوە دەبەسترێتەوە.', 'دیاریکردنی شۆفێر', 'tab_vehicles'),
-  'vehicles_no_zone': _Meta(Icons.wrong_location_rounded, 'ئۆتۆمبێلی بێ گەڕەک',
+  'vehicles_no_zone': _Meta(Icons.wrong_location_rounded, 'ئۆتۆمبێلی بێ گەڕەک', 'هەموو ئۆتۆمبێلێک گەڕەکی هەیە',
       'بەبێ گەڕەک، کۆڵانە هەڵنەگیراوەکان ناژمێردرێن.', 'دیاریکردنی گەڕەک', 'tab_vehicles',
       important: false),
-  'streets_not_uploaded': _Meta(Icons.route_rounded, 'کۆڵانەکان لەسەر سێرڤەر نین',
+  'streets_not_uploaded': _Meta(Icons.route_rounded, 'کۆڵانەکان لەسەر سێرڤەر نین', 'کۆڵانەکان لەسەر سێرڤەرن',
       'سێرڤەر بەبێ ئەوان داپۆشینی ڕۆژانە ناژمێرێت. بە کردنەوەی داپۆشین خۆکار دەنێردرێن.',
       'کردنەوەی ئۆتۆمبێلەکان', 'tab_vehicles'),
-  'no_store_keeper': _Meta(Icons.warehouse_rounded, 'بەرپرسی مەخزەن دانەنراوە',
+  'no_store_keeper': _Meta(Icons.warehouse_rounded, 'بەرپرسی مەخزەن دانەنراوە', 'بەرپرسی مەخزەن دانراوە',
       'تا کەسێک دانەنرێت، تەنها سەرپەرشتیار دەتوانێت کەرەستە بدات.', 'کردنەوەی مەخزەن', 'store',
       important: false),
-  'admins_no_mfa': _Meta(Icons.shield_rounded, 'سەرپەرشتیاری بێ 2FA',
+  'admins_no_mfa': _Meta(Icons.shield_rounded, 'سەرپەرشتیاری بێ 2FA', 'سەرپەرشتیاران 2FA ـیان هەیە',
       'ئەکاونتی سەرپەرشتیار هەموو شتێکی بەدەستە. هەر سەرپەرشتیارێک لە پرۆفایلی خۆی 2FA چالاک بکات.',
       '2FA ـی ئەکاونتەکەم', 'mfa'),
+  'no_backup': _Meta(Icons.backup_rounded, 'یەدەگ نەگیراوە', 'یەدەگ گیراوە',
+      'بێ یەدەگ، شتێکی بە هەڵە سڕاوە یان کێشەیەکی سێرڤەر ناگەڕێندرێتەوە. ئەپی کۆمپیوتەر ڕۆژی جارێک خۆی دەیگرێت.',
+      'گرتنی یەدەگ', 'backup'),
+  'one_admin': _Meta(Icons.admin_panel_settings_rounded, 'تەنها یەک سەرپەرشتیار هەیە', 'زیاتر لە یەک سەرپەرشتیار هەیە',
+      'ئەگەر مۆبایلەکە ون بێت یان پاسۆردەکە لەبیر بچێت، کەسی تر ناتوانێت سیستەمەکە بەڕێوە ببات.',
+      'دیاریکردنی دووەم کەس', 'tab_accounts'),
 };
 
 /// کارتی بچووک لە لاپەڕەی سەرەکی: تەنها تا خاڵێک ماوە (دواتر لە کۆنترۆڵ ← ئامرازەکان دەدۆزرێتەوە)
@@ -251,7 +296,8 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
   Widget _openTile(ReadyItem i) {
     final m = _meta[i.key]!;
     final color = m.important ? attRed : attOrange;
-    final list = i.key == 'streets_not_uploaded' || i.key == 'no_store_keeper';
+    // بەڵێ/نەخێر: ژمارە مانای نییە
+    final list = const {'streets_not_uploaded', 'no_store_keeper', 'no_backup', 'one_admin'}.contains(i.key);
     return Container(
       key: Key('ready-${i.key}'),
       padding: const EdgeInsets.all(14),
@@ -322,7 +368,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
       child: Row(children: [
         Icon(Icons.check_circle_rounded, color: attGreen, size: 20),
         const SizedBox(width: 8),
-        Expanded(child: Text(m.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.sm))),
+        Expanded(child: Text(m.okTitle, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.sm))),
       ]),
     );
   }
