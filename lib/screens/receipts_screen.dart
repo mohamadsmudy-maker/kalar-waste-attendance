@@ -8,6 +8,7 @@ import '../services/receipt_service.dart';
 import '../theme.dart';
 import 'attendance_widgets.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/refresh_bus.dart';
 
 String _ago(DateTime t) {
   final now = DateTime.now();
@@ -27,7 +28,10 @@ class ReceiptsBanner extends StatefulWidget {
   State<ReceiptsBanner> createState() => _ReceiptsBannerState();
 }
 
-class _ReceiptsBannerState extends State<ReceiptsBanner> {
+class _ReceiptsBannerState extends State<ReceiptsBanner> with RefreshOn {
+  @override
+  void onRefreshAll() => ReceiptService.refresh();
+
   @override
   void initState() {
     super.initState();
@@ -79,7 +83,10 @@ class ReceiptsScreen extends StatefulWidget {
   State<ReceiptsScreen> createState() => _ReceiptsScreenState();
 }
 
-class _ReceiptsScreenState extends State<ReceiptsScreen> {
+class _ReceiptsScreenState extends State<ReceiptsScreen> with RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   List<Receipt>? _list;
   bool _error = false;
   final _busy = <String>{};

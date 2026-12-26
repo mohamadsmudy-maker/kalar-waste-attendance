@@ -75,7 +75,45 @@ class _HomeGateState extends State<HomeGate> {
     super.dispose();
   }
 
+  /// ژمارەی ئەم بارکردنە: وەڵامی درەنگی بارکردنێکی کۆنتر پشتگوێ دەخرێت
+  int _turn = 0;
+
+  /// لە سێرڤەر: پرۆفایل، کاتژمێر، سویچەکان و بەستنەوەی مۆبایل → (پرۆفایل، گیروگرفتی مۆبایل)
+  Future<(AppUser?, String?)> _ask() async {
+    final me = AuthService.signedIn ? await AttendanceService.me() : null;
+    if (me == null) return (null, null);
+    _setStatus('بارکردنی زانیارییەکان...');
+    final (_, f) = await (ServerClock.sync(), FeatureService.load()).wait;
+    if (!me.isWorker || !f.deviceLock) return (me, null);
+    try {
+      final r = await AttendanceService.bindDevice(await DeviceId.get()).timeout(const Duration(seconds: 8));
+      return (me, r == 'other_device' || r == 'device_taken' ? r : null);
+    } catch (e) {
+      // بێ ئینتەرنێت: پشکنینی مۆبایل دواتر دەکرێت (سێرڤەر خۆی هەر ڕێگری دەکات)
+      if (!isNetworkError(e)) rethrow;
+      return (me, null);
+    }
+  }
+
+  /// پرۆفایل و سویچەکانی جاری پێشوو (null = یەکەم جارە لەم مۆبایلە)
+  Future<AppUser?> _savedProfile() async {
+    if (!AuthService.signedIn) return null;
+    final me = await AttendanceService.savedMe();
+    return me != null && await FeatureService.restore() ? me : null;
+  }
+
+  void _show(AppUser? me, String? problem) {
+    Prefetch.me = me;
+    unawaited(Prefetch.run());
+    if (!mounted) return;
+    setState(() {
+      _me = me;
+      _deviceProblem = problem;
+    });
+  }
+
   Future<void> _load() async {
+    final turn = ++_turn, first = _firstLoad;
     setState(() {
       _loading = true;
       _error = false;
@@ -92,35 +130,34 @@ class _HomeGateState extends State<HomeGate> {
         return;
       }
       _mfa = false;
-      final me = AuthService.signedIn ? await AttendanceService.me() : null;
-      String? problem;
-      if (me != null) {
-        _setStatus('بارکردنی زانیارییەکان...');
-        await ServerClock.sync();
-        final f = await FeatureService.load();
-        if (me.isWorker && f.deviceLock) {
-          try {
-            final r = await AttendanceService.bindDevice(await DeviceId.get()).timeout(const Duration(seconds: 8));
-            if (r == 'other_device' || r == 'device_taken') problem = r;
-          } catch (e) {
-            // بێ ئینتەرنێت: پشکنینی مۆبایل دواتر دەکرێت (سێرڤەر خۆی هەر ڕێگری دەکات)
-            if (!isNetworkError(e)) rethrow;
-          }
-        }
+      final asked = _ask()..ignore(); // هەڵەکەی لە خوارەوە دەگیرێت
+      // ⚡ لەگەڵ کۆتایی سپلاش بە دوایین پرۆفایل دەکرێتەوە و چاوەڕێی سێرڤەر ناکات.
+      // وەڵامەکە کە گەیشت، شاشەکە لە شوێنی خۆی نوێ دەبێتەوە.
+      final saved = first ? await _savedProfile() : null;
+      if (saved == null) {
+        final (me, problem) = await asked;
+        _setStatus('ئامادەیە');
+        await minShow;
+        if (turn == _turn) _show(me, problem);
+        return;
       }
+      (AppUser?, String?)? answer;
+      final answered = asked.then<void>((r) => answer = r, onError: (Object e) => debugPrint('⚠️ me: $e'));
+      await Future.any([answered, minShow]);
       _setStatus('ئامادەیە');
-      // 📦 پێشخستنی زانیاریی گرنگ بۆ کاتی بێ ئینتەرنێت
-      if (me != null) unawaited(Prefetch.run());
       await minShow;
-      if (mounted) {
-        setState(() {
-          _me = me;
-          _deviceProblem = problem;
-        });
+      if (turn != _turn) return;
+      if (answer case final r?) {
+        _show(r.$1, r.$2);
+      } else {
+        _show(saved, null);
+        unawaited(answered.then((_) {
+          if (answer case final r? when turn == _turn) _show(r.$1, r.$2);
+        }));
       }
     } catch (e) {
       debugPrint('⚠️ me: $e');
-      // بێ ئینتەرنێت و چووەتە ژوورەوە: لە هەڵگیراوەوە بیکەرەوە
+      // پێشتر کراوەتەوە: با هەر لە شوێنی خۆی بێت
       if (isNetworkError(e) && AuthService.signedIn && _me != null) {
         OfflineCache.offline.value = true;
         if (mounted) setState(() => _loading = false);
@@ -128,7 +165,7 @@ class _HomeGateState extends State<HomeGate> {
       }
       if (mounted) setState(() => _error = true);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && turn == _turn) setState(() => _loading = false);
     }
   }
 

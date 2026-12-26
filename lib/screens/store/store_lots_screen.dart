@@ -17,6 +17,7 @@ import '../attendance_widgets.dart';
 import '../qr_scan_screen.dart';
 import 'store_screen.dart' show storeItemIcon;
 import 'store_widgets.dart';
+import '../../widgets/refresh_bus.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _gold => AppColors.gold;
@@ -56,7 +57,10 @@ class StoreLotsScreen extends StatefulWidget {
   State<StoreLotsScreen> createState() => _StoreLotsScreenState();
 }
 
-class _StoreLotsScreenState extends State<StoreLotsScreen> {
+class _StoreLotsScreenState extends State<StoreLotsScreen> with RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   List<StoreLot>? _lots;
   bool _error = false;
   bool _changed = false;

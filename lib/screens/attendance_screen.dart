@@ -57,6 +57,7 @@ import '../widgets/app_window.dart';
 import '../widgets/min_box.dart';
 import '../widgets/announcement_bar.dart';
 import '../widgets/push_off_hint.dart';
+import '../widgets/refresh_bus.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({
@@ -104,7 +105,7 @@ class AttendanceScreen extends StatefulWidget {
   State<AttendanceScreen> createState() => _AttendanceScreenState();
 }
 
-class _AttendanceScreenState extends State<AttendanceScreen> {
+class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   /// بۆ نوێکردنەوەی ئاگاداریی «گۆڕینی ئۆتۆمبێل»
   int _swapTick = 0;
   List<AttTeam>? _teams;
@@ -203,6 +204,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     _search.dispose();
     _searchFocus.dispose();
     super.dispose();
+  }
+
+  /// ئینتەرنێت گەڕایەوە: نیشانە نەنێردراوەکانی چاودێر دەستیان لێ نادرێت
+  @override
+  void onRefreshAll() {
+    if (widget.testData != null || _dirty || _loading || _sending || _modalOpen) return;
+    _teams == null ? _init() : _load();
   }
 
   /// ئامادەنەبوونێکی دواخراو (بێ ئینتەرنێت) ئێستا نێردرا

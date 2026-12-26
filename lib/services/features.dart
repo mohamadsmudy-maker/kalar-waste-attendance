@@ -128,6 +128,18 @@ class FeatureService {
   /// دوایین سویچەکان؛ شاشەکان گوێی لێ دەگرن
   static final ValueNotifier<Features> current = ValueNotifier(const Features());
 
+  /// دوایین سویچە هەڵگیراوەکان، بێ چاوەڕێکردنی سێرڤەر → false = هێشتا هیچ هەڵنەگیراوە
+  static Future<bool> restore() async {
+    final cached = (await SharedPreferences.getInstance()).getString(_kCache);
+    if (cached == null) return false;
+    try {
+      current.value = Features(Map<String, dynamic>.from(jsonDecode(cached) as Map));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// لە سێرڤەر وەریدەگرێت؛ بێ ئینتەرنێت کۆتا وەشانی هەڵگیراو بەکاردێت.
   static Future<Features> load() async {
     final p = await SharedPreferences.getInstance();
@@ -139,12 +151,7 @@ class FeatureService {
       }
     } catch (e) {
       debugPrint('⚠️ features offline: $e');
-      final cached = p.getString(_kCache);
-      if (cached != null) {
-        try {
-          current.value = Features(Map<String, dynamic>.from(jsonDecode(cached) as Map));
-        } catch (_) {}
-      }
+      await restore();
     }
     return current.value;
   }

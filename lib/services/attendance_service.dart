@@ -2156,6 +2156,12 @@ class AttendanceService {
     return r is Map ? AppUser.fromMap(Map<String, dynamic>.from(r)) : null;
   }
 
+  /// دوایین پرۆفایلی هەڵگیراو، بێ چاوەڕێکردنی سێرڤەر (null = یەکەم جارە لەم مۆبایلە)
+  static Future<AppUser?> savedMe() async {
+    final r = await OfflineCache.peek('me');
+    return r is Map ? AppUser.fromMap(Map<String, dynamic>.from(r)) : null;
+  }
+
   /// 👤 سەرپەرشتیار ناوی خۆی دەگۆڕێت → 'ok' | 'invalid' | 'forbidden'
   static Future<String> setMyName(String name) async => '${await _db.rpc('set_my_name', params: {'p_name': name.trim()})}';
 

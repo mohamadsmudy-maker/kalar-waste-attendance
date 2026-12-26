@@ -9,6 +9,28 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'offline_cache.dart';
 import 'push_service.dart';
 
+/// دانیشتنی چوونەژوورەوە، وەک بنەڕەتی Supabase. بێ ئینتەرنێت پاکێجەکە هەر ١٠ چرکە جارێک
+/// هەمان دانیشتن دەداتەوە؛ لێرە تەنها کاتێک دەنووسرێت کە گۆڕابێت.
+class SessionStorage extends SharedPreferencesLocalStorage {
+  /// ناوەکە دەبێت هەر ئەوەی بنەڕەتی بێت، دەنا هەمووان دەچنە دەرەوە
+  SessionStorage(String url) : super(persistSessionKey: 'sb-${Uri.parse(url).host.split('.').first}-auth-token');
+
+  String? _last;
+
+  @override
+  Future<void> persistSession(String persistSessionString) async {
+    if (persistSessionString == _last) return;
+    _last = persistSessionString;
+    await super.persistSession(persistSessionString);
+  }
+
+  @override
+  Future<void> removePersistedSession() async {
+    _last = null;
+    await super.removePersistedSession();
+  }
+}
+
 class AuthService {
   AuthService._();
 

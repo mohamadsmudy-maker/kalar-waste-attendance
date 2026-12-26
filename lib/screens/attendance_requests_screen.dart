@@ -9,6 +9,7 @@ import '../services/attendance_service.dart';
 import '../theme.dart';
 import 'attendance_widgets.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/refresh_bus.dart';
 
 class AttendanceRequestsScreen extends StatefulWidget {
   const AttendanceRequestsScreen({super.key, required this.team, required this.shifts, this.loader});
@@ -23,7 +24,10 @@ class AttendanceRequestsScreen extends StatefulWidget {
   State<AttendanceRequestsScreen> createState() => _AttendanceRequestsScreenState();
 }
 
-class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> {
+class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> with RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   List<AttRequest>? _items;
   bool _error = false;
 

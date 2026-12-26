@@ -12,6 +12,7 @@ import '../services/attendance_service.dart';
 import '../theme.dart';
 import 'app_window.dart';
 import 'pro_ui.dart';
+import 'refresh_bus.dart';
 
 /// خۆی باری دەکات و هەر ٥ خولەک جارێک (و کاتێک ئەپەکە دەگەڕێتەوە سەر شاشە) نوێی دەکاتەوە
 class AnnouncementBar extends StatefulWidget {
@@ -23,7 +24,11 @@ class AnnouncementBar extends StatefulWidget {
   State<AnnouncementBar> createState() => _AnnouncementBarState();
 }
 
-class _AnnouncementBarState extends State<AnnouncementBar> {
+class _AnnouncementBarState extends State<AnnouncementBar> with RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
+
   static const _kSeen = 'announcements.seen';
   List<Announcement> _items = const [];
   Timer? _timer;

@@ -34,6 +34,7 @@ import '../../services/staff_tools.dart';
 import '../../services/worker_notices.dart';
 import '../../widgets/announcement_bar.dart';
 import '../../widgets/push_off_hint.dart';
+import '../../widgets/refresh_bus.dart';
 import '../admin/admin_screen.dart' show confirmSignOut;
 import '../admin/vehicles_tab.dart';
 import '../../services/battery_guard.dart';
@@ -85,7 +86,7 @@ class WorkerHome extends StatefulWidget {
   State<WorkerHome> createState() => _WorkerHomeState();
 }
 
-class _WorkerHomeState extends State<WorkerHome> {
+class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
   /// شۆفێر: ئەو ئۆتۆمبێلەی سەرپەرشتیار پێی داوە (تابی «ئۆتۆمبێلەکەم»)
   Vehicle? _vehicle;
 
@@ -95,15 +96,34 @@ class _WorkerHomeState extends State<WorkerHome> {
   bool _payer = false;
 
   @override
-  void initState() {
-    super.initState();
-    DutyService.instance.stillExempt = widget.me.noStillCheck;
-    DutyService.instance.detailed = widget.me.detailed;
-    // 📴 ئامادەکاری بۆ کاتی بێ ئینتەرنێت: پەنجەمۆری وێنەی سەرەکی و شوێنی کار پێشوەختە لەسەر مۆبایلن
+  void onRefreshAll() {
+    _loadVehicle();
+    _loadStoreKeeper();
+    _loadWorkshop();
+    _loadPayer();
+  }
+
+  /// ئەپەکە بە پرۆفایلی هەڵگیراو دەکرێتەوە و کەمێک دواتر هی سێرڤەر دێت
+  @override
+  void didUpdateWidget(WorkerHome old) {
+    super.didUpdateWidget(old);
+    if (old.me != widget.me) _useProfile();
+  }
+
+  void _useProfile() {
     final me = widget.me;
+    DutyService.instance.stillExempt = me.noStillCheck;
+    DutyService.instance.detailed = me.detailed;
     DutyService.lateFaceScore =
         (path) => FaceMatch.compare(workerId: me.workerId, refPath: me.workerFaceRef, selfiePath: path);
     unawaited(FaceMatch.warmUp(me.workerId, me.workerFaceRef));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // 📴 ئامادەکاری بۆ کاتی بێ ئینتەرنێت: پەنجەمۆری وێنەی سەرەکی و شوێنی کار پێشوەختە لەسەر مۆبایلن
+    _useProfile();
     if (FeatureService.current.value.attendancePoint) {
       unawaited(AttendancePointService.mine().then((_) {}, onError: (Object _) {}));
     }
@@ -357,9 +377,12 @@ class TodayCard extends StatefulWidget {
   State<TodayCard> createState() => _TodayCardState();
 }
 
-class _TodayCardState extends State<TodayCard> {
+class _TodayCardState extends State<TodayCard> with RefreshOn {
   List<TodayStatus>? _items;
   Timer? _timer;
+
+  @override
+  void onRefreshAll() => _load();
 
   @override
   void initState() {
@@ -554,8 +577,13 @@ class Phase1Panel extends StatelessWidget {
                 const SizedBox(height: 10),
                 Row(children: [
                   Expanded(child: Text(s.name, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.muted))),
-                  Text('${attPretty(s.start)}  تا  ${attPretty(s.end)}',
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    flex: 3,
+                    child: Text('${attPretty(s.start)}  تا  ${attPretty(s.end)}',
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+                  ),
                 ]),
               ],
             ]),
@@ -1764,7 +1792,7 @@ class _AccountTab extends StatefulWidget {
   State<_AccountTab> createState() => _AccountTabState();
 }
 
-class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientMixin {
+class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientMixin, RefreshOn {
   static const _weekDays = ['دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە', 'یەکشەممە'];
   static const _months = [
     'کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران', //
@@ -1814,10 +1842,17 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     }
   }
 
-  Future<void> _load() async {
+  @override
+  void onRefreshAll() {
+    _load(quiet: true);
+    _loadItems();
+  }
+
+  /// [quiet]: ئەوەی لەسەر شاشەیە دەمێنێتەوە تا زانیاریی نوێ دێت
+  Future<void> _load({bool quiet = false}) async {
     setState(() {
       _error = false;
-      _rows = null;
+      if (!quiet) _rows = null;
     });
     try {
       if (WorkerHome.accountLoader case final load?) {

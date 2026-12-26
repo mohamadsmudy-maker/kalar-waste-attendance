@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'connectivity.dart';
 import 'offline_http.dart';
 
 /// ئایا ئەم هەڵەیە لە نەبوونی ئینتەرنێتەوەیە؟
@@ -47,56 +48,71 @@ class OfflineCache {
     return 'cache.$uid.$key';
   }
 
+  /// وەشانێکی هەڵگیراو هەیە: زیاتر لەمە چاوەڕێی سێرڤەر ناکرێت
+  static const patience = Duration(seconds: 8);
+
+  /// چاوەڕێی [live] دەکات، بەڵام هەر کاتێک زانرا سێرڤەر ناگات یەکسەر واز دەهێنێت
+  /// (داواکارییەکە خۆی لە پشتەوە بەردەوام دەبێت).
+  static Future<T> untilOffline<T>(Future<T> live, Duration within) async {
+    if (offline.value) return live.timeout(within);
+    final gate = Completer<T>();
+    void stop() {
+      if (offline.value && !gate.isCompleted) gate.completeError(TimeoutException('offline'));
+    }
+
+    offline.addListener(stop);
+    try {
+      return await Future.any([live, gate.future]).timeout(within);
+    } finally {
+      offline.removeListener(stop);
+    }
+  }
+
+  static dynamic _saved(String raw) {
+    final m = jsonDecode(raw) as Map;
+    savedAt = DateTime.tryParse('${m['at']}');
+    return m['data'];
+  }
+
+  /// دوایین وەشانی هەڵگیراو بەبێ پرسیارکردن لە سێرڤەر (null = نییە)
+  static Future<dynamic> peek(String key) async {
+    final raw = (await SharedPreferences.getInstance()).getString(_key(key));
+    return raw == null ? null : (jsonDecode(raw) as Map)['data'];
+  }
+
   /// [network] لە سێرڤەر وەردەگرێت (JSON: List/Map/String/num)؛ سەرکەوتوو ← هەڵدەگیرێت.
-  /// بێ ئینتەرنێت ← دوایین وەشانی هەڵگیراو؛ ئەگەر نەبوو هەڵەکە دەگەڕێتەوە.
+  /// بێ ئینتەرنێت ← یەکسەر دوایین وەشانی هەڵگیراو؛ ئەگەر نەبوو هەڵەکە دەگەڕێتەوە.
   static Future<dynamic> fetch(String key, Future<dynamic> Function() network,
       {Duration timeout = const Duration(seconds: 15)}) async {
     final k = _key(key);
-    // بێ ئینتەرنێت و زانیاریی هەڵگیراو هەیە: یەکسەر بیدەرەوە، پاشان لە باکگراوند نوێبکەرەوە
+    final p = await SharedPreferences.getInstance();
     if (offline.value) {
-      final p = await SharedPreferences.getInstance();
       final raw = p.getString(k);
       if (raw != null) {
-        final m = jsonDecode(raw) as Map;
-        savedAt = DateTime.tryParse('${m['at']}');
-        debugPrint('📴 offline (instant): $key from cache ($savedAt)');
-        return m['data'];
+        AppConnectivity.nudge();
+        return _saved(raw);
       }
     }
     try {
       final hits = OfflineHttpClient.cacheHits;
-      final fast = offline.value;
-      final data = await network().timeout(fast ? const Duration(seconds: 2) : timeout);
-      if (OfflineHttpClient.cacheHits == hits) offline.value = false;
-      unawaited(SharedPreferences.getInstance().then((p) =>
-          p.setString(k, jsonEncode({'at': DateTime.now().toIso8601String(), 'data': data})).catchError((_) => false)));
+      final live = network();
+      final data = await (p.containsKey(k) ? untilOffline(live, patience) : live.timeout(timeout));
+      // وەڵامەکە لە هەڵگیراوی http ـەوە بوو: کۆنە، بۆیە کاتەکەی نوێ ناکرێتەوە
+      if (OfflineHttpClient.cacheHits == hits) {
+        offline.value = false;
+        unawaited(p
+            .setString(k, jsonEncode({'at': DateTime.now().toIso8601String(), 'data': data}))
+            .catchError((_) => false));
+      }
       return data;
     } catch (e) {
       if (!isNetworkError(e)) rethrow;
-      final p = await SharedPreferences.getInstance();
+      offline.value = true;
       final raw = p.getString(k);
       if (raw == null) rethrow;
-      final m = jsonDecode(raw) as Map;
-      offline.value = true;
-      savedAt = DateTime.tryParse('${m['at']}');
       debugPrint('📴 offline: $key from cache ($savedAt)');
-      return m['data'];
+      return _saved(raw);
     }
-  }
-
-  /// نوێکردنەوەی هەڵگیراو لە باکگراوند (کاتێک ئینتەرنێت گەڕایەوە)
-  static Future<void> refreshAll() async {
-    for (final fn in _refreshCallbacks) {
-      try {
-        await fn();
-      } catch (_) {}
-    }
-  }
-
-  static final _refreshCallbacks = <Future<void> Function()>[];
-
-  static void addRefreshCallback(Future<void> Function() fn) {
-    _refreshCallbacks.add(fn);
   }
 
   /// لە کاتی چوونەدەرەوە

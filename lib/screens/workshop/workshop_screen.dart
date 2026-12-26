@@ -24,6 +24,7 @@ import '../../widgets/att_alert.dart';
 import '../../widgets/app_window.dart';
 import '../../widgets/min_box.dart';
 import '../../widgets/pro_ui.dart';
+import '../../widgets/refresh_bus.dart';
 
 Color get _bg => AppColors.paper;
 Color get _line => AppColors.line;
@@ -73,7 +74,10 @@ class WorkshopScreen extends StatefulWidget {
   State<WorkshopScreen> createState() => _WorkshopScreenState();
 }
 
-class _WorkshopScreenState extends State<WorkshopScreen> {
+class _WorkshopScreenState extends State<WorkshopScreen> with RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   List<WorkshopVehicle>? _vehicles;
   int _pendingReq = 0;
   List<RepeatRepair> _repeats = const [];

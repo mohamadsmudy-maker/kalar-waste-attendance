@@ -14,6 +14,7 @@ import 'screens/attendance_widgets.dart' show attTime;
 import 'screens/home_gate.dart';
 import 'services/app_settings.dart';
 import 'services/attendance_service.dart';
+import 'services/auth_service.dart' show SessionStorage;
 import 'services/error_reporter.dart';
 import 'services/connectivity.dart';
 import 'services/offline_cache.dart';
@@ -25,6 +26,7 @@ import 'services/server_clock.dart';
 import 'services/store_service.dart' show StoreService;
 import 'theme.dart';
 import 'widgets/att_alert.dart';
+import 'widgets/refresh_bus.dart';
 
 const _url = String.fromEnvironment('SUPABASE_URL');
 const _key = String.fromEnvironment('SUPABASE_ANON_KEY');
@@ -35,7 +37,19 @@ Future<void> main() async {
   await AppSettings.load();
   if (_url.isNotEmpty && _key.isNotEmpty) {
     // 📴 هەموو خوێندنەوەکان هەڵدەگیرێن تا بێ ئینتەرنێت پیشان بدرێنەوە
-    await Supabase.initialize(url: _url, publishableKey: _key, httpClient: OfflineHttpClient());
+    final net = OfflineHttpClient.net();
+    await Supabase.initialize(
+      url: _url,
+      publishableKey: _key,
+      httpClient: OfflineHttpClient(net),
+      authOptions: FlutterAuthClientOptions(localStorage: SessionStorage(_url)),
+    );
+    // 📶 هەر لە سەرەتاوە بزانە سێرڤەر دەگات: ئەگەر نا، زانیاریی هەڵگیراو یەکسەر دێت
+    AppConnectivity.start(
+      ask: () => OfflineHttpClient.ask(net, _url, _key),
+      network: AppConnectivity.deviceNetwork(),
+    );
+    unawaited(AppConnectivity.check());
     // ناردنە دواخراوەکانی چاودێر (بێ ئینتەرنێت) کاتێک ئینتەرنێت گەڕایەوە
     OfflineQueue.sender = AttendanceService.sendPending;
     await OfflineQueue.init();
@@ -49,11 +63,11 @@ Future<void> main() async {
     await ServerClock.restore();
     // 📶 ئینتەرنێت گەڕایەوە: هەموو کارە هەڵگیراوەکان یەکسەر
     OfflineCache.offline.addListener(() {
-      if (!OfflineCache.offline.value) sendEverythingKept();
+      if (OfflineCache.offline.value) return;
+      sendEverythingKept();
+      RefreshBus.internetBack();
     });
     ErrorReporter.install();
-    // 📶 پشکنینی ئینتەرنێت: زوو دەزانێت و زوو دەگەڕێتەوە
-    await AppConnectivity.init();
   }
   runApp(const WasteAttendanceApp(configured: _url != '' && _key != ''));
 }
@@ -66,7 +80,6 @@ void sendEverythingKept() {
     unawaited(Outbox.flush());
   }
   unawaited(DutyService.instance.flush());
-  // ئینتەرنێت گەڕایەوە: زانیارییە گرنگەکان نوێ بکەرەوە
   unawaited(Prefetch.run());
 }
 
@@ -111,7 +124,9 @@ class _WasteAttendanceAppState extends State<WasteAttendanceApp> with WidgetsBin
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && configured) sendEverythingKept();
+    if (state != AppLifecycleState.resumed || !configured) return;
+    sendEverythingKept();
+    if (OfflineCache.offline.value) unawaited(AppConnectivity.retry());
   }
 
   /// 🌙 گۆڕینی ڕووناک/تاریک: هەموو شاشەکان دووبارە دەکێشرێنەوە بێ ئەوەی لە شوێنی خۆیان دەربچن
@@ -188,29 +203,30 @@ class OfflineBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([OfflineCache.offline, OfflineQueue.pending, Outbox.pending, Outbox.failed, AppConnectivity.online]),
+    listenable: Listenable.merge([OfflineCache.offline, OfflineQueue.pending, Outbox.pending, Outbox.failed, AppConnectivity.checking]),
     builder: (context, _) {
       final off = OfflineCache.offline.value;
       final queued = OfflineQueue.pending.value;
       final waiting = Outbox.pending.value;
       final failed = Outbox.failed.value;
-      if (!off && queued == 0 && waiting == 0 && failed.isEmpty) return child;
       final at = OfflineCache.savedAt;
       final text = [
         if (off)
           '📴 ئینتەرنێت نییە — دوایین زانیاریی هەڵگیراو'
-              '${at == null ? '' : ' (${attTime(at)} ${at.day}/${at.month})'}',
+              '${at == null ? '' : ' (${attTime(at)} ${at.day}/${at.month})'}'
+              '${AppConnectivity.checking.value ? ' • پشکنین…' : ''}',
         if (queued > 0) '⏳ $queued ناردنی ئامادەنەبوون چاوەڕوانی ئینتەرنێتە',
         if (waiting > 0) '📤 $waiting کار هەڵگیراوە و کاتێک ئینتەرنێت هات دەنێردرێت',
         if (failed.isNotEmpty) '⚠️ ${failed.length} کار ڕەتکرایەوە — دەستی لێبدە',
       ].join('  •  ');
+      // [child] هەمیشە لە هەمان شوێندایە: هاتن و چوونی نووسراوەکە هیچ پەڕەیەک ناجوڵێنێت
       return Column(
         children: [
           Expanded(child: child),
-          Material(
+          if (text.isNotEmpty) Material(
             color: failed.isNotEmpty ? const Color(0xFFB3261E) : const Color(0xFF8A4B12),
             child: InkWell(
-              onTap: waiting > 0 || failed.isNotEmpty ? _showOutbox : null,
+              onTap: waiting > 0 || failed.isNotEmpty ? _showOutbox : (off ? AppConnectivity.retry : null),
               child: SafeArea(
                 top: false,
                 child: Padding(

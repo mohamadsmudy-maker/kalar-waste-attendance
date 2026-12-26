@@ -27,6 +27,7 @@ import '../../widgets/app_sheet.dart';
 import '../../widgets/app_window.dart';
 import '../../widgets/min_box.dart';
 import '../../widgets/pro_ui.dart';
+import '../../widgets/refresh_bus.dart';
 
 Color get _deep => AppColors.brandDeep;
 Color get _bg => AppColors.paper;
@@ -72,7 +73,10 @@ class StoreScreen extends StatefulWidget {
   State<StoreScreen> createState() => _StoreScreenState();
 }
 
-class _StoreScreenState extends State<StoreScreen> {
+class _StoreScreenState extends State<StoreScreen> with RefreshOn {
+  @override
+  void onRefreshAll() => _load();
+
   List<StoreItem>? _items;
   List<StoreVehicle>? _vehicles;
   List<StoreMove>? _moves;
