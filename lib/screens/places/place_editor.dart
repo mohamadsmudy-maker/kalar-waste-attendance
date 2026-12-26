@@ -458,7 +458,7 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
           if (widget.onDone != null) return _mapArea(header: false, compact: true);
           if (cs.maxWidth >= 900) {
             return Row(children: [
-              SizedBox(width: 400, child: _sidePanel()),
+              SizedBox(width: 340, child: _sidePanel()),
               Expanded(child: _mapArea(header: false)),
             ]);
           }

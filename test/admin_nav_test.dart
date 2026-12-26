@@ -2,6 +2,7 @@
 //
 // 📱 پانێڵی سەرپەرشتیار لە مۆبایل: «ئەمڕۆ» لاپەڕەیەکە (نەک پەنجەرە)، و هەر بەشێک دوگمەی گەڕانەوەی هەیە.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/tracking_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/admin_screen.dart';
@@ -11,6 +12,7 @@ import 'package:kalar_waste_attendance/screens/admin/quick_search.dart';
 import 'package:kalar_waste_attendance/screens/admin/weekly_screen.dart';
 import 'package:kalar_waste_attendance/screens/worker_profile_screen.dart';
 import 'package:kalar_waste_attendance/services/admin_tools.dart';
+import 'package:kalar_waste_attendance/services/app_settings.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/widgets/pro_bottom_nav.dart';
 
@@ -301,6 +303,34 @@ void main() {
     expect(find.byType(WorkerProfileScreen), findsOneWidget);
     expect(find.byKey(const Key('admin-side')).hitTestable(), findsOneWidget);
     expect(t.getSize(find.byType(WorkerProfileScreen)).width, 1536 - 252);
+    await t.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('computer: the side list folds to icons (button or Ctrl+B) and the page gets the room', (t) async {
+    AppSettings.sideCollapsed.value = false;
+    addTearDown(() => AppSettings.sideCollapsed.value = false);
+    await t.binding.setSurfaceSize(const Size(1536, 793));
+    await t.pumpWidget(const MaterialApp(home: AdminAttendanceScreen(preview: (teams, shifts))));
+    await t.pump(const Duration(milliseconds: 500));
+    final side = find.byKey(const Key('admin-side'));
+    expect(t.getSize(side).width, 252);
+    await t.tap(find.byKey(const Key('side-toggle')));
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(t.getSize(side).width, 76);
+    expect(find.descendant(of: side, matching: find.text('شوێنی کارکردن')), findsNothing, reason: 'icons only');
+    // ناوەکە لە Tooltip دا دەمێنێتەوە و دوگمەکە هێشتا کار دەکات
+    await t.tap(find.byTooltip('شوێنی کارکردن'));
+    for (var i = 0; i < 12; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(t.getSize(find.byType(WorkPlacesScreen)).width, 1536 - 76);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyB);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await t.pump(const Duration(milliseconds: 400));
+    expect(AppSettings.sideCollapsed.value, isFalse);
     await t.binding.setSurfaceSize(null);
   });
 }

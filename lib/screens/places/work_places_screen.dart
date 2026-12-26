@@ -267,7 +267,7 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
           : LayoutBuilder(builder: (context, cs) {
               if (cs.maxWidth >= 1000) {
                 return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  SizedBox(width: 340, child: _list(d, shown, wide: true)),
+                  SizedBox(width: 300, child: _list(d, shown, wide: true)),
                   Expanded(
                     child: _editing == null
                         ? _overview(d, controller: _map)
@@ -628,10 +628,17 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                 ),
+                // لیستی تەسکی کۆمپیوتەر: نیشانەکە لە خوارەوە، تا ناوەکان تەواو دیار بن
+                if (wide) ...[
+                  const SizedBox(height: 6),
+                  _pill(p, needed: w.isSupervisor),
+                ],
               ]),
             ),
-            const SizedBox(width: 8),
-            _pill(p, needed: w.isSupervisor),
+            if (!wide) ...[
+              const SizedBox(width: 8),
+              _pill(p, needed: w.isSupervisor),
+            ],
           ]),
         ),
       ),

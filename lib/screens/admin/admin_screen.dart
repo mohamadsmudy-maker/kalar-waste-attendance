@@ -31,6 +31,7 @@ import '../../services/attendance_sheet_excel.dart';
 import '../../services/payroll_excel.dart';
 import '../../services/staff_list_excel.dart';
 import '../../services/push_service.dart';
+import '../../services/app_settings.dart';
 import '../../services/admin_tools.dart';
 import '../../services/attendance_service.dart';
 import '../../services/file_export.dart';
@@ -717,6 +718,9 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       // Alt+← : گەڕانەوە بۆ بەشی پێشوو
       const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): _back,
       const SingleActivator(LogicalKeyboardKey.keyK, meta: true): _search,
+      // Ctrl+B : داخستن/کردنەوەی لیستی لای ڕاست
+      const SingleActivator(LogicalKeyboardKey.keyB, control: true): () =>
+          AppSettings.setSideCollapsed(!AppSettings.sideCollapsed.value),
     },
     child: Focus(
       autofocus: true,
@@ -827,8 +831,9 @@ class _PageWatch extends NavigatorObserver {
 /// لیستی لای سەرپەرشتیار: ئاسفاڵتی تاریک، بەشی هەڵبژێردراو هێڵێکی ئاڵتوونی هەیە
 class _AdminSidebar extends StatelessWidget {
   /// بەشەکان بە گرووپ: «ئامار» لە سەرەوە، پاشان هەر گرووپێک بە ناونیشانەوە
-  List<Widget> _items(TabController tabs, double height) {
+  List<Widget> _items(TabController tabs, double height, {bool mini = false}) {
     Widget tab(int i) => _SideItem(
+        mini: mini,
         height: height,
         icon: sections[i].$1,
         label: sections[i].$2,
@@ -842,6 +847,14 @@ class _AdminSidebar extends StatelessWidget {
         // ٢ و ٦ (مۆڵەت، سکاڵا) لە ناو «داواکاری» ن
         if (!used.contains(i) && !_AdminAttendanceScreenState._hidden.contains(i)) tab(i),
       for (final (title, ids) in groups) ...[
+        if (mini)
+          // داخراو: ناونیشانی گرووپ دەبێتە هێڵێکی کورت
+          Container(
+            height: _titleHeight,
+            alignment: Alignment.center,
+            child: Container(width: 28, height: 1, color: AppColors.asphaltLine),
+          )
+        else
         Container(
           height: _titleHeight,
           padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -857,7 +870,12 @@ class _AdminSidebar extends StatelessWidget {
             for (final e in extras)
               if (e.$4 == i)
                 _SideItem(
-                    height: height, icon: e.$1, label: e.$2, active: watch.open == i, onTap: () => onExtra?.call(i)),
+                    mini: mini,
+                    height: height,
+                    icon: e.$1,
+                    label: e.$2,
+                    active: watch.open == i,
+                    onTap: () => onExtra?.call(i)),
       ],
     ];
   }
@@ -890,22 +908,49 @@ class _AdminSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tabs = DefaultTabController.of(context);
-    return Container(
+    return AnimatedBuilder(
+      animation: Listenable.merge([tabs, watch.changes, AppSettings.sideCollapsed]),
+      builder: (context, _) {
+        final collapsed = AppSettings.sideCollapsed.value;
+        final toggle = IconButton(
+          key: const Key('side-toggle'),
+          tooltip: collapsed ? 'کردنەوەی لیست (Ctrl+B)' : 'داخستنی لیست (Ctrl+B)',
+          color: const Color(0xB3FFFFFF),
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+          padding: EdgeInsets.zero,
+          onPressed: () => AppSettings.setSideCollapsed(!collapsed),
+          icon: Icon(collapsed ? Icons.menu_open_rounded : Icons.menu_rounded, size: 22, textDirection: TextDirection.ltr),
+        );
+        return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
       key: const Key('admin-side'),
-      width: 252,
-      color: AppColors.asphalt,
-      child: SafeArea(
-        child: AnimatedBuilder(
-          animation: Listenable.merge([tabs, watch.changes]),
-          builder: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      width: collapsed ? 76 : 252,
+      clipBehavior: Clip.hardEdge,
+      decoration: const BoxDecoration(color: AppColors.asphalt),
+      // لە کاتی جووڵەدا: تا جێی ناوەکان نەبێتەوە هەر ئایکۆن پیشان دەدرێت
+      child: LayoutBuilder(builder: (context, outer) {
+        final mini = outer.maxWidth < 200;
+        return SafeArea(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (mini)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(0, 14, 0, 10),
+                child: Column(children: [const AppLogo(size: 40), const SizedBox(height: 6), toggle]),
+              )
+            else
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 6, 14),
               child: Row(children: [
                 const AppLogo(size: 48),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('ژینگەپارێزی کەلار',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.fade,
                         style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.lg, fontWeight: FontWeight.w800,
                             color: Colors.white, height: 1.3)),
                     Text('پانێڵی بەڕێوەبەر',
@@ -914,6 +959,7 @@ class _AdminSidebar extends StatelessWidget {
                         style: TextStyle(fontSize: AppText.sm, color: Color(0xB3FFFFFF))),
                   ]),
                 ),
+                toggle,
               ]),
             ),
             const Divider(color: AppColors.asphaltLine, height: 1),
@@ -925,12 +971,13 @@ class _AdminSidebar extends StatelessWidget {
                 final rows = _items(tabs, 0).whereType<_SideItem>().length + 1;
                 final height = ((box.maxHeight - 16 - 13 - titles) / rows - _SideItem.gap).clamp(34.0, 40.0);
                 return ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
-                  ..._items(tabs, height),
+                  ..._items(tabs, height, mini: mini),
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 6),
                     child: Divider(color: AppColors.asphaltLine, height: 1),
                   ),
                   _SideItem(
+                      mini: mini,
                       height: height,
                       icon: Icons.face_retouching_natural_rounded,
                       label: 'وێنەی سەرەکی',
@@ -940,6 +987,16 @@ class _AdminSidebar extends StatelessWidget {
             ),
             // هەژمار هەمیشە لە خوارەوە دیارە، بێ ئەوەی لیستەکە بخشێنرێت
             const Divider(color: AppColors.asphaltLine, height: 1),
+            if (mini)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(children: [
+                  _SideItem(mini: true, icon: Icons.account_circle_rounded, label: 'هەژمارەکەم', onTap: onProfile),
+                  _SideItem(mini: true, icon: Icons.settings_rounded, label: 'ڕێکخستنی ئەپ', onTap: onSettings),
+                  _SideItem(mini: true, icon: Icons.logout_rounded, label: 'چوونەدەرەوە', onTap: onSignOut),
+                ]),
+              )
+            else
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(children: [
@@ -962,8 +1019,10 @@ class _AdminSidebar extends StatelessWidget {
               ]),
             ),
           ]),
-        ),
-      ),
+      );
+      }),
+    );
+      },
     );
   }
 }
@@ -1070,7 +1129,11 @@ class _SideItem extends StatelessWidget {
       required this.onTap,
       this.active = false,
       this.badge = 0,
+      this.mini = false,
       this.height = 40});
+
+  /// لیستی داخراو: تەنها ئایکۆن، ناوەکە لە Tooltip
+  final bool mini;
 
   /// بۆشایی نێوان دوو ڕیز
   static const gap = 2.0;
@@ -1086,6 +1149,7 @@ class _SideItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = active ? Colors.white : const Color(0xB3FFFFFF);
+    if (mini) return _mini(fg);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: gap / 2),
       child: Material(
@@ -1125,6 +1189,57 @@ class _SideItem extends StatelessWidget {
       ),
     );
   }
+  Widget _mini(Color fg) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: gap / 2),
+        child: Tooltip(
+          message: label,
+          preferBelow: false,
+          child: Semantics(
+            button: true,
+            selected: active,
+            label: label,
+            child: Material(
+              color: active ? const Color(0x14FFFFFF) : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                onTap: onTap,
+                child: SizedBox(
+                  height: height,
+                  child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                    Icon(icon, size: 22, color: active ? AppColors.gold : fg),
+                    // هێڵی ئاڵتوونی لە لای دەستپێک
+                    PositionedDirectional(
+                      start: 0,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 3,
+                        height: active ? 20 : 0,
+                        decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(2)),
+                      ),
+                    ),
+                    if (badge > 0)
+                      PositionedDirectional(
+                        top: 2,
+                        end: 6,
+                        child: Container(
+                          constraints: const BoxConstraints(minWidth: 18),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration:
+                              BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
+                          child: Text(badge > 99 ? '99+' : '$badge',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  color: Colors.white, fontSize: AppText.xs, fontWeight: FontWeight.w800, height: 1.5)),
+                        ),
+                      ),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 /// سەرەوەی ناوەڕۆک لە کۆمپیوتەر: ناوی بەش + ڕۆژی ئەمڕۆ

@@ -67,6 +67,9 @@ class AppSettings {
   /// ئاگادارکردنەوەی لێبڕین، ئیزافی، کەرەستە و وەڵامی داواکاری (کرێکار)
   static final workerNotices = ValueNotifier<bool>(true);
 
+  /// کۆمپیوتەر: لیستی لای ڕاستی پانێڵی بەڕێوەبەر داخراوە (تەنها ئایکۆن)
+  static final sideCollapsed = ValueNotifier<bool>(false);
+
   /// هەر گۆڕانکارییەکی ڕووکار (بۆ دووبارە کێشانەوەی ئەپەکە)
   static final Listenable look = Listenable.merge([font, textSize, themeMode, platformDark]);
 
@@ -75,6 +78,7 @@ class AppSettings {
   static const _kTheme = 'settings.theme';
   static const _kSup = 'settings.notify.supervisor';
   static const _kWorker = 'settings.notify.worker';
+  static const _kSide = 'settings.side_collapsed';
 
   static Future<void> load() async {
     try {
@@ -90,6 +94,7 @@ class AppSettings {
       );
       supervisorReminders.value = p.getBool(_kSup) ?? true;
       workerNotices.value = p.getBool(_kWorker) ?? true;
+      sideCollapsed.value = p.getBool(_kSide) ?? false;
     } catch (e) {
       debugPrint('⚠️ settings: $e');
     }
@@ -121,6 +126,11 @@ class AppSettings {
   static Future<void> setSupervisorReminders(bool on) async {
     supervisorReminders.value = on;
     await _save((p) => p.setBool(_kSup, on));
+  }
+
+  static Future<void> setSideCollapsed(bool on) async {
+    sideCollapsed.value = on;
+    await _save((p) => p.setBool(_kSide, on));
   }
 
   static Future<void> setWorkerNotices(bool on) async {
