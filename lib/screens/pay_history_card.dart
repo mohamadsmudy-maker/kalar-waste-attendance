@@ -23,8 +23,8 @@ class PayHistoryCard extends StatefulWidget {
 
 class _PayHistoryCardState extends State<PayHistoryCard> {
   static const _months = [
-    'کانوونی ٢', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران',
-    'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی ١', 'تشرینی ٢', 'کانوونی ١',
+    'کانوونی 2', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران',
+    'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی 1', 'تشرینی 2', 'کانوونی 1',
   ];
 
   List<PayMonth>? _rows;

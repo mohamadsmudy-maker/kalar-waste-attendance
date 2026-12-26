@@ -52,7 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     if (_password.text.length < 6) {
-      attSnack(context, 'پاسۆرد دەبێت لانیکەم ٦ پیت بێت', ok: false);
+      attSnack(context, 'پاسۆرد دەبێت لانیکەم 6 پیت بێت', ok: false);
       return;
     }
     if (_register && _name.text.trim().length < 2) {

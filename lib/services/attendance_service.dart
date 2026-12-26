@@ -1729,7 +1729,7 @@ class AttendanceService {
     'forbidden' => 'دەسەڵاتت نییە',
     'closed' => 'کاتی ناردن تەواو بووە',
     'sent' => 'لیستەکە پێشتر نێردراوە و قوفڵە؛ بۆ هەڵەیەک «داوای چاککردن» بنێرە',
-    'too_old' => 'زیاتر لە ٧ ڕۆژ بێ ئینتەرنێت مایەوە و وەرنەگیرا؛ بە بەڕێوەبەر بڵێ',
+    'too_old' => 'زیاتر لە 7 ڕۆژ بێ ئینتەرنێت مایەوە و وەرنەگیرا؛ بە بەڕێوەبەر بڵێ',
     'month_closed' => 'ئەو مانگە داخراوە؛ تەنها بەڕێوەبەر دەتوانێت بیگۆڕێت',
     'out_of_point' => 'لە شوێنی کارکردنی دیاریکراو نیت — بگەڕێوە شوێنەکەت و دووبارە بنێرە',
     'no_location' => 'شوێنەکەت نەدۆزرایەوە — GPS هەڵبکە و دووبارە هەوڵ بدەرەوە',
@@ -1823,7 +1823,7 @@ class AttendanceService {
 
   static Future<List<AttRosterEntry>> roster(String team, String shift, {DateTime? date}) async {
     // بێ ئینتەرنێت: دوایین لیستی هەڵگیراو. ئەگەر هی ڕۆژێکی تر بێت، تەنها ناوەکان (نەک نیشانەکانی ئەو ڕۆژە)
-    final day = ymd(date ?? DateTime.now());
+    final day = ymd(date ?? ServerClock.now());
     final data = await OfflineCache.fetch(
       'roster/$team/$shift/${date == null ? 'today' : day}',
       () async => {
@@ -1886,7 +1886,7 @@ class AttendanceService {
       {
         'p_worker': workerId,
         'p_to_team': toTeam,
-        'p_date': ymd(date ?? DateTime.now()),
+        'p_date': ymd(date ?? ServerClock.now()),
         'p_shift': shift,
         'p_replaces': replaces,
         'p_note': note.trim().isEmpty ? null : note.trim(),
@@ -1899,7 +1899,7 @@ class AttendanceService {
       _runOrKeep('cancel_assignment', {'p_id': id}, label: 'هەڵوەشاندنەوەی جێگرەوە', timed: false);
 
   static Future<AttStatus?> status(String team, String shift) async {
-    final today = ymd(DateTime.now());
+    final today = ymd(ServerClock.now());
     final data = await OfflineCache.fetch('status/$team/$shift',
         () async => {'day': today, 'status': await _db.rpc('day_status', params: {'p_team': team, 'p_shift': shift})}) as Map;
     final r = data['status'];

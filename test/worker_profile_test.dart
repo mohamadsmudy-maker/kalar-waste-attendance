@@ -156,10 +156,10 @@ void main() {
     expect(_history.last.net, 500000, reason: 'both shifts summed');
     await _open(tester, ProfileMode.admin);
     expect(find.text('مووچەی مانگەکان'), findsOneWidget);
-    expect(find.text('تشرینی ٢ 2026'), findsOneWidget);
+    expect(find.text('تشرینی 2 2026'), findsOneWidget);
     expect(find.text('500,000 د.'), findsOneWidget);
     expect(find.text('تا ئێستا'), findsOneWidget, reason: 'open month is marked');
-    await tester.tap(find.text('تشرینی ٢ 2026'));
+    await tester.tap(find.text('تشرینی 2 2026'));
     await tester.pumpAndSettle();
     expect(find.text('شەفتی ئێواران: 150,000 د. • 22 ڕۆژ کار'), findsOneWidget);
     expect(find.text('8 ڕۆژ ئامادەنەبوون'), findsOneWidget);

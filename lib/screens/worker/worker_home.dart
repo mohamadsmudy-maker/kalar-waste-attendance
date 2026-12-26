@@ -4,6 +4,7 @@
 //   • کار: دوگمەیەکی گەورەی سوور ← دادەگرێت ← سەوز دەبێت و شوێنەکەی
 //     دەنێردرێت؛ هەر ٢٠ خولەک جارێک دووبارە (بێ ئینتەرنێتیش هەڵدەگیرێت).
 //   • پشکنینی لەناکاو: ئاگادارییەک دێت و دەبێت لە ماوەیەکی دیاریکراودا سێلفی بگرێت.
+//   • ئەم مانگە: مووچە و ڕۆژەکان لەسەر پەڕەی یەکەم (month_card.dart).
 //   • ئەکاونتەکەم: مووچە، ڕۆژانی ئامادەنەبوون، لێبڕین و ئیزافی هەر مانگێک.
 // هەموو بەشێک بەپێی سویچەکانی سەرپەرشتیار (FeatureService) پیشان دەدرێت.
 import '../../services/receipt_service.dart';
@@ -25,6 +26,7 @@ import '../../services/auth_service.dart';
 import '../../services/duty_service.dart';
 import '../../services/face_match.dart';
 import '../../services/features.dart';
+import '../../services/my_month.dart';
 import '../../services/offline_cache.dart';
 import '../../services/precise_location.dart';
 import '../../services/push_service.dart';
@@ -51,6 +53,7 @@ import '../../services/workshop_service.dart';
 import '../../services/store_service.dart';
 import '../worker_profile_screen.dart';
 import 'my_fines_screen.dart';
+import 'month_card.dart';
 import 'my_items_screen.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/app_sheet.dart';
@@ -64,11 +67,6 @@ class WorkerHome extends StatefulWidget {
 
   /// بارکردنەوەی زانیارییەکان (بۆ نموونە دوای ناردنی وێنەی سەرەکی)
   final Future<void> Function()? onRefresh;
-
-  /// بۆ تاقیکردنەوە: داتای «ئەکاونتەکەم» بێ Supabase
-  @visibleForTesting
-  static Future<(List<AttReportRow>, List<AttAdjustment>, List<UnpaidDay>, List<Leave>)> Function(DateTime month)?
-      accountLoader;
 
   /// بۆ تاقیکردنەوە: کەرەستەکانی «ئەکاونتەکەم»
   @visibleForTesting
@@ -252,7 +250,7 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
               builder: (context, _) {
                 final f = FeatureService.current.value;
                 if (!f.selfAttendance && !widget.me.selfAttendance && !DutyService.instance.active) {
-                  return Phase1Panel(shifts: widget.me.workerShifts);
+                  return Phase1Panel(shifts: widget.me.workerShifts, workerId: widget.me.workerId);
                 }
                 return f.faceReference && widget.me.workerFaceStatus != 'approved'
                     ? FaceRefGate(me: widget.me, onRefresh: widget.onRefresh)
@@ -267,6 +265,12 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
       ),
     );
   }
+}
+
+/// تابی «ئەکاونتەکەم» (هەمیشە دوایینە)
+void openMyAccount(BuildContext context) {
+  final tabs = DefaultTabController.maybeOf(context);
+  tabs?.animateTo(tabs.length - 1);
 }
 
 /// 📞 لیستی چاودێرەکانی تیمەکەم بە دوگمەی پەیوەندی
@@ -406,7 +410,8 @@ class _TodayCardState extends State<TodayCard> with RefreshOn {
             _ => (AppColors.muted, Icons.hourglass_top_rounded, 'هێشتا نەنێردراوە'),
           };
           return Card(
-            color: color.withValues(alpha: 0.10),
+            elevation: 0,
+            color: Color.alphaBlend(color.withValues(alpha: 0.10), AppColors.surface),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.xl),
               side: BorderSide(color: color.withValues(alpha: 0.6), width: 1.5),
@@ -454,7 +459,7 @@ class NoticesCard extends StatelessWidget {
                   Icon(Icons.notifications_active_rounded, color: attOrange),
                   SizedBox(width: 8),
                   Expanded(
-                    child: Text('ئامادەنەبوون و لێبڕینەکانت (٣٠ ڕۆژی ڕابردوو)',
+                    child: Text('ئامادەنەبوون و لێبڕینەکانت (30 ڕۆژی ڕابردوو)',
                         style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                   ),
                 ]),
@@ -486,11 +491,12 @@ class NoticesCard extends StatelessWidget {
 }
 
 /// قۆناغی ١: ئامادەبوون تەنها لەلایەن چاودێرەوە تۆمار دەکرێت
-/// ڕیزبەندی: ① دۆخ (کارتی سەوز) ② ئەمڕۆ ③ کاتی کار ④ ئاگادارییەکان ⑤ پەیوەندی ⑥ دوگمەی کار (بەم زووانە)
+/// ڕیزبەندی: ① ئەمڕۆ ② ئەم مانگە (مووچە و ڕۆژەکان) ③ کاتی کار ④ ئاگادارییەکان ⑤ پەیوەندی ⑥ دوگمەی کار (بەم زووانە)
 class Phase1Panel extends StatelessWidget {
-  const Phase1Panel({super.key, this.shifts = const []});
+  const Phase1Panel({super.key, this.shifts = const [], this.workerId});
 
   final List<WorkerShift> shifts;
+  final int? workerId;
 
   void _soon(BuildContext context) => showDialog<void>(
         context: context,
@@ -515,35 +521,25 @@ class Phase1Panel extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
-        // ① دۆخ
+        // ① ئەمڕۆ: چاودێر چی تۆمار کردووە
+        const TodayCard(),
         Container(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-          decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
+          padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+          decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.lg)),
           child: Row(children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-              child: const Icon(Icons.verified_user_rounded, color: Colors.white, size: 30),
-            ),
-            const SizedBox(width: 14),
-            const Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت',
-                    style: TextStyle(color: Colors.white, fontSize: AppText.xl, height: 1.4, fontWeight: FontWeight.w900)),
-                SizedBox(height: 4),
-                Text('پێویست ناکات هیچ دوگمەیەک دابگریت.',
-                    style: TextStyle(color: Color(0xD9FFFFFF), fontSize: AppText.md, fontWeight: FontWeight.w600)),
-              ]),
+            Icon(Icons.verified_user_rounded, color: AppColors.brand, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت. پێویست ناکات هیچ دوگمەیەک دابگریت.',
+                  style: TextStyle(fontSize: AppText.md, height: 1.5, fontWeight: FontWeight.w700, color: AppColors.deepText)),
             ),
           ]),
         ),
-        const SizedBox(height: 12),
-        // ② ئەمڕۆ
-        const TodayCard(),
+        // ② ئەم مانگە
+        HomeMonthCard(workerId: workerId, onTap: () => openMyAccount(context)),
         // ③ کاتی کار
         if (timed.isNotEmpty) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             decoration: BoxDecoration(
@@ -584,9 +580,6 @@ class Phase1Panel extends StatelessWidget {
           icon: const Icon(Icons.support_agent_rounded),
           label: const Text('پەیوەندی بە چاودێرەکەم', style: TextStyle(fontSize: AppText.lg)),
         ),
-        const SizedBox(height: 10),
-        Text('ئامادەنەبوون و مووچەی خۆت لە تابی «ئەکاونتەکەم» دەبینیت.',
-            textAlign: TextAlign.center, style: TextStyle(fontSize: AppText.md, color: Theme.of(context).hintColor)),
         // ⑥ دوگمەی کار: بچووک و ئارام لە خوارەوە (هێشتا ناچالاکە)
         const SizedBox(height: 18),
         Semantics(
@@ -1160,6 +1153,7 @@ class DutyPanelState extends State<DutyPanel> {
                 ],
               ]),
             ),
+            HomeMonthCard(workerId: widget.me.workerId, onTap: () => openMyAccount(context)),
           ],
         );
       },
@@ -1226,16 +1220,18 @@ class DutyPanelState extends State<DutyPanel> {
                   margin: const EdgeInsetsDirectional.only(end: 6),
                   decoration: BoxDecoration(color: AppColors.present, shape: BoxShape.circle),
                 ),
-              Expanded(child: Text(shifts[i].name, style: const TextStyle(fontWeight: FontWeight.w800))),
+              Expanded(flex: 2, child: Text(shifts[i].name, style: const TextStyle(fontWeight: FontWeight.w800))),
               const SizedBox(width: 8),
               if (note(shifts[i]) case final n?)
                 Flexible(
+                  flex: 3,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(
                         color: AppColors.brand.withValues(alpha: .08), borderRadius: BorderRadius.circular(99)),
                     child: Text(n,
-                        maxLines: 1,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.brand, fontSize: AppText.sm)),
                   ),
@@ -1764,9 +1760,6 @@ class MyAccountScreen extends StatelessWidget {
       );
 }
 
-/// دۆخی هەر ڕۆژێکی مانگ لە ڕۆژژمێرەکەدا
-enum _Day { paid, friday, leave, absent, missing, today, future }
-
 class _AccountTab extends StatefulWidget {
   const _AccountTab({required this.me});
 
@@ -1783,13 +1776,9 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم',
   ];
   static Color get _ink => AppColors.fg(Color(0xFF14231E));
-  static const _deep = [Color(0xFF06221A), AppColors.brandDeep, Color(0xFF1A6046)];
 
   DateTime _month = DateTime(ServerClock.now().year, ServerClock.now().month);
-  List<AttReportRow>? _rows;
-  List<AttAdjustment> _adj = const [];
-  List<UnpaidDay> _absences = const [];
-  List<Leave> _leaves = const [];
+  MyMonth? _data;
   List<Equipment> _items = const [];
   bool _error = false;
   // 🔔 پەڕە جیاکان (ڕۆژژمێر، مووچە، مۆڵەت…) کاتێک داتا گۆڕا نوێ دەبنەوە
@@ -1813,7 +1802,9 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
   @override
   void initState() {
     super.initState();
-    _load();
+    // کارتی پەڕەی یەکەم ئەم مانگەی پێشتر هێناوە: چاوەڕێی ناوێت
+    _data = MyMonth.latestOf(widget.me.workerId, _month);
+    _load(quiet: _data != null);
     _loadItems();
   }
 
@@ -1834,41 +1825,18 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
 
   /// [quiet]: ئەوەی لەسەر شاشەیە دەمێنێتەوە تا زانیاریی نوێ دێت
   Future<void> _load({bool quiet = false}) async {
+    final month = _month;
     setState(() {
       _error = false;
-      if (!quiet) _rows = null;
+      if (!quiet) _data = null;
     });
     try {
-      if (WorkerHome.accountLoader case final load?) {
-        final (rows, adj, abs, leaves) = await load(_month);
-        if (!mounted) return;
-        setState(() {
-          _rows = rows;
-          _adj = adj;
-          _absences = abs;
-          _leaves = leaves;
-        });
-        return;
-      }
-      final r = await Future.wait<Object>([
-        AttendanceService.myMonth(_month),
-        AttendanceService.adjustments(_month),
-        // ڕۆژانی بێ پارە و هۆکارەکەیان؛ ئەگەر سێرڤەر کۆن بێت: تەنها ئامادەنەبوونەکان
-        AttendanceService.myUnpaidDays(_month).catchError((Object _) async => [
-              for (final (d, sh) in await AttendanceService.myAbsences(_month)) UnpaidDay(d, sh),
-            ]),
-        AttendanceService.leaves(workerId: widget.me.workerId).catchError((Object _) => <Leave>[]),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _rows = r[0] as List<AttReportRow>;
-        _adj = r[1] as List<AttAdjustment>;
-        _absences = r[2] as List<UnpaidDay>;
-        _leaves = r[3] as List<Leave>;
-      });
+      final m = await MyMonth.load(month, workerId: widget.me.workerId);
+      // لەم ماوەیەدا مانگێکی تری هەڵبژارد
+      if (mounted && month == _month) setState(() => _data = m);
     } catch (e) {
       debugPrint('⚠️ my account: $e');
-      if (mounted) setState(() => _error = true);
+      if (mounted && month == _month) setState(() => _error = _data == null);
     }
   }
 
@@ -1922,82 +1890,42 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
   }
 
   // ── ڕۆژژمێر ──────────────────────────────────────────────────────
-  bool get _isCurrent => _month.year == ServerClock.now().year && _month.month == ServerClock.now().month;
+  /// مانگی هەڵبژێردراو (بەتاڵ تا بار دەبێت)
+  MyMonth get _m => _data ?? MyMonth(_month, workerId: widget.me.workerId);
+  bool get _isCurrent => _m.isCurrent;
 
-  Map<int, _Day> _dayStates() {
-    final now = ServerClock.now();
-    final n = DateUtils.getDaysInMonth(_month.year, _month.month);
-    final out = <int, _Day>{};
-    for (var d = 1; d <= n; d++) {
-      final date = DateTime(_month.year, _month.month, d);
-      if (_isCurrent && d >= now.day) {
-        out[d] = d == now.day ? _Day.today : _Day.future;
-        continue;
-      }
-      final un = _absences.where((u) => u.day.year == date.year && u.day.month == date.month && u.day.day == d);
-      if (un.any((u) => u.absent)) {
-        out[d] = _Day.absent;
-      } else if (un.isNotEmpty) {
-        out[d] = _Day.missing;
-      } else if (_leaves.any((l) => l.status == 'approved' && !date.isBefore(_dateOnly(l.from)) && !date.isAfter(_dateOnly(l.to)))) {
-        out[d] = _Day.leave;
-      } else if (date.weekday == DateTime.friday) {
-        out[d] = _Day.friday;
-      } else {
-        out[d] = _Day.paid;
-      }
-    }
-    return out;
-  }
-
-  static DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
-
-  static (Color bg, Color fg, String label) _look(_Day s) => switch (s) {
-        _Day.paid => (AppColors.soft(const Color(0xFFDDF1E6)), AppColors.fg(const Color(0xFF0F6A44)), 'بە پارە'),
-        _Day.friday => (AppColors.wash, AppColors.muted, 'هەینی'),
-        _Day.leave => (AppColors.soft(const Color(0xFFDDE8FA)), AppColors.fg(const Color(0xFF2B57A8)), 'مۆڵەت'),
-        _Day.absent => (AppColors.soft(const Color(0xFFFBE0DC)), AppColors.fg(const Color(0xFFB3261E)), 'ئامادەنەبوو'),
-        _Day.missing => (AppColors.soft(const Color(0xFFFCEBD6)), AppColors.fg(const Color(0xFFB4630A)), 'تۆمار نەکراوە'),
-        _Day.today => (AppColors.surface, AppColors.brand, 'ئەمڕۆ'),
-        _Day.future => (Colors.transparent, const Color(0xFFA9B6B1), 'هێشتا نەهاتووە'),
+  static (Color bg, Color fg, String label) _look(MonthDay s) => switch (s) {
+        MonthDay.paid => (AppColors.soft(const Color(0xFFDDF1E6)), AppColors.fg(const Color(0xFF0F6A44)), 'بە پارە'),
+        MonthDay.friday => (AppColors.wash, AppColors.muted, 'هەینی'),
+        MonthDay.leave => (AppColors.soft(const Color(0xFFDDE8FA)), AppColors.fg(const Color(0xFF2B57A8)), 'مۆڵەت'),
+        MonthDay.absent => (AppColors.soft(const Color(0xFFFBE0DC)), AppColors.fg(const Color(0xFFB3261E)), 'ئامادەنەبوو'),
+        MonthDay.missing => (AppColors.soft(const Color(0xFFFCEBD6)), AppColors.fg(const Color(0xFFB4630A)), 'تۆمار نەکراوە'),
+        MonthDay.today => (AppColors.surface, AppColors.brand, 'ئەمڕۆ'),
+        MonthDay.future => (Colors.transparent, const Color(0xFFA9B6B1), 'هێشتا نەهاتووە'),
       };
 
-  void _dayInfo(int d, _Day s) {
+  void _dayInfo(int d, MonthDay s) {
     final date = DateTime(_month.year, _month.month, d);
-    final un = _absences.where((u) => u.day.year == date.year && u.day.month == date.month && u.day.day == d).toList();
+    final un = _m.unpaidOn(date);
     final reason = switch (s) {
-      _Day.absent => un.map((u) => u.note.isNotEmpty ? 'هۆکار: ${u.note}' : 'چاودێر وەک ئامادەنەبوو تۆماری کردوویت').join('\n'),
-      _Day.missing => 'لیستی ئەو ڕۆژە نەنێردراوە یان ناوت تێدا نەبوو',
-      _Day.paid => 'ئەم ڕۆژە پارەی پێدەدرێت',
-      _Day.friday => 'هەینی: پارەی پێدەدرێت (ئەگەر شەممەی دوای نەهاتیت، ئەمیش دەبڕدرێت)',
-      _Day.leave => 'مۆڵەتی پەسەندکراو: نابڕدرێت',
-      _Day.today => 'ئەمڕۆ دوای تەواوبوون دەژمێردرێت',
-      _Day.future => 'ئەم ڕۆژە هێشتا نەهاتووە',
+      MonthDay.absent => un.map((u) => u.note.isNotEmpty ? 'هۆکار: ${u.note}' : 'چاودێر وەک ئامادەنەبوو تۆماری کردوویت').join('\n'),
+      MonthDay.missing => 'لیستی ئەو ڕۆژە نەنێردراوە یان ناوت تێدا نەبوو',
+      MonthDay.paid => 'ئەم ڕۆژە پارەی پێدەدرێت',
+      MonthDay.friday => 'هەینی: پارەی پێدەدرێت (ئەگەر شەممەی دوای نەهاتیت، ئەمیش دەبڕدرێت)',
+      MonthDay.leave => 'مۆڵەتی پەسەندکراو: نابڕدرێت',
+      MonthDay.today => 'ئەمڕۆ دوای تەواوبوون دەژمێردرێت',
+      MonthDay.future => 'ئەم ڕۆژە هێشتا نەهاتووە',
     };
     final (_, _, label) = _look(s);
     attSnack(context, '${_weekDays[date.weekday - 1]} ${AttendanceService.dmy(date)} — $label\n$reason', kind: AttToast.info);
   }
 
-  // ── ژمارەکانی مانگ (بۆ کارتی سەرەکی و پەڕە جیاکان) ───────────────
-  int get _span => _isCurrent ? (ServerClock.now().day - 1).clamp(0, 30) : 30;
-  // ڕیزی ئیشی شەفت ڕۆژەکانی خۆی هەیە؛ ڕۆژە گوازراوەکان لە ڕیزی بنەڕەتی دەرهاتوون
-  int _paidDays(AttReportRow r) =>
-      r.isShiftWork ? (r.paidDays ?? r.daysPresent) : (_span - r.daysAbsent - r.movedDays).clamp(0, _span);
-  num _dayPay(AttReportRow r) => r.monthlyRate / 30;
-  num _basePay(AttReportRow r) => r.isShiftWork ? r.salary : (_dayPay(r) * _paidDays(r)).round();
-  // خەرجیی خواردن یان هەر زیادەیەکی تر کە لە net ـدایە
-  num _extra(AttReportRow r) => r.net - (r.salary - r.absenceDeduction - r.deductions + r.overtime);
-  num _earned(AttReportRow r) => _basePay(r) + r.overtime - r.deductions + _extra(r);
-  num _sum(num Function(AttReportRow) f) => (_rows ?? const <AttReportRow>[]).fold<num>(0, (a, r) => a + f(r));
-  num get _total => _isCurrent ? _sum(_earned) : _sum((r) => r.net);
-
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final rows = _rows;
+    final data = _data;
     final isCurrent = _isCurrent;
     final money = FeatureService.current.value.workerSeesMoney;
-    final states = rows == null ? const <int, _Day>{} : _dayStates();
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -2010,19 +1938,10 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
           const SizedBox(height: 12),
           if (_error)
             attErrorView('نەتوانرا بار بکرێت', _load)
-          else if (rows == null)
+          else if (data == null)
             const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
           else ...[
-            _payCard(
-              money: money,
-              isCurrent: isCurrent,
-              span: _span,
-              total: _total,
-              present: _sum((r) => r.daysPresent),
-              absent: _sum((r) => r.daysAbsent),
-              leave: _sum((r) => r.daysLeave),
-              states: states,
-            ),
+            MonthCard(data: data, money: money),
             if (!money)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -2030,14 +1949,12 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                     textAlign: TextAlign.center, style: TextStyle(fontSize: AppText.sm, color: Theme.of(context).hintColor)),
               ),
             const SizedBox(height: 12),
-            _hubGrid(states, money),
+            _hubGrid(data, money),
             MyFinesTile(
               month: _month,
-              items: _adj,
+              items: data.adjustments,
               money: money,
-              loader: WorkerHome.accountLoader == null
-                  ? null
-                  : (m) async => (await WorkerHome.accountLoader!(m)).$2,
+              loader: MyMonth.loader == null ? null : (m) async => (await MyMonth.load(m)).adjustments,
             ),
           ],
           if (_items.isNotEmpty)
@@ -2069,12 +1986,12 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
   }
 
   // ── ② کارتە بچووکەکان: هەر یەکە پەڕەیەکی جیا دەکاتەوە ──────────────
-  Widget _hubGrid(Map<int, _Day> states, bool money) {
+  Widget _hubGrid(MyMonth data, bool money) {
     final m = AttendanceService.money;
-    int count(Set<_Day> s) => states.values.where(s.contains).length;
-    final paid = count({_Day.paid, _Day.friday, _Day.leave});
-    final unpaid = _absences.length;
-    final pendingLeaves = _leaves.where((l) => l.status == 'pending').length;
+    final states = data.days;
+    final paid = states.values.where(const {MonthDay.paid, MonthDay.friday, MonthDay.leave}.contains).length;
+    final unpaid = data.unpaid.length;
+    final pendingLeaves = data.leaves.where((l) => l.status == 'pending').length;
     final tiles = <Widget>[
       _hubTile(
         key: const Key('hub-calendar'),
@@ -2083,11 +2000,11 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         title: 'ڕۆژەکانی مانگ',
         value: '$paid',
         unit: 'ڕۆژی بە پارە',
-        foot: _isCurrent ? 'لە $_span ڕۆژی تێپەڕیو' : 'لە ${states.length} ڕۆژ',
+        foot: data.isCurrent ? 'لە ${data.span} ڕۆژی تێپەڕیو' : 'لە ${states.length} ڕۆژ',
         onTap: () => _openPage(
           key: const Key('page-calendar'),
           title: 'ڕۆژەکانی مانگ',
-          body: () => [_calendarPage(_dayStates())],
+          body: () => [_calendarPage(_m.days)],
         ),
       ),
       _hubTile(
@@ -2100,14 +2017,14 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         foot: unpaid == 0
             ? 'هیچ ڕۆژێک نەبڕدراوە'
             : [
-                if (_absences.any((u) => u.absent)) '${_absences.where((u) => u.absent).length} ئامادەنەبوو',
-                if (_absences.any((u) => !u.absent)) '${_absences.where((u) => !u.absent).length} تۆمار نەکراو',
+                if (data.unpaid.any((u) => u.absent)) '${data.unpaid.where((u) => u.absent).length} ئامادەنەبوو',
+                if (data.unpaid.any((u) => !u.absent)) '${data.unpaid.where((u) => !u.absent).length} تۆمار نەکراو',
               ].join(' • '),
         onTap: () => _openPage(
           key: const Key('page-unpaid'),
           title: 'ڕۆژانی بێ پارە',
           body: () => [
-            if (_absences.isEmpty)
+            if (_m.unpaid.isEmpty)
               _emptyNote(Icons.verified_rounded, attGreen, 'هیچ ڕۆژێکی بێ پارەت نییە لەم مانگەدا')
             else
               _unpaidCard(_isCurrent),
@@ -2120,13 +2037,13 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
           icon: Icons.receipt_long_rounded,
           color: const Color(0xFF8A6A12),
           title: 'وردەکاری مووچە',
-          value: m(_total),
+          value: m(data.total),
           unit: 'دینار',
           foot: _isCurrent ? 'کۆ تا ئەمڕۆ' : 'کۆتایی مانگ',
           onTap: () => _openPage(
             key: const Key('page-salary'),
             title: 'وردەکاری مووچە',
-            body: () => [for (final r in _rows ?? const <AttReportRow>[]) _salaryCard(r)],
+            body: () => [for (final r in _m.rows) _salaryCard(r)],
           ),
         ),
       _hubTile(
@@ -2134,7 +2051,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         icon: Icons.beach_access_rounded,
         color: attBlue,
         title: 'مۆڵەتەکانم',
-        value: '${_leaves.length}',
+        value: '${data.leaves.length}',
         unit: 'داواکاری',
         foot: pendingLeaves > 0
             ? '$pendingLeaves چاوەڕوان'
@@ -2250,7 +2167,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                         _monthBar(_isCurrent),
                         if (_error)
                           Padding(padding: const EdgeInsets.only(top: 12), child: attErrorView('نەتوانرا بار بکرێت', _load))
-                        else if (_rows == null)
+                        else if (_data == null)
                           const Padding(
                               padding: EdgeInsets.symmetric(vertical: 60), child: Center(child: CircularProgressIndicator()))
                         else
@@ -2268,15 +2185,15 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
   }
 
   // ── پەڕەی ڕۆژژمێر: کورتەی دۆخەکان + ڕۆژژمێر ─────────────────────────
-  Widget _calendarPage(Map<int, _Day> states) {
-    final counts = <_Day, int>{};
+  Widget _calendarPage(Map<int, MonthDay> states) {
+    final counts = <MonthDay, int>{};
     for (final v in states.values) {
       counts[v] = (counts[v] ?? 0) + 1;
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final d in [_Day.paid, _Day.friday, _Day.leave, _Day.missing, _Day.absent])
+        for (final d in [MonthDay.paid, MonthDay.friday, MonthDay.leave, MonthDay.missing, MonthDay.absent])
           if ((counts[d] ?? 0) > 0)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
@@ -2294,7 +2211,8 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
 
   Widget _salaryCard(AttReportRow r) {
     final m = AttendanceService.money;
-    final rows = _rows ?? const <AttReportRow>[];
+    final data = _m;
+    final rows = data.rows;
     return _section(
       icon: Icons.receipt_long_rounded,
       color: AppColors.brand,
@@ -2305,20 +2223,20 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
       children: r.isShiftWork
           ? [
               _line('مووچەی مانگانەی ئەم کارە', '${m(r.monthlyRate)} د.'),
-              _line('ڕۆژانی کار', '${_paidDays(r)}'),
+              _line('ڕۆژانی کار', '${data.paidDays(r)}'),
               if (r.overtime > 0) _line('ئیزافی کار', '+${m(r.overtime)} د.', color: attGreen),
               if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)} د.', color: attRed),
               _total2('کۆ', '${m(r.net)} د.'),
-              _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠'),
+              _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ 30'),
             ]
           : _isCurrent
           ? [
               _line('مووچەی مانگانە', '${m(r.monthlyRate)} د.'),
-              _line('مووچەی ڕۆژێک', '${m(_dayPay(r).round())} د.'),
+              _line('مووچەی ڕۆژێک', '${m(data.dayPay(r).round())} د.'),
               _line('ڕۆژانی ئامادەبوون', '${r.daysPresent}'),
-              _line('ڕۆژانی بە پارە تا ئەمڕۆ', '${_paidDays(r)} لە $_span',
+              _line('ڕۆژانی بە پارە تا ئەمڕۆ', '${data.paidDays(r)} لە ${data.span}',
                   hint: 'ئامادەبوون + هەینی و پشووی فەرمی + مۆڵەت'),
-              _line('پارەی ئەو ڕۆژانە', '${m(_basePay(r))} د.'),
+              _line('پارەی ئەو ڕۆژانە', '${m(data.basePay(r))} د.'),
               if (r.daysAbsent > 0) _line('ڕۆژانی بێ پارە', '${r.daysAbsent}', color: attRed),
               if (r.movedDays > 0) _line('ڕۆژانی شوێنی تر (بە جیا)', '${r.movedDays}'),
               if (r.overtime > 0)
@@ -2326,9 +2244,9 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                     color: attGreen,
                     hint: r.restDaysWorked > 0 ? '${r.restDaysWorked} هەینی کارت کردووە: هەر یەکەیان یەک ڕۆژی ئیزافی' : null),
               if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)} د.', color: attRed),
-              if (_extra(r) != 0) _line('خەرجیی تر', '${_extra(r) > 0 ? '+' : '−'}${m(_extra(r).abs())} د.'),
-              _total2('کۆ تا ئەمڕۆ', '${m(_earned(r))} د.'),
-              _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠. ڕۆژەکانی داهاتوو دوای تێپەڕبوونیان زیاد دەبن.'),
+              if (data.extra(r) != 0) _line('خەرجیی تر', '${data.extra(r) > 0 ? '+' : '−'}${m(data.extra(r).abs())} د.'),
+              _total2('کۆ تا ئەمڕۆ', '${m(data.earned(r))} د.'),
+              _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ 30. ڕۆژەکانی داهاتوو دوای تێپەڕبوونیان زیاد دەبن.'),
             ]
           : [
               _line('مووچەی مانگانە', '${m(r.monthlyRate)} د.'),
@@ -2343,7 +2261,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                     color: attGreen,
                     hint: r.restDaysWorked > 0 ? '${r.restDaysWorked} هەینی کارت کردووە: هەر یەکەیان یەک ڕۆژی ئیزافی' : null),
               _total2('کۆتایی', '${m(r.net)} د.'),
-              _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠'),
+              _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ 30'),
             ],
     );
   }
@@ -2358,7 +2276,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.xl),
         gradient: const LinearGradient(
-            begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd, colors: _deep),
+            begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd, colors: workerDeep),
         boxShadow: const [BoxShadow(color: Color(0x2606221A), blurRadius: 18, offset: Offset(0, 8))],
       ),
       child: Material(
@@ -2500,104 +2418,8 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         ),
       );
 
-  // ── ④ کارتی پارە + هێڵی ڕۆژەکان ────────────────────────────────
-  Widget _payCard({
-    required bool money,
-    required bool isCurrent,
-    required int span,
-    required num total,
-    required num present,
-    required num absent,
-    required num leave,
-    required Map<int, _Day> states,
-  }) {
-    final m = AttendanceService.money;
-    int count(Set<_Day> s) => states.values.where(s.contains).length;
-    final segs = [
-      (count({_Day.paid, _Day.friday}), const Color(0xFF6FD3A0)),
-      (count({_Day.leave}), const Color(0xFF8DB4F2)),
-      (count({_Day.missing}), const Color(0xFFF2B35E)),
-      (count({_Day.absent}), const Color(0xFFF08A7E)),
-      (count({_Day.today, _Day.future}), const Color(0x26FFFFFF)),
-    ];
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        gradient: const LinearGradient(
-            begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd, colors: _deep),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (money) ...[
-          Text(isCurrent ? 'مووچەکەت تا ئەمڕۆ' : 'کۆی پارەی ئەم مانگە',
-              textAlign: TextAlign.center, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.md)),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text('${m(total)} دینار',
-                key: const Key('account-earned'),
-                style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -.5)),
-          ),
-          if (isCurrent)
-            Text(
-              span == 0
-                  ? 'یەکەم ڕۆژی مانگە، ئەمڕۆ دوای تەواوبوون دەژمێردرێت'
-                  : 'بۆ $span ڕۆژی تێپەڕیوی ئەم مانگە (ئەمڕۆ ناژمێردرێت)',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xA6FFFFFF), fontSize: AppText.sm),
-            ),
-          const SizedBox(height: 14),
-        ],
-        // هێڵی مانگ: هەر بەشێک ژمارەی ڕۆژەکانی ئەو دۆخەیە
-        if (states.isNotEmpty) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: SizedBox(
-              height: 10,
-              child: Row(children: [
-                for (final (n, c) in segs)
-                  if (n > 0) Expanded(flex: n, child: Container(color: c, margin: const EdgeInsetsDirectional.only(end: 2))),
-              ]),
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
-        Row(children: [
-          for (final (i, (label, value, dot)) in [
-            ('ڕۆژی ئامادە', '$present', const Color(0xFF6FD3A0)),
-            ('ئامادەنەبوون', '$absent', const Color(0xFFF08A7E)),
-            ('مۆڵەت', '$leave', const Color(0xFF8DB4F2)),
-          ].indexed) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                decoration: BoxDecoration(
-                  color: const Color(0x1AFFFFFF),
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  border: Border.all(color: const Color(0x26FFFFFF)),
-                ),
-                child: Column(children: [
-                  Text(value, style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900)),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Container(width: 7, height: 7, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
-                      const SizedBox(width: 5),
-                      Text(label, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm)),
-                    ]),
-                  ),
-                ]),
-              ),
-            ),
-          ],
-        ]),
-      ]),
-    );
-  }
-
   // ── ⑤ ڕۆژژمێری مانگ ────────────────────────────────────────────
-  Widget _calendar(Map<int, _Day> states) {
+  Widget _calendar(Map<int, MonthDay> states) {
     if (states.isEmpty) return const SizedBox.shrink();
     // هەفتە لە شەممەوە دەست پێدەکات (ڕاست بۆ چەپ)
     final lead = (DateTime(_month.year, _month.month).weekday + 1) % 7;
@@ -2623,8 +2445,8 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         ),
         const SizedBox(height: 10),
         Wrap(spacing: 12, runSpacing: 6, children: [
-          for (final s in _Day.values)
-            if (used.contains(s) && s != _Day.today)
+          for (final s in MonthDay.values)
+            if (used.contains(s) && s != MonthDay.today)
               Row(mainAxisSize: MainAxisSize.min, children: [
                 Container(
                   width: 11,
@@ -2632,7 +2454,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                   decoration: BoxDecoration(
                     color: _look(s).$1,
                     borderRadius: BorderRadius.circular(3),
-                    border: s == _Day.future ? Border.all(color: AppColors.line) : null,
+                    border: s == MonthDay.future ? Border.all(color: AppColors.line) : null,
                   ),
                 ),
                 const SizedBox(width: 5),
@@ -2645,15 +2467,15 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     );
   }
 
-  Widget _dayCell(int d, _Day s) {
+  Widget _dayCell(int d, MonthDay s) {
     final (bg, fg, _) = _look(s);
     return Material(
       color: bg,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
         side: switch (s) {
-          _Day.today => const BorderSide(color: AppColors.gold, width: 2),
-          _Day.future => BorderSide(color: AppColors.line),
+          MonthDay.today => const BorderSide(color: AppColors.gold, width: 2),
+          MonthDay.future => BorderSide(color: AppColors.line),
           _ => BorderSide.none,
         },
       ),
@@ -2664,9 +2486,9 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
           Text('$d',
               style: TextStyle(
                   fontSize: AppText.md,
-                  fontWeight: s == _Day.future ? FontWeight.w600 : FontWeight.w900,
+                  fontWeight: s == MonthDay.future ? FontWeight.w600 : FontWeight.w900,
                   color: fg)),
-          if (s == _Day.absent || s == _Day.missing)
+          if (s == MonthDay.absent || s == MonthDay.missing)
             PositionedDirectional(
               top: 4,
               end: 4,
@@ -2679,14 +2501,14 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
 
   // ── ⑥ ڕۆژانی بێ پارە: هۆکاری هەر ڕۆژێک ─────────────────────────
   Widget _unpaidCard(bool isCurrent) {
-    final absent = _absences.where((u) => u.absent).toList();
-    final missing = _absences.where((u) => !u.absent).toList();
+    final absent = _m.unpaid.where((u) => u.absent).toList();
+    final missing = _m.unpaid.where((u) => !u.absent).toList();
     String day(UnpaidDay u) => '${_weekDays[u.day.weekday - 1]} ${AttendanceService.dmy(u.day)}'
         '${widget.me.workerShifts.length > 1 ? ' • ${_shiftName(u.shift)}' : ''}';
     return _section(
       icon: Icons.event_busy_rounded,
       color: attRed,
-      title: 'ڕۆژانی بێ پارە (${_absences.length})',
+      title: 'ڕۆژانی بێ پارە (${_m.unpaid.length})',
       children: [
         Text(
           isCurrent
@@ -2775,9 +2597,9 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         color: attBlue,
         title: 'مۆڵەتەکانم',
         children: [
-          if (_leaves.isEmpty)
+          if (_m.leaves.isEmpty)
             Text('هیچ مۆڵەتێک نییە', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
-          for (final (i, l) in _leaves.indexed) ...[
+          for (final (i, l) in _m.leaves.indexed) ...[
             if (i > 0) const Divider(height: 14),
             InkWell(
               onLongPress: l.status == 'pending' ? () => _cancelLeave(l) : null,

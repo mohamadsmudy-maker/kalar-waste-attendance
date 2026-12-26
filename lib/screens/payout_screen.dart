@@ -31,10 +31,7 @@ const _months = [
 ];
 String payMonthName(DateTime m) => '${_months[m.month - 1]} ${m.year}';
 
-String _hm(DateTime t) {
-  final hm = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-  return '${t.month}/${t.day} $hm';
-}
+String _hm(DateTime t) => '${t.day}/${t.month} ${attTime(t)}';
 
 class PayoutScreen extends StatefulWidget {
   const PayoutScreen({

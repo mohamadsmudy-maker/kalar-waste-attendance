@@ -402,7 +402,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       final r = await AttendanceService.requestCorrection(
         workerId: w.workerId,
         shift: shift,
-        date: widget.date ?? DateTime.now(),
+        date: _day,
         present: !nowPresent,
         reason: reason,
       );
@@ -412,7 +412,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         'duplicate' =>
           'پێشتر داوای چاککردن بۆ ئەم کەسە نێردراوە؛ چاوەڕێی سەرپەرشتیار بە',
         'closed' => 'ئەم مانگە داخراوە',
-        'invalid' => 'تەنها بۆ ٧ ڕۆژی ڕابردوو دەکرێت',
+        'invalid' => 'تەنها بۆ 7 ڕۆژی ڕابردوو دەکرێت',
         _ => AttendanceService.message(r),
       }, ok: r == 'ok' || r == 'queued');
     } catch (e) {
@@ -686,7 +686,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
           context,
           title: 'مۆڵەت بۆ ${w.name}',
           workerName: w.name,
-          today: widget.date ?? DateTime.now(),
+          today: _day,
           shifts: _shifts,
           pastAllowed: widget.adminMode,
         );
@@ -805,7 +805,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
           );
         }
       }
-      final now = DateTime.now();
+      final now = ServerClock.now();
       final hol = await AttendanceService.holidays(year: now.year);
       await SupervisorReminders.schedule(
         slots,
@@ -883,7 +883,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   Future<void> _exportMonthSheet(int offset) async {
     final team = _team;
     if (team == null) return;
-    final now = DateTime.now();
+    final now = ServerClock.now();
     final month = DateTime(now.year, now.month + offset);
     try {
       // 📄 PDF (نەک Excel): تەنها شەفتی هەڵبژێردراو، ڕەنگاوڕەنگ و ئامادەی چاپ
@@ -915,7 +915,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
 
   // ── جێگرەوە ─────────────────────────────────────────────────────
 
-  DateTime get _day => widget.date ?? DateTime.now();
+  /// ڕۆژی ئەم لیستە. ئەمڕۆ لە سێرڤەرەوە: بەرواری مۆبایلی چاودێر لەوانەیە هەڵە بێت
+  DateTime get _day => widget.date ?? ServerClock.now();
 
   /// دەتوانرێت گواستنەوە بکرێت؟ (چاودێر: تەنها ئەمڕۆ؛ سەرپەرشتیار: هەر ڕۆژێک)
   bool get _canAssign => widget.adminMode || !_pastDay;

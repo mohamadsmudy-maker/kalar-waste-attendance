@@ -71,7 +71,7 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
     }
   }
 
-  String _when(DateTime t) => '${t.year}/${t.month}/${t.day} ${attTime(t)}';
+  String _when(DateTime t) => '${t.day}/${t.month}/${t.year} ${attTime(t)}';
 
   @override
   Widget build(BuildContext context) {

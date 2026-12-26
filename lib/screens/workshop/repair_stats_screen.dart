@@ -161,7 +161,7 @@ class _RepairStatsScreenState extends State<RepairStatsScreen> {
                       Wrap(spacing: 8, children: [
                         for (final e in {
                           _Span.month: 'ئەم مانگە',
-                          _Span.quarter: '٣ مانگ',
+                          _Span.quarter: '3 مانگ',
                           _Span.year: 'ئەمساڵ',
                           _Span.all: 'هەموو',
                         }.entries)

@@ -316,7 +316,7 @@ void main() {
     );
     await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
     await tester.pump();
-    expect(find.text('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت'), findsOneWidget);
+    expect(find.textContaining('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت'), findsOneWidget);
     // دوگمەکە خۆڵەمێشییە: «بەم زووانە»
     expect(find.text('بەم زووانە'), findsOneWidget);
     await tester.tap(find.text('بەم زووانە'));
@@ -341,10 +341,10 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ControlTab())));
     await tester.pumpAndSettle();
     expect(find.text('قۆناغی کار'), findsOneWidget);
-    expect(find.text('قۆناغی ١: چاودێر'), findsOneWidget);
-    expect(find.text('قۆناغی ٢: کرێکار خۆی'), findsOneWidget);
+    expect(find.text('قۆناغی 1: چاودێر'), findsOneWidget);
+    expect(find.text('قۆناغی 2: کرێکار خۆی'), findsOneWidget);
     expect(find.textContaining('ئێستا: تەنها چاودێر'), findsOneWidget);
-    await tester.tap(find.text('قۆناغی ٢: کرێکار خۆی'));
+    await tester.tap(find.text('قۆناغی 2: کرێکار خۆی'));
     await tester.pumpAndSettle();
     expect(find.text('چوونە قۆناغی دووەم؟'), findsOneWidget, reason: 'asks before switching');
     await tester.tap(find.text('نا'));
@@ -389,7 +389,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
     await tester.pump();
     await tester.pump();
-    expect(find.text('ئامادەنەبوون و لێبڕینەکانت (٣٠ ڕۆژی ڕابردوو)'), findsOneWidget);
+    expect(find.text('ئامادەنەبوون و لێبڕینەکانت (30 ڕۆژی ڕابردوو)'), findsOneWidget);
     expect(find.text('لێبڕین: هێلەک لەبەر نەکردن'), findsOneWidget);
     expect(find.text('ئامادەنەبوون: زوو ڕۆیشتەوە — نەخۆش بوو'), findsOneWidget);
     expect(find.text('25/11/2026 — بەیانیان'), findsOneWidget);

@@ -1,0 +1,110 @@
+// test/home_month_test.dart
+//
+// 💰 پەڕەی یەکەمی کرێکار: مووچە و ڕۆژەکانی ئەم مانگە، بێ ئەوەی هیچ تابێک بکاتەوە.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/worker/month_card.dart';
+import 'package:kalar_waste_attendance/screens/worker/worker_home.dart';
+import 'package:kalar_waste_attendance/services/attendance_service.dart';
+import 'package:kalar_waste_attendance/services/duty_service.dart';
+import 'package:kalar_waste_attendance/services/features.dart';
+import 'package:kalar_waste_attendance/services/my_month.dart';
+import 'package:kalar_waste_attendance/services/server_clock.dart';
+import 'package:kalar_waste_attendance/services/staff_tools.dart';
+
+const _me = AppUser(
+  id: 'u',
+  role: 'worker',
+  workerId: 1,
+  workerName: 'ئەحمەد',
+  workerFaceStatus: 'approved',
+  workerShifts: [WorkerShift(key: 'morning', name: 'شەفتی بەیانیان', start: '05:00', end: '13:00')],
+);
+
+MyMonth _month(DateTime m) => MyMonth(m, workerId: 1, rows: [
+      AttReportRow.fromMap({
+        'worker_id': 1, 'name': 'ئەحمەد', 'team': 'street', 'shift': 'morning', 'monthly_salary': 300000,
+        'days_present': 5, 'days_absent': 0, 'days_leave': 1, 'absence_deduction': 0, 'deductions': 5000,
+        'overtime': 0, 'net': 295000,
+      }),
+    ]);
+
+void main() {
+  setUp(() {
+    MyMonth.loader = (m) async => _month(m);
+    WorkerHome.itemsLoader = () async => const <Equipment>[];
+    TodayCard.loader = () async => const [];
+  });
+  tearDown(() {
+    MyMonth.loader = null;
+    WorkerHome.itemsLoader = null;
+    TodayCard.loader = AttendanceService.myToday;
+    FeatureService.current.value = const Features();
+  });
+
+  Future<void> open(WidgetTester t) async {
+    t.view.physicalSize = const Size(400, 1400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const MaterialApp(home: WorkerHome(me: _me)));
+    await t.pump();
+    await t.pump();
+  }
+
+  testWidgets('phase 1: this month is on the first page and opens the account', (t) async {
+    await open(t);
+    final span = (ServerClock.now().day - 1).clamp(0, 30);
+    final card = find.byKey(const Key('home-month'));
+    expect(card, findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('${AttendanceService.money(10000 * span - 5000)} دینار')),
+        findsOneWidget);
+    await t.tap(card);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('hub-calendar')), findsOneWidget, reason: 'the card opens «ئەکاونتەکەم»');
+    expect(find.descendant(of: find.byType(MonthCard), matching: find.text('5')), findsOneWidget,
+        reason: 'the same numbers in the account');
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('no money on the first page when the admin hides pay', (t) async {
+    FeatureService.current.value = const Features({'worker_sees_money': false});
+    await open(t);
+    expect(find.byKey(const Key('home-month')), findsOneWidget);
+    expect(find.byKey(const Key('account-earned')), findsNothing);
+    expect(find.text('ڕۆژی ئامادە'), findsOneWidget, reason: 'the days stay');
+  });
+
+  testWidgets('phase 2: under the work button', (t) async {
+    FeatureService.current.value = const Features({'self_attendance': true});
+    await open(t);
+    expect(find.byKey(const Key('home-month')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('nothing saved and no internet: the page stays without the card', (t) async {
+    MyMonth.loader = (_) async => throw Exception('offline');
+    await open(t);
+    expect(find.byKey(const Key('month-loading')), findsNothing);
+    expect(find.byType(MonthCard), findsNothing);
+    expect(find.text('پەیوەندی بە چاودێرەکەم'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  test('days and pay of a finished month', () {
+    final m = MyMonth(
+      DateTime(2026, 10),
+      rows: _month(DateTime(2026, 10)).rows,
+      unpaid: [UnpaidDay(DateTime(2026, 10, 5), 'morning'), UnpaidDay(DateTime(2026, 10, 6), 'morning', absent: false)],
+      leaves: [
+        Leave(id: 1, workerId: 1, workerName: '', from: DateTime(2026, 10, 12), to: DateTime(2026, 10, 13), kind: 'sick',
+            status: 'approved'),
+      ],
+    );
+    expect(m.span, 30);
+    expect(m.total, 295000, reason: 'a closed month shows the final pay');
+    expect(m.days.length, 31);
+    expect((m.days[5], m.days[6], m.days[12], m.days[13], m.days[14]),
+        (MonthDay.absent, MonthDay.missing, MonthDay.leave, MonthDay.leave, MonthDay.paid));
+    expect(m.days[2], MonthDay.friday);
+  });
+}

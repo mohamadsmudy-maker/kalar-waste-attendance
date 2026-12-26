@@ -234,7 +234,7 @@ class AttendanceReportScreen extends StatelessWidget {
         child: ReportFacts([
           ('ئەکاونتیان هەیە', '${a('accounts')} لە ${a('staff')}', null),
           ('لە ئەپ دەستیان بە کار کردووە', '${a('people')} کەس • ${a('sessions')} جار', null),
-          ('زیاتر لە ١٥ خولەک درەنگ', '${a('late')} جار', a('late') > 0 ? AppColors.warn : null),
+          ('زیاتر لە 15 خولەک درەنگ', '${a('late')} جار', a('late') > 0 ? AppColors.warn : null),
           ('پێش کات ڕۆیشتوون', '${a('early')} جار', a('early') > 0 ? AppColors.warn : null),
           ('GPS ـی ساختە', '${a('mocked')} جار', a('mocked') > 0 ? AppColors.absent : null),
           ('پشکنینی وەڵامنەدراو', '${a('missed')} لە ${a('checks')}', a('missed') > 0 ? AppColors.absent : null),

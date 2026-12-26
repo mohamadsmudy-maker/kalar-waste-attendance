@@ -171,7 +171,7 @@ class AuthService {
       return 'Supabase هەوڵی ناردنی ئیمەیڵ دەدات: لە Authentication ← Sign In / Providers ← Email، «Confirm email» بکوژێنەوە';
     }
     if (m.contains('weak_password') || m.contains('password should') || m.contains('password must')) {
-      return 'پاسۆرد دەبێت لانیکەم ٦ پیت بێت';
+      return 'پاسۆرد دەبێت لانیکەم 6 پیت بێت';
     }
     if (m.contains('socket') || m.contains('network') || m.contains('failed host') || m.contains('clientexception')) {
       return 'ئینتەرنێت نییە، یان SUPABASE_URL هەڵەیە';

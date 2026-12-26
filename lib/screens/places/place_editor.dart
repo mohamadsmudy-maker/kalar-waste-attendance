@@ -940,7 +940,7 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
             : '${_multi ? 'ئەم ${widget.people.length} کەسە' : _supervisor ? 'ئەم چاودێرە' : 'ئەم کەسە'} تەنها '
                 '${_isLine ? 'لە $_buffer مەتری ئەم هێڵەوە' : 'لە ناو ئەم بازنەیەوە'} '
                 '${_multi ? 'دەتوانن ئامادەبوون بنێرن' : _supervisor ? 'دەتوانێت ئامادەبوونی خۆی و لیستی تیمەکەی بنێرێت' : 'دەتوانێت ئامادەبوون بنێرێت'} '
-                '(وردی GPS تا ٥٠ مەتر لێخۆشبوونی هەیە).',
+                '(وردی GPS تا 50 مەتر لێخۆشبوونی هەیە).',
         style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
       ),
     ]);

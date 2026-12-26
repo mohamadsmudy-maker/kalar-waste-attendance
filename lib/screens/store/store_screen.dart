@@ -2623,7 +2623,7 @@ class _ItemSheetState extends State<_ItemSheet> {
   Future<void> _save() async {
     final life = int.tryParse(_life.text.trim());
     if (_life.text.trim().isNotEmpty && (life == null || life < 1 || life > 3650)) {
-      return setState(() => _err = 'ماوەی بەکارهێنان دەبێت ژمارەیەک بێت لە ١ تا ٣٦٥٠ ڕۆژ');
+      return setState(() => _err = 'ماوەی بەکارهێنان دەبێت ژمارەیەک بێت لە 1 تا 3650 ڕۆژ');
     }
     setState(() {
       _busy = true;

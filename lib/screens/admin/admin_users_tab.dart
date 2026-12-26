@@ -152,7 +152,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
       icon: Icons.badge_rounded,
       accent: AppColors.gold,
       title: 'باجی کرێکاران',
-      subtitle: '٩ باج لە هەر پەڕەیەکی A4',
+      subtitle: '9 باج لە هەر پەڕەیەکی A4',
       body: 'باج بۆ هەموو کرێکارە چالاکەکانی تیمەکە: وێنە، ناو، کار و تیم. پشتەوەی باجەکان لە پەڕەی دواتردایە بۆ چاپی دوو ڕوو.',
       safe: 'QR ـی چوونەژوورەوەی تێدا نییە، بۆیە ئەگەر ون بێت مەترسیی نییە. پاسۆرد ناگۆڕێت.',
       button: 'دروستکردنی باجەکان',
@@ -218,7 +218,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
     if (staff) {
       final ok = await attConfirm(context,
           title: 'ئەکاونت بۆ ستافی ئیدارە؟',
-          message: 'بۆ هەموو ستافێکی چالاک کە ئەکاونتی نییە و ژمارەی مۆبایلی هەیە، ئەکاونتێک بە ژمارەکەی و پاسۆردێکی ٦ ژمارەیی دروست دەکرێت، '
+          message: 'بۆ هەموو ستافێکی چالاک کە ئەکاونتی نییە و ژمارەی مۆبایلی هەیە، ئەکاونتێک بە ژمارەکەی و پاسۆردێکی 6 ژمارەیی دروست دەکرێت، '
               'و کارتەکانیان (PDF) بۆ چاپکردن ئامادە دەکرێن.\n\nپاسۆردەکان تەنها ئەم جارە دەردەکەون، PDF ـەکە هەڵبگرە.',
           action: 'دروستکردن',
           danger: false);
@@ -229,7 +229,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
         accent: AppColors.brand,
         title: 'ئەکاونت بۆ کرێکاران',
         subtitle: 'تەنها بۆ ئەوانەی هێشتا ئەکاونتیان نییە',
-        body: 'بۆ هەر کرێکار و شۆفێرێک کە مۆبایلی زیرەکی هەیە، ئەکاونتێک بە ژمارە مۆبایلەکەی و پاسۆردێکی ٦ ژمارەیی دروست دەکرێت. '
+        body: 'بۆ هەر کرێکار و شۆفێرێک کە مۆبایلی زیرەکی هەیە، ئەکاونتێک بە ژمارە مۆبایلەکەی و پاسۆردێکی 6 ژمارەیی دروست دەکرێت. '
             'کارتەکان (PDF) بۆ چاپکردن و دابەشکردن ئامادە دەکرێن.',
         warn: 'پاسۆردەکان تەنها ئەم جارە دەردەکەون، PDF ـەکە هەڵبگرە.',
         button: 'دروستکردنی ئەکاونتەکان',
@@ -351,7 +351,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
             TextField(
               controller: c,
               textDirection: TextDirection.ltr,
-              decoration: const InputDecoration(labelText: 'پاسۆرد (لانیکەم ٦ پیت)', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: 'پاسۆرد (لانیکەم 6 پیت)', border: OutlineInputBorder()),
             ),
             const SizedBox(height: 8),
             const Text('پاسۆردەکە بە کرێکارەکە بڵێ؛ بە ژمارەی مۆبایلەکەی و ئەم پاسۆردە دەچێتە ژوورەوە.',
@@ -373,7 +373,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
         context,
         switch (r) {
           'ok' => 'پاسۆرد گۆڕا ✅  پاسۆردی نوێ: $pw',
-          'invalid' => 'پاسۆرد دەبێت لانیکەم ٦ پیت بێت',
+          'invalid' => 'پاسۆرد دەبێت لانیکەم 6 پیت بێت',
           'forbidden' => 'تەنها سەرپەرشتیار',
           _ => 'نەدۆزرایەوە',
         },

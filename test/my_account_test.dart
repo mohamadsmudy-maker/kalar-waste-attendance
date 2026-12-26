@@ -8,34 +8,36 @@ import 'package:kalar_waste_attendance/screens/worker/my_items_screen.dart';
 import 'package:kalar_waste_attendance/screens/worker/worker_home.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/duty_service.dart';
+import 'package:kalar_waste_attendance/services/my_month.dart';
 import 'package:kalar_waste_attendance/services/staff_tools.dart';
 
 void main() {
   testWidgets('worker sees why each day and each fine was deducted', (t) async {
     await t.binding.setSurfaceSize(const Size(412, 2400));
     addTearDown(() => t.binding.setSurfaceSize(null));
-    WorkerHome.accountLoader = (_) async => (
-          [
+    MyMonth.loader = (m) async => MyMonth(
+          m,
+          workerId: 1,
+          rows: [
             AttReportRow.fromMap({
               'worker_id': 1, 'name': 'ئەحمەد', 'team': 'street', 'shift': 'morning',
               'monthly_salary': 300000, 'days_present': 5, 'days_absent': 2, 'days_leave': 0,
               'absence_deduction': 20000, 'deductions': 5000, 'overtime': 0, 'net': 275000,
             }),
           ],
-          [
+          adjustments: [
             AttAdjustment.fromMap({
               'id': 1, 'worker_id': 1, 'kind': 'deduction', 'amount': 5000, 'work_date': '2026-12-07',
               'note': 'لە شەقامی سەرەکی', 'created_by_name': 'دلێر', 'fine_reasons': {'title': 'هێلەک لەبەر نەکردن'},
               'lat': 34.63, 'lng': 45.32,
             }),
           ],
-          [
+          unpaid: [
             UnpaidDay(DateTime(2026, 12, 8), 'morning', note: 'زوو ڕۆیشتەوە'),
             UnpaidDay(DateTime(2026, 12, 6), 'morning', absent: false),
           ],
-          const <Leave>[],
         );
-    addTearDown(() => WorkerHome.accountLoader = null);
+    addTearDown(() => MyMonth.loader = null);
     WorkerHome.itemsLoader = () async => [
           Equipment(id: 1, item: 'حاوێ', givenOn: DateTime.now(), createdBy: 'کاروان'),
           Equipment(id: 2, item: 'هێلەک', qty: 3, givenOn: DateTime(2026, 12, 1)),

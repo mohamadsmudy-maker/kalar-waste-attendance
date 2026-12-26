@@ -124,6 +124,17 @@ void attSnack(BuildContext context, String msg,
 /// 🕐 هەموو کاتێک بە ١٢ کاتژمێری: "1:30 د.ن" (نەک "13:30")
 String attTime(DateTime t) => attPretty(_hm24(t));
 
+/// «ئەمڕۆ 2:45 د.ن»، «دوێنێ 7:00 ب.ن»، یان «9/12/2026» (بە [time] کاتەکەشی)
+String attAgo(DateTime t, {bool time = false}) {
+  final now = DateTime.now();
+  final days = DateTime(now.year, now.month, now.day).difference(DateTime(t.year, t.month, t.day)).inDays;
+  return switch (days) {
+    0 => 'ئەمڕۆ ${attTime(t)}',
+    1 => 'دوێنێ ${attTime(t)}',
+    _ => '${t.day}/${t.month}/${t.year}${time ? ' ${attTime(t)}' : ''}',
+  };
+}
+
 String _hm24(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 /// "13:30" ← "1:30 د.ن"؛ بەتاڵ ← "—"
@@ -886,7 +897,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
     final amount = num.tryParse(_amount.text.replaceAll(',', '').trim());
     if (_days) {
       if (amount == null || amount <= 0 || amount > 31) {
-        attSnack(context, 'ژمارەی ڕۆژەکان بنووسە (١ تا ٣١)', ok: false);
+        attSnack(context, 'ژمارەی ڕۆژەکان بنووسە (1 تا 31)', ok: false);
         return;
       }
       await _store(amount: 1, days: amount);
@@ -1146,7 +1157,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
           style: TextStyle(fontSize: AppText.h1, fontWeight: FontWeight.w900, color: locked ? AppColors.ink : _accent),
           decoration: InputDecoration(
             labelText: _days ? null : 'بڕ (دینار)',
-            hintText: _days ? 'بۆ نموونە ٦ (٥ هەینی + ١ پشوو)' : '0',
+            hintText: _days ? 'بۆ نموونە 6 (5 هەینی + 1 پشوو)' : '0',
             hintStyle: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w600, color: AppColors.muted),
             floatingLabelAlignment: FloatingLabelAlignment.center,
             filled: false,
@@ -2004,8 +2015,8 @@ class _LeaveDialogState extends State<_LeaveDialog> {
       child: Row(children: [
         chip('ئەمڕۆ', 0, 1),
         chip('سبەی', 1, 1),
-        chip('٢ ڕۆژ', 0, 2),
-        chip('٣ ڕۆژ', 0, 3),
+        chip('2 ڕۆژ', 0, 2),
+        chip('3 ڕۆژ', 0, 3),
         chip('هەفتەیەک', 0, 7),
       ]),
     );

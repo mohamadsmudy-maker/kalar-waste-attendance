@@ -831,7 +831,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
     return [
       if (expired > 0) '$expired بەڵگەنامەی کارمەندان بەسەرچووە',
       if (docs.length - expired > 0)
-        '${docs.length - expired} بەڵگەنامە لە ٣٠ ڕۆژدا بەسەردەچێت',
+        '${docs.length - expired} بەڵگەنامە لە 30 ڕۆژدا بەسەردەچێت',
       if (cars.any((c) => c.docsWarning))
         '${cars.where((c) => c.docsWarning).length} ئۆتۆمبێل کێشەی بەڵگەنامەی هەیە',
       if (cars.any((c) => c.licenseWarning))
@@ -968,7 +968,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
         ),
       ),
       _card(
-        title: 'مووچە لە ٦ مانگی ڕابردوودا',
+        title: 'مووچە لە 6 مانگی ڕابردوودا',
         icon: Icons.bar_chart_rounded,
         child: _salaryTrend(),
       ),
@@ -1286,7 +1286,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
               ),
       ),
       _card(
-        title: 'مووچە لە ٦ مانگی ڕابردوودا',
+        title: 'مووچە لە 6 مانگی ڕابردوودا',
         icon: Icons.show_chart_rounded,
         child: _salaryTrend(),
       ),
@@ -1750,7 +1750,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
         icon: Icons.local_gas_station_rounded,
         excel: (
           'گازی ئۆتۆمبێلەکان',
-          ['ئۆتۆمبێل', 'شۆفێر', 'لیتر', 'کم', 'لیتر/١٠٠کم', 'بەها'],
+          ['ئۆتۆمبێل', 'شۆفێر', 'لیتر', 'کم', 'لیتر/100کم', 'بەها'],
           [
             for (final v in fuel)
               [
@@ -1837,7 +1837,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       ),
       _two(
         _card(
-          title: 'لیتر بۆ هەر ١٠٠ کم',
+          title: 'لیتر بۆ هەر 100 کم',
           icon: Icons.speed_rounded,
           child: _store.busy
               ? _loading()
@@ -1847,7 +1847,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                 ], empty: 'کیلۆمەتر تۆمار نەکراوە'),
         ),
         _card(
-          title: 'چاککردنەوەی دووبارە (٩٠ ڕۆژ)',
+          title: 'چاککردنەوەی دووبارە (90 ڕۆژ)',
           icon: Icons.replay_rounded,
           excel: (
             'چاککردنەوەی دووبارە',
@@ -1857,7 +1857,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                 [
                   r.vehicle,
                   r.title,
-                  '${r.date.year}/${r.date.month}/${r.date.day}',
+                  '${r.date.day}/${r.date.month}/${r.date.year}',
                   r.prevTitle,
                   r.gap,
                 ],
@@ -2152,7 +2152,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
         _Kpi(
           icon: Icons.location_city_rounded,
           color: AppColors.warn,
-          label: 'گەڕەکی خوار ٩٠٪',
+          label: 'گەڕەکی خوار 90٪',
           value: _l(_cov, () => '${hoods.where((x) => x.$2 < 90).length}'),
           sub: _l(_cov, () => 'لە ${hoods.length} گەڕەک'),
         ),
@@ -2161,7 +2161,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           color: attRed,
           label: 'کۆڵانی دووبارە هەڵنەگیراو',
           value: _l(_cov, () => '${repeat.where((x) => x.$3 >= 3).length}'),
-          sub: const Text('٣ جار یان زیاتر'),
+          sub: const Text('3 جار یان زیاتر'),
         ),
       ]),
       _card(
@@ -2287,7 +2287,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
         _Kpi(
           icon: Icons.schedule_rounded,
           color: AppColors.warn,
-          label: 'لە ٣٠ ڕۆژدا',
+          label: 'لە 30 ڕۆژدا',
           value: _l(_docs, () => '${docs.length - expired.length}'),
           sub: const Text('بەسەردەچێت'),
           onTap: () => _push(
@@ -2311,7 +2311,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
         _tile(
           Icons.badge_rounded,
           'باجی کرێکاران',
-          '٩ باج لە پەڕەیەکی A4، بە وێنە و QR',
+          '9 باج لە پەڕەیەکی A4، بە وێنە و QR',
           () => _tab(ReportsHubScreen.tabAccounts),
           key: const Key('hub-badges'),
         ),
@@ -2485,7 +2485,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
         ),
         HubPdfTable(
           'گاز بەپێی ئۆتۆمبێل',
-          const ['ئۆتۆمبێل', 'لیتر', 'کم', 'لیتر/١٠٠کم'],
+          const ['ئۆتۆمبێل', 'لیتر', 'کم', 'لیتر/100کم'],
           [
             for (final v in fuel.take(15))
               [

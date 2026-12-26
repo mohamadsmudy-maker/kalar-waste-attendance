@@ -319,7 +319,7 @@ Uint8List buildPayrollXlsx(List<PayrollRow> rows, DateTime month,
     }
     p.merge(p.add([const XCell(payrollCompany, XStyle.title)], height: 30), 0, 4);
     p.merge(
-      p.add([XCell('پوختەی لیستی مووچەی مانگی ${month.month}_${month.year} زۆنی(٢)ی کەلار', XStyle.subtitle)]),
+      p.add([XCell('پوختەی لیستی مووچەی مانگی ${month.month}_${month.year} زۆنی(2)ی کەلار', XStyle.subtitle)]),
       0,
       4,
     );

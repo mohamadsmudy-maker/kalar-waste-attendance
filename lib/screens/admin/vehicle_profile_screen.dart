@@ -31,7 +31,7 @@ IconData vehicleDocIcon(String kind) => switch (kind) {
       _ => Icons.description_rounded,
     };
 
-String _day(DateTime d) => '${d.year}/${d.month}/${d.day}';
+String _day(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
 /// 🏷 نیشانەی بەسەرچوون: «12 ڕۆژ ماوە» / «بەسەرچووە» / «دانەنراوە»
 Widget expiryBadge(DateTime? d, {String empty = 'دانەنراوە', bool dense = false}) {
@@ -751,9 +751,9 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
   List<VehicleDraft>? _drafts;
   bool _saving = false;
 
-  static const _example = 'کابیسە ١\t12345 کەلار\tکابیسە\tمحمد محمود محمد\tMercedes\t2015\t2027-03-15\n'
-      'لۆری ٢\t67890\tلۆری\t07501234567\tVolvo\t2018\t\n'
-      'شۆفڵ ١\t\tشۆفڵ\t\t\t\t';
+  static const _example = 'کابیسە 1\t12345 کەلار\tکابیسە\tمحمد محمود محمد\tMercedes\t2015\t2027-03-15\n'
+      'لۆری 2\t67890\tلۆری\t07501234567\tVolvo\t2018\t\n'
+      'شۆفڵ 1\t\tشۆفڵ\t\t\t\t';
 
   @override
   void initState() {

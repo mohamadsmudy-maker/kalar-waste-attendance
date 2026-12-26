@@ -12,7 +12,7 @@ import 'attendance_service.dart';
 import 'file_export.dart';
 import 'xlsx_writer.dart';
 
-const attendanceSheetCompany = 'کۆمپانیای ئانزۆ کۆنسترەکشن / زۆنی ٢ کەلار';
+const attendanceSheetCompany = 'کۆمپانیای ئانزۆ کۆنسترەکشن / زۆنی 2 کەلار';
 
 const sheetMarks = {'P': '✓', 'A': 'غ', 'L': 'م', 'E': 'ز'};
 

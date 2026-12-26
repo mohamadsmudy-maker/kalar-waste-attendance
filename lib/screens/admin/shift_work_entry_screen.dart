@@ -326,7 +326,7 @@ class _ShiftWorkEntryScreenState extends State<ShiftWorkEntryScreen> {
             Expanded(child: _rateField(const ValueKey('rate-worker'), _workerRate, kind.workerTitle)),
           ]),
         const SizedBox(height: 6),
-        Text('نرخی مانگانە (دینار). هەر ڕۆژێک = مانگانە ÷ ٣٠.',
+        Text('نرخی مانگانە (دینار). هەر ڕۆژێک = مانگانە ÷ 30.',
             style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
       ],
     ]);

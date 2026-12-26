@@ -99,7 +99,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
     final team = _team;
     if (team == null) return;
     if (!delete && _points.length < 3) {
-      attSnack(context, 'لانیکەم ٣ خاڵ دابنێ بۆ ئەوەی ناوچەکە دروست بێت', ok: false);
+      attSnack(context, 'لانیکەم 3 خاڵ دابنێ بۆ ئەوەی ناوچەکە دروست بێت', ok: false);
       return;
     }
     setState(() => _saving = true);
@@ -210,7 +210,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
                             child: Text(
                               _points.isEmpty
                                   ? 'لەسەر نەخشەکە کلیک بکە بۆ دانانی خاڵەکانی سنوور، بە ڕیز بە دەوری ناوچەکەدا'
-                                  : '${_points.length} خاڵ${_points.length < 3 ? ' — لانیکەم ٣ خاڵ پێویستە' : ''}'
+                                  : '${_points.length} خاڵ${_points.length < 3 ? ' — لانیکەم 3 خاڵ پێویستە' : ''}'
                                         '${_dirty
                                             ? ' • پاشەکەوت نەکراوە'
                                             : saved?.updatedBy.isNotEmpty == true

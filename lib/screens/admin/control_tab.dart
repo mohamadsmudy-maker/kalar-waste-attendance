@@ -90,7 +90,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     try {
       await AttendanceService.setTeamPhase2(t.key, on);
       await _loadTeams();
-      if (mounted) attSnack(context, on ? '«${t.name}» چووە قۆناغی ٢ ✅' : '«${t.name}» گەڕایەوە قۆناغی ١ ✅');
+      if (mounted) attSnack(context, on ? '«${t.name}» چووە قۆناغی 2 ✅' : '«${t.name}» گەڕایەوە قۆناغی 1 ✅');
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
     } finally {
@@ -186,7 +186,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
       debugPrint('⚠️ publish apk: $e');
       if (mounted) {
         attSnack(context, '$e'.contains('maximum allowed size') || '$e'.contains('413')
-            ? 'فایلەکە زۆر گەورەیە (Supabase تا ٥٠ MB وەردەگرێت)'
+            ? 'فایلەکە زۆر گەورەیە (Supabase تا 50 MB وەردەگرێت)'
             : friendlyError(e, 'بار نەکرا'), ok: false);
       }
     } finally {
@@ -369,7 +369,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
   /// سویچی قۆناغی ٢ بۆ یەک تیم
   Widget _pilot(AttTeam t) => ProSwitchTile(
         title: t.name,
-        subtitle: t.selfAttendance ? 'قۆناغی ٢ — کرێکار خۆی' : 'قۆناغی ١ — چاودێر',
+        subtitle: t.selfAttendance ? 'قۆناغی 2 — کرێکار خۆی' : 'قۆناغی 1 — چاودێر',
         value: t.selfAttendance,
         onChanged: _teamBusy.contains(t.key) ? null : (v) => _setTeamPhase(t, v),
       );
@@ -377,9 +377,9 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
   Widget _phaseCard(bool phase2) => ProCard(
         child: LayoutBuilder(builder: (context, c) {
           final wide = c.maxWidth >= 720;
-          final one = _phaseOption(false, phase2, Icons.fact_check_rounded, 'قۆناغی ١: چاودێر',
+          final one = _phaseOption(false, phase2, Icons.fact_check_rounded, 'قۆناغی 1: چاودێر',
               'چاودێر ئەو کرێکار و شۆفێرانە نیشانە دەکات کە نەهاتوون و دەینێرێت. ئەپی کرێکار دوگمەی کاری تێدا نییە.');
-          final two = _phaseOption(true, phase2, Icons.touch_app_rounded, 'قۆناغی ٢: کرێکار خۆی',
+          final two = _phaseOption(true, phase2, Icons.touch_app_rounded, 'قۆناغی 2: کرێکار خۆی',
               'کرێکار و شۆفێر خۆیان «دەستپێکردنی کار» دادەگرن (سێلفی و شوێن). چاودێر دەبینێت کێ هاتووە.');
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             ProHeading(
@@ -414,7 +414,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
             // پایلۆت: هەر تیمێک بە جیا
             if (!phase2 && _teams != null && _teams!.isNotEmpty) ...[
               const SizedBox(height: 18),
-              const Text('تاقیکردنەوە: ئەم تیمانە پێشتر بچنە قۆناغی ٢', style: TextStyle(fontWeight: FontWeight.w800)),
+              const Text('تاقیکردنەوە: ئەم تیمانە پێشتر بچنە قۆناغی 2', style: TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
               if (wide)
                 ProGrid(minWidth: 235, maxCols: 4, children: [
@@ -593,8 +593,8 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       enabled: v['detailed_tracking'] == true, step: 7)),
                   _Sub(_number('stop_radius', 'وەستان: لە ناو چەند مەتردا', 'م', 3, 100,
                       enabled: v['detailed_tracking'] == true)),
-                  _Sub(_hint('GPSی مۆبایل کاتێک کەسەکە وەستاوە ±٥–٢٠ مەتر دەلەرزێت. ژمارەی بچووک (وەک ٤) واتە زۆربەی '
-                      'وەستانەکان وەک جووڵە دەژمێردرێن. بۆ ئەنجامی ڕاست ١٥–٢٥ م باشترە.')),
+                  _Sub(_hint('GPSی مۆبایل کاتێک کەسەکە وەستاوە ±5–20 مەتر دەلەرزێت. ژمارەی بچووک (وەک 4) واتە زۆربەی '
+                      'وەستانەکان وەک جووڵە دەژمێردرێن. بۆ ئەنجامی ڕاست 15–25 م باشترە.')),
                   _switch('attendance_point', 'تەنها لە شوێنی خۆیەوە ئامادەبوون',
                       'بۆ هەر کەسێک لەسەر نەخشە شوێنی کارکردن (بازنە یان هێڵ) دیاری دەکەیت. ئەو کەسە تەنها لەوێوە '
                           'دەتوانێت ئامادەبوون بنێرێت: چاودێر (لیست و ئامادەبوونی خۆی) و کرێکار (دەستپێکردنی کار). '
@@ -620,7 +620,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   _Sub(_number('random_check_window', 'ماوەی وەڵامدانەوە', 'خولەک', 3, 60,
                       enabled: v['random_checks'] == true)),
                   _switch('stationary_check', 'پشکنین بۆ مۆبایلی وەستاو',
-                      'ئەگەر مۆبایل ماوەیەک لە یەک شوێن (٦٠ مەتر) نەجووڵا، داوای سێلفی دەکرێت. '
+                      'ئەگەر مۆبایل ماوەیەک لە یەک شوێن (60 مەتر) نەجووڵا، داوای سێلفی دەکرێت. '
                           'ئەگەر مۆبایلەکەی جێهێشتبێت، وەڵام نادرێتەوە و بۆ سەرپەرشتیار دەردەکەوێت.',
                       Icons.phone_android_rounded),
                   _Sub(_number('stationary_minutes', 'دوای چەند خولەک وەستان', 'خولەک', 10, 120,
@@ -666,7 +666,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                 ], keys: const ['together_alerts', 'mismatch_alerts']),
         _G(Icons.photo_library_rounded, 'وێنەکان', [
                   _number('selfie_keep_days', 'سێلفی دوای چەند ڕۆژ بسڕدرێتەوە', 'ڕۆژ', 14, 365, step: 7),
-                  _Sub(_hint('Supabaseی بێبەرامبەر تەنها ١ گیگابایت شوێنی وێنەی هەیە. ئەپی سەرپەرشتیار ڕۆژانە سێلفییە کۆنەکان '
+                  _Sub(_hint('Supabaseی بێبەرامبەر تەنها 1 گیگابایت شوێنی وێنەی هەیە. ئەپی سەرپەرشتیار ڕۆژانە سێلفییە کۆنەکان '
                       'دەسڕێتەوە؛ وێنەی سەرەکی و ئەو سێلفییانەی نیشانە کراون («ئەمە ئەو نییە») دەمێننەوە.')),
                   _tool(Icons.cleaning_services_rounded, 'ئێستا پاکی بکەرەوە',
                       _dirty ? 'سەرەتا گۆڕانکارییەکان پاشەکەوت بکە' : 'سڕینەوەی سێلفییە کۆنەکان بەبێ چاوەڕوانی',

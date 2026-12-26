@@ -176,7 +176,7 @@ class _VehicleFuelPageState extends State<VehicleFuelPage> {
               const SizedBox(width: 8),
               _sum(Icons.speed_rounded, '$km کم', 'کیلۆمەتری مانگ', attBlue),
               const SizedBox(width: 8),
-              _sum(Icons.opacity_rounded, km > 0 && mLiters > 0 ? _num((mLiters * 100 / km).round()) : '—', 'ل / ١٠٠ کم', AppColors.brand),
+              _sum(Icons.opacity_rounded, km > 0 && mLiters > 0 ? _num((mLiters * 100 / km).round()) : '—', 'ل / 100 کم', AppColors.brand),
             ]),
             const SizedBox(height: 16),
             _VTitle(Icons.history_rounded, 'مێژووی وەرگرتن', fills == null ? null : '${fills.length}'),

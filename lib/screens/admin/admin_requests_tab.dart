@@ -44,10 +44,11 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
   Future<void> _load() async {
     setState(() => _error = false);
     try {
-      final items = await AttendanceService.requests(pendingOnly: !_history);
-      final ot = await AttendanceService.pendingOvertime().catchError((Object _) => const <AttAdjustment>[]);
-      final fx = await AttendanceService.corrections(status: _history ? null : 'pending')
-          .catchError((Object _) => const <AttCorrection>[]);
+      final (items, ot, fx) = await (
+        AttendanceService.requests(pendingOnly: !_history),
+        AttendanceService.pendingOvertime().catchError((Object _) => const <AttAdjustment>[]),
+        AttendanceService.corrections(status: _history ? null : 'pending').catchError((Object _) => const <AttCorrection>[]),
+      ).wait;
       if (mounted) {
         setState(() {
           _items = items;

@@ -909,7 +909,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         ),
         if (early && life != null)
           _warn('پێش تەواوبوونی ماوەی ئاسایی: ${it.name} بۆ $life ڕۆژە، بەڵام تەنها ${newest.days} ڕۆژ تێپەڕیوە'),
-        if (recent >= 2) _warn('ئەمە ${recent + 1}ـەمین جارە لە ٢ مانگدا'),
+        if (recent >= 2) _warn('ئەمە ${recent + 1}ـەمین جارە لە 2 مانگدا'),
         if (l.length > 1) ...[
           const SizedBox(height: 8),
           for (final x in l.skip(1).take(3))

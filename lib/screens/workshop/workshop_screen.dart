@@ -213,29 +213,39 @@ class _WorkshopScreenState extends State<WorkshopScreen> with RefreshOn {
       });
       return;
     }
-    try {
-      final v = await WorkshopService.vehicles();
-      if (mounted) {
-        setState(() {
-          _vehicles = v;
-          _error = false;
-        });
+    Future<void> vehicles() async {
+      try {
+        final v = await WorkshopService.vehicles();
+        if (mounted) {
+          setState(() {
+            _vehicles = v;
+            _error = false;
+          });
+        }
+      } catch (_) {
+        if (mounted) setState(() => _error = true);
       }
-    } catch (_) {
-      if (mounted) setState(() => _error = true);
     }
-    try {
-      final q = await RepairRequestService.list();
-      if (mounted) setState(() => _pendingReq = q.where((r) => r.pending).length);
-    } catch (e) {
-      debugPrint('⚠️ repair requests count: $e');
+
+    Future<void> requests() async {
+      try {
+        final q = await RepairRequestService.list();
+        if (mounted) setState(() => _pendingReq = q.where((r) => r.pending).length);
+      } catch (e) {
+        debugPrint('⚠️ repair requests count: $e');
+      }
     }
-    try {
-      final r = await WorkshopService.repeats(days: 30);
-      if (mounted) setState(() => _repeats = r);
-    } catch (e) {
-      debugPrint('⚠️ repeats: $e');
+
+    Future<void> repeats() async {
+      try {
+        final r = await WorkshopService.repeats(days: 30);
+        if (mounted) setState(() => _repeats = r);
+      } catch (e) {
+        debugPrint('⚠️ repeats: $e');
+      }
     }
+
+    await Future.wait([vehicles(), requests(), repeats()]);
   }
 
   Widget _repeatCard(List<WorkshopVehicle> list) => ProCard(
@@ -807,13 +817,10 @@ class _VehicleRepairsScreenState extends State<VehicleRepairsScreen> {
       // کردنەوەی پەڕەکە = وەرشە داواکارییە نوێکانی بینی (یەک جار تۆمار دەکرێت)
       if (!_seenSent && widget.preview == null && q.any((r) => r.isNew)) {
         _seenSent = true;
-        for (final r in q.where((r) => r.isNew)) {
-          try {
-            await RepairRequestService.markSeen(r.id);
-          } catch (e) {
-            debugPrint('⚠️ mark seen: $e');
-          }
-        }
+        await Future.wait([
+          for (final r in q.where((r) => r.isNew))
+            RepairRequestService.markSeen(r.id).catchError((Object e) => debugPrint('⚠️ mark seen: $e')),
+        ]);
         q = await RepairRequestService.list(vehicle: _v.id);
       }
       if (mounted) setState(() => _reqs = {for (final r in q) r.id: r});
@@ -1670,10 +1677,10 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
           HubPdfKpi('پارچە', '${money(r.parts)} د.'),
           HubPdfKpi('کرێی وەستا', '${money(r.labor)} د.'),
           if (_fuelCost > 0) HubPdfKpi('تێچووی گاز', '${money(_fuelCost)} د.'),
-          HubPdfKpi('کراوە', '${r.open}', r.openOld > 0 ? '${r.openOld} زیاتر لە ٧ ڕۆژ' : ''),
+          HubPdfKpi('کراوە', '${r.open}', r.openOld > 0 ? '${r.openOld} زیاتر لە 7 ڕۆژ' : ''),
         ],
         attention: [
-          if (r.openOld > 0) '${r.openOld} چاککردنەوە زیاتر لە ٧ ڕۆژە کراوەیە و تەواو نەکراوە',
+          if (r.openOld > 0) '${r.openOld} چاککردنەوە زیاتر لە 7 ڕۆژە کراوەیە و تەواو نەکراوە',
           for (final v in rows)
             if (v.repeats > 0) '${v.vehicle}: ${v.repeats} چاککردنەوەی دووبارە لەم ماوەیەدا',
           for (final v in rows)
@@ -1877,7 +1884,7 @@ class _WorkshopReportScreenState extends State<WorkshopReportScreen> {
             Expanded(
               child: Text(
                 r.openOld > 0
-                    ? '${r.open} چاککردنەوە کراوەیە؛ ${r.openOld} یان زیاتر لە ٧ ڕۆژە تەواو نەکراون'
+                    ? '${r.open} چاککردنەوە کراوەیە؛ ${r.openOld} یان زیاتر لە 7 ڕۆژە تەواو نەکراون'
                     : '${r.open} چاککردنەوە ئێستا کراوەیە و چاوەڕێی تەواوبوونە',
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),

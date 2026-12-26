@@ -88,7 +88,7 @@ class _VehicleDriversScreenState extends State<VehicleDriversScreen> {
       final now = DateTime.now();
       final bytes = await HubPdf.build(
         heading: 'لیستی شۆفێر و کۆدی ئۆتۆمبێل',
-        period: '${now.year}/${now.month}/${now.day}',
+        period: '${now.day}/${now.month}/${now.year}',
         kpis: [
           HubPdfKpi('ئۆتۆمبێل', '${list.length}'),
           HubPdfKpi('بە شۆفێر', '${list.where(_has).length}'),

@@ -65,7 +65,7 @@ void main() {
     // undo makes it unsaved; fewer than 3 points cannot be saved
     await tester.tap(find.byTooltip('لابردنی دوایین خاڵ'));
     await tester.pump();
-    expect(find.textContaining('لانیکەم ٣ خاڵ پێویستە'), findsOneWidget);
+    expect(find.textContaining('لانیکەم 3 خاڵ پێویستە'), findsOneWidget);
     final save = tester.widget<FilledButton>(find.byWidgetPredicate((w) => w is FilledButton));
     expect(save.onPressed, isNull);
 

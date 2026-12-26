@@ -249,7 +249,7 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
               'گەڵابە یان تەنکەر بە ئێوارە دەچێت: ڕیزێکی خۆی لە لیستی ئێواران دەگرێت.'),
           const SizedBox(height: 8),
           _hint(Icons.swap_horiz_rounded, AppColors.warn, 'چەند ڕۆژێک لە شوێنێکی تر',
-              'بۆ نموونە ٤ ڕۆژ کابیسە و ئەوانی تر سەر جادە: هەر یەکە بە نرخی خۆی.'),
+              'بۆ نموونە 4 ڕۆژ کابیسە و ئەوانی تر سەر جادە: هەر یەکە بە نرخی خۆی.'),
           if (canAdd) ...[
             const SizedBox(height: 16),
             FilledButton.icon(onPressed: _add, icon: const Icon(Icons.add_rounded), label: const Text('تۆمارکردنی ئیش')),
@@ -430,7 +430,7 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${t.title} — ${t.days.length} ڕۆژ × ${AttendanceService.money(t.salary)} ÷ ٣٠'
+                    Text('${t.title} — ${t.days.length} ڕۆژ × ${AttendanceService.money(t.salary)} ÷ 30'
                         ' = ${AttendanceService.money(t.money)}'),
                     Text('ڕۆژانی ${[for (final d in t.days) d.day].join('، ')}',
                         style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),

@@ -10,13 +10,6 @@ import 'attendance_widgets.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/refresh_bus.dart';
 
-String _ago(DateTime t) {
-  final now = DateTime.now();
-  final d = DateTime(now.year, now.month, now.day).difference(DateTime(t.year, t.month, t.day)).inDays;
-  final hm = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-  return switch (d) { 0 => 'ئەمڕۆ $hm', 1 => 'دوێنێ $hm', _ => '${t.year}/${t.month}/${t.day} $hm' };
-}
-
 Color get _warnBg => AppColors.soft(const Color(0xFFFFF1DA));
 Color get _warnFg => AppColors.fg(const Color(0xFF8A4B00));
 
@@ -213,7 +206,7 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> with RefreshOn {
                               decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.lg)),
                               child: Text(
                                 'هەر کەرەستە، گاز یان چاککردنەوەیەک بە ناوی تۆ یان ئۆتۆمبێلەکەتەوە تۆمار بکرێت لێرە دەردەکەوێت. '
-                                'ئەگەر وەرت نەگرتووە «نا» دابگرە. ئەگەر ٤٨ کاتژمێر وەڵام نەدەیتەوە، بە وەرگیراو دادەنرێت.',
+                                'ئەگەر وەرت نەگرتووە «نا» دابگرە. ئەگەر 48 کاتژمێر وەڵام نەدەیتەوە، بە وەرگیراو دادەنرێت.',
                                 style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                               ),
                             ),
@@ -291,7 +284,7 @@ class _PendingCard extends StatelessWidget {
                   if (r.detail.isNotEmpty) Text(r.detail, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                   const SizedBox(height: 2),
                   Text(
-                    [_ago(r.at), if (r.by.isNotEmpty) '${r.repair ? 'وەرشە' : 'مەخزەن'}: ${r.by}'].join(' • '),
+                    [attAgo(r.at, time: true), if (r.by.isNotEmpty) '${r.repair ? 'وەرشە' : 'مەخزەن'}: ${r.by}'].join(' • '),
                     style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                   ),
                 ],
@@ -354,7 +347,7 @@ class _DoneRow extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              [r.title, if (!r.mine) r.forName, _ago(r.at)].join(' • '),
+              [r.title, if (!r.mine) r.forName, attAgo(r.at, time: true)].join(' • '),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: AppText.sm),
@@ -414,7 +407,7 @@ class _DenialsBannerState extends State<DenialsBanner> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                '${_list.length} تۆمار ڕەتکراوەتەوە: وەرگر دەڵێت وەری نەگرتووە (٣٠ ڕۆژی ڕابردوو)',
+                '${_list.length} تۆمار ڕەتکراوەتەوە: وەرگر دەڵێت وەری نەگرتووە (30 ڕۆژی ڕابردوو)',
                 style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.fg(const Color(0xFF8E1F17))),
               ),
             ),
@@ -464,7 +457,7 @@ class DenialsScreen extends StatelessWidget {
                   ]),
                   if (d.detail.isNotEmpty) Text(d.detail, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                   const SizedBox(height: 4),
-                  Text('وەرگر: ${d.forName}  •  تۆمارکەر: ${d.by.isEmpty ? '—' : d.by}  •  ${_ago(d.at)}',
+                  Text('وەرگر: ${d.forName}  •  تۆمارکەر: ${d.by.isEmpty ? '—' : d.by}  •  ${attAgo(d.at, time: true)}',
                       style: const TextStyle(fontSize: AppText.sm)),
                   if ((d.note ?? '').isNotEmpty)
                     Text('«${d.note}»', style: TextStyle(fontSize: AppText.sm, color: attRed, fontWeight: FontWeight.w700)),

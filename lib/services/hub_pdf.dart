@@ -146,7 +146,7 @@ class HubPdf {
                 ),
               ),
               pw.Text(
-                '${now.year}/${now.month}/${now.day}',
+                '${now.day}/${now.month}/${now.year}',
                 style: const pw.TextStyle(fontSize: 9, color: muted),
               ),
             ],

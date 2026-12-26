@@ -164,18 +164,22 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   Future<void> _load() async {
     setState(() => _error = false);
     try {
-      final (w, p, docs) = widget.loader != null
-          ? await widget.loader!()
-          : (
-              await AttendanceService.worker(widget.workerId),
-              _admin
-                  ? await AttendanceService.workerPrivate(widget.workerId)
-                  : _self
-                  ? WorkerPrivate(birthDate: await AttendanceService.myBirthDate())
-                  : null,
-              _admin ? await AttendanceService.documents(widget.workerId) : const <WorkerDocument>[],
-            );
-      if (_admin && (widget.loader == null || widget.accountLoader != null)) {
+      // هەموویان پێکەوە: هەر یەکێک گەشتێکی تەواوە بۆ سێرڤەر
+      Future<(AttWorker?, WorkerPrivate?, List<WorkerDocument>)> person() async {
+        if (widget.loader case final load?) return load();
+        return (
+          AttendanceService.worker(widget.workerId),
+          _admin
+              ? AttendanceService.workerPrivate(widget.workerId)
+              : _self
+                  ? AttendanceService.myBirthDate().then<WorkerPrivate?>((d) => WorkerPrivate(birthDate: d))
+                  : Future<WorkerPrivate?>.value(),
+          _admin ? AttendanceService.documents(widget.workerId) : Future.value(const <WorkerDocument>[]),
+        ).wait;
+      }
+
+      Future<void> account() async {
+        if (!_admin || (widget.loader != null && widget.accountLoader == null)) return;
         try {
           _account = await (widget.accountLoader ?? () => AccountService.accountOf(widget.workerId))();
         } catch (e) {
@@ -183,7 +187,9 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         }
         _accountLoaded = true;
       }
-      if (widget.loader == null || widget.staffLoader != null) {
+
+      Future<void> equipment() async {
+        if (widget.loader != null && widget.staffLoader == null) return;
         try {
           _equip = widget.staffLoader != null
               ? await widget.staffLoader!()
@@ -194,6 +200,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           debugPrint('⚠️ staff tools: $e');
         }
       }
+
+      final ((w, p, docs), _, _) = await (person(), account(), equipment()).wait;
       if (!mounted) return;
       setState(() {
         _w = w;
@@ -428,10 +436,10 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     if (picked == null || picked.$1.trim().isEmpty || !mounted) return;
     final (title, relation, person) = picked;
     final two = _twoSided.contains(title);
-    final x = await _pickImage(document: true, title: two ? '١/٢ — پێشەوەی $title' : null);
+    final x = await _pickImage(document: true, title: two ? '1/2 — پێشەوەی $title' : null);
     if (x == null || !mounted) return;
     // دوو ڕوو: پاشان پشتەوە (ئەگەر پاشگەز بووەوە، تەنها پێشەوە هەڵدەگیرێت)
-    final back = two ? await _pickImage(document: true, title: '٢/٢ — پشتەوەی $title') : null;
+    final back = two ? await _pickImage(document: true, title: '2/2 — پشتەوەی $title') : null;
     if (!mounted) return;
     setState(() => _saving = true);
     try {
@@ -1532,7 +1540,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           noPhone
               ? 'لە پرۆفایلەکەیدا «مۆبایلی زیرەکی نییە» دیاری کراوە. ئەگەر ئێستا مۆبایلی هەیە، سەرەتا ئەوە بگۆڕە.'
               : 'هێشتا ئەکاونتی نییە. بە ژمارەی مۆبایلەکەی (${w.phone.isEmpty ? '—' : w.phone}) ئەکاونتێکی بۆ دروست دەکرێت، '
-                  'و پاسۆردێکی ٦ ژمارەیی وەردەگریت بۆ چاپکردن.',
+                  'و پاسۆردێکی 6 ژمارەیی وەردەگریت بۆ چاپکردن.',
           style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
         ),
         if (!noPhone) _action(Icons.person_add_alt_1_rounded, 'دروستکردنی ئەکاونت', _saving ? null : () => _createAccount(w)),
@@ -2500,7 +2508,7 @@ class _DocTitleDialogState extends State<_DocTitleDialog> {
                           child: _DocTypeCard(
                             label: t,
                             icon: _icons[t] ?? Icons.description_rounded,
-                            note: _twoSided.contains(t) ? '٢ ڕوو' : null,
+                            note: _twoSided.contains(t) ? '2 ڕوو' : null,
                             selected: _picked == t && _c.text.trim().isEmpty,
                             onTap: () => setState(() {
                               _picked = t;

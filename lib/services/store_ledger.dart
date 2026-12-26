@@ -214,7 +214,7 @@ class StoreLedger {
   /// ناوی ماوەکە بە کوردی
   String get period {
     final f = from;
-    if (f == null) return 'هەموو مێژوو (تا ${to.year}/${to.month}/${to.day})';
+    if (f == null) return 'هەموو مێژوو (تا ${to.day}/${to.month}/${to.year})';
     if (f.day == 1 &&
         f.year == to.year &&
         f.month == to.month &&
@@ -228,7 +228,7 @@ class StoreLedger {
         f.year == to.year) {
       return 'ساڵی ${f.year}';
     }
-    return '${f.year}/${f.month}/${f.day} — ${to.year}/${to.month}/${to.day}';
+    return '${f.day}/${f.month}/${f.year} — ${to.day}/${to.month}/${to.year}';
   }
 
   /// بۆ تاقیکردنەوە دەگۆڕدرێت
@@ -278,7 +278,7 @@ class StoreLedgerPdf {
 
     String q(num v) => storeQty(v);
     String dt(DateTime d) =>
-        '${d.year}/${d.month}/${d.day} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+        '${d.day}/${d.month}/${d.year} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
     pw.Widget title(String t, [String note = '']) => pw.Padding(
       padding: const pw.EdgeInsets.only(top: 14, bottom: 6),
@@ -570,7 +570,7 @@ class StoreLedgerPdf {
                 ),
               ),
               pw.Text(
-                '${now.year}/${now.month}/${now.day}',
+                '${now.day}/${now.month}/${now.year}',
                 style: const pw.TextStyle(fontSize: 9, color: muted),
               ),
             ],

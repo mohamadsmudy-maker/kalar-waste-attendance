@@ -324,7 +324,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
               onChanged: (_) => setState(() => _check = null),
               decoration: InputDecoration(
-                labelText: 'نرخی دۆلار (دینار بۆ ١\$)',
+                labelText: 'نرخی دۆلار (دینار بۆ 1\$)',
                 helperText: p.suggestedRate == null
                     ? 'کرێکارە بیانییەکان بە دۆلارن؛ نرخی ئەو مانگە بنووسە'
                     : 'لە پەڕەی پووختەی فایلەکەوە وەرگیرا',

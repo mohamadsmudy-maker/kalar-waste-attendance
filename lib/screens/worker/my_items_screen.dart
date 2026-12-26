@@ -489,7 +489,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
-            for (final (k, t) in [('all', 'هەموو کات'), ('month', 'ئەم مانگە'), ('3m', '٣ مانگ'), ('year', 'ئەمساڵ')])
+            for (final (k, t) in [('all', 'هەموو کات'), ('month', 'ئەم مانگە'), ('3m', '3 مانگ'), ('year', 'ئەمساڵ')])
               _chip(t, _period == k, () => setState(() => _period = k),
                   key: Key('pe-$k'), icon: k == 'all' ? null : Icons.calendar_month_rounded),
           ]),

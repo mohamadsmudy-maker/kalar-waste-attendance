@@ -426,7 +426,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
                 tile(
                   Icons.opacity_rounded,
                   const Color(0xFF8E4B9E),
-                  'لیتر بۆ ١٠٠ کم',
+                  'لیتر بۆ 100 کم',
                   _num1(c.per100),
                   c.per100 == null ? 'کیلۆمەتر تۆمار نەکراوە' : null,
                 ),
@@ -755,7 +755,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
               children: [
                 chip('all', 'کۆی خەرجی'),
                 chip('repairs', 'چاککردنەوە'),
-                chip('fuel', 'گاز بۆ ١٠٠ کم'),
+                chip('fuel', 'گاز بۆ 100 کم'),
                 chip('perKm', 'دینار بۆ کم'),
               ],
             ),
@@ -867,7 +867,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
               cell('چاککردنەوە', head: true),
               cell('گاز (ل)', head: true),
               cell('کم', head: true),
-              cell('ل/١٠٠', head: true),
+              cell('ل/100', head: true),
             ],
           ),
           for (final m in rows)

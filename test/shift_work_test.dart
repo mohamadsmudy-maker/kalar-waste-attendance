@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/admin/shift_work_entry_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/shift_work_screen.dart';
 import 'package:kalar_waste_attendance/screens/worker/worker_home.dart';
+import 'package:kalar_waste_attendance/services/my_month.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/duty_service.dart';
 import 'package:kalar_waste_attendance/services/ops_service.dart' show Vehicle;
@@ -138,18 +139,17 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     AttReportRow row(Map<String, dynamic> m) => AttReportRow.fromMap(
         {'worker_id': 1, 'name': 'ئارام', 'team': 'street', 'days_leave': 0, 'deductions': 0, 'overtime': 0, ...m});
-    WorkerHome.accountLoader = (_) async => (
-          [
+    MyMonth.loader = (m) async => MyMonth(
+          m,
+          workerId: 1,
+          rows: [
             row({'shift': 'morning', 'monthly_salary': 286000, 'rate': 330000, 'paid_days': 26, 'moved_days': 4,
                 'days_present': 20, 'days_absent': 0, 'absence_deduction': 0, 'net': 286000}),
             row({'shift': 'morning', 'monthly_salary': 50750, 'rate': 380000, 'paid_days': 4, 'moved_days': 0,
                 'work_title': 'ژینگەپارێز سەر کابیسە', 'days_present': 4, 'days_absent': 0, 'absence_deduction': 0, 'net': 50750}),
           ],
-          const <AttAdjustment>[],
-          const <UnpaidDay>[],
-          const <Leave>[],
         );
-    addTearDown(() => WorkerHome.accountLoader = null);
+    addTearDown(() => MyMonth.loader = null);
     WorkerHome.itemsLoader = () async => const <Equipment>[];
     addTearDown(() => WorkerHome.itemsLoader = null);
     const me = AppUser(id: 'u', role: 'worker', workerId: 1, workerName: 'ئارام',
@@ -201,7 +201,7 @@ void main() {
     await tester.scrollUntilVisible(find.byKey(const ValueKey('shift-chip-4')), 200);
 
     await _tapShown(tester, find.text('کەس بە کەس'));
-    expect(find.textContaining('2 ڕۆژ × 210,000 ÷ ٣٠ = 14,000'), findsOneWidget);
+    expect(find.textContaining('2 ڕۆژ × 210,000 ÷ 30 = 14,000'), findsOneWidget);
     expect(find.text('ڕۆژانی 20، 21'), findsOneWidget);
 
     await _tapShown(tester, find.text('ڕۆژ بە ڕۆژ'));

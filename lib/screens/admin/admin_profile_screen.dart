@@ -57,7 +57,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
         setState(() => _name = name.trim().replaceAll(RegExp(r'\s+'), ' '));
         _toast('ناوەکە گۆڕدرا', ok: true);
       } else {
-        _toast(r == 'invalid' ? 'ناو دەبێت لە نێوان ٢ بۆ ٦٠ پیت بێت' : 'ڕێگەت پێنەدراوە');
+        _toast(r == 'invalid' ? 'ناو دەبێت لە نێوان 2 بۆ 60 پیت بێت' : 'ڕێگەت پێنەدراوە');
       }
     } catch (_) {
       if (mounted) _toast('ناوەکە نەگۆڕدرا، ئینتەرنێتەکەت بپشکنە');

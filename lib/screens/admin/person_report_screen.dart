@@ -108,8 +108,8 @@ class _PersonReportScreenState extends State<PersonReportScreen> {
               ),
               Text(
                 last == null
-                    ? 'ڕاپۆرتی ١٢ مانگ'
-                    : '${last.title.isEmpty ? jobNames[last.job] ?? last.job : last.title} • ڕاپۆرتی ١٢ مانگ',
+                    ? 'ڕاپۆرتی 12 مانگ'
+                    : '${last.title.isEmpty ? jobNames[last.job] ?? last.job : last.title} • ڕاپۆرتی 12 مانگ',
                 style: const TextStyle(
                   fontSize: AppText.xs,
                   color: Colors.white70,
@@ -419,7 +419,7 @@ class _PersonReportScreenState extends State<PersonReportScreen> {
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  '${x.at.year}/${x.at.month}/${x.at.day}',
+                  '${x.at.day}/${x.at.month}/${x.at.year}',
                   style: TextStyle(
                     color: AppColors.muted,
                     fontSize: AppText.sm,

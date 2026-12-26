@@ -46,7 +46,7 @@ Color get _driverC => attBlue;
 
 class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
   static const _monthNames = [
-    'کانوونی ٢',
+    'کانوونی 2',
     'شوبات',
     'ئازار',
     'نیسان',
@@ -55,9 +55,9 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
     'تەممووز',
     'ئاب',
     'ئەیلوول',
-    'تشرینی ١',
-    'تشرینی ٢',
-    'کانوونی ١',
+    'تشرینی 1',
+    'تشرینی 2',
+    'کانوونی 1',
   ];
 
   int _span = 6;
@@ -221,9 +221,9 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
                 _load();
               },
               itemBuilder: (_) => const [
-                PopupMenuItem(value: 3, child: Text('٣ مانگی کۆتایی')),
-                PopupMenuItem(value: 6, child: Text('٦ مانگی کۆتایی')),
-                PopupMenuItem(value: 12, child: Text('١٢ مانگی کۆتایی')),
+                PopupMenuItem(value: 3, child: Text('3 مانگی کۆتایی')),
+                PopupMenuItem(value: 6, child: Text('6 مانگی کۆتایی')),
+                PopupMenuItem(value: 12, child: Text('12 مانگی کۆتایی')),
               ],
             ),
             IconButton(
@@ -320,8 +320,8 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                '«بەپێی ڕۆژی هاتن» = کۆی ڕۆژانی کاری هەمووان دابەش ٣٠؛ ئەگەر کەسێک لە دوو شەفت بێت، هەر شەفتێک جیا دەژمێردرێت. '
-                'ژمارەکان لە لیستی مووچەوەن. مانگێک کە ئامادەبوونی کەمتر لە ٦٠٪ ـی ڕۆژانی کاری تۆمار کرابێت «ناتەواو»ـە و بەراورد ناکرێت.'
+                '«بەپێی ڕۆژی هاتن» = کۆی ڕۆژانی کاری هەمووان دابەش 30؛ ئەگەر کەسێک لە دوو شەفت بێت، هەر شەفتێک جیا دەژمێردرێت. '
+                'ژمارەکان لە لیستی مووچەوەن. مانگێک کە ئامادەبوونی کەمتر لە 60٪ ـی ڕۆژانی کاری تۆمار کرابێت «ناتەواو»ـە و بەراورد ناکرێت.'
                 '${_hidden > 0 ? ' $_hidden مانگی پێش دەستپێکردنی تۆمارکردن پیشان نادرێت.' : ''}',
                 style: TextStyle(fontSize: AppText.sm, color: _muted, height: 1.6),
               ),

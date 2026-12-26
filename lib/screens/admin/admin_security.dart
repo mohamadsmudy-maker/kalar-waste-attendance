@@ -112,7 +112,7 @@ class _MfaCodeScreenState extends State<MfaCodeScreen> {
                     const Text('کۆدی پاراستن', style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 8),
                     Text(
-                      'ئەپی Google Authenticator لە مۆبایلەکەت بکەرەوە و کۆدە ٦ ژمارەییەکەی «Kalar Attendance» بنووسە.',
+                      'ئەپی Google Authenticator لە مۆبایلەکەت بکەرەوە و کۆدە 6 ژمارەییەکەی «Kalar Attendance» بنووسە.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AppColors.muted),
                     ),
@@ -294,9 +294,9 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                     const Text('هەنگاوەکان', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                     const SizedBox(height: 8),
                     const Text(
-                      '١. ئەپی Google Authenticator لە Play Store یان App Store دابەزێنە.\n'
-                      '٢. «دەستپێکردن» دابگرە و QR ـەکە بە ئەپەکە سکان بکە.\n'
-                      '٣. کۆدە ٦ ژمارەییەکە لێرە بنووسە.',
+                      '1. ئەپی Google Authenticator لە Play Store یان App Store دابەزێنە.\n'
+                      '2. «دەستپێکردن» دابگرە و QR ـەکە بە ئەپەکە سکان بکە.\n'
+                      '3. کۆدە 6 ژمارەییەکە لێرە بنووسە.',
                       style: TextStyle(height: 1.7),
                     ),
                     const SizedBox(height: 16),

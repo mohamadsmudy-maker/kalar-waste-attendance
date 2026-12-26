@@ -26,13 +26,7 @@ Color get _line => AppColors.line;
 
 bool lotQrOk(String v) => RegExp(r'^\s*KW[:\-]0*\d{1,12}\s*$', caseSensitive: false).hasMatch(v);
 
-String _ago(DateTime? t) {
-  if (t == null) return '';
-  final now = DateTime.now();
-  final d = DateTime(now.year, now.month, now.day).difference(DateTime(t.year, t.month, t.day)).inDays;
-  final hm = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-  return switch (d) { 0 => 'ئەمڕۆ $hm', 1 => 'دوێنێ $hm', _ => '${t.day}/${t.month}/${t.year}' };
-}
+String _ago(DateTime? t) => t == null ? '' : attAgo(t);
 
 /// فلتەری دۆخی کەرەستەی لای چاودێر
 enum LotFilter { all, held, given, back }
@@ -1094,7 +1088,7 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
               decoration: InputDecoration(
                 labelText: 'ژمارە',
                 suffixText: l.unit,
-                errorText: qc.text.isEmpty || ok ? null : 'لە ١ تا $max',
+                errorText: qc.text.isEmpty || ok ? null : 'لە 1 تا $max',
               ),
             ),
             const SizedBox(height: 8),

@@ -64,7 +64,7 @@ class _ExchangeRateCardState extends State<ExchangeRateCard> {
             autofocus: true,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(labelText: '١ دۆلار = چەند دینار؟', hintText: '1500', border: OutlineInputBorder()),
+            decoration: const InputDecoration(labelText: '1 دۆلار = چەند دینار؟', hintText: '1500', border: OutlineInputBorder()),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('پاشگەزبوونەوە')),

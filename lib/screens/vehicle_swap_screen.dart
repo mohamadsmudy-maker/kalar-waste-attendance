@@ -836,8 +836,8 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> with RefreshOn 
                       for (final (f, label) in [
                         (_SwapFilter.pending, 'چاوەڕوان${pending > 0 ? ' ($pending)' : ''}'),
                         (_SwapFilter.today, 'ئەمڕۆ'),
-                        (_SwapFilter.week, '٧ ڕۆژ'),
-                        (_SwapFilter.month, '٣٠ ڕۆژ'),
+                        (_SwapFilter.week, '7 ڕۆژ'),
+                        (_SwapFilter.month, '30 ڕۆژ'),
                       ])
                         Padding(
                           padding: const EdgeInsetsDirectional.only(end: 8),

@@ -71,7 +71,7 @@ class AttendancePdfService {
         pw.Text('ژینگەپارێزی کەلار',
             style: pw.TextStyle(font: bold, fontSize: 16, color: _green)),
         pw.Text('ڕاپۆرتی ئامادەنەبوون و مووچەی مانگی $ym — $title', style: pw.TextStyle(font: bold, fontSize: 13)),
-        pw.Text('مووچەی ڕۆژێک = مووچەی مانگانە ÷ ٣٠', style: const pw.TextStyle(fontSize: 9)),
+        pw.Text('مووچەی ڕۆژێک = مووچەی مانگانە ÷ 30', style: const pw.TextStyle(fontSize: 9)),
         pw.SizedBox(height: 8),
       ]),
       footer: (c) => pw.Align(

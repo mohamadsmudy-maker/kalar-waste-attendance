@@ -78,7 +78,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('کەریم'), findsOneWidget);
     expect(find.text('بە ڕۆژ'), findsOneWidget, reason: 'overtime defaults to days');
-    expect(find.textContaining('بۆ نموونە ٦'), findsOneWidget);
+    expect(find.textContaining('بۆ نموونە 6'), findsOneWidget);
     await tester.tap(find.text('بە پارە'));
     await tester.pump();
     expect(find.text('بڕ (دینار)'), findsOneWidget);
@@ -97,9 +97,10 @@ void main() {
     await tester.pump();
     await tester.enterText(find.widgetWithText(TextField, 'هۆکار / تێبینی'), 'سەفەر');
     expect(find.byKey(const Key('leave-days')), findsOneWidget);
-    await tester.tap(find.text('٣ ڕۆژ'));
+    expect(find.text('3 ڕۆژ'), findsOneWidget, reason: 'the quick choice');
+    await tester.tap(find.text('3 ڕۆژ'));
     await tester.pump();
-    expect(find.text('3 ڕۆژ'), findsOneWidget);
+    expect(find.text('3 ڕۆژ'), findsNWidgets(2), reason: 'the choice and the total');
     await tester.ensureVisible(find.byKey(const Key('leave-save')));
     await tester.tap(find.byKey(const Key('leave-save')));
     await tester.pumpAndSettle();

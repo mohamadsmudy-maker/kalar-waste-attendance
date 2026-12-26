@@ -306,7 +306,7 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.textContaining('پێش تەواوبوونی ماوەی ئاسایی'), findsOneWidget);
-    expect(find.textContaining('3ـەمین جارە لە ٢ مانگدا'), findsOneWidget);
+    expect(find.textContaining('3ـەمین جارە لە 2 مانگدا'), findsOneWidget);
   });
 
   testWidgets('count history shows what went missing', (t) async {
