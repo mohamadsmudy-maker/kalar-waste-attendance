@@ -212,7 +212,9 @@ class AttendancePdfService {
 
   static const _cellPresent = PdfColor.fromInt(0xFF4ADE80);
   static const _cellAbsent = PdfColor.fromInt(0xFFF87171);
-  static const _cellLeave = PdfColor.fromInt(0xFF60A5FA);
+  static const _cellLeave = PdfColor.fromInt(0xFFFDBA74);
+  /// لە تیمێکی تر کاری کردووە
+  static const _cellMoved = PdfColor.fromInt(0xFF60A5FA);
   static const _cellEarly = PdfColor.fromInt(0xFFF59E0B);
   static const _shortDays = ['شە', 'یە', 'دو', 'سێ', 'چو', 'پێ', 'هە'];
 
@@ -272,6 +274,7 @@ class AttendancePdfService {
         'P' => _cellPresent,
         'A' => _cellAbsent,
         'L' => _cellLeave,
+        'T' => _cellMoved,
         _ => fri ? PdfColors.grey200 : PdfColors.white,
       };
       return pw.Container(
@@ -314,6 +317,7 @@ class AttendancePdfService {
         item(_cellPresent, 'ئامادە'),
         item(_cellAbsent, 'ئامادەنەبوون'),
         item(_cellLeave, 'مۆڵەت'),
+        item(_cellMoved, 'لە تیمی تر'),
         item(PdfColors.white, 'تۆمار نییە'),
         pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
           txt('زوو ڕۆیشت', size: 8.5),

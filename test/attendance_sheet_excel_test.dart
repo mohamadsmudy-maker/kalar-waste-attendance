@@ -8,6 +8,7 @@ import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/attendance_sheet_excel.dart';
+import 'package:kalar_waste_attendance/services/xlsx_writer.dart';
 
 String codes(int seed) => String.fromCharCodes([
       for (var d = 1; d <= 30; d++)
@@ -58,7 +59,26 @@ void main() {
     expect(sheet, contains('بۆ مانگی 11/2026'));
     expect(sheet, contains('کۆ گشتی'));
     expect('<c r="AH3"'.allMatches(sheet).length, 1, reason: '30 day columns + total in AH');
+    expect(sheet, contains('ئامادەنەبوون'));
+    expect(sheet, contains('<c r="AJ3"'), reason: 'absent and leave columns after the total');
+    expect(sheet, isNot(contains('لە تیمی تر')), reason: 'no other-team column when nobody moved');
     final out = Platform.environment['SHEET_OUT'];
     if (out != null) File(out).writeAsBytesSync(bytes);
+  });
+
+  test('absent ✗ red, leave ● orange, other team ⇄ blue, with their own counts', () {
+    const r = MonthGridRow(workerId: 9, name: 'ئارام', team: 'street', shift: 'morning', codes: 'PAL T-P');
+    final bytes = buildAttendanceSheetXlsx(month: DateTime(2026, 11), rows: [r], teamName: (k) => 'سەر جادە');
+    final zip = ZipDecoder().decodeBytes(bytes);
+    final strings = utf8.decode(zip.findFile('xl/sharedStrings.xml')?.content as List<int>? ?? []);
+    final sheet = utf8.decode(zip.findFile('xl/worksheets/sheet1.xml')!.content as List<int>);
+    final all = strings + sheet;
+    for (final m in ['✓', '✗', '●', '⇄', 'لە تیمی تر']) {
+      expect(all, contains(m), reason: m);
+    }
+    final styles = utf8.decode(zip.findFile('xl/styles.xml')!.content as List<int>);
+    expect(styles, contains('FFE8710A'), reason: 'orange');
+    expect(RegExp(r'<xf ').allMatches(styles.substring(styles.indexOf('<cellXfs'))).length, XStyle.values.length + 1,
+        reason: 'one style per XStyle');
   });
 }
