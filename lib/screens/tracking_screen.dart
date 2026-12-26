@@ -445,7 +445,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
         backgroundColor: AppColors.paper,
         appBar: AppBar(
           title: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('شوێنی کرێکاران', style: TextStyle(fontWeight: FontWeight.w900)),
+            const Text('نەخشەی کرێکاران', style: TextStyle(fontWeight: FontWeight.w900)),
             Text(
               '${_team?.name ?? 'هەموو تیمەکان'} • ${_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date)}',
               style: const TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF), fontWeight: FontWeight.w600),

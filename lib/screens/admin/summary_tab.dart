@@ -200,7 +200,7 @@ class _SummaryTabState extends State<SummaryTab> with AutomaticKeepAliveClientMi
                 AppColors.brand,
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StatsDashboardScreen())),
               ),
-              if (widget.onMap != null) _shortcut(Icons.map_rounded, 'شوێنی کرێکاران', AppColors.brand, widget.onMap!),
+              if (widget.onMap != null) _shortcut(Icons.map_rounded, 'نەخشەی کرێکاران', AppColors.brand, widget.onMap!),
               _shortcut(Icons.face_retouching_natural_rounded, 'وێنەی سەرەکی', AppColors.brand, widget.onFaces),
               _shortcut(
                 Icons.history_rounded,

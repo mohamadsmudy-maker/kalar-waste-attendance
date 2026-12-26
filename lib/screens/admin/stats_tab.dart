@@ -484,6 +484,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin,
     'ڕێکخستن': 'کاتی کار، تیم، پشوو و سویچەکان',
     'ڕاپۆرتەکان': 'چارت، لیست، PDF و Excel',
     'کۆنترۆڵ': 'سویچ و پشتگیری',
+    'نەخشەی کرێکاران': 'ئێستا کێ لەکوێیە',
   };
 
   /// کارتەکانی مینیو: هەموو بەشەکان بە یەک دەستلێدان (شێوازی ڕێبەری کەلار)
@@ -515,7 +516,10 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin,
       ? const SizedBox.shrink()
       : Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+          // گرووپی یەک بەشی: ناونیشانەکە لە ستوونەکەی خۆی درێژترە و لە ناوەڕاستی وشەدا ناشکێت
           child: Text(t,
+              softWrap: false,
+              overflow: TextOverflow.visible,
               style: TextStyle(fontSize: AppText.md, fontWeight: FontWeight.w900, color: AppColors.muted)),
         );
 
@@ -1195,16 +1199,21 @@ class _MenuIcon extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
         borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: onTap,
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        // لە سەرەوە: ئایکۆنەکان لە یەک هێڵدان، ناوەکە یەک دێڕ بێت یان دوو
+        child: Column(children: [
+          const SizedBox(height: 4),
           ProIcon(icon, size: 48),
           const SizedBox(height: 6),
-          Text(label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: AppText.sm, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.ink)),
+          // یەک وشە بچووک دەبێتەوە، ناشکێت؛ دوو وشە لە دوو دێڕدا
+          label.contains(' ') ? _name() : FittedBox(fit: BoxFit.scaleDown, child: _name()),
         ]),
       );
+
+  Widget _name() => Text(label,
+      textAlign: TextAlign.center,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: AppText.sm, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.ink));
 }
 
 class _MenuCard extends StatefulWidget {

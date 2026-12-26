@@ -3,6 +3,7 @@
 // 📱 پانێڵی سەرپەرشتیار لە مۆبایل: «ئەمڕۆ» لاپەڕەیەکە (نەک پەنجەرە)، و هەر بەشێک دوگمەی گەڕانەوەی هەیە.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/tracking_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/admin_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/summary_tab.dart';
 import 'package:kalar_waste_attendance/services/admin_tools.dart';
@@ -46,6 +47,31 @@ void main() {
     expect(find.byKey(const ValueKey('home-todo')), findsOneWidget);
     expect(find.byKey(const ValueKey('home-grid')), findsOneWidget);
     expect(t.takeException(), isNull);
+    await t.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('the map sits in the last place of the daily work rows, level with the others, one tap away', (t) async {
+    await pump(t);
+    final grid = find.byKey(const ValueKey('home-grid'));
+    Rect icon(IconData i) => t.getRect(find.descendant(of: grid, matching: find.byIcon(i)));
+    final map = icon(Icons.map_rounded), report = icon(Icons.payments_rounded), place = icon(Icons.share_location_rounded);
+    expect((map.top, map.top), (report.top, place.top), reason: 'one line, whether the name takes one row or two');
+    expect(map.left, lessThan(report.left), reason: 'the empty place on the left');
+    expect(find.descendant(of: grid, matching: find.text('نەخشەی کرێکاران')), findsOneWidget);
+
+    await t.ensureVisible(find.descendant(of: grid, matching: find.byIcon(Icons.map_rounded)));
+    await t.pump();
+    await t.tap(find.descendant(of: grid, matching: find.byIcon(Icons.map_rounded)));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byType(TrackingScreen), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 30));
+
+    // هیچ تیمێک نییە: نەخشەکەش نییە
+    await t.pumpWidget(const MaterialApp(home: AdminAttendanceScreen(preview: ([], shifts))));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.byIcon(Icons.map_rounded), findsNothing);
     await t.binding.setSurfaceSize(null);
   });
 

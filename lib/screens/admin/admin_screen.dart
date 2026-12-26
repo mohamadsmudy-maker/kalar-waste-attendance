@@ -332,24 +332,26 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   static const _summary = 11;
 
   /// بەشەکانی دەرەوەی تابەکان (پەڕەی جیا دەکەنەوە)
-  static const _store = -1, _workshop = -2, _reports = -3, _gas = -4, _places = -5, _shiftWork = -6, _announce = -7;
+  static const _store = -1, _workshop = -2, _reports = -3, _gas = -4, _places = -5, _shiftWork = -6, _announce = -7, _map = -8;
 
   /// گرووپی بەشەکان، بۆ ئەوەی هەر شتێک بە ئاسانی بدۆزرێتەوە و تێکەڵ نەبن
   /// ڕیز: کاری ڕۆژانە ← کارمەندان ← مووچە ← ئۆتۆمبێل ← ڕێکخستنی سیستەم
   static const _groups = <(String, List<int>)>[
-    ('کاری ڕۆژانە', [4, 1, 3, _announce, _places, _shiftWork, 5]),
+    ('کاری ڕۆژانە', [4, 1, 3, _announce, _places, _shiftWork, 5, _map]),
     ('ئۆتۆمبێل و مەخزەن', [7, _store, _gas, _workshop]),
     ('سیستەم', [9]),
   ];
 
   /// بەشەکانی دەرەوەی تابەکان
-  static const _extras = <(IconData, String, int, int)>[
+  List<(IconData, String, int, int)> get _extras => [
     (Icons.warehouse_rounded, 'مەخزەن', 0, _store),
     (Icons.local_gas_station_rounded, 'گاز', 0, _gas),
     (Icons.car_repair_rounded, 'وەرشە', 0, _workshop),
     (Icons.campaign_rounded, 'ئاگاداری', 0, _announce),
     (Icons.share_location_rounded, 'شوێنی کارکردن', 0, _places),
     (Icons.more_time_rounded, 'کۆنترۆڵی شەفت', 0, _shiftWork),
+    // بێ تیم، نەخشەکە هیچی بۆ پیشاندان نییە
+    if (_teams?.isNotEmpty ?? false) (Icons.map_rounded, 'نەخشەی کرێکاران', 0, _map),
   ];
 
   void _openExtra(int i) => Navigator.of(context).push(MaterialPageRoute(
@@ -359,6 +361,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
             _announce => AnnouncementsScreen(teams: _teams ?? const []),
             _places => const WorkPlacesScreen(),
             _shiftWork => const ShiftWorkScreen(),
+            _map => TrackingScreen(teams: _teams ?? const [], isAdmin: true),
             _ => const WorkshopScreen(admin: true),
           }));
 
@@ -401,8 +404,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   /// وێنەی سەرەکی لە ناو «داواکاری» دایە
   void _openFaces() => _goTab(_faces);
 
-  void _openMap() =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => TrackingScreen(teams: _teams ?? const [], isAdmin: true)));
+  void _openMap() => _openExtra(_map);
 
   Widget _content() {
     final teams = _teams;
@@ -674,7 +676,6 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         extras: _extras,
         onExtra: _openExtra,
         onFaces: _openFaces,
-        onMap: (_teams?.isNotEmpty ?? false) ? _openMap : null,
         onProfile: _openMyProfile,
         onSignOut: () => confirmSignOut(context),
       ),
@@ -735,7 +736,6 @@ class _AdminSidebar extends StatelessWidget {
     required this.sections,
     required this.onFaces,
     required this.onSignOut,
-    this.onMap,
     this.onProfile,
     this.groups = const [],
     this.extras = const [],
@@ -749,7 +749,6 @@ class _AdminSidebar extends StatelessWidget {
   final List<(IconData, String, int, int)> extras;
   final void Function(int)? onExtra;
   final VoidCallback onFaces;
-  final VoidCallback? onMap;
   final VoidCallback? onProfile;
   final VoidCallback onSignOut;
 
@@ -791,7 +790,6 @@ class _AdminSidebar extends StatelessWidget {
                   child: Divider(color: AppColors.asphaltLine, height: 1),
                 ),
                 _SideItem(icon: Icons.face_retouching_natural_rounded, label: 'وێنەی سەرەکی', onTap: onFaces),
-                if (onMap != null) _SideItem(icon: Icons.map_rounded, label: 'نەخشەی کرێکاران', onTap: onMap!),
                 if (onProfile != null)
                   _SideItem(icon: Icons.account_circle_rounded, label: 'هەژمارەکەم', onTap: onProfile!),
                 _SideItem(
