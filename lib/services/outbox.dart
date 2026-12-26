@@ -5,6 +5,7 @@
 // کاتێک ئینتەرنێت گەڕایەوە بە هەمان ڕیز خۆکار دەنێردرێن.
 //
 // هەر کارێک یەک «op» ـە: وێنەیەکی ئارەزوومەندانە (کە یەکەمجار بار دەکرێت) + یەک rpc یان insert.
+// هەر کارێک کلیلی خۆی هەیە ([Once]): ئەگەر جاری یەکەم گەیشتبێت و تەنها وەڵامەکەی ون بووبێت، دووبارە تۆمار نابێتەوە.
 // سێرڤەر هەموو پشکنینەکان دووبارە دەکاتەوە؛ ئەگەر ڕەتی کردەوە (بۆ نموونە «ئەوەندە لە مەخزەن نییە»)
 // لە لیستی «ڕەتکراوەکان» دەردەکەوێت تا بەکارهێنەر بزانێت.
 import 'dart:async';
@@ -17,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'offline_cache.dart';
+import 'once.dart';
 
 class OutboxOp {
   OutboxOp({
@@ -29,7 +31,11 @@ class OutboxOp {
     this.photoB64,
     required this.at,
     this.uid = '',
+    this.key,
   });
+
+  /// کلیلی کارەکە لای سێرڤەر ([Once])؛ کارە هەڵگیراوەکانی وەشانی کۆن نییانە
+  final String? key;
 
   /// کێ تۆماری کرد: تەنها کاتێک هەمان کەس چووبێتە ژوورەوە دەنێردرێت
   final String uid;
@@ -59,6 +65,7 @@ class OutboxOp {
         'b64': photoB64,
         'at': at.toIso8601String(),
         'uid': uid,
+        'key': ?key,
       };
 
   factory OutboxOp.fromJson(Map m) => OutboxOp(
@@ -71,6 +78,7 @@ class OutboxOp {
         photoB64: m['b64'] as String?,
         at: DateTime.tryParse('${m['at']}') ?? DateTime.now(),
         uid: '${m['uid'] ?? ''}',
+        key: m['key'] as String?,
       );
 }
 
@@ -96,6 +104,10 @@ class Outbox {
 
   /// پەیامی ڕەتکردنەوە (کۆد ← نووسین)؛ لە main دادەنرێت
   static String Function(String code) describe = (c) => c;
+
+  /// چەند چاوەڕێی وەڵام دەکات پێش ئەوەی کارەکە هەڵبگیرێت
+  @visibleForTesting
+  static Duration patience = const Duration(seconds: 25);
 
   static String _uid() {
     if (debugSender != null) return 'test';
@@ -162,20 +174,25 @@ class Outbox {
 
   /// [online] ڕاستەوخۆ دەنێرێت. ئەگەر ئینتەرنێت نەبوو، کارەکە هەڵدەگیرێت و [queued] دەگەڕێتەوە.
   /// هەڵەی تر (دەسەڵات، زانیاریی هەڵە…) وەک خۆی دەمێنێت.
+  ///
+  /// [key]: هەمان ئەو کلیلەی [online] پێی ناردووە. وەڵامێکی درەنگ (دوای 25 چرکە) واتە کارەکە لەوانەیە
+  /// هەر گەیشتبێت، بۆیە ناردنەوەکەی بە هەمان کلیلە.
   static Future<T> run<T>({
     required Future<T> Function() online,
     required String label,
     required Map<String, dynamic> call,
     required T queued,
+    String? key,
     Uint8List? photo,
     String? photoBucket,
     String? photoPath,
   }) async {
     try {
-      return await online().timeout(const Duration(seconds: 25));
+      return await online().timeout(patience);
     } catch (e) {
       if (!isNetworkError(e)) rethrow;
-      await add(label: label, call: call, photo: photo, photoBucket: photoBucket, photoPath: photoPath);
+      await add(
+          label: label, call: call, key: key, photo: photo, photoBucket: photoBucket, photoPath: photoPath);
       return queued;
     }
   }
@@ -183,6 +200,7 @@ class Outbox {
   static Future<void> add({
     required String label,
     required Map<String, dynamic> call,
+    String? key,
     Uint8List? photo,
     String? photoBucket,
     String? photoPath,
@@ -215,6 +233,7 @@ class Outbox {
             photoB64: b64,
             at: DateTime.now(),
             uid: _uid(),
+            key: key,
           ));
         await _save(ops);
         _ensureTimer();
@@ -222,14 +241,13 @@ class Outbox {
 
   static Future<String> _send(OutboxOp op) async {
     if (debugSender != null) return debugSender!(op);
-    final db = Supabase.instance.client;
     if (op.photoBucket != null && op.photoPath != null) {
       Uint8List? bytes;
       if (op.photoFile != null && File(op.photoFile!).existsSync()) bytes = await File(op.photoFile!).readAsBytes();
       if (op.photoB64 != null) bytes = base64Decode(op.photoB64!);
       if (bytes != null) {
         try {
-          await db.storage.from(op.photoBucket!).uploadBinary(op.photoPath!, bytes,
+          await Supabase.instance.client.storage.from(op.photoBucket!).uploadBinary(op.photoPath!, bytes,
               fileOptions: const FileOptions(contentType: 'image/jpeg'));
         } on StorageException catch (e) {
           // جاری پێشوو بار کرا بەڵام ناردنەکە نەگەیشت ← وێنەکە هەیە، بەردەوام بە
@@ -238,13 +256,17 @@ class Outbox {
       }
     }
     final c = op.call;
-    if (c['rpc'] != null) {
-      final r = await db.rpc('${c['rpc']}', params: Map<String, dynamic>.from(c['params'] as Map? ?? const {}));
-      if (r is Map) return '${r['status'] ?? 'ok'}';
-      if (r is String) return r;
-      return 'ok';
-    }
-    await db.from('${c['insert']}').insert(Map<String, dynamic>.from(c['row'] as Map));
+    final rpc = c['rpc'] != null;
+    final name = '${rpc ? c['rpc'] : c['insert']}';
+    final args = Map<String, dynamic>.from((rpc ? c['params'] : c['row']) as Map? ?? const {});
+    Future<dynamic> plain() async => rpc
+        ? Supabase.instance.client.rpc(name, params: args)
+        : Supabase.instance.client.from(name).insert(args);
+    final r = await (op.key == null ? plain() : Once.send(name, args, key: op.key, plain: plain));
+    // ڕیزێکی خشتە (insert) هەڵەی نەدا = تۆمار کرا؛ `status` ی ڕیزەکە شتێکی ترە (چاوەڕوان، پەسەند)
+    if (!rpc) return 'ok';
+    if (r is Map) return '${r['status'] ?? 'ok'}';
+    if (r is String) return r;
     return 'ok';
   }
 

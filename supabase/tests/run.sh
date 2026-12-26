@@ -26,3 +26,4 @@ run -f supabase/tests/27_list_lock_offline_test.sql
 run -f supabase/tests/28_team_fridays_test.sql
 run -f supabase/tests/29_announcements_test.sql
 run -f supabase/tests/30_auto_notices_test.sql
+run -f supabase/tests/31_once_test.sql

@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'duty_service.dart' show WorkerShift;
 import 'offline_cache.dart';
+import 'once.dart';
 import 'outbox.dart';
 import 'payroll_excel.dart' show PayrollRow;
 import 'server_clock.dart';
@@ -2059,7 +2060,9 @@ class AttendanceService {
       'note': note.trim().isEmpty ? null : note.trim(),
     };
     // 📴 بێ ئینتەرنێت: هەڵدەگیرێت و دواتر دەنێردرێت (id = -1)
+    final key = Once.newKey();
     return Outbox.run(
+      key: key,
       label: '${kind == 'overtime' ? 'ئیزافی' : 'لێبڕین'} • ${ymd(date)} • $amount',
       call: {'insert': 'adjustments', 'row': insert},
       photo: photo,
@@ -2071,8 +2074,11 @@ class AttendanceService {
           await _db.storage.from('complaints').uploadBinary(path!, photo,
               fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: false));
         }
-        final row = await _db.from('adjustments').insert(insert).select('*, workers(name, team), fine_reasons(title)').single();
-        return AttAdjustment.fromMap(Map<String, dynamic>.from(row));
+        final row = await Once.send('adjustments', insert,
+            key: key,
+            plain: () =>
+                _db.from('adjustments').insert(insert).select('*, workers(name, team), fine_reasons(title)').single());
+        return AttAdjustment.fromMap(Map<String, dynamic>.from(row as Map));
       },
     );
   }

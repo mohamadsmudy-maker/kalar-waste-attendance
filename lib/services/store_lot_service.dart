@@ -6,6 +6,7 @@
 //   • مەخزەندار لۆتەکە دادەخات ← ماوەکە دەگەڕێتەوە ناو مەخزەن
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'once.dart';
 import 'outbox.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
@@ -196,8 +197,8 @@ class LotApi {
   };
 
   static Future<Map<String, dynamic>> Function(int item, int holder, int qty, String note) create =
-      (item, holder, qty, note) async => Map<String, dynamic>.from(await _db.rpc('store_lot_create',
-          params: {'p_item': item, 'p_holder': holder, 'p_qty': qty, 'p_note': note}) as Map);
+      (item, holder, qty, note) =>
+          _once('store_lot_create', {'p_item': item, 'p_holder': holder, 'p_qty': qty, 'p_note': note});
 
   static Future<List<LotGiven>> Function(int lot) given = (lot) async {
     final r = await _db.rpc('store_lot_given', params: {'p_lot': lot}) as List;
@@ -209,24 +210,29 @@ class LotApi {
           await _db.rpc('store_lot_check', params: {'p_lot': lot, 'p_code': code}) as Map));
 
   static Future<Map<String, dynamic>> Function(int lot, int worker, String? reason) give =
-      (lot, worker, reason) async => Map<String, dynamic>.from(await _db.rpc('store_lot_give',
-          params: {'p_lot': lot, 'p_worker': worker, 'p_reason': reason}) as Map);
+      (lot, worker, reason) => _once('store_lot_give', {'p_lot': lot, 'p_worker': worker, 'p_reason': reason});
 
   /// بێ ئینتەرنێت: دانەکە هەڵدەگیرێت و کاتێک ئینتەرنێت گەڕایەوە دەنێردرێت
-  static Future<void> Function(int lot, int worker, String label) queueGive = (lot, worker, label) => Outbox.add(
+  static Future<void> Function(int lot, int worker, String label) queueGive = (lot, worker, label) async {
+    final params = {'p_lot': lot, 'p_worker': worker, 'p_reason': null};
+    // هەمان کلیلی هەوڵەکەی [give]: ئەگەر ئەوە گەیشتبێت، دووەم دانە نادرێت
+    await Outbox.add(
       label: label,
-      call: {
-        'rpc': 'store_lot_give',
-        'params': {'p_lot': lot, 'p_worker': worker, 'p_reason': null},
-      });
+      key: Once.keyFor('store_lot_give', params),
+      call: {'rpc': 'store_lot_give', 'params': params},
+    );
+    Once.answered('store_lot_give', params);
+  };
+
+  static Future<Map<String, dynamic>> _once(String fn, Map<String, dynamic> params) async =>
+      Map<String, dynamic>.from(await Once.send(fn, params, plain: () => _db.rpc(fn, params: params)) as Map);
 
   static Future<String> Function(int move) undo =
       (move) async => '${await _db.rpc('store_lot_undo', params: {'p_move': move})}';
 
   /// گەڕاندنەوەی بەشێک لە لای چاودێرەوە بۆ مەخزەن
   static Future<Map<String, dynamic>> Function(int lot, int qty, String note) giveBack =
-      (lot, qty, note) async => Map<String, dynamic>.from(await _db.rpc('store_lot_return',
-          params: {'p_lot': lot, 'p_qty': qty, 'p_note': note}) as Map);
+      (lot, qty, note) => _once('store_lot_return', {'p_lot': lot, 'p_qty': qty, 'p_note': note});
 
   static Future<List<LotReturn>> Function(int lot) returns = (lot) async {
     final r = await _db.rpc('store_lot_returns_list', params: {'p_lot': lot}) as List;

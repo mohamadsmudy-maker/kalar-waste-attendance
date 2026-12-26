@@ -6,6 +6,8 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'once.dart';
+
 SupabaseClient get _db => Supabase.instance.client;
 
 num _n(Object? v) => v is num ? v : num.tryParse('${v ?? ''}') ?? 0;
@@ -144,12 +146,10 @@ class RepairRequestService {
     Uint8List? photo,
   }) async {
     final path = photo == null ? null : await uploadPhoto(photo);
-    await _db.from('vehicle_repairs').insert({
-      'vehicle_id': vehicleId,
-      'description': description.trim(),
-      'urgent': urgent,
-      'problem_photo': ?path,
-    });
+    final ask = {'vehicle_id': vehicleId, 'description': description.trim(), 'urgent': urgent};
+    final row = {...ask, 'problem_photo': ?path};
+    // هەوڵدانەوە بە هەمان دەق هەمان داواکارییە، با ناوی وێنەکە هەر جارێک نوێ بێت
+    await Once.send('vehicle_repairs', row, same: ask, plain: () => _db.from('vehicle_repairs').insert(row));
   }
 
   /// وێنەی کێشە ← `user-id/کات.jpg` (هەر کەس تەنها لە فۆڵدەری خۆی دەنووسێت)

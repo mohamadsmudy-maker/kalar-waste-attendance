@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'admin_tools.dart';
+import 'once.dart';
 import 'outbox.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
@@ -466,7 +467,9 @@ class StoreService {
       'p_supplier': (supplier ?? '').trim().isEmpty ? null : supplier!.trim(),
       'p_photo': photoPath,
     };
+    final key = Once.newKey();
     return Outbox.run(
+      key: key,
       label: 'هاتنی کەرەستە${label.isEmpty ? '' : ': $label'} • $qty',
       call: {'rpc': 'store_receive', 'params': params},
       queued: 'queued',
@@ -483,7 +486,7 @@ class StoreService {
             if (e.statusCode != '409' && !e.message.toLowerCase().contains('exists')) rethrow;
           }
         }
-        return '${await _db.rpc('store_receive', params: params)}';
+        return '${await Once.send('store_receive', params, key: key, plain: () => _db.rpc('store_receive', params: params))}';
       },
     );
   }
@@ -526,12 +529,14 @@ class StoreService {
       'p_reason': replace == null ? null : reason,
       'p_scanned': scanned,
     };
+    final key = Once.newKey();
     return Outbox.run(
+      key: key,
       label: 'دانی کەرەستە${label.isEmpty ? '' : ': $label'} • $qty ← ${to.name}',
       call: {'rpc': 'store_issue', 'params': params},
       queued: const IssueResult('queued'),
       online: () async {
-        final r = await _db.rpc('store_issue', params: params) as Map;
+        final r = await Once.send('store_issue', params, key: key, plain: () => _db.rpc('store_issue', params: params)) as Map;
         return IssueResult(
           '${r['status']}',
           onHand: r['on_hand'] == null ? null : _n(r['on_hand']),

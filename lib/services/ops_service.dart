@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'attendance_service.dart';
+import 'once.dart';
 import 'outbox.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
@@ -917,12 +918,14 @@ class VehicleService {
       'note': note.trim().isEmpty ? null : note.trim(),
     };
     // 📴 بێ ئینتەرنێت هەڵدەگیرێت و دواتر دەنێردرێت
+    final key = Once.newKey();
     return Outbox.run(
+      key: key,
       label: 'تۆماری ئۆتۆمبێل • ${_ymd(date)} • $trips گەشت',
       call: {'insert': 'vehicle_logs', 'row': row},
       queued: null,
       online: () async {
-        await _db.from('vehicle_logs').insert(row);
+        await Once.send('vehicle_logs', row, key: key, plain: () => _db.from('vehicle_logs').insert(row));
       },
     );
   }

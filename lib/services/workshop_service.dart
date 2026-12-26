@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'once.dart';
 import 'outbox.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
@@ -516,7 +517,9 @@ class WorkshopService {
         'p_repair': repair,
         'p_scanned': scanned,
       };
+    final key = Once.newKey();
     return Outbox.run(
+      key: key,
       label: 'چاککردنەوە${label.isEmpty ? '' : ': $label'} • ${work.trim()}',
       call: {'rpc': 'workshop_save', 'params': params},
       photo: photoBytes,
@@ -529,7 +532,8 @@ class WorkshopService {
               .from('workshop')
               .uploadBinary(photoPath!, photoBytes, fileOptions: const FileOptions(contentType: 'image/jpeg'));
         }
-        final r = await _db.rpc('workshop_save', params: params) as Map;
+        final r =
+            await Once.send('workshop_save', params, key: key, plain: () => _db.rpc('workshop_save', params: params)) as Map;
         return SaveResult(
           '${r['status']}',
           cost: r['cost'] == null ? null : _n(r['cost']),
