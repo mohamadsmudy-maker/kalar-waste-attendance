@@ -158,6 +158,11 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
 
   /// بەشی پەیوەندیدار بە ئاگادارییەک دەکاتەوە
   void _openKey(String key) {
+    // چاودێرێک ئاگادارییەکی بڵاو کردەوە
+    if (key.startsWith('ann-sup-')) {
+      _openExtra(_announce);
+      return;
+    }
     switch (key) {
       case 'requests' || 'overtime':
         _goTab(1);

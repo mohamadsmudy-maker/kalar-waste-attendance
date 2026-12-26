@@ -1,6 +1,7 @@
 // lib/services/announcement_service.dart
 //
-// 📢 ئاگاداری بۆ کارمەندان: سەرپەرشتیار دەینووسێت، کرێکار و چاودێر لە سەرەوەی ئەپەکەیان دەیبینن.
+// 📢 ئاگاداری بۆ کارمەندان: سەرپەرشتیار (بۆ هەمووان) یان چاودێر (بۆ تیمەکانی خۆی) دەینووسێت،
+// کرێکار و چاودێر لە سەرەوەی ئەپەکەیان دەیبینن.
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -38,7 +39,15 @@ class Announcement {
     this.pushedAt,
     this.by = '',
     this.at,
+    this.bySupervisor = false,
+    this.mine = false,
   });
+
+  /// چاودێر نووسیویەتی (نەک سەرپەرشتیار)
+  final bool bySupervisor;
+
+  /// من نووسیومە
+  final bool mine;
 
   final int id;
   final String body;
@@ -94,6 +103,8 @@ class Announcement {
         pushedAt: DateTime.tryParse('${m['pushed_at'] ?? ''}')?.toLocal(),
         by: '${m['created_by_name'] ?? ''}',
         at: DateTime.tryParse('${m['at'] ?? m['created_at'] ?? ''}')?.toLocal(),
+        bySupervisor: m['by_role'] == 'supervisor',
+        mine: m['mine'] == true,
       );
 }
 

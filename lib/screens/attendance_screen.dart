@@ -12,6 +12,7 @@
 // خۆیدا خۆڵەمێشی دەبێت و ئامادەنەبوون هەژمار ناکرێت.
 //
 
+import 'admin/announcements_screen.dart';
 import '../services/receipt_service.dart';
 import 'receipts_screen.dart';
 import 'settings_screen.dart';
@@ -1353,6 +1354,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
           'داواکارییەکان',
           color: attBlue,
         ),
+      if (_teams?.isNotEmpty ?? false)
+        const SheetAction(
+          'announce',
+          Icons.campaign_rounded,
+          'ئاگاداری بۆ تیمەکەم',
+          color: Color(0xFF14663F),
+        ),
       const SheetAction(
         'swaps',
         Icons.car_crash_rounded,
@@ -1466,6 +1474,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         await _exportMonthSheet(0);
       case 'month-1':
         await _exportMonthSheet(-1);
+      case 'announce':
+        await nav.push(MaterialPageRoute(
+          builder: (_) => AnnouncementsScreen(teams: _teams ?? const [], supervisor: true),
+        ));
       case 'swaps':
         await nav.push(
           MaterialPageRoute(builder: (_) => const VehicleSwapsScreen()),

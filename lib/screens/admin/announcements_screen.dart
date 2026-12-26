@@ -2,6 +2,7 @@
 //
 // 📢 ئاگاداری بۆ کارمەندان: سەرپەرشتیار دەینووسێت (کاتی مووچە، پشوو، کەش و هەوا …)، لە سەرەوەی
 // ئەپی کرێکار و چاودێر وەک شریت دەردەکەوێت و دەچێتە سەر مۆبایلەکانیان.
+// چاودێریش دەتوانێت بۆ تیمەکانی خۆی بنووسێت؛ سەرپەرشتیار ئاگادار دەکرێتەوە و لیستەکە بەپێی نووسەر پاڵاوتن دەکات.
 import 'package:flutter/material.dart';
 
 import '../../services/announcement_service.dart';
@@ -39,13 +40,21 @@ const stillTemplate = 'لە کاتی کاردا چەند جارێک ماوەیە
 
 /// نووسینی ئاگادارییەک (لە لیستەوە، یان لە پەڕەی کارمەندێکەوە بە [people]) → دەقی سەرکەوتن، null = پاشگەزبوونەوە
 Future<String?> showAnnouncementEditor(BuildContext context, List<AttTeam> teams,
-        {Announcement? initial, List<AnnounceStaff> people = const []}) =>
-    showAppWindow<String>(context, (_) => _Editor(teams: teams, initial: initial, people: people), maxWidth: 720);
+        {Announcement? initial, List<AnnounceStaff> people = const [], bool supervisor = false}) =>
+    showAppWindow<String>(context, (_) => _Editor(teams: teams, initial: initial, people: people, supervisor: supervisor),
+        maxWidth: 720);
+
+/// پاڵاوتنی لیست بەپێی نووسەر
+enum AnnounceBy { all, admin, supervisor }
 
 class AnnouncementsScreen extends StatefulWidget {
-  const AnnouncementsScreen({super.key, required this.teams});
+  const AnnouncementsScreen({super.key, required this.teams, this.supervisor = false});
 
+  /// سەرپەرشتیار: هەموو تیمەکان • چاودێر: تەنها تیمەکانی خۆی
   final List<AttTeam> teams;
+
+  /// چاودێر: تەنها بۆ تیمەکانی خۆی دەنووسێت و تەنها هی خۆی دەبینێت
+  final bool supervisor;
 
   @override
   State<AnnouncementsScreen> createState() => _AnnouncementsScreenState();
@@ -57,6 +66,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 
   /// true = بەشی «خۆکار»
   bool _auto = false;
+
+  /// پاڵاوتن: کێ نووسیویەتی، و کام چاودێر (null = هەموو چاودێران)
+  AnnounceBy _by = AnnounceBy.all;
+  String? _writer;
 
   @override
   void initState() {
@@ -80,7 +93,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   }
 
   Future<void> _edit([Announcement? a]) async {
-    final done = await showAnnouncementEditor(context, widget.teams, initial: a);
+    final done = await showAnnouncementEditor(context, widget.teams, initial: a, supervisor: widget.supervisor);
     if (done == null || !mounted) return;
     attSnack(context, done);
     await _load();
@@ -118,15 +131,21 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
       ? 'هەموو کارمەندان'
       : [for (final t in a.teams) widget.teams.where((x) => x.key == t).firstOrNull?.name ?? t].join('، ');
 
+  bool _shown(Announcement a) => switch (_by) {
+        AnnounceBy.all => true,
+        AnnounceBy.admin => !a.bySupervisor,
+        AnnounceBy.supervisor => a.bySupervisor && (_writer == null || a.by == _writer),
+      };
+
   @override
   Widget build(BuildContext context) {
-    final items = _items;
-    final live = [for (final a in items ?? const <Announcement>[]) if (a.live) a];
-    final rest = [for (final a in items ?? const <Announcement>[]) if (!a.live) a];
+    final items = [for (final a in _items ?? const <Announcement>[]) if (widget.supervisor || _shown(a)) a];
+    final live = [for (final a in items) if (a.live) a];
+    final rest = [for (final a in items) if (!a.live) a];
     final wide = MediaQuery.sizeOf(context).width >= 900;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ئاگاداری بۆ کارمەندان'),
+        title: Text(widget.supervisor ? 'ئاگاداری بۆ تیمەکەم' : 'ئاگاداری بۆ کارمەندان'),
         actions: [IconButton(tooltip: 'نوێکردنەوە', icon: const Icon(Icons.refresh_rounded), onPressed: _load)],
       ),
       floatingActionButton: wide || _auto
@@ -138,7 +157,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
               label: const Text('ئاگاداریی نوێ', style: TextStyle(fontWeight: FontWeight.w900)),
             ),
       body: Column(children: [
-        Padding(
+        if (!widget.supervisor) Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
@@ -157,7 +176,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             ),
           ),
         ),
-        Expanded(child: _auto ? const AutoNoticesView() : _written(items, live, rest, wide)),
+        Expanded(
+            child: _auto && !widget.supervisor
+                ? const AutoNoticesView()
+                : _written(_items == null ? null : items, live, rest, wide)),
       ]),
     );
   }
@@ -167,6 +189,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
           : items == null
               ? const Center(child: CircularProgressIndicator())
               : ProPage(maxWidth: ProWidth.form, bottom: wide ? 28 : 96, children: [
+                  if (!widget.supervisor) ..._filters(),
                   if (live.isNotEmpty) ...[
                     const ProHeading('ئێستا کارمەندان ئەمە دەبینن', icon: Icons.phone_android_rounded),
                     const SizedBox(height: 10),
@@ -186,8 +209,11 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                           : null),
                   const SizedBox(height: 10),
                   if (live.isEmpty)
-                    const ProHint('هیچ ئاگادارییەکی چالاک نییە. کاتی مووچە، پشوو یان هەر شتێکی تر لێرە بنووسە؛ '
-                        'لە سەرەوەی ئەپی کرێکار و چاودێرەکان دەردەکەوێت.'),
+                    ProHint(widget.supervisor
+                        ? 'هیچ ئاگادارییەکی چالاکت نییە. ئەوەی لێرە دەینووسیت، کرێکارانی تیمەکەت لە سەرەوەی ئەپەکەیان دەیبینن '
+                            'و سەرپەرشتیاریش ئاگادار دەکرێتەوە.'
+                        : 'هیچ ئاگادارییەکی چالاک نییە. کاتی مووچە، پشوو یان هەر شتێکی تر لێرە بنووسە؛ '
+                            'لە سەرەوەی ئەپی کرێکار و چاودێرەکان دەردەکەوێت.'),
                   for (final a in live) ...[_card(a), const SizedBox(height: 10)],
                   if (rest.isNotEmpty) ...[
                     const SizedBox(height: 14),
@@ -196,6 +222,53 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                     for (final a in rest) ...[_card(a), const SizedBox(height: 10)],
                   ],
                 ]);
+
+  /// کێ نووسیویەتی: هەمووی / سەرپەرشتیار / چاودێر، و لە ژێر «چاودێر» ناوی هەر چاودێرێک
+  List<Widget> _filters() {
+    final all = _items ?? const <Announcement>[];
+    final writers = <String, int>{};
+    for (final a in all.where((a) => a.bySupervisor)) {
+      writers[a.by] = (writers[a.by] ?? 0) + 1;
+    }
+    Widget chip(String label, bool on, VoidCallback f, {Key? key, IconData? icon}) => ChoiceChip(
+          key: key,
+          avatar: icon == null ? null : Icon(icon, size: 18, color: on ? Colors.white : AppColors.fg(AppColors.brand)),
+          label: Text(label),
+          selected: on,
+          showCheckmark: false,
+          selectedColor: AppColors.fill(AppColors.brand),
+          labelStyle: TextStyle(fontWeight: FontWeight.w800, color: on ? Colors.white : AppColors.ink),
+          onSelected: (_) => f(),
+        );
+    int n(AnnounceBy by) => switch (by) {
+          AnnounceBy.all => all.length,
+          AnnounceBy.admin => all.where((a) => !a.bySupervisor).length,
+          AnnounceBy.supervisor => all.where((a) => a.bySupervisor).length,
+        };
+    return [
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final (by, label, icon) in const [
+          (AnnounceBy.all, 'هەمووی', Icons.campaign_rounded),
+          (AnnounceBy.admin, 'سەرپەرشتیار', Icons.admin_panel_settings_rounded),
+          (AnnounceBy.supervisor, 'چاودێر', Icons.badge_rounded),
+        ])
+          chip('$label (${n(by)})', _by == by, () => setState(() {
+                _by = by;
+                _writer = null;
+              }), key: ValueKey('ann-by-${by.name}'), icon: icon),
+      ]),
+      if (_by == AnnounceBy.supervisor && writers.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          chip('هەموو چاودێران', _writer == null, () => setState(() => _writer = null), key: const Key('ann-writer-all')),
+          for (final w in (writers.keys.toList()..sort()))
+            chip('${w.isEmpty ? 'بێ ناو' : w} (${writers[w]})', _writer == w, () => setState(() => _writer = w),
+                key: ValueKey('ann-writer-$w')),
+        ]),
+      ],
+      const SizedBox(height: 16),
+    ];
+  }
 
   Widget _card(Announcement a) {
     final ended = a.endedAt(DateTime.now());
@@ -221,6 +294,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
           Expanded(
             child: Wrap(spacing: 6, runSpacing: 6, children: [
               ProTag(a.kind.label, icon: a.kind.icon, color: a.kind.color),
+              if (!widget.supervisor)
+                ProTag(a.bySupervisor ? 'چاودێر: ${a.by}' : 'سەرپەرشتیار',
+                    icon: a.bySupervisor ? Icons.badge_rounded : Icons.admin_panel_settings_rounded,
+                    color: a.bySupervisor ? AppColors.hiVisText : AppColors.brand),
               ProTag(_audience(a), icon: a.people.isEmpty ? Icons.groups_rounded : Icons.person_rounded, color: AppColors.muted),
               ProTag(ended ? 'تەواو بووە' : a.remaining, icon: Icons.timer_outlined, color: AppColors.muted),
               if (a.pushedAt != null) ProTag('بۆ مۆبایل نێردرا', icon: Icons.notifications_active_rounded, color: AppColors.muted),
@@ -235,11 +312,14 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 }
 
 class _Editor extends StatefulWidget {
-  const _Editor({required this.teams, this.initial, this.people = const []});
+  const _Editor({required this.teams, this.initial, this.people = const [], this.supervisor = false});
 
   final List<AttTeam> teams;
   final Announcement? initial;
   final List<AnnounceStaff> people;
+
+  /// چاودێر: تەنها تیمەکانی خۆی، بێ «هەموو کارمەندان» و بێ کەسانی دیاریکراو
+  final bool supervisor;
 
   @override
   State<_Editor> createState() => _EditorState();
@@ -257,7 +337,11 @@ class _EditorState extends State<_Editor> {
     if (widget.initial case final a?)
       for (final (i, id) in a.people.indexed) id: i < a.names.length ? a.names[i] : '',
   };
-  late final Set<String> _teams = {...?widget.initial?.teams};
+  late final Set<String> _teams = {
+    ...?widget.initial?.teams,
+    // چاودێرێکی یەک تیم: تیمەکەی خۆی هەڵبژێردراوە
+    if (widget.initial == null && widget.supervisor && widget.teams.length == 1) widget.teams.first.key,
+  };
   // گۆڕین: ماوەکە وەک خۆی دەمێنێتەوە تا هەڵنەبژێردرێت
   late int? _for = widget.initial == null || widget.initial!.endedAt(DateTime.now()) ? 72 : -1;
   late bool _push = widget.initial == null;
@@ -297,6 +381,8 @@ class _EditorState extends State<_Editor> {
       _people = {};
       if (key == null) {
         _teams.clear();
+      } else if (widget.supervisor && _teams.length == 1 && _teams.contains(key)) {
+        // چاودێر هەمیشە لانیکەم یەک تیمی هەیە
       } else if (!_teams.remove(key)) {
         _teams.add(key);
       }
@@ -369,7 +455,7 @@ class _EditorState extends State<_Editor> {
     final reach = _reach;
     return AppWindow(
       title: _new ? 'ئاگاداریی نوێ' : 'گۆڕینی ئاگاداری',
-      subtitle: 'لە سەرەوەی ئەپی کرێکار و چاودێرەکان دەردەکەوێت',
+      subtitle: widget.supervisor ? 'لە سەرەوەی ئەپی کرێکارانی تیمەکەت دەردەکەوێت' : 'لە سەرەوەی ئەپی کرێکار و چاودێرەکان دەردەکەوێت',
       icon: Icons.campaign_rounded,
       busy: _busy,
       footer: appWindowButton(
@@ -380,7 +466,9 @@ class _EditorState extends State<_Editor> {
                 ? (_push ? 'بڵاوکردنەوە و ناردن بۆ مۆبایل' : 'بڵاوکردنەوە')
                 : (_push ? 'پاشەکەوت و ناردن بۆ مۆبایل' : 'پاشەکەوتکردن'),
         icon: Icons.send_rounded,
-        onPressed: _busy || body.isEmpty || (_people.isNotEmpty && reach?.$1 == 0) ? null : _save,
+        onPressed: _busy || body.isEmpty || (_people.isNotEmpty && reach?.$1 == 0) || (widget.supervisor && _teams.isEmpty)
+            ? null
+            : _save,
       ),
       children: [
         // پێشبینین: ڕێک ئەوەی کارمەندەکە دەیبینێت
@@ -389,6 +477,7 @@ class _EditorState extends State<_Editor> {
           _label('نموونەی ئامادە'),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final (name, kind, text) in announcementTemplates(DateTime.now()))
+              if (!widget.supervisor || (text != absentTemplate && text != stillTemplate))
               ActionChip(
                 key: ValueKey('ann-tpl-$name'),
                 avatar: Icon(kind.icon, size: 18, color: AppColors.fg(kind.color)),
@@ -419,15 +508,23 @@ class _EditorState extends State<_Editor> {
           for (final k in AnnounceKind.values)
             _chip(k.label, _kind == k, () => setState(() => _kind = k), key: ValueKey('ann-kind-${k.name}'), icon: k.icon, color: k.color),
         ]),
-        _label('بۆ کێ؟'),
+        _label(widget.supervisor ? 'بۆ کام تیم؟' : 'بۆ کێ؟'),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          _chip('هەموو کارمەندان', _teams.isEmpty && _people.isEmpty, () => _team(null), key: const Key('ann-all')),
+          if (!widget.supervisor)
+            _chip('هەموو کارمەندان', _teams.isEmpty && _people.isEmpty, () => _team(null), key: const Key('ann-all')),
           for (final t in widget.teams) _chip(t.name, _teams.contains(t.key), () => _team(t.key), key: ValueKey('ann-team-${t.key}')),
-          _chip(_people.isEmpty ? 'کەسانی دیاریکراو' : 'کەسانی دیاریکراو (${_people.length})', _people.isNotEmpty, _pickPeople,
-              key: const Key('ann-people'), icon: Icons.person_add_alt_1_rounded),
+          if (!widget.supervisor)
+            _chip(_people.isEmpty ? 'کەسانی دیاریکراو' : 'کەسانی دیاریکراو (${_people.length})', _people.isNotEmpty, _pickPeople,
+                key: const Key('ann-people'), icon: Icons.person_add_alt_1_rounded),
         ]),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
+        if (widget.supervisor)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text('سەرپەرشتیار ئاگادار دەکرێتەوە کە ئەم ئاگادارییەت بڵاو کردەوە.',
+                style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700)),
+          ),
+        if (!widget.supervisor) const SizedBox(height: 8),
+        if (!widget.supervisor) Wrap(spacing: 8, runSpacing: 8, children: [
           for (final (pick, icon, label) in const [
             (AnnouncePick.absent, Icons.event_busy_rounded, 'ئەوانەی زۆر غیابن'),
             (AnnouncePick.still, Icons.chair_alt_rounded, 'ئەوانەی زۆر دەوەستن'),
