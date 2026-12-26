@@ -3,6 +3,7 @@
 // 📄 ڕاپۆرتی مانگانەی ئامادەنەبوون و مووچەی کرێکاران بە PDF.
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -14,6 +15,13 @@ class AttendancePdfService {
 
   static const _green = PdfColor.fromInt(0xFF14563C); // سەوزی لۆگۆکە
 
+  /// هەمان فۆنتی کوردیی هەموو PDF ـەکانی تر (لەناو ئەپەکەدایە، بێ ئینتەرنێتیش).
+  /// Noto Naskh ـی Google پیتەکانی وەک ڕ، ێ، ۆ و ە ی تێک دەدا و پێویستی بە ئینتەرنێت بوو.
+  static Future<(pw.Font, pw.Font)> _fonts() async => (
+        pw.Font.ttf(await rootBundle.load('assets/fonts/Vazirmatn-Regular.ttf')),
+        pw.Font.ttf(await rootBundle.load('assets/fonts/Vazirmatn-Bold.ttf')),
+      );
+
   static Future<void> share({
     required DateTime month,
     required List<AttReportRow> rows,
@@ -21,8 +29,7 @@ class AttendancePdfService {
     required String Function(String) shiftName,
     required String title,
   }) async {
-    final font = await PdfGoogleFonts.notoNaskhArabicRegular();
-    final bold = await PdfGoogleFonts.notoNaskhArabicBold();
+    final (font, bold) = await _fonts();
     final ym = '${month.year}-${month.month.toString().padLeft(2, '0')}';
     String m(num v) => AttendanceService.money(v);
     num sum(num Function(AttReportRow) f) => rows.fold<num>(0, (a, r) => a + f(r));
@@ -115,8 +122,7 @@ class AttendancePdfService {
     required String Function(String) shiftName,
     required String title,
   }) async {
-    final font = await PdfGoogleFonts.notoNaskhArabicRegular();
-    final bold = await PdfGoogleFonts.notoNaskhArabicBold();
+    final (font, bold) = await _fonts();
     final doc = pw.Document();
 
     for (final entry in months.entries) {
@@ -225,8 +231,8 @@ class AttendancePdfService {
       shiftName: shiftName,
       title: title,
       showShift: showShift,
-      font: await PdfGoogleFonts.notoNaskhArabicRegular(),
-      bold: await PdfGoogleFonts.notoNaskhArabicBold(),
+      font: (await _fonts()).$1,
+      bold: (await _fonts()).$2,
     );
     final ym = '${month.year}-${month.month.toString().padLeft(2, '0')}';
     await Printing.sharePdf(bytes: bytes, filename: 'ghiyabat_$ym${fileSuffix.isEmpty ? '' : '_$fileSuffix'}.pdf');
