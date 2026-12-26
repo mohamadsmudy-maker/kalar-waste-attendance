@@ -33,9 +33,10 @@ import '../../services/start_ready.dart';
 import '../../services/staff_tools.dart';
 import '../../services/worker_notices.dart';
 import '../../widgets/announcement_bar.dart';
+import '../../widgets/app_drawer.dart';
+import '../action_sheet.dart' show SheetAction, SheetSection;
 import '../../widgets/push_off_hint.dart';
 import '../../widgets/refresh_bus.dart';
-import '../admin/admin_screen.dart' show confirmSignOut;
 import '../admin/vehicles_tab.dart';
 import '../../services/battery_guard.dart';
 import '../../services/ops_service.dart';
@@ -169,29 +170,17 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
     }
   }
 
-  void _menu(String k) {
-    final roles = [HelpRole.worker, HelpRole.driver, if (_storeKeeper) HelpRole.store];
-    if (k == 'settings') {
-      openSettings(context, SettingsRole.worker, help: roles);
-    } else if (k == 'help') {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => HelpScreen(roles: roles)));
-    } else if (DutyService.instance.active) {
-      attSnack(context, 'سەرەتا کۆتایی بە کارەکەت بهێنە', ok: false);
-    } else {
-      confirmSignOut(context);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
+    final name = widget.me.workerName.isNotEmpty ? widget.me.workerName : widget.me.label;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: DefaultTabController(
         length: _vehicle == null ? 2 : 3,
         child: Scaffold(
           appBar: AppBar(
-            title: Text(widget.me.workerName.isNotEmpty ? widget.me.workerName : widget.me.label,
-                style: const TextStyle(fontWeight: FontWeight.w900)),
+            leading: const AppMenuButton(),
+            title: Text(name, style: const TextStyle(fontWeight: FontWeight.w900)),
             actions: [
               if (_payer)
                 IconButton(
@@ -219,31 +208,6 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
                 icon: const Icon(Icons.support_agent_rounded),
                 onPressed: () => showSupervisorContacts(context),
               ),
-              // کارە لاوەکییەکان بە ناوەوە: چوونەدەرەوە بە هەڵە دانەگیرێت
-              PopupMenuButton<String>(
-                key: const Key('worker-menu'),
-                tooltip: 'زیاتر',
-                icon: const Icon(Icons.more_vert_rounded),
-                onSelected: _menu,
-                itemBuilder: (_) => [
-                  for (final (k, icon, label) in const [
-                    ('settings', Icons.settings_rounded, 'ڕێکخستنەکان'),
-                    ('help', Icons.help_outline_rounded, 'یارمەتی'),
-                    ('out', Icons.logout_rounded, 'چوونەدەرەوە'),
-                  ]) ...[
-                    if (k == 'out') const PopupMenuDivider(),
-                    PopupMenuItem(
-                      key: Key('worker-$k'),
-                      value: k,
-                      child: Row(children: [
-                        Icon(icon, size: 22, color: k == 'out' ? AppColors.absent : AppColors.brand),
-                        const SizedBox(width: 12),
-                        Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      ]),
-                    ),
-                  ],
-                ],
-              ),
             ],
             bottom: TabBar(
               labelColor: Colors.white,
@@ -255,6 +219,26 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
                 const Tab(icon: Icon(Icons.account_balance_wallet_rounded), text: 'ئەکاونتەکەم'),
               ],
             ),
+          ),
+          drawer: AppDrawer(
+            name: name,
+            role: 'کرێکار',
+            place: widget.me.workerTeamName,
+            sections: const [
+              SheetSection('کارەکەم', [
+                SheetAction('boss', Icons.support_agent_rounded, 'پەیوەندی بە چاودێرەکەم', color: Color(0xFFB84A0E)),
+                SheetAction('receipts', Icons.move_to_inbox_rounded, 'وەرگرتنەکانم', color: Color(0xFFB7791F)),
+              ]),
+            ],
+            counts: () => {'receipts': ReceiptService.pending.value},
+            stayOpen: const {'receipts'},
+            onSelect: (v) async {
+              if (v == 'boss') return showSupervisorContacts(context);
+              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReceiptsScreen()));
+              ReceiptService.refresh();
+            },
+            settings: SettingsRole.worker,
+            help: [HelpRole.worker, HelpRole.driver, if (_storeKeeper) HelpRole.store],
           ),
           body: WideBody(maxWidth: 760, child: Column(children: [
             const AnnouncementBar(),

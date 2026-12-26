@@ -210,7 +210,7 @@ class _HomeGateState extends State<HomeGate> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) UpdateService.checkAndPrompt(context);
     });
-    if (me.isAdmin) return const IdleSignOut(child: AdminAttendanceScreen());
+    if (me.isAdmin) return IdleSignOut(child: AdminAttendanceScreen(me: me));
     if (me.isSupervisor && me.teams.isNotEmpty) return AttendanceScreen(staffId: me.staffId, me: me);
     if (me.isWorker) return WorkerHome(me: me, onRefresh: _load);
     return _Waiting(

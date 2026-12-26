@@ -1,0 +1,131 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/admin/admin_screen.dart';
+import 'package:kalar_waste_attendance/screens/attendance_screen.dart';
+import 'package:kalar_waste_attendance/screens/receipts_screen.dart';
+import 'package:kalar_waste_attendance/screens/settings_screen.dart';
+import 'package:kalar_waste_attendance/screens/worker/worker_home.dart';
+import 'package:kalar_waste_attendance/services/app_settings.dart';
+import 'package:kalar_waste_attendance/services/attendance_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _team = AttTeam(key: 'street', name: 'سەر جادە');
+const _shift = AttShift(key: 'morning', name: 'بەیانیان');
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  Future<void> settle(WidgetTester t) async {
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> show(WidgetTester t, Widget home) async {
+    t.view.physicalSize = const Size(400, 860);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: home));
+    await settle(t);
+  }
+
+  /// ☰ لە لای ڕاستە و مێنیوەکە لە لای ڕاستەوە دێت
+  Future<void> open(WidgetTester t) async {
+    expect(t.getCenter(find.byKey(const Key('app-menu'))).dx, greaterThan(340));
+    await t.tap(find.byKey(const Key('app-menu')));
+    await settle(t);
+    final r = t.getRect(find.byKey(const Key('app-drawer')));
+    expect((r.right, r.width), (400, 336));
+  }
+
+  Future<void> back(WidgetTester t) async {
+    await t.binding.handlePopRoute();
+    await settle(t);
+  }
+
+  final menu = find.byKey(const Key('app-drawer'));
+
+  testWidgets('admin: the map and the face icon moved from the header into the menu', (t) async {
+    await show(
+      t,
+      const AdminAttendanceScreen(me: AppUser(id: 'a', name: 'ئاکۆ', role: 'admin'), preview: ([_team], [_shift])),
+    );
+    expect(find.descendant(of: find.byType(AppBar), matching: find.byType(IconButton)), findsNWidgets(2),
+        reason: 'only ☰ and search');
+    await open(t);
+    expect(find.descendant(of: menu, matching: find.text('ئاکۆ')), findsOneWidget);
+    expect(find.descendant(of: menu, matching: find.text('سەرپەرشتیار')), findsOneWidget);
+    for (final x in ['نەخشەی کرێکاران', 'هەژمارەکەم', 'ڕێکخستنەکان', 'دۆخی تاریک', 'یارمەتی', 'چوونەدەرەوە لە هەژمار']) {
+      expect(find.descendant(of: menu, matching: find.text(x)), findsOneWidget);
+    }
+    await t.tap(find.byKey(const Key('menu-faces')));
+    await settle(t);
+    expect(menu, findsNothing);
+    expect(find.byKey(const Key('sub-وێنەی سەرەکی')), findsOneWidget);
+
+    // لە بەشێکی تر: گەڕانەوە سەرەتا مێنیوەکە دادەخات، پاشان دەچێتەوە سەرەکی
+    final tabs = DefaultTabController.of(t.element(find.byKey(const Key('admin-search'))));
+    expect(tabs.index, 1);
+    t.state<ScaffoldState>(find.byType(Scaffold).first).openDrawer();
+    await settle(t);
+    await back(t);
+    expect((menu.evaluate().length, tabs.index), (0, 1));
+    await back(t);
+    expect(tabs.index, 0);
+  });
+
+  testWidgets('supervisor: one menu instead of ⋮, and unsent marks are safe', (t) async {
+    await show(
+      t,
+      const AttendanceScreen(
+        staffId: 9,
+        me: AppUser(id: 's', name: 'چیا', role: 'supervisor', staffId: 9),
+        testData: ([_team], [_shift], [AttRosterEntry(workerId: 1, name: 'ئەحمەد', hasPhone: false)]),
+      ),
+    );
+    expect(find.descendant(of: find.byType(AppBar), matching: find.byIcon(Icons.more_vert_rounded)), findsNothing);
+    await t.tap(find.text('ئەحمەد'));
+    await settle(t);
+    await open(t);
+    await back(t);
+    expect(menu, findsNothing);
+    expect(find.byType(AlertDialog), findsNothing, reason: 'back closed the menu, it did not ask to leave the list');
+
+    await open(t);
+    await t.tap(find.byKey(const Key('menu-receipts')));
+    await settle(t);
+    expect(find.byType(ReceiptsScreen), findsOneWidget);
+    await back(t);
+    expect(menu, findsOneWidget, reason: 'back from a page: the menu is still where it was');
+    await t.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('worker: calls the supervisor, opens settings, changes to dark, and is asked before leaving', (t) async {
+    addTearDown(() => AppSettings.themeMode.value = AppThemeMode.light);
+    await show(
+      t,
+      const WorkerHome(me: AppUser(id: 'w', role: 'worker', workerId: 1, workerName: 'دانا', workerTeamName: 'سەر جادە')),
+    );
+    await open(t);
+    expect(find.descendant(of: menu, matching: find.text('کرێکار')), findsOneWidget);
+    expect(find.byKey(const Key('menu-boss')), findsOneWidget);
+    await t.tap(find.byKey(const Key('menu-dark')));
+    await settle(t);
+    expect((AppSettings.isDark, menu.evaluate().length), (true, 1));
+
+    await t.tap(find.byKey(const Key('menu-settings')));
+    await settle(t);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    await back(t);
+    expect(menu, findsNothing);
+
+    await open(t);
+    await t.tap(find.byKey(const Key('menu-out')));
+    await settle(t);
+    expect(find.text('چوونەدەرەوە؟'), findsOneWidget);
+    await t.tap(find.text('نەخێر'));
+    await settle(t);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 30));
+  });
+}

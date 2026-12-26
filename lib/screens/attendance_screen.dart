@@ -23,6 +23,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:geolocator/geolocator.dart';
 
 import '../services/attendance_point_service.dart';
@@ -30,7 +31,6 @@ import '../services/attendance_service.dart';
 import '../services/attendance_pdf_service.dart';
 import '../services/features.dart';
 import '../services/supervisor_reminders.dart';
-import 'admin/admin_screen.dart' show confirmSignOut;
 import 'attendance_requests_screen.dart';
 import 'action_sheet.dart';
 import 'remove_request_sheet.dart';
@@ -56,6 +56,7 @@ import '../widgets/app_sheet.dart';
 import '../widgets/app_window.dart';
 import '../widgets/min_box.dart';
 import '../widgets/announcement_bar.dart';
+import '../widgets/app_drawer.dart';
 import '../widgets/push_off_hint.dart';
 import '../widgets/refresh_bus.dart';
 
@@ -1226,17 +1227,21 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
+        if (didPop || closeAppMenu(_shell)) return;
         if (await _confirmLeave() && context.mounted) {
           _dirty = false;
-          Navigator.of(context).pop();
+          final nav = Navigator.of(context);
+          // شاشەی سەرەکیی چاودێر: هیچ پەڕەیەک لە پشتیەوە نییە، ئەپەکە دادەخرێت
+          nav.canPop() ? nav.pop() : unawaited(SystemNavigator.pop());
         }
       },
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
+          key: _shell,
           backgroundColor: AppColors.wash,
           appBar: AppBar(
+            leading: widget.adminMode ? null : const AppMenuButton(),
             title: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1258,7 +1263,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
               ],
             ),
             actions: [
-              // ⏻ دەوامی خۆم و ⟳ نوێکردنەوە دیارن؛ هەموو شتەکانی تر لە «⋮» دان (بە ناو و ئایکۆن)
+              // ⏻ دەوامی خۆم و ⟳ نوێکردنەوە دیارن؛ هەموو شتەکانی تر لە «☰» دان (بە ناو و ئایکۆن)
               if (widget.me?.workerId != null && !widget.adminMode)
                 ListenableBuilder(
                   listenable: DutyService.instance,
@@ -1280,14 +1285,27 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                 onPressed: _loading ? null : _load,
                 icon: const Icon(Icons.refresh_rounded),
               ),
-              if (!widget.adminMode)
-                IconButton(
-                  tooltip: 'زیاتر',
-                  icon: const Icon(Icons.more_vert_rounded),
-                  onPressed: _openMainSheet,
-                ),
             ],
           ),
+          drawer: widget.adminMode
+              ? null
+              : AppDrawer(
+                  name: widget.me?.name ?? '',
+                  role: 'چاودێر',
+                  place: _team?.name ?? '',
+                  sections: _menuSections,
+                  counts: () => {'receipts': ReceiptService.pending.value},
+                  stayOpen: _pages,
+                  onSelect: _menu,
+                  settings: SettingsRole.supervisor,
+                  help: const [
+                    HelpRole.supervisor,
+                    HelpRole.worker,
+                    HelpRole.driver,
+                    HelpRole.store,
+                    HelpRole.workshop,
+                  ],
+                ),
           body: WideBody(maxWidth: 980, child: teams == null
               ? (_error != null
                     ? attErrorView(_error!, _init)
@@ -1310,19 +1328,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     );
   }
 
-  /// ⋮ هەموو بەشەکان (پەڕەی خوارەوە)
-  /// دوای گەڕانەوە لە پەڕەیەک، مەنیوەکە لە هەمان شوێن دووبارە دەکرێتەوە
-  Future<void> _openMainSheet() async {
-    resetActionSheetScroll('sup-main');
-    while (mounted) {
-      final v = await _mainSheetOnce();
-      if (v == null || !mounted) return;
-      await _menu(v);
-      if (!_reopenAfter.contains(v)) return;
-    }
-  }
+  final _shell = GlobalKey<ScaffoldState>();
 
-  static const _reopenAfter = {
+  /// ئەو کردارانەی پەڕەیەک دەکەنەوە: دوای گەڕانەوە، ☰ هێشتا لە هەمان شوێن کراوەیە
+  static const _pages = {
     'receipts',
     'profile',
     'myaccount',
@@ -1330,141 +1339,92 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     'requests',
     'store',
     'workshop',
-    'month0',
-    'month-1',
   };
 
-  Future<String?> _mainSheetOnce() {
-    return showActionSheet(
-      context,
-      memoryKey: 'sup-main',
-      header: SheetPersonHeader(
-        name: widget.me?.name ?? 'چاودێر',
-        icon: Icons.shield_rounded,
-        pills: [
-          ('چاودێر', AppColors.brand),
-          if (_team != null) (_team!.name, AppColors.muted),
-        ],
+  /// ☰ هەموو بەشەکانی چاودێر
+  List<SheetSection> get _menuSections => [
+    // نەخشە، سکاڵا، ئۆتۆمبێل و وێنەی سەرەکی تەنها بۆ سەرپەرشتیارن
+    SheetSection('تیمەکەم', [
+      if (_team != null && _features.supervisorRequests)
+        SheetAction(
+          'requests',
+          Icons.person_add_alt_1_rounded,
+          'داواکارییەکان',
+          color: attBlue,
+        ),
+      const SheetAction(
+        'swaps',
+        Icons.car_crash_rounded,
+        'گۆڕینی ئۆتۆمبێل',
+        color: Color(0xFF4B3F8F),
       ),
-      sections: [
-        // نەخشە، سکاڵا، ئۆتۆمبێل و وێنەی سەرەکی تەنها بۆ سەرپەرشتیارن
-        SheetSection('تیمەکەم', [
-          if (_team != null && _features.supervisorRequests)
-            SheetAction(
-              'requests',
-              Icons.person_add_alt_1_rounded,
-              'داواکارییەکان',
-              subtitle: 'زیادکردن و لابردنی کرێکار',
-              color: attBlue,
-            ),
-          const SheetAction(
-            'swaps',
-            Icons.car_crash_rounded,
-            'گۆڕینی ئۆتۆمبێل',
-            subtitle: 'شۆفێر ئۆتۆمبێلێکی تر بەکاردێنێت',
-            color: Color(0xFF4B3F8F),
-          ),
-          const SheetAction(
-            'lots',
-            Icons.inventory_2_rounded,
-            'کەرەستەی لای من',
-            subtitle: 'دابەشکردنی هێلەک، بێڵ… بە سکانی QR',
-            color: AppColors.brandDeep,
-          ),
-        ]),
-        if (_storeKeeper)
-          SheetSection('مەخزەن', [
-            SheetAction(
-              'store',
-              Icons.warehouse_rounded,
-              'مەخزەن',
-              subtitle: 'گاز و کەرەستە: دان و هاتن',
-              color: AppColors.fuel,
-            ),
-          ]),
-        if (_workshop)
-          SheetSection('وەرشە', [
-            const SheetAction(
-              'workshop',
-              Icons.car_repair_rounded,
-              'وەرشە',
-              subtitle: 'چاککردنەوەی ئۆتۆمبێل بە QR',
-              color: Color(0xFF2F4A5C),
-            ),
-          ]),
-        SheetSection('لیستی ئامادەبوون بۆ چاپ (PDF)', grid: true, [
-          if (_team != null) ...[
-            SheetAction(
-              'month0',
-              Icons.fact_check_rounded,
-              'ئەم مانگە',
-              subtitle: 'بۆ چاپ و ئیمزا',
-            ),
-            SheetAction(
-              'month-1',
-              Icons.history_rounded,
-              'مانگی پێشوو',
-              subtitle: 'بۆ ئەرشیف',
-              color: AppColors.muted,
-            ),
-          ],
-        ]),
-        SheetSection('هەژمارەکەم', [
-          if (widget.staffId != null)
-            const SheetAction(
-              'profile',
-              Icons.account_circle_rounded,
-              'پرۆفایلەکەم',
-              subtitle: 'زانیاری و وێنە',
-            ),
-          if (widget.staffId != null && widget.me != null)
-            SheetAction(
-              'myaccount',
-              Icons.receipt_long_rounded,
-              'مووچە و لێبڕینەکانم',
-              subtitle: 'هۆکار، وێنە و شوێنی هەر لێبڕینێک',
-              color: attRed,
-            ),
-          if (widget.staffId != null)
-            SheetAction(
-              'myqr',
-              Icons.qr_code_2_rounded,
-              'QR ـی ناسنامەکەم',
-              subtitle: 'بۆ وەرگرتنی کەرەستە لە مەخزەن',
-              color: AppColors.fuel,
-            ),
-          SheetAction(
-            'receipts',
-            Icons.inventory_2_rounded,
-            'وەرگرتنەکان',
-            subtitle: 'پشتڕاستکردنەوەی کەرەستە، گاز و چاککردنەوە',
-            color: AppColors.warn,
-          ),
-          SheetAction(
-            'settings',
-            Icons.settings_rounded,
-            'ڕێکخستنەکان',
-            subtitle: 'فۆنت، قەبارەی نووسین، ئاگادارکردنەوە',
-            color: AppColors.brand,
-          ),
-          const SheetAction(
-            'help',
-            Icons.help_outline_rounded,
-            'یارمەتی',
-            subtitle: 'چۆن ئەپەکە بەکاربهێنم',
-            color: Color(0xFF2B6CB0),
-          ),
-          if (widget.team == null)
-            SheetAction(
-              'logout',
-              Icons.logout_rounded,
-              'چوونەدەرەوە',
-              color: AppColors.absent,
-            ),
-        ]),
+      const SheetAction(
+        'lots',
+        Icons.inventory_2_rounded,
+        'کەرەستەی لای من',
+        color: AppColors.brandDeep,
+      ),
+    ]),
+    SheetSection('مەخزەن و وەرشە', [
+      if (_storeKeeper)
+        SheetAction(
+          'store',
+          Icons.warehouse_rounded,
+          'مەخزەن',
+          color: AppColors.fuel,
+        ),
+      if (_workshop)
+        const SheetAction(
+          'workshop',
+          Icons.car_repair_rounded,
+          'وەرشە',
+          color: Color(0xFF2F4A5C),
+        ),
+    ]),
+    SheetSection('بۆ چاپ (PDF)', [
+      if (_team != null) ...[
+        SheetAction(
+          'month0',
+          Icons.fact_check_rounded,
+          'لیستی ئەم مانگە',
+        ),
+        SheetAction(
+          'month-1',
+          Icons.history_rounded,
+          'لیستی مانگی پێشوو',
+          color: AppColors.muted,
+        ),
       ],
-    );
-  }
+    ]),
+    SheetSection('هەژمارەکەم', [
+      if (widget.staffId != null)
+        const SheetAction(
+          'profile',
+          Icons.account_circle_rounded,
+          'پرۆفایلەکەم',
+        ),
+      if (widget.staffId != null && widget.me != null)
+        SheetAction(
+          'myaccount',
+          Icons.receipt_long_rounded,
+          'مووچە و لێبڕینەکانم',
+          color: Color(0xFF2B6CB0),
+        ),
+      if (widget.staffId != null)
+        SheetAction(
+          'myqr',
+          Icons.qr_code_2_rounded,
+          'QR ـی ناسنامەکەم',
+          color: AppColors.fuel,
+        ),
+      SheetAction(
+        'receipts',
+        Icons.move_to_inbox_rounded,
+        'وەرگرتنەکانم',
+        color: AppColors.warn,
+      ),
+    ]),
+  ];
 
   Future<void> _menu(String v) async {
     final nav = Navigator.of(context);
@@ -1472,29 +1432,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       case 'receipts':
         await nav.push(MaterialPageRoute(builder: (_) => const ReceiptsScreen()));
         ReceiptService.refresh();
-      case 'settings':
-        await openSettings(context, SettingsRole.supervisor, help: const [
-          HelpRole.supervisor,
-          HelpRole.worker,
-          HelpRole.driver,
-          HelpRole.store,
-          HelpRole.workshop,
-        ]);
-      case 'help':
-        await nav.push(
-          MaterialPageRoute(
-            builder: (_) => const HelpScreen(
-              role: HelpRole.supervisor,
-              roles: [
-                HelpRole.supervisor,
-                HelpRole.worker,
-                HelpRole.driver,
-                HelpRole.store,
-                HelpRole.workshop,
-              ],
-            ),
-          ),
-        );
       case 'myaccount':
         await nav.push(
           MaterialPageRoute(builder: (_) => MyAccountScreen(me: widget.me!)),
@@ -1551,8 +1488,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         await nav.push(
           MaterialPageRoute(builder: (_) => const WorkshopScreen()),
         );
-      case 'logout':
-        confirmSignOut(context);
     }
   }
 

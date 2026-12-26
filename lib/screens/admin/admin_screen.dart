@@ -41,6 +41,7 @@ import '../../services/ops_service.dart';
 import '../../services/badge_pdf.dart';
 import 'home_dashboard.dart';
 import 'staff_reports.dart';
+import '../../widgets/app_drawer.dart';
 import '../attendance_screen.dart';
 import 'dashboard_screen.dart';
 import 'reports_hub_screen.dart';
@@ -87,7 +88,10 @@ part 'admin_settings_tab.dart';
 part 'admin_users_tab.dart';
 
 class AdminAttendanceScreen extends StatefulWidget {
-  const AdminAttendanceScreen({super.key, this.preview, this.initialTab = 0});
+  const AdminAttendanceScreen({super.key, this.me, this.preview, this.initialTab = 0});
+
+  /// کێ چووەتە ژوورەوە (ناوی لە ☰ دا)
+  final AppUser? me;
 
   /// بۆ تاقیکردنەوە/وێنە: تیم و شەفت لەبری Supabase
   final (List<AttTeam>, List<AttShift>)? preview;
@@ -528,6 +532,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   /// بەشەکانی تر لە «ئامار» ەوە دەکرێنەوە و دوگمەی گەڕانەوەیان هەیە.
   static const _primary = [0, 4, 1, 3, _summary];
 
+  final _shell = GlobalKey<ScaffoldState>();
+
   Widget _narrow() => Builder(
     builder: (context) {
       final tabs = DefaultTabController.of(context);
@@ -541,14 +547,16 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           return PopScope(
             canPop: home,
             onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) tabs.index = 0;
+              if (!didPop && !closeAppMenu(_shell)) tabs.index = 0;
             },
             child: Scaffold(
+            key: _shell,
             appBar: AppBar(
               toolbarHeight: 66,
-              titleSpacing: home ? 16 : 0,
+              titleSpacing: 0,
+              // ☰ لە پەڕەی سەرەکی؛ لە بەشەکانی تر گەڕانەوە
               leading: home
-                  ? null
+                  ? const AppMenuButton()
                   : IconButton(
                       tooltip: 'گەڕانەوە',
                       icon: const Icon(Icons.arrow_back_rounded),
@@ -586,15 +594,25 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                   icon: const Icon(Icons.search_rounded),
                   onPressed: _search,
                 ),
-                IconButton(
-                  tooltip: 'پەسەندکردنی وێنەی سەرەکی',
-                  icon: const Icon(Icons.face_retouching_natural_rounded),
-                  onPressed: _openFaces,
-                ),
-                if (_teams?.isNotEmpty ?? false)
-                  IconButton(tooltip: 'شوێنی کرێکاران', icon: const Icon(Icons.map_rounded), onPressed: _openMap),
                 const SizedBox(width: 4),
               ],
+            ),
+            drawer: AppDrawer(
+              name: widget.me?.name ?? '',
+              role: 'سەرپەرشتیار',
+              sections: [
+                SheetSection('کرێکاران', [
+                  if (_teams?.isNotEmpty ?? false)
+                    const SheetAction('map', Icons.map_rounded, 'نەخشەی کرێکاران', color: Color(0xFF2B6CB0)),
+                  const SheetAction('faces', Icons.face_retouching_natural_rounded, 'وێنەی سەرەکی',
+                      color: Color(0xFFB7791F)),
+                ]),
+              ],
+              counts: () => {'faces': _facesWaiting},
+              onSelect: (v) => v == 'map' ? _openMap() : _openFaces(),
+              onAccount: _openMyProfile,
+              settings: SettingsRole.admin,
+              help: const [HelpRole.admin],
             ),
             body: _content(),
             bottomNavigationBar: ProBottomNav(
