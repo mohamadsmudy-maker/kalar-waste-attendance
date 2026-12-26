@@ -741,21 +741,24 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
             ),
           ),
         );
+      case 'adjust':
       case 'overtime':
       case 'deduction':
+        var kind = action == 'deduction' ? 'deduction' : 'overtime';
         final saved = await showAdjustmentDialog(
           context,
           workerId: w.workerId,
           workerName: w.name,
-          kind: action,
+          kind: kind,
           shifts: _shifts,
           shift: _shift,
           admin: widget.adminMode,
+          onSaved: (k) => kind = k,
         );
         if (saved == true && mounted) {
           attSnack(
             context,
-            !widget.adminMode && action == 'overtime'
+            !widget.adminMode && kind == 'overtime'
                 ? 'پێشنیارەکە نێردرا بۆ سەرپەرشتیار ✅'
                 : 'تۆمار کرا ✅',
           );
@@ -2840,21 +2843,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
               widget.adminMode ? 'زیادکردنی مۆڵەت' : 'داوای مۆڵەت',
               color: AppColors.leave,
             ),
-            if (money) ...[
+            // یەک ڕیز: لە ناو پەڕەکەدا ئیزافی یان لێبڕین هەڵدەبژێردرێت
+            if (money)
               SheetAction(
-                'overtime',
+                'adjust',
                 Icons.more_time_rounded,
-                'ئیزافی کار',
-                subtitle: 'کاتژمێر یان ڕۆژی زیادە',
+                'ئیزافی و لێبڕین',
+                subtitle: 'کاتژمێر یان ڕۆژی زیادە، یان لێبڕین بە هۆکار',
               ),
-              SheetAction(
-                'deduction',
-                Icons.remove_circle_outline_rounded,
-                'لێبڕین',
-                subtitle: 'بە هۆکار و وێنە',
-                color: attOrange,
-              ),
-            ],
           ]),
         if (own &&
             !w.isBorrowed &&

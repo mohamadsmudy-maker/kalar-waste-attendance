@@ -765,6 +765,7 @@ Future<bool?> showAdjustmentDialog(
   String? shift,
   bool admin = false,
   Future<List<FineReason>> Function()? reasonsLoader,
+  ValueChanged<String>? onSaved,
 }) {
   return showAppSheet<bool>(
     context: context,
@@ -780,6 +781,7 @@ Future<bool?> showAdjustmentDialog(
       shift: shift,
       admin: admin,
       reasonsLoader: reasonsLoader ?? AttendanceService.fineReasons,
+      onSaved: onSaved,
     ),
   );
 }
@@ -793,7 +795,11 @@ class _AdjustmentDialog extends StatefulWidget {
     required this.admin,
     required this.reasonsLoader,
     this.shift,
+    this.onSaved,
   });
+
+  /// جۆری تۆمارکراو (overtime/deduction)، چونکە لە ناو پەڕەکەدا دەگۆڕدرێت
+  final ValueChanged<String>? onSaved;
 
   final int workerId;
   final String workerName;
@@ -935,6 +941,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
         lng: _deduction ? _pos?.longitude : null,
       );
       if (!mounted) return;
+      widget.onSaved?.call(_kind);
       // 📴 بێ ئینتەرنێت: هەڵگیرا و دواتر دەنێردرێت
       if (saved.id < 0) {
         attSnack(context, AttendanceService.message('queued'));

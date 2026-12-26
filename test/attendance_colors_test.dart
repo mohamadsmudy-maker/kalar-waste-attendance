@@ -183,7 +183,10 @@ void main() {
     await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
     await tester.pumpAndSettle();
     expect(find.text('زوو ڕۆیشتەوە'), findsNothing, reason: 'زوو ڕۆیشتنەوە لە لێبڕین هەیە');
-    expect(find.text('لێبڕین'), findsOneWidget);
+    // ئیزافی و لێبڕین یەک ڕیزن؛ لە ناو پەڕەکەدا هەڵدەبژێردرێن
+    expect(find.text('ئیزافی و لێبڕین'), findsOneWidget);
+    expect(find.text('لێبڕین'), findsNothing);
+    expect(find.text('ئیزافی کار'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
