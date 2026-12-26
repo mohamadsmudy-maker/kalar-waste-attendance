@@ -1,0 +1,246 @@
+// lib/screens/admin/excel_import_screen.dart
+//
+// 📥 پەڕەی هاوبەشی «نوێکردنەوە بە Excel» بۆ هەر لیستێک (ئۆتۆمبێل، مەخزەن، زانیاری تایبەتی…):
+// دابەزاندن، گۆڕین، هەڵبژاردن، پشکنین، تۆمارکردن.
+// پێش تۆمارکردن هەموو گۆڕانکارییەک پیشان دەدرێت؛ ئەگەر یەک هەڵە هەبێت هیچ تۆمار ناکرێت.
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show Uint8List;
+import 'package:flutter/material.dart';
+
+import '../../services/file_export.dart';
+import '../../services/excel_import.dart';
+import '../../services/xlsx_reader.dart';
+import '../../theme.dart';
+import '../../widgets/pro_ui.dart';
+import '../attendance_widgets.dart';
+
+class ExcelImportScreen extends StatefulWidget {
+  const ExcelImportScreen({super.key, required this.title, required this.load, required this.file, this.picker});
+
+  final String title;
+
+  /// پێناسەی لیستەکە بە ڕیزەکانی ئێستاوە (هەر جارێک تازە)
+  final Future<ImportSpec> Function() load;
+
+  /// ناوی فایلی دابەزاندن (بێ .xlsx)
+  final String file;
+
+  /// بۆ تاقیکردنەوە
+  final Future<(String, Uint8List)?> Function()? picker;
+
+  @override
+  State<ExcelImportScreen> createState() => _ExcelImportScreenState();
+}
+
+class _ExcelImportScreenState extends State<ExcelImportScreen> {
+  ImportPlan? _plan;
+  ImportSpec? _spec;
+  String? _file, _error;
+  bool _busy = false;
+
+  Future<void> _download() async {
+    setState(() => _busy = true);
+    try {
+      final bytes = buildImportTemplate(await widget.load());
+      final now = DateTime.now();
+      final path = await exportFile(bytes, '${widget.file}_${now.year}-${now.month}-${now.day}.xlsx', subject: widget.title);
+      if (mounted && path != null) attSnack(context, 'پاشەکەوت کرا: $path');
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'دانەبەزی'), ok: false);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<(String, Uint8List)?> _openFile() async {
+    final f = await openFile(acceptedTypeGroups: const [
+      XTypeGroup(
+        label: 'Excel',
+        extensions: ['xlsx'],
+        uniformTypeIdentifiers: ['org.openxmlformats.spreadsheetml.sheet'],
+        mimeTypes: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+      ),
+    ]);
+    return f == null ? null : (f.name, await f.readAsBytes());
+  }
+
+  Future<void> _pick() async {
+    final got = await (widget.picker ?? _openFile)();
+    if (got == null || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _plan = null;
+      _file = got.$1;
+    });
+    try {
+      final spec = await widget.load();
+      final plan = planImport(spec, got.$2);
+      if (mounted) {
+        setState(() {
+          _spec = spec;
+          _plan = plan;
+        });
+      }
+    } on XlsxFormatException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _error = friendlyError(e, 'فایلەکە نەخوێندرایەوە'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _apply() async {
+    final plan = _plan!;
+    final off = plan.of(ImportChangeKind.deactivated).length;
+    if (!await attConfirm(context,
+        title: 'تۆمارکردنی ${plan.changes.length} گۆڕانکاری؟',
+        message: [
+          if (plan.of(ImportChangeKind.added).isNotEmpty) '${plan.of(ImportChangeKind.added).length} ڕیزی نوێ زیاد دەبێت.',
+          if (plan.of(ImportChangeKind.changed).isNotEmpty) '${plan.of(ImportChangeKind.changed).length} ڕیز دەگۆڕدرێت.',
+          if (off > 0) '$off ڕیز ناچالاک دەبێت.',
+          if (plan.of(ImportChangeKind.reactivated).isNotEmpty) '${plan.of(ImportChangeKind.reactivated).length} ڕیز دەگەڕێتەوە.',
+        ].join('\n'),
+        action: 'تۆمارکردن')) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final (added, changed) = await ExcelImport.apply(_spec!, plan);
+      if (!mounted) return;
+      attSnack(context, 'تۆمار کرا ✅ $added نوێ، $changed گۆڕاو');
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = 'هیچ شتێک تۆمار نەکرا: ${friendlyError(e, 'سێرڤەر ڕەتی کردەوە')}';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final plan = _plan;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w900))),
+        bottomNavigationBar: plan == null || plan.changes.isEmpty
+            ? null
+            : SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: FilledButton.icon(
+                    key: const Key('import-apply'),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                    onPressed: _busy || !plan.ok ? null : _apply,
+                    icon: const Icon(Icons.check_circle_rounded),
+                    label: Text(plan.ok ? 'تۆمارکردنی ${plan.changes.length} گۆڕانکاری' : 'سەرەتا هەڵەکان لە فایلەکەدا چاک بکە',
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+                  ),
+                ),
+              ),
+        body: ProPage(maxWidth: ProWidth.form, children: [
+          _steps(),
+          if (_busy) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            ProHint(_error!, icon: Icons.error_outline_rounded, color: attRed),
+          ],
+          if (plan != null && !_busy) ..._result(plan),
+        ]),
+      ),
+    );
+  }
+
+  Widget _steps() => ProPanel(title: 'چۆن؟', icon: Icons.checklist_rounded, children: [
+        ProLinkTile(
+          key: const Key('import-download'),
+          icon: Icons.download_rounded,
+          title: '١. لیستی ئێستا دابەزێنە',
+          subtitle: 'هەر ڕیزێک ژمارەی خۆی هەیە؛ ئەو ستوونە مەگۆڕە',
+          onTap: _busy ? null : _download,
+        ),
+        const ProLinkTile(
+          icon: Icons.edit_note_rounded,
+          title: '٢. لە Excel بیگۆڕە',
+          subtitle: 'نوێ: ڕیزێکی نوێ بێ ژمارە • لابردن: دۆخ «ناچالاک»',
+        ),
+        ProLinkTile(
+          key: const Key('import-pick'),
+          icon: Icons.upload_file_rounded,
+          title: '٣. فایلە گۆڕدراوەکە هەڵبژێرە',
+          subtitle: _file ?? 'پێش تۆمارکردن هەموو گۆڕانکارییەک پیشانت دەدرێت',
+          onTap: _busy ? null : _pick,
+        ),
+      ]);
+
+  List<Widget> _result(ImportPlan p) {
+    final added = p.of(ImportChangeKind.added).toList(),
+        changed = p.of(ImportChangeKind.changed).toList(),
+        off = p.of(ImportChangeKind.deactivated).toList(),
+        back = p.of(ImportChangeKind.reactivated).toList();
+    return [
+      const SizedBox(height: 14),
+      ProGrid(minWidth: 150, maxCols: 4, minCols: 2, children: [
+        ProStat(icon: Icons.add_circle_rounded, label: 'نوێ', value: '${added.length}', color: attGreen, quiet: added.isEmpty),
+        ProStat(icon: Icons.edit_rounded, label: 'دەگۆڕدرێن', value: '${changed.length + back.length}', color: attBlue,
+            quiet: changed.isEmpty && back.isEmpty),
+        ProStat(icon: Icons.block_rounded, label: 'ناچالاک دەبن', value: '${off.length}', color: attOrange, quiet: off.isEmpty),
+        ProStat(icon: Icons.error_rounded, label: 'هەڵە', value: '${p.errors.length}', color: attRed, quiet: p.ok),
+      ]),
+      if (p.same > 0 || p.missing > 0) ...[
+      const SizedBox(height: 8),
+      Text(
+        [
+          if (p.same > 0) '${p.same} ڕیز وەک خۆیان ماونەتەوە',
+          if (p.missing > 0) '${p.missing} ڕیزی چالاک لە فایلەکەدا نین و دەستیان لێ نادرێت',
+        ].join(' • '),
+        style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, fontWeight: FontWeight.w700),
+      ),
+      ],
+      if (p.errors.isNotEmpty) ...[
+        const SizedBox(height: 14),
+        ProPanel(
+          key: const Key('import-errors'),
+          title: 'هەڵەکان (هیچ شتێک تۆمار ناکرێت تا چاک دەکرێن)',
+          icon: Icons.error_rounded,
+          color: attRed,
+          count: p.errors.length,
+          children: [
+            for (final (line, msg) in p.errors)
+              ProLinkTile(icon: Icons.table_rows_rounded, color: attRed, title: 'ڕیزی $line', subtitle: msg),
+          ],
+        ),
+      ],
+      if (p.ok && p.changes.isEmpty) ...[
+        const SizedBox(height: 14),
+        const ProHint('هیچ گۆڕانکارییەک نییە: فایلەکە ڕێک وەک سیستەمە.', icon: Icons.check_circle_rounded),
+      ],
+      for (final (title, icon, color, list) in [
+        ('نوێ', Icons.add_circle_rounded, attGreen, added),
+        ('دەگۆڕدرێن', Icons.edit_rounded, attBlue, changed),
+        ('دەگەڕێنەوە', Icons.restore_rounded, attBlue, back),
+        ('ناچالاک دەبن', Icons.block_rounded, attOrange, off),
+      ])
+        if (list.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          ProPanel(title: title, icon: icon, color: color, count: list.length, children: [
+            for (final c in list)
+              ProLinkTile(
+                key: ValueKey('import-change-${c.line}'),
+                icon: icon,
+                color: color,
+                title: c.title,
+                subtitle: c.what.isEmpty
+                    ? 'ڕیزی ${c.line}'
+                    : c.what.join(c.kind == ImportChangeKind.added ? ' • ' : '\n'),
+              ),
+          ]),
+        ],
+    ];
+  }
+}

@@ -9,6 +9,8 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../services/attendance_service.dart' show AttendanceService;
 import '../../services/store_service.dart';
+import '../../services/import_lists.dart';
+import '../admin/excel_import_screen.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../receipts_screen.dart';
@@ -952,6 +954,7 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
     ('item', Icons.add_box_rounded, 'کەرەستەی نوێ'),
     ('counts', Icons.fact_check_rounded, 'مێژووی ژماردنەکان'),
     if (widget.admin) ('fuel', Icons.local_gas_station_rounded, 'گازی نائاسایی'),
+    if (widget.admin) ('excel', Icons.upload_file_rounded, 'کەرەستەکان بە Excel'),
     ('reload', Icons.refresh_rounded, 'نوێکردنەوە'),
   ];
 
@@ -959,8 +962,16 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
     'item' => _itemEdit(),
     'counts' => _openCounts(),
     'fuel' => _openFuelAlerts(),
+    'excel' => _openExcel(),
     _ => _load(),
   };
+
+  Future<void> _openExcel() async {
+    final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(
+        builder: (_) => const ExcelImportScreen(
+            title: 'کەرەستەکانی مەخزەن بە Excel', load: ImportLists.storeItems, file: 'نوێکردنەوەی_مەخزەن')));
+    if (ok == true) await _load();
+  }
 
   /// ئامرازەکان وەک دوگمەی دیار لە شاشەی پان (نەک لە لیستێکی شاراوەدا)
   Widget _toolsPanel() => ProPanel(title: 'ئامرازەکان', icon: Icons.apps_rounded, children: [

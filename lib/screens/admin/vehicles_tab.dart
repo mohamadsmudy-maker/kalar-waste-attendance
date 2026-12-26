@@ -4,6 +4,8 @@
 //   سەرپەرشتیار: زیادکردن/گۆڕینی ئۆتۆمبێل و شۆفێر، تەواوکردنی چاککردنەوە و تێچوو.
 //   چاودێر: تۆماری ڕۆژانە بۆ هەموو ئۆتۆمبێلەکان. شۆفێر: تەنها ئۆتۆمبێلەکەی خۆی.
 import '../vehicle_swap_screen.dart';
+import '../../services/import_lists.dart';
+import 'excel_import_screen.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -109,6 +111,13 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
 
   Future<void> _bulk() async {
     final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const VehicleBulkAddScreen()));
+    if (ok == true) await _load();
+  }
+
+  Future<void> _excel() async {
+    final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(
+        builder: (_) => const ExcelImportScreen(
+            title: 'ئۆتۆمبێل و ئامێر بە Excel', load: ImportLists.vehicles, file: 'نوێکردنەوەی_ئۆتۆمبێلەکان')));
     if (ok == true) await _load();
   }
 
@@ -347,6 +356,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
           tool(Icons.wrong_location_rounded, 'کۆڵانە هەڵنەگیراوەکان', () => _go(const MissingStreetsScreen())),
           tool(Icons.swap_horiz_rounded, 'گۆڕینی ئۆتۆمبێل', () => _go(const VehicleSwapsScreen())),
           tool(Icons.playlist_add_rounded, 'زیادکردن بە لیست', _bulk),
+          tool(Icons.upload_file_rounded, 'نوێکردنەوە بە Excel', _excel),
         ]),
       ),
       const SizedBox(width: 10),
@@ -362,6 +372,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
       (Icons.badge_rounded, const Color(0xFF1F6F54), 'شۆفێر و کۆد', () => _go(const VehicleDriversScreen())),
       (Icons.car_repair_rounded, const Color(0xFF2F4A5C), 'وەرشە', () => _go(const WorkshopScreen(admin: true))),
       (Icons.playlist_add_rounded, const Color(0xFF6B4E16), 'زیادکردن بە لیست', _bulk),
+      (Icons.upload_file_rounded, const Color(0xFF1F5F8B), 'نوێکردنەوە بە Excel', _excel),
       (Icons.map_rounded, const Color(0xFF232838), 'گەڕەکی ئۆتۆمبێلەکان', () => _go(const VehicleZonesScreen())),
       (Icons.wrong_location_rounded, const Color(0xFF5A2430), 'کۆڵانە هەڵنەگیراوەکان', () => _go(const MissingStreetsScreen())),
       (Icons.car_crash_rounded, const Color(0xFF4B3F8F), 'گۆڕینی ئۆتۆمبێل', () => _go(const VehicleSwapsScreen())),

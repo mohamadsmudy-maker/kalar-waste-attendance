@@ -314,8 +314,19 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
               onAdd: () => _edit(),
               onExport: _exporting ? null : _exportStaff,
               onImport: () async {
+                final which = await attPickSheet<String>(context,
+                    title: 'نوێکردنەوە بە Excel',
+                    icon: Icons.upload_file_rounded,
+                    options: const [
+                      ('staff', 'لیستی کارمەندان', 'ناو، پیشە، تیم، مووچە، مۆبایل، کارمەندی نوێ و لابردن'),
+                      ('private', 'زانیاری تایبەتی', 'ژمارەی ناسنامە، لەدایکبوون، ناونیشان، کەسی پەیوەندی'),
+                    ]);
+                if (which == null || !context.mounted) return;
                 final done = await Navigator.of(context).push<bool>(MaterialPageRoute(
-                    builder: (_) => StaffImportScreen(teams: widget.teams, shifts: widget.shifts)));
+                    builder: (_) => which == 'staff'
+                        ? StaffImportScreen(teams: widget.teams, shifts: widget.shifts)
+                        : const ExcelImportScreen(
+                            title: 'زانیاری تایبەتی بە Excel', load: ImportLists.private, file: 'زانیاری_تایبەتی')));
                 if (done == true) _load();
               },
               exporting: _exporting,
