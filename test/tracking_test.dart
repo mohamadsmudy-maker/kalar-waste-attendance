@@ -148,4 +148,42 @@ void main() {
     // نەخشەکە دەبێت پانی هەبێت (پێشتر 0 بوو و بەتاڵ دەردەکەوت)؛ شاشەی پان: 1400 − پانێڵی 420
     expect(t.getSize(find.byType(FlutterMap)).width, 980);
   });
+
+  testWidgets('phone: the big-map button fills the screen with the map, back returns to the list', (t) async {
+    t.view.physicalSize = const Size(400, 860);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'), (c) async => '/tmp');
+    final d = DateTime(2026, 12, 12);
+    WorkerTrackScreen.debugLoader = (_, _) async => [
+          TrackPoint(at: d.add(const Duration(hours: 12)), lat: 35.5665, lng: 45.3934, kind: 'start', accuracy: 10),
+          TrackPoint(at: d.add(const Duration(hours: 12, minutes: 30)), lat: 35.5675, lng: 45.3944, accuracy: 10),
+        ];
+    addTearDown(() => WorkerTrackScreen.debugLoader = null);
+    await t.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (c) => TextButton(
+          onPressed: () => Navigator.of(c).push(MaterialPageRoute<void>(
+              builder: (_) => WorkerTrackScreen(workerId: 1, name: 'تاقی', date: d))),
+          child: const Text('open'),
+        ),
+      ),
+    ));
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    final small = t.getSize(find.byType(FlutterMap)).height;
+    expect(find.text('خێرایی:'), findsOneWidget);
+    await t.tap(find.byKey(const Key('trail-full')));
+    await t.pump();
+    expect(t.getSize(find.byType(FlutterMap)).height, greaterThan(small + 200));
+    expect(find.text('خێرایی:'), findsNothing, reason: 'list and summary are hidden');
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget, reason: 'playback stays');
+    // گەڕانەوە: یەکەم جار تەنها نەخشە بچووک دەبێتەوە
+    await t.binding.handlePopRoute();
+    await t.pump();
+    expect(find.byType(WorkerTrackScreen), findsOneWidget);
+    expect(find.text('خێرایی:'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 }

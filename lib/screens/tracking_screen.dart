@@ -2070,6 +2070,9 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
 
   /// Playback: خاڵی ئێستا و خێرایی (خاڵ لە هەر چرکەیەکدا)
   int _at = 0;
+
+  /// نەخشەی گەورە: لیستەکە دەشاردرێتەوە، تەنها نەخشە و دوگمەی لێدان دەمێننەوە
+  bool _full = false;
   bool _playing = false;
   int _speed = 4;
   Timer? _timer;
@@ -2188,7 +2191,13 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
     TrackPoint? near(DateTime t) => pts?.firstWhere((p) => p.at == t, orElse: () => pts.first);
     final key = [for (var i = 0; i < (pts?.length ?? 0); i++) if (pts![i].kind != 'trail') i];
     final cur = pts == null || pts.isEmpty ? null : pts[_at.clamp(0, pts.length - 1)];
-    return Directionality(
+    // گەڕانەوە لە نەخشەی گەورە: یەکەم جار تەنها بۆ نەخشەی بچووک دەگەڕێتەوە
+    return PopScope(
+      canPop: !_full,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _full) setState(() => _full = false);
+      },
+      child: Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
@@ -2326,11 +2335,7 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                               ),
                             ],
                           ));
-                        final controls = Container(
-                          color: AppColors.surface,
-                          padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
-                          child: Column(children: [
-                            Row(children: [
+                        final playRow = Row(children: [
                               IconButton.filled(tooltip: 'ڕاگرتن', 
                                 onPressed: pts.length < 2 ? null : _togglePlay,
                                 icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
@@ -2348,7 +2353,12 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                               ),
                               Text(cur == null ? '' : attTime(cur.at),
                                   style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-                            ]),
+                            ]);
+                        final controls = Container(
+                          color: AppColors.surface,
+                          padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+                          child: Column(children: [
+                            playRow,
                             Row(children: [
                               const Text('خێرایی:', style: TextStyle(fontSize: AppText.sm)),
                               const SizedBox(width: 6),
@@ -2415,6 +2425,38 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                                 ),
                             ],
                           );
+                        final bigMap = Stack(children: [
+                          Positioned.fill(child: map),
+                          PositionedDirectional(
+                            top: 12,
+                            start: 12,
+                            child: Material(
+                              color: AppColors.surface,
+                              shape: const CircleBorder(),
+                              elevation: 3,
+                              child: IconButton(
+                                key: const Key('trail-full'),
+                                tooltip: _full ? 'نەخشەی بچووک' : 'نەخشەی گەورە',
+                                icon: Icon(_full ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded),
+                                onPressed: () => setState(() => _full = !_full),
+                              ),
+                            ),
+                          ),
+                        ]);
+                        // ⛶ نەخشەی گەورە: لیست و کورتە دەشاردرێنەوە
+                        if (_full) {
+                          return Column(children: [
+                            Expanded(child: bigMap),
+                            Material(
+                              color: AppColors.surface,
+                              elevation: 4,
+                              child: SafeArea(
+                                top: false,
+                                child: Padding(padding: const EdgeInsets.fromLTRB(8, 4, 8, 4), child: playRow),
+                              ),
+                            ),
+                          ]);
+                        }
                         // 🖥️ شاشەی پان: کۆنترۆڵ و لیست لە لایەک، نەخشە لە لای تر
                         if (cs.maxWidth >= 1000) {
                           return Row(children: [
@@ -2426,16 +2468,18 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
                                 child: Column(children: [controls, const Divider(height: 1), Expanded(child: list)]),
                               ),
                             ),
-                            Expanded(child: map),
+                            Expanded(child: bigMap),
                           ]);
                         }
+                        // مۆبایل: نەخشە بەشی زۆری شاشەکە دەگرێت
                         return Column(children: [
-                          Expanded(flex: 3, child: map),
+                          Expanded(flex: 5, child: bigMap),
                           controls,
-                          Expanded(flex: 2, child: list),
+                          Expanded(flex: 3, child: list),
                         ]);
                       }),
       ),
+    ),
     );
   }
 }
