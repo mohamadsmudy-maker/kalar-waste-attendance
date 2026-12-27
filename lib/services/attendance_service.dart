@@ -984,7 +984,11 @@ class AttReportRow {
     this.paidDays,
     this.movedDays = 0,
     this.restDaysWorked = 0,
+    this.inDollars = false,
   });
+
+  /// مووچەکە بە دۆلارە (مانگی کراوە)؛ [net] هەر بە دینارە، بەڵام خڕ ناکرێتەوە
+  final bool inDollars;
 
   /// هەینی (یان پشوو)ـی کارکراو: هەر یەکەیان یەک ڕۆژی ئیزافییە و لە [overtime]ـدایە
   final int restDaysWorked;
@@ -1020,7 +1024,12 @@ class AttReportRow {
   final num absenceDeduction;
   final num deductions;
   final num overtime;
+
+  /// بە دینار، بۆ نزیکترین 250 خڕ کراوەتەوە (مووچەی دۆلاری نا)
   final num net;
+
+  /// [absenceDeduction] تەنها جیاوازیی خڕکردنەوەی [net]ـە، نەک پارەی ڕۆژێکی نەهاتوو
+  bool get onlyRounding => daysAbsent == 0 && absenceDeduction != 0 && absenceDeduction.abs() <= 250;
 
   factory AttReportRow.fromMap(Map<String, dynamic> m) => AttReportRow(
     workerId: (m['worker_id'] as num).toInt(),
@@ -1041,6 +1050,7 @@ class AttReportRow {
     paidDays: (m['paid_days'] as num?)?.toInt(),
     movedDays: (m['moved_days'] as num?)?.toInt() ?? 0,
     restDaysWorked: (m['rest_days_worked'] as num?)?.toInt() ?? 0,
+    inDollars: m['salary_usd'] != null,
   );
 }
 

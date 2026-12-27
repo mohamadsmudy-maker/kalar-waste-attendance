@@ -2238,6 +2238,10 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     );
   }
 
+  /// ڕێسای ژماردن. مووچەی دۆلاری خڕ ناکرێتەوە، بۆیە ئەو ڕستەیەی بۆ نانووسرێت.
+  String _payRule(AttReportRow r) => 'مووچەی ڕۆژێک = مووچەی مانگانە ÷ 30.'
+      '${!r.inDollars && r.net % 250 == 0 ? ' کۆی کۆتایی بۆ نزیکترین 250 دینار خڕ دەکرێتەوە.' : ''}';
+
   Widget _salaryCard(AttReportRow r) {
     final m = AttendanceService.money;
     final data = _m;
@@ -2257,7 +2261,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
               if (r.overtime > 0) _line('ئیزافی کار', '+${m(r.overtime)} د.', color: attGreen),
               if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)} د.', color: attRed),
               _total2('کۆ', '${m(r.net)} د.'),
-              _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ 30'),
+              _foot(_payRule(r)),
             ]
           : _isCurrent
           ? [
@@ -2276,7 +2280,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
               if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)} د.', color: attRed),
               if (data.extra(r) != 0) _line('خەرجیی تر', '${data.extra(r) > 0 ? '+' : '−'}${m(data.extra(r).abs())} د.'),
               _total2('کۆ تا ئەمڕۆ', '${m(data.earned(r))} د.'),
-              _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ 30. ڕۆژەکانی داهاتوو دوای تێپەڕبوونیان زیاد دەبن.'),
+              _foot('${_payRule(r)} ڕۆژەکانی داهاتوو دوای تێپەڕبوونیان زیاد دەبن.'),
             ]
           : [
               _line('مووچەی مانگانە', '${m(r.monthlyRate)} د.'),
@@ -2284,14 +2288,17 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
               _line('ڕۆژانی ئامادەنەبوون', '${r.daysAbsent}', color: r.daysAbsent > 0 ? attRed : null),
               if (r.daysLeave > 0) _line('ڕۆژانی مۆڵەت (نابڕدرێت)', '${r.daysLeave}', color: attBlue),
               if (r.movedDays > 0) _line('ڕۆژانی شوێنی تر (بە جیا)', '${r.movedDays}'),
-              if (r.absenceDeduction > 0) _line('لێبڕینی ئامادەنەبوون', '−${m(r.absenceDeduction)} د.', color: attRed),
+              if (r.absenceDeduction > 0 && !r.onlyRounding)
+                _line('لێبڕینی ئامادەنەبوون', '−${m(r.absenceDeduction)} د.', color: attRed),
               if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)} د.', color: attRed),
               if (r.overtime > 0)
                 _line('ئیزافی کار', '+${m(r.overtime)} د.',
                     color: attGreen,
                     hint: r.restDaysWorked > 0 ? '${r.restDaysWorked} هەینی کارت کردووە: هەر یەکەیان یەک ڕۆژی ئیزافی' : null),
+              if (r.onlyRounding)
+                _line('خڕکردنەوە', '${r.absenceDeduction > 0 ? '−' : '+'}${m(r.absenceDeduction.abs())} د.'),
               _total2('کۆتایی', '${m(r.net)} د.'),
-              _foot('مووچەی ڕۆژێک = مووچەی مانگانە ÷ 30'),
+              _foot(_payRule(r)),
             ],
     );
   }

@@ -201,4 +201,56 @@ void main() {
     expect(asked, DateTime(2026, 11));
     expect(find.text('لەم مانگەدا هیچ لێبڕین و ئیزافییەک نییە'), findsOneWidget);
   });
+
+  // پوختە بۆ نزیکترین 250 دینار خڕ دەکرێتەوە: 16 ڕۆژ لە 400,000 = 213,333 ← 213,250
+  testWidgets('the rounded net: every line adds up, and rounding is never called absence', (t) async {
+    await t.binding.setSurfaceSize(const Size(412, 2400));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    addTearDown(() => MyMonth.loader = null);
+    WorkerHome.itemsLoader = () async => const [];
+    addTearDown(() => WorkerHome.itemsLoader = null);
+    const me = AppUser(
+      id: 'u', role: 'worker', workerId: 1, workerName: 'ئەحمەد',
+      workerShifts: [WorkerShift(key: 'morning', name: 'بەیانیان', start: '05:00', end: '13:00')],
+    );
+    Future<void> open(Map<String, dynamic> row) async {
+      MyMonth.loader = (_) async => MyMonth(DateTime(2026, 9), workerId: 1, rows: [
+            AttReportRow.fromMap({
+              'worker_id': 1, 'name': 'ئەحمەد', 'team': 'street', 'shift': 'morning', 'monthly_salary': 400000,
+              'days_present': 26, 'days_absent': 0, 'days_leave': 0, 'absence_deduction': 0, 'deductions': 0, 'overtime': 0,
+              ...row,
+            }),
+          ]);
+      await t.pumpWidget(MaterialApp(key: UniqueKey(), home: const MyAccountScreen(me: me)));
+      await t.pump();
+      await t.pump();
+      await t.tap(find.byKey(const Key('hub-salary')));
+      await t.pumpAndSettle();
+    }
+
+    final page = find.byKey(const Key('page-salary'));
+    Finder on(String s) => find.descendant(of: page, matching: find.textContaining(s));
+
+    await open({'days_present': 13, 'days_absent': 14, 'absence_deduction': 186750, 'net': 213250});
+    expect(on('لێبڕینی ئامادەنەبوون'), findsOneWidget);
+    expect(on('−186,750 د.'), findsOneWidget);
+    expect(on('213,250 د.'), findsOneWidget);
+    expect(on('خڕکردنەوە'), findsNothing);
+    expect(on('بۆ نزیکترین 250 دینار خڕ دەکرێتەوە'), findsOneWidget);
+
+    await open({'overtime': 13333, 'absence_deduction': 83, 'net': 413250});
+    expect(on('لێبڕینی ئامادەنەبوون'), findsNothing, reason: 'he was never absent');
+    expect(on('خڕکردنەوە'), findsOneWidget);
+    expect(on('−83 د.'), findsOneWidget);
+    expect(on('+13,333 د.'), findsOneWidget);
+
+    await open({'deductions': 6600, 'absence_deduction': -100, 'net': 393500});
+    expect(on('+100 د.'), findsOneWidget, reason: '393,400 goes up to 393,500');
+
+    // مووچەی دۆلاری: خڕ ناکرێتەوە
+    await open({'monthly_salary': 504750, 'salary_usd': 300, 'net': 504750});
+    expect(on('÷ 30'), findsOneWidget);
+    expect(on('250 دینار'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
 }

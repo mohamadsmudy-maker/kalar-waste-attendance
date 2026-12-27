@@ -478,6 +478,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
             extra
                 ? 'کارکردن لە هەینی یان پشوو = ڕۆژێکی ئیزافی، بۆ هەموو تیمەکان'
                 : 'کارکردن لە هەینی = یەک ئیزافی، تەنها بۆ ئەو تیمانەی «هەینیش کار دەکات»یان بۆ هەڵکراوە',
+            'کۆی کۆتایی بۆ نزیکترین 250 دینار خڕ دەکرێتەوە، وەک لیستی کۆمپانیا (مووچەی دۆلاری نا)',
           ].map((t) => '•  $t').join('\n'),
           style: const TextStyle(color: Colors.white70, fontSize: AppText.sm, height: 1.7),
         ),
