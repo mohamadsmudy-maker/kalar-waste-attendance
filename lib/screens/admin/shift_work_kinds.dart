@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
+import '../../services/digits.dart';
 import '../../services/shift_work.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
@@ -162,6 +163,7 @@ class _KindFormState extends State<_KindForm> {
           key: key,
           controller: c,
           keyboardType: number ? TextInputType.number : TextInputType.text,
+          inputFormatters: number ? wholeInput : null,
           textDirection: number ? TextDirection.ltr : TextDirection.rtl,
           decoration: InputDecoration(labelText: label),
         ),

@@ -3,10 +3,10 @@
 // ⚖️ سەرپەرشتیار: لیستی هۆکارەکانی لێبڕین و بڕی هەر یەکێک. چاودێر تەنها لەم لیستە
 // هەڵدەبژێرێت و بڕەکە ناگۆڕێت (سێرڤەر دەیپشکنێت).
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../theme.dart';
 import '../../services/attendance_service.dart';
+import '../../services/digits.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/pro_ui.dart';
@@ -60,7 +60,7 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
               TextField(
                 controller: amount,
                 keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                inputFormatters: wholeInput,
                 decoration: const InputDecoration(labelText: 'بڕی لێبڕین (دینار)', border: OutlineInputBorder()),
               ),
               SwitchListTile(
@@ -78,7 +78,7 @@ class _FineReasonsCardState extends State<FineReasonsCard> {
         ),
       ),
     );
-    final a = num.tryParse(amount.text.trim());
+    final a = parseDinar(amount.text);
     final t = title.text.trim();
     title.dispose();
     amount.dispose();

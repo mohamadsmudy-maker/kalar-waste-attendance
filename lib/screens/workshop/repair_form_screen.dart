@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../services/attendance_service.dart';
+import '../../services/digits.dart';
 import '../../services/store_service.dart' show storeQty;
 import '../../services/workshop_service.dart';
 import '../../theme.dart';
@@ -25,7 +26,6 @@ Color get _muted => AppColors.muted;
 Color get _gold => AppColors.gold;
 
 String _money(num v) => AttendanceService.money(v);
-num? _num(String s) => num.tryParse(s.replaceAll(',', '').replaceAll('٬', '').trim());
 
 /// ئەوەی فۆرمەکە دەینێرێت
 class RepairDraft {
@@ -72,7 +72,7 @@ class _Row {
   }
 
   bool get blank => name.text.trim().isEmpty && price.text.trim().isEmpty;
-  num get total => ((_num(qty.text) ?? 0) * (_num(price.text) ?? 0)).round();
+  num get total => ((parseNum(qty.text) ?? 0) * (parseDinar(price.text) ?? 0)).round();
 }
 
 class RepairFormScreen extends StatefulWidget {
@@ -174,10 +174,10 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     super.dispose();
   }
 
-  int? get _odometer => _num(_odo.text)?.toInt() ?? widget.vehicle.odometer;
+  int? get _odometer => parseWhole(_odo.text) ?? widget.vehicle.odometer;
 
   num get _partsTotal => _rows.fold<num>(0, (a, r) => a + r.total);
-  num get _laborTotal => _num(_labor.text) ?? 0;
+  num get _laborTotal => parseDinar(_labor.text) ?? 0;
   num get _total => _partsTotal + _laborTotal;
 
   void _addRow() => setState(_addRowRaw);
@@ -273,8 +273,8 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     final parts = <RepairPart>[];
     for (final r in _rows) {
       if (r.blank) continue;
-      final q = _num(r.qty.text);
-      final p = _num(r.price.text) ?? 0;
+      final q = parseNum(r.qty.text);
+      final p = r.price.text.trim().isEmpty ? 0 : parseDinar(r.price.text);
       if (r.name.text.trim().isEmpty) {
         _err = 'ناوی پارچەکە بنووسە';
         return null;
@@ -283,13 +283,13 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
         _err = 'ژمارەی «${r.name.text.trim()}» دروست نییە';
         return null;
       }
-      if (p < 0) {
+      if (p == null || p < 0) {
         _err = 'نرخی «${r.name.text.trim()}» دروست نییە';
         return null;
       }
       final st = r.store;
       if (st != null) {
-        final want = _rows.where((x) => x.store?.id == st.id).fold<num>(0, (a, x) => a + (_num(x.qty.text) ?? 0));
+        final want = _rows.where((x) => x.store?.id == st.id).fold<num>(0, (a, x) => a + (parseNum(x.qty.text) ?? 0));
         if (want > st.onHand) {
           _err = 'لە مەخزەن تەنها ${storeQty(st.onHand)} ${st.unit} ${st.name} ماوە';
           return null;
@@ -303,17 +303,17 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
       _err = 'بنووسە چی کرا (بۆ نموونە: گۆڕینی پاتی برێک)';
       return null;
     }
-    final labor = _num(_labor.text) ?? 0;
-    if (labor < 0) {
+    final labor = _labor.text.trim().isEmpty ? 0 : parseDinar(_labor.text);
+    if (labor == null || labor < 0) {
       _err = 'کرێی وەستا دروست نییە';
       return null;
     }
-    final odo = _odo.text.trim().isEmpty ? null : _num(_odo.text)?.toInt();
+    final odo = parseWhole(_odo.text);
     if (_odo.text.trim().isNotEmpty && (odo == null || odo < 0)) {
       _err = 'کیلۆمەتر دروست نییە';
       return null;
     }
-    final next = _kind == 'oil' && _next.text.trim().isNotEmpty ? _num(_next.text)?.toInt() : null;
+    final next = _kind == 'oil' && _next.text.trim().isNotEmpty ? parseWhole(_next.text) : null;
     if (_kind == 'oil' && _next.text.trim().isNotEmpty && next == null) {
       _err = 'کیلۆمەتری گۆڕینی داهاتوو دروست نییە';
       return null;
@@ -680,6 +680,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
             key: const Key('repair-labor'),
             controller: _labor,
             keyboardType: TextInputType.number,
+            inputFormatters: wholeInput,
             decoration: storeInput('کرێی وەستا', suffix: 'دینار').copyWith(prefixIcon: const Icon(Icons.engineering_rounded)),
           ),
           const SizedBox(height: 12),
@@ -736,6 +737,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                               child: TextField(
                                 controller: _odo,
                                 keyboardType: TextInputType.number,
+                                inputFormatters: wholeInput,
                                 decoration: storeInput(
                                   'کیلۆمەتر',
                                   suffix: 'کم',
@@ -750,6 +752,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                             key: const Key('repair-next'),
                             controller: _next,
                             keyboardType: TextInputType.number,
+                            inputFormatters: wholeInput,
                             decoration: storeInput('گۆڕینی داهاتووی زەیت لە کیلۆمەتری', suffix: 'کم'),
                           ),
                           if (_odometer != null)
@@ -858,6 +861,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
         key: Key('part-qty-$i'),
         controller: r.qty,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: decimalInput,
         decoration: storeInput('ژمارە'),
       ),
     );
@@ -865,6 +869,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
       key: Key('part-price-$i'),
       controller: r.price,
       keyboardType: TextInputType.number,
+      inputFormatters: wholeInput,
       decoration: storeInput('نرخی دانە', suffix: 'د'),
     );
     final total = SizedBox(

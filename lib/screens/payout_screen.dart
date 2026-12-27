@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/attendance_service.dart';
+import '../services/digits.dart';
 import '../services/payout_service.dart';
 import '../theme.dart';
 import '../widgets/att_alert.dart';
@@ -175,7 +176,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
       ),
     );
     if (v == null || v.isEmpty || !mounted) return;
-    final n = int.tryParse(v.replaceAll(RegExp(r'\D'), ''));
+    final n = int.tryParse(latinDigits(v).replaceAll(RegExp(r'\D'), ''));
     if (n == null) {
       attSnack(context, 'ژمارەکە هەڵەیە', ok: false);
       return;

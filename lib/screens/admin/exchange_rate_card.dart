@@ -3,10 +3,10 @@
 // 💵 نرخی دۆلار بۆ هەر مانگێک: مووچەی دۆلاری (بۆ نموونە کرێکارانی بیانی) بەم نرخە
 // دەکرێتە دینار لە ڕاپۆرت و لیستی مووچەدا. ئەگەر مانگێک دانەنرابێت، دوایین نرخ بەکاردێت.
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../theme.dart';
 import '../../services/attendance_service.dart';
+import '../../services/digits.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/pro_ui.dart';
@@ -63,12 +63,12 @@ class _ExchangeRateCardState extends State<ExchangeRateCard> {
             controller: c,
             autofocus: true,
             keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            inputFormatters: wholeInput,
             decoration: const InputDecoration(labelText: '1 دۆلار = چەند دینار؟', hintText: '1500', border: OutlineInputBorder()),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('پاشگەزبوونەوە')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, num.tryParse(c.text.trim())), child: const Text('پاشەکەوت')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, parseWhole(c.text) ?? 0), child: const Text('پاشەکەوت')),
           ],
         ),
       ),

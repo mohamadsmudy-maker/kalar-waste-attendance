@@ -208,10 +208,19 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     super.dispose();
   }
 
-  /// ئینتەرنێت گەڕایەوە: نیشانە نەنێردراوەکانی چاودێر دەستیان لێ نادرێت
+  /// ڕۆژی ئەو لیستەی لەسەر شاشەیە: ئەپەکە لەوانەیە لە دوێنێوە کراوە مابێتەوە
+  String? _listDay;
+
+  static String _today() => AttendanceService.ymd(ServerClock.now());
+
+  /// 🌅 لیستی سەر شاشە هی ڕۆژێکی پێشووە
+  bool get _newDay => !_pastDay && _listDay != null && _listDay != _today();
+
+  /// ئینتەرنێت گەڕایەوە یان ڕۆژێکی نوێیە. نیشانە نەنێردراوەکانی ئەمڕۆی چاودێر دەستیان لێ نادرێت؛
+  /// بەڵام هی دوێنێ لادەبرێن، چونکە نابێت بۆ ئەمڕۆ بنێردرێن
   @override
   void onRefreshAll() {
-    if (widget.testData != null || _dirty || _loading || _sending || _modalOpen) return;
+    if (widget.testData != null || _loading || _sending || _modalOpen || (_dirty && !_newDay)) return;
     _teams == null ? _init() : _load();
   }
 
@@ -258,6 +267,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     unawaited(OfflineQueue.flush());
     if (widget.testData == null && !_pastDay) {
       _live = Timer.periodic(const Duration(minutes: 1), (_) {
+        if (mounted && _newDay) return onRefreshAll();
         // تەنها کاتێک چاودێر هیچی نەگۆڕیوە، بۆ ئەوەی نیشانەکانی تێک نەچن
         if (mounted &&
             _phase2 &&
@@ -321,6 +331,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   Future<void> _load() async {
     final team = _team, shift = _shift;
     if (team == null || shift == null) return;
+    final day = _today(), newDay = _newDay;
     setState(() {
       _loading = true;
       _error = null;
@@ -339,13 +350,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
           : await OfflineQueue.find(team.key, shift, AttendanceService.ymd(ServerClock.now()));
       if (!mounted || team != _team || shift != _shift) return;
       final served = results[0] as List<AttRosterEntry>;
-      if (Outbox.pending.value == 0) _queuedSubs.clear();
+      if (Outbox.pending.value == 0 || newDay) _queuedSubs.clear();
       final roster = [
         ...served,
         for (final (slot, w) in _queuedSubs)
           if (slot == '${team.key}/$shift' && !served.any((r) => r.workerId == w.workerId)) w,
       ];
       setState(() {
+        _listDay = day;
         _queued = queued;
         _roster = roster;
         _status = _pastDay ? null : results[1] as AttStatus?;
@@ -355,6 +367,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
           ..addAll(queued?.absent ?? _initialAbsent(roster));
         _dirty = false;
       });
+      if (newDay) {
+        attSnack(context, 'ڕۆژێکی نوێیە: لیستەکە بۆ ئەمڕۆ نوێ کرایەوە');
+        unawaited(_scheduleReminders());
+      }
     } catch (e) {
       debugPrint('⚠️ attendance load: $e');
       if (mounted) setState(() => _error = 'نەتوانرا لیستەکە بار بکرێت');
@@ -502,6 +518,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   Future<void> _send() async {
     final team = _team, shift = _shift, all = _roster;
     if (team == null || shift == null || all == null || all.isEmpty) return;
+    if (_newDay) return onRefreshAll();
     final everyone = _active(all);
     // 📱 خاوەن مۆبایل خۆکارە؛ تەنها ئەوانەی چاودێر وەک ئامادەنەبوو نیشانەی کردوون دەنێردرێن
     final roster = [
@@ -512,6 +529,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         .where((r) => _absent.contains(r.workerId))
         .map((r) => r.name)
         .toList();
+    _modalOpen = true; // لیستەکە لەژێر ئەم پەنجەرەیەدا ناگۆڕێت
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
@@ -600,8 +618,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
           ],
         ),
       ),
-    );
-    if (ok != true) return;
+    ).whenComplete(() => _modalOpen = false);
+    if (ok != true || !mounted) return;
+    if (_newDay) return onRefreshAll();
 
     setState(() => _sending = true);
     try {
@@ -980,7 +999,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     if (picked == null) return;
     try {
       // نیشانە نەنێردراوەکان پاش بارکردنەوە دەگەڕێنرێنەوە؛ ئەوەی جێگرەوەی بۆ دانرا ئامادەنەبووە
-      final marks = {..._absent, ?picked.$2};
+      final marks = {if (!_newDay) ..._absent, ?picked.$2};
       final r = await AttendanceService.assignWorker(
         picked.$1.workerId,
         team.key,

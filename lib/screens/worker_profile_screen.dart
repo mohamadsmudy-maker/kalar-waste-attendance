@@ -16,6 +16,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../services/admin_tools.dart';
 import '../services/attendance_service.dart';
+import '../services/digits.dart';
 import '../services/documents_pdf.dart';
 import '../services/file_export.dart';
 import '../services/badge_pdf.dart';
@@ -255,6 +256,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   Future<void> _save() async {
     final w = _w;
     if (w == null) return;
+    final food = _food.text.trim().isEmpty ? 0 : parseDinar(_food.text);
+    if (food == null) return attSnack(context, 'دەرماڵەی خواردن ژمارە نییە', ok: false);
     setState(() => _saving = true);
     try {
       await AttendanceService.saveWorkerProfile(
@@ -265,7 +268,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         hasPhone: _hasPhone,
         foreignWorker: _foreign,
         title: _title.text,
-        foodAllowance: num.tryParse(_food.text.trim()) ?? 0,
+        foodAllowance: food,
         payrollGroup: _group.text,
         payMode: _payMode,
       );
@@ -930,7 +933,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                                 },
                               ),
                             ),
-                            _field(_food, 'دەرماڵەی خواردنی مانگانە (دینار)', keyboard: TextInputType.number, ltr: true),
+                            _field(_food, 'دەرماڵەی خواردنی مانگانە (دینار)', keyboard: TextInputType.number, input: wholeInput, ltr: true),
                             _field(_group, 'پەڕەی تایبەتی مووچە (بەتاڵ = ئاسایی)'),
                           ]),
                         if (_admin && (widget.loader == null || widget.payLoader != null))
@@ -1983,12 +1986,14 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     ),
   );
 
-  Widget _field(TextEditingController c, String label, {TextInputType? keyboard, bool ltr = false, IconData? icon}) =>
+  Widget _field(TextEditingController c, String label,
+          {TextInputType? keyboard, List<TextInputFormatter>? input, bool ltr = false, IconData? icon}) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: TextField(
           controller: c,
           keyboardType: keyboard,
+          inputFormatters: input ?? (keyboard == null ? null : const [LatinDigitsFormatter()]),
           textDirection: ltr ? TextDirection.ltr : null,
           onChanged: (_) => _changed(),
           decoration: _deco(label, icon ?? _iconFor(label)),

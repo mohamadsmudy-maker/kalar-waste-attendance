@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
+import '../../services/digits.dart';
 import '../../services/ops_service.dart' show Vehicle;
 import '../../services/shift_work.dart';
 import '../../theme.dart';
@@ -21,16 +22,10 @@ class ShiftSavedResult {
   final DateTime date;
 }
 
-/// ژمارەی پارە لە خانەیەک (ژمارەی کوردی/عەرەبیش)؛ null = بەتاڵ یان هەڵە
+/// مووچەی مانگانە لە خانەیەک؛ null = بەتاڵ یان هەڵە
 num? parseMoney(String s) {
-  const a = '٠١٢٣٤٥٦٧٨٩', p = '۰۱۲۳۴۵۶۷۸۹';
-  final b = StringBuffer();
-  for (final ch in s.split('')) {
-    final i = a.indexOf(ch), j = p.indexOf(ch);
-    b.write(i >= 0 ? '$i' : (j >= 0 ? '$j' : ch));
-  }
-  final n = int.tryParse(b.toString().replaceAll(RegExp(r'[\s,.٬]'), ''));
-  return n == null || n <= 0 || n > 10000000 ? null : n;
+  final n = parseDinar(s);
+  return n == null || n <= 0 || n > 10000000 ? null : n.round();
 }
 
 class _Pick {
@@ -338,6 +333,7 @@ class _ShiftWorkEntryScreenState extends State<ShiftWorkEntryScreen> {
       key: key,
       controller: c,
       keyboardType: TextInputType.number,
+      inputFormatters: wholeInput,
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
       onChanged: (_) => setState(() {}),

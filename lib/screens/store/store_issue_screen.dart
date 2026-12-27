@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart' show AttendanceService;
+import '../../services/digits.dart';
 import '../../services/store_lot_service.dart' show LotApi;
 import '../../services/store_service.dart';
 import '../../theme.dart';
@@ -209,7 +210,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     ].take(12).toList();
   }
 
-  num? get _q => num.tryParse(_qty.text.trim());
+  num? get _q => parseNum(_qty.text);
 
   bool get _currentOk {
     final q = _q;
@@ -1138,6 +1139,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                 enabled: !_busy,
                 textAlign: TextAlign.center,
                 keyboardType: TextInputType.numberWithOptions(decimal: it.fuel),
+                inputFormatters: decimalInput,
                 onChanged: (_) => setState(() => _err = null),
                 style: TextStyle(fontFamily: AppTheme.display, fontSize: AppText.h1, fontWeight: FontWeight.w800),
                 decoration: storeInput(

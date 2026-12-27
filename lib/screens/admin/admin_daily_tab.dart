@@ -27,9 +27,15 @@ class _DailyTab extends StatefulWidget {
 
 class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin, RefreshOn {
   @override
-  void onRefreshAll() => _load();
+  void onRefreshAll() {
+    if (_onToday && !_isToday) _date = ServerClock.now();
+    _load();
+  }
 
-  DateTime _date = debugDailyDate ?? DateTime.now();
+  DateTime _date = debugDailyDate ?? ServerClock.now();
+
+  /// «ئەمڕۆ» کراوەیە: ئەگەر پەڕەکە تا ڕۆژی دواتر کراوە بمێنێتەوە، خۆی دەچێتە سەر ڕۆژە نوێیەکە
+  bool _onToday = debugDailyDate == null;
   List<AttSubmission>? _subs;
   /// "team/shift" ← لیستی تەواو (بۆ ڕەنگەکان)
   final Map<String, List<AttRosterEntry>> _rosters = {};
@@ -47,9 +53,13 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
     _load();
   }
 
-  bool get _isToday => AttendanceService.ymd(_date) == AttendanceService.ymd(DateTime.now());
+  bool get _isToday => AttendanceService.ymd(_date) == AttendanceService.ymd(ServerClock.now());
+
+  /// ژمارەی دوایین بارکردن: وەڵامی کۆن (مانگ یان ڕۆژێکی تر) کە درەنگ دێت پشتگوێ دەخرێت
+  int _req = 0;
 
   Future<void> _load() async {
+    final req = ++_req, date = _date;
     setState(() {
       _error = false;
       _subs = null;
@@ -57,31 +67,31 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
     });
     try {
       if (debugDailyLoader case final load?) {
-        final (subs, rosters) = await load(_date);
-        if (!mounted) return;
+        final (subs, rosters) = await load(date);
+        if (!mounted || req != _req) return;
         setState(() {
           _subs = subs;
           _rosters.addAll(rosters);
         });
         return;
       }
-      final subs = await AttendanceService.submissions(_date);
+      final subs = await AttendanceService.submissions(date);
       final rosters = <String, List<AttRosterEntry>>{};
       await Future.wait([
         for (final t in widget.teams)
           for (final s in widget.shifts)
-            AttendanceService.roster(t.key, s.key, date: _date).then((r) {
+            AttendanceService.roster(t.key, s.key, date: date).then((r) {
               if (r.isNotEmpty) rosters['${t.key}/${s.key}'] = r;
             }),
       ]);
-      if (!mounted) return;
+      if (!mounted || req != _req) return;
       setState(() {
         _subs = subs;
         _rosters.addAll(rosters);
       });
     } catch (e) {
       debugPrint('⚠️ att daily: $e');
-      if (mounted) setState(() => _error = true);
+      if (mounted && req == _req) setState(() => _error = true);
     }
   }
 
@@ -96,13 +106,15 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
 
   void _shiftDay(int d) {
     setState(() => _date = _date.add(Duration(days: d)));
+    _onToday = _isToday;
     _load();
   }
 
   Future<void> _pickDay() async {
-    final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2025), lastDate: DateTime.now());
+    final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2025), lastDate: ServerClock.now());
     if (d != null) {
       setState(() => _date = d);
+      _onToday = _isToday;
       _load();
     }
   }

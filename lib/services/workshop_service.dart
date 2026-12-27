@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'digits.dart';
 import 'once.dart';
 import 'outbox.dart';
 
@@ -29,7 +30,7 @@ const repairKinds = <String, String>{
 
 /// ستیکەری ئۆتۆمبێل: KV:5 یان KV-0005
 int? vehicleIdFromQr(String raw) {
-  final m = RegExp(r'^\s*KV[:\-]0*(\d{1,12})\s*$', caseSensitive: false).firstMatch(raw);
+  final m = RegExp(r'^\s*KV[:\-]0*(\d{1,12})\s*$', caseSensitive: false).firstMatch(latinDigits(raw));
   return m == null ? null : int.tryParse(m.group(1)!);
 }
 

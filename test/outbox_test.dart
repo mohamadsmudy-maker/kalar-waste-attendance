@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/services/outbox.dart';
 import 'package:kalar_waste_attendance/services/store_lot_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 void main() {
   setUp(() async {
@@ -69,6 +70,42 @@ void main() {
     await Outbox.clearFailed();
     expect(Outbox.failed.value, isEmpty);
     Outbox.debugSender = null;
+  });
+
+  test('a busy server does not reject kept work, but it cannot block the rest for ever', () async {
+    addTearDown(() {
+      Outbox.debugSender = null;
+      Outbox.patienceWithServer = const Duration(minutes: 30);
+    });
+    final sent = <String>[];
+    var busy = true;
+    Outbox.debugSender = (op) async {
+      if (busy && op.label == 'یەکەم') throw const PostgrestException(message: 'timeout', code: '57014');
+      sent.add(op.label);
+      return 'ok';
+    };
+    for (final l in ['یەکەم', 'دووەم']) {
+      await Outbox.add(label: l, call: const {'rpc': 'store_issue', 'params': {}});
+    }
+    expect(await Outbox.flush(), isFalse);
+    expect(Outbox.pending.value, 2, reason: 'both wait, in order');
+    expect(Outbox.failed.value, isEmpty);
+    busy = false;
+    expect(await Outbox.flush(), isTrue);
+    expect(sent, ['یەکەم', 'دووەم']);
+
+    // هەرگیز سەرناکەوێت: دوای ماوەیەک دەچێتە لیستی ڕەتکراوەکان
+    sent.clear();
+    busy = true;
+    Outbox.patienceWithServer = Duration.zero;
+    for (final l in ['یەکەم', 'دووەم']) {
+      await Outbox.add(label: l, call: const {'rpc': 'store_issue', 'params': {}});
+    }
+    await Outbox.flush();
+    expect(sent, ['دووەم']);
+    expect(Outbox.pending.value, 0);
+    expect(Outbox.failed.value.single.$1, 'یەکەم');
+    await Outbox.clearFailed();
   });
 
   test('a lot hand-out without internet is queued as store_lot_give', () async {

@@ -31,6 +31,23 @@ bool isNetworkError(Object e) {
       s.contains('AuthRetryableFetchException');
 }
 
+/// هەڵەیەکی کاتی: ئینتەرنێت نییە، یان سێرڤەر خۆی سەرقاڵە (statement timeout، deadlock، 429، 5xx) یان
+/// کلیلی چوونەژوورەوە بەسەرچووە. سێرڤەر کارەکەی ڕەت نەکردووەتەوە، بۆیە کاری هەڵگیراو دەبێت بمێنێتەوە.
+bool isTemporaryError(Object e) {
+  if (isNetworkError(e) || e is AuthException) return true;
+  final code = switch (e) {
+    PostgrestException(:final code) => code ?? '',
+    StorageException(:final statusCode) => statusCode ?? '',
+    _ => '',
+  };
+  // کۆدی HTTP (وەڵامێک کە JSON نەبوو)
+  if (code.length == 3) return const {'401', '408', '425', '429'}.contains(code) || code.startsWith('5');
+  return code.startsWith('PGRST0') || // PostgREST ناگاتە بنکەی داتا
+      code.startsWith('PGRST3') || // کلیلی چوونەژوورەوە
+      code == '55P03' || // lock_timeout
+      (code.length == 5 && const {'08', '40', '53', '57', '58'}.contains(code.substring(0, 2)));
+}
+
 class OfflineCache {
   OfflineCache._();
 
@@ -276,10 +293,10 @@ class OfflineQueue {
           lastResult.value = ('${s.team}/${s.shift}', r);
           done.add(s);
         } catch (e) {
-          if (!isNetworkError(e)) {
+          if (!isTemporaryError(e)) {
             lastResult.value = ('${s.team}/${s.shift}', 'error');
             done.add(s);
-          } // هەڵەی ئینتەرنێت: دەمێنێتەوە بۆ جاری داهاتوو
+          } // ئینتەرنێت نییە یان سێرڤەر سەرقاڵە: دەمێنێتەوە بۆ جاری داهاتوو
         }
       }
       // تەنها ئەوانەی نێردران لادەبرێن؛ ئەوەی لە کاتی ناردندا زیاد کرا (یان نوێ کرایەوە) دەمێنێت

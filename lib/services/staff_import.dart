@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'attendance_service.dart';
+import 'digits.dart';
 import 'once.dart';
 import 'payroll_import.dart' show importKey;
 import 'xlsx_reader.dart';
@@ -78,16 +79,6 @@ class StaffPlan {
   bool get ok => errors.isEmpty;
 }
 
-String _digits(String s) {
-  const a = '٠١٢٣٤٥٦٧٨٩', p = '۰۱۲۳۴۵۶۷۸۹';
-  final b = StringBuffer();
-  for (final ch in s.split('')) {
-    final i = a.indexOf(ch), j = p.indexOf(ch);
-    b.write(i >= 0 ? '$i' : j >= 0 ? '$j' : ch);
-  }
-  return b.toString();
-}
-
 String _text(Object? v) {
   if (v == null) return '';
   if (v is num) return v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
@@ -96,7 +87,7 @@ String _text(Object? v) {
 
 String staffPhone(Object? v) {
   if (v == null) return '';
-  var d = _digits(v is num ? v.toStringAsFixed(0) : '$v').replaceAll(RegExp(r'\D'), '');
+  var d = latinDigits(v is num ? v.toStringAsFixed(0) : '$v').replaceAll(RegExp(r'\D'), '');
   if (d.length == 10 && d.startsWith('7')) d = '0$d';
   return d;
 }
@@ -216,7 +207,7 @@ StaffPlan _plan(
     final line = r + 1;
     String cell(int c) => c < 0 ? '' : _text(sh.cell(r, c));
     final name = cell(cName);
-    final idText = _digits(cell(cId));
+    final idText = latinDigits(cell(cId));
     if (name.isEmpty && idText.isEmpty) continue;
     final id = int.tryParse(idText);
     final before = id == null ? null : byId[id];
@@ -270,9 +261,9 @@ StaffPlan _plan(
     for (final MapEntry(key: k, value: c) in cShift.entries) {
       final raw = sh.cell(r, c);
       if (raw == null || _text(raw).isEmpty) continue;
-      final t = _digits(_text(raw));
+      final t = latinDigits(_text(raw));
       final usd = t.contains(r'$');
-      final n = raw is num ? raw : num.tryParse(t.replaceAll(RegExp(r'[^\d.]'), ''));
+      final n = raw is num ? raw : parseDinar(t.replaceAll(RegExp(r'[^\d.]'), ''));
       if (n == null || n < 0 || n > 100000000) {
         bad = 'مووچەی ${shiftLabel(k)} ژمارە نییە: «${_text(raw)}»';
         break;

@@ -32,14 +32,18 @@ class _HolidaysCardState extends State<HolidaysCard> {
     _load();
   }
 
+  /// ژمارەی دوایین بارکردن: وەڵامی ساڵێکی کۆن کە درەنگ دێت پشتگوێ دەخرێت
+  int _req = 0;
+
   Future<void> _load() async {
+    final req = ++_req;
     setState(() => _error = false);
     try {
       final items = await (widget.loader ?? (y) => AttendanceService.holidays(year: y))(_year);
-      if (mounted) setState(() => _items = items);
+      if (mounted && req == _req) setState(() => _items = items);
     } catch (e) {
       debugPrint('⚠️ holidays: $e');
-      if (mounted) setState(() => _error = true);
+      if (mounted && req == _req) setState(() => _error = true);
     }
   }
 

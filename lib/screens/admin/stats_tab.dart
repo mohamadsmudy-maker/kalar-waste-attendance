@@ -89,7 +89,12 @@ class StatsTab extends StatefulWidget {
 }
 
 class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin, RefreshOn {
-  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  static DateTime _nowMonth() => DateTime(DateTime.now().year, DateTime.now().month);
+
+  DateTime _month = _nowMonth();
+
+  /// مانگی ئێستا لە دوایین نوێکردنەوەدا: ئەگەر مانگێکی نوێ دەستی پێکرد، پەڕە کراوەکە دەچێتە سەری
+  DateTime _current = _nowMonth();
   MonthStats? _s;
   bool _error = false;
 
@@ -129,7 +134,15 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin,
   }
 
   @override
-  void onRefreshAll() => _refresh();
+  void onRefreshAll() {
+    final now = _nowMonth();
+    if (_month == _current && now != _current) {
+      _month = now;
+      _s = null;
+    }
+    _current = now;
+    _refresh();
+  }
 
   Future<void> _refresh() async {
     setState(() => _tick++);

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/services/offline_cache.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException, PostgrestException;
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -82,5 +83,53 @@ void main() {
     await OfflineQueue.flush();
     expect(sent, ['morning[1]', 'evening[7]', 'morning[9]']);
     expect(OfflineQueue.pending.value, 0);
+  });
+
+  test('temporary: a busy server or an expired sign-in, not a refusal', () {
+    for (final e in <Object>[
+      const SocketException('Failed host lookup'),
+      const AuthException('Invalid Refresh Token'),
+      for (final c in ['57014', '40P01', '53300', '55P03', '08006', 'PGRST003', 'PGRST301', '500', '503', '429', '401'])
+        PostgrestException(message: 'x', code: c),
+    ]) {
+      expect(isTemporaryError(e), isTrue, reason: '$e');
+    }
+    for (final e in <Object>[
+      Exception('forbidden'),
+      const PostgrestException(message: 'x'),
+      for (final c in ['P0001', '23514', '22P02', '42501', 'PGRST202', '400', '403', '404'])
+        PostgrestException(message: 'x', code: c),
+    ]) {
+      expect(isTemporaryError(e), isFalse, reason: '$e');
+    }
+  });
+
+  test('a kept list survives a busy server; only a real refusal drops it', () async {
+    Object? fail = const PostgrestException(message: 'canceling statement due to statement timeout', code: '57014');
+    final sent = <List<int>>[];
+    OfflineQueue.sender = (s) async {
+      if (fail case final e?) throw e;
+      sent.add(s.absent);
+      return 'ok';
+    };
+    OfflineQueue.lastResult.value = null;
+    await OfflineQueue.add(PendingSubmission(
+        team: 'street', shift: 'morning', absent: [2], date: '2026-12-27', savedAt: DateTime(2026, 12, 27, 8)));
+    await OfflineQueue.flush();
+    expect(OfflineQueue.pending.value, 1, reason: 'kept: the server did not refuse it');
+    expect(OfflineQueue.lastResult.value, isNull, reason: 'nothing to tell the supervisor yet');
+    fail = null;
+    await OfflineQueue.flush();
+    expect(sent, [
+      [2],
+    ]);
+    expect(OfflineQueue.pending.value, 0);
+
+    fail = const PostgrestException(message: 'bad data', code: '23514');
+    await OfflineQueue.add(PendingSubmission(
+        team: 'street', shift: 'morning', absent: [3], date: '2026-12-27', savedAt: DateTime(2026, 12, 27, 9)));
+    await OfflineQueue.flush();
+    expect(OfflineQueue.pending.value, 0);
+    expect(OfflineQueue.lastResult.value, ('street/morning', 'error'));
   });
 }

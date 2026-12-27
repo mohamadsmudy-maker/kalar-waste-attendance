@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'attendance_service.dart' show AttendanceService;
+import 'digits.dart';
 import 'once.dart';
 import 'payroll_import.dart' show importKey;
 import 'xlsx_reader.dart';
@@ -126,16 +127,6 @@ class ImportPlan {
 
 // ═══════════════════════════════ دەق و ژمارە ═══════════════════════════════
 
-String importDigits(String s) {
-  const a = '٠١٢٣٤٥٦٧٨٩', p = '۰۱۲۳۴۵۶۷۸۹';
-  final b = StringBuffer();
-  for (final ch in s.split('')) {
-    final i = a.indexOf(ch), j = p.indexOf(ch);
-    b.write(i >= 0 ? '$i' : j >= 0 ? '$j' : ch);
-  }
-  return b.toString();
-}
-
 String _text(Object? v) {
   if (v == null) return '';
   if (v is num) return v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
@@ -144,7 +135,7 @@ String _text(Object? v) {
 
 String importPhone(Object? v) {
   if (v == null) return '';
-  var d = importDigits(v is num ? v.toStringAsFixed(0) : '$v').replaceAll(RegExp(r'\D'), '');
+  var d = latinDigits(v is num ? v.toStringAsFixed(0) : '$v').replaceAll(RegExp(r'\D'), '');
   if (d.length == 10 && d.startsWith('7')) d = '0$d';
   return d;
 }
@@ -159,7 +150,7 @@ DateTime? importDate(Object? v) {
     final d = DateTime.utc(1899, 12, 30).add(Duration(days: v.floor()));
     return DateTime(d.year, d.month, d.day);
   }
-  final s = importDigits('$v').trim();
+  final s = latinDigits('$v').trim();
   if (s.isEmpty) return null;
   var m = RegExp(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})').firstMatch(s);
   if (m != null) return _date(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
@@ -295,7 +286,7 @@ ImportPlan _plan(ImportSpec spec, XlsxSheet sh, int headRow, List<String> head) 
   rows:
   for (var r = headRow + 1; r < sh.rows.length; r++) {
     final line = r + 1;
-    final idText = importDigits(_text(sh.cell(r, cId)));
+    final idText = latinDigits(_text(sh.cell(r, cId)));
     final empty = idText.isEmpty && [for (final c in cols.values) if (c >= 0) _text(sh.cell(r, c))].every((t) => t.isEmpty);
     if (empty) continue;
     final before = idText.isEmpty ? null : byId[idText];
@@ -337,7 +328,7 @@ ImportPlan _plan(ImportSpec spec, XlsxSheet sh, int headRow, List<String> head) 
             continue rows;
           }
           // ژمارەی کوردی (٤٥٦) وەک ژمارەی ئاسایی هەڵدەگیرێت
-          values[f.key] = importDigits(t);
+          values[f.key] = latinDigits(t);
         case ImportType.phone:
           final p = importPhone(raw);
           if (p.length < 7 || p.length > f.max) {
@@ -346,7 +337,7 @@ ImportPlan _plan(ImportSpec spec, XlsxSheet sh, int headRow, List<String> head) 
           }
           values[f.key] = p;
         case ImportType.integer || ImportType.number:
-          final n = raw is num ? raw : num.tryParse(importDigits(t).replaceAll(RegExp(r'[^\d.\-]'), ''));
+          final n = raw is num ? raw : num.tryParse(latinDigits(t).replaceAll(RegExp(r'[^\d.\-]'), ''));
           final bad = n == null ||
               (f.type == ImportType.integer && n != n.roundToDouble()) ||
               (f.min != null && n < f.min!) ||

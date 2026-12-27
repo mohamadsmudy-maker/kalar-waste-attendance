@@ -14,6 +14,7 @@ import '../../services/admin_tools.dart';
 import '../../services/push_service.dart';
 import '../../services/attendance_service.dart';
 import '../../services/backup_service.dart';
+import '../../services/digits.dart';
 import '../../services/features.dart';
 import '../../services/guides_pdf.dart';
 import '../../services/ops_service.dart';
@@ -163,6 +164,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
           TextField(
             controller: buildCtl,
             keyboardType: TextInputType.number,
+            inputFormatters: wholeInput,
             decoration: const InputDecoration(labelText: 'ژمارەی وەشان (build)'),
           ),
           const SizedBox(height: 8),
@@ -178,8 +180,9 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         ],
       ),
     );
-    final build = int.tryParse(buildCtl.text.trim());
-    if (ok != true || build == null || !mounted) return;
+    final build = parseWhole(buildCtl.text);
+    if (ok != true || !mounted) return;
+    if (build == null) return attSnack(context, 'ژمارەی وەشان (build) نەنووسراوە', ok: false);
     setState(() => _publishing = true);
     try {
       final r = await UpdateService.publish(await file.readAsBytes(), build, notes: notesCtl.text.trim());

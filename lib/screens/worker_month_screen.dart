@@ -65,17 +65,21 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
     _load();
   }
 
+  /// ژمارەی دوایین بارکردن: وەڵامی کۆن (مانگ یان ڕۆژێکی تر) کە درەنگ دێت پشتگوێ دەخرێت
+  int _req = 0;
+
   Future<void> _load() async {
+    final req = ++_req;
     setState(() {
       _error = false;
       _days = null;
     });
     try {
       final d = await _loader(widget.workerId, _month);
-      if (mounted) setState(() => _days = d);
+      if (mounted && req == _req) setState(() => _days = d);
     } catch (e) {
       debugPrint('⚠️ worker month: $e');
-      if (mounted) setState(() => _error = true);
+      if (mounted && req == _req) setState(() => _error = true);
     }
   }
 
@@ -87,9 +91,10 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
   String _shiftName(String key) => widget.shifts.where((s) => s.key == key).map((s) => s.name).firstOrNull ?? key;
 
   Future<void> _exportPdf({required bool year}) async {
+    final month = _month;
     setState(() => _pdf = true);
     try {
-      final months = year ? [for (var m = 1; m <= 12; m++) DateTime(_month.year, m)] : [_month];
+      final months = year ? [for (var m = 1; m <= 12; m++) DateTime(month.year, m)] : [month];
       final data = <DateTime, List<DayStatus>>{};
       for (final m in months) {
         data[m] = await _loader(widget.workerId, m);
@@ -99,7 +104,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
         teamName: widget.teamName,
         months: data,
         shiftName: _shiftName,
-        title: year ? 'ساڵی ${_month.year}' : 'مانگی ${_ym(_month)}',
+        title: year ? 'ساڵی ${month.year}' : 'مانگی ${_ym(month)}',
       );
     } catch (e) {
       debugPrint('⚠️ calendar pdf: $e');

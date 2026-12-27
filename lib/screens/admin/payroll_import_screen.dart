@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/attendance_service.dart';
+import '../../services/digits.dart';
 import '../../services/file_export.dart';
 import '../../services/payroll_import.dart';
 import '../../services/xlsx_reader.dart';
@@ -49,7 +50,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
     super.dispose();
   }
 
-  num get _rateValue => num.tryParse(_rate.text.replaceAll(',', '').trim()) ?? 0;
+  num get _rateValue => parseDinar(_rate.text) ?? 0;
 
   Future<void> _pick() async {
     final f = await openFile(acceptedTypeGroups: const [
@@ -321,7 +322,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
             TextField(
               controller: _rate,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
+              inputFormatters: [const LatinDigitsFormatter(), FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
               onChanged: (_) => setState(() => _check = null),
               decoration: InputDecoration(
                 labelText: 'نرخی دۆلار (دینار بۆ 1\$)',

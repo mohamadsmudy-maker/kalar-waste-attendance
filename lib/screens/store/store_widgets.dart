@@ -5,8 +5,8 @@
 //   • StoreQtyInput     خانەی بڕ بە دوگمەی − / + و دوگمەی خێرا (10، 50، 100…)
 //   • StoreStockPreview ئێستا ← دواتر، بە ژمارەی گۆڕان
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../../services/digits.dart';
 import '../../services/store_service.dart';
 import '../../theme.dart';
 import 'store_screen.dart' show storeItemIcon;
@@ -250,7 +250,7 @@ class StoreQtyInput extends StatelessWidget {
   final VoidCallback? onSubmitted;
   final FocusNode? focusNode;
 
-  num get _v => num.tryParse(controller.text.trim()) ?? 0;
+  num get _v => parseNum(controller.text) ?? 0;
 
   void _set(num v) {
     var n = v < 0 ? 0 : v;
@@ -294,9 +294,7 @@ class StoreQtyInput extends StatelessWidget {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                ],
+                inputFormatters: decimalInput,
                 textInputAction: TextInputAction.done,
                 onChanged: (_) => onChanged?.call(),
                 onSubmitted: (_) => onSubmitted?.call(),

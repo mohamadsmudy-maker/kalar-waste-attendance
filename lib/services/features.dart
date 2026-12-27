@@ -73,6 +73,9 @@ class Features {
   /// 📍 هەر ستافێک کە خاڵی بۆ دانراوە، تەنها لە ناو بازنەکەیەوە ئامادەبوون دەنێرێت
   bool get attendancePoint => on('attendance_point');
 
+  /// 🧮 ڕۆژی کار لە لیستی ئامادەبوونەوە: ڕۆژی بێ لیست پارەی نییە
+  bool get payByDays => on('pay_by_days');
+
   bool get locationTracking => on('location_tracking');
   Duration get locationInterval => Duration(minutes: number('location_interval').clamp(5, 120));
   bool get checkinSelfie => on('checkin_selfie');

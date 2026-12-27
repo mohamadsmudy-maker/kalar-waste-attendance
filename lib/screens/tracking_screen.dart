@@ -356,7 +356,11 @@ class _TrackingScreenState extends State<TrackingScreen> {
     super.dispose();
   }
 
+  /// ژمارەی دوایین بارکردن: وەڵامی کۆن (ڕۆژ یان تیمێکی تر) کە درەنگ دێت پشتگوێ دەخرێت
+  int _req = 0;
+
   Future<void> _load() async {
+    final req = ++_req;
     setState(() {
       _error = false;
       _items = null;
@@ -388,7 +392,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 ? Future.value(<AttendancePoint>[])
                 : AttendancePointService.list().catchError((Object _) => <AttendancePoint>[]),
       ]);
-      if (mounted) {
+      if (mounted && req == _req) {
         setState(() {
           final (list, extra) = dedupeOverview(r[0] as List<DutyOverview>);
           _items = list;
@@ -408,7 +412,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
       }
     } catch (e) {
       debugPrint('⚠️ duty overview: $e');
-      if (mounted) setState(() => _error = true);
+      if (mounted && req == _req) setState(() => _error = true);
     }
   }
 

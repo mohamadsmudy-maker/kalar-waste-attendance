@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'attendance_service.dart';
+import 'digits.dart';
 import 'once.dart';
 import 'outbox.dart';
 
@@ -398,7 +399,8 @@ DateTime? _parseDay(String s) {
   return DateTime(y, m, d);
 }
 
-String _normName(String s) => s.trim().replaceAll(RegExp(r'\s+'), ' ').replaceAll('ي', 'ی').replaceAll('ك', 'ک').replaceAll('ە', 'ه');
+/// ناو بۆ بەراورد: بۆشایی و پیتی عەرەبی/کوردی یەک دەخرێن
+String normName(String s) => s.trim().replaceAll(RegExp(r'\s+'), ' ').replaceAll('ي', 'ی').replaceAll('ك', 'ک').replaceAll('ە', 'ه');
 
 /// 📋 خوێندنەوەی لیست (هەر ڕیزێک ئۆتۆمبێلێک؛ خانەکان بە Tab، کۆما یان | جیا دەکرێنەوە):
 ///   ناو | تابلۆ | جۆر | شۆفێر | مۆدێل | ساڵ | کۆتایی ساڵانە
@@ -430,23 +432,23 @@ List<VehicleDraft> parseVehicleLines(String text, {List<AttWorker> workers = con
     var kind = 'compactor';
     if (kt.isNotEmpty) {
       kind = vehicleKinds.entries
-              .where((e) => e.key == kt.toLowerCase() || _normName(e.value) == _normName(kt) || _normName(kt).contains(_normName(e.value)))
+              .where((e) => e.key == kt.toLowerCase() || normName(e.value) == normName(kt) || normName(kt).contains(normName(e.value)))
               .map((e) => e.key)
               .firstOrNull ??
           'other';
     } else {
-      final n = _normName(name);
-      kind = vehicleKinds.entries.where((e) => e.key != 'other' && n.contains(_normName(e.value))).map((e) => e.key).firstOrNull ?? 'compactor';
+      final n = normName(name);
+      kind = vehicleKinds.entries.where((e) => e.key != 'other' && n.contains(normName(e.value))).map((e) => e.key).firstOrNull ?? 'compactor';
     }
     // شۆفێر: بە ناو یان ژمارەی مۆبایل
-    final dt = at(3);
+    final dt = latinDigits(at(3));
     AttWorker? driver;
     String? warning;
     if (dt.isNotEmpty) {
       final digits = dt.replaceAll(RegExp(r'\D'), '');
       final byPhone = digits.length >= 7 ? workers.where((w) => w.phone.replaceAll(RegExp(r'\D'), '').endsWith(digits.substring(digits.length - 7))).toList() : <AttWorker>[];
-      final byName = workers.where((w) => _normName(w.name) == _normName(dt)).toList();
-      final loose = byName.isEmpty && byPhone.isEmpty ? workers.where((w) => _normName(w.name).contains(_normName(dt))).toList() : <AttWorker>[];
+      final byName = workers.where((w) => normName(w.name) == normName(dt)).toList();
+      final loose = byName.isEmpty && byPhone.isEmpty ? workers.where((w) => normName(w.name).contains(normName(dt))).toList() : <AttWorker>[];
       final cands = byPhone.isNotEmpty ? byPhone : (byName.isNotEmpty ? byName : loose);
       if (cands.length == 1) {
         driver = cands.first;
@@ -454,13 +456,13 @@ List<VehicleDraft> parseVehicleLines(String text, {List<AttWorker> workers = con
         warning = cands.isEmpty ? 'شۆفێری «$dt» نەدۆزرایەوە — بێ شۆفێر زیاد دەکرێت' : 'چەند کەس بە ناوی «$dt» هەن — بێ شۆفێر زیاد دەکرێت';
       }
     }
-    final yt = at(5);
+    final yt = latinDigits(at(5));
     final year = yt.isEmpty ? null : int.tryParse(yt.replaceAll(RegExp(r'\D'), ''));
-    final annual = _parseDay(at(6));
+    final annual = _parseDay(latinDigits(at(6)));
     String? error;
     if (plate != null && plate.length > 30) error = 'ژمارەی تابلۆ زۆر درێژە';
     if (plate != null && seen.contains(plate.replaceAll(' ', ''))) error = 'ئەم تابلۆیە پێشتر هەیە';
-    if (year != null && (year < 1950 || year > 2100)) error = 'ساڵ هەڵەیە';
+    if (yt.isNotEmpty && (year == null || year < 1950 || year > 2100)) error = 'ساڵ هەڵەیە';
     if (at(6).isNotEmpty && annual == null) warning = 'ڕێکەوتی ساڵانە نەخوێندرایەوە (نموونە: 2027-03-15)';
     if (plate != null) seen.add(plate.replaceAll(' ', ''));
     out.add(VehicleDraft(

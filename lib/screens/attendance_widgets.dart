@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../services/attendance_service.dart';
+import '../services/digits.dart';
 import '../services/fine_doc_pdf.dart';
 import '../services/duty_service.dart' show WorkerShift;
 import '../widgets/att_alert.dart';
@@ -899,8 +900,11 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
     });
   }
 
+  /// ڕۆژ یان دینار؛ null = نەنووسراوە
+  num? get _typed => _days ? parseNum(_amount.text) : parseDinar(_amount.text);
+
   Future<void> _save() async {
-    final amount = num.tryParse(_amount.text.replaceAll(',', '').trim());
+    final amount = _typed;
     if (_days) {
       if (amount == null || amount <= 0 || amount > 31) {
         attSnack(context, 'ژمارەی ڕۆژەکان بنووسە (1 تا 31)', ok: false);
@@ -1158,9 +1162,9 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
           enabled: !locked,
           textAlign: TextAlign.center,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [
-            _days ? FilteringTextInputFormatter.allow(RegExp(r'^\d{0,2}(\.5?)?')) : FilteringTextInputFormatter.digitsOnly,
-          ],
+          inputFormatters: _days
+              ? [const LatinDigitsFormatter(), FilteringTextInputFormatter.allow(RegExp(r'^\d{0,2}(\.5?)?'))]
+              : wholeInput,
           style: TextStyle(fontSize: AppText.h1, fontWeight: FontWeight.w900, color: locked ? AppColors.ink : _accent),
           decoration: InputDecoration(
             labelText: _days ? null : 'بڕ (دینار)',
@@ -1321,7 +1325,7 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
   @override
   Widget build(BuildContext context) {
     final reasons = _reasons;
-    final amount = num.tryParse(_amount.text.replaceAll(',', '').trim());
+    final amount = _typed;
     final saveLabel = _deduction
         ? (amount != null && amount > 0 ? 'تۆمارکردنی لێبڕین • ${AttendanceService.money(amount)}' : 'تۆمارکردنی لێبڕین')
         : (widget.admin ? 'تۆمارکردنی ئیزافی' : 'ناردنی ئیزافی بۆ سەرپەرشتیار');
@@ -1549,7 +1553,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
     final shifts = [
       for (final s in widget.shifts)
         if (_on[s.key] == true)
-          AttShiftSalary(s.key, num.tryParse(_salary[s.key]!.text.trim()) ?? 0, currency: _currency[s.key]!),
+          AttShiftSalary(s.key, parseDinar(_salary[s.key]!.text) ?? 0, currency: _currency[s.key]!),
     ];
     if (shifts.isEmpty) {
       attSnack(context, 'لانیکەم یەک شەفت هەڵبژێرە', ok: false);
@@ -1662,7 +1666,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
           final field = TextField(
               controller: _salary[s.key],
               keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              inputFormatters: wholeInput,
               decoration: _dec('مووچەی مانگانەی ${s.name}', Icons.payments_rounded),
             );
           // دینار یان دۆلار (دۆلار بە نرخی هەر مانگێک دەکرێتە دینار)
@@ -1731,6 +1735,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
                         controller: _phone,
                         enabled: widget.editableName,
                         keyboardType: TextInputType.phone,
+                        inputFormatters: const [LatinDigitsFormatter()],
                         maxLength: 30,
                         textDirection: TextDirection.ltr,
                         textAlign: TextAlign.right,

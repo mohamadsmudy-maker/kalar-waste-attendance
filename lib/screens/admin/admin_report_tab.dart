@@ -13,6 +13,12 @@ Future<List<AttReportRow>> Function(DateTime month)? debugReportLoader;
 @visibleForTesting
 List<AttAdjustment> debugReportAdjustments = const [];
 
+/// بۆ تاقیکردنەوە: لیستە نێردراو و نەنێردراوەکانی مانگێک، و داخستنی مانگ
+@visibleForTesting
+Future<MonthLists> Function(DateTime month)? debugMonthLists;
+@visibleForTesting
+Future<String> Function(DateTime month)? debugCloseMonth;
+
 class _ReportTab extends StatefulWidget {
   const _ReportTab({required this.teams, required this.shifts});
 
@@ -60,7 +66,11 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     _load();
   }
 
+  /// ژمارەی دوایین بارکردن: وەڵامی کۆن (مانگ یان ڕۆژێکی تر) کە درەنگ دێت پشتگوێ دەخرێت
+  int _req = 0;
+
   Future<void> _load() async {
+    final req = ++_req, month = _month;
     setState(() {
       _error = false;
       _rows = null;
@@ -68,46 +78,68 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     try {
       final dbg = debugReportLoader;
       final r = dbg != null
-          ? <Object>[await dbg(_month), debugReportAdjustments, <ClosedMonth>[]]
+          ? <Object>[await dbg(month), debugReportAdjustments, <ClosedMonth>[]]
           : await Future.wait<Object>([
-              AttendanceService.monthReport(_month),
-              AttendanceService.adjustments(_month),
+              AttendanceService.monthReport(month),
+              AttendanceService.adjustments(month),
               MonthLock.list().catchError((Object _) => <ClosedMonth>[]),
             ]);
-      if (!mounted) return;
+      if (!mounted || req != _req) return;
       setState(() {
         _rows = r[0] as List<AttReportRow>;
         _adj = r[1] as List<AttAdjustment>;
         _closed = (r[2] as List<ClosedMonth>)
-            .where((c) => c.month.year == _month.year && c.month.month == _month.month)
+            .where((c) => c.month.year == month.year && c.month.month == month.month)
             .firstOrNull;
       });
     } catch (e) {
       debugPrint('⚠️ att report: $e');
-      if (mounted) setState(() => _error = true);
+      if (mounted && req == _req) setState(() => _error = true);
     }
   }
 
   Future<void> _toggleLock() async {
-    final ym = '${_month.month}/${_month.year}';
+    final month = _month;
+    final ym = '${month.month}/${month.year}';
     final closing = _closed == null;
+    // پێش داخستن: ئایا هەموو لیستەکان نێردراون؟ null = نەتوانرا بپشکنرێت
+    MonthLists? lists;
+    if (closing) {
+      setState(() => _locking = true);
+      try {
+        lists = await (debugMonthLists ?? MonthLists.load)(month);
+      } catch (e) {
+        debugPrint('⚠️ month lists: $e');
+      }
+      if (!mounted) return;
+      setState(() => _locking = false);
+      if (month != _month) return; // لەو کاتەدا مانگێکی تر هەڵبژێردرا
+    }
+    final warn = closing && (lists == null || (lists.missing > 0 && !lists.imported));
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AttAlert(
-        icon: Icon(closing ? Icons.lock_rounded : Icons.lock_open_rounded, size: 36),
+        icon: Icon(closing ? Icons.lock_rounded : Icons.lock_open_rounded, size: 36, color: warn ? AppColors.warn : null),
         title: Text(closing ? 'داخستنی مانگی $ym' : 'کردنەوەی مانگی $ym'),
-        content: Text(closing
-            ? 'دوای داخستن هیچ کەسێک (تەنانەت سەرپەرشتیاریش) ناتوانێت ئامادەنەبوون، لێبڕین، ئیزافی، مۆڵەت یان گواستنەوەی ئەم مانگە بگۆڕێت.\n\n'
-                'لیستی مووچەکە وەک ئێستا هەڵدەگیرێت و Excelـەکەی هەمیشە هەمان دەبێت، تەنانەت ئەگەر دواتر مووچەی کەسێک بگۆڕیت.\n\n'
-                'دوای داخستن، دانی مووچە بە سکانی QR کارا دەبێت.'
-            : 'ئەگەر بیکەیتەوە گۆڕانکاری دەکرێت و لیستی مووچە دووبارە دەژمێردرێتەوە (بە مووچەی ئێستا). '
+        content: closing
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (warn) ...[_missingLists(lists), const SizedBox(height: 14)],
+                const Text(
+                    'دوای داخستن هیچ کەسێک (تەنانەت سەرپەرشتیاریش) ناتوانێت ئامادەنەبوون، لێبڕین، ئیزافی، مۆڵەت یان گواستنەوەی ئەم مانگە بگۆڕێت.\n\n'
+                    'لیستی مووچەکە وەک ئێستا هەڵدەگیرێت و Excelـەکەی هەمیشە هەمان دەبێت، تەنانەت ئەگەر دواتر مووچەی کەسێک بگۆڕیت.\n\n'
+                    'دوای داخستن، دانی مووچە بە سکانی QR کارا دەبێت.'),
+              ])
+            : const Text('ئەگەر بیکەیتەوە گۆڕانکاری دەکرێت و لیستی مووچە دووبارە دەژمێردرێتەوە (بە مووچەی ئێستا). '
                 'ئەمە لە تۆماری گۆڕانکارییەکان دەنووسرێت.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('نەخێر')),
           FilledButton(
-            style: closing ? null : FilledButton.styleFrom(backgroundColor: AppColors.fill(attRed)),
+            key: const Key('month-lock-yes'),
+            style: closing && !warn
+                ? null
+                : FilledButton.styleFrom(backgroundColor: AppColors.fill(closing ? AppColors.warn : attRed)),
             onPressed: () => Navigator.pop(c, true),
-            child: Text(closing ? 'دایبخە' : 'بیکەرەوە'),
+            child: Text(!closing ? 'بیکەرەوە' : (warn ? 'هەر دایبخە' : 'دایبخە')),
           ),
         ],
       ),
@@ -115,7 +147,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     if (ok != true || !mounted) return;
     setState(() => _locking = true);
     try {
-      final r = closing ? await MonthLock.close(_month) : await MonthLock.reopen(_month);
+      final r = closing ? await (debugCloseMonth ?? MonthLock.close)(month) : await MonthLock.reopen(month);
       if (!mounted) return;
       attSnack(
           context,
@@ -134,6 +166,48 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     } finally {
       if (mounted) setState(() => _locking = false);
     }
+  }
+
+  /// ⚠️ لیستە نەنێردراوەکانی مانگێک کە خەریکە دابخرێت؛ null = نەتوانرا بپشکنرێت
+  Widget _missingLists(MonthLists? lists) {
+    const most = 5;
+    final rows = lists?.worst ?? const [];
+    final ink = AppColors.fg(const Color(0xFF6B4A0E));
+    final small = TextStyle(fontSize: AppText.sm, height: 1.6, color: ink);
+    return Container(
+      key: const Key('month-missing-lists'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.soft(const Color(0xFFFFF7E8)),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: const Color(0xFFF0D9A8)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(
+          lists == null ? 'نەزانرا هەموو لیستەکان نێردراون یان نا' : '${lists.missing} لیستی ئامادەبوون نەنێردراون',
+          style: TextStyle(fontWeight: FontWeight.w900, color: ink),
+        ),
+        const SizedBox(height: 4),
+        for (final r in rows.take(most))
+          Row(children: [
+            Expanded(
+                child: Text('${_teamName(widget.teams, r.team)} — ${_shiftName(widget.shifts, r.shift)} (${r.people} کەس)',
+                    style: small)),
+            Text('${r.missing} لە ${r.expected} ڕۆژ', style: small.copyWith(fontWeight: FontWeight.w800)),
+          ]),
+        if (rows.length > most) Text('و ${rows.length - most} شوێنی تر', style: small),
+        if (rows.isNotEmpty) const SizedBox(height: 4),
+        Text(
+          lists == null
+              ? 'پەیوەندی لاوازە. باشترە کەمێکی تر هەوڵ بدەیتەوە.'
+              : FeatureService.current.value.payByDays
+              ? 'ڕۆژی بێ لیست پارەی نییە: ئەگەر ئێستا دایبخەیت، مووچەی ئەم تیمانە بە کەمی هەڵدەگیرێت. '
+                  'سەرەتا با لیستەکان بنێردرێن، یان «زیادکردنی لیستی مووچە» بەکاربهێنە.'
+              : 'ئامادەنەبوونی ئەو ڕۆژانە لە مووچە کەم نەکراوەتەوە. سەرەتا با لیستەکان بنێردرێن.',
+          style: small,
+        ),
+      ]),
+    );
   }
 
   Widget _lockCard() {
@@ -246,16 +320,17 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
           title: 'کام شەفت؟', icon: Icons.schedule_rounded, options: [for (final s in widget.shifts) (s.key, s.name, null)]);
       if (shift == null) return;
     }
+    final month = _month;
     setState(() => _pdf = true);
     try {
-      final rows = (await AttendanceService.monthGrid(_month, team: _team)).where((r) => r.shift == shift).toList();
+      final rows = (await AttendanceService.monthGrid(month, team: _team)).where((r) => r.shift == shift).toList();
       if (rows.isEmpty) {
         if (mounted) attSnack(context, 'هیچ کرێکارێک لەم شەفتەدا نییە', ok: false);
         return;
       }
       final team = _team == null ? 'هەموو تیمەکان' : _teamName(widget.teams, _team!);
       await AttendancePdfService.shareMonthGrid(
-        month: _month,
+        month: month,
         rows: rows,
         shiftName: (k) => _shiftName(widget.shifts, k),
         title: '$team — ${_shiftName(widget.shifts, shift)}',
@@ -271,14 +346,15 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
 
   /// 💰 لیستی مووچەی Excel (هەمان شێوەی لیستی کۆمپانیا) — هەموو تیمەکان پێکەوە
   Future<void> _exportPayslips() async {
+    final month = _month;
     setState(() => _pdf = true);
     try {
-      final rows = (await AttendanceService.payroll(_month)).where((r) => _team == null || r.team == _team).toList();
+      final rows = (await AttendanceService.payroll(month)).where((r) => _team == null || r.team == _team).toList();
       if (rows.isEmpty) {
         if (mounted) attSnack(context, 'هیچ کەسێک نییە', ok: false);
         return;
       }
-      final saved = await PayslipPdf.share(rows, _month,
+      final saved = await PayslipPdf.share(rows, month,
           teamName: (k) => _teamName(widget.teams, k), shiftName: (k) => _shiftName(widget.shifts, k));
       if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا: $saved');
     } catch (e) {
@@ -290,15 +366,16 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
   }
 
   Future<void> _exportPayroll() async {
+    final month = _month;
     setState(() => _pdf = true);
     try {
-      final rows = await AttendanceService.payroll(_month);
+      final rows = await AttendanceService.payroll(month);
       if (rows.isEmpty) {
         if (mounted) attSnack(context, 'هیچ کەسێک لەم مانگەدا نییە', ok: false);
         return;
       }
-      final paid = await PayoutService.paidIds(_month);
-      final saved = await PayrollExcel.share(rows, _month,
+      final paid = await PayoutService.paidIds(month);
+      final saved = await PayrollExcel.share(rows, month,
           shiftName: (k) => _shiftName(widget.shifts, k), paid: paid);
       if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا: $saved');
     } catch (e) {
@@ -311,15 +388,16 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
 
   /// 📋 لیستی ئامادەبوونی مانگ (Excel) — هەمان شێوەی لیستی چاودێرەکان؛ هەر تیمێک پەڕەیەک
   Future<void> _exportAttendanceSheet() async {
+    final month = _month;
     setState(() => _pdf = true);
     try {
-      final rows = await AttendanceService.monthGrid(_month, team: _team, supervisors: true);
+      final rows = await AttendanceService.monthGrid(month, team: _team, supervisors: true);
       if (rows.isEmpty) {
         if (mounted) attSnack(context, 'هیچ کەسێک نییە', ok: false);
         return;
       }
       final saved = await AttendanceSheetExcel.share(
-        month: _month,
+        month: month,
         rows: rows,
         teamName: (k) => _teamName(widget.teams, k),
         shiftName: (k) => _shiftName(widget.shifts, k),

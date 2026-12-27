@@ -9,6 +9,7 @@ import 'dart:async' show TimeoutException;
 import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'digits.dart';
 import 'duty_service.dart' show WorkerShift;
 import 'offline_cache.dart';
 import 'once.dart';
@@ -2203,7 +2204,7 @@ class AttendanceService {
   /// سەرپەرشتیار: ڕێگە بە مۆبایلی نوێ دەدات
   /// 🔑 سەرپەرشتیار: پاسۆردی نوێ → 'ok' | 'forbidden' | 'invalid' | 'not_found'
   static Future<String> setPassword(String userId, String password) async =>
-      '${await _db.rpc('admin_set_password', params: {'p_user': userId, 'p_password': password})}';
+      '${await _db.rpc('admin_set_password', params: {'p_user': userId, 'p_password': latinDigits(password)})}';
 
   static Future<String> resetDevice(String userId) async =>
       '${await _db.rpc('reset_device', params: {'p_user': userId})}';
@@ -2680,6 +2681,16 @@ class AttendanceService {
   static Future<List<AttSubmission>> submissions(DateTime date) async {
     final rows = await _db.from('submissions').select().eq('work_date', ymd(date)) as List;
     return [for (final r in rows) AttSubmission.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  /// لیستە نێردراوەکانی مانگێک: (تیم، شەفت، ڕۆژ)
+  static Future<Set<(String, String, DateTime)>> sentLists(DateTime month) async {
+    final rows = await _db
+        .from('submissions')
+        .select('team, shift, work_date')
+        .gte('work_date', ymd(DateTime(month.year, month.month)))
+        .lt('work_date', ymd(DateTime(month.year, month.month + 1))) as List;
+    return {for (final r in rows.cast<Map>()) ('${r['team']}', '${r['shift']}', DateTime.parse('${r['work_date']}'))};
   }
 
   static Future<void> deleteAdjustment(int id) => _db.from('adjustments').delete().eq('id', id);

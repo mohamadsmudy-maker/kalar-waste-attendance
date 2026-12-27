@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../services/attendance_service.dart';
+import '../../services/digits.dart';
 import '../../services/ops_service.dart';
 import '../../services/repair_request_service.dart';
 import '../workshop/repair_requests_screen.dart';
@@ -77,8 +78,12 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
     if (_rows == null) _load();
   }
 
+  /// ژمارەی دوایین بارکردن: وەڵامی کۆن (مانگ یان ڕۆژێکی تر) کە درەنگ دێت پشتگوێ دەخرێت
+  int _req = 0;
+
   Future<void> _load() async {
     if (widget.preview != null) return;
+    final req = ++_req;
     setState(() {
       _error = false;
       _rows = null;
@@ -88,7 +93,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
         VehicleService.month(_month),
         widget.isAdmin ? VehicleService.overview().catchError((Object _) => <VehicleInfo>[]) : Future.value(<VehicleInfo>[]),
       ]);
-      if (mounted) {
+      if (mounted && req == _req) {
         setState(() {
           _rows = r[0] as List<VehicleMonth>;
           _info = {for (final x in r[1] as List<VehicleInfo>) x.id: x};
@@ -96,7 +101,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
       }
     } catch (e) {
       debugPrint('⚠️ vehicles: $e');
-      if (mounted) setState(() => _error = true);
+      if (mounted && req == _req) setState(() => _error = true);
     }
   }
 
@@ -862,11 +867,17 @@ class _CloseRepairSheetState extends State<_CloseRepairSheet> {
           label: 'تەواو بوو',
           icon: Icons.check_rounded,
           color: AppColors.present,
-          onPressed: () => Navigator.pop(context, num.tryParse(_cost.text.replaceAll(',', '').trim()) ?? -1),
+          onPressed: () => Navigator.pop(context, parseDinar(_cost.text) ?? -1),
         ),
         children: [
           AttSheetFrame.label('تێچووی کۆتایی'),
-          VNumField(controller: _cost, label: 'دینار', icon: Icons.payments_outlined, suffix: 'د.', color: AppColors.present),
+          VNumField(
+              controller: _cost,
+              label: 'دینار',
+              icon: Icons.payments_outlined,
+              suffix: 'د.',
+              color: AppColors.present,
+              decimal: false),
           const SizedBox(height: 12),
           AttSheetFrame.info('ئەگەر تێچوو نازانرێت بەتاڵی بهێڵەوە.', color: AppColors.present),
         ],
@@ -902,6 +913,7 @@ class VNumField extends StatelessWidget {
         TextField(
           controller: controller,
           keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+          inputFormatters: decimal ? decimalInput : wholeInput,
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.right,
           style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w800),
@@ -1120,7 +1132,7 @@ class _VehicleDialogState extends State<_VehicleDialog> {
       attSnack(context, 'ناوی ئۆتۆمبێل بنووسە', ok: false);
       return;
     }
-    final y = int.tryParse(_year.text.trim());
+    final y = parseWhole(_year.text);
     if (_year.text.trim().isNotEmpty && (y == null || y < 1950 || y > 2100)) {
       attSnack(context, 'ساڵی دروستکردن هەڵەیە', ok: false);
       return;
@@ -1135,7 +1147,7 @@ class _VehicleDialogState extends State<_VehicleDialog> {
         driverId: _driver,
         active: _active,
         model: _model.text,
-        year: int.tryParse(_year.text.trim()),
+        year: y,
         color: _color.text,
         chassis: _chassis.text,
         note: _note.text,
@@ -1178,6 +1190,7 @@ class _VehicleDialogState extends State<_VehicleDialog> {
     Widget field(TextEditingController c, String label, IconData icon, {String? hint, bool number = false}) => TextField(
           controller: c,
           keyboardType: number ? TextInputType.number : null,
+          inputFormatters: number ? wholeInput : null,
           textInputAction: TextInputAction.next,
           decoration: _dec(label, icon, hint: hint),
         );

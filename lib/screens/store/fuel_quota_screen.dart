@@ -3,8 +3,8 @@
 // ⛽ گازی پێویستی مانگانەی هەر ئۆتۆمبێلێک: بۆ نموونە 220 ← 450 لیتر، تا دوایین ئۆتۆمبێل.
 // هەموو ئۆتۆمبێلەکان لە یەک لیستدا؛ دەتوانیت یەک بڕ بۆ هەموویان دابنێیت و پاشان تاکەکان بگۆڕیت.
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../../services/digits.dart';
 import '../../services/store_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
@@ -29,13 +29,9 @@ int _byCode(StoreVehicle a, StoreVehicle b) {
 
 class _FuelQuotaScreenState extends State<FuelQuotaScreen> {
   late final List<StoreVehicle> _list = [...widget.vehicles]..sort(_byCode);
+  static String _text(num? quota) => quota == null ? '' : numText(quota);
   late final Map<int, TextEditingController> _c = {
-    for (final v in _list)
-      v.id: TextEditingController(
-        text: v.fuelQuota == null
-            ? ''
-            : storeQty(v.fuelQuota!).replaceAll(',', ''),
-      ),
+    for (final v in _list) v.id: TextEditingController(text: _text(v.fuelQuota)),
   };
   final _all = TextEditingController();
   bool _busy = false;
@@ -49,30 +45,36 @@ class _FuelQuotaScreenState extends State<FuelQuotaScreen> {
     super.dispose();
   }
 
-  num? _val(int id) => num.tryParse(_c[id]!.text.trim());
+  num? _val(int id) => parseNum(_c[id]!.text);
 
   num get _total => _list.fold<num>(0, (a, v) => a + (_val(v.id) ?? 0));
   num get _givenMonth => _list.fold<num>(0, (a, v) => a + v.fuelMonth);
 
   Map<int, num?> get _changes => {
     for (final v in _list)
-      if ((_val(v.id) ?? 0) != (v.fuelQuota ?? 0)) v.id: _val(v.id),
+      if ((_val(v.id) ?? 0) != (parseNum(_text(v.fuelQuota)) ?? 0)) v.id: _val(v.id),
   };
 
   void _fillAll() {
-    final n = num.tryParse(_all.text.trim());
+    final n = parseNum(_all.text);
     if (n == null || n < 0) {
       return attSnack(context, 'بڕێکی دروست بنووسە', ok: false);
     }
     setState(() {
       for (final c in _c.values) {
-        c.text = storeQty(n).replaceAll(',', '');
+        c.text = numText(n);
       }
     });
     FocusScope.of(context).unfocus();
   }
 
   Future<void> _save() async {
+    // «12.5.0» ژمارە نییە: نابێت بەشی گازی ئۆتۆمبێلەکە بسڕێتەوە
+    for (final v in _list) {
+      if (_c[v.id]!.text.trim().isNotEmpty && _val(v.id) == null) {
+        return attSnack(context, 'بڕی ${v.name} ژمارە نییە', ok: false);
+      }
+    }
     final ch = _changes;
     if (ch.isEmpty) return Navigator.of(context).pop(false);
     setState(() => _busy = true);
@@ -115,7 +117,6 @@ class _FuelQuotaScreenState extends State<FuelQuotaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final digits = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -159,7 +160,7 @@ class _FuelQuotaScreenState extends State<FuelQuotaScreen> {
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
                                   ),
-                              inputFormatters: digits,
+                              inputFormatters: decimalInput,
                               decoration: _dec(hint: 'یەک بڕ بۆ هەموویان'),
                               onSubmitted: (_) => _fillAll(),
                             ),
@@ -269,7 +270,7 @@ class _FuelQuotaScreenState extends State<FuelQuotaScreen> {
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
-                            inputFormatters: digits,
+                            inputFormatters: decimalInput,
                             decoration: _dec(hint: '—'),
                             onChanged: (_) => setState(() {}),
                           ),

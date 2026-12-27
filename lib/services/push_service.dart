@@ -33,6 +33,9 @@ class PushService {
 
   static String? _token;
 
+  /// گوێگرتنەکانی Firebase: لە چوونەدەرەوە دەوەستێنرێن، دەنا دوای چوونەژوورەوەی دووەم هەر پەیامێک دوو جار دەردەکەوێت
+  static final _subs = <StreamSubscription<Object?>>[];
+
   static bool get _supported => !kIsWeb && Platform.isAndroid;
 
   /// سەرپەرشتیار و بەرپرسی وەرشە: یەک جار دوای چوونەژوورەوە
@@ -59,20 +62,20 @@ class PushService {
       _token = token;
       await _save(token);
       // ignore: deprecated_member_use
-      fm.onTokenRefresh.listen((t) {
+      _subs.add(fm.onTokenRefresh.listen((t) {
         _token = t;
         unawaited(_save(t));
-      });
+      }));
 
       // ئەپ کراوەیە: Firebase خۆی پیشانی نادات، بۆیە بە ئاگادارکردنەوەی ناوخۆیی پیشانی دەدەین
-      FirebaseMessaging.onMessage.listen((m) {
+      _subs.add(FirebaseMessaging.onMessage.listen((m) {
         received.value++;
         final n = m.notification;
         if (n == null) return;
         unawaited(AdminAlerts.showLocal(m.data['key'] ?? '', n.title ?? '', n.body ?? ''));
-      });
+      }));
       // دەستلێدان کاتێک ئەپ لە پشتەوە بوو
-      FirebaseMessaging.onMessageOpenedApp.listen((m) => AdminAlerts.tapped.value = m.data['key']);
+      _subs.add(FirebaseMessaging.onMessageOpenedApp.listen((m) => AdminAlerts.tapped.value = m.data['key']));
       // دەستلێدان کاتێک ئەپ داخرابوو
       final first = await fm.getInitialMessage();
       if (first != null) AdminAlerts.tapped.value = first.data['key'];
@@ -114,6 +117,10 @@ class PushService {
     _started = false;
     active = false;
     AdminAlerts.remotePush = false;
+    for (final s in _subs) {
+      unawaited(s.cancel());
+    }
+    _subs.clear();
     if (t == null) return;
     try {
       await Supabase.instance.client.rpc('delete_push_token', params: {'p_token': t});

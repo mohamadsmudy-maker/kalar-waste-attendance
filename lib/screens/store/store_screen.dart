@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../services/attendance_service.dart' show AttendanceService;
+import '../../services/digits.dart';
 import '../../services/store_service.dart';
 import '../../services/import_lists.dart';
 import '../admin/excel_import_screen.dart';
@@ -194,6 +195,7 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
                 controller: c,
                 autofocus: true,
                 keyboardType: TextInputType.number,
+                inputFormatters: wholeInput,
                 textDirection: TextDirection.ltr,
                 decoration: const InputDecoration(suffixText: 'کم', border: OutlineInputBorder()),
               ),
@@ -202,7 +204,7 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('پاشگەزبوونەوە')),
             FilledButton(
-              onPressed: () => Navigator.pop(ctx, int.tryParse(c.text.replaceAll(RegExp(r'[^0-9]'), ''))),
+              onPressed: () => Navigator.pop(ctx, parseWhole(c.text)),
               child: const Text('پاشەکەوتکردن'),
             ),
           ],
@@ -242,7 +244,7 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
   }
 
   Future<void> _count(StoreItem it) async {
-    final c = TextEditingController(text: storeQty(it.onHand).replaceAll(',', ''));
+    final c = TextEditingController(text: numText(it.onHand));
     final v = await showDialog<num>(
       context: context,
       builder: (ctx) => Directionality(
@@ -258,9 +260,11 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
               ),
               const SizedBox(height: 12),
               TextField(
+                key: const Key('count-qty'),
                 controller: c,
                 autofocus: true,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: decimalInput,
                 textDirection: TextDirection.ltr,
                 decoration: InputDecoration(suffixText: it.unit, border: const OutlineInputBorder()),
               ),
@@ -268,9 +272,16 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('پاشگەزبوونەوە')),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, num.tryParse(c.text.trim())),
-              child: const Text('تۆمارکردنی ژماردن'),
+            // خانەی بەتاڵ یان هەڵە: دوگمەکە ناچالاکە، نەک بە بێدەنگی هیچ نەکات
+            ValueListenableBuilder(
+              valueListenable: c,
+              builder: (_, v, _) {
+                final n = parseNum(v.text);
+                return FilledButton(
+                  onPressed: n == null ? null : () => Navigator.pop(ctx, n),
+                  child: const Text('تۆمارکردنی ژماردن'),
+                );
+              },
             ),
           ],
         ),
@@ -2141,11 +2152,11 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
   }
 
   num? get _q {
-    final q = num.tryParse(_qty.text.trim());
+    final q = parseNum(_qty.text);
     return q == null || q <= 0 ? null : q;
   }
 
-  num? get _c => num.tryParse(_cost.text.replaceAll(',', '').trim());
+  num? get _c => parseDinar(_cost.text);
 
   /// هێڵی ئێستا دەخاتە ناو وەسڵەکە و فۆرمەکە بۆ کەرەستەی داهاتوو پاک دەکاتەوە
   void _addLine() {
@@ -2309,6 +2320,7 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
             controller: _cost,
             enabled: !_busy,
             keyboardType: TextInputType.number,
+            inputFormatters: wholeInput,
             textDirection: TextDirection.ltr,
             textAlign: TextAlign.right,
             style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900),
@@ -2614,7 +2626,7 @@ class _ItemSheetState extends State<_ItemSheet> {
   late final _name = TextEditingController(text: widget.item?.name ?? '');
   late final _unit = TextEditingController(text: widget.item?.unit ?? 'دانە');
   late final _min = TextEditingController(
-    text: widget.item == null ? '' : storeQty(widget.item!.minQty).replaceAll(',', ''),
+    text: widget.item == null ? '' : numText(widget.item!.minQty),
   );
   late final _life = TextEditingController(text: widget.item?.lifeDays?.toString() ?? '');
   late bool _fuel = widget.item?.fuel ?? false;
@@ -2632,10 +2644,12 @@ class _ItemSheetState extends State<_ItemSheet> {
   }
 
   Future<void> _save() async {
-    final life = int.tryParse(_life.text.trim());
+    final life = parseWhole(_life.text);
     if (_life.text.trim().isNotEmpty && (life == null || life < 1 || life > 3650)) {
       return setState(() => _err = 'ماوەی بەکارهێنان دەبێت ژمارەیەک بێت لە 1 تا 3650 ڕۆژ');
     }
+    final min = _min.text.trim().isEmpty ? 0 : parseNum(_min.text);
+    if (min == null) return setState(() => _err = 'بڕی ئاگادارکردنەوە ژمارە نییە');
     setState(() {
       _busy = true;
       _err = null;
@@ -2646,7 +2660,7 @@ class _ItemSheetState extends State<_ItemSheet> {
         name: _name.text,
         unit: _unit.text,
         kind: _fuel ? 'fuel' : 'item',
-        min: num.tryParse(_min.text.trim()) ?? 0,
+        min: min,
         active: _active,
         lifeDays: _fuel ? null : life,
       );
@@ -2686,6 +2700,7 @@ class _ItemSheetState extends State<_ItemSheet> {
               controller: _min,
               enabled: !_busy,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: decimalInput,
               decoration: storeInput('ئاگادارم بکەرەوە کە کەمتر بوو لە'),
             ),
           ),
@@ -2706,6 +2721,7 @@ class _ItemSheetState extends State<_ItemSheet> {
           controller: _life,
           enabled: !_busy,
           keyboardType: TextInputType.number,
+          inputFormatters: wholeInput,
           decoration: storeInput('ماوەی بەکارهێنانی ئاسایی (ڕۆژ)، بۆ نموونە جزمە 180'),
         ),
         Padding(

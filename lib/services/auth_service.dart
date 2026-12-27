@@ -6,6 +6,7 @@
 // لە Supabase ← Authentication ← Providers ← Email، «Confirm email» بکوژێنەوە.
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'digits.dart';
 import 'offline_cache.dart';
 import 'push_service.dart';
 
@@ -40,11 +41,7 @@ class AuthService {
 
   /// "+964 770 123 4567" / "0770-123-4567" → "07701234567"؛ null ئەگەر هەڵە بێت
   static String? normalizePhone(String input) {
-    final western = input.replaceAllMapped(RegExp('[٠-٩۰-۹]'), (m) {
-      final c = m[0]!.codeUnitAt(0);
-      return '${c >= 0x06F0 ? c - 0x06F0 : c - 0x0660}';
-    });
-    var d = western.replaceAll(RegExp(r'\D'), '');
+    var d = latinDigits(input).replaceAll(RegExp(r'\D'), '');
     if (d.startsWith('00964')) d = d.substring(5);
     if (d.startsWith('964')) d = d.substring(3);
     if (d.length == 10 && d.startsWith('7')) d = '0$d';
@@ -57,8 +54,24 @@ class AuthService {
 
   static Stream<AuthState> get changes => _auth.onAuthStateChange;
 
-  static Future<void> signIn(String phone, String password) =>
-      _auth.signInWithPassword(email: emailFor(phone), password: password);
+  static Future<void> signIn(String phone, String password) => _withPassword(emailFor(phone), password);
+
+  static bool _wrongPassword(AuthException e) {
+    final m = '${e.code ?? ''} ${e.message}'.toLowerCase();
+    return m.contains('invalid') || m.contains('credentials');
+  }
+
+  /// پاسۆردەکە وەک نووسراوە. ئەگەر هەڵە بوو و ژمارەی کوردیی تێدابوو، بە لاتینیش دەپشکنرێت:
+  /// پاسۆردی سەر کارت بە «123» چاپکراوە، بەڵام کیبۆردی کوردی «١٢٣» دەنووسێت.
+  static Future<void> _withPassword(String email, String password) async {
+    try {
+      await _auth.signInWithPassword(email: email, password: password);
+    } on AuthException catch (e) {
+      final latin = latinDigits(password);
+      if (latin == password || !_wrongPassword(e)) rethrow;
+      await _auth.signInWithPassword(email: email, password: latin);
+    }
+  }
 
   /// 🔳 چوونەژوورەوە بە QR ی سەر کارتی کرێکار (Edge function «qr-login»).
   /// → null = سەرکەوتوو، 'invalid' = کارتەکە کۆنە/هەڵەیە، 'network' = ئینتەرنێت نییە
@@ -86,7 +99,7 @@ class AuthService {
   static Future<void> signUp(String phone, String password, String name) async {
     final r = await _auth.signUp(
       email: emailFor(phone),
-      password: password,
+      password: latinDigits(password),
       data: {'name': name.trim(), 'phone': phone},
     );
     if (r.session == null) {
@@ -109,11 +122,10 @@ class AuthService {
     final email = _auth.currentUser?.email;
     if (email == null || password.isEmpty) return false;
     try {
-      await _auth.signInWithPassword(email: email, password: password);
+      await _withPassword(email, password);
       return true;
     } on AuthException catch (e) {
-      final m = '${e.code ?? ''} ${e.message}'.toLowerCase();
-      if (m.contains('invalid') || m.contains('credentials')) return false;
+      if (_wrongPassword(e)) return false;
       rethrow;
     }
   }
@@ -123,8 +135,8 @@ class AuthService {
   static Future<String> changePassword(String current, String next) async {
     try {
       if (!await verifyPassword(current)) return 'wrong';
-      if (current == next) return 'same';
-      await _auth.updateUser(UserAttributes(password: next));
+      if (latinDigits(current) == latinDigits(next)) return 'same';
+      await _auth.updateUser(UserAttributes(password: latinDigits(next)));
       return 'ok';
     } on AuthException catch (e) {
       final m = '${e.code ?? ''} ${e.message}'.toLowerCase();

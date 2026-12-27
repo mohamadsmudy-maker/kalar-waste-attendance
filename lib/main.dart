@@ -100,6 +100,9 @@ class WasteAttendanceApp extends StatefulWidget {
 
 class _WasteAttendanceAppState extends State<WasteAttendanceApp> with WidgetsBindingObserver {
   bool? _wasDark;
+  Timer? _minute;
+
+  static void _checkDay() => RefreshBus.checkDay(ServerClock.now());
 
   bool get configured => widget.configured;
 
@@ -108,10 +111,15 @@ class _WasteAttendanceAppState extends State<WasteAttendanceApp> with WidgetsBin
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _readPlatform();
+    if (configured) {
+      _checkDay();
+      _minute = Timer.periodic(const Duration(minutes: 1), (_) => _checkDay());
+    }
   }
 
   @override
   void dispose() {
+    _minute?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -127,6 +135,7 @@ class _WasteAttendanceAppState extends State<WasteAttendanceApp> with WidgetsBin
     if (state != AppLifecycleState.resumed || !configured) return;
     sendEverythingKept();
     if (OfflineCache.offline.value) unawaited(AppConnectivity.retry());
+    _checkDay();
   }
 
   /// 🌙 گۆڕینی ڕووناک/تاریک: هەموو شاشەکان دووبارە دەکێشرێنەوە بێ ئەوەی لە شوێنی خۆیان دەربچن

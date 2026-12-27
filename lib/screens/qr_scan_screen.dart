@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../services/auth_service.dart';
+import '../services/digits.dart';
 
 class QrScanScreen extends StatefulWidget {
   const QrScanScreen({super.key, this.accept, this.title, this.hint, this.wrongHint});
@@ -38,7 +39,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
   }
 
   void _submitCode(String raw) {
-    final v = raw.trim();
+    final v = latinDigits(raw).trim();
     if (v.isEmpty || _done) return;
     if ((widget.accept ?? AuthService.isLoginQr)(v)) {
       _done = true;

@@ -29,6 +29,9 @@ class _ExpiringDocsScreenState extends State<ExpiringDocsScreen> {
   List<ExpiringDoc>? _rows;
   bool _error = false;
 
+  /// ژمارەی دوایین بارکردن: وەڵامی کۆن کە درەنگ دێت پشتگوێ دەخرێت
+  int _req = 0;
+
   @override
   void initState() {
     super.initState();
@@ -37,15 +40,16 @@ class _ExpiringDocsScreenState extends State<ExpiringDocsScreen> {
 
   /// [keep]: دوای گەڕانەوە لە پەڕەیەک لیستەکە نامێنێتە بەتاڵ (شوێنی سکڕۆڵ دەمێنێت)
   Future<void> _load({bool keep = false}) async {
+    final req = ++_req;
     setState(() {
       if (!keep) _rows = null;
       _error = false;
     });
     try {
       final l = await (widget.loader ?? (d) => ExpiringDoc.load(days: d))(_days);
-      if (mounted) setState(() => _rows = l);
+      if (mounted && req == _req) setState(() => _rows = l);
     } catch (_) {
-      if (mounted) setState(() => _error = true);
+      if (mounted && req == _req) setState(() => _error = true);
     }
   }
 
@@ -165,6 +169,9 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
   List<SupervisorRow>? _rows;
   bool _error = false;
 
+  /// ژمارەی دوایین بارکردن: وەڵامی کۆن کە درەنگ دێت پشتگوێ دەخرێت
+  int _req = 0;
+
   @override
   void initState() {
     super.initState();
@@ -175,6 +182,7 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
 
   /// [keep]: دوای گەڕانەوە لە پەڕەیەک لیستەکە نامێنێتە بەتاڵ (شوێنی سکڕۆڵ دەمێنێت)
   Future<void> _load({bool keep = false}) async {
+    final req = ++_req;
     setState(() {
       if (!keep) _rows = null;
       _error = false;
@@ -183,9 +191,9 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
       final l = [...await (widget.loader ?? SupervisorRow.load)(_month)];
       // خراپترین سەرەتا: کەمترین ڕێژەی ناردن لە کاتی خۆیدا
       l.sort((a, b) => (a.onTimeRate ?? 2).compareTo(b.onTimeRate ?? 2));
-      if (mounted) setState(() => _rows = l);
+      if (mounted && req == _req) setState(() => _rows = l);
     } catch (_) {
-      if (mounted) setState(() => _error = true);
+      if (mounted && req == _req) setState(() => _error = true);
     }
   }
 

@@ -9,6 +9,7 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'digits.dart';
 import 'xlsx_reader.dart';
 import 'xlsx_writer.dart';
 
@@ -28,22 +29,11 @@ String importKey(String s) {
   return b.toString();
 }
 
-/// ژمارەی عەرەبی/فارسی → لاتینی
-String _latinDigits(String s) {
-  const a = '٠١٢٣٤٥٦٧٨٩', p = '۰۱۲۳۴۵۶۷۸۹';
-  final b = StringBuffer();
-  for (final ch in s.split('')) {
-    final i = a.indexOf(ch), j = p.indexOf(ch);
-    b.write(i >= 0 ? '$i' : j >= 0 ? '$j' : ch);
-  }
-  return b.toString();
-}
-
 /// (ژمارە، بە دۆلار؟) — "$300"، "1,250"، 300.0
 (num?, bool) _money(Object? v) {
   if (v == null) return (null, false);
   if (v is num) return (v, false);
-  final s = _latinDigits('$v');
+  final s = latinDigits('$v');
   final usd = s.contains(r'$');
   final n = num.tryParse(s.replaceAll(RegExp(r'[^\d.\-]'), ''));
   return (n, usd);
@@ -51,7 +41,7 @@ String _latinDigits(String s) {
 
 String _phone(Object? v) {
   if (v == null) return '';
-  var d = _latinDigits(v is num ? v.toStringAsFixed(0) : '$v').replaceAll(RegExp(r'\D'), '');
+  var d = latinDigits(v is num ? v.toStringAsFixed(0) : '$v').replaceAll(RegExp(r'\D'), '');
   if (d.length == 10 && d.startsWith('7')) d = '0$d';
   return d;
 }
@@ -239,7 +229,7 @@ Map<String, int> _columns(List<Object?> header) {
 }
 
 DateTime? _monthOf(String s) {
-  final m = RegExp(r'مانگی\s*(\d{1,2})\s*[-_/\\ ]+\s*(\d{4})').firstMatch(_latinDigits(s));
+  final m = RegExp(r'مانگی\s*(\d{1,2})\s*[-_/\\ ]+\s*(\d{4})').firstMatch(latinDigits(s));
   if (m == null) return null;
   final mo = int.parse(m[1]!), y = int.parse(m[2]!);
   if (mo < 1 || mo > 12) return null;

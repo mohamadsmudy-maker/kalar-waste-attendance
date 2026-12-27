@@ -73,6 +73,10 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
   Map<int, List<LatLng>> _tracks = {};
   Map<int, String> _rules = {};
   Map<int, Set<int>> _marks = {};
+
+  /// هەموو ڕێڕەو و نیشانەکان بار کران؟ ژمارەی ناتەواو (ئینتەرنێتی لاواز) نابێت بچێتە مێژووەوە
+  bool _complete = true;
+  bool _rulesOk = true;
   MissingReport? _report;
   String _q = '';
   int? _vFilter;
@@ -129,7 +133,10 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
         if (widget.isAdmin) unawaited(StreetServerSync.ensure(_streets!));
         try {
           _rules = await StreetRuleService.rules();
-        } catch (_) {}
+          _rulesOk = true;
+        } catch (_) {
+          _rulesOk = false;
+        }
       }
       _names = _streets == null ? null : StreetNames(_streets!);
       _shift ??= _shifts.where((s) => _zones.any((z) => z.shift == s.key)).map((s) => s.key).firstOrNull ??
@@ -160,18 +167,26 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
       if (mounted) setState(() => _status = 'ڕێڕەوی ئۆتۆمبێلەکان بار دەکرێت');
       final ids = {for (final z in _shiftZones) z.vehicleId};
       final tracks = <int, List<LatLng>>{};
+      var failed = 0;
       await Future.wait([
         for (final id in ids)
           if (_v(id)?.driverId != null)
             AttendanceService.workerTrack(_v(id)!.driverId!, _date).then((pts) {
               tracks[id] = [for (final p in pts) if ((p.accuracy ?? 0) <= 60) LatLng(p.lat, p.lng)];
-            }).catchError((_) {}),
+            }).catchError((Object _) {
+              failed++;
+            }),
       ]);
       _tracks = tracks;
       try {
         _marks = await StreetRuleService.marksForDate(_date);
       } catch (_) {
         _marks = {};
+        failed++;
+      }
+      _complete = failed == 0 && _rulesOk;
+      if (!_complete && mounted) {
+        attSnack(context, 'هەندێک زانیاری بار نەکران، ژمارەکان ناتەواون. ئینتەرنێت بپشکنە و نوێی بکەرەوە', ok: false);
       }
     }
     if (mounted) setState(() => _status = 'کۆڵانەکان دەژمێردرێن');
@@ -183,7 +198,7 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
   /// 📈 بۆ مێژوو: ڕۆژانی ڕابردوو هەمیشە؛ ئەمڕۆ تەنها کاتێک ڕێڕەو هەبێت
   void _saveHistory() {
     final r = _report, sh = _shift;
-    if (_preview || !widget.isAdmin || r == null || sh == null) return;
+    if (_preview || !widget.isAdmin || !_complete || r == null || sh == null) return;
     final n = DateTime.now();
     final today = _date.year == n.year && _date.month == n.month && _date.day == n.day;
     if (today && !_tracks.values.any((t) => t.length > 1)) return;

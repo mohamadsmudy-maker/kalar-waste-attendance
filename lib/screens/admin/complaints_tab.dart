@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/attendance_service.dart';
+import '../../services/digits.dart';
 import '../../services/ops_service.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
@@ -44,18 +45,22 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
     if (_items == null) _load();
   }
 
+  /// ژمارەی دوایین بارکردن: وەڵامی فلتەرێکی کۆن کە درەنگ دێت پشتگوێ دەخرێت
+  int _req = 0;
+
   Future<void> _load() async {
     if (widget.preview != null) return;
+    final req = ++_req;
     setState(() {
       _error = false;
       _items = null;
     });
     try {
       final l = await ComplaintService.list(status: _status);
-      if (mounted) setState(() => _items = l);
+      if (mounted && req == _req) setState(() => _items = l);
     } catch (e) {
       debugPrint('⚠️ complaints: $e');
-      if (mounted) setState(() => _error = true);
+      if (mounted && req == _req) setState(() => _error = true);
     }
   }
 
@@ -461,6 +466,7 @@ class _ComplaintDialogState extends State<_ComplaintDialog> {
                 child: TextField(
                   controller: _phone,
                   keyboardType: TextInputType.phone,
+                  inputFormatters: const [LatinDigitsFormatter()],
                   decoration: const InputDecoration(labelText: 'مۆبایل'),
                 ),
               ),

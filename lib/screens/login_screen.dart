@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import '../services/digits.dart';
 import '../services/features.dart';
 import '../theme.dart';
 import 'attendance_widgets.dart';
@@ -141,6 +142,7 @@ class _LoginScreenState extends State<LoginScreen> {
           TextField(
             controller: _phone,
             keyboardType: TextInputType.phone,
+            inputFormatters: const [LatinDigitsFormatter()],
             textDirection: TextDirection.ltr,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.telephoneNumber],

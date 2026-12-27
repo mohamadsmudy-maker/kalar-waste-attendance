@@ -2,8 +2,9 @@
 //
 // 📊 داشبۆردی ئامار
 //   • سەرپەڕە: کۆی مووچەی هەموو ستاف + هێڵی مانگەکان (دەست لێدان = هەڵبژاردن)
-//   • ڕاستگۆیی داتا: مانگێک کە ئامادەبوونی تەواو تۆمار نەکراوە نیشانە دەکرێت و
-//     لەگەڵ مانگی تەواو بەراورد ناکرێت؛ مانگەکانی پێش دەستپێکردنی سیستەم پیشان نادرێن.
+//   • ڕاستگۆیی داتا: مانگی داخراو تەواوە (مووچەکەی هەڵگیراوە). مانگی کراوە بە لیستە
+//     نێردراوەکانی دەپێورێت: ئەگەر ناتەواو بێت نیشانە دەکرێت و بەراورد ناکرێت؛
+//     مانگەکانی پێش دەستپێکردنی سیستەم پیشان نادرێن.
 //   • هێزی کار (کرێکار و شۆفێر)، پێکهاتەی مووچە، ڕەوتی مانگەکان، خشتە.
 // «بەپێی ڕۆژی هاتن» = کۆی ڕۆژانی کاری هەمووان ÷ ٣٠.
 import 'package:flutter/material.dart';
@@ -12,6 +13,8 @@ import '../../services/attendance_service.dart';
 import '../../services/file_export.dart';
 import '../../services/dashboard_data.dart';
 import '../../services/dashboard_pdf.dart';
+import '../../services/month_lists.dart';
+import '../../services/ops_service.dart' show ClosedMonth, MonthLock;
 import '../../services/payroll_excel.dart';
 import '../../theme.dart';
 import '../attendance_widgets.dart';
@@ -19,14 +22,44 @@ import '../attendance_widgets.dart';
 /// دۆخی داتای ئامادەبوونی مانگێک
 enum DataQuality { complete, partial, none }
 
+/// ئەوەی لەسەر ئامادەبوونی مانگێک دەزانرێت
+class _Coverage {
+  const _Coverage({this.known = false, this.closed = false, this.days = 0, this.workDays = 0, this.lists});
+
+  /// false = نەتوانرا بپشکنرێت (ژمارەکان هەر پیشان دەدرێن)
+  final bool known;
+  final bool closed;
+
+  /// ڕۆژانی تۆمارکراو لە ڕۆژانی کار
+  final int days, workDays;
+
+  /// لیستە نێردراو و نەنێردراوەکانی مانگی کراوە
+  final MonthLists? lists;
+
+  DataQuality get quality {
+    if (!known || closed) return DataQuality.complete;
+    if (days == 0) return DataQuality.none;
+    // ڕۆژێک کە تەنها یەک تیم لیستی ناردبێت ڕۆژی تەواو نییە، بۆیە لیستەکان دەژمێردرێن نەک ڕۆژەکان
+    final l = lists;
+    final enough = l == null || l.expected == 0 || l.imported ? days >= workDays * .6 : l.covered >= .95;
+    return enough ? DataQuality.complete : DataQuality.partial;
+  }
+}
+
 class StatsDashboardScreen extends StatefulWidget {
-  const StatsDashboardScreen({super.key, this.loader, this.coverage});
+  const StatsDashboardScreen({super.key, this.loader, this.coverage, this.closed, this.lists});
 
   /// بۆ تاقیکردنەوە
   final Future<List<PayrollRow>> Function(DateTime month)? loader;
 
   /// بۆ تاقیکردنەوە: ڕۆژانی تۆمارکراو بەپێی مانگ
   final Future<Map<DateTime, int>> Function(DateTime from, DateTime to)? coverage;
+
+  /// بۆ تاقیکردنەوە: مانگە داخراوەکان
+  final Future<List<ClosedMonth>> Function()? closed;
+
+  /// بۆ تاقیکردنەوە: لیستە نێردراو و نەنێردراوەکانی مانگێک
+  final Future<MonthLists> Function(DateTime month, {int? days})? lists;
 
   @override
   State<StatsDashboardScreen> createState() => _StatsDashboardScreenState();
@@ -62,8 +95,8 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
 
   int _span = 6;
   List<MonthSummary>? _months;
-  List<DataQuality> _quality = const [];
-  List<(int, int)> _days = const []; // (تۆمارکراو، ڕۆژی کار)
+  List<_Coverage> _cover = const [];
+  List<DataQuality> get _quality => [for (final c in _cover) c.quality];
   int _hidden = 0; // مانگەکانی پێش دەستپێکردن
   int _sel = 0;
   int _trend = 0; // 0 ژمارە، 1 ئامادەبوون، 2 مووچە
@@ -110,7 +143,11 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
     return n;
   }
 
+  /// ژمارەی دوایین بارکردن: وەڵامی کۆن (ماوەیەکی تر) کە درەنگ دێت پشتگوێ دەخرێت
+  int _req = 0;
+
   Future<void> _load() async {
+    final req = ++_req;
     setState(() {
       _error = false;
       _months = null;
@@ -119,50 +156,59 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
     final months = [for (var i = _span - 1; i >= 0; i--) DateTime(now.year, now.month - i)];
     try {
       final load = widget.loader ?? AttendanceService.payroll;
-      final covFn = widget.coverage ?? (widget.loader == null ? AttendanceService.attendanceCoverage : null);
-      final rowsF = Future.wait(months.map(load));
-      Map<DateTime, int>? cov;
-      if (covFn != null) {
+      final rowsF = Future.wait(months.map(load))..ignore(); // هەڵەکەی لە خوارەوە دەگیرێت
+      var cover = [for (final _ in months) const _Coverage()];
+      if (widget.loader == null || widget.coverage != null) {
         try {
-          cov = await covFn(months.first, DateTime(now.year, now.month + 1, 0));
+          cover = await _coverage(months);
         } catch (e) {
           debugPrint('⚠️ coverage: $e'); // بێ ئەمە داشبۆرد هەر کار دەکات
         }
       }
       final rows = await rowsF;
       var list = [for (var i = 0; i < months.length; i++) MonthSummary(months[i], rows[i])];
-      var days = [for (final m in months) (cov == null ? -1 : (cov[DateTime(m.year, m.month)] ?? 0), _workDays(m))];
-      var q = [
-        for (final (rec, need) in days)
-          rec < 0
-              ? DataQuality.complete
-              : rec == 0
-              ? DataQuality.none
-              : rec >= need * .6
-              ? DataQuality.complete
-              : DataQuality.partial,
-      ];
       // مانگەکانی سەرەتا: بەتاڵ یان پێش دەستپێکردنی تۆمارکردنی ئامادەبوون
       var hidden = 0;
-      while (list.length > 1 && (list.first.empty || q.first == DataQuality.none)) {
+      while (list.length > 1 && (list.first.empty || cover.first.quality == DataQuality.none)) {
         list = list.sublist(1);
-        q = q.sublist(1);
-        days = days.sublist(1);
+        cover = cover.sublist(1);
         hidden++;
       }
-      if (!mounted) return;
+      if (!mounted || req != _req) return;
       setState(() {
         _months = list;
-        _quality = q;
-        _days = days;
+        _cover = cover;
         _hidden = hidden;
         // مانگی ئێستا هێشتا تەواو نەبووە: مانگی پێشوو هەڵدەبژێردرێت
         _sel = list.length > 1 && _isCurrent(list.last.month) ? list.length - 2 : list.length - 1;
       });
     } catch (e) {
       debugPrint('⚠️ dashboard: $e');
-      if (mounted) setState(() => _error = true);
+      if (mounted && req == _req) setState(() => _error = true);
     }
+  }
+
+  /// دۆخی ئامادەبوونی هەر مانگێک؛ ژمارەی لیستەکان تەنها بۆ مانگی کراوە دەپرسرێت
+  Future<List<_Coverage>> _coverage(List<DateTime> months) async {
+    final live = widget.loader == null;
+    final closedFn = widget.closed ?? (live ? MonthLock.list : () async => const <ClosedMonth>[]);
+    final listsFn = widget.lists ?? (live ? MonthLists.load : null);
+    final (days, closed) = await (
+      (widget.coverage ?? AttendanceService.attendanceCoverage)(
+          months.first, DateTime(months.last.year, months.last.month + 1, 0)),
+      closedFn(),
+    ).wait;
+    final done = {for (final c in closed) DateTime(c.month.year, c.month.month)};
+    return Future.wait(months.map((m) async {
+      final isClosed = done.contains(m), n = days[m] ?? 0;
+      return _Coverage(
+        known: true,
+        closed: isClosed,
+        days: n,
+        workDays: _workDays(m),
+        lists: isClosed || n == 0 ? null : await listsFn?.call(m, days: n),
+      );
+    }));
   }
 
   String _mName(DateTime m) => _monthNames[m.month - 1];
@@ -193,9 +239,13 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
 
   static String _pct(double? r) => r == null ? '—' : '${(r * 100).round()}٪';
 
-  /// مانگی پێشووی تەواو (بۆ بەراورد)؛ null ئەگەر ئەم مانگە یان هیچ مانگێکی پێشوو تەواو نەبێت
+  /// مانگەکە هێشتا بەردەوامە: مووچەکەی تا ئەمڕۆیە
+  bool _running(int i) => _isCurrent(_months![i].month) && !_cover[i].closed;
+
+  /// مانگی پێشووی تەواو (بۆ بەراورد)؛ null ئەگەر ئەم مانگە یان هیچ مانگێکی پێشوو تەواو نەبێت.
+  /// مانگی بەردەوام (چەند ڕۆژێک) لەگەڵ مانگێکی تەواو بەراورد ناکرێت.
   int? _prevComplete(int i) {
-    if (_quality[i] != DataQuality.complete) return null;
+    if (_quality[i] != DataQuality.complete || _running(i)) return null;
     for (var k = i - 1; k >= 0; k--) {
       if (_quality[k] == DataQuality.complete && !_months![k].empty) return k;
     }
@@ -264,11 +314,12 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
           label: _mName,
           fullLabel: (x) => '${_mFull(x)}${_isCurrent(x) ? ' (تا ئێستا)' : ''}',
           prev: _prevComplete(_sel),
+          running: _running(_sel),
           onSelect: (i) => setState(() => _sel = i),
         );
         final warn = q == DataQuality.complete
             ? null
-            : _DataNotice(current: _isCurrent(m.month), recorded: _days[_sel].$1, needed: _days[_sel].$2);
+            : _DataNotice(current: _isCurrent(m.month), cover: _cover[_sel]);
         final force = _WorkforceCard(month: m);
         final comp = _CompositionCard(month: m);
         final trend = _TrendCard(
@@ -321,7 +372,7 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
                 '«بەپێی ڕۆژی هاتن» = کۆی ڕۆژانی کاری هەمووان دابەش 30؛ ئەگەر کەسێک لە دوو شەفت بێت، هەر شەفتێک جیا دەژمێردرێت. '
-                'ژمارەکان لە لیستی مووچەوەن. مانگێک کە ئامادەبوونی کەمتر لە 60٪ ـی ڕۆژانی کاری تۆمار کرابێت «ناتەواو»ـە و بەراورد ناکرێت.'
+                'ژمارەکان لە لیستی مووچەوەن. مانگی داخراو تەواوە؛ مانگێکی کراوە کە لیستی ئامادەبوونی زیاتر لە 5٪ ـی کارمەندانی نەنێردرابێت «ناتەواو»ـە و بەراورد ناکرێت.'
                 '${_hidden > 0 ? ' $_hidden مانگی پێش دەستپێکردنی تۆمارکردن پیشان نادرێت.' : ''}',
                 style: TextStyle(fontSize: AppText.sm, color: _muted, height: 1.6),
               ),
@@ -371,6 +422,7 @@ class _HeroCard extends StatelessWidget {
     required this.label,
     required this.fullLabel,
     required this.prev,
+    required this.running,
     required this.onSelect,
   });
 
@@ -379,6 +431,7 @@ class _HeroCard extends StatelessWidget {
   final int selected;
   final String Function(DateTime) label, fullLabel;
   final int? prev;
+  final bool running;
   final ValueChanged<int> onSelect;
 
   @override
@@ -466,7 +519,9 @@ class _HeroCard extends StatelessWidget {
                       '${fmt(diff.abs())} ${diff > 0 ? 'زیاتر' : 'کەمتر'} لە ${label(p!.month)}',
                     )
                   else if (q != DataQuality.complete && months.length > 1)
-                    const _HeroChip(Icons.block_rounded, 'بەراورد ناکرێت', muted: true),
+                    const _HeroChip(Icons.block_rounded, 'بەراورد ناکرێت', muted: true)
+                  else if (running && months.length > 1)
+                    const _HeroChip(Icons.hourglass_top_rounded, 'مانگەکە بەردەوامە', muted: true),
                 ],
               ),
             ],
@@ -714,16 +769,19 @@ class _Dot extends StatelessWidget {
 
 /// ⚠️ ڕوونکردنەوە: ئامادەبوونی ئەم مانگە تەواو تۆمار نەکراوە
 class _DataNotice extends StatelessWidget {
-  const _DataNotice({required this.current, required this.recorded, required this.needed});
+  const _DataNotice({required this.current, required this.cover});
   final bool current;
-  final int recorded, needed;
+  final _Coverage cover;
 
   @override
   Widget build(BuildContext context) {
     final fmt = _StatsDashboardScreenState._num;
-    final head = recorded <= 0
+    final lists = cover.lists;
+    final head = cover.days == 0
         ? 'هیچ ئامادەبوونێک بۆ ئەم مانگە تۆمار نەکراوە'
-        : 'تەنها ${fmt(recorded)} ڕۆژ لە ${fmt(needed)} ڕۆژی کار${current ? 'ی تا ئەمڕۆ' : ''} ئامادەبوونی تۆمار کراوە';
+        : lists != null && lists.missing > 0
+        ? '${fmt(lists.missing)} لیست لە ${fmt(lists.expected)} لیستی ئامادەبوون${current ? 'ی تا ئەمڕۆ' : ''} نەنێردراون'
+        : 'تەنها ${fmt(cover.days)} ڕۆژ لە ${fmt(cover.workDays)} ڕۆژی کار${current ? 'ی تا ئەمڕۆ' : ''} ئامادەبوونی تۆمار کراوە';
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(

@@ -20,12 +20,11 @@ DateTime? _t(Object? v) => v == null ? null : DateTime.tryParse('$v')?.toLocal()
 
 /// ژمارەی جوان: 12.0 → 12 ، 12.5 → 12.5 ، 1200 → 1,200
 String storeQty(num v) {
-  final neg = v < 0;
-  final a = v.abs();
-  final whole = a.truncate();
-  final frac = ((a - whole) * 10).round();
-  final s = whole.toString();
-  final b = StringBuffer(neg ? '-' : '');
+  // سەرەتا خڕ دەکرێتەوە، ئینجا دابەش دەکرێت: 49.99 → 50، نەک «49.10»
+  final tenths = (v.abs() * 10).round();
+  final frac = tenths % 10;
+  final s = '${tenths ~/ 10}';
+  final b = StringBuffer(v < 0 && tenths > 0 ? '-' : '');
   for (var i = 0; i < s.length; i++) {
     if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
     b.write(s[i]);

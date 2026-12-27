@@ -5,6 +5,7 @@
 //   • چاودێر: «کەرەستەی لای من» ← سکانی QR ـی کرێکار یەکە یەکە (سکانەر خۆکار دووبارە دەکرێتەوە)
 import 'package:flutter/material.dart';
 
+import '../../services/digits.dart';
 import '../../services/offline_cache.dart' show isNetworkError;
 import '../../services/store_lot_service.dart';
 import '../../services/store_service.dart';
@@ -609,7 +610,7 @@ class _NewLotSheetState extends State<NewLotSheet> {
   }
 
   StoreItem _it(int id) => _items.firstWhere((i) => i.id == id);
-  int _n(int id) => int.tryParse(_sel[id]?.text.trim() ?? '') ?? 0;
+  int _n(int id) => parseWhole(_sel[id]?.text ?? '') ?? 0;
 
   void _toggle(StoreItem i) => setState(() {
         final c = _sel.remove(i.id);
@@ -1071,7 +1072,7 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
     final n = await showDialog<int>(
       context: context,
       builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
-        final v = int.tryParse(qc.text.trim()) ?? 0;
+        final v = parseWhole(qc.text) ?? 0;
         final ok = v > 0 && v <= max;
         return AttAlert(
           icon: const Icon(Icons.assignment_return_rounded, color: Color(0xFF14563C)),
@@ -1084,6 +1085,7 @@ class _LotDetailSheetState extends State<LotDetailSheet> {
               controller: qc,
               autofocus: true,
               keyboardType: TextInputType.number,
+              inputFormatters: wholeInput,
               onChanged: (_) => set(() {}),
               decoration: InputDecoration(
                 labelText: 'ژمارە',

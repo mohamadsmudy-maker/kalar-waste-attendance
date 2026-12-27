@@ -120,6 +120,18 @@ class Outbox {
 
   static Timer? _timer;
   static Future<bool>? _running;
+
+  /// سێرڤەری سەرقاڵ: کەی یەکەم جار ئەم کارەی نەتوانی وەربگرێت. دوای [patienceWithServer] ڕەت دەکرێتەوە،
+  /// تا کارێک کە هەرگیز سەرناکەوێت ئەوانی دوای خۆی بۆ هەمیشە ڕانەگرێت.
+  static final _busySince = <String, DateTime>{};
+
+  @visibleForTesting
+  static Duration patienceWithServer = const Duration(minutes: 30);
+
+  static bool _stillPatient(String id) {
+    final since = _busySince.putIfAbsent(id, DateTime.now);
+    return DateTime.now().difference(since) < patienceWithServer;
+  }
   static Future<void> _lock = Future.value();
 
   static Future<T> _locked<T>(Future<T> Function() fn) {
@@ -288,7 +300,7 @@ class Outbox {
           done.add(op.id);
           if (r != 'ok') rejected.add((op.label, describe(r)));
         } catch (e) {
-          if (isNetworkError(e)) {
+          if (isNetworkError(e) || (isTemporaryError(e) && _stillPatient(op.id))) {
             online = false; // بە ڕیز دەمێنێتەوە
             break;
           }
@@ -306,6 +318,7 @@ class Outbox {
             } catch (_) {}
           }
         }
+        _busySince.removeWhere((id, _) => done.contains(id));
         await _save([...now.where((o) => !done.contains(o.id))]);
         if (rejected.isNotEmpty) {
           failed.value = [...failed.value, ...rejected];

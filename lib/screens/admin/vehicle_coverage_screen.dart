@@ -145,25 +145,29 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
+  /// ژمارەی دوایین بارکردن: نوێکردنەوەی خۆکاری ئەمڕۆ نابێت بچێتە سەر ڕۆژێکی تر کە هەڵبژێردراوە
+  int _req = 0;
+
   Future<void> _loadTrack({bool fit = true}) async {
+    final req = ++_req, date = _date;
+    var marks = <int>{};
+    var track = const <LatLng>[];
     if (_preview) {
-      _marks = {...?widget.marks};
+      marks = {...?widget.marks};
+      track = widget.track ?? const [];
     } else {
       try {
-        _marks = await StreetRuleService.marks(widget.vehicle.id, _date);
-      } catch (_) {
-        _marks = {};
+        marks = await StreetRuleService.marks(widget.vehicle.id, date);
+      } catch (_) {}
+      if (widget.vehicle.driverId != null) {
+        if (mounted && req == _req) setState(() => _status = 'ڕێڕەوی ڕۆژەکە بار دەکرێت…');
+        final pts = await AttendanceService.workerTrack(widget.vehicle.driverId!, date);
+        track = [for (final p in pts) if ((p.accuracy ?? 0) <= 60) LatLng(p.lat, p.lng)];
       }
+      if (req != _req) return;
     }
-    if (_preview) {
-      _track = widget.track ?? const [];
-    } else if (widget.vehicle.driverId == null) {
-      _track = const [];
-    } else {
-      if (mounted) setState(() => _status = 'ڕێڕەوی ڕۆژەکە بار دەکرێت…');
-      final pts = await AttendanceService.workerTrack(widget.vehicle.driverId!, _date);
-      _track = [for (final p in pts) if ((p.accuracy ?? 0) <= 60) LatLng(p.lat, p.lng)];
-    }
+    _marks = marks;
+    _track = track;
     _compute(fit: fit);
   }
 

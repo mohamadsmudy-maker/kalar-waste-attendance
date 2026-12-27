@@ -64,6 +64,10 @@ class _HomeGateState extends State<HomeGate> {
     _sub = AuthService.changes.listen((s) {
       // دووبارە پشکنینی پاسۆرد (هەمان بەکارهێنەر) شاشەکە بار ناکاتەوە
       if (s.event == AuthChangeEvent.signedIn && s.session?.user.id == _me?.id) return;
+      // چووە دەرەوە: ئەو پەڕانەی لەسەر ئەمەن دادەخرێن، تا چوونەژوورەوە دەربکەوێت
+      if (s.event == AuthChangeEvent.signedOut && mounted) {
+        Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
+      }
       if (s.event == AuthChangeEvent.signedIn || s.event == AuthChangeEvent.signedOut) _load();
     });
     _load();

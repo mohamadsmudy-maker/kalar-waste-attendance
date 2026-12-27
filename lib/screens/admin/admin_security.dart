@@ -6,10 +6,12 @@
 //   • IdleSignOut: ئەگەر ئەپی سەرپەرشتیار ماوەیەک بەکارنەهات، خۆی دەچێتە دەرەوە
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/auth_service.dart';
+import '../../services/digits.dart';
 import '../../services/mfa_service.dart';
 import '../../theme.dart';
 import '../../widgets/identity_qr.dart' show QrImage;
@@ -33,7 +35,7 @@ class _CodeField extends StatelessWidget {
           keyboardType: TextInputType.number,
           textAlign: TextAlign.center,
           maxLength: 6,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          inputFormatters: wholeInput,
           style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 10),
           decoration: const InputDecoration(hintText: '000000'),
           onChanged: (v) {
@@ -381,6 +383,8 @@ class _IdleSignOutState extends State<IdleSignOut> {
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
+    // هەموو دەستلێدانێکی ئەپەکە: لە مۆبایل پەڕەکان لەسەر ئەم ویجێتە دەکرێنەوە، نەک لە ناویدا
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
     _reset();
   }
 
@@ -388,7 +392,12 @@ class _IdleSignOutState extends State<IdleSignOut> {
   void dispose() {
     _timer?.cancel();
     HardwareKeyboard.instance.removeHandler(_onKey);
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
     super.dispose();
+  }
+
+  void _onPointer(PointerEvent e) {
+    if (e is PointerDownEvent || e is PointerSignalEvent || e is PointerPanZoomStartEvent) _reset();
   }
 
   bool _onKey(KeyEvent _) {
@@ -424,10 +433,5 @@ class _IdleSignOutState extends State<IdleSignOut> {
   }
 
   @override
-  Widget build(BuildContext context) => Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerDown: (_) => _reset(),
-        onPointerSignal: (_) => _reset(),
-        child: widget.child,
-      );
+  Widget build(BuildContext context) => widget.child;
 }
