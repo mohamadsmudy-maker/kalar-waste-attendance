@@ -6,9 +6,9 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 
 import 'attendance_service.dart';
+import 'file_export.dart';
 
 class AttendancePdfService {
   AttendancePdfService._();
@@ -98,7 +98,7 @@ class AttendancePdfService {
       ],
     ));
 
-    await Printing.sharePdf(bytes: await doc.save(), filename: 'attendance_$ym.pdf');
+    await exportFile(await doc.save(), 'attendance_$ym.pdf', mime: 'application/pdf');
   }
 
   // ── ڕۆژژمێری کرێکارێک ───────────────────────────────────────────────
@@ -205,7 +205,7 @@ class AttendancePdfService {
     }
 
     final safe = name.replaceAll(RegExp(r'[^\w؀-ۿ]+'), '_');
-    await Printing.sharePdf(bytes: await doc.save(), filename: 'ghiyabat_${safe}_$title.pdf'.replaceAll(' ', '_'));
+    await exportFile(await doc.save(), 'ghiyabat_${safe}_$title.pdf'.replaceAll(' ', '_'), mime: 'application/pdf');
   }
 
   // ── خشتەی ئامادەنەبوونی هەموو کرێکاران ────────────────────────────────────
@@ -237,7 +237,7 @@ class AttendancePdfService {
       bold: (await _fonts()).$2,
     );
     final ym = '${month.year}-${month.month.toString().padLeft(2, '0')}';
-    await Printing.sharePdf(bytes: bytes, filename: 'ghiyabat_$ym${fileSuffix.isEmpty ? '' : '_$fileSuffix'}.pdf');
+    await exportFile(bytes, 'ghiyabat_$ym${fileSuffix.isEmpty ? '' : '_$fileSuffix'}.pdf', mime: 'application/pdf');
   }
 
   /// PDF ـەکە دروست دەکات (بۆ تاقیکردنەوەش بەکاردێت)
