@@ -229,12 +229,12 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('🔒 the three dots offer no replacement or transfer after sending', (t) async {
+    testWidgets('🔒 after sending: replacement is shown but locked, no transfer', (t) async {
       await open(t, sent: true);
       await t.tap(find.byTooltip('کردارەکان').last);
       await t.pumpAndSettle();
       expect(find.text('داوای چاککردن'), findsOneWidget);
-      expect(find.text('جێگرەوە دابنێ'), findsNothing);
+      expect(find.text('لیستەکە نێردراوە، تەنها سەرپەرشتیار دەتوانێت'), findsOneWidget);
       expect(find.text('ناردن بۆ تیمێکی تر'), findsNothing);
     });
 

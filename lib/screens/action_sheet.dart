@@ -6,13 +6,16 @@ import '../theme.dart';
 import '../widgets/app_sheet.dart';
 
 class SheetAction {
-  const SheetAction(this.value, this.icon, this.title, {this.subtitle, this._color});
+  const SheetAction(this.value, this.icon, this.title, {this.subtitle, this._color, this.enabled = true});
 
   final String value;
   final IconData icon;
   final String title;
   final String? subtitle;
   final Color? _color;
+
+  /// false = دیارە بەڵام کاڵ و دەست لێدانی ناکرێت
+  final bool enabled;
   Color get color => _color ?? AppColors.brand;
 }
 
@@ -185,7 +188,7 @@ class _ActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    final tile = Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -193,7 +196,7 @@ class _ActionTile extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => Navigator.pop(context, a.value),
+        onTap: a.enabled ? () => Navigator.pop(context, a.value) : null,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(6, 14, 6, 12),
           child: Column(
@@ -232,6 +235,7 @@ class _ActionTile extends StatelessWidget {
         ),
       ),
     );
+    return a.enabled ? tile : Opacity(opacity: 0.5, child: tile);
   }
 }
 
@@ -244,12 +248,12 @@ class _ActionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final danger = a.color == AppColors.absent;
-    return InkWell(
+    final row = InkWell(
       borderRadius: BorderRadius.vertical(
         top: first ? const Radius.circular(AppRadius.xl) : Radius.zero,
         bottom: last ? const Radius.circular(AppRadius.xl) : Radius.zero,
       ),
-      onTap: () => Navigator.pop(context, a.value),
+      onTap: a.enabled ? () => Navigator.pop(context, a.value) : null,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
         child: Row(
@@ -287,11 +291,15 @@ class _ActionRow extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: AppColors.outlineStrong),
+            if (a.enabled)
+              Icon(Icons.chevron_right_rounded, color: AppColors.outlineStrong)
+            else
+              Icon(Icons.lock_rounded, color: AppColors.outlineStrong, size: 18),
           ],
         ),
       ),
     );
+    return a.enabled ? row : Opacity(opacity: 0.5, child: row);
   }
 }
 

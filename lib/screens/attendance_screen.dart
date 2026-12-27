@@ -2819,6 +2819,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                 subtitle: absent ? 'کرێکارێک لە شوێنی ئەم بۆ ئەمڕۆ' : 'ئەمیش وەک ئامادەنەبوو نیشانە دەکرێت',
                 color: attGreen,
               ),
+          // 🔒 چاودێر دوای ناردن (یان کۆتا کات): دیارە بەڵام ناچالاکە
+          if (_canAssign && _closed && !w.isBorrowed && !w.onLeave && _replacementOf(w) == null)
+            SheetAction(
+              'replace',
+              Icons.person_add_alt_1_rounded,
+              'جێگرەوە دابنێ',
+              subtitle: _sent ? 'لیستەکە نێردراوە، تەنها سەرپەرشتیار دەتوانێت' : 'کاتی ناردن تەواو بووە',
+              color: attGreen,
+              enabled: false,
+            ),
           if (_canAssign && !_fixOnly && w.isBorrowed && w.assignmentId != null)
             SheetAction(
               'cancel_assign',

@@ -6,8 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/attendance_screen.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 
-Widget app(List<AttRosterEntry> roster, {List<AvailableWorker> available = const []}) => MaterialApp(
+Widget app(List<AttRosterEntry> roster, {List<AvailableWorker> available = const [], AttStatus? status}) =>
+    MaterialApp(
       home: AttendanceScreen(
+        testStatus: status,
         testData: (
           const [AttTeam(key: 'compactor', name: 'سەیارەی کابیسە')],
           const [AttShift(key: 'morning', name: 'شەفتی بەیانیان')],
@@ -135,6 +137,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('جێگرەوەکەی: هێمن'), findsOneWidget);
     expect(find.text('جێگرەوە دابنێ'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('after the list is sent the option is still there, faded and locked', (tester) async {
+    setSize(tester);
+    await tester.pumpWidget(app(
+      [const AttRosterEntry(workerId: 2, name: 'دانا', present: false)],
+      status: AttStatus(date: DateTime(2026, 12, 27), now: '08:00', deadline: '07:00', submittedAt: DateTime(2026, 12, 27, 6, 40)),
+    ));
+    await tester.pump();
+    await tester.tap(find.byTooltip('کردارەکان').first);
+    await tester.pumpAndSettle();
+    expect(find.text('جێگرەوە دابنێ'), findsOneWidget);
+    expect(find.text('لیستەکە نێردراوە، تەنها سەرپەرشتیار دەتوانێت'), findsOneWidget);
+    await tester.tap(find.text('جێگرەوە دابنێ'));
+    await tester.pumpAndSettle();
+    // هیچ ناکرێتەوە و پەڕەکە دەمێنێتەوە
+    expect(find.text('جێگرەوە لە شوێنی دانا'), findsNothing);
+    expect(find.text('جێگرەوە دابنێ'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
