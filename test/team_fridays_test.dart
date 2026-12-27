@@ -130,13 +130,34 @@ void main() {
     expect(find.text('هیچ تیمێکی بۆ دیاری نەکراوە'), findsOneWidget);
     expect(find.text('دیاری بکە'), findsOneWidget);
     expect(find.byKey(const ValueKey('place-row-2')), findsOneWidget, reason: 'not listed twice');
+    // گەڕان و فلتەر لە سەرەوەی لیستەکەن، پێش چاودێرەکان
     expect(
-        tester.getTopLeft(find.byKey(const ValueKey('place-row-3'))).dy < tester.getTopLeft(find.byKey(const Key('places-search'))).dy, isTrue);
+        tester.getTopLeft(find.byKey(const Key('places-search'))).dy < tester.getTopLeft(find.byKey(const ValueKey('place-row-3'))).dy, isTrue);
     // گەڕان: یەک لیست
     await tester.enterText(find.byKey(const Key('places-search')), 'ئاراز');
     await tester.pump();
     expect(find.byKey(const Key('places-supervisors')), findsNothing);
     expect(find.byKey(const ValueKey('place-row-2')), findsOneWidget);
+    expect(find.text('1 کەس'), findsOneWidget);
+    // لابردنی فلتەر ← هەمووان دەگەڕێنەوە
+    await tester.tap(find.byKey(const Key('places-clear')));
+    await tester.pump();
+    expect(find.byKey(const Key('places-supervisors')), findsOneWidget);
+    // «بێ شوێن»: ئەوانەی شوێنیان نییە (١ و ٣)
+    await tester.ensureVisible(find.byKey(const Key('places-f-none')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('places-f-none')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('place-row-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('place-row-3')), findsOneWidget);
+    expect(find.byKey(const ValueKey('place-row-2')), findsNothing);
+    // + «چاودێر»: تەنها سەردار
+    await tester.ensureVisible(find.byKey(const Key('places-f-supervisor')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('places-f-supervisor')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('place-row-3')), findsOneWidget);
+    expect(find.byKey(const ValueKey('place-row-1')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

@@ -45,6 +45,7 @@ class WorkPlacesScreen extends StatefulWidget {
 
 class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
   final _map = MapController();
+  final _search = TextEditingController();
   WorkPlacesData? _data;
   String? _error;
   String _q = '';
@@ -61,6 +62,22 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
     super.initState();
     _load();
   }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool get _filtered => _q.trim().isNotEmpty || _job != null || _team != null || _placed != null;
+
+  void _clearFilters() => setState(() {
+        _search.clear();
+        _q = '';
+        _job = null;
+        _team = null;
+        _placed = null;
+      });
 
   Future<void> _load() async {
     try {
@@ -326,12 +343,16 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
     final places = _placeOf;
     final placedCount = d.people.where((w) => places.containsKey(w.id)).length;
     // بێ فلتەر: چاودێرەکان لە سەرەوەن، بۆیە لە لیستی خوارەوە دووبارە نابنەوە
-    final plain = _q.trim().isEmpty && _job == null && _team == null && _placed == null;
+    final plain = !_filtered;
     final supervisors = plain ? shown.where((w) => w.isSupervisor).toList() : const <AttWorker>[];
     if (supervisors.isNotEmpty) shown = shown.where((w) => !w.isSupervisor).toList();
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: CustomScrollView(slivers: [
+    // 🔎 گەڕان و فلتەر لە سەرەوە دەمێننەوە، لیستەکە لە ژێریان دەجووڵێت
+    return Column(children: [
+      _searchBar(d, shown.length + supervisors.length, wide: wide),
+      Expanded(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: CustomScrollView(slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
           sliver: SliverList.list(children: [
@@ -358,36 +379,6 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
               const SizedBox(height: 10),
               _mapCard(d),
             ],
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('places-search'),
-              onChanged: (v) => setState(() => _q = v),
-              decoration: const InputDecoration(
-                hintText: 'گەڕان بە ناو، مۆبایل یان ناوی شوێن…',
-                prefixIcon: Icon(Icons.search_rounded),
-                isDense: true,
-              ),
-            ),
-            const SizedBox(height: 8),
-            _filterRow([
-              for (final j in const [null, 'supervisor', 'worker', 'driver', 'staff'])
-                if (j == null || d.people.any((w) => w.job == j))
-                  ChoiceChip(
-                    label: Text(j == null ? 'هەموو' : jobNames[j]!),
-                    selected: _job == j,
-                    onSelected: (_) => setState(() => _job = j),
-                  ),
-            ]),
-            if (d.teams.length > 1)
-              _filterRow([
-                for (final t in [null, ...d.teams.where((t) => d.people.any((w) => w.team == t.key))])
-                  ChoiceChip(
-                    avatar: t == null ? null : CircleAvatar(radius: 5, backgroundColor: _color(t.key)),
-                    label: Text(t == null ? 'هەموو تیمەکان' : t.name),
-                    selected: _team == t?.key,
-                    onSelected: (_) => setState(() => _team = t?.key),
-                  ),
-              ]),
           ]),
         ),
         if (shown.isEmpty)
@@ -406,9 +397,146 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
               itemBuilder: (_, i) => _row(shown[i], places[shown[i].id], wide: wide),
             ),
           ),
-      ]),
+          ]),
+        ),
+      ),
+    ]);
+  }
+
+  /// 🔎 گەڕان + فلتەری پیشە، شوێن و تیم
+  Widget _searchBar(WorkPlacesData d, int count, {required bool wide}) {
+    // کۆمپیوتەر: پانێڵەکە باریکە و ماوس ناتوانێت بە لادا بیجووڵێنێت، بۆیە دوگمەکان دەچنە ڕیزی تر
+    Widget chips(List<Widget> c) => wide
+        ? Theme(
+            data: Theme.of(context).copyWith(visualDensity: VisualDensity.compact),
+            child: Wrap(spacing: 6, runSpacing: 6, children: c),
+          )
+        : _filterRow(c);
+    final places = _placeOf;
+    int jobCount(String j) => d.people.where((w) => w.job == j).length;
+    final noPlace = d.people.where((w) => !places.containsKey(w.id)).length;
+    return Material(
+      color: AppColors.surface,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.line)),
+        ),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              key: const Key('places-search'),
+              controller: _search,
+              onChanged: (v) => setState(() => _q = v),
+              decoration: InputDecoration(
+                hintText: 'گەڕان بە ناو، مۆبایل یان شوێن…',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _q.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'سڕینەوە',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => setState(() {
+                          _search.clear();
+                          _q = '';
+                        }),
+                      ),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 8),
+            chips([
+              ChoiceChip(
+                key: const Key('places-f-all'),
+                label: const Text('هەموو'),
+                selected: _job == null && _placed == null,
+                onSelected: (_) => setState(() {
+                  _job = null;
+                  _placed = null;
+                }),
+              ),
+              ChoiceChip(
+                key: const Key('places-f-none'),
+                avatar: Icon(Icons.wrong_location_rounded, size: 16, color: AppColors.fg(const Color(0xFFD97706))),
+                label: Text('بێ شوێن $noPlace'),
+                selected: _placed == false,
+                onSelected: (_) => setState(() => _placed = _placed == false ? null : false),
+              ),
+              ChoiceChip(
+                key: const Key('places-f-placed'),
+                avatar: Icon(Icons.where_to_vote_rounded, size: 16, color: AppColors.present),
+                label: Text('دانراوە ${d.people.length - noPlace}'),
+                selected: _placed == true,
+                onSelected: (_) => setState(() => _placed = _placed == true ? null : true),
+              ),
+              for (final j in const ['supervisor', 'worker', 'driver', 'staff'])
+                if (jobCount(j) > 0)
+                  ChoiceChip(
+                    key: Key('places-f-$j'),
+                    label: Text('${jobNames[j]!} ${jobCount(j)}'),
+                    selected: _job == j,
+                    onSelected: (_) => setState(() => _job = _job == j ? null : j),
+                  ),
+            ]),
+            if (d.teams.length > 1) ...[
+              const SizedBox(height: 6),
+              if (wide)
+                // کۆمپیوتەر: تیمەکان لە یەک لیستی کورتدا
+                DropdownButtonFormField<String?>(
+                  key: ValueKey('places-team-$_team'),
+                  initialValue: _team,
+                  isDense: true,
+                  isExpanded: true,
+                  decoration: const InputDecoration(isDense: true, prefixIcon: Icon(Icons.groups_rounded, size: 20)),
+                  items: [
+                    const DropdownMenuItem<String?>(value: null, child: Text('هەموو تیمەکان')),
+                    for (final t in d.teams.where((t) => d.people.any((w) => w.team == t.key)))
+                      DropdownMenuItem<String?>(
+                        value: t.key,
+                        child: Row(children: [
+                          CircleAvatar(radius: 5, backgroundColor: _color(t.key)),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(t.name, overflow: TextOverflow.ellipsis)),
+                        ]),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _team = v),
+                )
+              else
+                chips([
+                  for (final t in [null, ...d.teams.where((t) => d.people.any((w) => w.team == t.key))])
+                    ChoiceChip(
+                      avatar: t == null ? null : CircleAvatar(radius: 5, backgroundColor: _color(t.key)),
+                      label: Text(t == null ? 'هەموو تیمەکان' : t.name),
+                      selected: _team == t?.key,
+                      onSelected: (_) => setState(() => _team = t?.key),
+                    ),
+                ]),
+            ],
+            if (_filtered)
+              Row(
+                children: [
+                  Text(
+                    '$count کەس',
+                    key: const Key('places-count'),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    key: const Key('places-clear'),
+                    onPressed: _clearFilters,
+                    icon: const Icon(Icons.filter_alt_off_rounded, size: 18),
+                    label: const Text('لابردنی فلتەر'),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
     );
   }
+
 
   /// 📍 هەر چاودێرێک و شوێنی ناردنی خۆی
   Widget _supervisorsCard(List<AttWorker> list, Map<int, AttendancePoint> places, {required bool wide}) => Column(
