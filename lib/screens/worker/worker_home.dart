@@ -1845,7 +1845,9 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
   }
 
   String _shiftName(String key) =>
-      widget.me.workerShifts.where((s) => s.key == key).map((s) => s.name).firstOrNull ?? key;
+      widget.me.workerShifts.where((s) => s.key == key).map((s) => s.name).firstOrNull ??
+      // شەفتێک کە لە لیستی خۆیدا نییە (ئیشی چەند ڕۆژێک، یان شەفتێکی لابراو)
+      switch (key) { 'morning' => 'بەیانیان', 'evening' => 'ئێواران', _ => key };
 
   Future<void> _requestLeave() async {
     final f = await showLeaveForm(context, title: 'داوای مۆڵەت', today: ServerClock.now());
@@ -2216,11 +2218,11 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     return _section(
       icon: Icons.receipt_long_rounded,
       color: AppColors.brand,
-      title: r.isShiftWork
-          ? '${_shiftName(r.shift)} — ${r.workTitle}'
+      title: data.isStint(r)
+          ? '${_shiftName(r.shift)} — ${r.workTitle ?? 'ئەم شەفتەت نەماوە'}'
           : (rows.length > 1 ? 'وردەکاری — ${_shiftName(r.shift)}' : 'وردەکاری مووچە'),
-      // ئیشی شەفت: تەنها ڕۆژە تۆمارکراوەکانی خۆی
-      children: r.isShiftWork
+      // ئیشی شەفت یان شەفتێکی لابراو: تەنها ڕۆژەکانی خۆی
+      children: data.isStint(r)
           ? [
               _line('مووچەی مانگانەی ئەم کارە', '${m(r.monthlyRate)} د.'),
               _line('ڕۆژانی کار', '${data.paidDays(r)}'),
@@ -2512,8 +2514,10 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
       children: [
         Text(
           isCurrent
-              ? 'تەنها ڕۆژە تێپەڕیوەکان. پشووی فەرمی و مۆڵەتی پەسەندکراو تێیدا نین؛ هەینی تەنها ئەگەر شەممەی دوای نەهاتبیت.'
-              : 'پشووی فەرمی و مۆڵەتی پەسەندکراو تێیدا نین؛ هەینی تەنها ئەگەر شەممەی دوای نەهاتبیت.',
+              ? 'تەنها ڕۆژە تێپەڕیوەکان. پشووی فەرمی و مۆڵەتی پەسەندکراو تێیدا نین؛ '
+                  'هەینی تەنها ئەگەر شەممەی دوای نەهاتبیت یان هێشتا دەستت پێ نەکردبوو.'
+              : 'پشووی فەرمی و مۆڵەتی پەسەندکراو تێیدا نین؛ '
+                  'هەینی تەنها ئەگەر شەممەی دوای نەهاتبیت یان هێشتا دەستت پێ نەکردبوو.',
           style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
         ),
         const SizedBox(height: 8),
@@ -2556,7 +2560,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                 ),
               ]),
               const SizedBox(height: 3),
-              Text('لیستی ئەو ڕۆژانە نەنێردراوە یان ناوت تێدا نەبوو',
+              Text('لیستی ئەو ڕۆژانە نەنێردراوە، ناوت تێدا نەبوو، یان هێشتا دەستت پێ نەکردبوو',
                   style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
               const SizedBox(height: 8),
               Wrap(spacing: 6, runSpacing: 6, children: [

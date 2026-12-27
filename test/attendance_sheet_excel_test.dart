@@ -44,6 +44,35 @@ void main() {
     expect(sheetJob(rows.last), 'شۆفێر گسک');
   });
 
+  test('people borrowed from another team come last in their shift, with their own team named', () {
+    MonthGridRow row(String name, String shift, {String job = 'worker', String title = '', String? from, String codes = 'PP'}) =>
+        MonthGridRow(workerId: name.hashCode, name: name, team: 'compactor', shift: shift, codes: codes, job: job, title: title,
+            borrowedFrom: from);
+    final list = [
+      row('ئا', 'morning', from: 'سەر جادە', codes: '----PP'),
+      row('ئب', 'evening'),
+      row('ب', 'morning', title: 'ژینگەپارێز سەر کابیسە', codes: 'PPPPAA'),
+      row('پ', 'morning', job: 'driver'),
+      row('ت', 'morning', job: 'driver', title: 'شۆفێر گسک', from: 'سەر جادە', codes: '-----P'),
+    ];
+    expect([for (final r in sheetOrder(list, ['morning', 'evening'])) '${r.name} ${sheetJob(r)}'], [
+      'پ شۆفێر',
+      'ب ژینگەپارێز سەر کابیسە_بەیانیان',
+      'ت شۆفێر گسک (سەر جادە)',
+      'ئا ژینگەپارێز (سەر جادە)_بەیانیان',
+      'ئب ژینگەپارێز_ئێواران',
+    ]);
+    String text(List<MonthGridRow> rows) {
+      final zip = ZipDecoder().decodeBytes(
+          buildAttendanceSheetXlsx(month: DateTime(2026, 11), rows: rows, teamName: (k) => 'سەیارەی کابیسە'));
+      return utf8.decode(zip.findFile('xl/worksheets/sheet1.xml')!.content as List<int>) +
+          utf8.decode(zip.findFile('xl/sharedStrings.xml')?.content as List<int>? ?? []);
+    }
+
+    expect(text(list), contains('تەنها ئەو ڕۆژانە نووسراون کە لەم تیمە بووە'));
+    expect(text([list[1]]), isNot(contains('تەنها ئەو ڕۆژانە نووسراون')), reason: 'no note when nobody was borrowed');
+  });
+
   test('builds one sheet per team, Fridays shaded', () {
     final bytes = buildAttendanceSheetXlsx(
       month: DateTime(2026, 11),

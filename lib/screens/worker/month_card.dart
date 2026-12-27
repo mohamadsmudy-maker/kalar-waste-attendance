@@ -102,7 +102,7 @@ class MonthCard extends StatelessWidget {
               Row(children: [
                 for (final (i, (label, value, dot)) in [
                   ('ڕۆژی ئامادە', data.sum((r) => r.daysPresent), const Color(0xFF6FD3A0)),
-                  ('ئامادەنەبوون', data.sum((r) => r.daysAbsent), const Color(0xFFF08A7E)),
+                  ('ئامادەنەبوون', data.sum(data.absentDays), const Color(0xFFF08A7E)),
                   ('مۆڵەت', data.sum((r) => r.daysLeave), const Color(0xFF8DB4F2)),
                 ].indexed) ...[
                   if (i > 0) const SizedBox(width: 8),

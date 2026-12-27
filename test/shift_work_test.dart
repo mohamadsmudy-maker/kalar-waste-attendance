@@ -14,8 +14,9 @@ import 'package:kalar_waste_attendance/services/shift_work.dart';
 final _today = DateTime(2026, 12, 22); // سێشەممە
 
 ShiftEntry _entry(int id, int worker, String name, int day,
-        {String shift = 'evening', String title = 'ژینگەپارێز سەر گڵابە', num salary = 210000}) =>
-    ShiftEntry(id: id, workerId: worker, name: name, date: DateTime(2026, 12, day), shift: shift, title: title, salary: salary);
+        {String shift = 'evening', String title = 'ژینگەپارێز سەر گڵابە', num salary = 210000, bool auto = false}) =>
+    ShiftEntry(
+        id: id, workerId: worker, name: name, date: DateTime(2026, 12, day), shift: shift, title: title, salary: salary, auto: auto);
 
 class _Fake extends ShiftWorkService {
   _Fake({this.rows = const [], this.closed = false});
@@ -147,6 +148,9 @@ void main() {
                 'days_present': 20, 'days_absent': 0, 'absence_deduction': 0, 'net': 286000}),
             row({'shift': 'morning', 'monthly_salary': 50750, 'rate': 380000, 'paid_days': 4, 'moved_days': 0,
                 'work_title': 'ژینگەپارێز سەر کابیسە', 'days_present': 4, 'days_absent': 0, 'absence_deduction': 0, 'net': 50750}),
+            // شەفتی ئێوارانی چەند ڕۆژێک کە لابراوە
+            row({'shift': 'evening', 'active': false, 'monthly_salary': 210000, 'rate': 210000, 'paid_days': 7, 'moved_days': 0,
+                'days_present': 6, 'days_absent': 23, 'absence_deduction': 161000, 'net': 49000}),
           ],
         );
     addTearDown(() => MyMonth.loader = null);
@@ -165,6 +169,9 @@ void main() {
     expect(find.text('ڕۆژانی شوێنی تر (بە جیا)'), findsOneWidget);
     expect(find.text('380,000 د.'), findsOneWidget);
     expect(find.text('50,750 د.'), findsOneWidget);
+    expect(find.text('ئێواران — ئەم شەفتەت نەماوە'), findsOneWidget);
+    expect(find.text('49,000 د.'), findsOneWidget);
+    expect(find.text('23'), findsNothing, reason: 'the days after the shift ended are not absences');
     expect(tester.takeException(), isNull);
   });
 
@@ -215,6 +222,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(fake.deleted, [3]);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('substitutes from the attendance list are shown apart and cannot be deleted', (tester) async {
+    const title = 'ژینگەپارێز سەر کابیسە';
+    final fake = _Fake(rows: [
+      _entry(-1, 11, 'بەختیار', 20, shift: 'morning', title: title, salary: 380000, auto: true),
+      _entry(-2, 12, 'دلێر', 20, shift: 'morning', title: title, salary: 380000, auto: true),
+      _entry(7, 10, 'ئارام', 20, shift: 'morning', title: title, salary: 380000),
+    ]);
+    await _pump(tester, ShiftWorkScreen(service: fake, today: _today));
+    final chip = find.byKey(const ValueKey('shift-chip--1'));
+    await tester.scrollUntilVisible(chip, 200);
+    expect(find.text('جێگرەوە'), findsOneWidget, reason: 'one tag for the substitutes\' own card');
+    expect(tester.widget<InputChip>(chip).onDeleted, isNull);
+    expect(tester.widget<InputChip>(find.byKey(const ValueKey('shift-chip-7'))).onDeleted, isNotNull);
+    expect(find.byTooltip('سڕینەوەی هەموویان'), findsNothing);
+    await _tapShown(tester, chip);
+    expect(find.textContaining('خۆکار لە لیستی ئامادەبوونەوە هاتووە'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    await _tapShown(tester, find.text('کەس بە کەس'));
+    expect(find.textContaining('$title (جێگرەوە) — 1 ڕۆژ'), findsNWidgets(2));
+    expect(find.textContaining('$title — 1 ڕۆژ'), findsOneWidget);
+    expect(fake.deleted, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('the server marks substitutes', () {
+    Map<String, dynamic> row(int id, [bool? auto]) => {
+          'id': id, 'worker_id': 1, 'name': 'x', 'date': '2026-12-05', 'shift': 'morning', 'title': 't', 'salary': 380000,
+          'auto': ?auto,
+        };
+    final m = ShiftMonth.fromMap({'rows': [row(-1, true), row(4, false), row(5)]});
+    expect([for (final r in m.rows) r.auto], [true, false, false], reason: 'an older server has no such field');
+    expect(m.totals.length, 2);
   });
 
   testWidgets('a closed month is read only', (tester) async {

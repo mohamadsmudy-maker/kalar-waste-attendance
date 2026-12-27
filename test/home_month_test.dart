@@ -90,6 +90,28 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  test('a shift removed this month keeps its days, and the days after it are not absences', () {
+    AttReportRow row(Map<String, dynamic> m) => AttReportRow.fromMap({
+          'worker_id': 1, 'name': 'ئەحمەد', 'team': 'street', 'days_leave': 0, 'deductions': 0, 'overtime': 0, ...m,
+        });
+    final now = ServerClock.now();
+    final evening = row({
+      'shift': 'evening', 'active': false, 'monthly_salary': 210000, 'rate': 210000, 'days_present': 6, 'days_absent': 23,
+      'paid_days': 7, 'absence_deduction': 161000, 'net': 49000,
+    });
+    for (final month in [DateTime(now.year, now.month), DateTime(2026, 9)]) {
+      final m = MyMonth(month, rows: [evening]);
+      expect((m.paidDays(evening), m.basePay(evening), m.absentDays(evening), m.total), (7, 49000, 0, 49000));
+    }
+    final morning = row({
+      'shift': 'morning', 'monthly_salary': 300000, 'rate': 300000, 'days_present': 1, 'days_absent': 1, 'paid_days': 29,
+      'absence_deduction': 10000, 'net': 290000,
+    });
+    final m = MyMonth(DateTime(now.year, now.month), rows: [morning, evening]);
+    expect(m.sum(m.absentDays), 1);
+    expect(m.total, 10000 * (m.span - 1).clamp(0, 30) + 49000);
+  });
+
   test('days and pay of a finished month', () {
     final m = MyMonth(
       DateTime(2026, 10),

@@ -19,6 +19,29 @@ void main() {
     expect(r.count('A'), 1);
   });
 
+  test('a borrowed person carries his own team\'s name', () async {
+    final rows = [
+      for (final from in ['Street', null])
+        MonthGridRow.fromMap({
+          'worker_id': 1, 'name': 'Aram', 'team': 'compactor', 'shift': 'morning', 'codes': '----PP', 'early': [5],
+          'borrowed_from': from,
+        }),
+    ];
+    expect([for (final r in rows) r.borrowedFrom], ['Street', null]);
+    for (final showShift in [true, false]) {
+      final bytes = await AttendancePdfService.buildMonthGrid(
+        month: DateTime(2026, 4),
+        rows: rows,
+        shiftName: (s) => s,
+        title: 'compactor',
+        showShift: showShift,
+        font: pw.Font.helvetica(),
+        bold: pw.Font.helveticaBold(),
+      );
+      expect(bytes, isNotEmpty);
+    }
+  });
+
   test('200 workers fit on 6 landscape pages', () async {
     final rows = [
       for (var i = 0; i < 200; i++)

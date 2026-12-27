@@ -1397,9 +1397,10 @@ select t.as_user('00000000-0000-0000-0000-000000000005');
 select t.check((select count(*) from my_today()) = 2, 'worker 1: one line per shift');
 
 -- 💵 ڕۆژی کار لە لیستی ئامادەبوونەوە: شوبات ٢٠٢٦ (٤ هەینی)؛ ٣ ڕۆژ ئامادە ← ٣ + ٤ = ٧ ڕۆژی کار
+-- (کرێکاری جێگیرن: پێش ئەم مانگە دامەزراون)
 reset role;
-insert into workers (id, team, name) values (195, 'street', 'کرێکاری تاقیکردنەوەی ڕۆژ');
-insert into worker_shifts (worker_id, shift, monthly_salary) values (195, 'morning', 300000);
+insert into workers (id, team, name, created_at) values (195, 'street', 'کرێکاری تاقیکردنەوەی ڕۆژ', '2025-12-01');
+insert into worker_shifts (worker_id, shift, monthly_salary, since) values (195, 'morning', 300000, null);
 insert into attendance (worker_id, shift, work_date, team, present) values
   (195, 'morning', '2026-02-02', 'street', true), (195, 'morning', '2026-02-03', 'street', true),
   (195, 'morning', '2026-02-04', 'street', true);
@@ -1414,8 +1415,8 @@ select t.check((select work_days = 7 from payroll('2026-02-01') where worker_id 
 
 -- 📅 شەممە نەهات ← هەینییەکەی پێشووش بێ پارە (شوبات ٢٠٢٦: هەینی ٦، ١٣؛ شەممە ٧، ١٤)
 reset role;
-insert into workers (id, team, name) values (194, 'street', 'کرێکاری شەممە');
-insert into worker_shifts (worker_id, shift, monthly_salary) values (194, 'morning', 300000);
+insert into workers (id, team, name, created_at) values (194, 'street', 'کرێکاری شەممە', '2025-12-01');
+insert into worker_shifts (worker_id, shift, monthly_salary, since) values (194, 'morning', 300000, null);
 insert into attendance (worker_id, shift, work_date, team, present) values
   (194, 'morning', '2026-02-02', 'street', true), (194, 'morning', '2026-02-03', 'street', true),
   (194, 'morning', '2026-02-04', 'street', true),
@@ -1487,16 +1488,17 @@ reset role;
 select t.check(not exists (select 1 from push_tokens where token = 'tok-admin-1-xxxxxxxxxxxxxxxxxxxx'), 'token deleted on sign out');
 set role authenticated;
 
--- 📥 هاوردەکردنی لیستی مووچەی مانگێک لە Excel
+-- 📥 هاوردەکردنی لیستی مووچەی مانگێک لە Excel (کرێکارەکان پێش ئەو مانگە دامەزراون)
 reset role;
-insert into workers (id, team, name, phone, job) values
-  (950, 'street', 'ئاراز حسن كريم', '07700000950', 'worker'),
-  (951, 'street', 'دانا عمر', '07700000951', 'driver'),
-  (952, 'street', 'هیوا حمە فرج', null, 'worker'),
-  (953, 'street', 'سالح جلال', null, 'worker'),
-  (954, 'market', 'سالح جلال', '07700000954', 'worker');
-insert into worker_shifts (worker_id, shift, monthly_salary) values
-  (950, 'morning', 300000), (951, 'evening', 400000), (952, 'morning', 300000), (953, 'morning', 300000), (954, 'evening', 300000);
+insert into workers (id, team, name, phone, job, created_at) values
+  (950, 'street', 'ئاراز حسن كريم', '07700000950', 'worker', '2025-12-01'),
+  (951, 'street', 'دانا عمر', '07700000951', 'driver', '2025-12-01'),
+  (952, 'street', 'هیوا حمە فرج', null, 'worker', '2025-12-01'),
+  (953, 'street', 'سالح جلال', null, 'worker', '2025-12-01'),
+  (954, 'market', 'سالح جلال', '07700000954', 'worker', '2025-12-01');
+insert into worker_shifts (worker_id, shift, monthly_salary, since) values
+  (950, 'morning', 300000, null), (951, 'evening', 400000, null), (952, 'morning', 300000, null), (953, 'morning', 300000, null),
+  (954, 'evening', 300000, null);
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000002');
 select t.check(import_month_payroll('2026-06-01', '[{"name":"x","net":1}]', true)->>'status' = 'forbidden', 'import is admin only');

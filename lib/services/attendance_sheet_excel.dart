@@ -27,13 +27,16 @@ String _shiftWord(String key, String Function(String)? shiftName) => switch (key
 /// ستوونی «پیشە»: چاودێر / شۆفێر / ژینگەپارێز_بەیانیان / شۆفێر_ئێواران ...
 String sheetJob(MonthGridRow r, {String Function(String)? shiftName}) {
   if (r.job == 'supervisor') return r.title.isNotEmpty ? r.title : 'چاودێر';
-  final base = r.title.isNotEmpty ? r.title : (r.job == 'driver' ? 'شۆفێر' : 'ژینگەپارێز');
+  final own = r.title.isNotEmpty ? r.title : (r.job == 'driver' ? 'شۆفێر' : 'ژینگەپارێز');
+  // لە تیمێکی ترەوە هاتووە: «ژینگەپارێز (سەر جادە)_بەیانیان»
+  final base = r.borrowedFrom == null ? own : '$own (${r.borrowedFrom})';
   // وەک لیستەکانی چاودێر: شۆفێری بەیانیان تەنها «شۆفێر»
   if (r.job == 'driver' && r.shift == 'morning') return base;
   return '${base}_${_shiftWord(r.shift, shiftName)}';
 }
 
-/// ڕیزبەندی: چاودێر، شۆفێرانی بەیانیان، کرێکارانی بەیانیان، شۆفێرانی ئێواران، کرێکارانی ئێواران
+/// ڕیزبەندی: چاودێر، شۆفێرانی بەیانیان، کرێکارانی بەیانیان، شۆفێرانی ئێواران، کرێکارانی ئێواران.
+/// لە هەر شەفتێکدا ئەوانەی لە تیمێکی ترەوە هاتوون لە کۆتاییدان.
 List<MonthGridRow> sheetOrder(List<MonthGridRow> rows, List<String> shiftOrder) {
   int shiftIdx(String s) {
     final i = shiftOrder.indexOf(s);
@@ -54,6 +57,7 @@ List<MonthGridRow> sheetOrder(List<MonthGridRow> rows, List<String> shiftOrder) 
   list.sort((a, b) {
     final sa = a.job == 'supervisor' ? -1 : shiftIdx(a.shift), sb = b.job == 'supervisor' ? -1 : shiftIdx(b.shift);
     if (sa != sb) return sa.compareTo(sb);
+    if ((a.borrowedFrom == null) != (b.borrowedFrom == null)) return a.borrowedFrom == null ? -1 : 1;
     final ja = jobIdx(a.job), jb = jobIdx(b.job);
     if (ja != jb) return ja.compareTo(jb);
     return a.name.compareTo(b.name);
@@ -151,6 +155,18 @@ Uint8List buildAttendanceSheetXlsx({
       0,
       lastCol,
     );
+    if (list.any((r) => r.borrowedFrom != null)) {
+      s.merge(
+        s.add([
+          const XCell(
+            'ناوی تیمێک لە «پیشە»دا = لەو تیمەوە هاتووە (جێگرەوە): تەنها ئەو ڕۆژانە نووسراون کە لەم تیمە بووە',
+            XStyle.plain,
+          ),
+        ]),
+        0,
+        lastCol,
+      );
+    }
     s.add([]);
     s.merge(
       s.add([

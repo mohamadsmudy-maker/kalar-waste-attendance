@@ -8,6 +8,7 @@ import '../../services/attendance_service.dart';
 import '../../services/server_clock.dart';
 import '../../services/shift_work.dart';
 import '../../theme.dart';
+import '../../widgets/pro_ui.dart' show ProTag;
 import '../attendance_widgets.dart';
 import 'shift_work_entry_screen.dart';
 import 'shift_work_kinds.dart';
@@ -249,7 +250,8 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
               'گەڵابە یان تەنکەر بە ئێوارە دەچێت: ڕیزێکی خۆی لە لیستی ئێواران دەگرێت.'),
           const SizedBox(height: 8),
           _hint(Icons.swap_horiz_rounded, AppColors.warn, 'چەند ڕۆژێک لە شوێنێکی تر',
-              'بۆ نموونە 4 ڕۆژ کابیسە و ئەوانی تر سەر جادە: هەر یەکە بە نرخی خۆی.'),
+              'بۆ نموونە 4 ڕۆژ کابیسە و ئەوانی تر سەر جادە: هەر یەکە بە نرخی خۆی. '
+                  'ئەگەر چاودێر بە «جێگرەوە دابنێ» هێنابێتی، خۆی لێرە دەردەکەوێت.'),
           if (canAdd) ...[
             const SizedBox(height: 16),
             FilledButton.icon(onPressed: _add, icon: const Icon(Icons.add_rounded), label: const Text('تۆمارکردنی ئیش')),
@@ -319,11 +321,11 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
     ];
   }
 
-  /// کەسانێک کە هەمان شەفت، ناونیشان، نرخ و سەیارەیان هەیە
+  /// کەسانێک کە هەمان شەفت، ناونیشان، نرخ و سەیارەیان هەیە (جێگرەوەکان بە جیا)
   List<List<ShiftEntry>> _groups(List<ShiftEntry> rows) {
-    final by = <(String, String, num, String?), List<ShiftEntry>>{};
+    final by = <(String, String, num, String?, bool), List<ShiftEntry>>{};
     for (final r in rows) {
-      by.putIfAbsent((r.shift, r.title, r.salary, r.vehicleLabel), () => []).add(r);
+      by.putIfAbsent((r.shift, r.title, r.salary, r.vehicleLabel, r.auto), () => []).add(r);
     }
     return by.values.toList()
       ..sort((a, b) {
@@ -363,7 +365,9 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
                   style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
             ]),
           ),
-          if (!closed && g.length > 1)
+          if (first.auto)
+            ProTag('جێگرەوە', key: ValueKey('shift-auto-${first.id}'), icon: Icons.swap_horiz_rounded, color: AppColors.warn)
+          else if (!closed && g.length > 1)
             IconButton(
               tooltip: 'سڕینەوەی هەموویان',
               onPressed: _busy ? null : () => _delete(g, '${first.title}: ${g.length} کەس، ${first.date.day}/${first.date.month}'),
@@ -378,7 +382,9 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
               label: Text(r.name),
               avatar: Icon(r.job == 'driver' ? Icons.local_shipping_rounded : Icons.person_rounded, size: 16),
               deleteButtonTooltipMessage: 'سڕینەوە',
-              onDeleted: closed || _busy ? null : () => _delete([r], '${r.name} — ${r.title}، ${r.date.day}/${r.date.month}'),
+              onDeleted: closed || _busy || r.auto
+                  ? null
+                  : () => _delete([r], '${r.name} — ${r.title}، ${r.date.day}/${r.date.month}'),
               onPressed: () => _info(r),
             ),
         ]),
@@ -397,7 +403,9 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
       'مووچەی مانگانە: ${AttendanceService.money(r.salary)} د.'
       '${r.vehicleLabel == null ? '' : '\nسەیارە: ${r.vehicleLabel}'}'
       '${r.note == null ? '' : '\n${r.note}'}'
-      '${r.by == null ? '' : '\nتۆمارکەر: ${r.by}'}');
+      '${r.by == null ? '' : '\nتۆمارکەر: ${r.by}'}'
+      '${r.auto ? '\n\nخۆکار لە لیستی ئامادەبوونەوە هاتووە. بۆ گۆڕینی کارەکە یان نرخەکەی، '
+              'هەمان ڕۆژ بە «تۆمارکردنی ئیش» تۆمار بکە.' : ''}');
 
   List<Widget> _people(ShiftMonth data, List<ShiftEntry> rows) {
     final totals = ShiftMonth(rows: rows).totals;
@@ -430,7 +438,7 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${t.title} — ${t.days.length} ڕۆژ × ${AttendanceService.money(t.salary)} ÷ 30'
+                    Text('${t.title}${t.auto ? ' (جێگرەوە)' : ''} — ${t.days.length} ڕۆژ × ${AttendanceService.money(t.salary)} ÷ 30'
                         ' = ${AttendanceService.money(t.money)}'),
                     Text('ڕۆژانی ${[for (final d in t.days) d.day].join('، ')}',
                         style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),

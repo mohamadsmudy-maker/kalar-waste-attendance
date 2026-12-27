@@ -2,6 +2,7 @@
 //
 // 🧰 ئیشی شەفت: ئێوارانی لە ناکاو (گەڵابە، تەنکەر…) و چەند ڕۆژێک لە شوێنێکی تر.
 // هەر تۆمارێک لە لیستی مووچەدا ڕیزێکی خۆی هەیە: نرخی مانگانە × ڕۆژ ÷ ٣٠.
+// ڕۆژانی «جێگرەوە دابنێ»ش (ئەگەر نرخی ئەو شوێنە زیاترە) خۆکار لێرە دەردەکەون.
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'attendance_service.dart';
@@ -104,6 +105,7 @@ class ShiftEntry {
     this.plate,
     this.note,
     this.by,
+    this.auto = false,
   });
 
   final int id, workerId;
@@ -111,6 +113,9 @@ class ShiftEntry {
   final DateTime date;
   final num salary;
   final String? kind, vehicle, plate, note, by;
+
+  /// لە لیستی ئامادەبوونەوە هاتووە (چاودێر وەک جێگرەوە هێناویەتی): لێرە ناسڕدرێتەوە
+  final bool auto;
 
   /// «کابیسە ٣ (١٢٣٤)»
   String? get vehicleLabel =>
@@ -130,16 +135,18 @@ class ShiftEntry {
         plate: m['plate'] as String?,
         note: m['note'] as String?,
         by: m['by'] as String?,
+        auto: m['auto'] == true,
       );
 }
 
 /// کۆی کەسێک لە مانگێکدا بۆ یەک ناونیشان و نرخ (ڕیزێکی لیستی مووچە)
 class ShiftTotal {
-  ShiftTotal(this.workerId, this.name, this.shift, this.title, this.salary);
+  ShiftTotal(this.workerId, this.name, this.shift, this.title, this.salary, {this.auto = false});
 
   final int workerId;
   final String name, shift, title;
   final num salary;
+  final bool auto;
   final List<DateTime> days = [];
 
   int get money => shiftPay(salary, days.length);
@@ -156,13 +163,13 @@ class ShiftMonth {
   /// مانگەکە داخراوە: گۆڕین نییە
   final bool closed;
 
-  /// ڕیزەکانی لیستی مووچە: (کەس، شەفت، ناونیشان، نرخ)
+  /// ڕیزەکانی لیستی مووچە: (کەس، شەفت، ناونیشان، نرخ، جێگرەوە)
   List<ShiftTotal> get totals {
-    final by = <(int, String, String, num), ShiftTotal>{};
+    final by = <(int, String, String, num, bool), ShiftTotal>{};
     for (final r in rows) {
       by
-          .putIfAbsent((r.workerId, r.shift, r.title, r.salary),
-              () => ShiftTotal(r.workerId, r.name, r.shift, r.title, r.salary))
+          .putIfAbsent((r.workerId, r.shift, r.title, r.salary, r.auto),
+              () => ShiftTotal(r.workerId, r.name, r.shift, r.title, r.salary, auto: r.auto))
           .days
           .add(r.date);
     }

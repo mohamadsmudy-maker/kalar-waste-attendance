@@ -108,6 +108,18 @@ void main() {
       '300\$ × 1,682.5، 2 ڕۆژ ئامادەنەبوون',
     );
     expect(payrollNoteForSheet('جومعان'), 'جومعان');
+    expect(payrollNoteForSheet('لە ڕۆژی 20 دەستی پێکردووە، 2 ڕۆژ ئامادەنەبوون'), 'لە ڕۆژی 20 دەستی پێکردووە، 2 ڕۆژ ئامادەنەبوون');
     expect(payrollNoteForSheet('ئیزافی 6 ڕۆژ (5 هەینی + 1 پشووی سەری ساڵ)'), 'ئیزافی 6 ڕۆژ (5 هەینی + 1 پشووی سەری ساڵ)');
+  });
+
+  test('days before the start or after leaving are unpaid but not absences', () {
+    int absent(int days, String notes) =>
+        PayrollRow.fromMap({'worker_id': 1, 'name': 'x', 'shift': 'morning', 'days_absent': days, 'notes': notes}).daysAbsent;
+    expect(absent(27, 'وازی هێناوە'), 0);
+    expect(absent(29, 'وازی هێناوە، 2 ڕۆژ ئامادەنەبوون'), 2);
+    expect(absent(19, 'لە ڕۆژی 20 دەستی پێکردووە'), 0);
+    expect(absent(23, 'ئەم شەفتەی نەماوە، لێبڕین 5,000'), 0);
+    expect(absent(3, '3 ڕۆژ ئامادەنەبوون، لێبڕین 5,000 (وازی هێناوە)'), 3, reason: 'a typed note changes nothing');
+    expect(absent(4, ''), 4, reason: 'months imported from the company list have no such note');
   });
 }

@@ -337,7 +337,9 @@ class AttendancePdfService {
       final tableRows = <pw.TableRow>[header()];
       for (final r in chunk) {
         n++;
-        final label = showShift ? '${r.name} (${shiftName(r.shift)})' : r.name;
+        // جێگرەوە: ناوی تیمی خۆی لە تەنیشت ناوەکەیە
+        final tags = [if (showShift) shiftName(r.shift), ?r.borrowedFrom];
+        final label = tags.isEmpty ? r.name : '${r.name} (${tags.join('، ')})';
         tableRows.add(pw.TableRow(
           decoration: pw.BoxDecoration(color: n.isEven ? PdfColors.grey50 : PdfColors.white),
           children: [

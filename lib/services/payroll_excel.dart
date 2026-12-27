@@ -68,6 +68,13 @@ class PayrollRow {
   final num net;
   final String notes;
 
+  /// هەموو مانگەکە لێرە نەبووە (تازە دەستی پێکردووە، وازی هێناوە، شەفتەکەی لابراوە): ڕۆژەکانی دەرەوەی
+  /// ماوەی کارکردنی بێ پارەن بەڵام غیاب نین، و ژمارە ڕاستەکەی غیاب لە تێبینییەکەدایە.
+  static int _absent(int days, String notes) =>
+      _partMonth.hasMatch(notes) ? int.parse(_absentNote.firstMatch(notes)?.group(1) ?? '0') : days;
+  static final _partMonth = RegExp('دەستی پێکردووە|وازی هێناوە|ئەم شەفتەی نەماوە');
+  static final _absentNote = RegExp(r'(\d+) ڕۆژ ئامادەنەبوون');
+
   /// هەموو ڕیزەکانی کەسێک لە مانگێکدا (دوو شەفت، ئیشی شەفت…) وەک یەک. ناو و ناونیشان
   /// لە ڕیزی سەرەکییەوە (زۆرترین پارە)؛ ڕۆژی کار = زۆرترین کۆی ڕۆژەکانی یەک شەفت.
   static PayrollRow? combine(List<PayrollRow> rows) {
@@ -113,7 +120,7 @@ class PayrollRow {
     team: '${m['team'] ?? ''}',
     shift: '${m['shift'] ?? ''}',
     monthlySalary: (m['monthly_salary'] as num?) ?? 0,
-    daysAbsent: (m['days_absent'] as num?)?.toInt() ?? 0,
+    daysAbsent: _absent((m['days_absent'] as num?)?.toInt() ?? 0, '${m['notes'] ?? ''}'),
     daysLeave: (m['days_leave'] as num?)?.toInt() ?? 0,
     workDays: (m['work_days'] as num?)?.toInt() ?? 30,
     daily: (m['daily'] as num?) ?? 0,

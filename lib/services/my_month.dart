@@ -65,11 +65,17 @@ class MyMonth {
   /// چەند ڕۆژی مانگ دەژمێردرێت (ئەم مانگە: تەنها ڕۆژە تێپەڕیوەکان، بێ ئەمڕۆ)
   int get span => isCurrent ? (ServerClock.now().day - 1).clamp(0, 30) : 30;
 
-  // ڕیزی ئیشی شەفت ڕۆژەکانی خۆی هەیە؛ ڕۆژە گوازراوەکان لە ڕیزی بنەڕەتی دەرهاتوون
+  /// تەنها چەند ڕۆژێکی دیاریکراو: ئیشی شەفت، یان شەفتێک کە ئیتر نەیماوە
+  bool isStint(AttReportRow r) => r.isShiftWork || !r.active;
+
+  // ڕیزی چەند ڕۆژێک ڕۆژەکانی خۆی هەیە؛ ڕۆژە گوازراوەکان لە ڕیزی بنەڕەتی دەرهاتوون
   int paidDays(AttReportRow r) =>
-      r.isShiftWork ? (r.paidDays ?? r.daysPresent) : (span - r.daysAbsent - r.movedDays).clamp(0, span);
+      isStint(r) ? (r.paidDays ?? r.daysPresent) : (span - r.daysAbsent - r.movedDays).clamp(0, span);
+
+  /// ڕۆژانی دوای لابردنی شەفتێک ئامادەنەبوون نین
+  int absentDays(AttReportRow r) => isStint(r) ? 0 : r.daysAbsent;
   num dayPay(AttReportRow r) => r.monthlyRate / 30;
-  num basePay(AttReportRow r) => r.isShiftWork ? r.salary : (dayPay(r) * paidDays(r)).round();
+  num basePay(AttReportRow r) => isStint(r) ? r.salary - r.absenceDeduction : (dayPay(r) * paidDays(r)).round();
   // خەرجیی خواردن یان هەر زیادەیەکی تر کە لە net ـدایە
   num extra(AttReportRow r) => r.net - (r.salary - r.absenceDeduction - r.deductions + r.overtime);
   num earned(AttReportRow r) => basePay(r) + r.overtime - r.deductions + extra(r);

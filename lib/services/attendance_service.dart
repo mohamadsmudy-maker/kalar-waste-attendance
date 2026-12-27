@@ -81,7 +81,12 @@ class MonthGridRow {
     this.early = const {},
     this.job = 'worker',
     this.title = '',
+    this.borrowedFrom,
   });
+
+  /// ناوی تیمی خۆی، ئەگەر ئەم ڕیزە لە لیستی تیمێکی تردایە (وەک جێگرەوە لێرە کاری کردووە).
+  /// ئەوکاتە [codes] تەنها ئەو ڕۆژانەیە کە لەم تیمە بووە.
+  final String? borrowedFrom;
 
   /// worker | driver | supervisor ، و ناونیشانی کار (بۆ نموونە «شۆفێر گسک»)
   final String job;
@@ -110,6 +115,7 @@ class MonthGridRow {
     early: {for (final d in (m['early'] as List? ?? const [])) (d as num).toInt()},
     job: '${m['job'] ?? 'worker'}',
     title: '${m['title'] ?? ''}',
+    borrowedFrom: m['borrowed_from'] as String?,
   );
 }
 
@@ -986,6 +992,8 @@ class AttReportRow {
   final String name;
   final String team;
   final String shift;
+
+  /// false = وازی هێناوە، یان ئەم شەفتەی نەماوە: ڕۆژەکانی تا کۆتایی مانگ لە لیستەکەدا دەمێننەوە
   final bool active;
 
   /// بەشی مووچەی ئەم ڕیزە (ڕیزی ئیشی شەفت: پارەی ئەو ڕۆژانە)

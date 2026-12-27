@@ -5,10 +5,11 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000009801', '07500009801@x', '{"name": "داخستن تاقی", "phone": "07500009801"}'),
   ('00000000-0000-0000-0000-000000009802', '07500009802@x', '{"name": "داخستن دووەم", "phone": "07500009802"}');
 select t.as_user('00000000-0000-0000-0000-000000000001');
-insert into workers (id, team, name, job) values
-  (9801, 'street', 'داخستن تاقی', 'worker'), (9802, 'street', 'داخستن دووەم', 'worker');
-insert into worker_shifts (worker_id, shift, monthly_salary) values
-  (9801, 'morning', 300000), (9802, 'morning', 300000);
+-- (کرێکاری جێگیرن: پێش ئەو مانگانە دامەزراون)
+insert into workers (id, team, name, job, created_at) values
+  (9801, 'street', 'داخستن تاقی', 'worker', '2025-01-01'), (9802, 'street', 'داخستن دووەم', 'worker', '2025-01-01');
+insert into worker_shifts (worker_id, shift, monthly_salary, since) values
+  (9801, 'morning', 300000, null), (9802, 'morning', 300000, null);
 set role authenticated;
 select t.check(set_features('{"pay_by_days": true, "rest_day_overtime": false, "worker_sees_money": true}') = 'ok',
                'pay by attendance days');
