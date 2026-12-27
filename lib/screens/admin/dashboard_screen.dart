@@ -89,7 +89,7 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
         mime: 'application/pdf',
         subject: 'ڕاپۆرتی ئامار',
       );
-      if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $saved');
+      if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا: $saved');
     } catch (e) {
       debugPrint('⚠️ dashboard pdf: $e');
       if (mounted) attSnack(context, friendlyError(e, 'PDF دروست نەکرا'), ok: false);

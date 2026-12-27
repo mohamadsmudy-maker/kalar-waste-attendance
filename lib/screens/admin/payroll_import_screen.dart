@@ -386,7 +386,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
       final bytes = buildCompareXlsx(c, m, _total(p), shiftName: _shiftLabel);
       final saved = await exportFile(bytes, 'berawrdi_mucha_${m.year}_${m.month.toString().padLeft(2, '0')}.xlsx',
           subject: 'بەراوردی مووچەی مانگی ${m.month}/${m.year}');
-      if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $saved');
+      if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا: $saved');
     } catch (e) {
       debugPrint('⚠️ compare excel: $e');
       if (mounted) attSnack(context, 'Excel دروست نەکرا', ok: false);

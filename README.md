@@ -290,7 +290,7 @@ APK ـەکە لە `build/app/outputs/flutter-apk/app-release.apk` دایە.
 APK ـی نوێ دابمەزرێنن. لەوە بەدواوە نوێکردنەوەکان ئاسایی دەبن.
 
 ### 🖥️ ئەپی Windows (بۆ سەرپەرشتیار لەسەر کۆمپیوتەر)
-هەمان ئەپە بە هەموو پانێڵی سەرپەرشتیارەوە، لە پەنجەرەیەکی گەورە. Excel ـەکان لە فۆڵدەری **Downloads** پاشەکەوت دەکرێن و خۆکارانە دەکرێنەوە.
+هەمان ئەپە بە هەموو پانێڵی سەرپەرشتیارەوە، لە پەنجەرەیەکی گەورە. Excel و PDF ـەکان دەپرسێت لە کوێ پاشەکەوت بکرێن (دوایین فۆڵدەر، یەکەم جار **Downloads**) و دواتر خۆکارانە دەکرێنەوە.
 1. **Visual Studio 2022 Community** دابمەزرێنە (بەخۆڕایی) و لە کاتی دامەزراندندا **Desktop development with C++** هەڵبژێرە.
 2. `powershell -ExecutionPolicy Bypass -File .\build_windows.ps1`
 3. فۆڵدەری `ghiyabat-admin-windows` ← `kalar_waste_attendance.exe`. بۆ کۆمپیوتەرێکی تر: `ghiyabat-admin-windows.zip` کۆپی بکە و بیکەرەوە.

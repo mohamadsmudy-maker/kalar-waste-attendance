@@ -526,7 +526,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       () async {
                     try {
                       final path = await GuidesPdf.share();
-                      if (path != null && mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $path');
+                      if (path != null && mounted) attSnack(context, 'پاشەکەوت کرا: $path');
                     } catch (e) {
                       if (mounted) attSnack(context, friendlyError(e, 'PDF دروست نەکرا'), ok: false);
                     }

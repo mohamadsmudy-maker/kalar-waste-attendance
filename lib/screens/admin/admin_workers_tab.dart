@@ -48,7 +48,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
     setState(() => _exporting = true);
     try {
       final saved = await StaffListExcel.share(teams: widget.teams, shifts: widget.shifts);
-      if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا لە Downloads: $saved');
+      if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا: $saved');
     } catch (e) {
       debugPrint('⚠️ staff list: $e');
       if (mounted) attSnack(context, friendlyError(e, 'Excel دروست نەکرا'), ok: false);
