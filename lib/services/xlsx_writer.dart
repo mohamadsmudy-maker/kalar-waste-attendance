@@ -55,12 +55,39 @@ enum XStyle {
   /// لە تیمێکی تر کاری کردووە (شین)، و هەمان لە ڕۆژی هەینیدا
   moved,
   movedFri,
+
+  /// لیستی مووچە، وەک لیستی کۆمپانیا: نووسینی تۆخ، هێڵی ڕەش، و هەمیشە لە ڕاستەوە بۆ چەپ (دەقێک کە بە ژمارە
+  /// دەست پێدەکات، وەک «21 ڕۆژ»، ئەگەر نا پێچەوانە دەبێتەوە). ناونیشان و سەردێڕی سەوزی کاڵ
+  payBand,
+  payHeader,
+
+  /// خانەی ئاسایی کە دەقی درێژ دەشکێنێتەوە، و هەمان بە خۆڵەمێشی، شین و پرتەقاڵی
+  pay,
+  payGrey,
+  payBlue,
+  payOrange,
+  payMoney,
+
+  /// ✓ی سەوز
+  payDone,
+
+  /// کۆی گشتی بە سوور
+  payTotal,
+  payTotalMoney,
+}
+
+/// فۆرمولا («SUM(M6:M20)») لەگەڵ ئەنجامەکەی، بۆ ئەو بەرنامانەی کە فۆرمولا ناژمێرن. null = خانەی بەتاڵ
+class XFormula {
+  const XFormula(this.text, this.result);
+
+  final String text;
+  final num? result;
 }
 
 class XCell {
   const XCell(this.value, [this.style = XStyle.cell]);
 
-  /// String، num یان null
+  /// String، num، [XFormula] یان null
   final Object? value;
   final XStyle style;
 }
@@ -74,6 +101,12 @@ class XSheet {
   final Map<int, double> widths = {};
   final Map<int, double> heights = {};
   final List<String> merges = [];
+
+  /// ئەم ڕیزانە (لە ١ەوە) لە سەرەوەی هەموو لاپەڕەیەکی چاپدا دووبارە دەبنەوە
+  (int, int)? repeat;
+
+  /// لە چاپدا لە ناوەڕاستی لاپەڕە
+  bool centered = false;
 
   /// ڕیزێک زیاد دەکات و ژمارەی ڕیزەکە (لە ١ەوە) دەگەڕێنێتەوە
   int add(List<XCell?> row, {double? height}) {
@@ -105,6 +138,9 @@ String _esc(String s) => s
     .replaceAll('"', '&quot;')
     // پیتە کۆنترۆڵییەکان لە XML دا ڕێگەپێنەدراون
     .replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]'), '');
+
+/// ناوی پەڕە لە فۆرمولادا: «'شۆفێر ئێواران'»
+String sheetRef(String name) => "'${_sheetName(name).replaceAll("'", "''")}'";
 
 /// ناوی پەڕە: زۆرترین ٣١ پیت، بێ []:*?/\
 String _sheetName(String s) {
@@ -144,11 +180,18 @@ ${[for (var i = 1; i <= sheets.length; i++) '<Override PartName="/xl/worksheets/
       }(),
   ];
 
+  final titles = [
+    for (final (i, s) in sheets.indexed)
+      if (s.repeat case (final a, final b))
+        '<definedName name="_xlnm.Print_Titles" localSheetId="$i">${_esc('${sheetRef(names[i])}!\$$a:\$$b')}</definedName>',
+  ];
+  final repeats = titles.isEmpty ? '' : '\n<definedNames>${titles.join()}</definedNames>';
+
   put('xl/workbook.xml', '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheets>
 ${[for (var i = 0; i < sheets.length; i++) '<sheet name="${_esc(names[i])}" sheetId="${i + 1}" r:id="rId${i + 1}"/>'].join('\n')}
-</sheets>
+</sheets>$repeats
 </workbook>''');
 
   put('xl/_rels/workbook.xml.rels', '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -161,7 +204,7 @@ ${[for (var i = 1; i <= sheets.length; i++) '<Relationship Id="rId$i" Type="http
   put('xl/styles.xml', '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>
-<fonts count="10">
+<fonts count="11">
 <font><sz val="11"/><name val="Calibri"/></font>
 <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
 <font><b/><sz val="15"/><name val="Calibri"/></font>
@@ -172,8 +215,9 @@ ${[for (var i = 1; i <= sheets.length; i++) '<Relationship Id="rId$i" Type="http
 <font><b/><sz val="12"/><color rgb="FF1565C0"/><name val="Calibri"/></font>
 <font><b/><sz val="12"/><name val="Calibri"/></font>
 <font><b/><sz val="13"/><color rgb="FFE8710A"/><name val="Calibri"/></font>
+<font><b/><sz val="13"/><color rgb="FFFF0000"/><name val="Calibri"/></font>
 </fonts>
-<fills count="7">
+<fills count="10">
 <fill><patternFill patternType="none"/></fill>
 <fill><patternFill patternType="gray125"/></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FF0F9D7A"/><bgColor indexed="64"/></patternFill></fill>
@@ -181,13 +225,17 @@ ${[for (var i = 1; i <= sheets.length; i++) '<Relationship Id="rId$i" Type="http
 <fill><patternFill patternType="solid"><fgColor rgb="FFBDD7EE"/><bgColor indexed="64"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFF4B183"/><bgColor indexed="64"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFFCE4D6"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFA9D08E"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/><bgColor indexed="64"/></patternFill></fill>
 </fills>
-<borders count="2">
+<borders count="3">
 <border><left/><right/><top/><bottom/><diagonal/></border>
 <border><left style="thin"><color rgb="FF999999"/></left><right style="thin"><color rgb="FF999999"/></right><top style="thin"><color rgb="FF999999"/></top><bottom style="thin"><color rgb="FF999999"/></bottom><diagonal/></border>
+<border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border>
 </borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="22">
+<cellXfs count="32">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
@@ -210,6 +258,16 @@ ${[for (var i = 1; i <= sheets.length; i++) '<Relationship Id="rId$i" Type="http
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 <xf numFmtId="0" fontId="7" fillId="0" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 <xf numFmtId="0" fontId="7" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="7" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2"/></xf>
+<xf numFmtId="0" fontId="4" fillId="7" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="4" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="4" fillId="8" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="4" fillId="9" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="4" fillId="6" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2" wrapText="1"/></xf>
+<xf numFmtId="164" fontId="4" fillId="0" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2"/></xf>
+<xf numFmtId="0" fontId="5" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2"/></xf>
+<xf numFmtId="0" fontId="10" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2"/></xf>
+<xf numFmtId="164" fontId="10" fillId="0" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>''');
@@ -245,11 +303,14 @@ ${[for (var i = 1; i <= sheets.length; i++) '<Relationship Id="rId$i" Type="http
         final ref = '${col(c)}${r + 1}';
         final st = cell.style.index + 1;
         final v = cell.value;
+        num plain(num v) => v is double && v == v.roundToDouble() ? v.toInt() : v;
         if (v == null || (v is String && v.isEmpty)) {
           b.write('<c r="$ref" s="$st"/>');
         } else if (v is num) {
-          final n = v is double && v == v.roundToDouble() ? v.toInt() : v;
-          b.write('<c r="$ref" s="$st"><v>$n</v></c>');
+          b.write('<c r="$ref" s="$st"><v>${plain(v)}</v></c>');
+        } else if (v is XFormula) {
+          final r = v.result;
+          b.write('<c r="$ref" s="$st"${r == null ? ' t="str"' : ''}><f>${_esc(v.text)}</f><v>${r == null ? '' : plain(r)}</v></c>');
         } else {
           b.write('<c r="$ref" s="$st" t="inlineStr"><is><t xml:space="preserve">${_esc('$v')}</t></is></c>');
         }
@@ -264,6 +325,7 @@ ${[for (var i = 1; i <= sheets.length; i++) '<Relationship Id="rId$i" Type="http
       }
       b.write('</mergeCells>');
     }
+    if (s.centered) b.write('<printOptions horizontalCentered="1"/>');
     b.write('<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>');
     b.write('<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>');
     b.write('</worksheet>');

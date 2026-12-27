@@ -344,7 +344,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     }
   }
 
-  /// 💰 لیستی مووچەی Excel (هەمان شێوەی لیستی کۆمپانیا) — هەموو تیمەکان پێکەوە
+  /// 🧾 پسوولەی مووچە بۆ هەر کرێکارێک (PDF)
   Future<void> _exportPayslips() async {
     final month = _month;
     setState(() => _pdf = true);
@@ -365,6 +365,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     }
   }
 
+  /// 💰 لیستی مووچەی Excel (هەمان شێوە و ڕیزبەندی لیستی کۆمپانیا) — هەموو تیمەکان پێکەوە
   Future<void> _exportPayroll() async {
     final month = _month;
     setState(() => _pdf = true);
@@ -374,9 +375,15 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
         if (mounted) attSnack(context, 'هیچ کەسێک لەم مانگەدا نییە', ok: false);
         return;
       }
-      final paid = await PayoutService.paidIds(month);
-      final saved = await PayrollExcel.share(rows, month,
-          shiftName: (k) => _shiftName(widget.shifts, k), paid: paid);
+      if (!mounted) return;
+      // تا پەنجەرەکە کراوەیە بار دەبن (هیچیان هەڵە ناگەڕێننەوە)، بۆ ئەوەی دوای دوگمەکە چاوەڕوانی نەبێت
+      final ready = (PayoutService.paidIds(month), PayrollOrder.apply(rows, month)).wait;
+      final choice = await PayrollExportSheet.show(context,
+          month: month, total: rows.fold<num>(0, (a, r) => a + r.net), count: rows.length);
+      if (choice == null) return;
+      final (paid, ordered) = await ready;
+      final saved = await PayrollExcel.share(ordered, month,
+          shiftName: (k) => _shiftName(widget.shifts, k), paid: paid, advance: choice.advance);
       if (saved != null && mounted) attSnack(context, 'پاشەکەوت کرا: $saved');
     } catch (e) {
       debugPrint('⚠️ payroll excel: $e');
