@@ -253,4 +253,34 @@ void main() {
     expect(on('250 دینار'), findsNothing);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('days without a list: one line per run of days, newest first', (t) async {
+    await t.binding.setSurfaceSize(const Size(412, 2400));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    MyMonth.loader = (_) async => MyMonth(DateTime(2026, 9), workerId: 1, rows: const [], unpaid: [
+          for (final d in [1, 2, 3, 5, 6, 7, 8, 9, 10, 21, 22, 15]) UnpaidDay(DateTime(2026, 9, d), 'morning', absent: false),
+        ]);
+    addTearDown(() => MyMonth.loader = null);
+    WorkerHome.itemsLoader = () async => const [];
+    addTearDown(() => WorkerHome.itemsLoader = null);
+    const me = AppUser(id: 'u', role: 'worker', workerId: 1, workerName: 'ئەحمەد',
+        workerShifts: [WorkerShift(key: 'morning', name: 'بەیانیان', start: '05:00', end: '13:00')]);
+    await t.pumpWidget(const MaterialApp(home: MyAccountScreen(me: me)));
+    await t.pump();
+    await t.pump();
+    await t.tap(find.byKey(const Key('hub-unpaid')));
+    await t.pumpAndSettle();
+    final runs = find.byKey(const Key('missing-runs'));
+    List<String> texts() => [
+          for (final e in find.descendant(of: runs, matching: find.byType(Text)).evaluate()) (e.widget as Text).data ?? '',
+        ];
+    expect(texts(), [
+      '21 – 22 ئەیلوول', 'دووشەممە تا سێشەممە', '2 ڕۆژ',
+      '15 ئەیلوول', 'سێشەممە', '1 ڕۆژ',
+      '5 – 10 ئەیلوول', 'شەممە تا پێنجشەممە', '6 ڕۆژ',
+      '1 – 3 ئەیلوول', 'سێشەممە تا پێنجشەممە', '3 ڕۆژ',
+    ]);
+    expect(find.text('12 ڕۆژ: ئامادەبوون تۆمار نەکراوە'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 }

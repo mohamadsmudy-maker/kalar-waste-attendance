@@ -2536,6 +2536,21 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     );
   }
 
+  /// ڕۆژە یەک لە دوای یەکەکان (هەمان شەفت) ← (یەکەم، کۆتایی، شەفت)، نوێترین سەرەتا
+  static List<(DateTime, DateTime, String)> _runs(List<UnpaidDay> days) {
+    final l = [...days]..sort((a, b) => a.shift == b.shift ? a.day.compareTo(b.day) : a.shift.compareTo(b.shift));
+    final out = <(DateTime, DateTime, String)>[];
+    for (final u in l) {
+      final d = DateTime(u.day.year, u.day.month, u.day.day);
+      if (out.isNotEmpty && out.last.$3 == u.shift && d.difference(out.last.$2).inDays == 1) {
+        out.last = (out.last.$1, d, u.shift);
+      } else {
+        out.add((d, d, u.shift));
+      }
+    }
+    return out..sort((a, b) => b.$1.compareTo(a.$1));
+  }
+
   // ── ⑥ ڕۆژانی بێ پارە: هۆکاری هەر ڕۆژێک ─────────────────────────
   Widget _unpaidCard(bool isCurrent) {
     final absent = _m.unpaid.where((u) => u.absent).toList();
@@ -2598,22 +2613,45 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
               Text('لیستی ئەو ڕۆژانە نەنێردراوە، ناوت تێدا نەبوو، یان هێشتا دەستت پێ نەکردبوو',
                   style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
               const SizedBox(height: 8),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                for (final u in missing)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      border: Border.all(color: attOrange.withValues(alpha: .35)),
+              Container(
+                key: const Key('missing-runs'),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(color: attOrange.withValues(alpha: .25)),
+                ),
+                child: Column(children: [
+                  for (final (i, r) in _runs(missing).indexed) ...[
+                    if (i > 0) Divider(height: 1, color: attOrange.withValues(alpha: .18)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      child: Row(children: [
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(r.$1.day == r.$2.day ? '${r.$1.day} ${_months[r.$1.month - 1]}'
+                                    : '${r.$1.day} – ${r.$2.day} ${_months[r.$1.month - 1]}',
+                                style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md, color: _ink)),
+                            Text(
+                                '${r.$1.day == r.$2.day ? _weekDays[r.$1.weekday - 1] : '${_weekDays[r.$1.weekday - 1]} تا ${_weekDays[r.$2.weekday - 1]}'}'
+                                '${widget.me.workerShifts.length > 1 ? ' • ${_shiftName(r.$3)}' : ''}',
+                                style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+                          ]),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: attOrange.withValues(alpha: .12),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                          ),
+                          child: Text('${r.$2.difference(r.$1).inDays + 1} ڕۆژ',
+                              style: TextStyle(
+                                  fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.fg(Color(0xFF8A4B06)))),
+                        ),
+                      ]),
                     ),
-                    child: Text(
-                      '${_weekDays[u.day.weekday - 1]} ${u.day.day}/${u.day.month}'
-                      '${widget.me.workerShifts.length > 1 ? ' • ${_shiftName(u.shift)}' : ''}',
-                      style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: AppColors.fg(Color(0xFF8A4B06))),
-                    ),
-                  ),
-              ]),
+                  ],
+                ]),
+              ),
               const SizedBox(height: 9),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(Icons.lightbulb_outline_rounded, size: 16, color: AppColors.fg(Color(0xFF8A4B06))),
