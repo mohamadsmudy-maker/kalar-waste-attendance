@@ -5932,5 +5932,8 @@ const characterTypes = <int, CharacterType>{
 ///
 /// Returns the character bidi [CharacterType].
 CharacterType getCharacterType(int character) {
+  // شێوە پەیوەستەکانی ڕ، ڵ، ێ و ە (shaping_resolver.dart) پیتی کوردین، نەک چەپ‌بۆڕاست: ئەگەر نا «هەڵگرتن»
+  // دەبێتە «هڵەگرتن»، و لە «مووچە: 250»دا ژمارەکە دەچێتە ناو وشەکە.
+  if (character >= 0xE001 && character <= 0xE008) return CharacterType.al;
   return characterTypes[character] ?? CharacterType.ltr;
 }
