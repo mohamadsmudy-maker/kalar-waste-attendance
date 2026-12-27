@@ -1866,10 +1866,11 @@ Future<void> showHoodSheet(BuildContext context, Neighborhood h, {List<(String, 
       button: attSheetButton(label: 'داخستن', icon: Icons.close_rounded, color: c, onPressed: () => Navigator.pop(ctx)),
       children: [
         // 🗺️ نەخشەی گەڕەکەکە
+        // لە کۆمپیوتەر (پەڕەی پان) نەخشەکە گەورەترە
         ClipRRect(
           borderRadius: BorderRadius.circular(AppRadius.lg),
           child: SizedBox(
-            height: 260,
+            height: MediaQuery.sizeOf(ctx).width >= 900 ? 420 : 260,
             child: pts.length < 3
                 ? ColoredBox(color: AppColors.wash)
                 : FlutterMap(
@@ -1892,14 +1893,10 @@ Future<void> showHoodSheet(BuildContext context, Neighborhood h, {List<(String, 
           ),
         ),
         const SizedBox(height: 12),
-        Row(children: [
-          Expanded(child: _hoodStat(Icons.square_foot_rounded, '${h.areaKm2.toStringAsFixed(2)} کم²', 'ڕووبەر', attOrange)),
-          const SizedBox(width: 10),
-          Expanded(child: _hoodStat(Icons.straighten_rounded, '${km.toStringAsFixed(1)} کم', 'دەوری سنوور', AppColors.brand)),
-          if (people != null) ...[
-            const SizedBox(width: 10),
-            Expanded(child: _hoodStat(Icons.groups_rounded, '${people.length}', 'ئێستا لێرەن', c)),
-          ],
+        _HoodStats(c, [
+          (Icons.square_foot_rounded, '${h.areaKm2.toStringAsFixed(2)} کم²', 'ڕووبەر'),
+          (Icons.straighten_rounded, '${km.toStringAsFixed(1)} کم', 'دەوری سنوور'),
+          if (people != null) (Icons.groups_rounded, '${people.length}', 'ئێستا لێرەن'),
         ]),
         if (people != null) ...[
           AttSheetFrame.label('ئەوانەی ئێستا لەم گەڕەکەدان'),
@@ -1933,20 +1930,69 @@ Future<void> showHoodSheet(BuildContext context, Neighborhood h, {List<(String, 
   );
 }
 
-Widget _hoodStat(IconData icon, String value, String label, Color c) => Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: .08),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: c.withValues(alpha: .35)),
+/// ژمارەکانی گەڕەک: یەک کارت، یەک ڕەنگ (ڕەنگی گەڕەکەکە)، بە هێڵی جیاکەرەوە
+class _HoodStats extends StatelessWidget {
+  const _HoodStats(this.color, this.items);
+
+  final Color color;
+  final List<(IconData, String, String)> items;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.line),
+        ),
+        // مۆبایل: ئایکۆن لە سەرەوە؛ کۆمپیوتەر: لە تەنیشت
+        child: LayoutBuilder(builder: (context, box) {
+          final narrow = box.maxWidth / items.length < 170;
+          return IntrinsicHeight(
+            child: Row(children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) VerticalDivider(width: 1, thickness: 1, color: AppColors.line),
+                Expanded(child: _stat(items[i], narrow)),
+              ],
+            ]),
+          );
+        }),
+      );
+
+  Widget _stat((IconData, String, String) it, bool narrow) {
+    final (icon, value, label) = it;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Flex(
+        direction: narrow ? Axis.vertical : Axis.horizontal,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(width: 10, height: 6),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: narrow ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900, color: AppColors.ink)),
+                Text(label,
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+              ],
+            ),
+          ),
+        ],
       ),
-      child: Column(children: [
-        Icon(icon, color: c),
-        const SizedBox(height: 6),
-        Text(value, style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900)),
-        Text(label, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
-      ]),
     );
+  }
+}
 
 class NeighborhoodLayer extends StatefulWidget {
   const NeighborhoodLayer({super.key, this.tappable = true});
