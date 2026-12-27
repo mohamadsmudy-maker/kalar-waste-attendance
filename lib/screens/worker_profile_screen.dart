@@ -20,8 +20,10 @@ import '../services/digits.dart';
 import '../services/documents_pdf.dart';
 import '../services/file_export.dart';
 import '../services/badge_pdf.dart';
+import '../services/same_person.dart';
 import '../services/staff_tools.dart';
 import 'admin/audit_screen.dart';
+import 'admin/same_person_card.dart';
 import 'attendance_widgets.dart';
 import 'doc_print.dart';
 import 'pay_history_card.dart';
@@ -936,6 +938,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             _field(_food, 'دەرماڵەی خواردنی مانگانە (دینار)', keyboard: TextInputType.number, input: wholeInput, ltr: true),
                             _field(_group, 'پەڕەی تایبەتی مووچە (بەتاڵ = ئاسایی)'),
                           ]),
+                        if (_admin && (widget.loader == null || SamePerson.loader != null)) SamePersonCard(worker: w),
                         if (_admin && (widget.loader == null || widget.payLoader != null))
                           PayHistoryCard(workerId: widget.workerId, shifts: widget.shifts, loader: widget.payLoader),
                       ] else if (_tab == 1) ...[

@@ -168,9 +168,14 @@ void main() {
     expect(find.text('بەیانیان — ژینگەپارێز سەر کابیسە'), findsOneWidget);
     expect(find.text('ڕۆژانی شوێنی تر (بە جیا)'), findsOneWidget);
     expect(find.text('380,000 د.'), findsOneWidget);
-    expect(find.text('50,750 د.'), findsOneWidget);
+    // هەر بەشێک دوو جار: لە پوختەی سەرەوە (بەشەکان و کۆیان) و لە کارتی خۆیدا
+    final parts = find.byKey(const Key('salary-split'));
+    for (final money in ['286,000 د.', '50,750 د.', '49,000 د.']) {
+      expect(find.descendant(of: parts, matching: find.text(money)), findsOneWidget);
+      expect(find.text(money), findsAtLeastNWidgets(2));
+    }
+    expect(find.descendant(of: parts, matching: find.text('385,750 د.')), findsOneWidget, reason: 'the total of the parts');
     expect(find.text('ئێواران — ئەم شەفتەت نەماوە'), findsOneWidget);
-    expect(find.text('49,000 د.'), findsOneWidget);
     expect(find.text('23'), findsNothing, reason: 'the days after the shift ended are not absences');
     expect(tester.takeException(), isNull);
   });

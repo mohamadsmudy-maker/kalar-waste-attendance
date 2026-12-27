@@ -549,6 +549,7 @@ class _PayCard extends StatelessWidget {
                     key: const Key('pay-amount'),
                     style: TextStyle(fontSize: AppText.h1, fontWeight: FontWeight.w900, color: AppColors.ink),
                   ),
+                  if (t.parts.length > 1) _parts(t),
                   if (!t.closed)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
@@ -573,7 +574,13 @@ class _PayCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
                 child: Text(
-                  'پێشتر مووچەی ئەم مانگەی وەرگرتووە\n${_hm(t.paidAt!)}${t.paidBy != null ? '  •  ${t.paidBy}' : ''}',
+                  [
+                    'پێشتر مووچەی ئەم مانگەی وەرگرتووە',
+                    '${_hm(t.paidAt!)}${t.paidBy != null ? '  •  ${t.paidBy}' : ''}',
+                    // بڕی دراو جیاوازە لە لیستەکە (بۆ نموونە لیستەکە دوای دان گۆڕا)
+                    if (t.paidAmount != null && t.amount != null && t.paidAmount != t.amount)
+                      'ئەوەی پێی درا: ${AttendanceService.money(t.paidAmount!)} دینار',
+                  ].join('\n'),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.fg(attRed)),
                 ),
@@ -597,6 +604,43 @@ class _PayCard extends StatelessWidget {
           ],
     );
   }
+
+  /// دوو مووچە: هەر بەشێک (کار، شەفت، ڕۆژ، بڕ). پێکەوە بە یەک جار دەدرێن
+  Widget _parts(PayTarget t) => Padding(
+    key: const Key('pay-parts'),
+    padding: const EdgeInsets.only(top: 12),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('${t.parts.length} بەشە، پێکەوە دەدرێن:',
+          style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.muted)),
+      for (final p in t.parts)
+        Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(children: [
+            Icon(p.shift == 'evening' ? Icons.nights_stay_rounded : Icons.wb_sunny_rounded,
+                size: 20, color: p.shift == 'evening' ? attBlue : attOrange),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(p.title.isEmpty ? p.team : p.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(
+                  [p.shift == 'evening' ? 'ئێواران' : 'بەیانیان', if (p.days > 0) '${p.days} ڕۆژ'].join(' • '),
+                  style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
+                ),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            Text('${AttendanceService.money(p.amount)} د.',
+                style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.ink)),
+          ]),
+        ),
+    ]),
+  );
 
   Widget _warn(String s) => Padding(
     padding: const EdgeInsets.only(top: 10),

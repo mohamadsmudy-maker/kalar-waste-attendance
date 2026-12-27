@@ -6,6 +6,23 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
 
+/// بەشێکی مووچە: کارێک لە شوێنێک. هەندێک کەس دوو بەشیان هەیە (جادە و کابیسە، بەیانیان و ئێواران)
+class PayPart {
+  const PayPart({required this.title, this.team = '', this.shift = 'morning', this.days = 0, this.amount = 0});
+
+  final String title, team, shift;
+  final int days;
+  final num amount;
+
+  factory PayPart.fromMap(Map m) => PayPart(
+    title: '${m['title'] ?? ''}',
+    team: '${m['team'] ?? ''}',
+    shift: '${m['shift'] ?? 'morning'}',
+    days: (m['days'] as num?)?.toInt() ?? 0,
+    amount: (m['amount'] as num?) ?? 0,
+  );
+}
+
 /// کارمەندێکی ناسراو بە QR بۆ مانگێک
 class PayTarget {
   const PayTarget({
@@ -16,8 +33,10 @@ class PayTarget {
     this.active = true,
     this.closed = false,
     this.amount,
+    this.parts = const [],
     this.paidAt,
     this.paidBy,
+    this.paidAmount,
   });
 
   final int id;
@@ -27,8 +46,14 @@ class PayTarget {
   /// مانگەکە داخراوە؟ (بڕی مووچە تەنها لە مانگی داخراو دیارە)
   final bool closed;
   final num? amount;
+
+  /// بەشەکانی [amount] (یەک بەش: مووچەیەکی ئاسایی)
+  final List<PayPart> parts;
   final DateTime? paidAt;
   final String? paidBy;
+
+  /// ئەو بڕەی کاتی دانەکە تۆمار کرا
+  final num? paidAmount;
 
   bool get paid => paidAt != null;
 
@@ -42,6 +67,8 @@ class PayTarget {
     amount: m['amount'] as num?,
     paidAt: DateTime.tryParse('${m['paid_at'] ?? ''}')?.toLocal(),
     paidBy: m['paid_by'] as String?,
+    paidAmount: m['paid_amount'] as num?,
+    parts: [for (final p in (m['parts'] as List? ?? const [])) PayPart.fromMap(p as Map)],
   );
 }
 
@@ -57,9 +84,13 @@ class Payout {
     this.scanned = true,
     this.by = '',
     this.mine = false,
+    this.workerIds = const [],
   });
 
   final int id, workerId;
+
+  /// هەموو تۆمارەکانی ئەو کەسە (دوو مووچە: ✓ بۆ هەردوو ڕیزی لیستەکە)
+  final List<int> workerIds;
   final String name, team, by;
   final DateTime at;
   final num? amount;
@@ -75,6 +106,7 @@ class Payout {
     scanned: m['scanned'] != false,
     by: '${m['paid_by'] ?? ''}',
     mine: m['mine'] == true,
+    workerIds: [for (final i in (m['worker_ids'] as List? ?? const [])) (i as num).toInt()],
   );
 }
 
@@ -127,7 +159,7 @@ class PayoutService {
   /// ئەو کرێکارانەی مووچەیان وەرگرتووە (بۆ ✓ لە ئێکسڵ). هەڵە ← کۆمەڵەی بەتاڵ.
   static Future<Set<int>> paidIds(DateTime month) async {
     try {
-      return {for (final p in await list(month)) p.workerId};
+      return {for (final p in await list(month)) ...[p.workerId, ...p.workerIds]};
     } catch (e) {
       debugPrint('⚠️ payouts: $e');
       return {};

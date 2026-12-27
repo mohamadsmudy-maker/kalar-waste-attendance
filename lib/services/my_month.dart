@@ -6,6 +6,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'attendance_service.dart';
+import 'same_person.dart';
 import 'server_clock.dart';
 
 /// دۆخی هەر ڕۆژێکی مانگ لە ڕۆژژمێرەکەدا
@@ -20,6 +21,7 @@ class MyMonth {
     this.adjustments = const [],
     this.unpaid = const [],
     this.leaves = const [],
+    this.places = const {},
   });
 
   final DateTime month;
@@ -30,6 +32,12 @@ class MyMonth {
   /// ڕۆژانی بێ پارە و هۆکارەکەیان
   final List<UnpaidDay> unpaid;
   final List<Leave> leaves;
+
+  /// دوو تۆماری هەمان کەس (دوو مووچە): ژمارەی تۆمار ← ناوی کارەکەی
+  final Map<int, String> places;
+
+  /// مووچەکە لە چەند شوێن یان شەفتەوە دێت
+  bool get split => rows.length > 1;
 
   /// بۆ تاقیکردنەوە: لەبری Supabase
   static Future<MyMonth> Function(DateTime month)? loader;
@@ -52,7 +60,14 @@ class MyMonth {
           ]),
       AttendanceService.leaves(workerId: workerId).catchError((Object _) => <Leave>[]),
     ).wait;
-    final m = MyMonth(month, workerId: workerId, rows: rows, adjustments: adjustments, unpaid: unpaid, leaves: leaves);
+    // تەنها ئەوانەی دوو تۆماریان هەیە پێویستیان بە ناوی شوێنەکانە
+    final places = rows.map((r) => r.workerId).toSet().length < 2
+        ? const <int, String>{}
+        : await SamePerson.records()
+            .then((l) => {for (final p in l) p.id: p.label})
+            .catchError((Object _) => <int, String>{});
+    final m = MyMonth(month,
+        workerId: workerId, rows: rows, adjustments: adjustments, unpaid: unpaid, leaves: leaves, places: places);
     if (m.isCurrent) _latest = m;
     return m;
   }

@@ -2041,11 +2041,11 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
           title: 'وردەکاری مووچە',
           value: m(data.total),
           unit: 'دینار',
-          foot: _isCurrent ? 'کۆ تا ئەمڕۆ' : 'کۆتایی مانگ',
+          foot: [_isCurrent ? 'کۆ تا ئەمڕۆ' : 'کۆتایی مانگ', if (data.split) '${data.rows.length} بەش'].join(' • '),
           onTap: () => _openPage(
             key: const Key('page-salary'),
             title: 'وردەکاری مووچە',
-            body: () => [for (final r in _m.rows) _salaryCard(r)],
+            body: () => [if (_m.split) _splitCard(), for (final r in _m.rows) _salaryCard(r)],
           ),
         ),
       _hubTile(
@@ -2211,16 +2211,44 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     ]);
   }
 
+  /// ناوی ئەو کارەی ئەم ڕیزەیە: ئیشی شەفت، تۆمارەکەی ترم، یان تیمەکەم
+  String _place(AttReportRow r) {
+    final name = r.workTitle ?? _m.places[r.workerId] ?? '';
+    return name.isNotEmpty ? name : widget.me.workerTeamName;
+  }
+
+  /// 👥 دوو مووچە (جادە و کابیسە، بەیانیان و ئێواران): هەر بەشێک و کۆی هەموویان
+  Widget _splitCard() {
+    final m = AttendanceService.money;
+    final data = _m;
+    return KeyedSubtree(
+      key: const Key('salary-split'),
+      child: _section(
+        icon: Icons.call_split_rounded,
+        color: attBlue,
+        title: 'مووچەکەت لە ${data.rows.length} بەش پێکدێت',
+        children: [
+          for (final r in data.rows)
+            _line(_place(r).isEmpty ? _shiftName(r.shift) : _place(r), '${m(data.isCurrent ? data.earned(r) : r.net)} د.',
+                hint: '${_shiftName(r.shift)} • ${data.paidDays(r)} ڕۆژ'),
+          _total2(data.isCurrent ? 'کۆ تا ئەمڕۆ' : 'کۆی گشتی', '${m(data.total)} د.'),
+          _foot('هەموویان پێکەوە دەدرێن: تەنها یەک جار باجەکەت سکان دەکرێت.'),
+        ],
+      ),
+    );
+  }
+
   Widget _salaryCard(AttReportRow r) {
     final m = AttendanceService.money;
     final data = _m;
-    final rows = data.rows;
     return _section(
       icon: Icons.receipt_long_rounded,
       color: AppColors.brand,
       title: data.isStint(r)
           ? '${_shiftName(r.shift)} — ${r.workTitle ?? 'ئەم شەفتەت نەماوە'}'
-          : (rows.length > 1 ? 'وردەکاری — ${_shiftName(r.shift)}' : 'وردەکاری مووچە'),
+          : !data.split
+          ? 'وردەکاری مووچە'
+          : '${_shiftName(r.shift)} — ${_place(r).isEmpty ? 'وردەکاری' : _place(r)}',
       // ئیشی شەفت یان شەفتێکی لابراو: تەنها ڕۆژەکانی خۆی
       children: data.isStint(r)
           ? [
