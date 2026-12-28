@@ -74,10 +74,10 @@ void main() {
     expect(find.text('ڕۆژی ئامادە'), findsOneWidget, reason: 'the days stay');
   });
 
-  testWidgets('phase 2: under the work button', (t) async {
+  testWidgets('phase 2: the work page has the button only, the month is in «ئەکاونتەکەم»', (t) async {
     FeatureService.current.value = const Features({'self_attendance': true});
     await open(t);
-    expect(find.byKey(const Key('home-month')), findsOneWidget);
+    expect(find.byKey(const Key('home-month')), findsNothing);
     expect(t.takeException(), isNull);
   });
 

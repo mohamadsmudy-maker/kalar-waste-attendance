@@ -1328,8 +1328,6 @@ class DutyPanelState extends State<DutyPanel> {
                 ],
               ]),
             ),
-            HomeMonthCard(
-                workerId: widget.me.workerId, onTap: () => openMyAccount(context), office: widget.me.isOffice),
           ],
         );
       },
