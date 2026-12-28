@@ -74,7 +74,8 @@ class _StoreItemGridState extends State<StoreItemGrid> {
           ),
         LayoutBuilder(
           builder: (context, box) {
-            final cols = box.maxWidth >= 560
+            // ٥، ٦ یان ٩ کەرەستە: سێ ستوون، بۆ ئەوەی ڕیزی کۆتایی نیوە بەتاڵ نەبێت
+            final cols = box.maxWidth >= 560 && !const {3, 5, 6, 9}.contains(shown.length)
                 ? 4
                 : box.maxWidth >= 360
                 ? 3
@@ -283,7 +284,9 @@ class StoreQtyInput extends StatelessWidget {
             step(Icons.add_rounded, 'زیادکردن', 1, 'plus'),
             const SizedBox(width: AppSpace.sm),
             Expanded(
-              child: TextField(
+              child: ListenableBuilder(
+                listenable: focusNode ?? controller,
+                builder: (context, _) => TextField(
                 key: fieldKey,
                 controller: controller,
                 focusNode: focusNode,
@@ -307,10 +310,13 @@ class StoreQtyInput extends StatelessWidget {
                   floatingLabelAlignment: FloatingLabelAlignment.center,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                   labelText: '$label ($unit)',
-                  hintText: '0',
+                  // نیشاندەری نووسین نابێت بەسەر سفرەکەدا بێت
+                  hintText: focusNode?.hasFocus == true ? null : '0',
+                  hintStyle: TextStyle(color: AppColors.outlineStrong),
                   helperText: max == null ? null : 'لە مەخزەن: ${storeQty(max!)} $unit',
                   errorText: over ? 'ئەوەندە لە مەخزەن نییە' : null,
                 ),
+              ),
               ),
             ),
             const SizedBox(width: AppSpace.sm),

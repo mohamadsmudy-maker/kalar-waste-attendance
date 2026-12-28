@@ -2260,6 +2260,31 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
     _qtyFocus.requestFocus();
   }
 
+  /// دەستکاریی هێڵێکی ناو وەسڵ: دەگەڕێتەوە بۆ فۆرمەکە (ئەوەی ئێستا نووسراوە لە شوێنی خۆی دەپارێزرێت)
+  void _editLine(int i) {
+    final (it, q, cost) = _lines[i];
+    setState(() {
+      _lines.removeAt(i);
+      if (_q != null) _lines.add((_item, _q!, _c));
+      _item = it;
+      _qty.text = storeQty(q).replaceAll(',', '');
+      _cost.text = cost == null ? '' : cost.toString();
+      _err = null;
+    });
+    _qtyFocus.requestFocus();
+  }
+
+  /// داخستن بە هەڵە نابێت کەرەستەکانی ناو وەسڵ لەناو ببات
+  Future<void> _confirmClose() async {
+    final yes = await attConfirm(
+      context,
+      title: 'وەسڵەکە تۆمار نەکراوە',
+      message: '${_lines.length} کەرەستە لەناو وەسڵەکەدایە. ئەگەر دایبخەیت لەناو دەچن.',
+      action: 'داخستن',
+    );
+    if (yes && mounted) Navigator.pop(context);
+  }
+
   /// تەنها یەک کەرەستە (وەک گاز): هەڵبژاردن پێویست نییە
   bool get _single => widget.items.length == 1;
 
@@ -2288,11 +2313,7 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
               onTap: _pick,
             ),
           );
-    final qty = _step(
-        ++step,
-        'بڕی ${_item.name}',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          StoreQtyInput(
+    final qtyInput = StoreQtyInput(
             fieldKey: const Key('receive-qty'),
             controller: _qty,
             focusNode: _qtyFocus,
@@ -2305,16 +2326,10 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
             onSubmitted: () {
               if (_q != null) _addLine();
             },
-          ),
-          const SizedBox(height: AppSpace.md),
-          StoreStockPreview(key: const Key('receive-preview'), item: _item, delta: _inLines(_item) + (_q ?? 0)),
-        ]),
-      );
-    final price = _step(
-        ++step,
-        'نرخ',
-        trailing: 'ئارەزوومەندانە',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          );
+    final preview =
+        StoreStockPreview(key: const Key('receive-preview'), item: _item, delta: _inLines(_item) + (_q ?? 0));
+    final priceInput = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextField(
             key: const Key('receive-cost'),
             controller: _cost,
@@ -2329,34 +2344,51 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
               prefixIcon: const Icon(Icons.payments_rounded),
               suffixIcon: _unitTag('دینار'),
               suffixIconConstraints: const BoxConstraints(),
+              contentPadding: wide ? const EdgeInsets.symmetric(horizontal: 14, vertical: 21) : null,
+              helperText: wide && _cost.text.isEmpty && _item.avgPrice == null ? 'ئارەزوومەندانە' : null,
             ),
           ),
           _priceHint(),
-        ]),
-      );
+        ]);
+    // کۆمپیوتەر: بڕ و نرخی هەمان کەرەستە لەتەنیشت یەک؛ مۆبایل: دوو هەنگاوی جیا
+    final qty = _step(
+      ++step,
+      'بڕی ${_item.name}',
+      trailing: wide ? 'نرخ ئارەزوومەندانەیە' : null,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (wide)
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(flex: 6, child: qtyInput),
+            const SizedBox(width: AppSpace.lg),
+            Expanded(flex: 5, child: priceInput),
+          ])
+        else
+          qtyInput,
+        const SizedBox(height: AppSpace.md),
+        preview,
+      ]),
+    );
+    final price = wide ? const SizedBox.shrink() : _step(++step, 'نرخ', trailing: 'ئارەزوومەندانە', child: priceInput);
     final error = _err == null ? const SizedBox.shrink() : storeError(_err!);
-    final receipt = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (_lines.isNotEmpty) ...[const SizedBox(height: AppSpace.md), _linesBox()],
-      _step(
-        ++step,
-        'وەسڵ و تێبینی',
-        trailing: 'ئارەزوومەندانە',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _receiptBox(),
-          const SizedBox(height: AppSpace.md),
-          TextField(
-            key: const Key('receive-note'),
-            controller: _note,
-            enabled: !_busy,
-            maxLength: 200,
-            decoration: storeInput('تێبینی')
-                .copyWith(hintText: 'بۆ نموونە: لە کوێوە هات', prefixIcon: const Icon(Icons.edit_note_rounded)),
-          ),
-        ]),
+    final receiptFields = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _receiptBox(),
+      const SizedBox(height: AppSpace.md),
+      TextField(
+        key: const Key('receive-note'),
+        controller: _note,
+        enabled: !_busy,
+        maxLength: 200,
+        decoration: storeInput('تێبینی')
+            .copyWith(hintText: 'بۆ نموونە: لە کوێوە هات', prefixIcon: const Icon(Icons.edit_note_rounded)),
       ),
     ]);
     const pad = EdgeInsets.fromLTRB(16, 4, 16, 16);
-    return StoreSheet(
+    return PopScope(
+      canPop: _lines.isEmpty,
+      onPopInvokedWithResult: (did, _) {
+        if (!did && !_busy) _confirmClose();
+      },
+      child: StoreSheet(
       title: _single ? 'هاتنی ${_item.name}' : 'هاتنی کەرەستە بۆ مەخزەن',
       subtitle: _single ? 'بڕ بنووسە و تۆماری بکە' : 'چەند کەرەستە دەتوانیت لە یەک وەسڵدا تۆمار بکەیت',
       icon: _single ? _itemIcon(_item) : Icons.move_to_inbox_rounded,
@@ -2365,33 +2397,41 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
       body: ColoredBox(
         color: AppColors.paper,
         child: wide
-            // لای ڕاست ئەوەی پێویستە (١، ٢)، لای چەپ ئەوەی ئارەزوومەندانەیە (٣، ٤)
+            // لای ڕاست کارەکە (کەرەستە، بڕ، نرخ)، لای چەپ وەسڵەکە کە لەگەڵ نووسین پڕ دەبێتەوە
             ? SingleChildScrollView(
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Expanded(
-                    flex: 11,
+                    flex: 13,
                     child: Padding(
                       padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 6, 16),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [picker, qty, error]),
                     ),
                   ),
                   Expanded(
-                    flex: 10,
+                    flex: 9,
                     child: Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 16, 16),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [price, receipt]),
+                      padding: const EdgeInsetsDirectional.fromSTEB(6, 16, 16, 16),
+                      child: _receiptPanel(count, receiptFields),
                     ),
                   ),
                 ]),
               )
             : SingleChildScrollView(
                 padding: pad,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [picker, qty, price, error, receipt]),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  picker,
+                  qty,
+                  price,
+                  error,
+                  if (_lines.isNotEmpty) ...[const SizedBox(height: AppSpace.md), _linesBox()],
+                  _step(++step, 'وەسڵ و تێبینی', trailing: 'ئارەزوومەندانە', child: receiptFields),
+                ]),
               ),
       ),
       footer: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (count > 0) _summary(count),
+        if (count > 0 && !wide) _summary(count),
         Row(children: [
+          if (wide) Expanded(flex: 4, child: count > 0 ? _summary(count, inline: true) : _todo()),
           if (!_single) ...[
             Expanded(
               flex: 2,
@@ -2422,13 +2462,13 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
           ),
         ]),
       ]),
-    );
+    ));
   }
 
   /// کورتەی وەسڵ لەسەر دوگمەکان: چی تۆمار دەکرێت و کۆی نرخ
-  Widget _summary(int count) => Padding(
+  Widget _summary(int count, {bool inline = false}) => Padding(
         key: const Key('receive-summary'),
-        padding: const EdgeInsets.only(bottom: 10),
+        padding: inline ? const EdgeInsetsDirectional.only(end: AppSpace.lg) : const EdgeInsets.only(bottom: 10),
         child: Row(children: [
           Icon(Icons.receipt_long_rounded, size: 18, color: AppColors.brand),
           const SizedBox(width: 8),
@@ -2440,10 +2480,145 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md),
             ),
           ),
-          if (_total > 0)
+          if (_total > 0 && !inline) // لە کۆمپیوتەر کۆی نرخ لەسەر وەسڵەکەیە
             Text('${storeQty(_total)} دینار',
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: AppColors.brand)),
         ]),
+      );
+
+  /// بۆچی دوگمەکان ناچالاکن: چی ماوە بکرێت
+  Widget _todo() => Padding(
+        key: const Key('receive-todo'),
+        padding: const EdgeInsetsDirectional.only(end: AppSpace.lg),
+        child: Row(children: [
+          Icon(Icons.info_outline_rounded, size: 18, color: _muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text('بڕی ${_item.name} بنووسە بۆ تۆمارکردن',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: _muted, fontWeight: FontWeight.w700, fontSize: AppText.md)),
+          ),
+        ]),
+      );
+
+  /// 🧾 وەسڵەکە لە کۆمپیوتەر: کەرەستەکان، ئەوەی ئێستا دەنووسرێت، کۆی نرخ و زانیاریی وەسڵ
+  Widget _receiptPanel(int count, Widget fields) => Container(
+        key: const Key('receive-panel'),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            decoration: const BoxDecoration(gradient: AppColors.gradient),
+            child: Row(children: [
+              const Icon(Icons.receipt_long_rounded, color: AppColors.goldSoft, size: 24),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('وەسڵەکە',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+                  Text(count == 0 ? 'هێشتا بەتاڵە' : '$count کەرەستە',
+                      style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: AppText.sm)),
+                ]),
+              ),
+              if (_total > 0)
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('${storeQty(_total)} دینار',
+                        key: const Key('receive-total'),
+                        style: const TextStyle(
+                            color: AppColors.goldSoft, fontWeight: FontWeight.w900, fontSize: AppText.h2)),
+                  ),
+                ),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 8, 10),
+            child: count == 0
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(children: [
+                      Icon(Icons.shopping_basket_outlined, color: _muted, size: 22),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text('کەرەستە هەڵبژێرە و بڕەکەی بنووسە؛ لێرە دەردەکەوێت.',
+                            style: TextStyle(color: _muted, fontWeight: FontWeight.w700, fontSize: AppText.sm)),
+                      ),
+                    ]),
+                  )
+                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (_lines.isNotEmpty) Column(key: const Key('receive-lines'), children: _lineRows()),
+                    if (_q != null) _lineRow(_item, _q!, _c, draft: true),
+                  ]),
+          ),
+          Divider(height: 1, color: AppColors.line),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('زانیاریی وەسڵ (ئارەزوومەندانە)',
+                  style: TextStyle(color: _muted, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
+              const SizedBox(height: 10),
+              fields,
+            ]),
+          ),
+        ]),
+      );
+
+  List<Widget> _lineRows() => [
+        for (final (i, (it, q, cost)) in _lines.indexed) _lineRow(it, q, cost, index: i),
+      ];
+
+  /// هێڵێکی وەسڵ: دەستلێدان = دەستکاری؛ [draft] = ئەوەی ئێستا دەنووسرێت
+  Widget _lineRow(StoreItem it, num q, num? cost, {int? index, bool draft = false}) => InkWell(
+        key: index == null ? const Key('receive-line-draft') : Key('receive-line-$index'),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: draft || _busy ? null : () => _editLine(index!),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration:
+                  BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.md)),
+              child: Icon(_itemIcon(it), size: 18, color: AppColors.brand),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(it.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md)),
+                Text('${storeQty(q)} ${it.unit}${cost == null ? '' : ' • ${storeQty(cost)} دینار'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: _muted, fontWeight: FontWeight.w700, fontSize: AppText.sm)),
+              ]),
+            ),
+            if (draft)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: Text('ئێستا دەینووسیت',
+                    style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w800, fontSize: AppText.xs)),
+              )
+            else
+              IconButton(
+                key: Key('receive-line-remove-$index'),
+                tooltip: 'لابردن',
+                visualDensity: VisualDensity.compact,
+                onPressed: _busy ? null : () => setState(() => _lines.removeAt(index!)),
+                icon: const Icon(Icons.close_rounded, size: 18),
+              ),
+          ]),
+        ),
       );
 
   /// هەنگاوێک: ژمارە، ناونیشان و ناوەڕۆک لەناو کارتێکدا
@@ -2590,24 +2765,7 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
               ),
           ]),
           const SizedBox(height: 4),
-          for (final (i, (it, q, cost)) in _lines.indexed)
-            Row(children: [
-              Icon(_itemIcon(it), size: 18, color: AppColors.brand),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '${it.name}: ${storeQty(q)} ${it.unit}${cost == null ? '' : ' • ${storeQty(cost)} د.'}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-              IconButton(
-                key: Key('receive-line-remove-$i'),
-                tooltip: 'لابردن',
-                visualDensity: VisualDensity.compact,
-                onPressed: _busy ? null : () => setState(() => _lines.removeAt(i)),
-                icon: const Icon(Icons.close_rounded, size: 18),
-              ),
-            ]),
+          ..._lineRows(),
         ]),
       );
 }

@@ -110,7 +110,7 @@ void main() {
     ]);
   });
 
-  testWidgets('desktop: item and quantity on the right, the optional price and receipt on the left', (t) async {
+  testWidgets('desktop: item, quantity and price on the right, the live receipt on the left', (t) async {
     await _open(t, const Size(1400, 900));
     expect(t.takeException(), isNull);
     final grid = t.getRect(find.byKey(const Key('receive-item-1')));
@@ -118,12 +118,48 @@ void main() {
     final cost = t.getRect(find.byKey(const Key('receive-cost')));
     final no = t.getRect(find.byKey(const Key('receive-no')));
     expect(qty.top > grid.bottom, isTrue); // ١ کەرەستە، لە ژێریدا ٢ بڕ
-    expect(cost.right < qty.left, isTrue); // ٣ نرخ و ٤ وەسڵ لە لای چەپ
-    expect(no.top > cost.bottom && no.right <= cost.right + 1, isTrue);
+    expect(cost.right < qty.left && cost.top < qty.bottom && cost.top > grid.bottom, isTrue); // نرخ لەتەنیشت بڕ
+    expect(no.right < cost.left, isTrue); // وەسڵ لە لای چەپ
+    expect(find.byKey(const Key('receive-todo')), findsOneWidget); // بۆچی دوگمەکە ناچالاکە
     // کەرەستەی بەتاڵ بۆ هاتن هەڵدەبژێردرێت (نەماوە ≠ ناچالاک)
     await t.tap(find.byKey(const Key('receive-item-4')));
     await t.pump();
     expect(find.text('بڕی جزمە'), findsOneWidget);
+  });
+
+  testWidgets('desktop receipt: the draft and total show live, a line can be edited, closing asks first', (t) async {
+    final sent = await _open(t, const Size(1400, 900), initial: _items[1]);
+    await t.enterText(find.byKey(const Key('receive-qty')), '20');
+    await t.enterText(find.byKey(const Key('receive-cost')), '40000');
+    await t.pump();
+    expect(find.byKey(const Key('receive-line-draft')), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const Key('receive-total'))).data, '40,000 دینار');
+    await t.tap(find.byKey(const Key('receive-add-line')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('receive-item-3')));
+    await t.pump();
+    await t.enterText(find.byKey(const Key('receive-qty')), '7');
+    await t.pump();
+    // دەستکاریی هێڵی یەکەم: ئەوەی ئێستا نووسراوە (7 گسک) ون نابێت
+    await t.tap(find.byKey(const Key('receive-line-0')));
+    await t.pump();
+    expect(find.text('بڕی هێلەک'), findsOneWidget);
+    expect(t.widget<TextField>(find.byKey(const Key('receive-qty'))).controller!.text, '20');
+    expect(t.widget<TextField>(find.byKey(const Key('receive-cost'))).controller!.text, '40000');
+    await t.enterText(find.byKey(const Key('receive-qty')), '25');
+    await t.pump();
+    // داخستن: پرسیار دەکات، و «نا» هیچ لەناو نابات
+    await t.tap(find.byTooltip('داخستن'));
+    await t.pumpAndSettle();
+    expect(find.text('وەسڵەکە تۆمار نەکراوە'), findsOneWidget);
+    await t.tapAt(const Offset(4, 4));
+    await t.pumpAndSettle();
+    expect(find.byType(StoreReceiveSheet), findsOneWidget);
+    await t.tap(find.byKey(const Key('receive-save')));
+    await t.pumpAndSettle();
+    expect(sent, [(3, 7, null, '', '', ''), (2, 25, 40000, '', '', '')]);
+    expect(find.byType(StoreReceiveSheet), findsNothing);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('removing a line from the receipt', (t) async {
