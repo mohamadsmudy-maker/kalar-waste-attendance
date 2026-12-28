@@ -107,7 +107,8 @@ class MonthCard extends StatelessWidget {
                   office
                       ? ('ڕۆژی بە پارە', count({MonthDay.paid, MonthDay.friday, MonthDay.leave}), const Color(0xFF6FD3A0))
                       : ('ڕۆژی ئامادە', data.sum((r) => r.daysPresent), const Color(0xFF6FD3A0)),
-                  ('ئامادەنەبوون', data.sum(data.absentDays), const Color(0xFFF08A7E)),
+                  ('ئامادەنەبوون', data.absentCount, const Color(0xFFF08A7E)),
+                  if (data.missingCount > 0) ('تۆمار نەکراو', data.missingCount, const Color(0xFFF2B35E)),
                   ('مۆڵەت', data.sum((r) => r.daysLeave), const Color(0xFF8DB4F2)),
                 ].indexed) ...[
                   if (i > 0) const SizedBox(width: 8),

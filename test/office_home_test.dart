@@ -95,6 +95,9 @@ void main() {
     expect(find.descendant(of: find.byType(Drawer), matching: find.text('کرێکار')), findsNothing);
     expect(find.descendant(of: find.byType(Drawer), matching: find.text('بەرپرسی مەخزەن')), findsOneWidget);
     expect(find.byKey(const Key('menu-boss')), findsNothing);
+    expect(find.byKey(const Key('menu-myqr')), findsOneWidget);
+    expect(find.byKey(const Key('menu-store')), findsOneWidget, reason: 'from every tab');
+    expect(find.byKey(const Key('worker-store')), findsNothing, reason: 'the first page and the menu have it');
     expect(t.takeException(), isNull);
     await close(t);
   });

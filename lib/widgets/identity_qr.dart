@@ -106,7 +106,7 @@ Future<void> showIdentityQr(BuildContext context, {required int workerId, requir
       icon: Icons.badge_rounded,
       data: identityCode(workerId),
       code: identityNumber(workerId),
-      note: 'ئەمە تەنها ناسنامەیە، بۆ ئەوەی مەخزەندار شتەکان لەسەر تۆ تۆمار بکات. '
+      note: 'لە مەخزەن بۆ وەرگرتنی کەرەستە، و لە کاتی وەرگرتنی مووچەدا نیشانی بدە. '
           'بۆ چوونەژوورەوە بەکار نایەت.',
     );
 

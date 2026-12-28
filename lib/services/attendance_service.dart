@@ -1188,6 +1188,9 @@ class AppUser {
 
   /// پیشەی خۆی لە ئەپەکەدا: ستاف بە ناونیشانی کارەکەی، ئەوانی تر کرێکار یان شۆفێر
   String get workerRole => isOffice ? (workerTitle.isNotEmpty ? workerTitle : 'ئیدارە') : (jobNames[workerJob] ?? 'کرێکار');
+
+  /// ئەوەی لە ژێر ناوەکەی دەنووسرێت: ستاف پیشەی خۆی، ئەوانی تر تیمەکەیان
+  String get workerPlace => isOffice ? workerRole : workerTeamName;
   String get label => name.isNotEmpty ? name : phone;
 
   factory AppUser.fromMap(Map<String, dynamic> m) {

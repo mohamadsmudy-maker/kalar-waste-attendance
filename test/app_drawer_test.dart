@@ -7,6 +7,8 @@ import 'package:kalar_waste_attendance/screens/settings_screen.dart';
 import 'package:kalar_waste_attendance/screens/worker/worker_home.dart';
 import 'package:kalar_waste_attendance/services/app_settings.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
+import 'package:kalar_waste_attendance/services/features.dart';
+import 'package:kalar_waste_attendance/widgets/identity_qr.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _team = AttTeam(key: 'street', name: 'سەر جادە');
@@ -120,11 +122,55 @@ void main() {
     expect(menu, findsNothing);
 
     await open(t);
+    await t.ensureVisible(find.byKey(const Key('menu-out')));
+    await settle(t);
     await t.tap(find.byKey(const Key('menu-out')));
     await settle(t);
     expect(find.text('چوونەدەرەوە؟'), findsOneWidget);
     await t.tap(find.text('نەخێر'));
     await settle(t);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 30));
+  });
+
+  testWidgets('worker: the identity QR from the menu and from the header, salary, profile and leave', (t) async {
+    addTearDown(() => FeatureService.current.value = const Features());
+    FeatureService.current.value = const Features({'leave_requests': true});
+    await show(
+      t,
+      const WorkerHome(me: AppUser(id: 'w', role: 'worker', workerId: 104, workerName: 'دانا', workerTeamName: 'سەر جادە')),
+    );
+    await open(t);
+    for (final x in ['myqr', 'profile', 'myaccount', 'leave', 'boss', 'receipts']) {
+      expect(find.byKey(Key('menu-$x')), findsOneWidget, reason: x);
+    }
+    for (final x in ['store', 'workshop', 'pay']) {
+      expect(find.byKey(Key('menu-$x')), findsNothing, reason: '$x is only for the people in charge');
+    }
+    Finder qr() => find.byWidgetPredicate((w) => w is QrImage && w.data == 'KW:104');
+    await t.tap(find.byKey(const Key('menu-myqr')));
+    await settle(t);
+    expect(menu, findsNothing);
+    expect((qr().evaluate().length, find.text('KW-00104').evaluate().length), (1, 1));
+    await back(t);
+    expect(qr(), findsNothing);
+
+    await t.tap(find.byKey(const Key('worker-qr')));
+    await settle(t);
+    expect(qr(), findsOneWidget, reason: 'one tap at the store or the pay desk');
+    await back(t);
+
+    await open(t);
+    await t.tap(find.byKey(const Key('menu-myaccount')));
+    await settle(t);
+    expect(menu, findsNothing);
+    expect(DefaultTabController.of(t.element(find.byType(TabBar))).index, 1);
+
+    await open(t);
+    await t.tap(find.byKey(const Key('menu-leave')));
+    await settle(t);
+    expect(find.text('داوای مۆڵەت'), findsWidgets);
+    expect(menu, findsNothing);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 30));
   });

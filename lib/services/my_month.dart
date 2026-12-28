@@ -89,6 +89,12 @@ class MyMonth {
 
   /// ڕۆژانی دوای لابردنی شەفتێک ئامادەنەبوون نین
   int absentDays(AttReportRow r) => isStint(r) ? 0 : r.daysAbsent;
+
+  /// ڕۆژانێک کە بەڕاستی وەک ئامادەنەبوو تۆمار کراون (سێرڤەری کۆن: هەموو ڕۆژە بێ پارەکان)
+  num get absentCount => unpaid.isEmpty ? sum(absentDays) : unpaid.where((u) => u.absent).length;
+
+  /// ڕۆژانێک کە لیستیان نەنێردراوە: کارمەندەکە هۆکاری نییە، بۆیە نابێت وەک نەهاتن پیشان بدرێت
+  int get missingCount => unpaid.where((u) => !u.absent).length;
   num dayPay(AttReportRow r) => r.monthlyRate / 30;
   num basePay(AttReportRow r) => isStint(r) ? r.salary - r.absenceDeduction : (dayPay(r) * paidDays(r)).round();
   // خەرجیی خواردن یان هەر زیادەیەکی تر کە لە net ـدایە

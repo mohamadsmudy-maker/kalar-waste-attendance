@@ -232,14 +232,14 @@ void main() {
     Finder on(String s) => find.descendant(of: page, matching: find.textContaining(s));
 
     await open({'days_present': 13, 'days_absent': 14, 'absence_deduction': 186750, 'net': 213250});
-    expect(on('لێبڕینی ئامادەنەبوون'), findsOneWidget);
+    expect(on('لێبڕینی ڕۆژانی بێ پارە'), findsOneWidget);
     expect(on('−186,750 د.'), findsOneWidget);
     expect(on('213,250 د.'), findsOneWidget);
     expect(on('خڕکردنەوە'), findsNothing);
     expect(on('بۆ نزیکترین 250 دینار خڕ دەکرێتەوە'), findsOneWidget);
 
     await open({'overtime': 13333, 'absence_deduction': 83, 'net': 413250});
-    expect(on('لێبڕینی ئامادەنەبوون'), findsNothing, reason: 'he was never absent');
+    expect(on('لێبڕینی ڕۆژانی بێ پارە'), findsNothing, reason: 'he was never absent');
     expect(on('خڕکردنەوە'), findsOneWidget);
     expect(on('−83 د.'), findsOneWidget);
     expect(on('+13,333 د.'), findsOneWidget);

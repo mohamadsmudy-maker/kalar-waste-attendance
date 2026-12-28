@@ -168,7 +168,14 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
     }
   }
 
-  void _open(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  /// 🪪 بێ ئینتەرنێتیش کار دەکات: کۆدەکە لەسەر مۆبایلەکە دروست دەکرێت
+  Future<void> _showQr(BuildContext context) {
+    final me = widget.me;
+    return showIdentityQr(context,
+        workerId: me.workerId!, name: me.workerName.isNotEmpty ? me.workerName : me.label, sub: me.workerPlace);
+  }
+
+  Future<void> _open(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
   /// ئەرکەکانی ئەم کەسە جگە لە پیشەکەی
   List<String> get _duties => [
@@ -190,26 +197,34 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
             leading: const AppMenuButton(),
             title: Text(name, style: const TextStyle(fontWeight: FontWeight.w900)),
             actions: [
-              if (_payer)
+              // ستافی ئیدارە: ئەم بەشانە لە پەڕەی یەکەم و لە مێنیودان
+              if (_payer && !office)
                 IconButton(
                   key: const Key('worker-pay'),
                   tooltip: 'دانی مووچە',
                   icon: const Icon(Icons.payments_rounded),
                   onPressed: () => _open(const PayoutScreen()),
                 ),
-              if (_workshop)
+              if (_workshop && !office)
                 IconButton(
                   key: const Key('worker-workshop'),
                   tooltip: 'وەرشە',
                   icon: const Icon(Icons.car_repair_rounded),
                   onPressed: () => _open(const WorkshopScreen()),
                 ),
-              if (_storeKeeper)
+              if (_storeKeeper && !office)
                 IconButton(
                   key: const Key('worker-store'),
                   tooltip: 'مەخزەن',
                   icon: const Icon(Icons.inventory_2_rounded),
                   onPressed: () => _open(const StoreScreen()),
+                ),
+              if (me.workerId != null)
+                IconButton(
+                  key: const Key('worker-qr'),
+                  tooltip: 'QR ـی ناسنامەکەم',
+                  icon: const Icon(Icons.qr_code_2_rounded),
+                  onPressed: () => _showQr(context),
                 ),
               // ستافی ئیدارە چاودێری نییە
               if (!office)
@@ -230,11 +245,27 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
               ],
             ),
           ),
-          drawer: AppDrawer(
+          // Builder: «مووچە و لێبڕینەکانم» تابی ئەکاونت دەکاتەوە
+          drawer: Builder(builder: (ctx) => AppDrawer(
             name: name,
             role: me.workerRole,
             place: office && _duties.isNotEmpty ? _duties.join('، ') : me.workerTeamName,
             sections: [
+              SheetSection('هەژمارەکەم', [
+                if (me.workerId != null) ...[
+                  SheetAction('myqr', Icons.qr_code_2_rounded, 'QR ـی ناسنامەکەم', color: AppColors.fuel),
+                  const SheetAction('profile', Icons.account_circle_rounded, 'پرۆفایلەکەم'),
+                ],
+                const SheetAction('myaccount', Icons.receipt_long_rounded, 'مووچە و لێبڕینەکانم', color: Color(0xFF2B6CB0)),
+                if (FeatureService.current.value.leaveRequests)
+                  const SheetAction('leave', Icons.beach_access_rounded, 'داوای مۆڵەت', color: Color(0xFF0E7C86)),
+              ]),
+              SheetSection('بەشەکانم', [
+                if (_storeKeeper) SheetAction('store', Icons.warehouse_rounded, 'مەخزەن', color: AppColors.fuel),
+                if (_workshop)
+                  const SheetAction('workshop', Icons.car_repair_rounded, 'وەرشە', color: Color(0xFF2F4A5C)),
+                if (_payer) const SheetAction('pay', Icons.payments_rounded, 'دانی مووچە', color: Color(0xFF0F6A44)),
+              ]),
               SheetSection('کارەکەم', [
                 if (!office)
                   const SheetAction('boss', Icons.support_agent_rounded, 'پەیوەندی بە چاودێرەکەم', color: Color(0xFFB84A0E)),
@@ -242,11 +273,29 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
               ]),
             ],
             counts: () => {'receipts': ReceiptService.pending.value},
-            stayOpen: const {'receipts'},
+            stayOpen: const {'receipts', 'profile', 'store', 'workshop', 'pay'},
             onSelect: (v) async {
-              if (v == 'boss') return showSupervisorContacts(context);
-              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReceiptsScreen()));
-              ReceiptService.refresh();
+              switch (v) {
+                case 'myqr':
+                  await _showQr(context);
+                case 'profile':
+                  await openMyProfile(context, me);
+                case 'myaccount':
+                  openMyAccount(ctx);
+                case 'leave':
+                  if (await requestMyLeave(context)) RefreshBus.fire();
+                case 'store':
+                  await _open(const StoreScreen());
+                case 'workshop':
+                  await _open(const WorkshopScreen());
+                case 'pay':
+                  await _open(const PayoutScreen());
+                case 'boss':
+                  await showSupervisorContacts(context);
+                case 'receipts':
+                  await _open(const ReceiptsScreen());
+                  ReceiptService.refresh();
+              }
             },
             settings: SettingsRole.worker,
             help: [
@@ -255,7 +304,7 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
               if (_workshop) HelpRole.workshop,
               if (office && _duties.isEmpty) HelpRole.worker,
             ],
-          ),
+          )),
           body: WideBody(maxWidth: 760, child: Column(children: [
             const AnnouncementBar(),
             const PushOffHint(),
@@ -298,6 +347,38 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
 void openMyAccount(BuildContext context) {
   final tabs = DefaultTabController.maybeOf(context);
   tabs?.animateTo(tabs.length - 1);
+}
+
+/// 👤 پرۆفایلی خۆم: زانیاری، بەڵگەنامەکان و QR
+Future<void> openMyProfile(BuildContext context, AppUser me) => Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => WorkerProfileScreen(
+        workerId: me.workerId!,
+        mode: ProfileMode.self,
+        shifts: [for (final s in me.workerShifts) AttShift(key: s.key, name: s.name)],
+        shiftHours: {
+          // کاتەکان هی تیمەکەن؛ ستافی ئیدارە تیمی نییە
+          for (final s in me.isOffice ? const <WorkerShift>[] : me.workerShifts)
+            if (attShiftHours(s).isNotEmpty) s.key: attShiftHours(s),
+        },
+      ),
+    ));
+
+/// 🏖 داوای مۆڵەت → true ئەگەر نێردرا (یان بێ ئینتەرنێت هەڵگیرا)
+Future<bool> requestMyLeave(BuildContext context) async {
+  final f = await showLeaveForm(context, title: 'داوای مۆڵەت', today: ServerClock.now());
+  if (f == null) return false;
+  try {
+    final r = await AttendanceService.requestLeave(from: f.from, to: f.to, kind: f.kind, note: f.note, shift: f.shift);
+    final sent = r == 'ok' || r == 'queued';
+    if (context.mounted) {
+      attSnack(context, r == 'ok' ? 'داواکاری نێردرا؛ چاوەڕێی پەسەندکردنی بەڕێوەبەر بە' : AttendanceService.message(r),
+          ok: sent);
+    }
+    return sent;
+  } catch (e) {
+    if (context.mounted) attSnack(context, 'نەنێردرا — ئینتەرنێت پێویستە', ok: false);
+    return false;
+  }
 }
 
 /// 📞 لیستی چاودێرەکانی تیمەکەم بە دوگمەی پەیوەندی
@@ -1961,17 +2042,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
       switch (key) { 'morning' => 'بەیانیان', 'evening' => 'ئێواران', _ => key };
 
   Future<void> _requestLeave() async {
-    final f = await showLeaveForm(context, title: 'داوای مۆڵەت', today: ServerClock.now());
-    if (f == null) return;
-    try {
-      final r = await AttendanceService.requestLeave(from: f.from, to: f.to, kind: f.kind, note: f.note, shift: f.shift);
-      if (!mounted) return;
-      attSnack(context, r == 'ok' ? 'داواکاری نێردرا؛ چاوەڕێی پەسەندکردنی بەڕێوەبەر بە' : AttendanceService.message(r),
-          ok: r == 'ok' || r == 'queued');
-      _load();
-    } catch (e) {
-      if (mounted) attSnack(context, 'نەنێردرا — ئینتەرنێت پێویستە', ok: false);
-    }
+    if (await requestMyLeave(context) && mounted) _load();
   }
 
   Future<void> _cancelLeave(Leave l) async {
@@ -1987,20 +2058,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
   }
 
   void _openProfile() {
-    final me = widget.me;
-    if (me.workerId == null) return;
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => WorkerProfileScreen(
-        workerId: me.workerId!,
-        mode: ProfileMode.self,
-        shifts: [for (final s in me.workerShifts) AttShift(key: s.key, name: s.name)],
-        shiftHours: {
-          // کاتەکان هی تیمەکەن؛ ستافی ئیدارە تیمی نییە
-          for (final s in me.isOffice ? const <WorkerShift>[] : me.workerShifts)
-            if (attShiftHours(s).isNotEmpty) s.key: attShiftHours(s),
-        },
-      ),
-    ));
+    if (widget.me.workerId != null) openMyProfile(context, widget.me);
   }
 
   // ── ڕۆژژمێر ──────────────────────────────────────────────────────
@@ -2397,11 +2455,11 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
           : [
               _line('مووچەی مانگانە', '${m(r.monthlyRate)} د.'),
               if (!widget.me.isOffice) _line('ڕۆژانی ئامادەبوون', '${r.daysPresent}'),
-              _line('ڕۆژانی ئامادەنەبوون', '${r.daysAbsent}', color: r.daysAbsent > 0 ? attRed : null),
+              _line('ڕۆژانی بێ پارە', '${r.daysAbsent}', color: r.daysAbsent > 0 ? attRed : null),
               if (r.daysLeave > 0) _line('ڕۆژانی مۆڵەت (نابڕدرێت)', '${r.daysLeave}', color: attBlue),
               if (r.movedDays > 0) _line('ڕۆژانی شوێنی تر (بە جیا)', '${r.movedDays}'),
               if (r.absenceDeduction > 0 && !r.onlyRounding)
-                _line('لێبڕینی ئامادەنەبوون', '−${m(r.absenceDeduction)} د.', color: attRed),
+                _line('لێبڕینی ڕۆژانی بێ پارە', '−${m(r.absenceDeduction)} د.', color: attRed),
               if (r.deductions > 0) _line('لێبڕین', '−${m(r.deductions)} د.', color: attRed),
               if (r.overtime > 0)
                 _line('ئیزافی کار', '+${m(r.overtime)} د.',
@@ -2421,8 +2479,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     final phone = me.workerPhone.isNotEmpty ? me.workerPhone : me.phone;
     final name = me.workerName.isNotEmpty ? me.workerName : me.label;
     final id = me.workerId;
-    // ستاف: پیشەی خۆی. ئەوانی تر: تیمەکەیان
-    final place = me.isOffice ? me.workerRole : me.workerTeamName;
+    final place = me.workerPlace;
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.xl),

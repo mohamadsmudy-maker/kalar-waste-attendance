@@ -128,5 +128,32 @@ void main() {
     expect((m.days[5], m.days[6], m.days[12], m.days[13], m.days[14]),
         (MonthDay.absent, MonthDay.missing, MonthDay.leave, MonthDay.leave, MonthDay.paid));
     expect(m.days[2], MonthDay.friday);
+    expect((m.absentCount, m.missingCount), (1, 1));
+    expect(_month(DateTime(2026, 10)).missingCount, 0);
+  });
+
+  testWidgets('a day without a list is not shown as an absence', (t) async {
+    final month = DateTime(2026, 10);
+    AttReportRow row() => AttReportRow.fromMap({
+          'worker_id': 1, 'name': 'ئەحمەد', 'team': 'street', 'shift': 'morning', 'monthly_salary': 300000,
+          'days_present': 5, 'days_absent': 19, 'net': 110000,
+        });
+    Future<void> show(MyMonth m) => t.pumpWidget(MaterialApp(
+        home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Center(child: SizedBox(width: 292, child: MonthCard(data: m, money: true))))));
+    await show(MyMonth(month, rows: [row()], unpaid: [
+      for (var d = 1; d <= 19; d++) UnpaidDay(DateTime(2026, 10, d), 'morning', absent: d <= 2),
+    ]));
+    expect(find.text('19'), findsNothing);
+    for (final (label, n) in [('ئامادەنەبوون', '2'), ('تۆمار نەکراو', '17'), ('ڕۆژی ئامادە', '5')]) {
+      expect(find.text(label), findsOneWidget);
+      expect(find.text(n), findsOneWidget, reason: label);
+    }
+    // سێرڤەری کۆن کە هۆکاری ڕۆژەکان نانێرێت
+    await show(MyMonth(month, rows: [row()]));
+    expect(find.text('19'), findsOneWidget);
+    expect(find.text('تۆمار نەکراو'), findsNothing);
+    expect(t.takeException(), isNull);
   });
 }
