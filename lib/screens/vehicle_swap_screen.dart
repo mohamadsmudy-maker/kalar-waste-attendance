@@ -390,14 +390,7 @@ class _SwapRequestSheetState extends State<SwapRequestSheet> {
   }
 
   Future<void> _scan() async {
-    final raw = await Navigator.of(context).push<String>(MaterialPageRoute(
-      builder: (_) => QrScanScreen(
-        accept: (s) => vehicleIdFromQr(s) != null,
-        title: 'سکانی ئۆتۆمبێل',
-        hint: 'QR ـی سەر ئۆتۆمبێلەکە بخەرە ناو چوارگۆشەکە',
-        wrongHint: 'ئەمە QR ـی ئۆتۆمبێل نییە',
-      ),
-    ));
+    final raw = await scanVehicleQr(context);
     final id = raw == null ? null : vehicleIdFromQr(raw);
     if (id == null || !mounted) return;
     if (id == widget.excludeVehicle) {

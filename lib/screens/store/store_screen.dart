@@ -1,7 +1,7 @@
 // lib/screens/store/store_screen.dart
 //
 // 📦 مەخزەن: کەرەستە (بڕی ماوە)، ئۆتۆمبێلەکان (کیلۆمەتر و گاز)، مێژوو.
-// دوگمەی سەرەکی «دان»: QR ـی باجی کرێکار یان ستیکەری ئۆتۆمبێل دەخوێنێتەوە.
+// دوگمەی سەرەکی «دان»: QR ـی کرێکار یان ئۆتۆمبێل دەخوێنێتەوە؛ «گاز بدە» تەنها هی ئۆتۆمبێل.
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -1022,9 +1022,11 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg),
         ),
         const SizedBox(height: 4),
-        const Text(
-          'دان بە سکانی QR ـی باجی کرێکار یان ستیکەری ئۆتۆمبێل',
-          style: TextStyle(color: Colors.white70, fontSize: AppText.sm, height: 1.5),
+        Text(
+          widget.fuelOnly
+              ? 'گاز تەنها بە سکانی QR ـی ئۆتۆمبێل دەدرێت، کە لای شۆفێرەکەیەتی'
+              : 'دان بە سکانی QR ـی کرێکار یان ئۆتۆمبێل',
+          style: const TextStyle(color: Colors.white70, fontSize: AppText.sm, height: 1.5),
         ),
         const SizedBox(height: 14),
         MinBox(

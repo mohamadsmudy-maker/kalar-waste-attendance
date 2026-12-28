@@ -15,7 +15,7 @@ import '../widgets/app_sheet.dart';
 import '../widgets/app_window.dart';
 import '../widgets/min_box.dart';
 
-bool payQrOk(String v) => RegExp(r'^\s*KW[:\-]0*\d{1,12}\s*$', caseSensitive: false).hasMatch(v);
+bool payQrOk(String v) => workerQrOk(v);
 
 const _months = [
   'کانوونی دووەم',
@@ -131,6 +131,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
           title: 'QR ـی باجی کارمەند بخوێنەوە',
           hint: 'باجەکەی کارمەند بخەرە ناو چوارچێوەکە.',
           wrongHint: 'ئەمە QR ـی باجی کارمەند نییە.',
+          example: 'KW-00123',
         ),
       ),
     );

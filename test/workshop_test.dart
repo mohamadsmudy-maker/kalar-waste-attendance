@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/qr_scan_screen.dart';
 import 'package:kalar_waste_attendance/screens/workshop/repair_form_screen.dart';
 import 'package:kalar_waste_attendance/screens/workshop/vehicle_stats_screen.dart';
 import 'package:kalar_waste_attendance/screens/workshop/workshop_screen.dart';
@@ -206,6 +208,31 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('زەیتی بزوێنەر'), findsOneWidget);
     expect(find.text('ژمارەی وەسڵ: R-1001'), findsOneWidget);
+  });
+
+  testWidgets("workshop scan: a worker's QR is refused with the reason, the vehicle's QR opens the vehicle", (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    t.view.physicalSize = const Size(900, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: WorkshopScreen(preview: ([_v], _repairs))));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('ws-scan')).first);
+    await t.pumpAndSettle();
+    Future<void> type(String code) async {
+      await t.enterText(find.byKey(const Key('qr-manual')), code);
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pumpAndSettle();
+    }
+
+    await type('KW-00001');
+    expect(find.byType(QrScanScreen), findsOneWidget);
+    expect(find.textContaining('ئەمە QR ـی کرێکارە'), findsOneWidget);
+    expect(find.byType(VehicleRepairsScreen), findsNothing);
+    await type('KV-0001');
+    expect(find.byType(QrScanScreen), findsNothing);
+    expect(find.byType(VehicleRepairsScreen), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('a part from the store: price filled in, cannot take more than is left', (t) async {

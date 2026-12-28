@@ -26,7 +26,7 @@ Color get _gold => AppColors.gold;
 Color get _muted => AppColors.muted;
 Color get _line => AppColors.line;
 
-bool lotQrOk(String v) => RegExp(r'^\s*KW[:\-]0*\d{1,12}\s*$', caseSensitive: false).hasMatch(v);
+bool lotQrOk(String v) => workerQrOk(v);
 
 String _ago(DateTime? t) => t == null ? '' : attAgo(t);
 
@@ -121,6 +121,7 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> with RefreshOn {
               ? 'QR ـی باجی کرێکار بخەرە ناو چوارچێوەکە. ماوە لای تۆ: $remaining'
               : '$count دانە درا • ماوە لای تۆ: $remaining. کرێکاری داهاتوو سکان بکە، یان بگەڕێوە.',
           wrongHint: 'ئەمە QR ـی باجی کرێکار نییە.',
+          example: 'KW-00123',
         ),
       ));
       if (code == null || !mounted) break;

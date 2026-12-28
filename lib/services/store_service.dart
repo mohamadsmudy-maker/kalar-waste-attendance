@@ -605,7 +605,8 @@ class StoreService {
       final team = '${r['team'] ?? ''}';
       final title = '${r['title'] ?? ''}';
       return r['type'] == 'vehicle'
-          ? StoreTarget.vehicle(_n(r['id']).toInt(), '${r['name']}', sub: '${r['plate'] ?? ''}')
+          ? StoreTarget.vehicle(_n(r['id']).toInt(), '${r['name']}',
+              sub: [for (final k in ['plate', 'driver']) if ('${r[k] ?? ''}'.isNotEmpty) '${r[k]}'].join(' • '))
           : StoreTarget.worker(
               _n(r['id']).toInt(),
               '${r['name']}',
@@ -649,6 +650,7 @@ class StoreService {
     'not_found' => 'نەدۆزرایەوە یان ناچالاکە',
     'short' => 'ئەوەندە لە مەخزەن نییە',
     'whole' => 'بۆ کرێکار ژمارەی تەواو بنووسە (1 تا 100)',
+    'vehicle_only' => 'گاز تەنها بە سکانی QR ـی ئۆتۆمبێل دەدرێت، کە لای شۆفێرەکەیەتی',
     'duplicate' => 'پێشتر تۆمار کراوە',
     'same' => 'هیچ جیاوازییەک نییە',
     'closed' => 'کۆنەکە پێشتر گۆڕدراوە یان گەڕاوەتەوە',

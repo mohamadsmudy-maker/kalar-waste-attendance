@@ -39,7 +39,8 @@ import '../../widgets/app_drawer.dart';
 import '../action_sheet.dart' show SheetAction, SheetSection;
 import '../../widgets/push_off_hint.dart';
 import '../../widgets/refresh_bus.dart';
-import '../admin/vehicles_tab.dart';
+import '../admin/vehicles_tab.dart' show showVehicleQr;
+import '../vehicle_swap_screen.dart' show SwapApi;
 import '../../services/battery_guard.dart';
 import '../../services/ops_service.dart';
 import '../attendance_points_screen.dart' show ensureInsideAttendancePoint;
@@ -55,6 +56,7 @@ import '../worker_profile_screen.dart';
 import 'my_fines_screen.dart';
 import 'month_card.dart';
 import 'my_items_screen.dart';
+import 'my_vehicles_tab.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/app_sheet.dart';
 import '../../widgets/app_window.dart';
@@ -81,13 +83,24 @@ class WorkerHome extends StatefulWidget {
   @visibleForTesting
   static Future<bool> Function()? payerCheck;
 
+  /// بۆ تاقیکردنەوە: ئۆتۆمبێلەکانی شۆفێر
+  @visibleForTesting
+  static Future<List<Vehicle>> Function()? vehicleLoader;
+
   @override
   State<WorkerHome> createState() => _WorkerHomeState();
 }
 
 class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
-  /// شۆفێر: ئەو ئۆتۆمبێلەی سەرپەرشتیار پێی داوە (تابی «ئۆتۆمبێلەکەم»)
-  Vehicle? _vehicle;
+  /// شۆفێر: ئەو ئۆتۆمبێلانەی سەرپەرشتیار پێی داون (تابی «ئۆتۆمبێلەکەم»)، و ئەوەی لەوێ هەڵبژێردراوە
+  List<Vehicle> _vehicles = const [];
+  int? _vehicleId;
+
+  /// ئەوەی ئەمڕۆ لەجیاتی هی خۆی بەکاریدەهێنێت (ئاڵوگۆڕی پەسەندکراو): گازی ئەمڕۆ لەسەر ئەوە تۆمار دەکرێت
+  Vehicle? _todayVehicle;
+
+  bool get _drives => _vehicles.isNotEmpty || _todayVehicle != null;
+  late final AppLifecycleListener _life;
 
   /// ستافی ئیدارە کە سەرپەرشتیار کردوویەتی بە بەرپرسی مەخزەن
   bool _storeKeeper = false;
@@ -128,6 +141,10 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
     }
     DutyService.instance.restore();
     _loadVehicle();
+    // ئاڵوگۆڕەکە کاتێک پەسەند دەکرێت کە ئەپەکە لە پشتەوەیە
+    _life = AppLifecycleListener(onResume: () {
+      if (_drives || widget.me.workerJob == 'driver') unawaited(_loadVehicle());
+    });
     _loadStoreKeeper();
     _loadWorkshop();
     _loadPayer();
@@ -140,6 +157,7 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
 
   @override
   void dispose() {
+    _life.dispose();
     WorkerNotices.stop();
     super.dispose();
   }
@@ -161,18 +179,42 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
 
   Future<void> _loadVehicle() async {
     try {
-      final v = await VehicleService.vehicles(activeOnly: true);
-      if (mounted && v.isNotEmpty) setState(() => _vehicle = v.first);
+      final v = await (WorkerHome.vehicleLoader ?? () => VehicleService.vehicles(activeOnly: true))();
+      if (mounted) setState(() => _vehicles = v);
     } catch (_) {
-      // بێ ئینتەرنێت یان ئۆتۆمبێلی نییە
+      // بێ ئینتەرنێت: ئەوەی پێشوو دەمێنێتەوە
     }
+    if (_vehicles.isEmpty && widget.me.workerJob != 'driver') return;
+    try {
+      final day = SwapApi.today();
+      final s = (await SwapApi.list()).where((s) => s.mine && s.approved && s.workDate == day).firstOrNull;
+      if (mounted) setState(() => _todayVehicle = s == null ? null : Vehicle(id: s.toVehicle, name: s.toName));
+    } catch (_) {
+      // بێ ئینتەرنێت: ئەوەی پێشوو دەمێنێتەوە
+    }
+  }
+
+  /// ⛽ QR ـی ئۆتۆمبێل بۆ گاز و وەرشە؛ ئەگەر زیاتر لە یەک هەبێت دەپرسێت کامیان
+  Future<void> _showVehicleQr(BuildContext context) async {
+    final day = _todayVehicle;
+    final all = [?day, ..._vehicles.where((v) => v.id != day?.id)];
+    final v = all.length == 1
+        ? all.first
+        : await attPickSheet<Vehicle>(context,
+            title: 'QR ـی کام ئۆتۆمبێل؟',
+            icon: Icons.local_shipping_rounded,
+            options: [for (final x in all) (x, x.label, x.id == day?.id ? 'ئەمڕۆ ئەمە بەکاردێنیت' : null)]);
+    if (v != null && context.mounted) await showVehicleQr(context, v);
   }
 
   /// 🪪 بێ ئینتەرنێتیش کار دەکات: کۆدەکە لەسەر مۆبایلەکە دروست دەکرێت
   Future<void> _showQr(BuildContext context) {
     final me = widget.me;
     return showIdentityQr(context,
-        workerId: me.workerId!, name: me.workerName.isNotEmpty ? me.workerName : me.label, sub: me.workerPlace);
+        workerId: me.workerId!,
+        name: me.workerName.isNotEmpty ? me.workerName : me.label,
+        sub: me.workerPlace,
+        onVehicle: _drives ? () => _showVehicleQr(context) : null);
   }
 
   Future<void> _open(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
@@ -191,7 +233,7 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: DefaultTabController(
-        length: _vehicle == null ? 2 : 3,
+        length: _drives ? 3 : 2,
         child: Scaffold(
           appBar: AppBar(
             leading: const AppMenuButton(),
@@ -240,7 +282,10 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
               indicatorColor: AppColors.gold,
               tabs: [
                 Tab(icon: Icon(office ? Icons.business_center_rounded : Icons.touch_app_rounded), text: 'کار'),
-                if (_vehicle != null) const Tab(icon: Icon(Icons.local_shipping_rounded), text: 'ئۆتۆمبێلەکەم'),
+                if (_drives)
+                  Tab(
+                      icon: const Icon(Icons.local_shipping_rounded),
+                      text: _vehicles.length > 1 ? 'ئۆتۆمبێلەکانم' : 'ئۆتۆمبێلەکەم'),
                 const Tab(icon: Icon(Icons.account_balance_wallet_rounded), text: 'ئەکاونتەکەم'),
               ],
             ),
@@ -333,8 +378,15 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
                     : DutyPanel(me: widget.me);
               },
             ),
-            if (_vehicle != null) VehicleScreen(vehicle: _vehicle!, embedded: true),
-            _AccountTab(me: me, duties: _duties),
+            if (_drives)
+              MyVehiclesTab(
+                vehicles: _vehicles,
+                selected: _vehicleId,
+                today: _todayVehicle,
+                onPick: (id) => setState(() => _vehicleId = id),
+                onRefresh: _loadVehicle,
+              ),
+            _AccountTab(me: me, duties: _duties, onQr: () => _showQr(context)),
           ])),
           ])),
         ),
@@ -1935,9 +1987,12 @@ class MyAccountScreen extends StatelessWidget {
 }
 
 class _AccountTab extends StatefulWidget {
-  const _AccountTab({required this.me, this.duties = const []});
+  const _AccountTab({required this.me, this.duties = const [], this.onQr});
 
   final AppUser me;
+
+  /// QR ـی ناسنامە؛ هی شۆفێر ڕێگای QR ـی ئۆتۆمبێلیشی تێدایە
+  final VoidCallback? onQr;
 
   /// ئەرکەکانی جگە لە پیشەکەی (بەرپرسی مەخزەن، وەرشە)
   final List<String> duties;
@@ -2533,7 +2588,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                     icon: Icons.qr_code_2_rounded,
                     title: 'QR ی ناسنامە',
                     sub: identityNumber(id),
-                    onTap: () => showIdentityQr(context, workerId: id, name: name, sub: place),
+                    onTap: widget.onQr ?? () => showIdentityQr(context, workerId: id, name: name, sub: place),
                   ),
                 ),
                 Container(width: 1, height: 34, color: const Color(0x1FFFFFFF)),

@@ -808,7 +808,7 @@ class VehicleService {
     return [for (final r in rows) VehicleMonth.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
-  /// گازی ئەم مانگە لە مەخزەنەوە بۆ ئەم ئۆتۆمبێلە (بە ستیکەر یان باجی شۆفێر)
+  /// گازی ئەم مانگە لە مەخزەنەوە بۆ ئەم ئۆتۆمبێلە
   static Future<num> storeFuelMonth(int vehicleId) async {
     final r = await _db.rpc('vehicle_store_fuel_month', params: {'p_vehicle': vehicleId});
     return r is num ? r : num.tryParse('${r ?? 0}') ?? 0;

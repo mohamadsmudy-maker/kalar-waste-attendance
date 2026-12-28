@@ -304,16 +304,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> with RefreshOn {
   }
 
   Future<void> _scan() async {
-    final code = await Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (_) => QrScanScreen(
-          accept: (s) => vehicleIdFromQr(s) != null,
-          title: 'سکانی ئۆتۆمبێل',
-          hint: 'کامێرا بەرەو ستیکەری QR ـی ئۆتۆمبێلەکە بگرە',
-          wrongHint: 'ئەمە ستیکەری ئۆتۆمبێل نییە',
-        ),
-      ),
-    );
+    final code = await scanVehicleQr(context);
     if (code == null || !mounted) return;
     final id = vehicleIdFromQr(code);
     final v = _vehicles?.where((x) => x.id == id).firstOrNull;

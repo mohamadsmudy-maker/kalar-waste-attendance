@@ -184,7 +184,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
               },
               color: attBlue),
           SheetAction('qr', Icons.qr_code_2_rounded, 'QR ـی ناسنامە',
-              subtitle: 'بۆ مەخزەن: پیشاندان یان چاپکردنی باج', color: AppColors.fuel),
+              subtitle: 'بۆ کەرەستە و مووچە: پیشاندان یان چاپکردنی باج', color: AppColors.fuel),
           const SheetAction('point', Icons.share_location_rounded, 'شوێنی کارکردن',
               subtitle: 'لەسەر نەخشە: بازنە یان هێڵ بەسەر کۆڵانەکاندا', color: Color(0xFF1565C0)),
           if (w.active)

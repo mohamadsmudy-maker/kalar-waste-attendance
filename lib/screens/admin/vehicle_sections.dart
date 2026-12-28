@@ -65,7 +65,8 @@ class _VCmd extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.xl),
           onTap: onTap,
           child: Container(
-            height: 132,
+            // نووسینی گەورە: کارتەکە بەرزتر دەبێت (هەموویان وەک یەک)
+            height: 84 + MediaQuery.textScalerOf(context).scale(48),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -84,8 +85,16 @@ class _VCmd extends StatelessWidget {
                   ),
                   child: leading ?? Icon(icon, color: color),
                 ),
-                const Spacer(),
-                if (badge != null) _Pill(badge!, color),
+                const SizedBox(width: 6),
+                // نووسینی گەورە یان مۆبایلی تەسک: نیشانەکە بچووک دەبێتەوە، نابڕدرێت
+                Expanded(
+                  child: badge == null
+                      ? const SizedBox.shrink()
+                      : Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: FittedBox(fit: BoxFit.scaleDown, child: _Pill(badge!, color)),
+                        ),
+                ),
               ]),
               const Spacer(),
               Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),

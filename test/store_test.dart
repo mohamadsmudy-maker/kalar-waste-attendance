@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kalar_waste_attendance/screens/qr_scan_screen.dart';
 import 'package:kalar_waste_attendance/screens/store/store_issue_screen.dart';
 import 'package:kalar_waste_attendance/screens/store/store_history.dart';
 import 'package:kalar_waste_attendance/screens/store/store_screen.dart';
@@ -11,7 +13,15 @@ const _items = [
   StoreItem(id: 2, name: 'گسک', unit: 'دانە', kind: 'item', onHand: 7, inQty: 10, monthOut: 3),
   StoreItem(id: 3, name: 'جزمە', unit: 'جووت', kind: 'item', onHand: 0, minQty: 5, inQty: 10),
   StoreItem(id: 4, name: 'بێڵ', unit: 'دانە', kind: 'item'),
+  StoreItem(id: 5, name: 'دەستکێش', unit: 'جووت', kind: 'item', onHand: 30, inQty: 30),
 ];
+
+/// کۆمپیوتەر: کۆدی QR ـەکە دەنووسرێت (وەک سکانەری USB)
+Future<void> _type(WidgetTester t, String code) async {
+  await t.enterText(find.byKey(const Key('qr-manual')), code);
+  await t.testTextInput.receiveAction(TextInputAction.done);
+  await t.pumpAndSettle();
+}
 
 void main() {
   test('store keeper list: staff without an account cannot be switched on', () {
@@ -94,16 +104,125 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('issue-cart')), findsOneWidget);
     expect(sent, isEmpty, reason: 'nothing is sent until the final button');
-    await t.tap(find.text('گاز (گازۆیل)'));
+    await t.tap(find.text('دەستکێش'));
     await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('issue-qty')), '20');
+    await t.enterText(find.byKey(const Key('issue-qty')), '3');
     await t.pump();
     expect(find.text('دانی هەمووی (2 شت)'), findsOneWidget);
     await t.tap(find.byKey(const Key('issue-send')));
     await t.pumpAndSettle();
-    // گاز بێ سکانی QR نادرێت: هیچ نانێردرێت
-    expect(sent, isEmpty);
-    expect(find.textContaining('گاز تەنها بە سکانی QR دەدرێت'), findsOneWidget);
+    expect(sent, [(2, 2), (5, 3)]);
+  });
+
+  testWidgets('gas is not offered to a person, nor to a vehicle picked by name', (t) async {
+    await t.binding.setSurfaceSize(const Size(420, 1400));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    for (final to in const [
+      StoreTarget.worker(5, 'ئەحمەد', job: 'driver'),
+      StoreTarget.vehicle(201, '201'),
+    ]) {
+      await t.pumpWidget(MaterialApp(
+        home: StoreIssueScreen(key: ValueKey(to.name), items: _items, target: to, lastLoader: (i, to) async => const []),
+      ));
+      await t.pumpAndSettle();
+      expect(find.text('گسک'), findsOneWidget);
+      expect(find.text('گاز (گازۆیل)'), findsNothing, reason: to.name);
+      expect(find.byKey(const Key('issue-gas-hint')), findsOneWidget, reason: 'says why, and what to scan');
+    }
+  });
+
+  testWidgets("gas page: a worker's QR is refused with the reason, the vehicle's QR gives the gas", (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    await t.binding.setSurfaceSize(const Size(420, 1400));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final looked = <String>[];
+    (int, num, StoreTarget)? sent;
+    await t.pumpWidget(MaterialApp(
+      home: StoreIssueScreen(
+        items: _items,
+        item: _items.first,
+        lookup: (code) async {
+          looked.add(code);
+          return const StoreTarget.vehicle(201, '201', sub: 'عماد');
+        },
+        send: (i, q, to, n, rep, why) async {
+          sent = (i, q, to);
+          return const IssueResult('ok', onHand: 380);
+        },
+      ),
+    ));
+    await t.pumpAndSettle();
+    expect(find.text('سکانی QR ـی ئۆتۆمبێل'), findsOneWidget);
+    expect(find.byKey(const Key('issue-manual')), findsNothing, reason: 'gas is never given by name');
+    expect(find.byKey(const Key('issue-lots')), findsNothing);
+    await t.tap(find.byKey(const Key('issue-scan')));
+    await t.pumpAndSettle();
+    await _type(t, 'KW-00005');
+    expect(find.byType(QrScanScreen), findsOneWidget);
+    expect(find.textContaining('ئەمە QR ـی کرێکارە'), findsOneWidget);
+    await _type(t, 'xyz');
+    expect(find.text('ئەمە QR ـی ئۆتۆمبێل نییە.'), findsOneWidget);
+    expect(looked, isEmpty);
+    await _type(t, 'KV-0201');
+    expect(find.byType(QrScanScreen), findsNothing);
+    expect(looked, ['KV-0201']);
+    expect(find.text('عماد'), findsOneWidget, reason: 'the driver who will confirm it');
+    await t.enterText(find.byKey(const Key('issue-qty')), '40');
+    await t.pump();
+    await t.tap(find.byKey(const Key('issue-send')));
+    await t.pumpAndSettle();
+    expect((sent?.$1, sent?.$2, sent?.$3.id, sent?.$3.vehicle), (1, 40, 201, true));
+    expect(find.text('ئۆتۆمبێلێکی تر (QR)'), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets("give screen: the vehicle's QR brings the gas, the next worker's QR takes it away", (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    await t.binding.setSurfaceSize(const Size(420, 1600));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    var calls = 0;
+    await t.pumpWidget(MaterialApp(
+      home: StoreIssueScreen(
+        items: _items,
+        vehicles: const [StoreVehicle(id: 201, name: '201')],
+        lastLoader: (i, to) async => const [],
+        lookup: (code) async => code.startsWith('KV')
+            ? const StoreTarget.vehicle(201, '201')
+            : const StoreTarget.worker(5, 'ئەحمەد', job: 'driver'),
+        send: (i, q, to, n, rep, why) async {
+          calls++;
+          return const IssueResult('ok');
+        },
+      ),
+    ));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('issue-manual')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('issue-search')), '201');
+    await t.pump();
+    await t.tap(find.byKey(const Key('target-v201')));
+    await t.pumpAndSettle();
+    expect(find.text('گاز (گازۆیل)'), findsNothing);
+    await t.tap(find.byKey(const Key('issue-rescan')));
+    await t.pumpAndSettle();
+    await _type(t, 'KV:201');
+    expect(find.byKey(const Key('issue-gas-hint')), findsNothing);
+    await t.tap(find.text('گاز (گازۆیل)'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('issue-qty')), '40');
+    await t.pump();
+    expect(find.byKey(const Key('issue-send')), findsOneWidget);
+    // «گۆڕین» ← باجی کرێکار: گازە هەڵبژێردراوەکە لەگەڵیدا ناچێت
+    await t.tap(find.text('گۆڕین'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('issue-scan')));
+    await t.pumpAndSettle();
+    await _type(t, 'KW:5');
+    expect(find.text('ئەحمەد'), findsOneWidget);
+    expect(find.text('گاز (گازۆیل)'), findsNothing);
+    expect(find.byKey(const Key('issue-send')), findsNothing);
+    expect(calls, 0);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('leaving the give screen with a filled basket asks first', (t) async {
@@ -165,7 +284,7 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    await t.tap(find.text('گاز (گازۆیل)'));
+    await t.tap(find.text('دەستکێش'));
     await t.pumpAndSettle();
     expect(find.textContaining('یەکەم جارە'), findsOneWidget);
     await t.tap(find.text('گسک'));

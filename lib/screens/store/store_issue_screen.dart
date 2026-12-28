@@ -2,6 +2,7 @@
 //
 // 📤 دانی کەرەستە: ١) وەرگر (QR ـی باج/ستیکەر، یان گەڕان بە ناو) ٢) کەرەستە ٣) بڕ ← ناردن.
 // دوای ناردن: «شتێکی تر بۆ هەمان کەس» یان «کەسێکی تر».
+// ⛽ گاز: تەنها بە سکانی QR ـی ئۆتۆمبێل (لای شۆفێرەکەیە). باجی کرێکار تەنها بۆ کەرەستەیە.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import '../../services/store_lot_service.dart' show LotApi;
 import '../../services/store_service.dart';
 import '../../theme.dart';
 import '../../widgets/pro_frame.dart';
+import '../../widgets/pro_ui.dart' show ProHint;
 import '../attendance_widgets.dart';
 import '../qr_scan_screen.dart';
 import 'store_lots_screen.dart';
@@ -103,6 +105,12 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     _loadLast();
   }
 
+  /// ⛽ لە پەڕەی گازەوە کراوەتەوە: وەرگر تەنها ئۆتۆمبێلە
+  bool get _gasOnly => widget.item?.fuel == true;
+
+  /// گاز تەنها بۆ ئەو ئۆتۆمبێلەی QR ـەکەی سکان کراوە
+  bool get _gasOk => (_to?.vehicle ?? false) && _scanned;
+
   LastGiven? get _openOld => _item == null || _item!.fuel ? null : _last?.where((l) => l.open).firstOrNull;
 
   Future<void> _loadLast() async {
@@ -143,11 +151,24 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     super.dispose();
   }
 
-  List<StoreItem> get _choices {
-    final l = widget.items.where((i) => i.active).toList();
-    // ئۆتۆمبێل: گاز سەرەتا؛ کرێکار: کەرەستە سەرەتا
-    l.sort((a, b) => (a.fuel == (_to?.vehicle ?? false) ? 0 : 1).compareTo(b.fuel == (_to?.vehicle ?? false) ? 0 : 1));
-    return l;
+  List<StoreItem> get _choices => [
+    if (_gasOk) ...widget.items.where((i) => i.active && i.fuel),
+    ...widget.items.where((i) => i.active && !i.fuel),
+  ];
+
+  /// وەرگری نوێ: لیستی دانی کەسێکی تر ناگوازرێتەوە، و گاز بەبێ QR ـی ئۆتۆمبێل هەڵبژێردراو نامێنێت
+  void _take(StoreTarget t, {required bool scanned}) {
+    setState(() {
+      if (_to?.id != t.id || _to?.vehicle != t.vehicle) _cart.clear();
+      _to = t;
+      _scanned = scanned;
+      if (scanned) _manual = false;
+      if (_item?.fuel == true && !_gasOk) {
+        _item = null;
+        _qty.text = '1';
+      }
+    });
+    _loadLast();
   }
 
   Future<void> _scan() async {
@@ -156,27 +177,23 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
       _err = null;
     });
     try {
-      final code = await Navigator.of(context).push<String>(
-        MaterialPageRoute(
-          builder: (_) => const QrScanScreen(
-            accept: storeQrOk,
-            title: 'QR ـی وەرگر بخوێنەوە',
-            hint: 'QR ـی باجی کرێکار یان ستیکەری ئۆتۆمبێل بخەرە ناو چوارچێوەکە.',
-            wrongHint: 'ئەمە QR ـی باج یان ستیکەری ئۆتۆمبێل نییە.',
-          ),
-        ),
-      );
+      final code = _gasOnly
+          ? await scanVehicleQr(context, byName: false)
+          : await Navigator.of(context).push<String>(
+              MaterialPageRoute(
+                builder: (_) => const QrScanScreen(
+                  accept: storeQrOk,
+                  title: 'QR ـی وەرگر بخوێنەوە',
+                  hint: 'QR ـی کرێکار یان ئۆتۆمبێل بخەرە ناو چوارچێوەکە. بۆ گاز تەنها QR ـی ئۆتۆمبێل.',
+                  wrongHint: 'ئەمە QR ـی کرێکار یان ئۆتۆمبێل نییە.',
+                ),
+              ),
+            );
       if (code == null || !mounted) return;
       final r = await (widget.lookup ?? StoreService.lookup)(code);
       if (!mounted) return;
       if (r is StoreTarget) {
-        setState(() {
-          if (_to?.id != r.id || _to?.vehicle != r.vehicle) _cart.clear();
-          _to = r;
-          _scanned = true;
-          _manual = false;
-        });
-        _loadLast();
+        _take(r, scanned: true);
       } else {
         setState(() => _err = '$r');
       }
@@ -253,9 +270,9 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     if (to == null) return;
     if (_item != null && !_addCurrent()) return;
     if (_cart.isEmpty) return;
-    // ⛽ گاز تەنها بە سکانی QR دەدرێت (باجی شۆفێر یان ستیکەری ئۆتۆمبێل)
-    if (!_scanned && _cart.any((l) => l.item.fuel)) {
-      setState(() => _err = 'گاز تەنها بە سکانی QR دەدرێت: باجی شۆفێر یان ستیکەری ئۆتۆمبێل سکان بکە.');
+    // ⛽ گاز تەنها بە سکانی QR ـی ئۆتۆمبێل دەدرێت (سێرڤەریش هی کرێکار ڕەت دەکاتەوە)
+    if (!_gasOk && _cart.any((l) => l.item.fuel)) {
+      setState(() => _err = StoreService.message('vehicle_only'));
       return;
     }
     FocusScope.of(context).unfocus();
@@ -448,7 +465,8 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
               ),
               onPressed: () => Navigator.pop(ctx, 'other'),
-              child: const Text('کەسێکی تر (QR)', maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: Text(_gasOnly ? 'ئۆتۆمبێلێکی تر (QR)' : 'کەسێکی تر (QR)',
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           ),
           const SizedBox(width: 8),
@@ -511,7 +529,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         child: Scaffold(
           backgroundColor: _bg,
           appBar: ProBar(
-            title: const ProBarTitle('دانی کەرەستە'),
+            title: ProBarTitle(_gasOnly ? 'دانی گاز' : 'دانی کەرەستە'),
             leading: BackButton(onPressed: _busy ? null : _leave),
           ),
           body: LayoutBuilder(
@@ -690,14 +708,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         child: InkWell(
           key: Key('target-${p.vehicle ? 'v' : 'w'}${p.id}'),
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          onTap: () {
-            setState(() {
-              _cart.clear();
-              _to = p;
-              _scanned = false;
-            });
-            _loadLast();
-          },
+          onTap: () => _take(p, scanned: false),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppRadius.lg), border: Border.all(color: _line)),
@@ -748,19 +759,19 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
                     )
                   : Icon(Icons.qr_code_scanner_rounded, size: 38, color: _gold),
               const SizedBox(width: 14),
-              const Flexible(
+              Flexible(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'خوێندنەوەی QR',
-                      maxLines: 1,
+                      _gasOnly ? 'سکانی QR ـی ئۆتۆمبێل' : 'خوێندنەوەی QR',
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: Colors.white),
+                      style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900, color: Colors.white),
                     ),
-                    Text('باجی کرێکار یان ستیکەری ئۆتۆمبێل',
-                        maxLines: 2, style: TextStyle(fontSize: AppText.sm, color: Colors.white70)),
+                    Text(_gasOnly ? 'لای شۆفێرەکەیەتی. QR ـی کرێکار قبوڵ ناکرێت' : 'هی کرێکار بۆ کەرەستە، هی ئۆتۆمبێل بۆ گاز',
+                        maxLines: 2, style: const TextStyle(fontSize: AppText.sm, color: Colors.white70)),
                   ],
                 ),
               ),
@@ -769,7 +780,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         ),
       ),
       const SizedBox(height: 10),
-      if (!_manual && widget.item?.fuel != true)
+      if (!_manual && !_gasOnly)
         Align(
           child: TextButton.icon(
             key: const Key('issue-manual'),
@@ -779,7 +790,9 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
             style: TextButton.styleFrom(foregroundColor: _muted),
           ),
         ),
-      if (!_manual)
+      if (_gasOnly)
+        const SizedBox.shrink() // گاز بە ناو و بە کۆمەڵ نادرێت
+      else if (!_manual)
         Align(
           child: TextButton.icon(
             key: const Key('issue-lots'),
@@ -1049,7 +1062,22 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
     ],
   );
 
-  Widget _itemGrid() => Wrap(
+  Widget _itemGrid() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _itemTiles(),
+      if (!_gasOk && widget.items.any((i) => i.active && i.fuel)) ...[
+        const SizedBox(height: 12),
+        const ProHint(
+          'گاز لێرە نییە: تەنها بە سکانی QR ـی ئۆتۆمبێل دەدرێت، کە لای شۆفێرەکەیەتی.',
+          key: Key('issue-gas-hint'),
+          icon: Icons.local_gas_station_rounded,
+        ),
+      ],
+    ],
+  );
+
+  Widget _itemTiles() => Wrap(
     spacing: 8,
     runSpacing: 8,
     children: [

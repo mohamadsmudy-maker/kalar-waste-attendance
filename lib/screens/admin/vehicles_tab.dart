@@ -500,7 +500,16 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
 
 /// وردەکاری ئۆتۆمبێلێک: تۆماری ڕۆژانە و چاککردنەوەکان
 class VehicleScreen extends StatefulWidget {
-  const VehicleScreen({super.key, required this.vehicle, this.isAdmin = false, this.shifts = const [], this.onEdit, this.embedded = false});
+  const VehicleScreen({
+    super.key,
+    required this.vehicle,
+    this.isAdmin = false,
+    this.shifts = const [],
+    this.onEdit,
+    this.embedded = false,
+    this.header,
+    this.onRefresh,
+  });
 
   final Vehicle vehicle;
   final bool isAdmin;
@@ -509,6 +518,12 @@ class VehicleScreen extends StatefulWidget {
 
   /// لەناو تابی کرێکار (بێ AppBar)
   final bool embedded;
+
+  /// لە سەرەوەی پەڕەکە، و لەگەڵیدا دەجوڵێت (تابی شۆفێر)
+  final Widget? header;
+
+  /// لەگەڵ نوێکردنەوەی ئەم پەڕەیەدا (بۆ نموونە ئایا ئاڵوگۆڕەکە پەسەند کرا)
+  final Future<void> Function()? onRefresh;
 
   @override
   State<VehicleScreen> createState() => _VehicleScreenState();
@@ -537,6 +552,8 @@ class _VehicleScreenState extends State<VehicleScreen> {
     _loadZones();
     if (!widget.isAdmin) ReceiptService.refresh();
   }
+
+  Future<void> _reload() => Future.wait([_load(), ?widget.onRefresh?.call()]);
 
   Future<void> _load() async {
     setState(() => _error = false);
@@ -569,9 +586,11 @@ class _VehicleScreenState extends State<VehicleScreen> {
     // گاز تەنها لە مەخزەنەوە تۆمار دەکرێت (بە سکانی QR)
     final mLiters = _storeFuel;
     final open = _repairs.where((r) => !r.done && !r.rejected).length;
-    void go(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page)).then((_) => _load());
+    void go(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page)).then((_) {
+          if (mounted) _reload();
+        });
     final body = RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: _reload,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 40),
         children: [
@@ -579,6 +598,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 900),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                ?widget.header,
                 _VehicleHero(
                   vehicle: v,
                   stats: [
@@ -588,7 +608,17 @@ class _VehicleScreenState extends State<VehicleScreen> {
                   ],
                 ),
                 const SizedBox(height: 14),
-                if (_error) attErrorView('بار نەکرا', _load),
+                // یەک دێڕ: QR ـی ئۆتۆمبێل بێ ئینتەرنێتیش کار دەکات و دەبێت یەکسەر دیار بێت
+                if (_error)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(children: [
+                      Expanded(
+                        child: ProHint('ژمارەکان بار نەکران. ئینتەرنێت بپشکنە.', icon: Icons.wifi_off_rounded, color: attRed),
+                      ),
+                      TextButton(key: const Key('vehicle-retry'), onPressed: _reload, child: const Text('هەوڵدانەوە')),
+                    ]),
+                  ),
                 _VCmdGrid(children: [
                   _VCmd(
                     key: const Key('vcmd-qr'),

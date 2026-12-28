@@ -1058,12 +1058,13 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                       ] else ...[
                         // ── ئەکاونتی ئەپ (تەنها سەرپەرشتیار) ──
                         if (_admin && _accountLoaded) _accountSection(w),
-                        // ── QR ـی ناسنامە: بۆ مەخزەن و وەرشە ──
+                        // ── QR ـی ناسنامە: بۆ کەرەستەی مەخزەن و مووچە (گاز و وەرشە: QR ـی ئۆتۆمبێل) ──
                         if (_admin)
-                          _section('QR ـی ناسنامە (مەخزەن)', Icons.qr_code_2_rounded, [
+                          _section('QR ـی ناسنامە (کەرەستە و مووچە)', Icons.qr_code_2_rounded, [
                             Text(
                               'هەر کارمەندێک QR ـێکی ناسنامەی هەیە: لە ئەکاونتی خۆیدا و لەسەر باجەکەی. '
-                              'مەخزەندار سکانی دەکات بۆ ئەوەی گاز و کەرەستە لەسەر ئەو تۆمار بکات. بۆ چوونەژوورەوە نییە.',
+                              'تەنها بۆ کەرەستەی مەخزەن و وەرگرتنی مووچەیە. '
+                              'گاز و وەرشە QR ـی ئۆتۆمبێلەکەیان دەوێت، کە لای شۆفێرەکەیەتی. بۆ چوونەژوورەوەش نییە.',
                               style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, height: 1.5),
                             ),
                             const SizedBox(height: 8),

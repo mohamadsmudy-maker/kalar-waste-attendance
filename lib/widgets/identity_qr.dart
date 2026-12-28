@@ -5,7 +5,7 @@ import '../theme.dart';
 import 'app_window.dart';
 
 /// QR ـی ناسنامەی کارمەند: «KW:123». هەمان کۆدی سەر باجی چاپکراوە.
-/// تەنها ناسنامەیە (بۆ مەخزەن و وەرشە)؛ بۆ چوونەژوورەوە بەکار نایەت.
+/// تەنها بۆ کەرەستەی مەخزەن و وەرگرتنی مووچەیە. گاز و وەرشە QR ـی ئۆتۆمبێلیان دەوێت (KV)، کە لای شۆفێرەکەیە.
 String identityCode(int workerId) => 'KW:$workerId';
 
 /// ژمارەی کارمەند بۆ خوێندنەوە: KW-00123
@@ -57,35 +57,67 @@ class IdentityQrTile extends StatelessWidget {
   final String name, sub;
 
   @override
+  Widget build(BuildContext context) => QrTile(
+        inkKey: const ValueKey('identity-qr-tile'),
+        data: identityCode(workerId),
+        title: 'QR ـی ناسنامەکەم',
+        text: 'بۆ وەرگرتنی جل و کەرەستە لە مەخزەن، و مووچە نیشانی بدە',
+        code: identityNumber(workerId),
+        onTap: () => showIdentityQr(context, workerId: workerId, name: name, sub: sub),
+      );
+}
+
+/// کارتی QR (کرێکار و ئۆتۆمبێل): وێنەی بچووک، بۆ چییە و کۆدەکەی
+class QrTile extends StatelessWidget {
+  const QrTile({
+    super.key,
+    this.inkKey,
+    required this.data,
+    required this.title,
+    required this.text,
+    required this.code,
+    required this.onTap,
+    this.accent,
+  });
+
+  final Key? inkKey;
+  final String data, title, text, code;
+  final VoidCallback onTap;
+
+  /// لێواری دیار بۆ ئەوەی ئێستا پێویستە
+  final Color? accent;
+
+  @override
   Widget build(BuildContext context) => Material(
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.xl), side: BorderSide(color: AppColors.line)),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            side: BorderSide(color: accent ?? AppColors.line, width: accent == null ? 1 : 1.6)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          key: const ValueKey('identity-qr-tile'),
-          onTap: () => showIdentityQr(context, workerId: workerId, name: name, sub: sub),
+          key: inkKey,
+          onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(children: [
               Container(
                 padding: const EdgeInsets.all(6),
+                // هەمیشە سپی: لە دۆخی تاریکیشدا QR ـەکە دیارە
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(color: AppColors.line),
                 ),
-                child: QrImage(identityCode(workerId), size: 54),
+                child: QrImage(data, size: 54),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('QR ـی ناسنامەکەم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                   const SizedBox(height: 2),
-                  Text('بۆ وەرگرتنی گاز، جل و کەرەستە لە مەخزەن نیشانی بدە',
-                      style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+                  Text(text, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
                   const SizedBox(height: 2),
-                  Text(identityNumber(workerId),
+                  Text(code,
                       textDirection: TextDirection.ltr,
                       style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.brand)),
                 ]),
@@ -97,8 +129,15 @@ class IdentityQrTile extends StatelessWidget {
       );
 }
 
-/// QR ـی ناسنامە بە گەورەیی (بۆ ئەوەی مەخزەندار بە ئاسانی سکانی بکات)
-Future<void> showIdentityQr(BuildContext context, {required int workerId, required String name, String sub = ''}) =>
+/// QR ـی ناسنامە بە گەورەیی (بۆ ئەوەی مەخزەندار بە ئاسانی سکانی بکات).
+/// [onVehicle]: شۆفێر لە هەمان شوێنەوە دەچێتە QR ـی ئۆتۆمبێلەکەی، چونکە گاز و وەرشە ئەوەیان دەوێت.
+Future<void> showIdentityQr(
+  BuildContext context, {
+  required int workerId,
+  required String name,
+  String sub = '',
+  VoidCallback? onVehicle,
+}) =>
     showQrWindow(
       context,
       title: name,
@@ -107,7 +146,19 @@ Future<void> showIdentityQr(BuildContext context, {required int workerId, requir
       data: identityCode(workerId),
       code: identityNumber(workerId),
       note: 'لە مەخزەن بۆ وەرگرتنی کەرەستە، و لە کاتی وەرگرتنی مووچەدا نیشانی بدە. '
-          'بۆ چوونەژوورەوە بەکار نایەت.',
+          'بۆ گاز، وەرشە و چوونەژوورەوە بەکار نایەت.',
+      footer: onVehicle == null
+          ? null
+          : (c) => FilledButton.icon(
+                key: const Key('qr-to-vehicle'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                onPressed: () {
+                  Navigator.pop(c);
+                  onVehicle();
+                },
+                icon: const Icon(Icons.local_shipping_rounded),
+                label: const Text('QR ـی ئۆتۆمبێل (گاز و وەرشە)', textAlign: TextAlign.center),
+              ),
     );
 
 /// پەنجەرەی هاوبەشی QR (کرێکار و ئۆتۆمبێل)
@@ -120,6 +171,7 @@ Future<void> showQrWindow(
   String? subtitle,
   IconData icon = Icons.qr_code_2_rounded,
   Key? contentKey,
+  WidgetBuilder? footer,
 }) =>
     showAppWindow<void>(
       context,
@@ -129,6 +181,7 @@ Future<void> showQrWindow(
         subtitle: subtitle,
         icon: icon,
         contentKey: contentKey,
+        footer: footer?.call(c),
         children: [
           Center(
             child: LayoutBuilder(builder: (context, b) {
