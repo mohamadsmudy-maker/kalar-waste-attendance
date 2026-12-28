@@ -21,6 +21,7 @@ import '../services/documents_pdf.dart';
 import '../services/file_export.dart';
 import '../services/badge_pdf.dart';
 import '../services/same_person.dart';
+import '../services/staff_list_excel.dart' show staffPlace;
 import '../services/staff_tools.dart';
 import 'admin/audit_screen.dart';
 import 'admin/same_person_card.dart';
@@ -418,7 +419,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       }
       final pdf = await DocumentsPdf.build(
         name: w.name,
-        subtitle: [w.jobName, _teamName(w.team)].where((x) => x.isNotEmpty).join(' • '),
+        subtitle: [w.jobName, staffPlace(w, _teamName)].where((x) => x.isNotEmpty).join(' • '),
         photo: photo,
         owners: DocumentsPdf.group(picked, bytes),
       );
@@ -1231,7 +1232,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                               runSpacing: 6,
                               children: [
                                 _heroChip(jobNames[_job] ?? 'کرێکار', jobIcon),
-                                if (widget.teams.isNotEmpty) _heroChip(_teamName(w.team), Icons.groups_rounded),
+                                if (widget.teams.isNotEmpty) _heroChip(staffPlace(w, _teamName), Icons.groups_rounded),
                                 if (!w.active) _heroChip('لابراوە', Icons.block_rounded, color: const Color(0xFFFFCDD2)),
                               ],
                             ),
@@ -1353,7 +1354,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       builder: (_) => WorkerMonthScreen(
         workerId: w.id,
         name: w.name,
-        teamName: widget.teams.isEmpty ? '' : _teamName(w.team),
+        teamName: widget.teams.isEmpty ? '' : staffPlace(w, _teamName),
         shifts: widget.shifts,
       ),
     ),
@@ -1885,7 +1886,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         attSnack(context, 'وێنەی پرۆفایلی نییە؛ باجەکە بێ وێنە دروست دەکرێت', ok: false);
       }
       final pdf = await BadgePdf.build([
-        BadgeData(id: w.id, name: w.name, job: w.jobName, team: _teamName(w.team), photo: photo),
+        BadgeData(id: w.id, name: w.name, job: w.jobName, team: staffPlace(w, _teamName), photo: photo),
       ]);
       await exportFile(pdf, 'باج_${w.name}.pdf', mime: 'application/pdf', subject: 'باجی ${w.name}');
     } catch (e) {

@@ -168,9 +168,19 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
     }
   }
 
+  void _open(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+
+  /// ئەرکەکانی ئەم کەسە جگە لە پیشەکەی
+  List<String> get _duties => [
+        if (_storeKeeper) 'بەرپرسی مەخزەن',
+        if (_workshop) 'بەرپرسی وەرشە',
+      ];
+
   @override
   Widget build(BuildContext context) {
-    final name = widget.me.workerName.isNotEmpty ? widget.me.workerName : widget.me.label;
+    final me = widget.me;
+    final office = me.isOffice;
+    final name = me.workerName.isNotEmpty ? me.workerName : me.label;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: DefaultTabController(
@@ -185,34 +195,36 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
                   key: const Key('worker-pay'),
                   tooltip: 'دانی مووچە',
                   icon: const Icon(Icons.payments_rounded),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PayoutScreen())),
+                  onPressed: () => _open(const PayoutScreen()),
                 ),
               if (_workshop)
                 IconButton(
                   key: const Key('worker-workshop'),
                   tooltip: 'وەرشە',
                   icon: const Icon(Icons.car_repair_rounded),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkshopScreen())),
+                  onPressed: () => _open(const WorkshopScreen()),
                 ),
               if (_storeKeeper)
                 IconButton(
                   key: const Key('worker-store'),
                   tooltip: 'مەخزەن',
                   icon: const Icon(Icons.inventory_2_rounded),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoreScreen())),
+                  onPressed: () => _open(const StoreScreen()),
                 ),
-              IconButton(
-                tooltip: 'پەیوەندی بە چاودێرەکەم',
-                icon: const Icon(Icons.support_agent_rounded),
-                onPressed: () => showSupervisorContacts(context),
-              ),
+              // ستافی ئیدارە چاودێری نییە
+              if (!office)
+                IconButton(
+                  tooltip: 'پەیوەندی بە چاودێرەکەم',
+                  icon: const Icon(Icons.support_agent_rounded),
+                  onPressed: () => showSupervisorContacts(context),
+                ),
             ],
             bottom: TabBar(
               labelColor: Colors.white,
               unselectedLabelColor: Colors.white70,
               indicatorColor: AppColors.gold,
               tabs: [
-                const Tab(icon: Icon(Icons.touch_app_rounded), text: 'کار'),
+                Tab(icon: Icon(office ? Icons.business_center_rounded : Icons.touch_app_rounded), text: 'کار'),
                 if (_vehicle != null) const Tab(icon: Icon(Icons.local_shipping_rounded), text: 'ئۆتۆمبێلەکەم'),
                 const Tab(icon: Icon(Icons.account_balance_wallet_rounded), text: 'ئەکاونتەکەم'),
               ],
@@ -220,12 +232,13 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
           ),
           drawer: AppDrawer(
             name: name,
-            role: 'کرێکار',
-            place: widget.me.workerTeamName,
-            sections: const [
+            role: me.workerRole,
+            place: office && _duties.isNotEmpty ? _duties.join('، ') : me.workerTeamName,
+            sections: [
               SheetSection('کارەکەم', [
-                SheetAction('boss', Icons.support_agent_rounded, 'پەیوەندی بە چاودێرەکەم', color: Color(0xFFB84A0E)),
-                SheetAction('receipts', Icons.move_to_inbox_rounded, 'وەرگرتنەکانم', color: Color(0xFFB7791F)),
+                if (!office)
+                  const SheetAction('boss', Icons.support_agent_rounded, 'پەیوەندی بە چاودێرەکەم', color: Color(0xFFB84A0E)),
+                const SheetAction('receipts', Icons.move_to_inbox_rounded, 'وەرگرتنەکانم', color: Color(0xFFB7791F)),
               ]),
             ],
             counts: () => {'receipts': ReceiptService.pending.value},
@@ -236,7 +249,12 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
               ReceiptService.refresh();
             },
             settings: SettingsRole.worker,
-            help: [HelpRole.worker, HelpRole.driver, if (_storeKeeper) HelpRole.store],
+            help: [
+              if (!office) ...[HelpRole.worker, HelpRole.driver],
+              if (_storeKeeper) HelpRole.store,
+              if (_workshop) HelpRole.workshop,
+              if (office && _duties.isEmpty) HelpRole.worker,
+            ],
           ),
           body: WideBody(maxWidth: 760, child: Column(children: [
             const AnnouncementBar(),
@@ -250,6 +268,15 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
               builder: (context, _) {
                 final f = FeatureService.current.value;
                 if (!f.selfAttendance && !widget.me.selfAttendance && !DutyService.instance.active) {
+                  if (office) {
+                    return OfficePanel(
+                      me: me,
+                      duties: _duties,
+                      onStore: _storeKeeper ? () => _open(const StoreScreen()) : null,
+                      onWorkshop: _workshop ? () => _open(const WorkshopScreen()) : null,
+                      onPay: _payer ? () => _open(const PayoutScreen()) : null,
+                    );
+                  }
                   return Phase1Panel(shifts: widget.me.workerShifts, workerId: widget.me.workerId);
                 }
                 return f.faceReference && widget.me.workerFaceStatus != 'approved'
@@ -258,7 +285,7 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
               },
             ),
             if (_vehicle != null) VehicleScreen(vehicle: _vehicle!, embedded: true),
-            _AccountTab(me: widget.me),
+            _AccountTab(me: me, duties: _duties),
           ])),
           ])),
         ),
@@ -487,6 +514,86 @@ class NoticesCard extends StatelessWidget {
             ),
           );
         },
+      );
+}
+
+/// 👔 پەڕەی یەکەمی ستافی ئیدارە: پیشەی خۆی، ئەو بەشانەی بەرپرسیانە، و مانگەکەی.
+/// هیچ شتێکی کرێکاری تێدا نییە (چاودێر، لیستی ئامادەبوون، دوگمەی کار).
+class OfficePanel extends StatelessWidget {
+  const OfficePanel({super.key, required this.me, this.duties = const [], this.onStore, this.onWorkshop, this.onPay});
+
+  final AppUser me;
+  final List<String> duties;
+  final VoidCallback? onStore, onWorkshop, onPay;
+
+  Widget _part(Key key, IconData icon, Color color, String title, String sub, VoidCallback onTap) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Material(
+          color: AppColors.surface,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.xl), side: BorderSide(color: AppColors.line)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: key,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                      color: AppColors.fg(color).withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.lg)),
+                  child: Icon(icon, color: AppColors.fg(color), size: 28),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
+                    Text(sub, style: TextStyle(fontSize: AppText.md, color: AppColors.muted)),
+                  ]),
+                ),
+                Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        key: const Key('office-panel'),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.lg)),
+            child: Row(children: [
+              Icon(Icons.business_center_rounded, color: AppColors.brand, size: 26),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(me.workerRole,
+                      style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900, color: AppColors.deepText)),
+                  Text(duties.isEmpty ? me.workerTeamName : duties.join('، '),
+                      style: TextStyle(fontSize: AppText.md, fontWeight: FontWeight.w700, color: AppColors.deepText)),
+                ]),
+              ),
+            ]),
+          ),
+          if (onStore case final f?)
+            _part(const Key('office-store'), Icons.inventory_2_rounded, AppColors.warn, 'مەخزەن',
+                'وەرگرتن، دان و گەڕاندنەوەی کەرەستە', f),
+          if (onWorkshop case final f?)
+            _part(const Key('office-workshop'), Icons.car_repair_rounded, attBlue, 'وەرشە',
+                'چاککردنەوەی ئۆتۆمبێلەکان', f),
+          if (onPay case final f?)
+            _part(const Key('office-pay'), Icons.payments_rounded, attGreen, 'دانی مووچە',
+                'سکانی باج و دانی مووچەی کارمەندان', f),
+          HomeMonthCard(workerId: me.workerId, onTap: () => openMyAccount(context), office: true),
+          const SizedBox(height: 12),
+          const NoticesCard(),
+        ],
       );
 }
 
@@ -1153,7 +1260,8 @@ class DutyPanelState extends State<DutyPanel> {
                 ],
               ]),
             ),
-            HomeMonthCard(workerId: widget.me.workerId, onTap: () => openMyAccount(context)),
+            HomeMonthCard(
+                workerId: widget.me.workerId, onTap: () => openMyAccount(context), office: widget.me.isOffice),
           ],
         );
       },
@@ -1761,9 +1869,12 @@ class MyAccountScreen extends StatelessWidget {
 }
 
 class _AccountTab extends StatefulWidget {
-  const _AccountTab({required this.me});
+  const _AccountTab({required this.me, this.duties = const []});
 
   final AppUser me;
+
+  /// ئەرکەکانی جگە لە پیشەکەی (بەرپرسی مەخزەن، وەرشە)
+  final List<String> duties;
 
   @override
   State<_AccountTab> createState() => _AccountTabState();
@@ -1884,7 +1995,8 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
         mode: ProfileMode.self,
         shifts: [for (final s in me.workerShifts) AttShift(key: s.key, name: s.name)],
         shiftHours: {
-          for (final s in me.workerShifts)
+          // کاتەکان هی تیمەکەن؛ ستافی ئیدارە تیمی نییە
+          for (final s in me.isOffice ? const <WorkerShift>[] : me.workerShifts)
             if (attShiftHours(s).isNotEmpty) s.key: attShiftHours(s),
         },
       ),
@@ -1943,7 +2055,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
           else if (data == null)
             const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
           else ...[
-            MonthCard(data: data, money: money),
+            MonthCard(data: data, money: money, office: widget.me.isOffice),
             if (!money)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -2267,7 +2379,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
           ? [
               _line('مووچەی مانگانە', '${m(r.monthlyRate)} د.'),
               _line('مووچەی ڕۆژێک', '${m(data.dayPay(r).round())} د.'),
-              _line('ڕۆژانی ئامادەبوون', '${r.daysPresent}'),
+              if (!widget.me.isOffice) _line('ڕۆژانی ئامادەبوون', '${r.daysPresent}'),
               _line('ڕۆژانی بە پارە تا ئەمڕۆ', '${data.paidDays(r)} لە ${data.span}',
                   hint: 'ئامادەبوون + هەینی و پشووی فەرمی + مۆڵەت'),
               _line('پارەی ئەو ڕۆژانە', '${m(data.basePay(r))} د.'),
@@ -2284,7 +2396,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
             ]
           : [
               _line('مووچەی مانگانە', '${m(r.monthlyRate)} د.'),
-              _line('ڕۆژانی ئامادەبوون', '${r.daysPresent}'),
+              if (!widget.me.isOffice) _line('ڕۆژانی ئامادەبوون', '${r.daysPresent}'),
               _line('ڕۆژانی ئامادەنەبوون', '${r.daysAbsent}', color: r.daysAbsent > 0 ? attRed : null),
               if (r.daysLeave > 0) _line('ڕۆژانی مۆڵەت (نابڕدرێت)', '${r.daysLeave}', color: attBlue),
               if (r.movedDays > 0) _line('ڕۆژانی شوێنی تر (بە جیا)', '${r.movedDays}'),
@@ -2309,6 +2421,8 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     final phone = me.workerPhone.isNotEmpty ? me.workerPhone : me.phone;
     final name = me.workerName.isNotEmpty ? me.workerName : me.label;
     final id = me.workerId;
+    // ستاف: پیشەی خۆی. ئەوانی تر: تیمەکەیان
+    final place = me.isOffice ? me.workerRole : me.workerTeamName;
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -2329,10 +2443,11 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                   padding: const EdgeInsets.all(2.5),
                   decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.gold),
                   child: me.workerPhoto == null
-                      ? const CircleAvatar(
+                      ? CircleAvatar(
                           radius: 27,
-                          backgroundColor: Color(0xFF1A6046),
-                          child: Icon(Icons.engineering_rounded, color: Colors.white, size: 30))
+                          backgroundColor: const Color(0xFF1A6046),
+                          child: Icon(me.isOffice ? Icons.business_center_rounded : Icons.engineering_rounded,
+                              color: Colors.white, size: 30))
                       : DocImage(path: me.workerPhoto, title: name, radius: 27),
                 ),
                 const SizedBox(width: 13),
@@ -2344,7 +2459,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.xl)),
                     const SizedBox(height: 5),
                     Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      if (me.workerTeamName.isNotEmpty)
+                      for (final tag in [if (place.isNotEmpty) place, ...widget.duties])
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
                           decoration: BoxDecoration(
@@ -2352,7 +2467,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                             borderRadius: BorderRadius.circular(AppRadius.xl),
                             border: Border.all(color: AppColors.gold.withValues(alpha: .45)),
                           ),
-                          child: Text(me.workerTeamName,
+                          child: Text(tag,
                               style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: Color(0xFFF2D27A))),
                         ),
                       if (phone.isNotEmpty)
@@ -2376,7 +2491,7 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
                     icon: Icons.qr_code_2_rounded,
                     title: 'QR ی ناسنامە',
                     sub: identityNumber(id),
-                    onTap: () => showIdentityQr(context, workerId: id, name: name, sub: me.workerTeamName),
+                    onTap: () => showIdentityQr(context, workerId: id, name: name, sub: place),
                   ),
                 ),
                 Container(width: 1, height: 34, color: const Color(0x1FFFFFFF)),

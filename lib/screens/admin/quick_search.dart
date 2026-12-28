@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
 import '../../services/ops_service.dart';
+import '../../services/staff_list_excel.dart' show staffPlace;
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../worker_profile_screen.dart';
@@ -134,7 +135,7 @@ class _QuickSearchViewState extends State<_QuickSearchView> {
             'کارمەندان',
             DocImage(path: w.photo, radius: 20, title: w.name),
             w.name,
-            [w.jobName, _teamName(w.team), w.phone].where((x) => x.isNotEmpty).join(' • '),
+            [w.jobName, staffPlace(w, _teamName), w.phone].where((x) => x.isNotEmpty).join(' • '),
             (c) => Navigator.of(c).push(MaterialPageRoute(
                 builder: (_) => WorkerProfileScreen(
                     workerId: w.id, mode: ProfileMode.admin, teams: widget.teams, shifts: widget.shifts))),

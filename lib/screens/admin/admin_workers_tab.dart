@@ -132,7 +132,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
         builder: (_) => WorkerMonthScreen(
           workerId: w.id,
           name: w.name,
-          teamName: _teamName(widget.teams, w.team),
+          teamName: staffPlace(w, (k) => _teamName(widget.teams, k)),
           shifts: widget.shifts,
         ),
       ));
@@ -161,7 +161,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
         name: w.name,
         pills: [
           (w.jobName, color),
-          (_teamName(widget.teams, w.team), AppColors.muted),
+          (staffPlace(w, (k) => _teamName(widget.teams, k)), AppColors.muted),
           for (final s in w.shifts) (_shiftName(widget.shifts, s.shift), attOrange),
           if (!w.active) ('لابراوە', attRed),
         ],
@@ -454,7 +454,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
                   return _WorkerCard(
                     w: w,
                     account: _acc == null ? null : (_acc![w.id] ?? ''),
-                    teamName: _team == _allKey || _team == _staffKey ? _teamName(widget.teams, w.team) : null,
+                    teamName: _team == _allKey || _team == _staffKey ? staffPlace(w, (k) => _teamName(widget.teams, k)) : null,
                     shiftName: (k) => _shiftName(widget.shifts, k),
                     onTap: () => _profile(w),
                     menu: IconButton(

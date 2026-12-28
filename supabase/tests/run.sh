@@ -36,3 +36,4 @@ run -f supabase/tests/37_month_lists_test.sql
 run -f supabase/tests/38_same_person_test.sql
 run -f supabase/tests/39_round_250_test.sql
 run -f supabase/tests/40_track_keep_test.sql
+run -f supabase/tests/41_office_me_test.sql

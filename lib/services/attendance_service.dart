@@ -1109,6 +1109,8 @@ class AppUser {
     this.workerId,
     this.workerName = '',
     this.workerTeam = '',
+    this.workerJob = '',
+    this.workerTitle = '',
     this.noStillCheck = false,
     this.detailed = false,
     this.selfAttendance = false,
@@ -1137,6 +1139,12 @@ class AppUser {
   final int? workerId;
   final String workerName;
   final String workerTeam;
+
+  /// worker | driver | supervisor | staff
+  final String workerJob;
+
+  /// ناونیشانی کار، وەک لە پرۆفایلەکەدا نووسراوە
+  final String workerTitle;
 
   /// شۆفێری کابیسە و پاسەوان: پشکنینی مۆبایلی وەستاو نییە
   final bool noStillCheck;
@@ -1174,6 +1182,12 @@ class AppUser {
   bool get isAdmin => role == 'admin';
   bool get isWorker => role == 'worker' && workerId != null;
   bool get isSupervisor => role == 'supervisor';
+
+  /// 👔 ستافی ئیدارە: تیمی نییە و چاودێر لیستی بۆ نانێرێت
+  bool get isOffice => isWorker && workerJob == 'staff';
+
+  /// پیشەی خۆی لە ئەپەکەدا: ستاف بە ناونیشانی کارەکەی، ئەوانی تر کرێکار یان شۆفێر
+  String get workerRole => isOffice ? (workerTitle.isNotEmpty ? workerTitle : 'ئیدارە') : (jobNames[workerJob] ?? 'کرێکار');
   String get label => name.isNotEmpty ? name : phone;
 
   factory AppUser.fromMap(Map<String, dynamic> m) {
@@ -1191,6 +1205,8 @@ class AppUser {
       workerId: ((w?['id'] ?? m['worker_id']) as num?)?.toInt(),
       workerName: '${w?['name'] ?? linked?['name'] ?? ''}',
       workerTeam: '${w?['team'] ?? linked?['team'] ?? ''}',
+      workerJob: '${w?['job'] ?? ''}',
+      workerTitle: '${w?['title'] ?? ''}'.trim(),
       noStillCheck: w?['no_still_check'] == true,
       detailed: w?['detailed'] == true,
       selfAttendance: w?['self_attendance'] == true,

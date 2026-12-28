@@ -15,7 +15,7 @@ import '../../widgets/refresh_bus.dart';
 const workerDeep = [Color(0xFF06221A), AppColors.brandDeep, Color(0xFF1A6046)];
 
 class MonthCard extends StatelessWidget {
-  const MonthCard({super.key, required this.data, required this.money, this.onTap});
+  const MonthCard({super.key, required this.data, required this.money, this.onTap, this.office = false});
 
   final MyMonth data;
 
@@ -24,6 +24,9 @@ class MonthCard extends StatelessWidget {
 
   /// لە پەڕەی یەکەم: «ئەکاونتەکەم» دەکاتەوە
   final VoidCallback? onTap;
+
+  /// ستافی ئیدارە: لیستی ئامادەبوونی نییە، بۆیە ڕۆژە بە پارەکان دەژمێردرێن نەک «ئامادە 0»
+  final bool office;
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +104,9 @@ class MonthCard extends StatelessWidget {
               const SizedBox(height: 12),
               Row(children: [
                 for (final (i, (label, value, dot)) in [
-                  ('ڕۆژی ئامادە', data.sum((r) => r.daysPresent), const Color(0xFF6FD3A0)),
+                  office
+                      ? ('ڕۆژی بە پارە', count({MonthDay.paid, MonthDay.friday, MonthDay.leave}), const Color(0xFF6FD3A0))
+                      : ('ڕۆژی ئامادە', data.sum((r) => r.daysPresent), const Color(0xFF6FD3A0)),
                   ('ئامادەنەبوون', data.sum(data.absentDays), const Color(0xFFF08A7E)),
                   ('مۆڵەت', data.sum((r) => r.daysLeave), const Color(0xFF8DB4F2)),
                 ].indexed) ...[
@@ -140,10 +145,11 @@ class MonthCard extends StatelessWidget {
 /// کارتی مانگ لەسەر پەڕەی یەکەم: خۆی بار دەبێت، بێ ئینتەرنێتیش لە کۆپیی هەڵگیراوەوە.
 /// ئەگەر هیچی دەست نەکەوت، پەڕەکە بەبێ ئەو کارتە دەمێنێتەوە (هەڵە لەسەر پەڕەی یەکەم پیشان نادرێت).
 class HomeMonthCard extends StatefulWidget {
-  const HomeMonthCard({super.key, required this.workerId, this.onTap});
+  const HomeMonthCard({super.key, required this.workerId, this.onTap, this.office = false});
 
   final int? workerId;
   final VoidCallback? onTap;
+  final bool office;
 
   @override
   State<HomeMonthCard> createState() => _HomeMonthCardState();
@@ -201,7 +207,12 @@ class _HomeMonthCardState extends State<HomeMonthCard> with RefreshOn {
           : ValueListenableBuilder(
               valueListenable: FeatureService.current,
               builder: (_, f, _) =>
-                  MonthCard(key: const Key('home-month'), data: m, money: f.workerSeesMoney, onTap: widget.onTap),
+                  MonthCard(
+                      key: const Key('home-month'),
+                      data: m,
+                      money: f.workerSeesMoney,
+                      onTap: widget.onTap,
+                      office: widget.office),
             ),
     );
   }

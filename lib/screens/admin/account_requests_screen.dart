@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/account_requests.dart';
 import '../../services/attendance_service.dart';
+import '../../services/staff_list_excel.dart' show staffPlace;
 import '../../theme.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/att_alert.dart';
@@ -211,7 +212,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> with Refr
                                   w.id == workerId ? Icons.check_circle_rounded : Icons.person_outline_rounded,
                                 ),
                                 title: Text(w.name),
-                                subtitle: Text('${w.jobName} • ${_teamName(w.team)}'),
+                                subtitle: Text('${w.jobName} • ${staffPlace(w, _teamName)}'),
                                 onTap: () => set(() => workerId = w.id),
                               ),
                           ],

@@ -174,7 +174,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
         final name = _teamName(widget.teams, team);
         final pdf = await BadgePdf.build([
           for (final (i, w) in ws.indexed)
-            BadgeData(id: w.id, name: w.name, job: w.jobName, team: name, photo: photos[i]),
+            BadgeData(id: w.id, name: w.name, job: w.jobName, team: staffPlace(w, (_) => name), photo: photos[i]),
         ]);
         await exportFile(pdf, 'باج_$name.pdf', mime: 'application/pdf', subject: 'باجی کرێکاران');
       }
@@ -474,7 +474,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                           selected: w.id == workerId,
                           leading: Icon(w.id == workerId ? Icons.check_circle_rounded : Icons.person_outline_rounded),
                           title: Text(w.name),
-                          subtitle: Text('${w.jobName} • ${_teamName(widget.teams, w.team)}'),
+                          subtitle: Text('${w.jobName} • ${staffPlace(w, (k) => _teamName(widget.teams, k))}'),
                           onTap: () => set(() => workerId = w.id),
                         ),
                     ]),
