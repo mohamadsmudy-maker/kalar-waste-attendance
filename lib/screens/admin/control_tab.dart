@@ -587,8 +587,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       Icons.route_rounded),
                   _Sub(_number('detailed_seconds', 'هەر چەند چرکە جارێک', 'چرکە', 15, 300,
                       enabled: v['detailed_tracking'] == true && v['location_tracking'] == true, step: 15)),
-                  _Sub(_number('track_keep_days', 'چەند ڕۆژ هەڵبگیرێت', 'ڕۆژ', 7, 90,
-                      enabled: v['detailed_tracking'] == true, step: 7)),
+                  _Sub(_hint('ڕێڕەو هەڵدەگیرێت: چاودێر و شۆفێر 40 ڕۆژ، کرێکار 7 ڕۆژ.')),
                   _Sub(_number('stop_radius', 'وەستان: لە ناو چەند مەتردا', 'م', 3, 100,
                       enabled: v['detailed_tracking'] == true)),
                   _Sub(_hint('GPSی مۆبایل کاتێک کەسەکە وەستاوە ±5–20 مەتر دەلەرزێت. ژمارەی بچووک (وەک 4) واتە زۆربەی '

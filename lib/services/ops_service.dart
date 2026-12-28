@@ -94,7 +94,7 @@ class SelfieCleanup {
       if (last != null && DateTime.now().difference(last) < const Duration(hours: 20)) return;
       final n = await run();
       if (n > 0) debugPrint('🧹 $n old selfies removed');
-      // ڕێڕەوی وردی کۆن (track_keep_days)
+      // ڕێڕەوی کۆن: چاودێر و شۆفێر 40 ڕۆژ، کرێکار 7 ڕۆژ
       final t = await _db.rpc('purge_track_points');
       debugPrint('🧹 old route points removed: $t');
     } catch (e) {
