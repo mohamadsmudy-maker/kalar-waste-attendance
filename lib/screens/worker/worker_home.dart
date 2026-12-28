@@ -1242,10 +1242,6 @@ class DutyPanelState extends State<DutyPanel> {
       listenable: _duty,
       builder: (context, _) {
         final on = _duty.active;
-        final shiftName = widget.me.workerShifts
-            .where((s) => s.key == _duty.shift)
-            .map((s) => s.name)
-            .firstOrNull;
         final f = FeatureService.current.value;
         return ListView(
           padding: const EdgeInsets.all(20),
@@ -1311,19 +1307,10 @@ class DutyPanelState extends State<DutyPanel> {
             const SizedBox(height: 20),
             _hoursCard(on),
             const SizedBox(height: 10),
-            if (on) ...[
-              _info(Icons.play_circle_fill_rounded, attGreen,
-                  'دەستت پێکرد لە ${attClock(_duty.startedAt!)}${shiftName == null ? '' : ' — $shiftName'}'),
-              if (_duty.lastPointAt != null && f.locationTracking)
-                _info(Icons.my_location_rounded, attBlue,
-                    'دوایین شوێن: ${attClock(_duty.lastPointAt!)} — هەر ${f.locationInterval.inMinutes} خولەک جارێک'),
-            ],
-            if (_duty.pending > 0 || _duty.pendingPhotos > 0)
+            // ئاگاداریی شوێن ناخرێتە بەردەم کرێکار؛ تەنها ئەگەر وێنەکەی هێشتا نەنێردرابێت
+            if (_duty.pendingPhotos > 0)
               _info(Icons.cloud_off_rounded, attOrange,
-                  '${[if (_duty.pending > 0) '${_duty.pending} شوێن', if (_duty.pendingPhotos > 0) 'وێنەکەت'].join(' و ')}'
-                  ' لە مۆبایلەکەت هەڵگیراوە؛ کە ئینتەرنێت هات دەنێردرێت')
-            else if (_duty.lastSentAt != null)
-              _info(Icons.cloud_done_rounded, attGreen, 'هەموو شوێنەکان نێردران (${attTime(_duty.lastSentAt!)})'),
+                  'وێنەکەت لە مۆبایلەکەت هەڵگیراوە؛ کە ئینتەرنێت هات دەنێردرێت'),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
