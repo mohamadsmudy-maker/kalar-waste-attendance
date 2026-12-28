@@ -123,7 +123,7 @@ Future<void> showFaceCompare(
                   ),
                 if (liveness == true)
                   Text(
-                    '✅ زیندوویی پشکنرا (چاوتروکاندن و سووڕاندنی سەر)',
+                    '✅ زیندوویی پشکنرا (داخستن و کردنەوەی چاو)',
                     style: TextStyle(color: attGreen, fontWeight: FontWeight.w700),
                   ),
                 if (faceScore != null) ...[

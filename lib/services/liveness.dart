@@ -3,7 +3,10 @@
 // 👁️ پشکنینی زیندوویی: دڵنیابوونەوە کە مرۆڤێکی زیندوو لەبەردەم کامێرایە، نەک
 // وێنەیەکی چاپکراو یان وێنەیەک لەسەر مۆبایلێکی تر.
 //
-// هەنگاوەکان (سادە بۆ کرێکار):  ١) ڕاستەوخۆ سەیری کامێرا بکە  ٢) چاوەکانت بتروکێنە ← وێنە دەگیرێت.
+// هەنگاوەکان (سادە بۆ کرێکار، بێ پەلە):
+//   ١) سەرت بخە ناوەڕاستی چێوەکە (یەک چرکە بە جێگیری)
+//   ٢) چاوەکانت دابخە و بیانکەرەوە (چەند کاتت بوێت)
+//   ٣) چاوت کراوە بێت و مەجووڵێ: 2… 1… ← ئینجا وێنە دەگیرێت.
 // وێنەی چاپکراو یان وێنەی سەر مۆبایلێکی تر چاو ناتروکێنێت، بۆیە سووڕاندنی سەر پێویست نییە.
 //
 // ئەم بەشە هیچ پەیوەندییەکی بە کامێراوە نییە؛ تەنها ژمارەکانی ML Kit وەردەگرێت
@@ -17,6 +20,8 @@ class FaceFrame {
     this.rightEye,
     this.yaw = 0,
     this.widthRatio = 0,
+    this.dx = 0,
+    this.dy = 0,
   });
 
   /// چەند ڕووخسار لە وێنەکەدایە
@@ -32,103 +37,184 @@ class FaceFrame {
   /// پانی ڕووخسار بەراورد بە پانی وێنە (٠ تا ١)
   final double widthRatio;
 
+  /// دووری ناوەڕاستی ڕووخسار لە ناوەڕاستی وێنە (بەشێک لە پانی/بەرزی وێنە؛ dy > 0 = لە خوارەوەیە)
+  final double dx;
+  final double dy;
+
   double? get eyes => leftEye == null || rightEye == null ? null : (leftEye! + rightEye!) / 2;
 }
 
-/// [turn] و [center] ئیتر بەکارنایەن (پشکنینەکە سادە کرایەوە)
-enum LivenessStep { lookStraight, blink, turn, center, done }
+enum LivenessStep { lookStraight, blink, hold, done }
 
 class LivenessChallenge {
-  LivenessChallenge({this.requireLiveness = true}) : _step = LivenessStep.lookStraight;
+  LivenessChallenge({this.requireLiveness = true, DateTime Function()? clock}) : _now = clock ?? DateTime.now;
 
-  /// ئەگەر false بێت تەنها پێویستی بە یەک ڕووخساری ڕوون هەیە (بێ چاوتروکاندن و سووڕاندن)
+  /// ئەگەر false بێت تەنها پێویستی بە یەک ڕووخساری ڕوون هەیە (بێ چاوتروکاندن)
   final bool requireLiveness;
 
-  LivenessStep _step;
-  int _steady = 0;
+  final DateTime Function() _now;
+
+  /// سەر دەبێت ئەوەندە لە ناو چێوەکەدا جێگیر بێت پێش ئەوەی داوای چاوداخستن بکرێت
+  static const alignFor = Duration(milliseconds: 1000);
+
+  /// کاتی خوێندنەوەی ڕێنماییەکە: تروکاندنێکی ئاسایی لەم کاتەدا ناژمێردرێت
+  static const readFor = Duration(milliseconds: 800);
+
+  /// دوای کردنەوەی چاو: ئەوەندە بە جێگیری دەمێنێتەوە، ئینجا وێنە دەگیرێت
+  static const holdFor = Duration(milliseconds: 2000);
+
+  /// تروکاندن یان لەرزینێکی کورت ژماردنەکە ناگەڕێنێتەوە سەرەتا
+  static const _forgive = Duration(milliseconds: 600);
+
+  /// ڕووخسار ئەوەندە دیار نەبێت ← لە سەرەتاوە (با کەسێک یان وێنەیەکی تر شوێنی نەگرێتەوە)
+  static const _lostFor = Duration(milliseconds: 1500);
+
+  static const _minWidth = 0.28;
+
+  LivenessStep _step = LivenessStep.lookStraight;
   int _lowEyes = 0;
 
-  /// 📷 دۆخی وێنە (هەندێک مۆبایل): وێنەکان هێواشتر دێن، بۆیە لە جیاتی تروکاندنی خێرا
-  /// داوا دەکرێت چاو بۆ چرکەیەک دابخرێت تا لە وێنەیەکدا بگیرێت
+  /// 📷 دۆخی وێنە (هەندێک مۆبایل): وێنەکان هێواشتر دێن، بۆیە داوا دەکرێت چاو بۆ چرکەیەک دابخرێت
   bool slow = false;
   bool _eyesClosed = false;
 
   /// کراوەترین ئاستی چاو کە تا ئێستا بینراوە
   double _openMax = 0;
 
+  /// لە کەیەوە بە جێگیری لە ناو چێوەکەدایە (هەنگاوی ١ و ٣)
+  DateTime? _since;
+  DateTime? _badSince;
+  DateTime? _lostSince;
+  DateTime? _stepAt;
+  double _held = 0;
+  int _retakes = 0;
+
   LivenessStep get step => _step;
   bool get done => _step == LivenessStep.done;
 
+  /// چەند چرکە ماوە بۆ گرتنی وێنە (تەنها لە هەنگاوی کۆتاییدا)
+  int get countdown => ((1 - _held) * holdFor.inMilliseconds / 1000).ceil().clamp(1, 9);
+
   /// ڕێنمایی بۆ کرێکار
   String get instruction => switch (_step) {
-        LivenessStep.lookStraight => 'ڕووخسارت بخە ناو بازنەکە و ڕاستەوخۆ سەیری کامێرا بکە',
-        LivenessStep.blink => slow ? 'چاوەکانت بۆ یەک چرکە دابخە، پاشان بیانکەرەوە 😌' : 'چاوەکانت بتروکێنە 😉',
-        LivenessStep.turn => 'سەرت کەمێک بسووڕێنە بۆ لایەک ↔️',
-        LivenessStep.center => 'بگەڕێوە بۆ ناوەڕاست و سەیری کامێرا بکە',
-        LivenessStep.done => 'تەواو ✅',
+        LivenessStep.lookStraight => 'سەرت بخە ناوەڕاستی چێوەکە و سەیری کامێرا بکە',
+        LivenessStep.blink => slow ? 'چاوەکانت بۆ یەک چرکە دابخە، پاشان بیانکەرەوە 😌' : 'چاوەکانت دابخە، پاشان بیانکەرەوە 😌',
+        LivenessStep.hold =>
+          '${_retakes > 0 ? 'وێنەکە باش نەبوو، دووبارە.\n' : ''}چاوت کراوە بێت و مەجووڵێ… $countdown',
+        LivenessStep.done => 'مەجووڵێ، وێنە دەگیرێت 📸',
       };
 
   /// هەڵەیەک کە پیشانی دەدرێت (یان null)
   String? warning;
 
+  // چاوی هەر کەسێک جیاوازە (هەندێک کەس چاوی تەنگترە): کراوەترین ئاستی ئەم کەسە هەڵدەگیرێت
+  // و چاوتروکاندن بەراورد بەوە دەپێورێت، نەک ژمارەیەکی جێگیر.
+  // کەمترین سنوورەکان نزمترن بۆ ئەوانەی چاویان تەنگە یان مۆبایل لە خوارەوەی ڕووخسارە.
+  double get _closedBelow => (_openMax * 0.45).clamp(0.03, 0.25);
+  double get _openAbove => _max((_openMax * 0.7).clamp(0.1, 0.6), _closedBelow + 0.06);
+
+  static double _max(double a, double b) => a > b ? a : b;
+
+  /// چاو کراوەیە؟ (کەمێک نەرمتر لە کاتی تروکاندن؛ ئەگەر نەزانرێت بە کراوە دادەنرێت)
+  bool _eyesOpen(double? e) => e == null || e >= _max((_openMax * 0.55).clamp(0.05, 0.4), _closedBelow + 0.03);
+
+  /// شوێن و قەبارەی سەر لە ناو چێوەکەدا؛ null = باشە
+  static String? position(FaceFrame f) {
+    if (f.widthRatio < _minWidth) return 'مۆبایلەکە نزیکتر بکەرەوە';
+    if (f.widthRatio > 0.8) return 'مۆبایلەکە کەمێک دوور بخەرەوە';
+    if (f.dy > 0.13) return 'سەرت زۆر لە خوارەوەیە، بیخە ناوەڕاستی چێوەکە';
+    if (f.dy < -0.13) return 'سەرت زۆر لە سەرەوەیە، بیخە ناوەڕاستی چێوەکە';
+    if (f.dx.abs() > 0.15) return 'سەرت لە لایەکە، بیخە ناوەڕاستی چێوەکە';
+    if (f.yaw.abs() >= 18) return 'ڕاستەوخۆ سەیری کامێرا بکە';
+    return null;
+  }
+
+  /// وێنە گیراوەکە باشە؟ یەک ڕووخسار، چاوی کراوە، سەری لە ناو چێوەکەدا
+  /// (کەمێک نەرمتر لە فرەیمی ڕاستەوخۆ: لە هەندێک مۆبایل وێنە کەمێک فراوانترە)
+  bool goodPhoto(FaceFrame f) =>
+      f.faces == 1 && f.dx.abs() <= 0.2 && f.dy.abs() <= 0.2 && f.widthRatio >= 0.2 && _eyesOpen(f.eyes);
+
+  /// وێنە گیراوەکە باش نەبوو: تەنها هەنگاوی کۆتایی دووبارە دەبێتەوە (چاوتروکاندن نا)
+  void retake() {
+    _retakes++;
+    _go(LivenessStep.hold);
+  }
+
+  /// لە سەرەتاوە
+  void restart() {
+    _go(LivenessStep.lookStraight);
+    _eyesClosed = false;
+    _openMax = 0;
+    _lowEyes = 0;
+    _retakes = 0;
+    _lostSince = null;
+    warning = null;
+  }
+
+  void _go(LivenessStep s) {
+    _step = s;
+    _stepAt = _now();
+    _since = null;
+    _badSince = null;
+    _held = 0;
+  }
+
+  /// بە جێگیری ماوەتەوە؟ ← بەشی تەواوبوو (٠ تا ١) لە [need]
+  double _steady(bool ok, DateTime now, Duration need) {
+    if (!ok) _badSince ??= now;
+    if (_badSince case final b? when now.difference(b) > _forgive) _since = null;
+    if (!ok) return _since == null ? 0 : _held;
+    _badSince = null;
+    _since ??= now;
+    return (now.difference(_since!).inMilliseconds / need.inMilliseconds).clamp(0.0, 1.0);
+  }
+
   /// فرەیمێکی نوێ؛ true ئەگەر ئێستا کاتی گرتنی وێنەیە
   bool feed(FaceFrame f) {
+    if (done) return true;
+    final now = _now();
+    _stepAt ??= now;
     warning = null;
-    if (f.faces == 0) {
-      warning = 'هیچ ڕووخسارێک نابینرێت';
-      _steady = 0;
-      return false;
-    }
     if (f.faces > 1) {
+      restart();
       warning = 'تەنها یەک کەس با لەبەردەم کامێرا بێت';
-      _step = LivenessStep.lookStraight;
-      _steady = 0;
-      _eyesClosed = false;
-      _openMax = 0;
       return false;
     }
-    if (f.widthRatio < 0.25) {
-      warning = 'مۆبایلەکە نزیکتر بکەرەوە';
-      _steady = 0;
+    if (_lostSince case final l? when now.difference(l) > _lostFor) restart();
+    if (f.faces == 0) {
+      _lostSince ??= now;
+      _held = _steady(false, now, holdFor);
+      warning = 'هیچ ڕووخسارێک نابینرێت';
       return false;
     }
+    _lostSince = null;
+    final place = position(f);
     final e = f.eyes;
-    // چاوی هەر کەسێک جیاوازە (هەندێک کەس چاوی تەنگترە): کراوەترین ئاستی ئەم کەسە هەڵدەگیرێت
-    // و چاوتروکاندن بەراورد بەوە دەپێورێت، نەک ژمارەیەکی جێگیر.
-    if (e != null && e > _openMax) _openMax = e;
-    // کەمترین سنوورەکان نزمترن بۆ ئەوانەی چاویان تەنگە یان مۆبایل لە خوارەوەی ڕووخسارە
-    final closedBelow = (_openMax * 0.45).clamp(0.03, 0.25);
-    final openAbove = [(_openMax * 0.7).clamp(0.1, 0.6), closedBelow + 0.06].reduce((a, b) => a > b ? a : b);
+    if (e != null && f.widthRatio >= _minWidth && e > _openMax) _openMax = e;
     switch (_step) {
       case LivenessStep.lookStraight:
-        if (f.yaw.abs() < 18) {
-          if (++_steady >= 3) {
-            _steady = 0;
-            _step = requireLiveness ? LivenessStep.blink : LivenessStep.done;
-          }
-        } else {
-          warning = 'ڕاستەوخۆ سەیری کامێرا بکە';
-          _steady = 0;
-        }
+        warning = place;
+        _held = _steady(place == null, now, alignFor);
+        if (_held >= 1) _go(requireLiveness ? LivenessStep.blink : LivenessStep.hold);
       case LivenessStep.blink:
-        if (e == null) break;
+        warning = place;
+        if (e == null || f.widthRatio < _minWidth) break;
         // چاو هەمیشە «داخراو» دەردەکەوێت: زۆرجار مۆبایل لە خوارەوەی ڕووخسارە و کەسەکە سەیری خوارەوە دەکات
         _lowEyes = e < 0.15 ? _lowEyes + 1 : 0;
         if (_lowEyes >= 8 && _openMax < 0.3) {
           warning = 'مۆبایلەکە بەرز بکەرەوە بۆ ئاستی چاوت و چاوەکانت بە تەواوی بکەرەوە';
         }
-        if (e < closedBelow) _eyesClosed = true;
-        // چاوی کردەوە و ڕاستەوخۆ سەیری کامێرا دەکات ← هەر ئەو کاتە وێنە دەگیرێت
-        if (_eyesClosed && e > openAbove) {
-          if (f.yaw.abs() < 20) {
-            _step = LivenessStep.done;
-          } else {
-            warning = 'ڕاستەوخۆ سەیری کامێرا بکە';
-          }
-        }
-      case LivenessStep.turn:
-      case LivenessStep.center:
-        _step = LivenessStep.done;
+        if (now.difference(_stepAt!) < readFor) break;
+        if (e < _closedBelow) _eyesClosed = true;
+        // چاوی کردەوە ← وێنە هێشتا ناگیرێت: سەرەتا کاتی دەدرێتێ خۆی ڕێک بخات
+        if (_eyesClosed && e > _openAbove) _go(LivenessStep.hold);
+      case LivenessStep.hold:
+        final open = _eyesOpen(e);
+        warning = place ?? (open ? null : 'چاوەکانت بکەرەوە');
+        final ok = place == null && open;
+        _held = _steady(ok, now, holdFor);
+        // تەنها لە فرەیمێکی باشدا (سەر لە ناوەڕاست، چاو کراوە) وێنە دەگیرێت
+        if (ok && _held >= 1) _go(LivenessStep.done);
       case LivenessStep.done:
         break;
     }
@@ -137,9 +223,9 @@ class LivenessChallenge {
 
   /// پێشکەوتن ٠ تا ١ (بۆ بازنەی پیشاندان)
   double get progress => switch (_step) {
-        LivenessStep.lookStraight => 0.15,
-        LivenessStep.blink => 0.55,
-        LivenessStep.turn || LivenessStep.center => 0.9,
+        LivenessStep.lookStraight => 0.3 * _held,
+        LivenessStep.blink => 0.35,
+        LivenessStep.hold => 0.5 + 0.5 * _held,
         LivenessStep.done => 1,
       };
 }

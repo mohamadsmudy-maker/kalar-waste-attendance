@@ -1,8 +1,9 @@
 // lib/screens/face_capture_screen.dart
 //
 // 📸 گرتنی سێلفی بە پشکنینی زیندوویی (Google ML Kit، بێ ئینتەرنێت).
-// کامێرای پێشەوە دەکرێتەوە، کرێکار ڕێنماییەکان جێبەجێ دەکات (سەیرکردن،
-// چاوتروکاندن، سووڕاندنی سەر) و وێنە خۆکارانە دەگیرێت.
+// کامێرای پێشەوە دەکرێتەوە، کرێکار ڕێنماییەکان جێبەجێ دەکات (سەر لە ناو چێوەکە،
+// داخستن و کردنەوەی چاو، پاشان 2 چرکە جێگیری) و وێنە خۆکارانە دەگیرێت.
+// وێنە گیراوەکە دەپشکنرێت؛ ئەگەر چاو داخراو بێت یان سەر لە ناوەڕاست نەبێت، دووبارە دەگیرێتەوە.
 //
 // ئەگەر ئەم مۆبایلە پشتگیری نەکات (کامێرا یان ML Kit کار نەکات)، دەتوانرێت
 // وێنە بە شێوەی ئاسایی بگیرێت، بەڵام ئەوە وەک «زیندوویی پشکنرا نەکراوە»
@@ -26,7 +27,7 @@ class FaceCapture {
 
   final String path;
 
-  /// true = چاوتروکاندن و سووڕاندنی سەر پشکنران
+  /// true = چاوتروکاندن پشکنرا
   final bool liveness;
 }
 
@@ -70,6 +71,10 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
   final _challenge = LivenessChallenge();
   bool _busy = false;
   bool _capturing = false;
+
+  /// چەند جار وێنە گیراوەکە باش نەبووە
+  int _bad = 0;
+  static const _maxRetakes = 3;
   String? _error;
   Timer? _timeout;
   bool _timedOut = false;
@@ -130,7 +135,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       _diagTimer = Timer(const Duration(seconds: 8), () {
         if (mounted && !_challenge.done) setState(() => _showDiag = true);
       });
-      _timeout = Timer(const Duration(seconds: 25), () {
+      _timeout = Timer(const Duration(seconds: 40), () {
         if (mounted && !_challenge.done) setState(() => _timedOut = true);
       });
     } catch (e) {
@@ -173,6 +178,28 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
     );
   }
 
+  /// ڕووخسارەکانی ML Kit ← ژمارەکان بۆ پشکنین.
+  /// مۆبایلەکە بە ستوونی دەگیرێت: پانی = کورتترین لای وێنە (لە ئەندرۆید فرەیمەکە ٩٠ پلە سووڕاوە)
+  static FaceFrame _frameOf(List<Face> faces, int a, int b) {
+    if (faces.isEmpty) return const FaceFrame(faces: 0);
+    final w = a < b ? a : b, h = a < b ? b : a;
+    final f = faces.first;
+    final box = f.boundingBox;
+    return FaceFrame(
+      faces: faces.length,
+      leftEye: f.leftEyeOpenProbability,
+      rightEye: f.rightEyeOpenProbability,
+      yaw: f.headEulerAngleY ?? 0,
+      widthRatio: box.shortestSide / w,
+      dx: box.center.dx / w - 0.5,
+      dy: box.center.dy / h - 0.5,
+    );
+  }
+
+  static String _describe(FaceFrame f) => 'ڕووخسار ${f.faces} • سەر ${f.yaw.toStringAsFixed(0)}° • '
+      'چاو ${f.eyes?.toStringAsFixed(2) ?? '?'} • قەبارە ${f.widthRatio.toStringAsFixed(2)} • '
+      'شوێن ${f.dx.toStringAsFixed(2)}، ${f.dy.toStringAsFixed(2)}';
+
   Future<void> _onFrame(CameraImage image) async {
     _frames++;
     _size = '${image.width}×${image.height} ${image.planes.length}p';
@@ -188,18 +215,8 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       // ئەگەر ML Kit وەڵام نەداتەوە، فرەیمی دواتر هەوڵ دەدرێتەوە (نەک بۆ هەمیشە ڕاوەستێت)
       final faces = await _detector.processImage(input).timeout(const Duration(seconds: 3));
       _processed++;
-      // وێنەی کامێرا لە ئەندرۆید ٩٠ پلە سووڕاوە؛ پانی کورتترین لای وێنەیە
-      final imgWidth = image.width < image.height ? image.width : image.height;
-      final f = faces.isEmpty ? null : faces.first;
-      final frame = FaceFrame(
-        faces: faces.length,
-        leftEye: f?.leftEyeOpenProbability,
-        rightEye: f?.rightEyeOpenProbability,
-        yaw: f?.headEulerAngleY ?? 0,
-        widthRatio: f == null ? 0 : (f.boundingBox.width < f.boundingBox.height ? f.boundingBox.width : f.boundingBox.height) / imgWidth,
-      );
-      _last = 'ڕووخسار ${faces.length} • سەر ${frame.yaw.toStringAsFixed(0)}° • '
-          'چاو ${frame.eyes?.toStringAsFixed(2) ?? '?'} • قەبارە ${frame.widthRatio.toStringAsFixed(2)}';
+      final frame = _frameOf(faces, image.width, image.height);
+      _last = _describe(frame);
       final ready = _challenge.feed(frame);
       if (mounted) setState(() {});
       if (ready) await _capture();
@@ -230,7 +247,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
     // کاتی زیاتر بۆ دۆخی وێنە
     _timeout?.cancel();
     _timedOut = false;
-    _timeout = Timer(const Duration(seconds: 45), () {
+    _timeout = Timer(const Duration(seconds: 60), () {
       if (mounted && !_challenge.done) setState(() => _timedOut = true);
     });
     if (mounted) setState(() {});
@@ -253,21 +270,13 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       try {
         final bytes = await File(x.path).readAsBytes();
         final img = await decodeImageFromList(bytes);
-        final short = img.width < img.height ? img.width : img.height;
-        _size = '📷 ${img.width}×${img.height}';
+        final (w, h) = (img.width, img.height);
+        _size = '📷 $w×$h';
         img.dispose();
         final faces = await _detector.processImage(InputImage.fromFilePath(x.path)).timeout(const Duration(seconds: 5));
         _processed++;
-        final f = faces.isEmpty ? null : faces.first;
-        final frame = FaceFrame(
-          faces: faces.length,
-          leftEye: f?.leftEyeOpenProbability,
-          rightEye: f?.rightEyeOpenProbability,
-          yaw: f?.headEulerAngleY ?? 0,
-          widthRatio: f == null ? 0 : (f.boundingBox.width < f.boundingBox.height ? f.boundingBox.width : f.boundingBox.height) / short,
-        );
-        _last = 'ڕووخسار ${faces.length} • سەر ${frame.yaw.toStringAsFixed(0)}° • '
-            'چاو ${frame.eyes?.toStringAsFixed(2) ?? '?'} • قەبارە ${frame.widthRatio.toStringAsFixed(2)}';
+        final frame = _frameOf(faces, w, h);
+        _last = _describe(frame);
         final ready = _challenge.feed(frame);
         if (mounted) setState(() {});
         if (ready && mounted) {
@@ -294,11 +303,38 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
     try {
       if (c.value.isStreamingImages) await c.stopImageStream();
       final x = await c.takePicture();
-      if (mounted) Navigator.of(context).pop(FaceCapture(x.path, liveness: true));
+      if (!mounted || !identical(_camera, c)) return;
+      if (_bad < _maxRetakes && !await _photoOk(x.path)) {
+        _bad++;
+        File(x.path).delete().catchError((_) => File(x.path));
+        if (!mounted || !identical(_camera, c)) return;
+        _challenge.retake();
+        await c.startImageStream(_onFrame);
+        _capturing = false;
+        if (mounted) setState(() {});
+        return;
+      }
+      if (mounted && identical(_camera, c)) Navigator.of(context).pop(FaceCapture(x.path, liveness: true));
     } catch (e) {
       debugPrint('⚠️ take picture: $e');
       _capturing = false;
       if (mounted) setState(() => _error = 'وێنە نەگیرا، دووبارە هەوڵ بدەرەوە');
+    }
+  }
+
+  /// وێنە گیراوەکە: چاو کراوە و سەر لە ناو چێوەکەدایە؟ (ئەگەر نەتوانرا بپشکنرێت، قبوڵ دەکرێت)
+  Future<bool> _photoOk(String path) async {
+    try {
+      final img = await decodeImageFromList(await File(path).readAsBytes());
+      final (w, h) = (img.width, img.height);
+      img.dispose();
+      final faces = await _detector.processImage(InputImage.fromFilePath(path)).timeout(const Duration(seconds: 4));
+      final frame = _frameOf(faces, w, h);
+      _last = _describe(frame);
+      return _challenge.goodPhoto(frame);
+    } catch (e) {
+      debugPrint('⚠️ check photo: $e');
+      return true;
     }
   }
 
@@ -335,6 +371,9 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       _timedOut = false;
       _showDiag = false;
     });
+    _challenge.restart();
+    _capturing = false;
+    _bad = 0;
     if (old != null) {
       try {
         if (old.value.isStreamingImages) await old.stopImageStream();
@@ -345,8 +384,9 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
   }
 
   static const _steps = [
-    (LivenessStep.lookStraight, Icons.center_focus_strong_rounded, 'سەیرکردن'),
-    (LivenessStep.blink, Icons.visibility_off_rounded, 'تروکاندن'),
+    (LivenessStep.lookStraight, Icons.center_focus_strong_rounded, 'ناو چێوە'),
+    (LivenessStep.blink, Icons.visibility_off_rounded, 'چاو داخستن'),
+    (LivenessStep.hold, Icons.photo_camera_rounded, 'وێنە'),
   ];
 
   /// هەنگاوەکانی پشکنین لە سەرەوە: ئەوەی تەواو بووە سەوز، ئەوەی ئێستا سپی
@@ -453,11 +493,12 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
                           value: _challenge.progress,
                           strokeWidth: 6,
                           color: attGreen,
-                          backgroundColor: Colors.white24,
+                          // زەرد: سەر هێشتا لە شوێنی خۆی نییە
+                          backgroundColor: warning == null ? Colors.white24 : Colors.amberAccent.withValues(alpha: 0.6),
                         ),
                       ),
                     ),
-                    // ڕێنمایی (چاو بتروکێنە، سەر بسووڕێنە...) لە سەرەوە، لە ژێر هەنگاوەکان
+                    // ڕێنمایی لە سەرەوە، لە ژێر هەنگاوەکان
                     Positioned(
                       top: 12,
                       left: 16,
@@ -472,23 +513,9 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
                             borderRadius: BorderRadius.circular(AppRadius.lg),
                             border: Border.all(color: warning == null ? Colors.white24 : Colors.amberAccent),
                           ),
-                          child: Column(children: [
-                            Text(_challenge.instruction,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
-                            if (warning != null) ...[
-                              const SizedBox(height: 8),
-                              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                const Icon(Icons.info_rounded, color: Colors.amberAccent, size: 18),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(warning,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w700)),
-                                ),
-                              ]),
-                            ],
-                          ]),
+                          child: Text(_challenge.instruction,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
                         ),
                       ]),
                     ),
@@ -497,10 +524,26 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
                       right: 16,
                       bottom: 28,
                       child: Column(children: [
+                        // هەڵەی شوێن لە خوارەوە، بۆ ئەوەی ڕووخسار دانەپۆشێت
+                        if (warning != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                                color: const Color(0xCC000000), borderRadius: BorderRadius.circular(AppRadius.lg)),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              const Icon(Icons.info_rounded, color: Colors.amberAccent, size: 20),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(warning,
+                                    style: const TextStyle(
+                                        color: Colors.amberAccent, fontSize: AppText.lg, fontWeight: FontWeight.w800)),
+                              ),
+                            ]),
+                          ),
                         if (_showDiag) ...[
                           const SizedBox(height: 8),
                           Text(
-                            'v7${_photoMode ? ' 📷' : ''} • $_size • فرەیم $_frames • پشکنراو $_processed'
+                            'v8${_photoMode ? ' 📷' : ''} • $_size • فرەیم $_frames • پشکنراو $_processed'
                             '${_last.isEmpty ? '' : '\n$_last'}'
                             '${_lastError == null ? '' : '\n⚠️ $_lastError'}',
                             textAlign: TextAlign.center,
