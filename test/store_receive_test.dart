@@ -162,6 +162,29 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('phone: dragging the sheet down asks first when the receipt has items', (t) async {
+    await _open(t, const Size(390, 900), initial: _items[1]);
+    final header = find.byIcon(Icons.move_to_inbox_rounded);
+    await t.enterText(find.byKey(const Key('receive-qty')), '5');
+    await t.pump();
+    await t.tap(find.byKey(const Key('receive-add-line')));
+    await t.pump();
+    await t.fling(header, const Offset(0, 600), 2500);
+    await t.pumpAndSettle();
+    expect(find.text('وەسڵەکە تۆمار نەکراوە'), findsOneWidget);
+    await t.binding.handlePopRoute(); // «نا»
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('receive-lines')), findsOneWidget); // هیچ لەناو نەچوو
+    // بە وەسڵی بەتاڵ وەک پێشوو ڕاستەوخۆ دادەخرێت
+    await t.ensureVisible(find.byKey(const Key('receive-line-remove-0')));
+    await t.tap(find.byKey(const Key('receive-line-remove-0')));
+    await t.pump();
+    await t.fling(header, const Offset(0, 600), 2500);
+    await t.pumpAndSettle();
+    expect(find.byType(StoreReceiveSheet), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('removing a line from the receipt', (t) async {
     await _open(t, const Size(380, 900), initial: _items[2]);
     await t.enterText(find.byKey(const Key('receive-qty')), '5');

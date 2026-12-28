@@ -2140,6 +2140,9 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
   String? _err;
   final _qtyFocus = FocusNode();
 
+  /// چەند بۆ خوارەوە ڕاکێشراوە (مۆبایل)
+  double _dragged = 0;
+
   @override
   void dispose() {
     _qtyFocus.dispose();
@@ -2383,12 +2386,24 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
       ),
     ]);
     const pad = EdgeInsets.fromLTRB(16, 4, 16, 16);
+    final guardDrag = _lines.isNotEmpty && !AppSheetScope.isDialog(context) && !AppPageScope.of(context);
     return PopScope(
       canPop: _lines.isEmpty,
       onPopInvokedWithResult: (did, _) {
         if (!did && !_busy) _confirmClose();
       },
-      child: StoreSheet(
+      // مۆبایل: ڕاکێشان بۆ خوارەوە PopScope نابینێت و بێ پرسیار دایدەخات؛
+      // بۆیە کاتێک وەسڵەکە کەرەستەی تێدایە ئێرە ڕاکێشانەکە دەگرێت و پرسیار دەکات
+      child: GestureDetector(
+        excludeFromSemantics: true,
+        onVerticalDragStart: guardDrag ? (_) => _dragged = 0 : null,
+        onVerticalDragUpdate: guardDrag ? (d) => _dragged += d.delta.dy : null,
+        onVerticalDragEnd: guardDrag
+            ? (d) {
+                if (_dragged > 120 || (d.primaryVelocity ?? 0) > 700) Navigator.maybePop(context);
+              }
+            : null,
+        child: StoreSheet(
       title: _single ? 'هاتنی ${_item.name}' : 'هاتنی کەرەستە بۆ مەخزەن',
       subtitle: _single ? 'بڕ بنووسە و تۆماری بکە' : 'چەند کەرەستە دەتوانیت لە یەک وەسڵدا تۆمار بکەیت',
       icon: _single ? _itemIcon(_item) : Icons.move_to_inbox_rounded,
@@ -2462,7 +2477,7 @@ class _ReceiveSheetState extends State<StoreReceiveSheet> {
           ),
         ]),
       ]),
-    ));
+    )));
   }
 
   /// کورتەی وەسڵ لەسەر دوگمەکان: چی تۆمار دەکرێت و کۆی نرخ
