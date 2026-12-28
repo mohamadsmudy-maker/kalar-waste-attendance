@@ -27,6 +27,7 @@ import 'places/place_editor.dart';
 import 'places/place_layers.dart';
 import 'tracking_alerts.dart';
 import 'places/work_places_screen.dart';
+import 'route_days_screen.dart';
 import '../widgets/att_alert.dart';
 import '../widgets/app_window.dart';
 import '../widgets/map_pin.dart';
@@ -2254,6 +2255,13 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
           title: Text('${widget.name} — ${AttendanceService.dmy(widget.date)}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg)),
           actions: [
+            IconButton(
+              key: const Key('route-days'),
+              tooltip: 'ڕێڕەوی چەند ڕۆژ پێکەوە',
+              icon: const Icon(Icons.date_range_rounded),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => RouteDaysScreen(workerId: widget.workerId, name: widget.name, end: widget.date))),
+            ),
             if (_today)
               IconButton(
                 tooltip: 'ئێستا لە کوێیە؟',
