@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
+import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
-import '../../widgets/app_sheet.dart';
 
 class ReadyItem {
   const ReadyItem(this.key, this.count, this.names);
@@ -146,47 +147,48 @@ class _ReadinessCardState extends State<ReadinessCard> {
     if (items == null) return const SizedBox.shrink();
     final open = items.where((i) => !i.ok && _meta.containsKey(i.key)).toList();
     if (open.isEmpty) return const SizedBox.shrink();
-    final color = attOrange;
+    final known = items.where((i) => _meta.containsKey(i.key)).length, done = known - open.length;
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final color = AppColors.hiVisText;
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Material(
+      padding: EdgeInsets.only(top: wide ? 16 : 12),
+      child: ProCard(
         key: const Key('readiness-card'),
-        color: color.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          onTap: () async {
-            final key = await Navigator.of(context).push<String>(
-                MaterialPageRoute(builder: (_) => ReadinessScreen(initial: items)));
-            if (key != null) widget.onOpen(key);
-            _load();
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(AppRadius.lg)),
-                child: Icon(Icons.rocket_launch_rounded, color: AppColors.fg(color)),
+        accent: color,
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        onTap: () async {
+          final key = await Navigator.of(context).push<String>(
+              MaterialPageRoute(builder: (_) => ReadinessScreen(initial: items)));
+          if (key != null) widget.onOpen(key);
+          _load();
+        },
+        child: Row(children: [
+          ProIcon(Icons.rocket_launch_rounded, color: color),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('ئامادەبوونی خستنەکار', style: TextStyle(fontWeight: FontWeight.w800, height: 1.4)),
+              Text(
+                '${open.length} خاڵ ماوە: ${open.take(wide ? 4 : 2).map((i) => _meta[i.key]!.title).join('، ')}',
+                maxLines: wide ? 1 : 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: AppText.sm, height: 1.5, color: AppColors.muted),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('ئامادەبوونی خستنەکار', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${open.length} خاڵ ماوە: ${open.take(2).map((i) => _meta[i.key]!.title).join('، ')}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: AppText.sm, color: AppColors.fg(color), fontWeight: FontWeight.w700),
-                  ),
-                ]),
-              ),
-              Icon(Icons.chevron_right_rounded, color: AppColors.fg(color)),
+              if (!wide) ...[
+                const SizedBox(height: 8),
+                ProMeter(known == 0 ? 0 : done / known, color: AppColors.present, height: 5),
+              ],
             ]),
           ),
-        ),
+          if (wide) ...[
+            const SizedBox(width: 24),
+            Text('$done لە $known تەواوە', style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: AppColors.muted)),
+            const SizedBox(width: 10),
+            SizedBox(width: 150, child: ProMeter(known == 0 ? 0 : done / known, color: AppColors.present, height: 7)),
+          ],
+          const SizedBox(width: 8),
+          Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+        ]),
       ),
     );
   }
@@ -231,45 +233,38 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('ئامادەبوونی خستنەکار', style: TextStyle(fontWeight: FontWeight.w900))),
-        body: WideBody(maxWidth: 980, child: _items == null
+        appBar: ProBar(title: const ProBarTitle('ئامادەبوونی خستنەکار')),
+        body: _items == null
             ? (_error != null
-                ? Center(child: Text(friendlyError(_error!), textAlign: TextAlign.center))
+                ? ProPage(children: [attErrorView(friendlyError(_error!), _load, card: true)])
                 : const Center(child: CircularProgressIndicator()))
             : RefreshIndicator(
                 onRefresh: _load,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
-                  children: [
-                    _progress(total - open.length, total),
-                    const SizedBox(height: 14),
-                    if (open.isNotEmpty) ...[
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
-                        child: Text('ماوە', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-                      ),
-                      attCardGrid([for (final i in open) _openTile(i)], gap: 10, minWidth: 340),
-                      const SizedBox(height: 16),
-                    ],
-                    if (done.isNotEmpty) ...[
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
-                        child: Text('ئامادەیە', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-                      ),
-                      attCardGrid([for (final i in done) _doneTile(i)], gap: 8, minWidth: 300),
-                    ],
+                child: ProPage(children: [
+                  _progress(total - open.length, total),
+                  const SizedBox(height: 20),
+                  if (open.isNotEmpty) ...[
+                    ProHeading('ماوە', icon: Icons.build_rounded, color: attOrange, count: open.length),
+                    const SizedBox(height: 10),
+                    attCardGrid([for (final i in open) _openTile(i)], gap: 12, minWidth: 340),
+                    const SizedBox(height: 20),
                   ],
-                ),
-              )),
+                  if (done.isNotEmpty) ...[
+                    ProHeading('ئامادەیە', icon: Icons.check_circle_rounded, count: done.length),
+                    const SizedBox(height: 10),
+                    attCardGrid([for (final i in done) _doneTile(i)], gap: 12, minWidth: 300),
+                  ],
+                ]),
+              ),
       ),
     );
   }
 
   Widget _progress(int ok, int total) {
     final all = ok == total;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
+    return ProHero(
+      mark: true,
+      padding: const EdgeInsets.all(18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(all ? 'ئەپەکە ئامادەی خستنەکارە' : '$ok لە $total ئامادەیە',
             style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900)),
@@ -349,7 +344,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
           width: double.infinity,
           child: FilledButton.icon(
             key: Key('ready-fix-${i.key}'),
-            style: FilledButton.styleFrom(backgroundColor: color),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.fill(color)),
             onPressed: () => Navigator.of(context).pop(m.open),
             icon: const Icon(Icons.build_rounded, size: 18),
             label: Text(m.fix),

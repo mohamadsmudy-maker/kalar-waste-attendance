@@ -55,7 +55,7 @@ void main() {
       await t.pump();
 
       // دوو کەس: دەپرسێت کامیان
-      await t.tap(find.textContaining('هەموو  15'));
+      await t.tap(find.byKey(const Key('alerts-all')));
       await t.pump();
       await t.tap(find.text('هێمن و سامان'));
       await t.pumpAndSettle();

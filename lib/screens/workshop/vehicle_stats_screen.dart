@@ -10,13 +10,15 @@ import '../../services/store_report.dart' show kuMonths;
 import '../../services/store_service.dart' show storeQty;
 import '../../services/workshop_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_ui.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/identity_qr.dart' show QrImage;
 import '../attendance_widgets.dart';
 import 'workshop_screen.dart' show money, kindIcon, kindColor;
 import '../../widgets/att_alert.dart';
 
 Color get _deep => AppColors.brandDeep;
-Color get _bg => AppColors.wash;
+Color get _bg => AppColors.paper;
 Color get _line => AppColors.line;
 Color get _muted => AppColors.muted;
 Color get _gold => AppColors.gold;
@@ -229,18 +231,9 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
         ),
       ),
     );
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0E3B2C), Color(0xFF16261F)],
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-        ),
-      ),
-      child: Column(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: ProHero(padding: const EdgeInsets.fromLTRB(18, 16, 18, 16), child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -278,7 +271,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
             ],
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -355,7 +348,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
         children: [
           Row(
             children: [
-              Icon(i, size: 17, color: col),
+              Icon(i, size: 17, color: AppColors.onTint(col, min: 3)),
               const SizedBox(width: 5),
               Flexible(
                 child: Text(
@@ -369,7 +362,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
           const SizedBox(height: 4),
           Text(
             value,
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl, color: col),
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl, color: AppColors.onTint(col)),
           ),
           if (sub != null) Text(sub, style: TextStyle(color: _muted, fontSize: AppText.xs)),
         ],
@@ -404,48 +397,21 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
               ),
               child: Text(
                 '${_pct(c.all, p.all)} لە $_prevName (${money(p.all)})',
-                style: TextStyle(color: AppColors.fg(up ? attRed : AppColors.present), fontWeight: FontWeight.w800, fontSize: AppText.sm),
+                style: TextStyle(color: AppColors.onTint(up ? attRed : AppColors.present), fontWeight: FontWeight.w800, fontSize: AppText.sm),
               ),
             ),
           ],
           const SizedBox(height: 14),
-          LayoutBuilder(
-            builder: (ctx, bc) {
-              final cols = bc.maxWidth > 560 ? 3 : 2;
-              final w = (bc.maxWidth - (cols - 1) * 10) / cols;
-              final tiles = [
-                tile(Icons.build_rounded, _repair, 'چاککردنەوە', money(c.total), '${c.repairs} جار'),
-                tile(
-                  Icons.local_gas_station_rounded,
-                  _fuel,
-                  'گاز',
-                  '${storeQty(c.fuelLiters)} لیتر',
-                  '${money(c.fuelCost)} دینار',
-                ),
-                tile(Icons.route_rounded, attBlue, 'کیلۆمەتر', '${storeQty(c.km)} کم', null),
-                tile(
-                  Icons.opacity_rounded,
-                  const Color(0xFF8E4B9E),
-                  'لیتر بۆ 100 کم',
-                  _num1(c.per100),
-                  c.per100 == null ? 'کیلۆمەتر تۆمار نەکراوە' : null,
-                ),
-                tile(
-                  Icons.payments_rounded,
-                  _deep,
-                  'دینار بۆ هەر کم',
-                  c.perKm == null ? '-' : money(c.perKm!.round()),
-                  null,
-                ),
-                tile(Icons.car_repair_rounded, attRed, 'ڕۆژی وەستان', '${c.downDays}', 'لە وەرشە'),
-              ];
-              return Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [for (final t in tiles) SizedBox(width: w, child: t)],
-              );
-            },
-          ),
+          // خانەکانی هەمان ڕیز هاوبەرزن
+          ProGrid(minWidth: 150, minCols: 2, maxCols: 3, children: [
+            tile(Icons.build_rounded, _repair, 'چاککردنەوە', money(c.total), '${c.repairs} جار'),
+            tile(Icons.local_gas_station_rounded, _fuel, 'گاز', '${storeQty(c.fuelLiters)} لیتر', '${money(c.fuelCost)} دینار'),
+            tile(Icons.route_rounded, attBlue, 'کیلۆمەتر', '${storeQty(c.km)} کم', null),
+            tile(Icons.opacity_rounded, const Color(0xFF8E4B9E), 'لیتر بۆ 100 کم', _num1(c.per100),
+                c.per100 == null ? 'کیلۆمەتر تۆمار نەکراوە' : null),
+            tile(Icons.payments_rounded, _deep, 'دینار بۆ هەر کم', c.perKm == null ? '-' : money(c.perKm!.round()), null),
+            tile(Icons.car_repair_rounded, attRed, 'ڕۆژی وەستان', '${c.downDays}', 'لە وەرشە'),
+          ]),
         ],
       ),
     );
@@ -486,7 +452,7 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
                             color: r.$2.withValues(alpha: .12),
                             borderRadius: BorderRadius.circular(AppRadius.md),
                           ),
-                          child: Icon(r.$1, color: r.$2, size: 20),
+                          child: Icon(r.$1, color: AppColors.onTint(r.$2, min: 3), size: 20),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -902,19 +868,9 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: _bg,
-        appBar: AppBar(
-          title: const Text('ئامار و بەراورد', style: TextStyle(fontWeight: FontWeight.w900)),
-        ),
+        appBar: ProBar(title: const ProBarTitle('ئامار و بەراورد')),
         body: _error && c == null
-            ? Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('نەتوانرا بار بکرێت', style: TextStyle(color: _muted)),
-                    TextButton(onPressed: _load, child: const Text('دووبارە')),
-                  ],
-                ),
-              )
+            ? ProPage(children: [attErrorView('نەتوانرا بار بکرێت', _load, card: true)])
             : ys == null || c == null
             ? const Center(child: CircularProgressIndicator())
             : RefreshIndicator(
@@ -923,29 +879,31 @@ class _VehicleStatsScreenState extends State<VehicleStatsScreen> {
                   _fleet.clear();
                   await _load();
                 },
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
-                  children: [
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 900),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _head(),
-                            _periodBar(),
-                            _summary(c, _prev),
-                            _byKind(c),
-                            _chart(ys),
-                            _compare(c, _prev, _lastYear),
-                            if (fleet != null) _fleetCard(fleet),
-                            _monthTable(ys),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                child: LayoutBuilder(builder: (context, box) {
+                  Widget stack(List<Widget> l) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: l);
+                  final top = [_head(), _periodBar(), _summary(c, _prev)];
+                  final a = [_byKind(c), _compare(c, _prev, _lastYear)];
+                  final z = [_chart(ys), if (fleet != null) _fleetCard(fleet), _monthTable(ys)];
+                  // کۆمپیوتەر: دابەشبوون و بەراورد لە لایەک، هێڵکاری و خشتەکان لە لایەکەی تر
+                  if (box.maxWidth >= 1000) {
+                    return ProPage(children: [
+                      ...top,
+                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Expanded(flex: 5, child: stack(a)),
+                        const SizedBox(width: 16),
+                        Expanded(flex: 7, child: stack(z)),
+                      ]),
+                    ]);
+                  }
+                  return ProPage(maxWidth: 900, children: [
+                    ...top,
+                    _byKind(c),
+                    _chart(ys),
+                    _compare(c, _prev, _lastYear),
+                    if (fleet != null) _fleetCard(fleet),
+                    _monthTable(ys),
+                  ]);
+                }),
               ),
       ),
     );

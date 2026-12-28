@@ -16,6 +16,7 @@ import '../../services/store_service.dart';
 import '../../services/workshop_service.dart';
 import '../../services/xlsx_writer.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import '../payout_screen.dart';
 import '../reports/fuel_report_screen.dart';
@@ -494,41 +495,24 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 900;
+    final desk = ProDesk.of(context);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: AppColors.wash,
-        appBar: AppBar(
+        backgroundColor: desk ? AppColors.paper : AppColors.wash,
+        appBar: desk
+            ? (widget.embedded ? null : ProBar(title: const ProBarTitle('ڕاپۆرتەکان', subtitle: _about)))
+            : AppBar(
           automaticallyImplyLeading: !widget.embedded,
           primary: !widget.embedded,
           toolbarHeight: widget.embedded ? 48 : null,
-          titleSpacing: widget.embedded ? 16 : 0,
           title: widget.embedded
-              ? const Text('چارت، لیست، باج، QR و بەڵگەنامە',
+              ? const Text(_about,
                   style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700, color: Colors.white70))
-              : const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('ڕاپۆرتەکان', style: TextStyle(fontWeight: FontWeight.w900)),
-              Text(
-                'چارت، لیست، باج، QR و بەڵگەنامە',
-                style: TextStyle(fontSize: AppText.xs, color: Colors.white70),
-              ),
-            ],
-          ),
+              : const ProBarTitle('ڕاپۆرتەکان', subtitle: _about),
           actions: [
             if (_busy)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 14),
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
+              const Padding(padding: EdgeInsets.symmetric(horizontal: 14), child: ProBarBusy()),
             IconButton(
               key: const Key('hub-pdf'),
               tooltip: 'ڕاپۆرتی بەڕێوەبەر (PDF)',
@@ -547,16 +531,88 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
             child: Column(children: [_monthBar(), if (!wide) _chips()]),
           ),
         ),
-        body: wide
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _rail(),
-                  Expanded(child: _page(wide)),
-                ],
-              )
-            : _page(wide),
+        body: !wide
+            ? _page(wide)
+            : Column(children: [
+                if (desk) _deskBar(),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _rail(),
+                      Expanded(child: _page(wide)),
+                    ],
+                  ),
+                ),
+              ]),
       ),
+    );
+  }
+
+  static const _about = 'چارت، لیست، باج، QR و بەڵگەنامە';
+
+  /// کۆمپیوتەر: مانگ، ماوە و بەراورد لە لایەک، PDF و نوێکردنەوە لە لاکەی تر
+  Widget _deskBar() {
+    final now = DateTime.now();
+    final last = _month.year == now.year && _month.month == now.month;
+    Widget step(Key key, String tip, IconData icon, VoidCallback? onTap) =>
+        IconButton(key: key, tooltip: tip, onPressed: onTap, icon: Icon(icon, size: 22));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(ProDesk.side, 20, ProDesk.side, 0),
+      child: Row(children: [
+        Container(
+          height: 44,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            step(const Key('hub-prev'), 'مانگی پێشوو', Icons.chevron_left_rounded, () => _setMonth(-1)),
+            Icon(Icons.calendar_month_rounded, size: 18, color: AppColors.fg(AppColors.brand)),
+            const SizedBox(width: 8),
+            Text(_period, key: const Key('hub-month'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            if (_custom != null)
+              IconButton(
+                key: const Key('hub-range-clear'),
+                tooltip: 'گەڕانەوە بۆ مانگ',
+                onPressed: _clearRange,
+                icon: Icon(Icons.close_rounded, size: 18, color: AppColors.muted),
+              ),
+            step(const Key('hub-next'), 'مانگی دواتر', Icons.chevron_right_rounded, last ? null : () => _setMonth(1)),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        ProPill(
+          inkKey: const Key('hub-range'),
+          icon: Icons.date_range_rounded,
+          label: 'ماوەی دڵخواز',
+          selected: _custom != null,
+          onTap: _pickRange,
+        ),
+        const SizedBox(width: 8),
+        ProPill(
+          inkKey: const Key('hub-yoy'),
+          icon: Icons.compare_rounded,
+          label: _yoy ? 'بەراورد: پار' : 'بەراورد: مانگی پێشوو',
+          selected: _yoy,
+          onTap: _toggleYoy,
+        ),
+        const Spacer(),
+        OutlinedButton.icon(
+          key: const Key('hub-pdf'),
+          onPressed: _busy ? null : _pdf,
+          style: OutlinedButton.styleFrom(
+              backgroundColor: AppColors.surface, side: BorderSide(color: AppColors.line)),
+          icon: _busy
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.picture_as_pdf_rounded, size: 19),
+          label: const Text('ڕاپۆرتی بەڕێوەبەر'),
+        ),
+        const SizedBox(width: 6),
+        IconButton(
+            tooltip: 'نوێکردنەوە', style: ProBar.buttonStyle(), onPressed: _refresh, icon: const Icon(Icons.refresh_rounded)),
+      ]),
     );
   }
 
@@ -708,8 +764,8 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
 
   Widget _rail() => Container(
     width: 270,
-    margin: const EdgeInsets.fromLTRB(0, 20, 20, 20),
-    padding: const EdgeInsets.all(10),
+    margin: const EdgeInsetsDirectional.fromSTEB(ProDesk.side, 16, 0, 20),
+    padding: const EdgeInsets.all(8),
     decoration: BoxDecoration(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -737,7 +793,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                     children: [
                       Icon(
                         _meta[s]!.$1,
-                        color: _sec == s ? AppColors.gold : _deep,
+                        color: _sec == s ? AppColors.gold : AppColors.deepText,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -789,9 +845,9 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       child: ListView(
         key: Key('hub-page-${_sec.name}'),
         padding: EdgeInsets.fromLTRB(
-          wide ? 20 : 14,
-          wide ? 20 : 14,
-          wide ? 4 : 14,
+          wide ? ProDesk.side : 14,
+          wide ? 16 : 14,
+          wide ? 16 : 14,
           28,
         ),
         children: [

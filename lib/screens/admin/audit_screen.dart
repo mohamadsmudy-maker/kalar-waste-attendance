@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/app_sheet.dart';
 
@@ -148,9 +149,7 @@ class _AuditScreenState extends State<AuditScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.title ?? 'تۆماری گۆڕانکارییەکان', style: const TextStyle(fontWeight: FontWeight.w900)),
-        ),
+        appBar: ProBar(title: ProBarTitle(widget.title ?? 'تۆماری گۆڕانکارییەکان')),
         body: WideBody(maxWidth: 980, child: RefreshIndicator(
           onRefresh: () => _load(reset: true),
           child: Align(

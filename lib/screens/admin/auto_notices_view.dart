@@ -105,27 +105,46 @@ class _AutoNoticesViewState extends State<AutoNoticesView> {
   @override
   Widget build(BuildContext context) {
     final s = _s;
-    if (_error != null) return attErrorView(_error!, _load);
+    if (_error != null) return ProPage(children: [attErrorView(_error!, _load, card: true)]);
     if (s == null) return const Center(child: CircularProgressIndicator());
     final on = s.values.where((a) => a.on).length;
-    return ProPage(maxWidth: ProWidth.form, children: [
-      ProHeading('خۆیان دەنێردرێن',
-          icon: Icons.auto_awesome_rounded,
-          hint: '$on لە ${s.length} چالاکە • لە شریتی سەرەوەی ئەپ و مۆبایلی کەسەکەدا دەردەکەون',
-          trailing: TextButton(
-            key: const Key('auto-all'),
-            onPressed: _busy.isEmpty ? () => _all(on < s.length) : null,
-            child: Text(on < s.length ? 'هەمووی چالاک' : 'هەمووی ناچالاک', style: const TextStyle(fontWeight: FontWeight.w900)),
-          )),
-      const SizedBox(height: 14),
-      for (final (title, icon, items) in autoNoticeGroups) ...[
+    final panels = [
+      for (final (title, icon, items) in autoNoticeGroups)
         ProPanel(title: title, icon: icon, children: [
           for (final info in items)
             if (s[info.$1] != null) _row(info, s[info.$1]!),
         ]),
-        const SizedBox(height: 14),
-      ],
-    ]);
+    ];
+    Widget stack(Iterable<Widget> l, double gap) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (i, w) in l.indexed) ...[if (i > 0) SizedBox(height: gap), w],
+        ]);
+    return LayoutBuilder(builder: (context, c) {
+      final wide = c.maxWidth >= 1000;
+      return ProPage(maxWidth: wide ? ProWidth.page : ProWidth.form, children: [
+        ProCard(
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+          child: ProHeading('خۆیان دەنێردرێن',
+              icon: Icons.auto_awesome_rounded,
+              hint: '$on لە ${s.length} چالاکە • لە شریتی سەرەوەی ئەپ و مۆبایلی کەسەکەدا دەردەکەون',
+              trailing: TextButton(
+                key: const Key('auto-all'),
+                onPressed: _busy.isEmpty ? () => _all(on < s.length) : null,
+                child: Text(on < s.length ? 'هەمووی چالاک' : 'هەمووی ناچالاک', style: const TextStyle(fontWeight: FontWeight.w900)),
+              )),
+        ),
+        SizedBox(height: wide ? 16 : 14),
+        // شاشەی پان: دوو ستوون، پانێڵەکان لە ژێر یەک
+        if (wide)
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (var col = 0; col < 2; col++) ...[
+              if (col > 0) const SizedBox(width: 16),
+              Expanded(child: stack([for (final (i, w) in panels.indexed) if (i % 2 == col) w], 16)),
+            ],
+          ])
+        else
+          stack(panels, 14),
+      ]);
+    });
   }
 
   Widget _row(AutoNoticeInfo info, AutoNotice a) {

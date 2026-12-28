@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../services/attendance_service.dart';
 import '../../services/backup_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 import 'readiness_screen.dart';
@@ -96,7 +97,7 @@ class _BackupScreenState extends State<BackupScreen> {
   Widget build(BuildContext context) => Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
-          appBar: AppBar(title: const Text('یەدەگ', style: TextStyle(fontWeight: FontWeight.w900))),
+          appBar: ProBar(title: const ProBarTitle('یەدەگ')),
           body: ProPage(maxWidth: ProWidth.form, children: [
             _hero(),
             const SizedBox(height: 14),

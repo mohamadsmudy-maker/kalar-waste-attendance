@@ -395,7 +395,7 @@ class _SettingsTabState extends State<_SettingsTab> {
           valueListenable: _tick,
           builder: (context, _, _) => Scaffold(
             key: Key('settings-page-$key'),
-            appBar: AppBar(title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900))),
+            appBar: ProBar(title: ProBarTitle(title)),
             body: ProPage(maxWidth: save ? ProWidth.page : ProWidth.form, children: body()),
             bottomNavigationBar: save ? _saveBar() : null,
           ),
@@ -591,14 +591,15 @@ class _SettingsTabState extends State<_SettingsTab> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
         final wide = c.maxWidth >= 900;
-        const gap = 14.0;
+        const gap = 16.0;
+        final side = ProPage.side(c.maxWidth);
         Widget row(List<(int, Widget)> l) => IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 for (final (i, (f, w)) in l.indexed) ...[if (i > 0) const SizedBox(width: gap), Expanded(flex: f, child: w)],
               ]),
             );
         return ListView(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+          padding: EdgeInsets.fromLTRB(side, wide ? 20 : 14, side, 28),
           children: [
             if (_dirty) ...[
               ProCard(

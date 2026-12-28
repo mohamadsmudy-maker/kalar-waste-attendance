@@ -17,6 +17,7 @@ import '../../services/ops_service.dart';
 import '../../services/street_coverage.dart';
 import '../../services/vehicle_zones.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/app_window.dart';
 import '../../widgets/map_pin.dart';
 import '../../widgets/pro_map.dart';
@@ -506,8 +507,8 @@ class _MissingStreetsScreenState extends State<MissingStreetsScreen> {
     final ready = !_busy && _error == null && r != null;
     return Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: AppBar(
-        title: const Text('کۆڵانە هەڵنەگیراوەکان'),
+      appBar: ProBar(
+        title: const ProBarTitle('کۆڵانە هەڵنەگیراوەکان'),
         actions: [
           if (!wide)
             IconButton(
@@ -993,14 +994,15 @@ class _MissingStreetMapState extends State<MissingStreetMap> {
     final cur = _cur;
     final vIds = {for (final h in widget.hoods) ...?widget.report.hoods.where((r) => r.hood == h.name).firstOrNull?.vehicleIds};
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.hoods.length == 1 ? 'گەڕەکی ${widget.hoods.first.name}' : 'کۆڵانە هەڵنەگیراوەکان'),
+      appBar: ProBar(
+        title: ProBarTitle(widget.hoods.length == 1 ? 'گەڕەکی ${widget.hoods.first.name}' : 'کۆڵانە هەڵنەگیراوەکان'),
         actions: [
           Center(
             child: Padding(
               padding: const EdgeInsetsDirectional.only(end: 16),
               child: Text(_list.isEmpty ? '0' : '${_i + 1} لە ${_list.length}',
-                  key: const Key('msm-pos'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                  key: const Key('msm-pos'),
+                  style: TextStyle(color: Theme.of(context).appBarTheme.foregroundColor, fontWeight: FontWeight.w800)),
             ),
           ),
         ],

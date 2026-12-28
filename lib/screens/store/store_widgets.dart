@@ -475,7 +475,7 @@ class StoreStep extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AppColors.mint, shape: BoxShape.circle),
               child: Text('$n',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: AppColors.brand, height: 1.2)),
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md, color: AppColors.deepText, height: 1.2)),
             ),
             const SizedBox(width: 10),
             Expanded(

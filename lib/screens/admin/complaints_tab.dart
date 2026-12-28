@@ -164,19 +164,19 @@ class _ComplaintsTabState extends State<ComplaintsTab> with AutomaticKeepAliveCl
             ]),
             const SizedBox(height: 10),
             if (_error)
-              attErrorView('سکاڵاکان بار نەکران', _load)
+              attErrorView('سکاڵاکان بار نەکران', _load, card: true)
             else if (items == null)
               const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
             else if (items.isEmpty)
               attEmptyView(Icons.mark_chat_read_rounded,
-                  _status == 'open' ? 'هیچ سکاڵایەکی کراوە نییە' : 'هیچ سکاڵایەک نییە')
+                  _status == 'open' ? 'هیچ سکاڵایەکی کراوە نییە' : 'هیچ سکاڵایەک نییە', card: true)
             else ...[
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(4, 2, 4, 4),
                 child: Text('${items.length} سکاڵا',
                     style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.muted)),
               ),
-              attCardGrid([for (final c in items) _card(c)]),
+              attCardGrid([for (final c in items) _card(c)], even: true),
             ],
           ],
         ),

@@ -9,6 +9,7 @@
 //   • ژمارەی کارتی نیشتمانی، ڕۆژی دامەزراندن، ناونیشان، بەڵگەنامەکان و وێنەی بەراورد
 //     تەنها بۆ سەرپەرشتیارە؛ کرێکار خۆی تەنها ناو، مۆبایل و ڕۆژی لەدایکبوونی دەبینێت.
 import '../theme.dart';
+import '../widgets/pro_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -566,16 +567,13 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         },
         child: Scaffold(
           backgroundColor: _bg,
-          appBar: AppBar(
-            title: Text(
-              switch (_job) {
+          appBar: ProBar(
+            title: ProBarTitle(switch (_job) {
                 'supervisor' => 'پرۆفایلی چاودێر',
                 'driver' => 'پرۆفایلی شۆفێر',
                 'staff' => 'پرۆفایلی کارمەند',
                 _ => 'پرۆفایلی کرێکار',
-              },
-              style: const TextStyle(fontWeight: FontWeight.w900),
-            ),
+              }),
             actions: [
               // QR ـی ناسنامە: بۆ مەخزەن و وەرشە (هەمان کۆدی سەر باج)
               if (w != null)
@@ -1345,7 +1343,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     ),
   );
 
-  static Color get _bg => AppColors.wash;
+  static Color get _bg => AppColors.paper;
   static const _deep = Color(0xFF0B3326);
   static Color get _fill => AppColors.wash;
 

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../services/digits.dart';
 import '../../services/store_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/min_box.dart';
 
@@ -120,10 +121,8 @@ class _FuelQuotaScreenState extends State<FuelQuotaScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: AppColors.wash,
-        appBar: AppBar(
-          title: const Text('گازی پێویستی مانگانە'),
-        ),
+        backgroundColor: AppColors.paper,
+        appBar: ProBar(title: const ProBarTitle('گازی پێویستی مانگانە')),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),

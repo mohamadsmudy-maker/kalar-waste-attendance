@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../services/repair_request_service.dart';
 import '../../services/repair_stats.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import 'repair_requests_screen.dart';
 
@@ -144,8 +145,8 @@ class _RepairStatsScreenState extends State<RepairStatsScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('ئامار و چارتی داواکاری', style: TextStyle(fontWeight: FontWeight.w900)),
+        appBar: ProBar(
+          title: const ProBarTitle('ئامار و چارتی داواکاری'),
           actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
         ),
         body: _error

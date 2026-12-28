@@ -166,9 +166,10 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
       onRefresh: _load,
       child: LayoutBuilder(builder: (context, c) {
         final wide = c.maxWidth >= 760;
-        final cols = c.maxWidth >= 1250 ? 3 : (wide ? 2 : 1);
+        final cols = c.maxWidth >= 1200 ? 3 : (wide ? 2 : 1);
+        final side = ProPage.side(c.maxWidth);
         return ListView(
-          padding: EdgeInsets.fromLTRB(wide ? 22 : 12, 12, wide ? 22 : 12, 28),
+          padding: EdgeInsets.fromLTRB(side, wide ? 20 : 12, side, 28),
           children: [
             _DailyHero(
               date: _date,
@@ -185,41 +186,33 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
               onNext: _isToday ? null : () => _shiftDay(1),
               onPick: _pickDay,
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: wide ? 16 : 14),
             if (allTeams.length > 1) ...[
               // ── تیمەکان (وەک لاپەڕەی کارمەندان) ──
-              SizedBox(
-                height: 44,
-                child: ListView(scrollDirection: Axis.horizontal, children: [
-                  _TeamPill(
-                    label: 'هەموو',
-                    icon: Icons.apps_rounded,
-                    count: people,
-                    selected: _teamFilter == null,
-                    dot: sent == expected ? attGreen : attOrange,
-                    onTap: () => setState(() => _teamFilter = null),
+              ProFilterRow(filters: [
+                ProPill(
+                  label: 'هەموو',
+                  icon: Icons.apps_rounded,
+                  count: people,
+                  selected: _teamFilter == null,
+                  dot: sent == expected ? attGreen : attOrange,
+                  onTap: () => setState(() => _teamFilter = null),
+                ),
+                for (final (t, sh) in allTeams)
+                  ProPill(
+                    label: t.name,
+                    icon: teamIcon(t.key),
+                    count: teamPeople(t.key),
+                    selected: _teamFilter == t.key,
+                    dot: sh.every((x) => x.$2 != null)
+                        ? attGreen
+                        : off(t)
+                            ? AppColors.muted
+                            : attOrange,
+                    onTap: () => setState(() => _teamFilter = _teamFilter == t.key ? null : t.key),
                   ),
-                  for (final (t, sh) in allTeams)
-                    _TeamPill(
-                      label: t.name,
-                      icon: switch (t.key) {
-                        'supervisors' => Icons.badge_rounded,
-                        'compactor' => Icons.local_shipping_rounded,
-                        'market' => Icons.storefront_rounded,
-                        _ => Icons.cleaning_services_rounded,
-                      },
-                      count: teamPeople(t.key),
-                      selected: _teamFilter == t.key,
-                      dot: sh.every((x) => x.$2 != null)
-                          ? attGreen
-                          : off(t)
-                              ? AppColors.muted
-                              : attOrange,
-                      onTap: () => setState(() => _teamFilter = _teamFilter == t.key ? null : t.key),
-                    ),
-                ]),
-              ),
-              const SizedBox(height: 12),
+              ]),
+              SizedBox(height: wide ? 16 : 12),
             ],
             if (_error)
               attErrorView('نەتوانرا بار بکرێت', _load)
@@ -232,26 +225,26 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
               if (byTeam.any(waits)) ...[
                 _sectionLabel('چاوەڕێی ناردن',
                     [for (final g in byTeam) if (waits(g)) ...g.$2].where((x) => x.$2 == null).length, attOrange),
-                EvenGrid(cols: (_) => cols, gap: 12, children: [
+                EvenGrid(cols: (_) => cols, gap: wide ? 16 : 12, children: [
                   for (final g in byTeam)
                     if (waits(g)) _teamCard(g.$1, g.$2),
                 ]),
               ],
               if (byTeam.any((g) => g.$2.every((x) => x.$2 != null))) ...[
-                const SizedBox(height: 14),
+                SizedBox(height: wide ? 22 : 14),
                 _sectionLabel('هەمووی نێردراوە', byTeam.where((g) => g.$2.every((x) => x.$2 != null)).length, attGreen,
                     unit: 'تیم'),
-                EvenGrid(cols: (_) => cols, gap: 12, children: [
+                EvenGrid(cols: (_) => cols, gap: wide ? 16 : 12, children: [
                   for (final g in byTeam)
                     if (g.$2.every((x) => x.$2 != null)) _teamCard(g.$1, g.$2),
                 ]),
               ],
               // هەینی پشوون: چاوەڕێی لیستیان لێ ناکرێت، بەڵام هێشتا دەکرێنەوە
               if (byTeam.any((g) => off(g.$1) && g.$2.any((x) => x.$2 == null))) ...[
-                const SizedBox(height: 14),
+                SizedBox(height: wide ? 22 : 14),
                 _sectionLabel('هەینی پشوون',
                     byTeam.where((g) => off(g.$1) && g.$2.any((x) => x.$2 == null)).length, AppColors.muted, unit: 'تیم'),
-                EvenGrid(cols: (_) => cols, gap: 12, children: [
+                EvenGrid(cols: (_) => cols, gap: wide ? 16 : 12, children: [
                   for (final g in byTeam)
                     if (off(g.$1) && g.$2.any((x) => x.$2 == null)) _teamCard(g.$1, g.$2, rest: true),
                 ]),
@@ -334,113 +327,112 @@ class _DailyHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pct = total == 0 ? 0.0 : sent / total;
-    Widget nav(IconData icon, VoidCallback? onTap) => IconButton.filledTonal(
+    Widget nav(IconData icon, VoidCallback? onTap) => IconButton(
           tooltip: icon == Icons.chevron_left_rounded ? 'ڕۆژی پێشوو' : 'ڕۆژی دواتر',
           style: IconButton.styleFrom(
-            backgroundColor: Colors.white.withValues(alpha: .16),
+            backgroundColor: const Color(0x24FFFFFF),
             foregroundColor: Colors.white,
-            disabledBackgroundColor: Colors.white.withValues(alpha: .06),
+            disabledBackgroundColor: const Color(0x0DFFFFFF),
             disabledForegroundColor: Colors.white30,
           ),
           onPressed: onTap,
           icon: Icon(icon),
         );
-    Widget stat(String label, int v, Color dot) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.lg)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
-                const SizedBox(width: 5),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(label, maxLines: 1, style: const TextStyle(color: Colors.white70, fontSize: AppText.xs)),
-                  ),
-                ),
-              ]),
-              Text(loading ? '—' : '$v',
+    final day = InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      onTap: onPick,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(isToday ? 'ئەمڕۆ • $weekday' : weekday,
+              style: const TextStyle(color: ProHero.soft, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.calendar_month_rounded, color: AppColors.goldSoft, size: 18),
+              const SizedBox(width: 6),
+              Text(AttendanceService.dmy(date),
+                  textDirection: TextDirection.ltr,
                   style: TextStyle(
-                      fontFamily: AppTheme.display, color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w800, height: 1.3)),
+                      fontFamily: AppTheme.display, color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w800)),
             ]),
           ),
-        );
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        gradient: const LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFF06221A), Color(0xFF0B3326), Color(0xFF1A6046)],
-        ),
+        ]),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          nav(Icons.chevron_left_rounded, onPrev),
-          Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              onTap: onPick,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Column(children: [
-                  Text(isToday ? 'ئەمڕۆ • $weekday' : weekday,
-                      style: const TextStyle(color: Colors.white70, fontSize: AppText.sm, fontWeight: FontWeight.w700)),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 18),
-                      const SizedBox(width: 6),
-                      Text(AttendanceService.dmy(date),
-                          textDirection: TextDirection.ltr,
-                          style: TextStyle(
-                              fontFamily: AppTheme.display, color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w800)),
-                    ]),
-                  ),
-                ]),
-              ),
-            ),
-          ),
-          nav(Icons.chevron_right_rounded, onNext),
-        ]),
-        const SizedBox(height: 14),
-        // پێشکەوتنی ناردنی لیستەکان
-        Row(children: [
-          Expanded(
-            child: Text(
-              loading
-                  ? 'بار دەبێت…'
-                  : sent == total
-                      ? 'هەموو لیستەکان نێردراون ✓'
-                      : '$sent لە $total لیست نێردراوە',
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-            ),
-          ),
-          Text('$people کەس', style: const TextStyle(color: Colors.white70, fontSize: AppText.sm)),
-        ]),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          child: LinearProgressIndicator(
-            value: loading ? null : pct,
-            minHeight: 8,
-            backgroundColor: Colors.white24,
-            valueColor: const AlwaysStoppedAnimation(Colors.white),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(children: [
-          stat('ئامادە', present, const Color(0xFF7CE0A3)),
-          const SizedBox(width: 8),
-          stat('ئامادەنەبوو', absent, const Color(0xFFFF9C8F)),
-          const SizedBox(width: 8),
-          stat('مۆڵەت', leave, const Color(0xFF9CC3FF)),
-        ]),
-      ]),
     );
+    // پێشکەوتنی ناردنی لیستەکان
+    final line = loading
+        ? 'بار دەبێت…'
+        : sent == total
+            ? 'هەموو لیستەکان نێردراون ✓'
+            : '$sent لە $total لیست نێردراوە';
+    final bar = ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      child: LinearProgressIndicator(
+        value: loading ? null : pct,
+        minHeight: 8,
+        backgroundColor: const Color(0x24FFFFFF),
+        valueColor: const AlwaysStoppedAnimation(ProHero.good),
+      ),
+    );
+    final stats = [
+      ProHeroStat('ئامادە', loading ? '—' : '$present', dot: ProHero.good),
+      ProHeroStat('ئامادەنەبوو', loading ? '—' : '$absent', dot: const Color(0xFFFF9C8F)),
+      ProHeroStat('مۆڵەت', loading ? '—' : '$leave', dot: const Color(0xFF9CC3FF)),
+    ];
+    return LayoutBuilder(builder: (context, c) {
+      if (c.maxWidth >= 900) {
+        // کۆمپیوتەر: ڕۆژ، پێشکەوتن و ژمارەکان لە یەک ڕیزدا
+        return ProHero(
+          mark: true,
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+          child: Row(children: [
+            nav(Icons.chevron_left_rounded, onPrev),
+            day,
+            nav(Icons.chevron_right_rounded, onNext),
+            Container(width: 1, height: 56, margin: const EdgeInsets.symmetric(horizontal: 24), color: const Color(0x24FFFFFF)),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+                Text(line,
+                    style: TextStyle(
+                        fontFamily: AppTheme.display,
+                        fontFamilyFallback: AppTheme.fallback,
+                        color: Colors.white,
+                        fontSize: AppText.xl,
+                        fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                bar,
+                const SizedBox(height: 6),
+                Text('$people کەس لەم ڕۆژەدا', style: const TextStyle(color: ProHero.soft, fontSize: AppText.sm)),
+              ]),
+            ),
+            const SizedBox(width: 28),
+            for (final (i, x) in stats.indexed) ...[if (i > 0) const SizedBox(width: 10), SizedBox(width: 118, child: x)],
+          ]),
+        );
+      }
+      return ProHero(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            nav(Icons.chevron_left_rounded, onPrev),
+            Expanded(child: day),
+            nav(Icons.chevron_right_rounded, onNext),
+          ]),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(child: Text(line, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+            Text('$people کەس', style: const TextStyle(color: ProHero.soft, fontSize: AppText.sm)),
+          ]),
+          const SizedBox(height: 6),
+          bar,
+          const SizedBox(height: 12),
+          Row(children: [
+            for (final (i, x) in stats.indexed) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: x)],
+          ]),
+        ]),
+      );
+    });
   }
 }
 
@@ -482,13 +474,11 @@ class _DailyTeamCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final allSent = rows.every((r) => r.sub != null);
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      clipBehavior: Clip.antiAlias,
+    return ProCard(
+      padding: EdgeInsets.zero,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
           child: Row(children: [
             Expanded(
               child: Text(team,
@@ -502,7 +492,7 @@ class _DailyTeamCard extends StatelessWidget {
           ]),
         ),
         for (final (i, r) in rows.indexed) ...[
-          if (i > 0) Divider(height: 1, indent: 14, endIndent: 14, color: AppColors.wash),
+          if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.line),
           _row(r),
         ],
         const SizedBox(height: 4),
@@ -539,7 +529,7 @@ class _DailyTeamCard extends StatelessWidget {
     return InkWell(
       onTap: r.onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 9, 10, 9),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 10, 10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Container(
@@ -584,7 +574,7 @@ class _DailyTeamCard extends StatelessWidget {
                             ? Icons.weekend_rounded
                             : Icons.hourglass_top_rounded,
                     size: 14,
-                    color: AppColors.fg(accent)),
+                    color: AppColors.onTint(accent)),
                 const SizedBox(width: 3),
                 Text(
                     sent
@@ -592,7 +582,7 @@ class _DailyTeamCard extends StatelessWidget {
                         : r.rest
                             ? 'هەینی'
                             : 'چاوەڕێ',
-                    style: TextStyle(color: AppColors.fg(accent), fontWeight: FontWeight.w800, fontSize: AppText.sm)),
+                    style: TextStyle(color: AppColors.onTint(accent), fontWeight: FontWeight.w800, fontSize: AppText.sm)),
               ]),
             ),
             Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.muted),

@@ -11,6 +11,7 @@ import '../../services/file_export.dart';
 import '../../services/excel_import.dart';
 import '../../services/xlsx_reader.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 
@@ -127,7 +128,7 @@ class _ExcelImportScreenState extends State<ExcelImportScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w900))),
+        appBar: ProBar(title: ProBarTitle(widget.title)),
         bottomNavigationBar: plan == null || plan.changes.isEmpty
             ? null
             : SafeArea(

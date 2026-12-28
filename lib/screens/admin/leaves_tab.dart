@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/refresh_bus.dart';
 
@@ -124,14 +125,13 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
     final range = l.days > 1
         ? '${AttendanceService.dmy(l.from)} تا ${AttendanceService.dmy(l.to)}'
         : AttendanceService.dmy(l.from);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      clipBehavior: Clip.antiAlias,
+    return ProCard(
+      padding: EdgeInsets.zero,
       child: Container(
         decoration: BoxDecoration(
           border: BorderDirectional(start: BorderSide(color: pending ? attOrange : color, width: 4)),
         ),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Container(
@@ -231,12 +231,11 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
     final shown = _status == null ? done : done.where((l) => l.status == _status).toList();
     return RefreshIndicator(
       onRefresh: _load,
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 880),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+      child: LayoutBuilder(builder: (context, c) {
+          final side = ProPage.side(c.maxWidth), wide = c.maxWidth >= 760;
+          final gap = SizedBox(width: wide ? 16 : 8);
+          return ListView(
+            padding: EdgeInsets.fromLTRB(side, wide ? 20 : 10, side, 24),
             children: [
               // 🔢 کورتە و فلتەر: چاوەڕوان / پەسەندکراو / ڕەتکراو
               Row(children: [
@@ -257,7 +256,7 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
                     },
                   ),
                 ),
-                const SizedBox(width: 8),
+                gap,
                 Expanded(
                   child: AttKpiTile(
                     key: const ValueKey('leaves-approved'),
@@ -269,7 +268,7 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
                     onTap: () => _showHistory('approved'),
                   ),
                 ),
-                const SizedBox(width: 8),
+                gap,
                 Expanded(
                   child: AttKpiTile(
                     key: const ValueKey('leaves-history'),
@@ -293,29 +292,29 @@ class _LeavesTabState extends State<LeavesTab> with AutomaticKeepAliveClientMixi
                   ),
                 ),
               ]),
-              const SizedBox(height: 12),
-              const SizedBox(height: 8),
+              SizedBox(height: wide ? 14 : 12),
               if (_error)
-                attErrorView('نەتوانرا بار بکرێت', _load)
+                attErrorView('نەتوانرا بار بکرێت', _load, card: true)
               else if (items == null)
                 const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
               else if (items.isEmpty)
                 attEmptyView(Icons.event_available_rounded,
-                    _history ? 'هیچ مۆڵەتێک تۆمار نەکراوە' : 'هیچ داوای مۆڵەتێکی چاوەڕوان نییە')
+                    _history ? 'هیچ مۆڵەتێک تۆمار نەکراوە' : 'هیچ داوای مۆڵەتێکی چاوەڕوان نییە',
+                    hint: 'بۆ دانی مۆڵەت: لە لیستی ئامادەنەبوون دەست لە ناوی کەسەکە بدە، پاشان «زیادکردنی مۆڵەت».',
+                    card: true)
               else ...[
                 if (pending.isNotEmpty && _status == null) ...[
                   _groupTitle('چاوەڕوانی بڕیار (${pending.length})', attOrange),
-                  attCardGrid([for (final l in pending) _card(l)]),
+                  attCardGrid([for (final l in pending) _card(l)], gap: wide ? 12 : 10, even: true),
                 ],
                 if (shown.isNotEmpty) ...[
                   _groupTitle('بڕیار دراوە (${shown.length})', AppColors.muted),
-                  attCardGrid([for (final l in shown) _card(l)]),
+                  attCardGrid([for (final l in shown) _card(l)], gap: wide ? 12 : 10, even: true),
                 ],
               ],
             ],
-          ),
-        ),
-      ),
+          );
+        }),
     );
   }
 }

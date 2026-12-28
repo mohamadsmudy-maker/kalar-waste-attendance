@@ -12,6 +12,7 @@ import '../../services/file_export.dart';
 import '../../services/import_lists.dart';
 import '../../services/staff_import.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 import 'excel_import_screen.dart';
@@ -24,8 +25,8 @@ class ExcelListsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: AppColors.paper,
-        appBar: AppBar(title: const Text('لیستەکان بە Excel')),
-        body: const ProPage(maxWidth: 900, children: [SizedBox(height: 16), ExcelListsPanel()]),
+        appBar: ProBar(title: const ProBarTitle('لیستەکان بە Excel', subtitle: 'دابەزاندن و نوێکردنەوەی هەموو لیستەکان')),
+        body: const ProPage(children: [ExcelListsPanel()]),
       );
 }
 
@@ -171,107 +172,92 @@ class _ExcelListsPanelState extends State<ExcelListsPanel> {
       '${t.day}/${t.month}/${t.year} ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const ProHint(
-        'بۆ دەستپێکردنی زۆنێکی نوێ بەم ڕیزە پڕیان بکەرەوە. هەر لیستێک: دابەزێنە، لە Excel بیگۆڕە، پاشان «نوێکردنەوە». '
-        'پێش تۆمارکردن هەموو گۆڕانکارییەک پیشانت دەدرێت.',
-        icon: Icons.tips_and_updates_rounded,
-      ),
-      const SizedBox(height: 12),
-      for (final (i, l) in excelLists.indexed) ...[if (i > 0) const SizedBox(height: 12), _card(i + 1, l)],
-    ],
-  );
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        final wide = c.maxWidth >= 1000;
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ProCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: const ProHint(
+              'بۆ دەستپێکردنی زۆنێکی نوێ بەم ڕیزە پڕیان بکەرەوە. هەر لیستێک: دابەزێنە، لە Excel بیگۆڕە، پاشان «نوێکردنەوە». '
+              'پێش تۆمارکردن هەموو گۆڕانکارییەک پیشانت دەدرێت.',
+              icon: Icons.tips_and_updates_rounded,
+            ),
+          ),
+          SizedBox(height: wide ? 16 : 12),
+          ProGrid(minWidth: 480, maxCols: 2, gap: wide ? 16 : 12, children: [
+            for (final (i, l) in excelLists.indexed) _card(i + 1, l, stacked: c.maxWidth < 560),
+          ]),
+        ]);
+      });
 
-  Widget _card(int n, ExcelList l) {
+  Widget _card(int n, ExcelList l, {required bool stacked}) {
     final last = _last[l.table];
     final busy = _busy == l.key;
-    final info = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: AppColors.brand.withValues(alpha: .1),
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-          child: Icon(l.icon, color: AppColors.brand),
+    final when = Row(children: [
+      Icon(last == null ? Icons.history_toggle_off_rounded : Icons.history_rounded, size: 16, color: AppColors.muted),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(
+          last == null
+              ? 'هێشتا بە Excel نوێ نەکراوەتەوە'
+              : 'دوایین نوێکردنەوە: ${_when(last.$1)}${last.$2.isEmpty ? '' : ' — ${last.$2}'}',
+          key: ValueKey('excel-last-${l.key}'),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '$n. ${l.title}',
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: AppColors.ink),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                l.columns,
-                style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, height: 1.5),
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Icon(last == null ? Icons.history_toggle_off_rounded : Icons.history_rounded, size: 15, color: AppColors.muted),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      last == null
-                          ? 'هێشتا بە Excel نوێ نەکراوەتەوە'
-                          : 'دوایین نوێکردنەوە: ${_when(last.$1)}${last.$2.isEmpty ? '' : ' — ${last.$2}'}',
-                      key: ValueKey('excel-last-${l.key}'),
-                      style: TextStyle(fontSize: AppText.xs, color: AppColors.muted, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
+      ),
+    ]);
+    final download = OutlinedButton.icon(
+      key: ValueKey('excel-download-${l.key}'),
+      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+      onPressed: busy ? null : () => _download(l),
+      icon: busy
+          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+          : const Icon(Icons.download_rounded, size: 19),
+      label: const Text('دابەزاندن', style: TextStyle(fontWeight: FontWeight.w800)),
     );
-    final buttons = Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      alignment: WrapAlignment.end,
-      children: [
-        OutlinedButton.icon(
-          key: ValueKey('excel-download-${l.key}'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-          onPressed: busy ? null : () => _download(l),
-          icon: busy
-              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.download_rounded, size: 19),
-          label: const Text('دابەزاندن', style: TextStyle(fontWeight: FontWeight.w800)),
-        ),
-        FilledButton.icon(
-          key: ValueKey('excel-update-${l.key}'),
-          style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-          onPressed: busy ? null : () => _update(l),
-          icon: const Icon(Icons.upload_file_rounded, size: 19),
-          label: const Text('نوێکردنەوە', style: TextStyle(fontWeight: FontWeight.w800)),
-        ),
-      ],
+    final update = FilledButton.icon(
+      key: ValueKey('excel-update-${l.key}'),
+      style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+      onPressed: busy ? null : () => _update(l),
+      icon: const Icon(Icons.upload_file_rounded, size: 19),
+      label: const Text('نوێکردنەوە', style: TextStyle(fontWeight: FontWeight.w800)),
     );
     return ProCard(
       key: ValueKey('excel-list-${l.key}'),
       padding: const EdgeInsets.all(16),
-      // پان: دوگمەکان لە تەنیشت نووسینەکە؛ تەسک: لە خوارەوە
-      child: LayoutBuilder(
-        builder: (context, c) => c.maxWidth >= 640
-            ? Row(
-                children: [
-                  Expanded(child: info),
-                  const SizedBox(width: 12),
-                  buttons,
-                ],
-              )
-            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [info, const SizedBox(height: 12), buttons]),
-      ),
+      // دوگمەکان هەمیشە لە خوارەوە، تا کارتەکانی هەمان ڕیز ڕێک بن
+      child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ProIcon(l.icon, size: 44),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('$n. ${l.title}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: AppColors.ink)),
+              const SizedBox(height: 2),
+              Text(l.columns, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, height: 1.5)),
+            ]),
+          ),
+        ]),
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const SizedBox(height: 12),
+          Divider(height: 1, color: AppColors.line),
+          const SizedBox(height: 12),
+          if (stacked) ...[
+            when,
+            const SizedBox(height: 12),
+            Row(children: [Expanded(child: download), const SizedBox(width: 10), Expanded(child: update)]),
+          ] else
+            Row(children: [
+              Expanded(child: when),
+              const SizedBox(width: 12),
+              download,
+              const SizedBox(width: 8),
+              update,
+            ]),
+        ]),
+      ]),
     );
   }
 }

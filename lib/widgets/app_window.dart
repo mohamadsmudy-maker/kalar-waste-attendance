@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import 'app_sheet.dart';
 import 'min_box.dart';
+import 'pro_frame.dart';
 import 'pro_ui.dart';
 
 /// 📄 لیست و زانیاری: هەمان ناوەڕۆکی پەنجەرە، بەڵام وەک پەیجێکی تەواو (نەک پەنجەرەی بچووک)
@@ -63,31 +64,9 @@ class AppPageFrame extends StatelessWidget {
           textDirection: TextDirection.rtl,
           child: Scaffold(
             backgroundColor: wide ? AppColors.paper : AppColors.surface,
-            appBar: AppBar(
+            appBar: ProBar(
               titleSpacing: 4,
-              title: Row(children: [
-                if (icon != null) ...[
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: Color.lerp(accent ?? AppColors.brand, Colors.white, .12),
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      border: Border.all(color: Colors.white24),
-                    ),
-                    child: Icon(icon, color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(title, key: titleKey, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
-                if (subtitle?.isNotEmpty ?? false)
-                  Text(subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF), fontWeight: FontWeight.w600)),
-              ])),
-              ]),
+              title: ProBarTitle(title, titleKey: titleKey, subtitle: subtitle, icon: icon, color: accent, start: true),
               actions: [if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(end: 12), child: Center(child: trailing))],
             ),
             body: Align(

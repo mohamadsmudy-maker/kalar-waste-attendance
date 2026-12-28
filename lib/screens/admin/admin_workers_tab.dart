@@ -301,9 +301,10 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
       onRefresh: _load,
       child: LayoutBuilder(builder: (context, c) {
         final wide = c.maxWidth >= 760;
-        final cols = c.maxWidth >= 1250 ? 3 : (wide ? 2 : 1);
+        final cols = c.maxWidth >= 1200 ? 3 : (wide ? 2 : 1);
         return attStickyList(
-          side: wide ? 22 : 12,
+          side: ProPage.side(c.maxWidth),
+          topPad: wide ? 20 : 12,
           top: [
             // ── سەرپەڕە ──
             _WorkersHero(
@@ -339,11 +340,14 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
             ),
           ],
           sticky: [
-            // ── تیمەکان ──
-            SizedBox(
-              height: 44,
-              child: ListView(scrollDirection: Axis.horizontal, children: [
-                _TeamPill(
+            // ── تیمەکان و گەڕان ──
+            ProFilterRow(
+              search: ProSearch(
+                hint: 'گەڕان بە ناو یان ژمارە…',
+                onChanged: (v) => setState(() => _q = v.trim()),
+              ),
+              filters: [
+                ProPill(
                   label: 'هەموو',
                   icon: Icons.apps_rounded,
                   count: count(_allKey),
@@ -351,19 +355,14 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
                   onTap: () => setState(() => _team = _allKey),
                 ),
                 for (final t in widget.teams)
-                  _TeamPill(
+                  ProPill(
                     label: t.name,
-                    icon: switch (t.key) {
-                      'supervisors' => Icons.badge_rounded,
-                      'compactor' => Icons.local_shipping_rounded,
-                      'market' => Icons.storefront_rounded,
-                      _ => Icons.cleaning_services_rounded,
-                    },
+                    icon: teamIcon(t.key),
                     count: count(t.key),
                     selected: _team == t.key,
                     onTap: () => setState(() => _team = t.key),
                   ),
-                _TeamPill(
+                ProPill(
                   label: 'ئیدارە',
                   icon: Icons.business_center_rounded,
                   count: count(_staffKey),
@@ -373,63 +372,41 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
                     _job = '';
                   }),
                 ),
-              ]),
-            ),
-            const SizedBox(height: 12),
-            // ── گەڕان ──
-            TextField(
-              decoration: InputDecoration(
-                isDense: true,
-                filled: true,
-                fillColor: AppColors.surface,
-                prefixIcon: const Icon(Icons.search_rounded),
-                hintText: 'گەڕان بە ناو یان ژمارە…',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide.none),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  borderSide: BorderSide(color: AppColors.line),
-                ),
-              ),
-              onChanged: (v) => setState(() => _q = v.trim()),
+              ],
             ),
             const SizedBox(height: 8),
-            // ── پیشە + لابراوەکان (یەک ڕیزی خشۆک) ──
-            SizedBox(
-              height: 40,
-              child: ListView(scrollDirection: Axis.horizontal, children: [
-                if (_team != _staffKey)
-                  for (final (j, label) in const [
-                    ('', 'هەموو'),
-                    ('worker', 'کرێکار'),
-                    ('driver', 'شۆفێر'),
-                    ('supervisor', 'چاودێر'),
-                    ('staff', 'ستاف'),
-                  ])
-                    if (j.isEmpty || jobCount(j) > 0)
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 6),
-                        child: _JobFilter(
-                          label: '$label ${jobCount(j)}',
-                          selected: _job == j,
-                          onTap: () => setState(() => _job = j),
-                        ),
-                      ),
-                FilterChip(
-                  avatar: Icon(_inactive ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                      size: 18, color: _inactive ? Colors.white : null),
-                  label: const Text('لابراوەکانیش'),
-                  selected: _inactive,
-                  showCheckmark: false,
-                  onSelected: (v) {
-                    setState(() {
-                      _inactive = v;
-                      _all = null;
-                    });
-                    _load();
-                  },
-                ),
-              ]),
-            ),
+            // ── پیشە + لابراوەکان ──
+            ProFilterRow(filters: [
+              if (_team != _staffKey)
+                for (final (j, label) in const [
+                  ('', 'هەموو پیشەکان'),
+                  ('worker', 'کرێکار'),
+                  ('driver', 'شۆفێر'),
+                  ('supervisor', 'چاودێر'),
+                  ('staff', 'ستاف'),
+                ])
+                  if (j.isEmpty || jobCount(j) > 0)
+                    ProPill(
+                      dense: true,
+                      label: label,
+                      count: j.isEmpty ? null : jobCount(j),
+                      selected: _job == j,
+                      onTap: () => setState(() => _job = j),
+                    ),
+              ProPill(
+                dense: true,
+                icon: _inactive ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                label: 'لابراوەکانیش',
+                selected: _inactive,
+                onTap: () {
+                  setState(() {
+                    _inactive = !_inactive;
+                    _all = null;
+                  });
+                  _load();
+                },
+              ),
+            ]),
           ],
           body: [
             if (_error)
@@ -444,9 +421,9 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
                 physics: const NeverScrollableScrollPhysics(),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: cols,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  mainAxisExtent: 118,
+                  mainAxisSpacing: wide ? 12 : 10,
+                  crossAxisSpacing: wide ? 12 : 10,
+                  mainAxisExtent: 112,
                 ),
                 itemCount: items.length,
                 itemBuilder: (context, i) {
@@ -508,20 +485,11 @@ class _WorkersHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget stat(String label, String value) => Padding(
-          padding: const EdgeInsetsDirectional.only(end: 24),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(label, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.sm)),
-            Text(value,
-                style: TextStyle(
-                    fontFamily: AppTheme.display,
-                    fontFamilyFallback: AppTheme.fallback,
-                    color: Colors.white,
-                    fontSize: AppText.h2,
-                    fontWeight: FontWeight.w800,
-                    height: 1.35)),
-          ]),
-        );
+    final stats = [
+      ProHeroStat('کەسی چالاک', '$active', dot: ProHero.good),
+      if (total != active) ProHeroStat('لابراو', '${total - active}', dot: const Color(0xFFFF9C8F)),
+      for (final (l, v) in salaries) ProHeroStat(l, v),
+    ];
     final add = FilledButton.icon(
       key: const ValueKey('workers-add'),
       style: FilledButton.styleFrom(
@@ -568,143 +536,63 @@ class _WorkersHero extends StatelessWidget {
             onPressed: onImport,
             icon: const Icon(Icons.upload_file_rounded),
           );
-    final head = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: AlignmentDirectional.centerStart,
-        child: Text(title,
-            maxLines: 1,
-            style: TextStyle(fontFamily: AppTheme.display, color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w800)),
-      ),
-      const SizedBox(height: 8),
-      Wrap(runSpacing: 8, children: [
-        stat('کەسی چالاک', '$active'),
-        if (total != active) stat('لابراو', '${total - active}'),
-        for (final (l, v) in salaries) stat(l, v),
-      ]),
-    ]);
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(gradient: AppColors.emblemGradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
-      child: LayoutBuilder(builder: (context, c) {
-        if (c.maxWidth >= 860) {
-          // کۆمپیوتەر: ژمارەکان و دوگمەکان لە یەک ڕیزدا
-          return Row(children: [
-            Expanded(child: head),
-            const SizedBox(width: 16),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-              Row(mainAxisSize: MainAxisSize.min, children: [?update, const SizedBox(width: 8), excel, const SizedBox(width: 8), add]),
-              if (accounts != null || docs != null) ...[
-                const SizedBox(height: 8),
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  ?docs,
-                  if (accounts != null && docs != null) const SizedBox(width: 8),
-                  ?accounts,
-                ]),
-              ],
+    final head = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Text(title,
+          maxLines: 1,
+          style: TextStyle(
+              fontFamily: AppTheme.display,
+              fontFamilyFallback: AppTheme.fallback,
+              color: Colors.white,
+              fontSize: AppText.h2,
+              fontWeight: FontWeight.w800)),
+    );
+    return LayoutBuilder(builder: (context, c) {
+      if (c.maxWidth >= 860) {
+        // کۆمپیوتەر: ناو و دوگمەکان لە سەرەوە، ژمارەکان لە ژێریان
+        return ProHero(
+          mark: true,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(child: head),
+              const SizedBox(width: 16),
+              ?accounts,
+              if (docs != null) ...[const SizedBox(width: 8), docs],
+              const SizedBox(width: 8),
+              ?update,
+              const SizedBox(width: 6),
+              excel,
+              const SizedBox(width: 12),
+              add,
             ]),
-          ]);
-        }
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: head), ?update, const SizedBox(width: 6), excel]),
+            const SizedBox(height: 16),
+            Row(children: [
+              for (final (i, x) in stats.indexed) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: x)],
+            ]),
+          ]),
+        );
+      }
+      return ProHero(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [Expanded(child: head), ?update, const SizedBox(width: 6), excel]),
+          const SizedBox(height: 12),
+          for (var i = 0; i < stats.length; i += 2) ...[
+            if (i > 0) const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: stats[i]),
+              if (i + 1 < stats.length) ...[const SizedBox(width: 8), Expanded(child: stats[i + 1])],
+            ]),
+          ],
           const SizedBox(height: 14),
           add,
           if (accounts != null) ...[const SizedBox(height: 8), accounts],
           if (docs != null) ...[const SizedBox(height: 8), docs],
-        ]);
-      }),
-    );
+        ]),
+      );
+    });
   }
-}
-
-/// دوگمەی تیم لەگەڵ ژمارە
-class _TeamPill extends StatelessWidget {
-  const _TeamPill({
-    required this.label,
-    required this.icon,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-    this.dot,
-  });
-
-  /// خاڵی دۆخ (بۆ نموونە پرتەقاڵی = لیستی نەنێردراو)
-  final Color? dot;
-
-  final String label;
-  final IconData icon;
-  final int count;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsetsDirectional.only(end: 8),
-        child: Material(
-          color: selected ? AppColors.brand : AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            onTap: onTap,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(color: selected ? AppColors.brand : AppColors.line),
-              ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: 18, color: selected ? Colors.white : AppColors.brand),
-                if (dot != null)
-                  Container(
-                    margin: const EdgeInsetsDirectional.only(start: 4),
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: dot,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: selected ? Colors.white : Colors.transparent, width: 1.2),
-                    ),
-                  ),
-                const SizedBox(width: 6),
-                Text(label,
-                    style: TextStyle(fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.ink)),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: selected ? Colors.white24 : AppColors.brand.withValues(alpha: .10),
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Text('$count',
-                      style: TextStyle(
-                          fontSize: AppText.sm, fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.brand)),
-                ),
-              ]),
-            ),
-          ),
-        ),
-      );
-}
-
-/// فلتەری پیشە (بچووک)
-class _JobFilter extends StatelessWidget {
-  const _JobFilter({required this.label, required this.selected, required this.onTap});
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        showCheckmark: false,
-        onSelected: (_) => onTap(),
-        labelStyle: TextStyle(fontWeight: FontWeight.w700, color: selected ? Colors.white : AppColors.ink),
-        selectedColor: AppColors.brand,
-        backgroundColor: AppColors.surface,
-        side: BorderSide(color: selected ? AppColors.brand : AppColors.line),
-      );
 }
 
 /// کارتی کەسێک: ڕەنگی پیشە لە لای ڕاست، وێنە، ناو، شەفت و مووچە

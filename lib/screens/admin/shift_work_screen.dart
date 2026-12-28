@@ -8,7 +8,8 @@ import '../../services/attendance_service.dart';
 import '../../services/server_clock.dart';
 import '../../services/shift_work.dart';
 import '../../theme.dart';
-import '../../widgets/pro_ui.dart' show ProTag;
+import '../../widgets/pro_frame.dart';
+import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 import 'shift_work_entry_screen.dart';
 import 'shift_work_kinds.dart';
@@ -106,18 +107,30 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
   Widget build(BuildContext context) {
     final data = _data;
     final canAdd = data != null && !data.closed;
+    final desk = ProDesk.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('کۆنترۆڵی شەفت'),
+      appBar: ProBar(
+        title: const ProBarTitle('کۆنترۆڵی شەفت', subtitle: 'ئێوارانی لە ناکاو و ڕۆژانی شوێنی تر'),
         actions: [
           IconButton(
             tooltip: 'جۆرەکانی کار و نرخ',
             onPressed: () => showWorkKinds(context, widget.service),
             icon: const Icon(Icons.tune_rounded),
           ),
+          // کۆمپیوتەر: دوگمەکە لە سەرپەڕەدایە و هیچ کارتێک داناپۆشێت
+          if (desk && canAdd) ...[
+            const SizedBox(width: 6),
+            FilledButton.icon(
+              key: const ValueKey('shift-add'),
+              onPressed: _add,
+              icon: const Icon(Icons.add_rounded, size: 20),
+              label: const Text('تۆمارکردنی ئیش'),
+            ),
+            const SizedBox(width: 4),
+          ],
         ],
       ),
-      floatingActionButton: canAdd
+      floatingActionButton: canAdd && !desk
           ? FloatingActionButton.extended(
               key: const ValueKey('shift-add'),
               backgroundColor: AppColors.fill(AppColors.brand),
@@ -129,131 +142,105 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
           : null,
       body: RefreshIndicator(
         onRefresh: _load,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 980),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 100),
-              children: [
-                _monthBar(data),
-                const SizedBox(height: 10),
-                if (_error != null)
-                  attErrorView(_error!, _load)
-                else if (data == null)
-                  const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator()))
-                else ...[
-                  _summary(data),
-                  if (data.closed) ...[
-                    const SizedBox(height: 10),
-                    AttSheetFrame.info('مانگەکە داخراوە: تەنها بینین. بۆ گۆڕین، سەرەتا بیکەرەوە.',
-                        color: AppColors.warn, icon: Icons.lock_rounded),
-                  ],
-                  const SizedBox(height: 12),
-                  if (data.rows.isEmpty) _empty(canAdd) else ..._list(data),
-                ],
+        child: LayoutBuilder(builder: (context, c) {
+          final wide = c.maxWidth >= 860;
+          final gap = SizedBox(height: wide ? 16 : 12);
+          return ProPage(bottom: desk ? 28 : 100, children: [
+            if (wide) _summary(data, wide: true) else _monthBar(data),
+            gap,
+            if (_error != null)
+              attErrorView(_error!, _load, card: true)
+            else if (data == null)
+              const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator()))
+            else ...[
+              if (!wide) ...[_summary(data), gap],
+              if (data.closed) ...[
+                AttSheetFrame.info('مانگەکە داخراوە: تەنها بینین. بۆ گۆڕین، سەرەتا بیکەرەوە.',
+                    color: AppColors.warn, icon: Icons.lock_rounded),
+                gap,
               ],
-            ),
-          ),
-        ),
+              if (data.rows.isEmpty) _empty(canAdd) else ..._list(data, wide),
+            ],
+          ]);
+        }),
       ),
     );
   }
 
-  Widget _monthBar(ShiftMonth? data) {
-    final next = DateTime(_month.year, _month.month + 1);
-    return Container(
-      height: 50,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Row(children: [
-        IconButton(tooltip: 'مانگی پێشوو', onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_right_rounded)),
-        Expanded(
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(data?.closed == true ? Icons.lock_rounded : Icons.calendar_month_rounded, size: 18, color: AppColors.brand),
-            const SizedBox(width: 6),
-            Text('مانگی ${_month.month}/${_month.year}',
-                style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
-          ]),
-        ),
-        IconButton(
-            tooltip: 'مانگی دواتر',
-            onPressed: next.isAfter(_today) ? null : () => _shiftMonth(1),
-            icon: const Icon(Icons.chevron_left_rounded)),
-      ]),
-    );
-  }
+  Widget _monthBar(ShiftMonth? data, {bool onDark = false}) => ProMonthBar(
+        month: _month,
+        onShift: _shiftMonth,
+        locked: data?.closed == true,
+        canNext: !DateTime(_month.year, _month.month + 1).isAfter(_today),
+        onDark: onDark,
+      );
 
-  Widget _summary(ShiftMonth data) {
-    final people = {for (final r in data.rows) r.workerId}.length;
-    final days = {for (final r in data.rows) r.date}.length;
-    final evening = data.rows.where((r) => r.shift == 'evening').length;
-    final morning = data.rows.length - evening;
-    Widget stat(String label, int value, IconData icon) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-            decoration: BoxDecoration(
-              color: const Color(0x1AFFFFFF),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: const Color(0x29FFFFFF)),
-            ),
-            child: Column(children: [
-              Icon(icon, size: 16, color: AppColors.goldSoft),
-              const SizedBox(height: 2),
-              Text('$value', style: const TextStyle(color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w900)),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(label, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.xs, height: 1.3)),
-              ),
-            ]),
-          ),
-        );
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppRadius.xl), gradient: AppColors.gradient),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('کۆی پارەی ئیشی شەفت لەم مانگەدا', style: TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.md)),
-        Text('${AttendanceService.money(data.money)}\u00A0د.',
+  /// کۆی مانگ. شاشەی پان: مانگ، پارە و ژمارەکان لە یەک ڕیزدان (کاتی بارکردنیش مانگەکە دیارە)
+  Widget _summary(ShiftMonth? data, {bool wide = false}) {
+    final rows = data?.rows ?? const <ShiftEntry>[];
+    final evening = rows.where((r) => r.shift == 'evening').length;
+    String n(int v) => data == null ? '—' : '$v';
+    final stats = [
+      ProHeroStat('کەس', n({for (final r in rows) r.workerId}.length), icon: Icons.groups_rounded),
+      ProHeroStat('ڕۆژ', n({for (final r in rows) r.date}.length), icon: Icons.event_rounded),
+      ProHeroStat('ئێواران', n(evening), icon: Icons.nights_stay_rounded),
+      ProHeroStat('بەیانیان', n(rows.length - evening), icon: Icons.wb_sunny_rounded),
+    ];
+    final total = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      const Text('کۆی پارەی ئیشی شەفت لەم مانگەدا', style: TextStyle(color: ProHero.soft, fontSize: AppText.md)),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(data == null ? '—' : '${AttendanceService.money(data.money)}\u00A0د.',
             key: const ValueKey('shift-money'),
+            maxLines: 1,
             style: TextStyle(
                 fontFamily: AppTheme.display, color: Colors.white, fontSize: AppText.h1, fontWeight: FontWeight.w900, height: 1.4)),
-        const SizedBox(height: 10),
-        Row(children: [
-          stat('کەس', people, Icons.groups_rounded),
-          const SizedBox(width: 8),
-          stat('ڕۆژ', days, Icons.event_rounded),
-          const SizedBox(width: 8),
-          stat('ئێواران', evening, Icons.nights_stay_rounded),
-          const SizedBox(width: 8),
-          stat('بەیانیان', morning, Icons.wb_sunny_rounded),
+      ),
+    ]);
+    if (!wide) {
+      return ProHero(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          total,
+          const SizedBox(height: 10),
+          ProGrid(minWidth: 120, maxCols: 4, minCols: 2, gap: 8, even: true, children: stats),
         ]),
+      );
+    }
+    return ProHero(
+      mark: true,
+      child: Row(children: [
+        SizedBox(width: 260, child: _monthBar(data, onDark: true)),
+        const SizedBox(width: 24),
+        Expanded(flex: 4, child: total),
+        const SizedBox(width: 16),
+        Expanded(
+          flex: 6,
+          child: Row(children: [
+            for (final (i, x) in stats.indexed) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: x)],
+          ]),
+        ),
       ]),
     );
   }
 
-  Widget _empty(bool canAdd) => Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          border: Border.all(color: AppColors.line),
-        ),
+  Widget _empty(bool canAdd) => ProCard(
+        padding: const EdgeInsets.all(24),
         child: Column(children: [
-          Icon(Icons.swap_horiz_rounded, size: 46, color: AppColors.brand),
-          const SizedBox(height: 8),
+          const ProIcon(Icons.swap_horiz_rounded, size: 56),
+          const SizedBox(height: 12),
           const Text('لەم مانگەدا هیچ تۆمار نەکراوە',
               textAlign: TextAlign.center, style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 12),
-          _hint(Icons.nights_stay_rounded, AppColors.info, 'ئێوارانی لە ناکاو',
-              'گەڵابە یان تەنکەر بە ئێوارە دەچێت: ڕیزێکی خۆی لە لیستی ئێواران دەگرێت.'),
-          const SizedBox(height: 8),
-          _hint(Icons.swap_horiz_rounded, AppColors.warn, 'چەند ڕۆژێک لە شوێنێکی تر',
-              'بۆ نموونە 4 ڕۆژ کابیسە و ئەوانی تر سەر جادە: هەر یەکە بە نرخی خۆی. '
-                  'ئەگەر چاودێر بە «جێگرەوە دابنێ» هێنابێتی، خۆی لێرە دەردەکەوێت.'),
+          const SizedBox(height: 16),
+          ProGrid(minWidth: 380, maxCols: 2, gap: 16, children: [
+            _hint(Icons.nights_stay_rounded, AppColors.info, 'ئێوارانی لە ناکاو',
+                'گەڵابە یان تەنکەر بە ئێوارە دەچێت: ڕیزێکی خۆی لە لیستی ئێواران دەگرێت.'),
+            _hint(Icons.swap_horiz_rounded, AppColors.warn, 'چەند ڕۆژێک لە شوێنێکی تر',
+                'بۆ نموونە 4 ڕۆژ کابیسە و ئەوانی تر سەر جادە: هەر یەکە بە نرخی خۆی. '
+                    'ئەگەر چاودێر بە «جێگرەوە دابنێ» هێنابێتی، خۆی لێرە دەردەکەوێت.'),
+          ]),
           if (canAdd) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             FilledButton.icon(onPressed: _add, icon: const Icon(Icons.add_rounded), label: const Text('تۆمارکردنی ئیش')),
           ],
         ]),
@@ -273,32 +260,42 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
         ],
       );
 
-  List<Widget> _list(ShiftMonth data) {
+  List<Widget> _list(ShiftMonth data, bool wide) {
     final rows = _rows;
+    final view = SegmentedButton<bool>(
+      segments: const [
+        ButtonSegment(value: false, label: Text('ڕۆژ بە ڕۆژ'), icon: Icon(Icons.view_day_rounded)),
+        ButtonSegment(value: true, label: Text('کەس بە کەس'), icon: Icon(Icons.person_rounded)),
+      ],
+      selected: {_byPerson},
+      onSelectionChanged: (s) => setState(() => _byPerson = s.first),
+    );
+    final shifts = ProFilterRow(filters: [
+      for (final (k, label) in const [(null, 'هەردوو شەفت'), ('evening', 'ئێواران'), ('morning', 'بەیانیان')])
+        ProPill(
+          icon: k == null ? Icons.apps_rounded : shiftIcon(k),
+          label: label,
+          selected: _shift == k,
+          onTap: () => setState(() => _shift = k),
+        ),
+    ]);
     return [
-      SegmentedButton<bool>(
-        segments: const [
-          ButtonSegment(value: false, label: Text('ڕۆژ بە ڕۆژ'), icon: Icon(Icons.view_day_rounded)),
-          ButtonSegment(value: true, label: Text('کەس بە کەس'), icon: Icon(Icons.person_rounded)),
-        ],
-        selected: {_byPerson},
-        onSelectionChanged: (s) => setState(() => _byPerson = s.first),
-      ),
-      const SizedBox(height: 8),
-      Wrap(spacing: 8, children: [
-        for (final (k, label) in const [(null, 'هەردوو شەفت'), ('evening', 'ئێواران'), ('morning', 'بەیانیان')])
-          ChoiceChip(label: Text(label), selected: _shift == k, onSelected: (_) => setState(() => _shift = k)),
-      ]),
-      const SizedBox(height: 8),
+      if (wide)
+        Row(children: [Expanded(child: shifts), const SizedBox(width: 16), view])
+      else ...[
+        view,
+        const SizedBox(height: 10),
+        shifts,
+      ],
+      const SizedBox(height: 14),
       if (rows.isEmpty)
-        attEmptyView(Icons.filter_alt_off_rounded, 'هیچ تۆمارێک بۆ ئەم فلتەرە نییە')
-      else if (_byPerson)
-        ..._people(data, rows)
+        attEmptyView(Icons.filter_alt_off_rounded, 'هیچ تۆمارێک بۆ ئەم فلتەرە نییە', card: true)
       else
-        ..._days(data, rows),
+        attCardGrid(_byPerson ? _people(rows) : _days(data, rows), gap: wide ? 16 : 12, minWidth: 420, even: true),
     ];
   }
 
+  /// هەر ڕۆژێک یەک کارت: کارەکانی ئەو ڕۆژە لە ژێر یەکدان
   List<Widget> _days(ShiftMonth data, List<ShiftEntry> rows) {
     final byDay = <DateTime, List<ShiftEntry>>{};
     for (final r in rows) {
@@ -306,18 +303,24 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
     }
     final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
     return [
-      for (final d in days) ...[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
-          child: Row(children: [
-            Text('${attWeekday(d)} ${d.day}/${d.month}',
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.md)),
-            const Spacer(),
-            Text('${byDay[d]!.length} کەس', style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
+      for (final d in days)
+        ProCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(
+                child: Text('${attWeekday(d)} ${d.day}/${d.month}',
+                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+              ),
+              Text('${byDay[d]!.length} کەس', style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
+            ]),
+            for (final g in _groups(byDay[d]!)) ...[
+              const SizedBox(height: 10),
+              Divider(height: 1, color: AppColors.line),
+              const SizedBox(height: 12),
+              _group(data, g),
+            ],
           ]),
         ),
-        for (final g in _groups(byDay[d]!)) _groupCard(data, g),
-      ],
     ];
   }
 
@@ -334,28 +337,15 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
       });
   }
 
-  Widget _groupCard(ShiftMonth data, List<ShiftEntry> g) {
+  Widget _group(ShiftMonth data, List<ShiftEntry> g) {
     final first = g.first;
     final color = shiftColor(first.shift);
     final closed = data.closed;
     final notes = {for (final r in g) if (r.note != null) r.note!};
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.md)),
-            child: Icon(shiftIcon(first.shift), color: color, size: 20),
-          ),
-          const SizedBox(width: 10),
+          ProIcon(shiftIcon(first.shift), color: color),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(first.title, style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -392,8 +382,7 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
           const SizedBox(height: 6),
           Text(notes.join('، '), style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
         ],
-      ]),
-    );
+      ]);
   }
 
   void _info(ShiftEntry r) => attShowInfo(
@@ -407,7 +396,7 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
       '${r.auto ? '\n\nخۆکار لە لیستی ئامادەبوونەوە هاتووە. بۆ گۆڕینی کارەکە یان نرخەکەی، '
               'هەمان ڕۆژ بە «تۆمارکردنی ئیش» تۆمار بکە.' : ''}');
 
-  List<Widget> _people(ShiftMonth data, List<ShiftEntry> rows) {
+  List<Widget> _people(List<ShiftEntry> rows) {
     final totals = ShiftMonth(rows: rows).totals;
     final byPerson = <int, List<ShiftTotal>>{};
     for (final t in totals) {
@@ -417,25 +406,23 @@ class _ShiftWorkScreenState extends State<ShiftWorkScreen> {
     final people = byPerson.values.toList()..sort((a, b) => money(b).compareTo(money(a)));
     return [
       for (final list in people)
-        Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.line),
-          ),
+        ProCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Expanded(child: Text(list.first.name, style: const TextStyle(fontWeight: FontWeight.w900))),
+              Expanded(
+                child: Text(list.first.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
+              ),
+              const SizedBox(width: 12),
               Text('${AttendanceService.money(money(list))} د.',
-                  style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.brand)),
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: AppColors.fg(AppColors.brand))),
             ]),
             for (final t in list) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 10),
+              Divider(height: 1, color: AppColors.line),
+              const SizedBox(height: 10),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(shiftIcon(t.shift), size: 16, color: shiftColor(t.shift)),
-                const SizedBox(width: 6),
+                Icon(shiftIcon(t.shift), size: 18, color: AppColors.fg(shiftColor(t.shift))),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${t.title}${t.auto ? ' (جێگرەوە)' : ''} — ${t.days.length} ڕۆژ × ${AttendanceService.money(t.salary)} ÷ 30'

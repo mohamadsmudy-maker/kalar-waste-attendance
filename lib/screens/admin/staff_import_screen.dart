@@ -11,6 +11,7 @@ import '../../services/file_export.dart';
 import '../../services/staff_import.dart';
 import '../../services/xlsx_reader.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 
@@ -120,7 +121,7 @@ class _StaffImportScreenState extends State<StaffImportScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('نوێکردنەوەی کارمەندان بە Excel', style: TextStyle(fontWeight: FontWeight.w900))),
+        appBar: ProBar(title: const ProBarTitle('نوێکردنەوەی کارمەندان بە Excel')),
         bottomNavigationBar: plan == null || plan.changes.isEmpty
             ? null
             : SafeArea(

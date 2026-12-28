@@ -16,6 +16,7 @@ import '../services/neighborhood_service.dart';
 import '../services/attendance_point_service.dart';
 import '../services/attendance_service.dart';
 import '../theme.dart';
+import '../widgets/pro_frame.dart';
 import '../services/face_match.dart';
 import '../services/features.dart';
 import '../services/team_areas.dart';
@@ -448,14 +449,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.paper,
-        appBar: AppBar(
-          title: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('نەخشەی کرێکاران', style: TextStyle(fontWeight: FontWeight.w900)),
-            Text(
-              '${_team?.name ?? 'هەموو تیمەکان'} • ${_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date)}',
-              style: const TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF), fontWeight: FontWeight.w600),
-            ),
-          ]),
+        appBar: ProBar(
+          title: ProBarTitle('نەخشەی کرێکاران', subtitle: '${_team?.name ?? 'هەموو تیمەکان'} • ${_isToday ? 'ئەمڕۆ' : AttendanceService.dmy(_date)}'),
           actions: [
             if (widget.isAdmin)
               IconButton(
@@ -482,51 +477,50 @@ class _TrackingScreenState extends State<TrackingScreen> {
           onRefresh: _load,
           child: LayoutBuilder(builder: (context, c) {
             final wide = c.maxWidth >= 1000;
+            final side = ProPage.side(c.maxWidth);
+            final gap = SizedBox(height: wide ? 16 : 12);
             final controls = <Widget>[
-              if (widget.teams.length > 1) ...[_teamBar(), const SizedBox(height: 12)],
+              if (widget.teams.length > 1) ...[_teamBar(wide: wide), gap],
             ];
-            if (_error) {
-              return ListView(padding: const EdgeInsets.all(14), children: [...controls, _dateBar(), attErrorView('نەتوانرا بار بکرێت', _load)]);
-            }
-            if (items == null) {
-              return ListView(padding: const EdgeInsets.all(14), children: [
+            if (_error || items == null) {
+              return ProPage(maxWidth: ProWidth.form, children: [
                 ...controls,
                 _dateBar(),
-                const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
+                gap,
+                if (_error)
+                  attErrorView('نەتوانرا بار بکرێت', _load, card: true)
+                else
+                  const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
               ]);
             }
             final summary = <Widget>[
-              _hero(items, started, notStarted),
-              const SizedBox(height: 12),
+              _hero(items, started, notStarted, wide: wide),
+              gap,
               TrackAlertsTile(alerts: _alertList(), onTap: _openAlerts),
               _checksCard(),
               _pairsCard(),
               _idleCard(),
             ];
             final list = <Widget>[
-              _statusBar(ordered),
-              const SizedBox(height: 10),
+              _statusBar(ordered, wide: wide),
+              const SizedBox(height: 12),
               if (shown.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 30),
-                  child: Center(child: Text('هیچ کەسێک لەم بەشەدا نییە', style: TextStyle(color: AppColors.muted))),
-                )
+                attEmptyView(Icons.person_search_rounded, 'هیچ کەسێک لەم بەشەدا نییە', card: true)
               else
                 for (final i in shown) _personCard(context, i),
             ];
             if (wide) {
-              return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(
-                  flex: 5,
+              return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                SizedBox(
+                  width: (c.maxWidth * .44).clamp(480.0, 600.0),
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(8, 14, 16, 24),
+                    padding: EdgeInsetsDirectional.fromSTEB(side, 20, 16, 24),
                     children: [...controls, ...summary, const SizedBox(height: 4), ...list],
                   ),
                 ),
                 Expanded(
-                  flex: 6,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 8, 16),
+                    padding: EdgeInsetsDirectional.fromSTEB(0, 20, side, 24),
                     child: _mapCard(withPos, expand: true),
                   ),
                 ),
@@ -548,47 +542,31 @@ class _TrackingScreenState extends State<TrackingScreen> {
     );
   }
 
-  // ── تیمەکان: ڕیزێکی خشۆک ──
-  Widget _teamBar() {
-    Widget pill(String label, Color? dot, bool sel, VoidCallback onTap, {Key? key}) => Padding(
-          key: key,
-          padding: const EdgeInsetsDirectional.only(end: 8),
-          child: Material(
-            color: sel ? AppColors.fill(attGreen) : AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.xl),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.xl),
-              onTap: onTap,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(AppRadius.xl),
-                  border: Border.all(color: sel ? attGreen : AppColors.line),
-                ),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (sel)
-                    const Icon(Icons.check_rounded, size: 17, color: Colors.white)
-                  else if (dot != null)
-                    Container(width: 10, height: 10, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
-                  if (sel || dot != null) const SizedBox(width: 7),
-                  Text(label,
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800, fontSize: AppText.md, color: sel ? Colors.white : AppColors.fg(Color(0xFF1C2B23)))),
-                ]),
-              ),
-            ),
-          ),
-        );
-    return SizedBox(
-      height: 42,
-      child: ListView(key: const ValueKey('team-bar'), scrollDirection: Axis.horizontal, children: [
-        pill('هەموو تیمەکان', null, _team == null, () => _pickTeam(null)),
-        for (final t in widget.teams)
-          pill(t.name, _teamColor(t.key), _team?.key == t.key, () => _pickTeam(t), key: ValueKey('team-${t.key}')),
-      ]),
-    );
+  // ── تیمەکان: لە کۆمپیوتەر هەموویان دیارن، لە مۆبایل ڕیزێکی خشۆک ──
+  Widget _teamBar({required bool wide}) {
+    final pills = [
+      ProPill(label: 'هەموو تیمەکان', dense: true, selected: _team == null, onTap: () => _pickTeam(null)),
+      for (final t in widget.teams)
+        ProPill(
+            key: ValueKey('team-${t.key}'),
+            label: t.name,
+            dense: true,
+            dot: _teamColor(t.key),
+            selected: _team?.key == t.key,
+            onTap: () => _pickTeam(t)),
+    ];
+    return _pillRow(pills, wide: wide, key: const ValueKey('team-bar'));
   }
+
+  Widget _pillRow(List<Widget> pills, {required bool wide, Key? key}) => wide
+      ? Wrap(key: key, spacing: 8, runSpacing: 8, children: pills)
+      : SingleChildScrollView(
+          key: key,
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            for (final (i, w) in pills.indexed) ...[if (i > 0) const SizedBox(width: 8), w],
+          ]),
+        );
 
   // ── ڕۆژ ── (لە ناو کارتی سەوزی سەرەوە [onDark]، یان بەتەنها لە کاتی بارکردن)
   Widget _dateBar({bool onDark = false}) {
@@ -647,7 +625,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
   }
 
   // ── کورتەی ڕۆژ ──
-  Widget _hero(List<DutyOverview> items, List<DutyOverview> started, List<DutyOverview> notStarted) {
+  Widget _hero(List<DutyOverview> items, List<DutyOverview> started, List<DutyOverview> notStarted, {required bool wide}) {
     final counts = {
       for (final p in AppPresence.values)
         p: items.where((i) => appPresence(onLeave: i.onLeave, hasPhone: i.hasPhone, started: i.startedAt != null) == p).length,
@@ -662,9 +640,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
       ('مۆڵەت', counts[AppPresence.leave]!, const Color(0xFF8FB8FF)),
       ('بێ مۆبایل', counts[AppPresence.noPhone]!, const Color(0xFF8FA39A)),
     ];
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(gradient: AppColors.emblemGradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
+    return ProHero(
+      padding: EdgeInsets.all(wide ? 16 : 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _dateBar(onDark: true),
         const SizedBox(height: 14),
@@ -839,7 +816,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
           top: 8,
           end: 8,
           child: Material(
-            color: attGreen,
+            color: AppColors.fill(attGreen),
             borderRadius: BorderRadius.circular(AppRadius.xl),
             elevation: 2,
             child: InkWell(
@@ -882,37 +859,26 @@ class _TrackingScreenState extends State<TrackingScreen> {
   }
 
   // ── پاڵاوتنی دۆخ ──
-  Widget _statusBar(List<DutyOverview> all) {
+  Widget _statusBar(List<DutyOverview> all, {required bool wide}) {
     int n(String s) => s == 'all' ? all.length : all.where((i) => _statusOf(i) == s).length;
-    final opts = [
-      ('all', 'هەموو', const Color(0xFF1C2B23)),
+    final opts = <(String, String, Color?)>[
+      ('all', 'هەموو', null),
       ('working', 'لە کاردا', attGreen),
       ('not', 'نەهاتوو', attRed),
       ('done', 'تەواوی کرد', Colors.blueGrey),
       ('other', 'مۆڵەت / بێ مۆبایل', attBlue),
     ];
-    return SizedBox(
-      height: 38,
-      child: ListView(scrollDirection: Axis.horizontal, children: [
-        for (final (k, label, c) in opts)
-          if (k == 'all' || n(k) > 0)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 6),
-              child: ChoiceChip(
-                showCheckmark: false,
-                selected: _status == k,
-                selectedColor: c,
-                backgroundColor: AppColors.surface,
-                side: BorderSide(color: _status == k ? c : AppColors.line),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
-                label: Text('$label ${n(k)}',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800, color: _status == k ? Colors.white : AppColors.fg(Color(0xFF1C2B23)))),
-                onSelected: (_) => setState(() => _status = k),
-              ),
-            ),
-      ]),
-    );
+    return _pillRow([
+      for (final (k, label, c) in opts)
+        if (k == 'all' || n(k) > 0)
+          ProPill(
+              label: label,
+              count: n(k),
+              dot: c,
+              dense: true,
+              selected: _status == k,
+              onTap: () => setState(() => _status = k)),
+    ], wide: wide);
   }
 
   // ── 🗺️ نەخشەی تەواو: نەخشە هەموو شاشەکە دەگرێت، گەڕان و پاڵاوتن لەسەرییەتی، لیست لە خوارەوە ──
@@ -1388,8 +1354,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
 
   Widget _personChip(String t, Color c, {bool solid = false}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        decoration: BoxDecoration(color: solid ? c : c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.sm)),
-        child: Text(t, style: TextStyle(fontSize: AppText.xs, color: solid ? Colors.white : AppColors.fg(c), fontWeight: FontWeight.w800)),
+        decoration: BoxDecoration(color: solid ? AppColors.fill(c) : c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.sm)),
+        child: Text(t, style: TextStyle(fontSize: AppText.xs, color: solid ? Colors.white : AppColors.onTint(c), fontWeight: FontWeight.w800)),
       );
 
   Widget _placeButton(BuildContext context, DutyOverview i) => IconButton(
@@ -1423,24 +1389,44 @@ class _TrackingScreenState extends State<TrackingScreen> {
           Flexible(child: Text(t, style: TextStyle(fontSize: AppText.sm, color: c ?? AppColors.muted, fontWeight: FontWeight.w600))),
         ]);
     final battery = i.lastBattery ?? i.startBattery;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: working ? attGreen.withValues(alpha: .35) : AppColors.line),
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          onTap: i.points == 0
-              ? null
-              : () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => WorkerTrackScreen(workerId: i.workerId, name: i.name, date: _date, photo: i.photo),
-                  )),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
+    // کۆمپیوتەر: دوگمەکان لە تەنیشت ناوەکەن، تا کارتەکە نزم بێت و زانیارییەکان هەموو پانییەکە بگرن
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final actions = [
+      // 📍 لە کاردایە ← «ئێستا لە کوێیە؟»
+      if (working && _isToday)
+        IconButton(
+          tooltip: 'ئێستا لە کوێیە؟',
+          style: IconButton.styleFrom(backgroundColor: attOrange.withValues(alpha: .12)),
+          icon: Icon(Icons.my_location_rounded, color: attOrange, size: 21),
+          onPressed: () => showLocateDialog(context, i.workerId, i.name),
+        ),
+      if (widget.isAdmin) _placeButton(context, i),
+      if (i.points > 0)
+        Padding(
+          padding: wide ? const EdgeInsets.symmetric(horizontal: 9) : const EdgeInsets.only(top: 4),
+          child: Icon(Icons.route_rounded, color: AppColors.muted, size: 21),
+        ),
+    ];
+    final name = Text(i.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg));
+    final tags = [
+      if (i.isSupervisor) chip('چاودێر', attBlue),
+      if (i.isSubstitute) chip('جێگرەوە — لە ${_teamName(i.homeTeam)}', attBlue, solid: true),
+      if (_team == null) chip(_teamName(i.team), _teamColor(i.team)),
+      if (_team == null)
+        for (final t in _extraTeams[i.workerId] ?? const <String>[]) chip(_teamName(t), _teamColor(t)),
+      if (_lowFace(i.faceScore)) FaceScoreBadge(score: i.faceScore!),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: ProCard(
+        padding: EdgeInsets.zero,
+        onTap: i.points == 0
+            ? null
+            : () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => WorkerTrackScreen(workerId: i.workerId, name: i.name, date: _date, photo: i.photo),
+                )),
+        child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 8, 12),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(
                 padding: const EdgeInsets.all(2.5),
@@ -1462,19 +1448,21 @@ class _TrackingScreenState extends State<TrackingScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(i.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-                  if (i.isSupervisor || i.isSubstitute || _team == null || _lowFace(i.faceScore)) ...[
-                    const SizedBox(height: 4),
-                    Wrap(spacing: 4, runSpacing: 4, children: [
-                      if (i.isSupervisor) chip('چاودێر', attBlue),
-                      if (i.isSubstitute) chip('جێگرەوە — لە ${_teamName(i.homeTeam)}', attBlue, solid: true),
-                      if (_team == null) chip(_teamName(i.team), _teamColor(i.team)),
-                      if (_team == null)
-                        for (final t in _extraTeams[i.workerId] ?? const <String>[]) chip(_teamName(t), _teamColor(t)),
-                      if (_lowFace(i.faceScore)) FaceScoreBadge(score: i.faceScore!),
-                    ]),
+                  if (wide)
+                    Row(children: [
+                      Expanded(
+                        child: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [name, ...tags]),
+                      ),
+                      ...actions,
+                    ])
+                  else ...[
+                    name,
+                    if (tags.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Wrap(spacing: 4, runSpacing: 4, children: tags),
+                    ],
                   ],
-                  const SizedBox(height: 6),
+                  SizedBox(height: wide ? 2 : 6),
                   Row(children: [
                     Icon(stIcon, size: 15, color: stColor),
                     const SizedBox(width: 5),
@@ -1523,25 +1511,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
                   ],
                 ]),
               ),
-              Column(mainAxisSize: MainAxisSize.min, children: [
-                // 📍 لە کاردایە ← «ئێستا لە کوێیە؟»
-                if (working && _isToday)
-                  IconButton(
-                    tooltip: 'ئێستا لە کوێیە؟',
-                    style: IconButton.styleFrom(backgroundColor: attOrange.withValues(alpha: .12)),
-                    icon: Icon(Icons.my_location_rounded, color: attOrange, size: 21),
-                    onPressed: () => showLocateDialog(context, i.workerId, i.name),
-                  ),
-                if (widget.isAdmin) _placeButton(context, i),
-                if (i.points > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Icon(Icons.route_rounded, color: AppColors.muted, size: 21),
-                  ),
-              ]),
+              if (!wide) Column(mainAxisSize: MainAxisSize.min, children: actions),
             ]),
           ),
-        ),
       ),
     );
   }
@@ -2056,7 +2028,7 @@ class _HoodLabel extends StatelessWidget {
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 11, vertical: selected ? 5 : 3),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: selected ? 1 : .9),
+              color: AppColors.fill(color),
               borderRadius: BorderRadius.circular(AppRadius.xl),
               border: Border.all(color: Colors.white, width: selected ? 2.4 : 1.8),
               boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 6, offset: Offset(0, 2))],
@@ -2087,7 +2059,7 @@ class _PinLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.sm)),
+        decoration: BoxDecoration(color: AppColors.fill(color), borderRadius: BorderRadius.circular(AppRadius.sm)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (supervisor) const Padding(padding: EdgeInsetsDirectional.only(end: 3), child: Icon(Icons.shield_rounded, size: 13, color: Colors.white)),
           Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: _style)),
@@ -2251,9 +2223,8 @@ class _WorkerTrackScreenState extends State<WorkerTrackScreen> {
       child: Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text('${widget.name} — ${AttendanceService.dmy(widget.date)}',
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg)),
+        appBar: ProBar(
+          title: ProBarTitle('${widget.name} — ${AttendanceService.dmy(widget.date)}'),
           actions: [
             IconButton(
               key: const Key('route-days'),

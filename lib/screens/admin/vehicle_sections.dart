@@ -16,12 +16,7 @@ class _SecPage extends StatelessWidget {
   Widget build(BuildContext context) => Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
-          appBar: AppBar(
-            title: Column(children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
-              Text(subtitle, style: const TextStyle(fontSize: AppText.xs, fontWeight: FontWeight.w500)),
-            ]),
-          ),
+          appBar: ProBar(title: ProBarTitle(title, subtitle: subtitle)),
           floatingActionButton: fab,
           body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900), child: child)),
         ),

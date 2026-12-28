@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../services/vehicle_swap_service.dart';
 import '../services/workshop_service.dart' show vehicleIdFromQr;
 import '../theme.dart';
+import '../widgets/pro_frame.dart';
 import 'attendance_widgets.dart';
 import 'qr_scan_screen.dart';
 import '../widgets/app_sheet.dart';
@@ -812,8 +813,8 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> with RefreshOn 
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: widget.embedded ? Colors.transparent : AppColors.paper,
-        appBar: widget.embedded ? null : AppBar(
-          title: const Text('گۆڕینی ئۆتۆمبێل'),
+        appBar: widget.embedded ? null : ProBar(
+          title: const ProBarTitle('گۆڕینی ئۆتۆمبێل'),
           actions: [IconButton(tooltip: 'نوێکردنەوە', onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
         ),
         floatingActionButton: FloatingActionButton.extended(

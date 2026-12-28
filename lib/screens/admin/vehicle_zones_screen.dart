@@ -12,6 +12,7 @@ import '../../services/neighborhood_service.dart';
 import '../../services/ops_service.dart';
 import '../../services/vehicle_zones.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/app_window.dart';
 import '../../widgets/pro_map.dart';
 import '../../widgets/pro_ui.dart';
@@ -381,7 +382,7 @@ class _VehicleZonesScreenState extends State<VehicleZonesScreen> {
     final wide = ProMapSplit.wide(context);
     return Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: AppBar(title: const Text('گەڕەکی ئۆتۆمبێلەکان')),
+      appBar: ProBar(title: const ProBarTitle('گەڕەکی ئۆتۆمبێلەکان')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error

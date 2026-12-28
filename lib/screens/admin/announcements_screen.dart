@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../services/announcement_service.dart';
 import '../../services/attendance_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/announcement_bar.dart';
 import '../../widgets/app_window.dart';
 import '../../widgets/pro_ui.dart';
@@ -143,10 +144,24 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     final live = [for (final a in items) if (a.live) a];
     final rest = [for (final a in items) if (!a.live) a];
     final wide = MediaQuery.sizeOf(context).width >= 900;
+    final desk = ProDesk.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.supervisor ? 'ئاگاداری بۆ تیمەکەم' : 'ئاگاداری بۆ کارمەندان'),
-        actions: [IconButton(tooltip: 'نوێکردنەوە', icon: const Icon(Icons.refresh_rounded), onPressed: _load)],
+      appBar: ProBar(
+        title: ProBarTitle(widget.supervisor ? 'ئاگاداری بۆ تیمەکەم' : 'ئاگاداری بۆ کارمەندان',
+            subtitle: desk ? 'لە سەرەوەی ئەپی کارمەندان دەردەکەوێت' : null),
+        actions: [
+          IconButton(tooltip: 'نوێکردنەوە', icon: const Icon(Icons.refresh_rounded), onPressed: _load),
+          if (desk && !_auto) ...[const SizedBox(width: 6), _newButton(), const SizedBox(width: 4)],
+        ],
+        // کۆمپیوتەر: هەمان تابی بەشەکانی تر
+        bottom: desk && !widget.supervisor
+            ? ProTabStrip(
+                items: const [(Icons.edit_note_rounded, 'نووسراو', 0), (Icons.auto_awesome_rounded, 'خۆکار', 0)],
+                at: _auto ? 1 : 0,
+                onTap: (i) => setState(() => _auto = i == 1),
+                keys: (i) => Key('ann-tab-$i'),
+              )
+            : null,
       ),
       floatingActionButton: wide || _auto
           ? null
@@ -157,7 +172,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
               label: const Text('ئاگاداریی نوێ', style: TextStyle(fontWeight: FontWeight.w900)),
             ),
       body: Column(children: [
-        if (!widget.supervisor) Padding(
+        if (!widget.supervisor && !desk) Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
@@ -179,49 +194,50 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         Expanded(
             child: _auto && !widget.supervisor
                 ? const AutoNoticesView()
-                : _written(_items == null ? null : items, live, rest, wide)),
+                : _written(_items == null ? null : items, live, rest, wide, desk)),
       ]),
     );
   }
 
-  Widget _written(List<Announcement>? items, List<Announcement> live, List<Announcement> rest, bool wide) => _error != null
-          ? attErrorView(_error!, _load)
-          : items == null
-              ? const Center(child: CircularProgressIndicator())
-              : ProPage(maxWidth: ProWidth.form, bottom: wide ? 28 : 96, children: [
-                  if (!widget.supervisor) ..._filters(),
-                  if (live.isNotEmpty) ...[
-                    const ProHeading('ئێستا کارمەندان ئەمە دەبینن', icon: Icons.phone_android_rounded),
-                    const SizedBox(height: 10),
-                    AnnouncementTicker(items: live, onTap: () => showAnnouncements(context, live)),
-                    const SizedBox(height: 18),
-                  ],
-                  ProHeading('چالاک',
-                      icon: Icons.campaign_rounded,
-                      count: live.length,
-                      trailing: wide
-                          ? FilledButton.icon(
-                              key: const Key('ann-new'),
-                              onPressed: _edit,
-                              icon: const Icon(Icons.add_rounded),
-                              label: const Text('ئاگاداریی نوێ', style: TextStyle(fontWeight: FontWeight.w900)),
-                            )
-                          : null),
-                  const SizedBox(height: 10),
-                  if (live.isEmpty)
-                    ProHint(widget.supervisor
-                        ? 'هیچ ئاگادارییەکی چالاکت نییە. ئەوەی لێرە دەینووسیت، کرێکارانی تیمەکەت لە سەرەوەی ئەپەکەیان دەیبینن '
-                            'و سەرپەرشتیاریش ئاگادار دەکرێتەوە.'
-                        : 'هیچ ئاگادارییەکی چالاک نییە. کاتی مووچە، پشوو یان هەر شتێکی تر لێرە بنووسە؛ '
-                            'لە سەرەوەی ئەپی کرێکار و چاودێرەکان دەردەکەوێت.'),
-                  for (final a in live) ...[_card(a), const SizedBox(height: 10)],
-                  if (rest.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    ProHeading('کوژاوە و تەواوبوو', icon: Icons.history_rounded, count: rest.length, color: AppColors.muted),
-                    const SizedBox(height: 10),
-                    for (final a in rest) ...[_card(a), const SizedBox(height: 10)],
-                  ],
-                ]);
+  Widget _newButton() => FilledButton.icon(
+        key: const Key('ann-new'),
+        onPressed: _edit,
+        icon: const Icon(Icons.add_rounded, size: 20),
+        label: const Text('ئاگاداریی نوێ', style: TextStyle(fontWeight: FontWeight.w900)),
+      );
+
+  Widget _written(List<Announcement>? items, List<Announcement> live, List<Announcement> rest, bool wide, bool desk) {
+    if (_error != null) return ProPage(children: [attErrorView(_error!, _load, card: true)]);
+    if (items == null) return const Center(child: CircularProgressIndicator());
+    // شاشەی پان: دوو کارت لە ڕیزێکدا
+    Widget cards(List<Announcement> l) =>
+        attCardGrid([for (final a in l) _card(a)], gap: wide ? 16 : 10, minWidth: 420, even: true);
+    return ProPage(bottom: wide ? 28 : 96, children: [
+      if (!widget.supervisor) ..._filters(),
+      if (live.isNotEmpty) ...[
+        const ProHeading('ئێستا کارمەندان ئەمە دەبینن', icon: Icons.phone_android_rounded),
+        const SizedBox(height: 10),
+        AnnouncementTicker(items: live, onTap: () => showAnnouncements(context, live)),
+        const SizedBox(height: 24),
+      ],
+      ProHeading('چالاک', icon: Icons.campaign_rounded, count: live.length, trailing: wide && !desk ? _newButton() : null),
+      const SizedBox(height: 10),
+      if (live.isEmpty)
+        attEmptyView(Icons.campaign_outlined, 'هیچ ئاگادارییەکی چالاک نییە',
+            hint: widget.supervisor
+                ? 'ئەوەی لێرە دەینووسیت، کرێکارانی تیمەکەت لە سەرەوەی ئەپەکەیان دەیبینن و سەرپەرشتیاریش ئاگادار دەکرێتەوە.'
+                : 'کاتی مووچە، پشوو یان هەر شتێکی تر بنووسە؛ لە سەرەوەی ئەپی کرێکار و چاودێرەکان دەردەکەوێت.',
+            card: true)
+      else
+        cards(live),
+      if (rest.isNotEmpty) ...[
+        const SizedBox(height: 14),
+        ProHeading('کوژاوە و تەواوبوو', icon: Icons.history_rounded, count: rest.length, color: AppColors.muted),
+        const SizedBox(height: 10),
+        cards(rest),
+      ],
+    ]);
+  }
 
   /// کێ نووسیویەتی: هەمووی / سەرپەرشتیار / چاودێر، و لە ژێر «چاودێر» ناوی هەر چاودێرێک
   List<Widget> _filters() {
@@ -230,43 +246,51 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     for (final a in all.where((a) => a.bySupervisor)) {
       writers[a.by] = (writers[a.by] ?? 0) + 1;
     }
-    Widget chip(String label, bool on, VoidCallback f, {Key? key, IconData? icon}) => ChoiceChip(
-          key: key,
-          avatar: icon == null ? null : Icon(icon, size: 18, color: on ? Colors.white : AppColors.fg(AppColors.brand)),
-          label: Text(label),
-          selected: on,
-          showCheckmark: false,
-          selectedColor: AppColors.fill(AppColors.brand),
-          labelStyle: TextStyle(fontWeight: FontWeight.w800, color: on ? Colors.white : AppColors.ink),
-          onSelected: (_) => f(),
-        );
     int n(AnnounceBy by) => switch (by) {
           AnnounceBy.all => all.length,
           AnnounceBy.admin => all.where((a) => !a.bySupervisor).length,
           AnnounceBy.supervisor => all.where((a) => a.bySupervisor).length,
         };
+    // مۆبایل: بێ ئایکۆن، تا هەر سێ فلتەرەکە بێ ڕاکێشان دیار بن
+    final icons = MediaQuery.sizeOf(context).width >= 600;
     return [
-      Wrap(spacing: 8, runSpacing: 8, children: [
+      ProFilterRow(filters: [
         for (final (by, label, icon) in const [
           (AnnounceBy.all, 'هەمووی', Icons.campaign_rounded),
           (AnnounceBy.admin, 'سەرپەرشتیار', Icons.admin_panel_settings_rounded),
           (AnnounceBy.supervisor, 'چاودێر', Icons.badge_rounded),
         ])
-          chip('$label (${n(by)})', _by == by, () => setState(() {
-                _by = by;
-                _writer = null;
-              }), key: ValueKey('ann-by-${by.name}'), icon: icon),
+          ProPill(
+              inkKey: ValueKey('ann-by-${by.name}'),
+              icon: icons ? icon : null,
+              label: label,
+              count: n(by),
+              selected: _by == by,
+              onTap: () => setState(() {
+                    _by = by;
+                    _writer = null;
+                  })),
       ]),
       if (_by == AnnounceBy.supervisor && writers.isNotEmpty) ...[
         const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          chip('هەموو چاودێران', _writer == null, () => setState(() => _writer = null), key: const Key('ann-writer-all')),
+        ProFilterRow(filters: [
+          ProPill(
+              inkKey: const Key('ann-writer-all'),
+              dense: true,
+              label: 'هەموو چاودێران',
+              selected: _writer == null,
+              onTap: () => setState(() => _writer = null)),
           for (final w in (writers.keys.toList()..sort()))
-            chip('${w.isEmpty ? 'بێ ناو' : w} (${writers[w]})', _writer == w, () => setState(() => _writer = w),
-                key: ValueKey('ann-writer-$w')),
+            ProPill(
+                inkKey: ValueKey('ann-writer-$w'),
+                dense: true,
+                label: w.isEmpty ? 'بێ ناو' : w,
+                count: writers[w],
+                selected: _writer == w,
+                onTap: () => setState(() => _writer = w)),
         ]),
       ],
-      const SizedBox(height: 16),
+      const SizedBox(height: 20),
     ];
   }
 
@@ -275,7 +299,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     return ProCard(
       key: ValueKey('ann-card-${a.id}'),
       padding: const EdgeInsets.fromLTRB(8, 12, 16, 8),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Text(a.body,
@@ -289,8 +313,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
               onChanged: (v) => _run(() => AnnouncementService.setActive(a.id, v), v ? 'هەڵکرا' : 'کوژایەوە'),
             ),
         ]),
-        const SizedBox(height: 6),
-        Row(children: [
+        Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: [
           Expanded(
             child: Wrap(spacing: 6, runSpacing: 6, children: [
               ProTag(a.kind.label, icon: a.kind.icon, color: a.kind.color),
@@ -305,7 +328,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
           ),
           IconButton(tooltip: 'گۆڕین', icon: Icon(Icons.edit_rounded, color: AppColors.fg(AppColors.brand)), onPressed: () => _edit(a)),
           IconButton(tooltip: 'سڕینەوە', icon: Icon(Icons.delete_outline_rounded, color: AppColors.absent), onPressed: () => _delete(a)),
-        ]),
+        ])),
       ]),
     );
   }

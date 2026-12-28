@@ -7,6 +7,7 @@ import '../../services/attendance_service.dart';
 import '../../services/auth_service.dart';
 import '../attendance_widgets.dart' show attSnack;
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/att_alert.dart';
 import 'admin_security.dart';
 import '../../widgets/app_sheet.dart';
@@ -134,10 +135,12 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
     );
   }
 
-  List<Widget> _panels() => [
+  /// زانیاری، پاراستن (و چوونەدەرەوە، ئەگەر لە پەڕەکەدا بێت). fill = هاوبەرزی کارتی ناسنامەکە
+  List<Widget> _panels({bool fill = false}) => [
         ProPanel(
           title: 'زانیاری هەژمار',
           icon: Icons.badge_rounded,
+          fill: fill,
           children: [
             ProLinkTile(
               key: const Key('profile-rename'),
@@ -162,10 +165,10 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
               ),
           ],
         ),
-        const SizedBox(height: 14),
         ProPanel(
           title: 'پاراستنی هەژمار',
           icon: Icons.shield_rounded,
+          fill: fill,
           children: [
             ProLinkTile(
               key: const Key('profile-password'),
@@ -183,35 +186,43 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
             ),
           ],
         ),
-        if (widget.onSignOut != null) ...[
-          const SizedBox(height: 14),
+        if (widget.onSignOut != null)
           ProPanel(children: [
             ProLinkTile(icon: Icons.logout_rounded, title: 'چوونەدەرەوە', danger: true, trailing: const SizedBox.shrink(), onTap: _signOut),
           ]),
-        ],
       ];
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('پرۆفایلەکەم')),
-        body: LayoutBuilder(
-          builder: (context, c) => ProPage(
-            maxWidth: c.maxWidth >= 900 ? 1080 : 620,
-            children: [
-              if (c.maxWidth >= 900)
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        appBar: ProBar(title: const ProBarTitle('پرۆفایلەکەم', subtitle: 'ناو، پاسۆرد و پاراستنی هەژمار')),
+        body: LayoutBuilder(builder: (context, c) {
+          Widget stack(List<Widget> l, double gap) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final (i, w) in l.indexed) ...[if (i > 0) SizedBox(height: gap), w],
+              ]);
+          // کۆمپیوتەر: ناسنامە، زانیاری و پاراستن هاوبەرزن لە یەک ڕیزدا
+          if (c.maxWidth >= 1100) {
+            final all = _panels(fill: true);
+            return ProPage(children: [
+              IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   SizedBox(width: 340, child: _identity()),
-                  const SizedBox(width: 20),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _panels())),
-                ])
-              else ...[
-                _identity(),
-                const SizedBox(height: 14),
-                ..._panels(),
-              ],
-            ],
-          ),
-        ),
+                  for (final w in all.take(2)) ...[const SizedBox(width: 16), Expanded(child: w)],
+                ]),
+              ),
+              for (final w in _panels().skip(2)) ...[const SizedBox(height: 16), w],
+            ]);
+          }
+          if (c.maxWidth >= 760) {
+            return ProPage(children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(width: 300, child: _identity()),
+                const SizedBox(width: 16),
+                Expanded(child: stack(_panels(), 16)),
+              ]),
+            ]);
+          }
+          return ProPage(maxWidth: 620, children: [_identity(), const SizedBox(height: 14), stack(_panels(), 14)]);
+        }),
       );
 }
 
@@ -298,7 +309,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('گۆڕینی پاسۆرد')),
+    appBar: ProBar(title: const ProBarTitle('گۆڕینی پاسۆرد')),
     body: WideBody(maxWidth: 980, child: ListView(
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 32),
       children: [

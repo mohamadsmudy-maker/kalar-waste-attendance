@@ -8,6 +8,7 @@ import '../../services/digits.dart';
 import '../../services/ops_service.dart' show Vehicle;
 import '../../services/shift_work.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../admin/quick_search.dart' show quickMatches;
 import '../attendance_widgets.dart';
 import '../store/store_widgets.dart' show StoreStep;
@@ -230,7 +231,7 @@ class _ShiftWorkEntryScreenState extends State<ShiftWorkEntryScreen> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('تۆمارکردنی ئیشی شەفت')),
+        appBar: ProBar(title: const ProBarTitle('تۆمارکردنی ئیشی شەفت')),
         bottomNavigationBar: _bottomBar(),
         body: _error != null && (_kinds == null || _people == null)
             ? attErrorView(_error!, () {

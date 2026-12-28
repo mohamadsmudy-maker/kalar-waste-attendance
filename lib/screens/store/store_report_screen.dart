@@ -17,6 +17,7 @@ import '../../services/store_report.dart';
 import '../../services/store_ledger.dart';
 import '../../services/store_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/app_window.dart';
 import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
@@ -140,16 +141,8 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.paper,
-        appBar: AppBar(
-          title: Column(
-            children: [
-              const Text('ڕاپۆرتی مەخزەن', style: TextStyle(fontWeight: FontWeight.w900)),
-              Text(
-                'کێ چی بردووە، کەی، و بە چەند',
-                style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: AppText.sm),
-              ),
-            ],
-          ),
+        appBar: ProBar(
+          title: const ProBarTitle('ڕاپۆرتی مەخزەن', subtitle: 'کێ چی بردووە، کەی، و بە چەند'),
           actions: [
             IconButton(
               key: const Key('report-excel'),
@@ -162,7 +155,7 @@ class _StoreReportScreenState extends State<StoreReportScreen> {
               tooltip: 'PDFی هاتن و دان + بەراورد',
               onPressed: _ledgerBusy ? null : _ledger,
               icon: _ledgerBusy
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  ? const ProBarBusy()
                   : const Icon(Icons.picture_as_pdf_rounded),
             ),
             PopupMenuButton<int>(

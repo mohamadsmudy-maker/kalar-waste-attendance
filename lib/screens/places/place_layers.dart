@@ -102,7 +102,7 @@ class PlaceTag extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: AppText.xs, fontWeight: FontWeight.w800, color: faded ? const Color(0xFF4A5A52) : color)),
+                  fontSize: AppText.xs, fontWeight: FontWeight.w800, color: faded ? const Color(0xFF4A5A52) : AppColors.fill(color))),
         ),
       );
 }

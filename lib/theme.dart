@@ -49,7 +49,7 @@ class AppColors {
   static const hiVis = Color(0xFFF26B1D);
 
   /// هەمان پرتەقاڵی بۆ نووسین و ئایکۆنی بچووک (ڕێژەی جیاوازی ≥ 4.5)
-  static Color get hiVisText => _d(0xFFB84A0E, 0xFFEB7A35);
+  static Color get hiVisText => _d(0xFFA9430C, 0xFFEB7A35);
 
   /// ئاسفاڵت — لیستی لای سەرپەرشتیار
   static const asphalt = Color(0xFF0B3326);
@@ -64,11 +64,11 @@ class AppColors {
   /// پاشبنەمای کاڵی ناو کارتەکان (لە جیاتی ٦ خۆڵەمێشیی جیاواز)
   static Color get wash => _d(0xFFF2F5F3, 0xFF1F2D26);
   static Color get ink => _d(0xFF13221A, 0xFFE4EDE8);
-  static Color get muted => _d(0xFF5E7368, 0xFFA2B5AB);
+  static Color get muted => _d(0xFF586D62, 0xFFA2B5AB); // لەسەر پاشبنەمای کاڵیش ≥ 4.5
   static Color get outlineStrong => _d(0xFFC6CFCA, 0xFF41554B);
 
   /// دۆخەکان
-  static Color get present => _d(0xFF149046, 0xFF3DBE73);
+  static Color get present => _d(0xFF10803C, 0xFF3DBE73);
   static Color get absent => _d(0xFFC23B30, 0xFFF0695D);
   static Color get leave => _d(0xFF2D6BCF, 0xFF6B9BF0);
 
@@ -91,6 +91,8 @@ class AppColors {
   /// پاشبنەمایەک کە نووسینی سپی لەسەرە: تۆخ دەکرێت تا ڕێژەی جیاوازی بگاتە 4.5
   static Color fill(Color c) {
     var h = HSLColor.fromColor(c);
+    // تاریک: سوور و پرتەقاڵیی زۆر توند لەسەر پاشبنەمای تۆخ چاو ماندوو دەکەن
+    if (dark && h.saturation > .68) h = h.withSaturation(.68);
     while (1.05 / (h.toColor().computeLuminance() + .05) < 4.5 && h.lightness > .05) {
       h = h.withLightness((h.lightness - .02).clamp(0, 1));
     }
@@ -98,22 +100,27 @@ class AppColors {
   }
 
   /// نووسینی ڕەنگاوڕەنگی تۆخ (لەسەر پاستێل) → لە تاریکدا کاڵ
-  static Color fg(Color c) {
-    if (!dark) return c;
-    final h = HSLColor.fromColor(c);
-    return h.lightness >= 0.6 ? c : h.withLightness(0.72).toColor();
-  }
+  static Color fg(Color c) => dark ? onTint(c) : c;
 
-  /// نووسین لەسەر پاستێلی هەمان ڕەنگ (نیشانە، دوگمەی هێڵدار): ڕێژەی جیاوازی لانیکەم 4.5 دەبێت
-  static Color onTint(Color c) {
-    if (dark) return fg(c);
-    final bg = Color.alphaBlend(c.withValues(alpha: .11), surface).computeLuminance();
+  /// نووسین لەسەر پاستێلی هەمان ڕەنگ (نیشانە، دوگمەی هێڵدار): ڕێژەی جیاوازی لانیکەم [min] دەبێت
+  /// (نووسین 4.5، ئایکۆن 3). ڕووناک: تۆختر دەکرێت، تاریک: کاڵتر.
+  static Color onTint(Color c, {double min = 4.5}) {
+    final bg = Color.alphaBlend(c.withValues(alpha: .13), dark ? surface : paper).computeLuminance();
     var h = HSLColor.fromColor(c);
-    while ((bg + .05) / (h.toColor().computeLuminance() + .05) < 4.5 && h.lightness > .05) {
-      h = h.withLightness((h.lightness - .02).clamp(0, 1));
+    if (dark && h.lightness < .6) h = h.withLightness(.72);
+    double ratio() {
+      final l = h.toColor().computeLuminance();
+      return l > bg ? (l + .05) / (bg + .05) : (bg + .05) / (l + .05);
+    }
+
+    while (ratio() < min && h.lightness > .05 && h.lightness < .95) {
+      h = h.withLightness((h.lightness + (dark ? .02 : -.02)).clamp(0, 1));
     }
     return h.toColor();
   }
+
+  /// ئایکۆنی ئاڵتوونی لەسەر دوگمەی سەوز: لە تاریکدا سەوزەکە کاڵترە، بۆیە ئاڵتوونییەکەش کاڵترە
+  static Color get goldOnBrand => dark ? goldSoft : gold;
 }
 
 /// 🔠 پلەکانی قەبارەی نووسین: هەموو شاشەکان تەنها ئەمانە بەکاردێنن
@@ -311,7 +318,7 @@ class AppTheme {
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith(
-              (s) => s.contains(WidgetState.selected) ? AppColors.brand : AppColors.surface),
+              (s) => s.contains(WidgetState.selected) ? AppColors.fill(AppColors.brand) : AppColors.surface),
           foregroundColor: WidgetStateProperty.resolveWith(
               (s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.ink),
           iconColor: WidgetStateProperty.resolveWith(

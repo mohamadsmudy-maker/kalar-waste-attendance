@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../services/admin_tools.dart';
 import '../../services/attendance_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 import '../worker_profile_screen.dart';
@@ -59,7 +60,7 @@ class _WeeklyScreenState extends State<WeeklyScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('هەفتەی ڕابردوو', style: TextStyle(fontWeight: FontWeight.w900))),
+        appBar: ProBar(title: const ProBarTitle('هەفتەی ڕابردوو')),
         body: _error && !_loaded
             ? attErrorView('نەتوانرا بار بکرێت', _load)
             : !_loaded

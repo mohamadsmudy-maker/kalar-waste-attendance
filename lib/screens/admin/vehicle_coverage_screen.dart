@@ -14,6 +14,7 @@ import '../../services/ops_service.dart';
 import '../../services/street_coverage.dart';
 import '../../services/vehicle_zones.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/app_window.dart';
 import '../../widgets/pro_map.dart';
 import '../../widgets/pro_ui.dart';
@@ -423,7 +424,7 @@ class _VehicleCoverageScreenState extends State<VehicleCoverageScreen> {
     final wide = ProMapSplit.wide(context);
     return Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: AppBar(title: Text('ڕێڕەوی ئۆتۆمبێلی ${widget.vehicle.name}')),
+      appBar: ProBar(title: ProBarTitle('ڕێڕەوی ئۆتۆمبێلی ${widget.vehicle.name}')),
       body: ProMapSplit(
         map: Stack(children: [
           Positioned.fill(child: mapWithNotice(controls: false, _map())),

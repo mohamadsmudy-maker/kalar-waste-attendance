@@ -17,6 +17,7 @@ import '../../services/ops_service.dart';
 import '../../services/repair_request_service.dart';
 import '../workshop/repair_requests_screen.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 import '../store/store_screen.dart';
@@ -182,19 +183,19 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
       body: RefreshIndicator(
         onRefresh: _load,
         child: attStickyList(
-          side: 14,
-          topPad: wide ? 16 : 10,
-          bottomPad: 96,
+          side: wide ? ProDesk.side : 14,
+          topPad: wide ? 20 : 10,
+          bottomPad: wide ? 32 : 96,
           top: [
             if (widget.isAdmin && widget.preview == null) ...[
               wide ? _toolbar() : _sections(),
-              const SizedBox(height: 12),
+              SizedBox(height: wide ? 16 : 12),
             ],
             _monthHero(rows),
             if (widget.isAdmin && infos.isNotEmpty && rows != null && rows.isNotEmpty) ...[
-              const SizedBox(height: 12),
+              SizedBox(height: wide ? 16 : 12),
               // 🚦 دۆخ: هەر کارتێک فلتەرە
-              ProGrid(minWidth: 230, maxCols: 4, minCols: 2, even: true, children: [
+              ProGrid(minWidth: 230, maxCols: 4, minCols: 2, gap: wide ? 16 : 10, even: true, children: [
                 _statusTile('all', Icons.local_shipping_rounded, 'هەموو ئۆتۆمبێلەکان', infos.where((x) => x.active).length, AppColors.brand),
                 _statusTile('docs', Icons.event_busy_rounded, 'کێشەی بەڵگەنامە', infos.where((x) => x.docsWarning).length, AppColors.hiVisText),
                 _statusTile('license', Icons.badge_rounded, 'کێشەی شۆفێر / مۆڵەت', infos.where((x) => x.licenseWarning).length, attBlue),
@@ -203,53 +204,35 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
             ],
           ],
           sticky: [
-            LayoutBuilder(builder: (context, c) {
-              final search = TextField(
-                key: const Key('vehicle-search'),
+            ProFilterRow(
+              searchWidth: 360,
+              search: ProSearch(
+                fieldKey: const Key('vehicle-search'),
+                hint: 'گەڕان: ناو، تابلۆ، کۆد، شۆفێر…',
                 onChanged: (v) => setState(() => _q = v.trim()),
-                decoration: InputDecoration(
-                  isDense: true,
-                  filled: true,
-                  fillColor: AppColors.surface,
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  hintText: 'گەڕان: ناو، تابلۆ، کۆد، شۆفێر…',
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    borderSide: BorderSide(color: AppColors.line),
-                  ),
-                ),
-              );
-              final chips = SizedBox(
-                height: 42,
-                child: ListView(scrollDirection: Axis.horizontal, children: [
+              ),
+              filters: [
+                if (kinds.length > 1)
                   for (final k in [null, ...kinds])
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 6),
-                      child: ChoiceChip(
-                        label: Text(k == null ? 'هەموو جۆرەکان' : (vehicleKinds[k] ?? k)),
-                        selected: _kind == k,
-                        onSelected: (_) => setState(() => _kind = k),
-                      ),
+                    ProPill(
+                      label: k == null ? 'هەموو جۆرەکان' : (vehicleKinds[k] ?? k),
+                      count: rows?.where((r) => k == null || r.kind == k).length,
+                      selected: _kind == k,
+                      onTap: () => setState(() => _kind = k),
                     ),
-                ]),
-              );
-              if (kinds.length < 2) return search;
-              // شاشەی پان: جۆرەکان و گەڕان لە یەک ڕیزدا
-              if (c.maxWidth >= 860) return Row(children: [Expanded(child: chips), const SizedBox(width: 16), SizedBox(width: 380, child: search)]);
-              return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [search, const SizedBox(height: 8), chips]);
-            }),
+              ],
+            ),
           ],
           body: [
             if (_error)
-              attErrorView('ئۆتۆمبێلەکان بار نەکران', _load)
+              attErrorView('ئۆتۆمبێلەکان بار نەکران', _load, card: true)
             else if (rows == null)
               const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
             else if (rows.isEmpty)
               attEmptyView(Icons.local_shipping_outlined,
-                  widget.isAdmin ? 'هیچ ئۆتۆمبێلێک زیاد نەکراوە — «ئۆتۆمبێلی نوێ» یان «زیادکردن بە لیست»' : 'هیچ ئۆتۆمبێلێک نییە')
+                  widget.isAdmin ? 'هیچ ئۆتۆمبێلێک زیاد نەکراوە' : 'هیچ ئۆتۆمبێلێک نییە',
+                  hint: widget.isAdmin ? 'بە «ئۆتۆمبێلی نوێ» یەکێک زیاد بکە، یان بە «زیادکردن بە لیست» هەموویان بە یەک جار.' : null,
+                  card: true)
             else ...[
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(4, 2, 4, 8),
@@ -257,9 +240,9 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
                     style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.muted)),
               ),
               if (shown.isEmpty)
-                attEmptyView(Icons.search_off_rounded, 'بەم فلتەرە هیچ ئۆتۆمبێلێک نییە')
+                attEmptyView(Icons.search_off_rounded, 'بەم فلتەرە هیچ ئۆتۆمبێلێک نییە', card: true)
               else
-                ProGrid(minWidth: 330, maxCols: 3, gap: 12, children: [for (final r in shown) _card(r)]),
+                ProGrid(minWidth: 330, maxCols: 3, gap: wide ? 16 : 12, children: [for (final r in shown) _card(r)]),
             ],
           ],
         ),
@@ -316,9 +299,10 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
       ]);
     }
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(gradient: AppColors.emblemGradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    return ProHero(
+      mark: wide,
+      padding: EdgeInsets.all(wide ? 20 : 16),
       child: LayoutBuilder(builder: (context, c) {
         final month = ProMonthBar(month: _month, onShift: _shiftMonth, onDark: true);
         if (c.maxWidth >= 860) {
@@ -345,7 +329,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
     Widget tool(IconData icon, String title, VoidCallback onTap) => ProCard(
           inkKey: Key('vsec-$title'),
           radius: AppRadius.lg,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           onTap: onTap,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 20, color: AppColors.brand),
@@ -384,7 +368,8 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
     ];
     // تۆڕێکی بچووکی ئایکۆن (هەمان ستایلی پەڕەی سەرەکی)، بۆ ئەوەی لیستەکە لە یەکەم شاشەدا دیار بێت
     return LayoutBuilder(builder: (context, c) {
-      final cols = c.maxWidth >= 700 ? 8 : (MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 2 : 4);
+      // 9 بەش: 3 × 3، یان هەموویان لە یەک ڕیز، تا هیچیان بە تەنها نەکەوێتە ڕیزێک
+      final cols = c.maxWidth >= 700 ? 9 : (MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 2 : 3);
       // ١٦ بۆشایی ناوەوە + ٢ چوارچێوە
       final w = ((c.maxWidth - 18) / cols).floorToDouble();
       return ProCard(
@@ -440,6 +425,7 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
       if (r.repairCost > 0) fact(Icons.build_rounded, '${_money(r.repairCost)} د.'),
       if (r.openRepairs > 0) fact(Icons.build_circle_rounded, '${r.openRepairs} چاککردنەوەی کراوە', color: AppColors.hiVisText),
     ];
+    final noDocs = i != null && i.annualUntil == null && (i.driverId == null || i.licenseDocs == 0);
     return ProCard(
       key: ValueKey('vehicle-${r.vehicleId}'),
       color: inactive ? AppColors.wash : null,
@@ -485,6 +471,11 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
           const SizedBox(height: 10),
           Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
             if (stopped) ProTag('وەستاوە لە وەرشە', color: AppColors.absent, icon: Icons.car_repair_rounded),
+            // هیچ بەڵگەنامەیەک نییە: یەک دێڕی کورت، نەک دوو نیشانەی دووبارە
+            if (noDocs)
+              fact(Icons.description_outlined,
+                  i.driverId == null ? 'ساڵانە تۆمار نەکراوە' : 'ساڵانە و مۆڵەتی شۆفێر تۆمار نەکراون', color: AppColors.muted)
+            else ...[
             Text('ساڵانە', style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
             expiryBadge(i.annualUntil, empty: 'تۆمار نەکراوە', dense: true),
             if (i.driverId != null) ...[
@@ -493,14 +484,15 @@ class _VehiclesTabState extends State<VehiclesTab> with AutomaticKeepAliveClient
               expiryBadge(i.licenseDocs == 0 ? null : i.licenseUntil,
                   empty: i.licenseDocs == 0 ? 'تۆمار نەکراوە' : 'بێ کات', dense: true),
             ],
+            ],
           ]),
         ],
-        const SizedBox(height: 10),
-        Divider(height: 1, color: AppColors.line),
-        const SizedBox(height: 10),
-        facts.isEmpty
-            ? Text('ئەم مانگە هیچ تۆمارێکی نییە', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted))
-            : Wrap(spacing: 16, runSpacing: 6, children: facts),
+        if (facts.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Divider(height: 1, color: AppColors.line),
+          const SizedBox(height: 10),
+          Wrap(spacing: 16, runSpacing: 6, children: facts),
+        ],
       ]),
     );
   }
@@ -677,8 +669,8 @@ class _VehicleScreenState extends State<VehicleScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(v.name),
+        appBar: ProBar(
+          title: ProBarTitle(v.name),
           actions: [
             if (widget.onEdit != null)
               IconButton(
@@ -950,13 +942,8 @@ class _VehicleHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final v = vehicle;
-    return Container(
+    return ProHero(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-            colors: [AppColors.brandDeep, AppColors.emblemMid], begin: Alignment.topRight, end: Alignment.bottomLeft),
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Container(

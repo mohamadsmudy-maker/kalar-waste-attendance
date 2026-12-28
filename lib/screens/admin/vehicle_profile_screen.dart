@@ -12,6 +12,8 @@ import '../../services/attendance_service.dart';
 import '../../services/ops_service.dart';
 import '../../services/workshop_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_ui.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import '../worker_profile_screen.dart' show WorkerProfileScreen, ProfileMode, showImageViewer;
 import '../workshop/vehicle_stats_screen.dart';
@@ -19,7 +21,6 @@ import 'vehicles_tab.dart' show VehicleScreen, showVehicleEditor;
 import '../../widgets/att_alert.dart';
 import '../../widgets/app_window.dart';
 
-Color get _deep => AppColors.brandDeep;
 Color get _gold => AppColors.gold;
 
 IconData vehicleDocIcon(String kind) => switch (kind) {
@@ -45,7 +46,7 @@ Widget expiryBadge(DateTime? d, {String empty = 'دانەنراوە', bool dense
   return Container(
     padding: EdgeInsets.symmetric(horizontal: dense ? 7 : 9, vertical: dense ? 2 : 3),
     decoration: BoxDecoration(color: color.withValues(alpha: .11), borderRadius: BorderRadius.circular(AppRadius.xl)),
-    child: Text(text, style: TextStyle(fontSize: dense ? 11.5 : 12.5, fontWeight: FontWeight.w800, color: color)),
+    child: Text(text, style: TextStyle(fontSize: dense ? 11.5 : 12.5, fontWeight: FontWeight.w800, color: AppColors.onTint(color))),
   );
 }
 
@@ -205,6 +206,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final desk = ProDesk.of(context);
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (_, _) {},
@@ -212,44 +214,46 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
         textDirection: TextDirection.rtl,
         child: Scaffold(
           backgroundColor: AppColors.paper,
-          appBar: AppBar(
+          appBar: ProBar(
             leading: BackButton(onPressed: () => Navigator.pop(context, _changed)),
-            title: Text(_v.name, style: const TextStyle(fontWeight: FontWeight.w900)),
+            title: ProBarTitle(_v.name),
             actions: [
               IconButton(tooltip: 'گۆڕینی زانیاری', onPressed: _edit, icon: const Icon(Icons.edit_rounded)),
+              if (desk) ...[
+                const SizedBox(width: 6),
+                FilledButton.icon(
+                  key: const Key('vdoc-add'),
+                  onPressed: _addDoc,
+                  icon: const Icon(Icons.note_add_rounded, size: 20),
+                  label: const Text('بەڵگەنامەی نوێ', style: TextStyle(fontWeight: FontWeight.w900)),
+                ),
+                const SizedBox(width: 4),
+              ],
             ],
           ),
-          floatingActionButton: FloatingActionButton.extended(
-            key: const Key('vdoc-add'),
-            heroTag: 'vdoc-add',
-            onPressed: _addDoc,
-            icon: const Icon(Icons.note_add_rounded),
-            label: const Text('بەڵگەنامەی نوێ'),
-          ),
+          floatingActionButton: desk
+              ? null
+              : FloatingActionButton.extended(
+                  key: const Key('vdoc-add'),
+                  heroTag: 'vdoc-add',
+                  onPressed: _addDoc,
+                  icon: const Icon(Icons.note_add_rounded),
+                  label: const Text('بەڵگەنامەی نوێ'),
+                ),
           body: RefreshIndicator(
             onRefresh: _load,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 96),
-              children: [
-                Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1000),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      _hero(),
-                      const SizedBox(height: 12),
-                      _commands(),
-                      const SizedBox(height: 16),
-                      _sectionTitle(Icons.badge_rounded, 'شۆفێر و مۆڵەتی شۆفێری'),
-                      _driverCard(),
-                      const SizedBox(height: 16),
-                      _sectionTitle(Icons.folder_copy_rounded, 'بەڵگەنامەکانی ئۆتۆمبێل',
-                          trailing: _docs == null ? null : '${_docs!.length} بەڵگەنامە'),
-                      _docsBody(),
-                    ]),
-                  ),
-                ),
-              ],
-            ),
+            child: ProPage(bottom: desk ? 28 : 96, children: [
+              _hero(),
+              const SizedBox(height: 16),
+              _commands(),
+              const SizedBox(height: 20),
+              _sectionTitle(Icons.badge_rounded, 'شۆفێر و مۆڵەتی شۆفێری'),
+              _driverCard(),
+              const SizedBox(height: 20),
+              _sectionTitle(Icons.folder_copy_rounded, 'بەڵگەنامەکانی ئۆتۆمبێل',
+                  trailing: _docs == null ? null : '${_docs!.length} بەڵگەنامە'),
+              _docsBody(),
+            ]),
           ),
         ),
       ),
@@ -279,12 +283,8 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
           const SizedBox(height: 3),
           value,
         ]);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [_deep, AppColors.emblemMid], begin: Alignment.topRight, end: Alignment.bottomLeft),
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-      ),
+    return ProHero(
+      padding: const EdgeInsets.all(18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Container(
@@ -329,7 +329,14 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
                   style: TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: AppText.lg, letterSpacing: 1)),
             ),
           ),
-          fact('ساڵانە', expiryBadge(v.annualUntil, empty: 'تۆمار نەکراوە')),
+          fact(
+            'ساڵانە',
+            // لەسەر سەوزی تۆخ ڕەنگی نیشانەکە ناخوێنرێتەوە، بۆیە لەسەر زەمینەی سپییە
+            DecoratedBox(
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.xl)),
+              child: expiryBadge(v.annualUntil, empty: 'تۆمار نەکراوە'),
+            ),
+          ),
           if (v.chassis != null)
             fact('ژمارەی شاسی',
                 Text(v.chassis!, textDirection: TextDirection.ltr, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
@@ -367,8 +374,9 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
     ];
     return LayoutBuilder(builder: (context, c) {
       final cols = c.maxWidth >= 760 ? 4 : 2;
-      final w = (c.maxWidth - 10 * (cols - 1)) / cols;
-      return Wrap(spacing: 10, runSpacing: 10, children: [
+      final gap = cols == 4 ? 16.0 : 10.0;
+      final w = (c.maxWidth - gap * (cols - 1)) / cols;
+      return Wrap(spacing: gap, runSpacing: gap, children: [
         for (final (icon, color, title, sub, onTap) in items)
           SizedBox(
             width: w,
@@ -430,7 +438,7 @@ class _VehicleProfileScreenState extends State<VehicleProfileScreen> {
               radius: 24,
               backgroundColor: AppColors.mint,
               child: Text(v.driverName?.characters.first ?? '؟',
-                  style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.brand, fontSize: AppText.xl)),
+                  style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.deepText, fontSize: AppText.xl)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -812,9 +820,7 @@ class _VehicleBulkAddScreenState extends State<VehicleBulkAddScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.paper,
-        appBar: AppBar(
-          title: const Text('زیادکردنی ئۆتۆمبێل بە لیست', style: TextStyle(fontWeight: FontWeight.w900)),
-        ),
+        appBar: ProBar(title: const ProBarTitle('زیادکردنی ئۆتۆمبێل بە لیست')),
         bottomNavigationBar: drafts == null || good == 0
             ? null
             : SafeArea(

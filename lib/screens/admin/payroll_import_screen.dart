@@ -8,6 +8,7 @@ import '../../services/file_export.dart';
 import '../../services/payroll_import.dart';
 import '../../services/xlsx_reader.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/app_sheet.dart';
@@ -190,8 +191,7 @@ class _PayrollImportScreenState extends State<PayrollImportScreen> {
   Widget build(BuildContext context) {
     final p = _parsed;
     return Scaffold(
-      appBar: AppBar(
-          title: Text(widget.compareOnly ? 'بەراوردی مووچە لەگەڵ سیستەم' : 'زیادکردنی لیستی مووچە لە Excel')),
+      appBar: ProBar(title: ProBarTitle(widget.compareOnly ? 'بەراوردی مووچە لەگەڵ سیستەم' : 'زیادکردنی لیستی مووچە لە Excel')),
       body: WideBody(maxWidth: 980, child: AbsorbPointer(
         absorbing: _busy,
         child: ListView(

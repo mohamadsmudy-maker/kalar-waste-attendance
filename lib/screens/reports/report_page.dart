@@ -9,6 +9,7 @@ import '../../services/hub_pdf.dart';
 import '../../services/store_report.dart' show ReportRange, ReportSpan;
 import '../../services/xlsx_writer.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import 'report_kit.dart';
 
@@ -155,17 +156,8 @@ class _ReportPageState<T> extends State<ReportPage<T>> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.paper,
-        appBar: AppBar(
-          title: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w900)),
-              Text(
-                widget.subtitle,
-                style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: AppText.sm),
-              ),
-            ],
-          ),
+        appBar: ProBar(
+          title: ProBarTitle(widget.title, subtitle: widget.subtitle),
           actions: [
             IconButton(
               key: const Key('report-pdf'),

@@ -3,6 +3,7 @@
 // ⏰ بەڵگەنامەی بەسەرچوو/نزیک لە بەسەرچوون
 // 📋 ڕاپۆرتی چاودێران: ناردنی لیست لە کاتی خۆیدا، ئامادەنەبوون و لێبڕین
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
@@ -75,7 +76,7 @@ class _ExpiringDocsScreenState extends State<ExpiringDocsScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('بەسەرچوونی بەڵگەنامە')),
+        appBar: ProBar(title: const ProBarTitle('بەسەرچوونی بەڵگەنامە')),
         body: WideBody(maxWidth: 980, child: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
@@ -213,7 +214,7 @@ class _SupervisorReportScreenState extends State<SupervisorReportScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('ڕاپۆرتی چاودێران')),
+        appBar: ProBar(title: const ProBarTitle('ڕاپۆرتی چاودێران')),
         body: WideBody(maxWidth: 980, child: RefreshIndicator(
           onRefresh: _load,
           child: ListView(

@@ -7,6 +7,7 @@ import '../services/attendance_service.dart';
 import '../services/digits.dart';
 import '../services/payout_service.dart';
 import '../theme.dart';
+import '../widgets/pro_frame.dart';
 import '../widgets/att_alert.dart';
 import 'attendance_widgets.dart';
 import 'qr_scan_screen.dart';
@@ -253,8 +254,8 @@ class _PayoutScreenState extends State<PayoutScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.paper,
-        appBar: AppBar(
-          title: const Text('دانی مووچە', style: TextStyle(fontWeight: FontWeight.w900)),
+        appBar: ProBar(
+          title: const ProBarTitle('دانی مووچە'),
           actions: [
             if (widget.admin)
               IconButton(

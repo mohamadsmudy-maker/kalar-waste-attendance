@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/store_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 
@@ -315,12 +316,7 @@ class _StoreHistoryPageState extends State<StoreHistoryPage> {
         textDirection: TextDirection.rtl,
         child: Scaffold(
           backgroundColor: AppColors.paper,
-          appBar: AppBar(
-            title: Column(children: [
-              Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-              const Text('مێژووی جوڵەکان', style: TextStyle(color: Color(0xA6FFFFFF), fontSize: AppText.sm)),
-            ]),
-          ),
+          appBar: ProBar(title: ProBarTitle(widget.title, subtitle: 'مێژووی جوڵەکان')),
           body: FutureBuilder<List<StoreMove>>(
             future: _data,
             builder: (_, s) {
@@ -361,7 +357,7 @@ class FuelAlertsPage extends StatelessWidget {
         textDirection: TextDirection.rtl,
         child: Scaffold(
           backgroundColor: AppColors.paper,
-          appBar: AppBar(title: const Text('گازی نائاسایی')),
+          appBar: ProBar(title: const ProBarTitle('گازی نائاسایی')),
           body: ProPage(maxWidth: ProWidth.form, children: [
             const ProCard(
               child: ProHint('ئەپەکە خۆی ئەمانە دەدۆزێتەوە: گاز دوو جار لە یەک ڕۆژدا، گازی نوێ دوای کەمتر لە 20 کم، یان مەسرەفێک کە '
@@ -419,7 +415,7 @@ class _StoreCountsPageState extends State<StoreCountsPage> {
         textDirection: TextDirection.rtl,
         child: Scaffold(
           backgroundColor: AppColors.paper,
-          appBar: AppBar(title: Text(widget.title)),
+          appBar: ProBar(title: ProBarTitle(widget.title)),
           body: FutureBuilder<List<StoreCount>>(
             future: _data,
             builder: (_, s) {

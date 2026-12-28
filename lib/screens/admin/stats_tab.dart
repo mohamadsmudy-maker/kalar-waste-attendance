@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../services/attendance_service.dart';
 import '../../services/ops_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import '../worker_month_screen.dart';
 import 'dashboard_screen.dart';
@@ -185,27 +186,28 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin,
       onRefresh: () async => (_refresh(), widget.onRefresh?.call() ?? Future<void>.value()).wait,
       child: LayoutBuilder(builder: (context, c) {
         final wide = c.maxWidth >= 1000;
-        const gap = SizedBox(height: 12);
+        final gap = SizedBox(height: wide ? 16 : 12);
         final absence = _absenceCard(), below = _below(wide);
+        final side = ProPage.side(c.maxWidth);
         return ListView(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 40),
+          padding: EdgeInsets.fromLTRB(side, wide ? 20 : 14, side, 40),
           children: [
             if (widget.menu.isNotEmpty) ...[
               if (wide)
                 IntrinsicHeight(
                   child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Expanded(flex: 7, child: _todayCard(true)),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 16),
                     Expanded(flex: 5, child: _attention(true)),
                   ]),
                 )
               else ...[_todayCard(false), gap, _attention(false)],
               ?widget.notice,
               if (widget.menuGrid) ...[gap, _menuGrid()],
-              const SizedBox(height: 22),
+              SizedBox(height: wide ? 26 : 22),
             ],
             _monthHead(wide),
-            const SizedBox(height: 12),
+            gap,
             if (widget.dashboard case final d?)
               d(_month, _tick, absence, below)
             else ...[absence, gap, below],
@@ -389,7 +391,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin,
         ? IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(flex: 7, child: teams),
-              const SizedBox(width: 12),
+              const SizedBox(width: 16),
               Expanded(flex: 5, child: reports),
             ]),
           )
@@ -415,9 +417,13 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin,
         const SizedBox(height: 8),
         if (wide)
           Expanded(
-            child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [for (final t in teams) _RateBar(t: t, max: max, wide: true)]),
+            child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              for (final (i, t) in teams.indexed) ...[
+                if (i > 0) Divider(height: 1, color: AppColors.line),
+                Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8), child: _RateBar(t: t, max: max, wide: true)),
+              ],
+            ]),
           )
         else
           for (final t in teams)
@@ -493,7 +499,7 @@ class _StatsTabState extends State<StatsTab> with AutomaticKeepAliveClientMixin,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
-          appBar: AppBar(title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg))),
+          appBar: ProBar(title: ProBarTitle(title)),
           body: ProPage(maxWidth: ProWidth.form, children: body(s)),
         ),
       ),
@@ -854,7 +860,9 @@ class _TodayCard extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.all(wide ? 20 : 16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('${kuGreeting(now)} • ${kuLongDate(now, year: true)}', style: const TextStyle(color: _soft, fontSize: AppText.sm)),
+                  // کۆمپیوتەر: ڕێکەوت لە سەرپەڕەدایە
+                  Text('${kuGreeting(now)} • ${wide ? 'ئامادەبوونی ئەمڕۆ' : kuLongDate(now, year: true)}',
+                      style: const TextStyle(color: _soft, fontSize: AppText.sm)),
                   SizedBox(height: wide ? 14 : 12),
                   Row(children: [
                     _ring(ratio, has),
@@ -1086,37 +1094,34 @@ class _RateBar extends StatelessWidget {
     final r = t.rate ?? 0;
     final name = Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700));
     final value = Text(_StatsTabState.pct(t.rate), textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w900));
-    final before = Text('پێشوو ${_StatsTabState.pct(t.prevRate)}', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted));
-    // سەری هێڵەکە خڕە، بنەکەی ڕێک: لە سفرەوە دەست پێ دەکات
+    // مانگی پێشوو هیچ لیستێکی نەبووە: هیچ شتێک نانووسرێت
+    final before = t.prevRate == null
+        ? null
+        : Text('پێشوو ${_StatsTabState.pct(t.prevRate)}', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted));
     final bar = Tooltip(
       message: '${t.name}: ${t.absent} ئامادەنەبوون لە ${t.absent + t.present}',
-      child: SizedBox(
-        height: 12,
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: FractionallySizedBox(
-            widthFactor: r <= 0 ? .004 : (r / max).clamp(.012, 1).toDouble(),
-            child: Container(
-              decoration: BoxDecoration(
-                color: r <= 0 ? AppColors.outlineStrong : AppColors.absent,
-                borderRadius: const BorderRadiusDirectional.horizontal(end: Radius.circular(4)),
-              ),
-            ),
-          ),
-        ),
-      ),
+      child: ProMeter((r / max).clamp(0, 1).toDouble(), color: AppColors.absent, height: 8),
     );
     if (wide) {
       return Row(children: [
-        SizedBox(width: 170, child: name),
+        SizedBox(
+          width: 190,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            name,
+            Text('${t.absent} لە ${t.absent + t.present} شەفت',
+                style: TextStyle(fontSize: AppText.sm, height: 1.4, color: AppColors.muted)),
+          ]),
+        ),
         Expanded(child: bar),
         const SizedBox(width: 14),
-        SizedBox(width: 56, child: Align(alignment: AlignmentDirectional.centerEnd, child: value)),
-        SizedBox(width: 104, child: Align(alignment: AlignmentDirectional.centerEnd, child: before)),
+        SizedBox(
+          width: 86,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [value, ?before]),
+        ),
       ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [Expanded(child: name), before, const SizedBox(width: 10), value]),
+      Row(children: [Expanded(child: name), if (before != null) ...[before, const SizedBox(width: 10)], value]),
       const SizedBox(height: 5),
       bar,
     ]);

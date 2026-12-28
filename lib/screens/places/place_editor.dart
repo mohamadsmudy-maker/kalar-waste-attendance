@@ -673,13 +673,13 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
     final (IconData, Color, String)? h = !on && widget.initial != null
         ? (
             Icons.toggle_off_rounded,
-            Colors.deepOrange,
+            AppColors.hiVisText,
             'سنووردارکردن بە شوێنی کارکردن کوژاوەیە: پاشەکەوت دەکرێت، بەڵام هێشتا کار ناکات'
           )
         : _isLine && _streetsBusy
             ? (Icons.downloading_rounded, placeBlue, 'کۆڵانەکان بار دەکرێن…')
             : _isLine && _streetsError != null
-                ? (Icons.wifi_off_rounded, Colors.deepOrange, _streetsError!)
+                ? (Icons.wifi_off_rounded, AppColors.hiVisText, _streetsError!)
                 : _place != null && !(_isLine && !_newLine && _lines.isNotEmpty && _lines.last.length < 2)
                     ? null
                     : _isLine

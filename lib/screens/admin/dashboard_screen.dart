@@ -17,6 +17,8 @@ import '../../services/month_lists.dart';
 import '../../services/ops_service.dart' show ClosedMonth, MonthLock;
 import '../../services/payroll_excel.dart';
 import '../../theme.dart';
+import '../../widgets/pro_ui.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 
 /// دۆخی داتای ئامادەبوونی مانگێک
@@ -67,7 +69,7 @@ class StatsDashboardScreen extends StatefulWidget {
 
 // ── ڕەنگەکان ──
 Color get _deep => AppColors.brandDeep;
-Color get _bg => AppColors.wash;
+Color get _bg => AppColors.paper;
 Color get _card => AppColors.surface;
 Color get _line => AppColors.line;
 Color get _ink => AppColors.ink;
@@ -259,8 +261,8 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: _bg,
-        appBar: AppBar(
-          title: const Text('داشبۆردی ئامار', style: TextStyle(fontWeight: FontWeight.w900)),
+        appBar: ProBar(
+          title: const ProBarTitle('داشبۆردی ئامار'),
           actions: [
             PopupMenuButton<int>(
               tooltip: 'ماوە',
@@ -280,18 +282,14 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
               tooltip: 'ڕاپۆرتی PDF',
               onPressed: _months == null || _exporting ? null : _exportPdf,
               icon: _exporting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
+                  ? const ProBarBusy()
                   : const Icon(Icons.picture_as_pdf_rounded),
             ),
             IconButton(onPressed: _load, tooltip: 'نوێکردنەوە', icon: const Icon(Icons.refresh_rounded)),
           ],
         ),
         body: _error
-            ? attErrorView('نەتوانرا بار بکرێت', _load)
+            ? ProPage(children: [attErrorView('نەتوانرا بار بکرێت', _load, card: true)])
             : months == null
             ? const Center(child: CircularProgressIndicator())
             : RefreshIndicator(onRefresh: _load, child: _body(months)),
@@ -305,7 +303,8 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
     return LayoutBuilder(
       builder: (context, c) {
         final wide = c.maxWidth >= 820;
-        final side = c.maxWidth > 1200 ? (c.maxWidth - 1160) / 2 : (wide ? 22.0 : 12.0);
+        final s = ProPage.side(c.maxWidth);
+        final side = c.maxWidth > ProWidth.page + s * 2 ? (c.maxWidth - ProWidth.page) / 2 : s;
 
         final hero = _HeroCard(
           months: months,
@@ -352,7 +351,7 @@ class _StatsDashboardScreenState extends State<StatsDashboardScreen> {
             : Column(children: [a, const SizedBox(height: 12), b]);
 
         return ListView(
-          padding: EdgeInsets.fromLTRB(side, 14, side, 32),
+          padding: EdgeInsets.fromLTRB(side, wide ? 20 : 14, side, 32),
           children: [
             hero,
             if (warn != null) ...[const SizedBox(height: 12), warn],
@@ -441,16 +440,7 @@ class _HeroCard extends StatelessWidget {
     final p = prev == null ? null : months[prev!];
     final diff = p == null || p.salary == 0 ? null : m.salary - p.salary;
     final fmt = _StatsDashboardScreenState._num;
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFF06221A), _deep, AppColors.emblemMid],
-        ),
-        boxShadow: const [BoxShadow(color: Color(0x1F0B3326), blurRadius: 20, offset: Offset(0, 6))],
-      ),
+    return ProHero(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
       child: LayoutBuilder(
         builder: (context, c) {
@@ -881,11 +871,11 @@ class _JobRow extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(icon, size: 17, color: color),
+                  Icon(icon, size: 17, color: AppColors.fg(color)),
                   const SizedBox(width: 6),
                   Text(
                     label,
-                    style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: AppText.md),
+                    style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.fg(color), fontSize: AppText.md),
                   ),
                 ],
               ),
@@ -946,7 +936,7 @@ class _Ring extends StatelessWidget {
         ),
         Text(
           _StatsDashboardScreenState._pct(value),
-          style: TextStyle(fontFamily: AppTheme.display, fontWeight: FontWeight.w800, fontSize: AppText.lg, color: color),
+          style: TextStyle(fontFamily: AppTheme.display, fontWeight: FontWeight.w800, fontSize: AppText.lg, color: AppColors.fg(color)),
         ),
       ],
     ),
@@ -1060,7 +1050,7 @@ class _CompositionCard extends StatelessWidget {
                     money(j.salary),
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
-                      color: color,
+                      color: AppColors.fg(color),
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),

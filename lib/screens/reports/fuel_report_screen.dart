@@ -10,6 +10,7 @@ import '../../services/ops_reports.dart';
 import '../../services/store_report.dart' show ReportRange, ReportSpan;
 import '../../services/store_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import '../store/store_history.dart';
 import 'report_kit.dart';
@@ -167,22 +168,8 @@ class _FuelReportScreenState extends State<FuelReportScreen> {
     textDirection: TextDirection.rtl,
     child: Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: AppBar(
-        title: Column(
-          children: [
-            const Text(
-              'ڕاپۆرتی گاز',
-              style: TextStyle(fontWeight: FontWeight.w900),
-            ),
-            Text(
-              'هەر ئۆتۆمبێل و شۆفێرێک چەندی بردووە',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: .65),
-                fontSize: AppText.sm,
-              ),
-            ),
-          ],
-        ),
+      appBar: ProBar(
+        title: const ProBarTitle('ڕاپۆرتی گاز', subtitle: 'هەر ئۆتۆمبێل و شۆفێرێک چەندی بردووە'),
         actions: [
           IconButton(
             key: const Key('fuel-pdf'),

@@ -5,6 +5,7 @@ import '../../services/payroll_excel.dart';
 import '../../services/store_report.dart';
 import '../../services/store_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import '../worker_profile_screen.dart';
 
@@ -97,26 +98,11 @@ class _PersonReportScreenState extends State<PersonReportScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: AppColors.wash,
-        appBar: AppBar(
-          titleSpacing: 0,
-          title: Column(
-            children: [
-              Text(
-                widget.name,
-                style: const TextStyle(fontWeight: FontWeight.w900),
-              ),
-              Text(
-                last == null
+        backgroundColor: AppColors.paper,
+        appBar: ProBar(
+          title: ProBarTitle(widget.name, subtitle: last == null
                     ? 'ڕاپۆرتی 12 مانگ'
-                    : '${last.title.isEmpty ? jobNames[last.job] ?? last.job : last.title} • ڕاپۆرتی 12 مانگ',
-                style: const TextStyle(
-                  fontSize: AppText.xs,
-                  color: Colors.white70,
-                ),
-              ),
-            ],
-          ),
+                    : '${last.title.isEmpty ? jobNames[last.job] ?? last.job : last.title} • ڕاپۆرتی 12 مانگ'),
           actions: [
             IconButton(
               key: const Key('person-profile'),

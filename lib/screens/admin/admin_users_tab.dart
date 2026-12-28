@@ -561,19 +561,16 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
             Expanded(child: Text(t, style: TextStyle(fontSize: AppText.sm, color: attRed, fontWeight: FontWeight.w700))),
           ]),
         );
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => _edit(u),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+    return ProCard(
+          onTap: () => _edit(u),
+          accent: color,
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
           child: Row(children: [
             Container(
               width: 46,
               height: 46,
               decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
-              child: Icon(icon, color: color),
+              child: Icon(icon, color: AppColors.onTint(color)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -590,7 +587,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(AppRadius.xl)),
                     child: Text(u.role == 'pending' ? 'چاوەڕوان' : _roleName(u.role),
-                        style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: AppText.sm)),
+                        style: TextStyle(color: AppColors.onTint(color), fontWeight: FontWeight.w800, fontSize: AppText.sm)),
                   ),
                 ]),
                 if (detail.isNotEmpty)
@@ -623,46 +620,32 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
             ),
             Icon(Icons.chevron_right_rounded, color: AppColors.muted),
           ]),
-        ),
-      ),
     );
   }
 
   /// کارتی ڕێنمایی: ئایکۆن، ناونیشان، ڕوونکردنەوە، دوگمەکان
-  Widget _actionCard(IconData icon, Color color, String title, String sub, VoidCallback onTap, {Key? key}) => Material(
+  Widget _actionCard(IconData icon, Color color, String title, String sub, VoidCallback onTap, {Key? key}) => ProCard(
         key: key,
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          onTap: _creating ? null : onTap,
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: AppColors.line),
+        accent: color,
+        onTap: _creating ? null : onTap,
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        child: Row(children: [
+          ProIcon(icon, color: color, size: 44),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(sub,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, height: 1.5)),
+              ],
             ),
-            child: Row(children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.lg)),
-                child: Icon(icon, color: color),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 2),
-                  Text(sub,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: AppText.sm, color: AppColors.muted, height: 1.4)),
-                ]),
-              ),
-            ]),
           ),
-        ),
+        ]),
       );
 
   @override
@@ -679,85 +662,63 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
       ?..sort((a, b) => (a.role == 'pending' ? 0 : 1).compareTo(b.role == 'pending' ? 0 : 1));
     return RefreshIndicator(
       onRefresh: _load,
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 880),
-          child: attStickyList(
-            side: 14,
-            topPad: 10,
-            bottomPad: 24,
-            top: [
-              // ── ١. داواکارییە چاوەڕوانەکان (لە سەرەوە، بۆ ئەوەی ون نەبن) ──
-              if (pending > 0) ...[
-                Material(
-                  color: attOrange.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    onTap: () => Navigator.of(context)
-                        .push(MaterialPageRoute(builder: (_) => AccountRequestsScreen(teams: widget.teams)))
-                        .then((_) => _load()),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(children: [
-                        Icon(Icons.hourglass_top_rounded, color: attOrange),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text('$pending داواکاریی ئەکاونتی نوێ',
-                              style: TextStyle(color: attOrange, fontWeight: FontWeight.w800)),
-                        ),
-                        Text('بینین و پەسەندکردن', style: TextStyle(color: attOrange, fontWeight: FontWeight.w700)),
-                        Icon(Icons.chevron_right_rounded, color: attOrange),
-                      ]),
-                    ),
+      child: LayoutBuilder(builder: (context, c) {
+        final wide = c.maxWidth >= 760;
+        return attStickyList(
+          side: ProPage.side(c.maxWidth),
+          topPad: wide ? 20 : 12,
+          bottomPad: 24,
+          top: [
+            // ── ١. داواکارییە چاوەڕوانەکان (لە سەرەوە، بۆ ئەوەی ون نەبن) ──
+            if (pending > 0) ...[
+              ProCard(
+                accent: attOrange,
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => AccountRequestsScreen(teams: widget.teams)))
+                    .then((_) => _load()),
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                child: Row(children: [
+                  ProIcon(Icons.hourglass_top_rounded, color: attOrange),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('$pending داواکاریی ئەکاونتی نوێ', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      Text('بینین و پەسەندکردن', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+                    ]),
                   ),
-                ),
-                const SizedBox(height: 10),
-              ],
-              // ── ٢. کارەکان: یەک کەس + بە کۆمەڵ ──
-              attCardGrid([
-                _actionCard(Icons.person_add_alt_1_rounded, attBlue, 'یەک کارمەند',
-                    'لە کارمەندان: ... ← ئەکاونتی ئەپ', () => DefaultTabController.maybeOf(context)?.index = 3),
-                _actionCard(Icons.group_add_rounded, AppColors.brand, 'ئەکاونت بۆ هەمووان',
-                    'بۆ ئەوانەی ئەکاونتیان نییە + کارت', _createAccounts, key: const Key('acc-bulk-create')),
-                _actionCard(Icons.business_center_rounded, const Color(0xFF00838F), 'ستافی ئیدارە',
-                    'ئەکاونت بۆ هەموو ستافی بێ ئەکاونت + کارت', () => _createAccounts(staff: true),
-                    key: const Key('acc-bulk-staff')),
-                _actionCard(Icons.qr_code_2_rounded, const Color(0xFF6A5ACD), 'کارتی QR ـی نوێ',
-                    'پاسۆردی نوێ بۆ تیمێک', _newTeamCards),
-                _actionCard(Icons.badge_rounded, AppColors.gold, 'باجی کرێکاران',
-                    'باجی ناسنامە بۆ تیمێک (PDF)', _teamBadges),
-                _actionCard(Icons.qr_code_scanner_rounded, attRed, 'هەڵوەشاندنەوەی هەموو QR',
-                    'ئەگەر کارتەکان ون یان دزران', _revokeAllQr, key: const Key('acc-revoke-all-qr')),
-              ], gap: 8, minWidth: 300),
-              const SizedBox(height: 4),
-              // ── ٤. ڕۆڵەکان ──
-              const Padding(
-                padding: EdgeInsets.fromLTRB(4, 6, 4, 0),
-                child: Text('هەموو ئەکاونتەکان',
-                    style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
+                  ProTag('$pending', color: attOrange, solid: true),
+                  const SizedBox(width: 4),
+                  Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                ]),
               ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(4, 2, 4, 0),
-                child: Text('دەست لە هەر کەسێک بدە بۆ گۆڕینی ڕۆڵ، تیم، پاسۆرد یان مۆبایل.',
-                    style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
-              ),
+              SizedBox(height: wide ? 16 : 10),
             ],
-            sticky: [
-              TextField(
-                decoration: InputDecoration(
-                  hintText: 'گەڕان بە ناو یان ژمارە',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  isDense: true,
-                  filled: true,
-                  fillColor: AppColors.surface,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-                ),
-                onChanged: (v) => setState(() => _query = v.trim()),
-              ),
-              const SizedBox(height: 8),
-              Wrap(spacing: 6, runSpacing: 6, children: [
+            // ── ٢. کارەکان: یەک کەس + بە کۆمەڵ ──
+            EvenGrid(cols: (w) => w >= 900 ? 3 : (w >= 600 ? 2 : 1), gap: wide ? 12 : 8, children: [
+              _actionCard(Icons.person_add_alt_1_rounded, attBlue, 'یەک کارمەند',
+                  'لە لیستی کارمەندان هەڵیبژێرە، پاشان «ئەکاونتی ئەپ»', () => DefaultTabController.maybeOf(context)?.index = 3),
+              _actionCard(Icons.group_add_rounded, AppColors.brand, 'ئەکاونت بۆ هەمووان',
+                  'بۆ ئەوانەی ئەکاونتیان نییە + کارت', _createAccounts, key: const Key('acc-bulk-create')),
+              _actionCard(Icons.business_center_rounded, const Color(0xFF00838F), 'ستافی ئیدارە',
+                  'ئەکاونت بۆ هەموو ستافی بێ ئەکاونت + کارت', () => _createAccounts(staff: true),
+                  key: const Key('acc-bulk-staff')),
+              _actionCard(Icons.qr_code_2_rounded, const Color(0xFF6A5ACD), 'کارتی QR ـی نوێ',
+                  'پاسۆردی نوێ بۆ تیمێک', _newTeamCards),
+              _actionCard(Icons.badge_rounded, AppColors.gold, 'باجی کرێکاران',
+                  'باجی ناسنامە بۆ تیمێک (PDF)', _teamBadges),
+              _actionCard(Icons.qr_code_scanner_rounded, attRed, 'هەڵوەشاندنەوەی هەموو QR',
+                  'ئەگەر کارتەکان ون یان دزران', _revokeAllQr, key: const Key('acc-revoke-all-qr')),
+            ]),
+            SizedBox(height: wide ? 26 : 18),
+            // ── ٣. ڕۆڵەکان ──
+            const ProHeading('هەموو ئەکاونتەکان',
+                hint: 'دەست لە هەر کەسێک بدە بۆ گۆڕینی ڕۆڵ، تیم، پاسۆرد یان مۆبایل.',
+                padding: EdgeInsets.symmetric(horizontal: 2)),
+          ],
+          sticky: [
+            ProFilterRow(
+              search: ProSearch(hint: 'گەڕان بە ناو یان ژمارە', onChanged: (v) => setState(() => _query = v.trim())),
+              filters: [
                 for (final (r, label) in [
                   (null, 'هەموو'),
                   ('pending', 'چاوەڕوان'),
@@ -766,26 +727,27 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                   ('worker', 'کرێکار'),
                 ])
                   if (r == null || count(r) > 0)
-                    ChoiceChip(
-                      label: Text('$label (${count(r)})'),
+                    ProPill(
+                      label: label,
+                      count: count(r),
                       selected: _roleFilter == r,
-                      onSelected: (_) => setState(() => _roleFilter = r),
+                      onTap: () => setState(() => _roleFilter = r),
                     ),
-              ]),
-            ],
-            body: [
-              if (_error)
-                attErrorView('نەتوانرا بار بکرێت', _load)
-              else if (shown == null)
-                const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
-              else if (shown.isEmpty)
-                attEmptyView(Icons.person_search_rounded, 'هیچ کەسێک نەدۆزرایەوە')
-              else
-                attCardGrid([for (final u in shown) _userCard(u)], gap: 8, minWidth: 380),
-            ],
-          ),
-        ),
-      ),
+              ],
+            ),
+          ],
+          body: [
+            if (_error)
+              attErrorView('نەتوانرا بار بکرێت', _load, card: true)
+            else if (shown == null)
+              const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+            else if (shown.isEmpty)
+              attEmptyView(Icons.person_search_rounded, 'هیچ کەسێک نەدۆزرایەوە', card: true)
+            else
+              attCardGrid([for (final u in shown) _userCard(u)], gap: wide ? 12 : 8, minWidth: 360, even: true),
+          ],
+        );
+      }),
     );
   }
 }

@@ -8,6 +8,7 @@ import '../../services/missing_streets.dart';
 import '../../services/ops_service.dart';
 import '../../services/vehicle_zones.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 import 'coverage_style.dart';
@@ -73,7 +74,7 @@ class _CoverageHistoryScreenState extends State<CoverageHistoryScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: AppColors.paper,
-        appBar: AppBar(title: Text('مێژووی داپۆشین • ${widget.shiftName}')),
+        appBar: ProBar(title: ProBarTitle('مێژووی داپۆشین • ${widget.shiftName}')),
         body: _busy
             ? const Center(child: CircularProgressIndicator())
             : _error

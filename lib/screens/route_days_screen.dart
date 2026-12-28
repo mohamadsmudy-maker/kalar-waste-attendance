@@ -12,6 +12,7 @@ import '../services/attendance_service.dart';
 import '../services/route_passes.dart';
 import '../services/street_coverage.dart';
 import '../theme.dart';
+import '../widgets/pro_frame.dart';
 import 'attendance_widgets.dart';
 import 'tracking_screen.dart' show osmTiles, mapWithNotice;
 
@@ -222,10 +223,7 @@ class _RouteDaysScreenState extends State<RouteDaysScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text('${widget.name} — ڕێڕەوی چەند ڕۆژ',
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg)),
-        ),
+        appBar: ProBar(title: ProBarTitle('${widget.name} — ڕێڕەوی چەند ڕۆژ')),
         body: Column(children: [
           _rangeBar(),
           Expanded(

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../services/error_reporter.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/app_sheet.dart';
@@ -79,9 +80,9 @@ class _AppErrorsScreenState extends State<AppErrorsScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: AppColors.wash,
-        appBar: AppBar(
-          title: const Text('هەڵەکانی ئەپ', style: TextStyle(fontWeight: FontWeight.w900)),
+        backgroundColor: AppColors.paper,
+        appBar: ProBar(
+          title: const ProBarTitle('هەڵەکانی ئەپ'),
           actions: [
             if ((list ?? const []).isNotEmpty)
               IconButton(tooltip: 'پاککردنەوە', onPressed: _clear, icon: const Icon(Icons.delete_sweep_rounded)),

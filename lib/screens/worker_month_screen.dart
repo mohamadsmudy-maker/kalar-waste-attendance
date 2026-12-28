@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../services/attendance_pdf_service.dart';
 import '../services/attendance_service.dart';
 import '../theme.dart';
+import '../widgets/pro_frame.dart';
 import 'attendance_widgets.dart';
 import '../widgets/app_sheet.dart';
 
@@ -123,18 +124,13 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          foregroundColor: Colors.white,
-          title: Column(children: [
-            Text(widget.name, style: const TextStyle(fontWeight: FontWeight.w900)),
-            if (widget.teamName.isNotEmpty)
-              Text(widget.teamName, style: const TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF))),
-          ]),
+        appBar: ProBar(
+          title: ProBarTitle(widget.name, subtitle: widget.teamName.isNotEmpty ? widget.teamName : null),
           actions: [
             PopupMenuButton<bool>(
               tooltip: 'PDF',
               icon: _pdf
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  ? const ProBarBusy()
                   : const Icon(Icons.picture_as_pdf_rounded),
               enabled: !_pdf,
               onSelected: (year) => _exportPdf(year: year),

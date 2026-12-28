@@ -48,6 +48,7 @@ import '../../services/badge_pdf.dart';
 import 'home_dashboard.dart';
 import 'staff_reports.dart';
 import '../../widgets/app_drawer.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_screen.dart';
 import 'dashboard_screen.dart';
 import 'reports_hub_screen.dart';
@@ -491,7 +492,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     if (_error) return attErrorView('نەتوانرا بار بکرێت. ئایا فایلی SQL لە Supabase جێبەجێ کراوە؟', _loadBase);
     if (teams == null) return const Center(child: CircularProgressIndicator());
     return TabBarView(physics: const NeverScrollableScrollPhysics(), children: [
-      StatsTab(
+      ProLane(
+          child: StatsTab(
           teams: teams,
           shifts: _shifts,
           // پێشبینین (وێنە/تاقیکردنەوە): بێ Supabase
@@ -520,7 +522,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         for (final (i, (icon, label, n)) in _sections.indexed)
           if (i != 0 && !_hidden.contains(i)) (icon, label, n, i),
         ..._extras,
-      ]),
+      ])),
       _SubTabs(
         sub: _subs[1]!,
         parts: [
@@ -551,7 +553,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           _UsersTab(teams: teams, shifts: _shifts),
         ],
       ),
-      _DailyTab(teams: teams, shifts: _shifts),
+      ProLane(child: _DailyTab(teams: teams, shifts: _shifts)),
       _SubTabs(
         sub: _subs[5]!,
         parts: const [
@@ -564,7 +566,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         ],
       ),
       const SizedBox.shrink(),
-      VehiclesTab(shifts: _shifts),
+      ProLane(child: VehiclesTab(shifts: _shifts)),
       const SizedBox.shrink(),
       _SubTabs(
         sub: _subs[9]!,
@@ -725,9 +727,6 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     ));
   }
 
-  /// پانیی ناوەڕۆک لە کۆمپیوتەر (بۆشایی ناوەوەی هەر پەڕەیەک ١٤ لە هەر لایەک)
-  static const _contentWidth = 1268.0;
-
   /// کۆمپیوتەر: لیستی ئاسفاڵتی لای ڕاست + ناوەڕۆک
   Widget _wide() => CallbackShortcuts(
     bindings: {
@@ -754,6 +753,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         onProfile: () => _fromSide(_openMyProfile),
         onSettings: () => _fromSide(() => openSettings(_nav.context, SettingsRole.admin, help: const [HelpRole.admin])),
         onSignOut: () => confirmSignOut(context),
+        name: widget.me?.name ?? '',
       ),
       Expanded(
         child: LayoutBuilder(builder: (context, area) {
@@ -761,7 +761,10 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           return MediaQuery(
             // پەڕەکان پانیی ناوچەی خۆیان دەبینن، نەک هی هەموو پەنجەرەکە
             data: mq.copyWith(size: Size(area.maxWidth, mq.size.height)),
-            child: NavigatorPopHandler(
+            // سەرپەڕەی ڕووناک بۆ هەموو پەڕەکانی ئەم ناوچەیە (ProBar)
+            child: Theme(
+              data: ProDesk.theme(Theme.of(context)),
+              child: NavigatorPopHandler(
               onPopWithResult: (_) => _pages.currentState?.maybePop(),
               child: Navigator(
                 key: _pages,
@@ -773,22 +776,17 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                     child: Column(children: [
                       _AdminHeader(
                           sections: _sections,
+                          withTabs: _subs.keys.toSet(),
                           onRefresh: _refreshAll,
                           busy: _refreshing,
                           onSearch: _search,
                           onBack: _backStack.isEmpty ? null : _back),
-                      // ناوەڕۆک لە ناوەڕاست: بۆشایی هەردوو لا یەکسانە
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          child:
-                              ConstrainedBox(constraints: const BoxConstraints(maxWidth: _contentWidth), child: _content()),
-                        ),
-                      ),
+                      Expanded(child: _content()),
                     ]),
                   ),
                 ],
               ),
+            ),
             ),
           );
         }),
@@ -872,13 +870,18 @@ class _AdminSidebar extends StatelessWidget {
             child: Container(width: 28, height: 1, color: AppColors.asphaltLine),
           )
         else
+        // ناونیشانی گرووپ: بچووک و کاڵ بە هێڵێکەوە، تا وەک بەشێک نەبینرێت
         Container(
           height: _titleHeight,
-          padding: const EdgeInsets.symmetric(horizontal: 22),
+          padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 20, 4),
           alignment: AlignmentDirectional.bottomStart,
-          child: Text(title,
-              style: const TextStyle(
-                  fontSize: AppText.sm, height: 1.4, fontWeight: FontWeight.w800, color: Color(0xC7FFFFFF))),
+          child: Row(children: [
+            Text(title,
+                style: const TextStyle(
+                    fontSize: AppText.xs, height: 1.4, fontWeight: FontWeight.w700, color: Color(0x99FFFFFF))),
+            const SizedBox(width: 10),
+            const Expanded(child: Divider(color: AppColors.asphaltLine, height: 1)),
+          ]),
         ),
         for (final i in ids)
           if (i >= 0)
@@ -904,6 +907,7 @@ class _AdminSidebar extends StatelessWidget {
     required this.onProfile,
     required this.onSettings,
     required this.onSignOut,
+    this.name = '',
     this.groups = const [],
     this.extras = const [],
     this.onExtra,
@@ -920,6 +924,9 @@ class _AdminSidebar extends StatelessWidget {
   final _PageWatch watch;
   final ValueChanged<int> onTab;
   final VoidCallback onProfile, onSettings, onSignOut;
+
+  /// ناوی خاوەنی هەژمار، بۆ کارتی خوارەوە
+  final String name;
 
   @override
   Widget build(BuildContext context) {
@@ -956,13 +963,15 @@ class _AdminSidebar extends StatelessWidget {
                 child: Column(children: [const AppLogo(size: 40), const SizedBox(height: 6), toggle]),
               )
             else
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 6, 14),
+            // هەمان بەرزیی سەرپەڕەی پەڕەکان: هێڵەکانیان لە یەک ئاستدان
+            Container(
+              height: ProDesk.bar - 1,
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 6, 0),
               child: Row(children: [
-                const AppLogo(size: 48),
+                const AppLogo(size: 46),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('ژینگەپارێزی کەلار',
                         maxLines: 1,
                         softWrap: false,
@@ -972,7 +981,7 @@ class _AdminSidebar extends StatelessWidget {
                     Text('پانێڵی بەڕێوەبەر',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: AppText.sm, color: Color(0xB3FFFFFF))),
+                        style: TextStyle(fontSize: AppText.sm, height: 1.4, color: Color(0xB3FFFFFF))),
                   ]),
                 ),
                 toggle,
@@ -1003,9 +1012,9 @@ class _AdminSidebar extends StatelessWidget {
               )
             else
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 6, 8),
               child: Row(children: [
-                Expanded(child: _SideItem(icon: Icons.account_circle_rounded, label: 'هەژمارەکەم', onTap: onProfile)),
+                Expanded(child: _account()),
                 IconButton(
                   key: const Key('side-settings'),
                   tooltip: 'ڕێکخستنی ئەپ',
@@ -1020,7 +1029,6 @@ class _AdminSidebar extends StatelessWidget {
                   onPressed: onSignOut,
                   icon: const Icon(Icons.logout_rounded, size: 21),
                 ),
-                const SizedBox(width: 8),
               ]),
             ),
           ]),
@@ -1028,6 +1036,55 @@ class _AdminSidebar extends StatelessWidget {
       }),
     );
       },
+    );
+  }
+
+  /// کارتی خاوەنی هەژمار: پیتی یەکەم، ناو و ڕۆڵ
+  Widget _account() {
+    final known = name.trim().isNotEmpty;
+    return Tooltip(
+      message: 'هەژمارەکەم',
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: InkWell(
+          key: const Key('side-account'),
+          hoverColor: const Color(0x14FFFFFF),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          onTap: onProfile,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Row(children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0x1FD9B45A),
+                  border: Border.all(color: AppColors.gold, width: 1.4),
+                ),
+                child: known
+                    ? Text(name.trim().characters.first,
+                        style: const TextStyle(color: AppColors.goldSoft, fontWeight: FontWeight.w800, height: 1.2))
+                    : const Icon(Icons.person_rounded, size: 20, color: AppColors.goldSoft),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(known ? name.trim() : 'هەژمارەکەم',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: AppText.sm, height: 1.4, fontWeight: FontWeight.w800, color: Colors.white)),
+                  const Text('سەرپەرشتیار',
+                      maxLines: 1, style: TextStyle(fontSize: AppText.xs, height: 1.4, color: Color(0xB3FFFFFF))),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1143,6 +1200,13 @@ class _SideItem extends StatelessWidget {
   /// بۆشایی نێوان دوو ڕیز
   static const gap = 2.0;
 
+  /// بەشی کراوە: زێڕینێکی کاڵ لە لای هێڵەکەوە
+  static const _on = LinearGradient(
+    begin: AlignmentDirectional.centerStart,
+    end: AlignmentDirectional.centerEnd,
+    colors: [Color(0x33D9B45A), Color(0x0FD9B45A)],
+  );
+
   final double height;
 
   final IconData icon;
@@ -1158,13 +1222,16 @@ class _SideItem extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: gap / 2),
       child: Material(
-        color: active ? const Color(0x14FFFFFF) : Colors.transparent,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.md),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
+          hoverColor: const Color(0x12FFFFFF),
           borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: onTap,
-          child: SizedBox(
+          child: Ink(
             height: height,
+            decoration: BoxDecoration(gradient: active ? _on : null),
             child: Row(children: [
               // هێڵی ئاڵتوونی — هاوڕەنگی ئەڵقەی لۆگۆکە
               AnimatedContainer(
@@ -1184,7 +1251,7 @@ class _SideItem extends StatelessWidget {
                 Container(
                   margin: const EdgeInsetsDirectional.only(end: 10),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-                  decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
+                  decoration: BoxDecoration(color: AppColors.fill(AppColors.hiVis), borderRadius: BorderRadius.circular(AppRadius.xl)),
                   child: Text('$badge',
                       style: const TextStyle(color: Colors.white, fontSize: AppText.sm, fontWeight: FontWeight.w800)),
                 ),
@@ -1204,13 +1271,16 @@ class _SideItem extends StatelessWidget {
             selected: active,
             label: label,
             child: Material(
-              color: active ? const Color(0x14FFFFFF) : Colors.transparent,
+              color: Colors.transparent,
               borderRadius: BorderRadius.circular(AppRadius.md),
               child: InkWell(
+                hoverColor: const Color(0x12FFFFFF),
                 borderRadius: BorderRadius.circular(AppRadius.md),
                 onTap: onTap,
-                child: SizedBox(
+                child: Ink(
                   height: height,
+                  decoration:
+                      BoxDecoration(gradient: active ? _on : null, borderRadius: BorderRadius.circular(AppRadius.md)),
                   child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
                     Icon(icon, size: 22, color: active ? AppColors.gold : fg),
                     // هێڵی ئاڵتوونی لە لای دەستپێک
@@ -1231,7 +1301,7 @@ class _SideItem extends StatelessWidget {
                           constraints: const BoxConstraints(minWidth: 18),
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           decoration:
-                              BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
+                              BoxDecoration(color: AppColors.fill(AppColors.hiVis), borderRadius: BorderRadius.circular(AppRadius.xl)),
                           child: Text(badge > 99 ? '99+' : '$badge',
                               textAlign: TextAlign.center,
                               style: const TextStyle(
@@ -1249,7 +1319,13 @@ class _SideItem extends StatelessWidget {
 
 /// سەرەوەی ناوەڕۆک لە کۆمپیوتەر: ناوی بەش + ڕۆژی ئەمڕۆ
 class _AdminHeader extends StatelessWidget {
-  const _AdminHeader({required this.sections, required this.onRefresh, required this.onSearch, this.busy = false, this.onBack});
+  const _AdminHeader(
+      {required this.sections,
+      required this.onRefresh,
+      required this.onSearch,
+      this.withTabs = const {},
+      this.busy = false,
+      this.onBack});
 
   /// null = هیچ بەشێکی پێشوو نییە
   final VoidCallback? onBack;
@@ -1257,73 +1333,71 @@ class _AdminHeader extends StatelessWidget {
   /// نوێکردنەوە لە کاردایە
   final bool busy;
   final List<(IconData, String, int)> sections;
+
+  /// ئەو بەشانەی تابی ناوەوەیان هەیە: هێڵی ژێر سەرپەڕەیان لە ژێری تابەکانەوە دێت
+  final Set<int> withTabs;
   final VoidCallback onRefresh;
   final VoidCallback onSearch;
-
 
   @override
   Widget build(BuildContext context) {
     final tabs = DefaultTabController.of(context);
-    final now = DateTime.now();
     return AnimatedBuilder(
       animation: tabs,
-      builder: (context, _) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppColors.paper,
-          border: Border(bottom: BorderSide(color: AppColors.line)),
-        ),
-        // هەمان پانیی ناوەڕۆک: ناونیشان و کارتەکان لە یەک هێڵدان
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: _AdminAttendanceScreenState._contentWidth),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(children: [
-          if (onBack != null) ...[
-            IconButton.outlined(
-              key: const Key('admin-back'),
-              tooltip: 'گەڕانەوە (Alt+←)',
-              style: IconButton.styleFrom(side: BorderSide(color: AppColors.line), backgroundColor: AppColors.surface),
-              onPressed: onBack,
-              icon: const Icon(Icons.arrow_back_rounded),
-            ),
-            const SizedBox(width: 12),
-          ],
-          Expanded(
-            child: Text(sections[tabs.index].$2, style: Theme.of(context).textTheme.headlineSmall),
-          ),
+      builder: (context, _) => ProBar(
+        line: !withTabs.contains(tabs.index),
+        leading: onBack == null
+            ? null
+            : IconButton(
+                key: const Key('admin-back'),
+                tooltip: 'گەڕانەوە (Alt+←)',
+                onPressed: onBack,
+                icon: const Icon(Icons.arrow_back_rounded),
+              ),
+        title: ProBarTitle(sections[tabs.index].$2, subtitle: kuLongDate(DateTime.now(), year: true)),
+        actions: [
           // دوگمەیەک وەک خانەی گەڕان (Ctrl+K)
           OutlinedButton(
             key: const Key('admin-search'),
             onPressed: onSearch,
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.muted,
-              backgroundColor: AppColors.surface,
+              backgroundColor: AppColors.paper,
               side: BorderSide(color: AppColors.line),
-              minimumSize: const Size(260, 44),
-              alignment: AlignmentDirectional.centerStart,
+              fixedSize: const Size(280, 40),
+              minimumSize: const Size(280, 40),
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 8, 0),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
             ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: const [
-              Icon(Icons.search_rounded, size: 20),
-              SizedBox(width: 8),
-              Text('گەڕان…'),
-              SizedBox(width: 60),
-              Text('Ctrl+K', textDirection: TextDirection.ltr, style: TextStyle(fontSize: AppText.xs)),
+            child: Row(children: [
+              const Icon(Icons.search_rounded, size: 19),
+              const SizedBox(width: 8),
+              const Expanded(
+                  child: Text('گەڕان لە هەموو بەشەکان…',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w600))),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: const Text('Ctrl+K',
+                    textDirection: TextDirection.ltr, style: TextStyle(fontSize: AppText.xs, height: 1.3)),
+              ),
             ]),
           ),
-          const SizedBox(width: 16),
-          Text(kuLongDate(now, year: true),
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColors.muted)),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           IconButton(
             tooltip: 'نوێکردنەوە',
             onPressed: busy ? null : onRefresh,
             icon: busy
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4))
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2))
                 : const Icon(Icons.refresh_rounded),
           ),
-        ]),
-        ),
+        ],
       ),
     );
   }

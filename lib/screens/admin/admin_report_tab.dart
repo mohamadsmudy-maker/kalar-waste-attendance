@@ -219,10 +219,9 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     // مانگی ئێستا: تا کۆتایی نەیەت داناخرێت (دانی مووچە بە QR ـیش دوای داخستن کارا دەبێت)
     final running = open && _month.year == now.year && _month.month == now.month;
     return ProCard(
-      radius: AppRadius.lg,
       color: open ? null : AppColors.asphalt,
       border: open ? null : AppColors.asphalt,
-      padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Row(children: [
         if (open)
           ProIcon(Icons.lock_open_rounded, color: AppColors.muted)
@@ -469,10 +468,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
             final fines = adj.where((a) => !a.isOvertime).length;
             return Scaffold(
               key: const Key('report-adj-page'),
-              appBar: AppBar(
-                title: Text('لێبڕین و ئیزافییەکان • ${_month.month}/${_month.year}',
-                    style: const TextStyle(fontWeight: FontWeight.w900)),
-              ),
+              appBar: ProBar(title: ProBarTitle('لێبڕین و ئیزافییەکان • ${_month.month}/${_month.year}')),
               body: adj.isEmpty
                   ? attEmptyView(Icons.check_circle_outline_rounded, 'هیچ لێبڕین یان ئیزافییەک نییە')
                   : ProPage(children: [
@@ -541,13 +537,14 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
       );
 
   /// گرووپێکی فایل یان ڕاپۆرت
-  Widget _fileGroup(IconData icon, String title, List<Widget> rows) => ProPanel(icon: icon, title: title, children: rows);
+  Widget _fileGroup(IconData icon, String title, List<Widget> rows, {bool fill = false}) =>
+      ProPanel(icon: icon, title: title, fill: fill, children: rows);
 
   /// 💵 کورتەی مانگ: کۆی پارەی دەدرێت، لە چی پێکهاتووە و چی لێ کەم بووەتەوە
   Widget _hero(List<AttReportRow> rows) {
     num sum(num Function(AttReportRow) f) => rows.fold<num>(0, (a, r) => a + f(r));
     final net = sum((r) => r.net), absence = sum((r) => r.absenceDeduction), fines = sum((r) => r.deductions);
-    const lost = Color(0xFFFF9C8E), extra = AppColors.gold;
+    const lost = Color(0xFFFFAB9E), extra = AppColors.gold;
     final stats = <(IconData, String, num, String, Color)>[
       (Icons.account_balance_wallet_rounded, 'کۆی مووچە', sum((r) => r.salary), '', Colors.white),
       // نەهاتوو یان لیستی نەنێردراو: هەردووکیان بێ پارەن
@@ -631,9 +628,9 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
             ]),
           ]);
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(gradient: AppColors.emblemGradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
+    return ProHero(
+      mark: MediaQuery.sizeOf(context).width >= 900,
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width >= 900 ? 20 : 16),
       child: LayoutBuilder(builder: (context, c) {
         final wide = c.maxWidth >= 860;
         final half = (c.maxWidth - 8) / 2;
@@ -663,20 +660,15 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
   /// مانگ و تیم: لە شاشەی پاندا لە یەک ڕیزدا
   Widget _filters() {
     final month = ProMonthBar(month: _month, onShift: _shiftMonth, locked: _closed != null);
-    final teams = SizedBox(
-      height: 44,
-      child: ListView(scrollDirection: Axis.horizontal, children: [
-        for (final (k, n) in [(null, 'هەموو تیمەکان'), for (final t in widget.teams) (t.key, t.name)])
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 8),
-            child: ChoiceChip(
-              label: Text(n),
-              selected: _team == k,
-              onSelected: (_) => setState(() => _team = k),
-            ),
-          ),
-      ]),
-    );
+    final teams = ProFilterRow(filters: [
+      for (final (k, n) in [(null, 'هەموو تیمەکان'), for (final t in widget.teams) (t.key, t.name)])
+        ProPill(
+          icon: k == null ? Icons.apps_rounded : teamIcon(k),
+          label: n,
+          selected: _team == k,
+          onTap: () => setState(() => _team = k),
+        ),
+    ]);
     return LayoutBuilder(
       builder: (context, c) => c.maxWidth >= 860
           ? Row(children: [SizedBox(width: 300, child: month), const SizedBox(width: 16), Expanded(child: teams)])
@@ -691,7 +683,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     final range = ReportRange.of(ReportSpan.month, _month);
     const next = Icons.chevron_right_rounded;
 
-    final pay = _fileGroup(Icons.payments_rounded, 'مووچە', [
+    Widget pay(bool fill) => _fileGroup(Icons.payments_rounded, 'مووچە', fill: fill, [
       _fileTile('payroll', Icons.table_view_rounded, const Color(0xFF1D6F42), 'لیستی مووچەی مانگ',
           'بە شێوەی لیستی کۆمپانیا', _pdf ? null : _exportPayroll,
           badge: 'Excel'),
@@ -722,7 +714,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
           () => open(ExpiringDocsScreen(teams: widget.teams, shifts: widget.shifts)),
           trailing: next),
     ]);
-    final reports = _fileGroup(Icons.query_stats_rounded, 'ڕاپۆرتەکان', [
+    Widget reports(bool fill) => _fileGroup(Icons.query_stats_rounded, 'ڕاپۆرتەکان', fill: fill, [
       if (adj.isNotEmpty)
         _fileTile('adj', Icons.gavel_rounded, attRed, 'لێبڕین و ئیزافییەکان',
             '${adj.length} تۆمار${pending > 0 ? ' • $pending چاوەڕوان' : ''}', _openAdjPage,
@@ -743,34 +735,37 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     final import = _fileTile('import', Icons.upload_file_rounded, const Color(0xFF1D6F42), 'زیادکردنی لیستی مووچە',
         'Excel ـی کۆمپانیا، مانگەکە دادەخات', _importPayroll,
         trailing: Icons.upload_rounded);
-    const gap = 12.0;
+    final gap = MediaQuery.sizeOf(context).width >= 900 ? 16.0 : 12.0;
     Widget stack(List<Widget> w) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final (i, x) in w.indexed) ...[if (i > 0) const SizedBox(height: gap), x],
+          for (final (i, x) in w.indexed) ...[if (i > 0) SizedBox(height: gap), x],
         ]);
 
     return LayoutBuilder(builder: (context, c) {
       final cols = c.maxWidth >= 1050 ? 3 : (c.maxWidth >= 700 ? 2 : 1);
       if (cols == 1) {
-        return stack([pay, attendance, reports, docs, _fileGroup(Icons.upload_file_rounded, 'لیستی کۆمپانیا (Excel)', [compare, import])]);
+        return stack([pay(false), attendance, reports(false), docs, _fileGroup(Icons.upload_file_rounded, 'لیستی کۆمپانیا (Excel)', [compare, import])]);
       }
       // دوو کاری بارکردنەکە: لە یەک ڕیزدا لە خوارەوە
       final upload = _fileGroup(Icons.upload_file_rounded, 'لیستی کۆمپانیا (Excel)', [
-        Row(children: [Expanded(child: compare), const SizedBox(width: gap), Expanded(child: import)]),
+        Row(children: [Expanded(child: compare), SizedBox(width: gap), Expanded(child: import)]),
       ]);
+      // ستوونەکان هاوبەرزن: ڕیزی گرووپە کورتەکان خۆیان بڵاو دەکەنەوە
       final columns = cols == 3
           ? [
-              [pay],
-              [attendance, docs],
-              [reports],
+              pay(true),
+              stack([attendance, docs]),
+              reports(true),
             ]
           : [
-              [pay, docs],
-              [reports, attendance],
+              stack([pay(false), docs]),
+              stack([reports(false), attendance]),
             ];
       return stack([
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final (i, w) in columns.indexed) ...[if (i > 0) const SizedBox(width: gap), Expanded(child: stack(w))],
-        ]),
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (i, w) in columns.indexed) ...[if (i > 0) SizedBox(width: gap), Expanded(child: w)],
+          ]),
+        ),
         upload,
       ]);
     });
@@ -862,26 +857,32 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     final adj = _adj.where((a) => _team == null || rows?.any((r) => r.workerId == a.workerId) == true).toList();
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.all(14),
-        children: [
-          _filters(),
-          const SizedBox(height: 12),
-          if (_error)
-            attErrorView('نەتوانرا بار بکرێت', _load)
-          else if (rows == null)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
-          else ...[
-            _hero(rows),
-            const SizedBox(height: 12),
-            _lockCard(),
-            const SizedBox(height: 12),
-            _files(rows, adj),
-            const SizedBox(height: 8),
-            if (rows.isEmpty) attEmptyView(Icons.bar_chart_rounded, 'هیچ داتایەک بۆ ئەم مانگە نییە'),
+      child: LayoutBuilder(builder: (context, c) {
+        final side = ProPage.side(c.maxWidth), wide = c.maxWidth >= 760;
+        final gap = SizedBox(height: wide ? 16 : 12);
+        return ListView(
+          padding: EdgeInsets.fromLTRB(side, wide ? 20 : 14, side, 28),
+          children: [
+            _filters(),
+            gap,
+            if (_error)
+              attErrorView('نەتوانرا بار بکرێت', _load, card: true)
+            else if (rows == null)
+              const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+            else ...[
+              _hero(rows),
+              gap,
+              _lockCard(),
+              gap,
+              _files(rows, adj),
+              if (rows.isEmpty) ...[
+                gap,
+                attEmptyView(Icons.bar_chart_rounded, 'هیچ داتایەک بۆ ئەم مانگە نییە', card: true),
+              ],
+            ],
           ],
-        ],
-      ),
+        );
+      }),
     );
   }
 }

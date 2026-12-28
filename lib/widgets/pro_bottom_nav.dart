@@ -90,7 +90,7 @@ class _ProBottomNavState extends State<ProBottomNav> with SingleTickerProviderSt
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
 
     final active =
-        widget.activeColor ?? (isDark ? const Color(0xFF3FBF7A) : const Color(0xFF14563C));
+        widget.activeColor ?? (isDark ? const Color(0xFF2A8058) : const Color(0xFF14563C));
     // ڕەنگێکی جیاواز لە پاشبنەمای شاشە بۆ ئەوەی شریتەکە دیار بێت
     // ڕووناک: شریتی سپی + سێبەرێکی نەرم لە سەرەوە (بێ هێڵی تیژ)
     // تاریک: سەوزی تۆخی هەمان کارتەکان (نەک مۆر)

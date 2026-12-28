@@ -51,6 +51,7 @@ import '../services/offline_cache.dart';
 import '../services/outbox.dart';
 import '../services/server_clock.dart';
 import '../theme.dart';
+import '../widgets/pro_frame.dart';
 import '../widgets/identity_qr.dart';
 import '../widgets/att_alert.dart';
 import '../widgets/app_sheet.dart';
@@ -850,12 +851,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         builder: (_) => Directionality(
           textDirection: TextDirection.rtl,
           child: Scaffold(
-            appBar: AppBar(
-              title: const Text(
-                'دەوامی من',
-                style: TextStyle(fontWeight: FontWeight.w900),
-              ),
-            ),
+            appBar: ProBar(title: const ProBarTitle('دەوامی من')),
             body: WideBody(maxWidth: 760, child: _features.faceReference && me.workerFaceStatus != 'approved'
                 ? FaceRefGate(me: me)
                 : DutyPanel(me: me)),
@@ -1263,29 +1259,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         textDirection: TextDirection.rtl,
         child: Scaffold(
           key: _shell,
-          backgroundColor: AppColors.wash,
-          appBar: AppBar(
+          backgroundColor: AppColors.paper,
+          appBar: ProBar(
             leading: widget.adminMode ? null : const AppMenuButton(),
-            title: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  widget.adminMode && _team != null
+            title: ProBarTitle(widget.adminMode && _team != null
                       ? _team!.name
-                      : 'ژینگەپارێزی کەلار',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: AppText.xl,
-                  ),
-                ),
-                Text(
-                  _pastDay
+                      : 'ژینگەپارێزی کەلار', subtitle: _pastDay
                       ? 'ئامادەبوونی ${AttendanceService.dmy(widget.date!)}'
-                      : 'ئامادەبوونی ئەمڕۆ',
-                  style: const TextStyle(fontSize: AppText.sm, color: Colors.white70),
-                ),
-              ],
-            ),
+                      : 'ئامادەبوونی ئەمڕۆ'),
             actions: [
               // ⏻ دەوامی خۆم و ⟳ نوێکردنەوە دیارن؛ هەموو شتەکانی تر لە «☰» دان (بە ناو و ئایکۆن)
               if (widget.me?.workerId != null && !widget.adminMode)

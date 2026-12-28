@@ -7,9 +7,10 @@ import '../../services/account_requests.dart';
 import '../../services/attendance_service.dart';
 import '../../services/staff_list_excel.dart' show staffPlace;
 import '../../theme.dart';
+import '../../widgets/pro_ui.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/att_alert.dart';
-import '../../widgets/app_sheet.dart';
 import '../../widgets/refresh_bus.dart';
 
 class AccountRequestsScreen extends StatefulWidget {
@@ -173,7 +174,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> with Refr
                         ),
                         child: Text(
                           '⚠️ سەرپەرشتیار دەسەڵاتی تەواوی هەیە: مووچە، کرێکاران و هەموو ڕێکخستنەکان.',
-                          style: TextStyle(color: attRed, fontWeight: FontWeight.w700),
+                          style: TextStyle(color: AppColors.onTint(attRed), fontWeight: FontWeight.w700),
                         ),
                       ),
                     if (role == 'supervisor') ...[
@@ -266,107 +267,47 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> with Refr
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: widget.embedded ? Colors.transparent : AppColors.paper,
-        appBar: widget.embedded ? null : AppBar(
-          title: const Column(
-            children: [
-              Text('داواکاریی ئەکاونت', style: TextStyle(fontWeight: FontWeight.w800)),
-              Text(
-                'ئەو کەسانەی ئەکاونتیان دروست کردووە و چاوەڕێی تۆن',
-                style: TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF)),
-              ),
-            ],
-          ),
+        appBar: widget.embedded ? null : ProBar(
+          title: const ProBarTitle('داواکاریی ئەکاونت', subtitle: 'ئەو کەسانەی ئەکاونتیان دروست کردووە و چاوەڕێی تۆن'),
           actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: 'نوێکردنەوە')],
         ),
-        body: WideBody(maxWidth: 980, child: RefreshIndicator(
+        body: RefreshIndicator(
           onRefresh: _load,
           child: LayoutBuilder(
             builder: (context, c) {
-              final side = c.maxWidth > 760 ? (c.maxWidth - 720) / 2 : 14.0;
+              final wide = c.maxWidth >= 900;
               if (_error != null && items == null) {
-                return ListView(
-                  padding: EdgeInsets.fromLTRB(side, 40, side, 40),
-                  children: [
-                    Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.muted),
-                    const SizedBox(height: 10),
-                    Text(_error!, textAlign: TextAlign.center),
-                    const SizedBox(height: 10),
-                    Center(
-                      child: FilledButton(onPressed: _load, child: const Text('دووبارە هەوڵ بدەرەوە')),
-                    ),
-                  ],
-                );
+                return ProPage(children: [attErrorView(_error!, _load, card: true)]);
               }
               if (items == null) return const Center(child: CircularProgressIndicator());
               if (items.isEmpty && _devices.isEmpty) {
-                return ListView(
-                  padding: EdgeInsets.fromLTRB(side, 60, side, 40),
-                  children: [
-                    Container(
-                      width: 84,
-                      height: 84,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: attGreen.withValues(alpha: 0.1), shape: BoxShape.circle),
-                      child: Icon(Icons.how_to_reg_rounded, size: 42, color: attGreen),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'هیچ داواکارییەک نییە',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'کاتێک کرێکارێک ئەکاونت دروست دەکات یان داوای ڕێگەپێدانی مۆبایلی نوێ دەکات، لێرە دەردەکەوێت و ئاگادار دەکرێیتەوە.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.muted),
-                    ),
-                  ],
-                );
+                return ProPage(children: [
+                  attEmptyView(Icons.how_to_reg_rounded, 'هیچ داواکارییەک نییە',
+                      hint: 'کاتێک کرێکارێک ئەکاونت دروست دەکات یان داوای ڕێگەپێدانی مۆبایلی نوێ دەکات، لێرە دەردەکەوێت و ئاگادار دەکرێیتەوە.',
+                      card: true),
+                ]);
               }
               final matched = items.where((r) => r.matched && !r.workerTaken).length;
-              return ListView(
-                padding: EdgeInsets.fromLTRB(side, 14, side, 30),
-                children: [
-                  if (_devices.isNotEmpty) ...[
-                    _section(Icons.phonelink_setup_rounded, 'مۆبایلی نوێ', _devices.length),
-                    for (final d in _devices) ...[_deviceCard(d), const SizedBox(height: 12)],
-                    const SizedBox(height: 8),
-                  ],
-                  if (items.isNotEmpty) ...[
-                    if (_devices.isNotEmpty) _section(Icons.person_add_alt_1_rounded, 'ئەکاونتی نوێ', items.length),
-                    _header(items.length, matched),
-                    const SizedBox(height: 14),
-                    for (final r in items) ...[_card(r), const SizedBox(height: 12)],
-                  ],
+              final gap = SizedBox(height: wide ? 16 : 12);
+              return ProPage(children: [
+                if (_devices.isNotEmpty) ...[
+                  ProHeading('مۆبایلی نوێ', icon: Icons.phonelink_setup_rounded, color: attBlue, count: _devices.length),
+                  const SizedBox(height: 10),
+                  attCardGrid([for (final d in _devices) _deviceCard(d)], gap: wide ? 16 : 12, minWidth: 420),
+                  gap,
                 ],
-              );
+                if (items.isNotEmpty) ...[
+                  _header(items.length, matched),
+                  gap,
+                  attCardGrid([for (final r in items) _card(r)], gap: wide ? 16 : 12, minWidth: 420),
+                ],
+              ]);
             },
           ),
-        )),
+        ),
       ),
     );
   }
-
-  Widget _section(IconData icon, String title, int n) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
-    child: Row(
-      children: [
-        Icon(icon, size: 20, color: AppColors.brand),
-        const SizedBox(width: 8),
-        Text(title, style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900)),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(color: AppColors.fill(attOrange), borderRadius: BorderRadius.circular(AppRadius.md)),
-          child: Text(
-            '$n',
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.sm),
-          ),
-        ),
-      ],
-    ),
-  );
 
   Future<void> _runDevice(DeviceRequest d, Future<String> Function() action, String done) async {
     setState(() => _busy.add(d.id));
@@ -412,24 +353,14 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> with Refr
   Widget _deviceCard(DeviceRequest d) {
     final busy = _busy.contains(d.id);
     final title = (d.workerName ?? '').isNotEmpty ? d.workerName! : (d.name.isEmpty ? d.phone : d.name);
-    return Container(
+    return ProCard(
       key: ValueKey('dev-${d.id}'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: attBlue.withValues(alpha: 0.35)),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: attBlue.withValues(alpha: 0.12),
-                child: Icon(Icons.phonelink_setup_rounded, color: attBlue),
-              ),
+              ProIcon(Icons.phonelink_setup_rounded, color: attBlue, size: 44),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -437,18 +368,16 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> with Refr
                   children: [
                     Text(title, style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
-                    Text(
-                      [if ((d.workerTeam ?? '').isNotEmpty) d.workerTeam!, if (d.phone.isNotEmpty) d.phone].join(' • '),
-                      style: TextStyle(color: AppColors.muted),
-                    ),
+                    Wrap(spacing: 10, children: [
+                      if ((d.workerTeam ?? '').isNotEmpty) Text(d.workerTeam!, style: TextStyle(color: AppColors.muted)),
+                      if (d.phone.isNotEmpty)
+                        Text(d.phone, textDirection: TextDirection.ltr, style: TextStyle(color: AppColors.muted)),
+                    ]),
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.xl)),
-                child: Text(_ago(d.requestedAt), style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
-              ),
+              const SizedBox(width: 8),
+              Text(_ago(d.requestedAt), style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
             ],
           ),
           const SizedBox(height: 12),
@@ -497,9 +426,9 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> with Refr
     );
   }
 
-  Widget _header(int total, int matched) => Container(
+  Widget _header(int total, int matched) => ProHero(
+    mark: true,
     padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
     child: Row(
       children: [
         Container(
@@ -539,25 +468,19 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> with Refr
     final busy = _busy.contains(r.id);
     final canQuick = r.matched && !r.workerTaken;
     final initial = r.name.isEmpty ? '؟' : r.name.characters.first;
-    return Container(
+    return ProCard(
       key: ValueKey('req-${r.id}'),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: canQuick ? attGreen.withValues(alpha: 0.35) : AppColors.line),
-      ),
-      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               CircleAvatar(
-                radius: 24,
-                backgroundColor: attOrange.withValues(alpha: 0.14),
+                radius: 22,
+                backgroundColor: attOrange.withValues(alpha: 0.13),
                 child: Text(
                   initial,
-                  style: TextStyle(color: attOrange, fontSize: AppText.h2, fontWeight: FontWeight.w900),
+                  style: TextStyle(color: AppColors.onTint(attOrange), fontSize: AppText.xl, fontWeight: FontWeight.w900),
                 ),
               ),
               const SizedBox(width: 12),
@@ -574,21 +497,22 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> with Refr
                       children: [
                         Icon(Icons.phone_rounded, size: 14, color: AppColors.muted),
                         const SizedBox(width: 4),
-                        Text(
-                          r.phone,
-                          textDirection: TextDirection.ltr,
-                          style: TextStyle(color: AppColors.muted),
+                        Flexible(
+                          child: Text(
+                            r.phone,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textDirection: TextDirection.ltr,
+                            style: TextStyle(color: AppColors.muted),
+                          ),
                         ),
                       ],
                     ),
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(color: AppColors.wash, borderRadius: BorderRadius.circular(AppRadius.xl)),
-                child: Text(_ago(r.createdAt), style: TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
-              ),
+              const SizedBox(width: 8),
+              Text(_ago(r.createdAt), style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
             ],
           ),
           const SizedBox(height: 12),
@@ -659,7 +583,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> with Refr
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: c, size: 20),
+          Icon(icon, color: AppColors.onTint(c, min: 3), size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -667,7 +591,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> with Refr
               children: [
                 Text(
                   title,
-                  style: TextStyle(color: c, fontWeight: FontWeight.w800),
+                  style: TextStyle(color: AppColors.onTint(c), fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 2),
                 Text(sub, style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),

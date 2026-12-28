@@ -14,6 +14,7 @@ import '../../services/auth_service.dart';
 import '../../services/digits.dart';
 import '../../services/mfa_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/identity_qr.dart' show QrImage;
 import '../attendance_widgets.dart';
 import '../../widgets/app_sheet.dart';
@@ -252,7 +253,7 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('پاراستنی دوو هەنگاو (2FA)')),
+        appBar: ProBar(title: const ProBarTitle('پاراستنی دوو هەنگاو (2FA)')),
         body: WideBody(maxWidth: 980, child: _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(

@@ -49,6 +49,38 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('computer: the few waiting photos share one grid, with the group on each card', (t) async {
+    await t.binding.setSurfaceSize(const Size(1300, 2400));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(MaterialApp(
+      home: FaceReviewScreen(
+        isAdmin: true,
+        loader: () async => [
+          _f(1, 'شۆفێر', 'compactor', 'driver', 'pending'),
+          _f(2, 'کرێکاری بازاڕ', 'market', 'worker', 'pending'),
+          _f(3, 'کرێکاری جادە', 'street', 'worker'),
+        ],
+      ),
+    ));
+    // وێنەکان لە تاقیکردنەوەدا بار نابن، بۆیە pumpAndSettle نا
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await settle();
+    double top(int id) => t.getTopLeft(find.byKey(Key('face-open-$id'))).dy;
+    expect(top(1), top(2), reason: 'one row, not one group under the other');
+    expect(find.byKey(const Key('face-open-3')), findsNothing, reason: 'already approved');
+
+    // «هەموو»: هەر گرووپێک ناونیشانی خۆی
+    await t.tap(find.text('هەموو').first);
+    await settle();
+    expect(top(1), greaterThan(top(2)));
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('tapping a photo opens its details page with month stats and actions', (t) async {
     await t.binding.setSurfaceSize(const Size(1300, 900));
     addTearDown(() => t.binding.setSurfaceSize(null));

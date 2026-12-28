@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../services/attendance_service.dart';
 import '../theme.dart';
+import '../widgets/pro_frame.dart';
 import 'attendance_widgets.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/refresh_bus.dart';
@@ -76,8 +77,8 @@ class _AttendanceRequestsScreenState extends State<AttendanceRequestsScreen> wit
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text('داواکارییەکان — ${widget.team.name}', style: const TextStyle(fontWeight: FontWeight.w900)),
+        appBar: ProBar(
+          title: ProBarTitle('داواکارییەکان — ${widget.team.name}'),
           actions: [IconButton(tooltip: 'نوێکردنەوە', onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
         ),
         floatingActionButton: FloatingActionButton.extended(

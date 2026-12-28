@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../widgets/pro_frame.dart';
 import '../widgets/pro_ui.dart';
 import 'attendance_widgets.dart';
 
@@ -94,10 +95,11 @@ class TrackAlertsTile extends StatelessWidget {
           key: const Key('open-alerts'),
           onTap: none ? null : onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            // هیچ ئاگادارییەک نەبوو: تەنها هێڵێکی باریک، تا جێگەی لیستەکە نەگرێت
+            padding: EdgeInsets.symmetric(horizontal: 14, vertical: none ? 9 : 12),
             child: Row(children: [
-              _KindIcon(none ? Icons.verified_rounded : Icons.warning_amber_rounded, c),
-              const SizedBox(width: 12),
+              if (none) Icon(Icons.verified_rounded, size: 20, color: AppColors.fg(c)) else ProIcon(Icons.warning_amber_rounded, color: c),
+              SizedBox(width: none ? 8 : 12),
               Expanded(
                 child: none
                     ? Text('هیچ ئاگادارییەک نییە', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700))
@@ -172,12 +174,8 @@ class _TrackAlertsScreenState extends State<TrackAlertsScreen> {
         textDirection: TextDirection.rtl,
         child: Scaffold(
           backgroundColor: AppColors.paper,
-          appBar: AppBar(
-            title: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Text('ئاگادارییەکان', style: TextStyle(fontWeight: FontWeight.w900)),
-              Text(widget.subtitle,
-                  style: const TextStyle(fontSize: AppText.sm, color: Color(0xCCFFFFFF), fontWeight: FontWeight.w600)),
-            ]),
+          appBar: ProBar(
+            title: ProBarTitle('ئاگادارییەکان', subtitle: widget.subtitle),
             actions: [
               if (widget.onRefresh != null)
                 IconButton(tooltip: 'نوێکردنەوە', onPressed: _busy ? null : _refresh, icon: const Icon(Icons.refresh_rounded)),
@@ -192,7 +190,12 @@ class _TrackAlertsScreenState extends State<TrackAlertsScreen> {
 
   Widget _body() => LayoutBuilder(builder: (context, box) {
         final all = widget.alerts();
-        if (all.isEmpty) return ListView(children: [attEmptyView(Icons.verified_rounded, 'هیچ ئاگادارییەک نییە')]);
+        if (all.isEmpty) {
+          return ProPage(children: [
+            attEmptyView(Icons.verified_rounded, 'هیچ ئاگادارییەک نییە',
+                hint: 'کاتێک شتێک پێویستی بە پشکنین بوو، لێرە بەپێی جۆر ڕیز دەکرێت.', card: true),
+          ]);
+        }
         final wide = box.maxWidth >= 1000;
         final q = _query.trim();
         final found = [for (final a in all) if (q.isEmpty || a.name.contains(q) || a.team.contains(q)) a];
@@ -201,39 +204,41 @@ class _TrackAlertsScreenState extends State<TrackAlertsScreen> {
             if (found.any((a) => a.kind == k)) k: [for (final a in found) if (a.kind == k) a]..sort(_order),
         };
         final kind = groups.containsKey(_kind) ? _kind : null;
-        final search = TextField(
-          key: const Key('alerts-search'),
-          onChanged: (v) => setState(() => _query = v),
-          decoration: InputDecoration(
-            hintText: 'گەڕان بە ناو یان تیم',
-            prefixIcon: const Icon(Icons.search_rounded),
-            filled: true,
-            fillColor: AppColors.surface,
-          ),
-        );
-        final chips = Wrap(spacing: 8, runSpacing: 8, children: [
-          _chip('هەموو', found.length, attGreen, kind == null, () => setState(() => _kind = null)),
-          for (final MapEntry(:key, :value) in groups.entries)
-            _chip(key.short, value.length, key.color, kind == key, () => setState(() => _kind = key)),
-        ]);
         final many = all.length > 8;
         return ProPage(
           maxWidth: wide ? ProWidth.page : 760,
           children: [
-            if (wide && many)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Row(children: [
-                  Expanded(child: groups.length > 1 ? chips : const SizedBox.shrink()),
-                  const SizedBox(width: 16),
-                  SizedBox(width: 360, child: search),
-                ]),
-              )
-            else ...[
-              if (many) Padding(padding: const EdgeInsets.only(bottom: 10), child: search),
-              if (groups.length > 1) Padding(padding: const EdgeInsets.only(bottom: 14), child: chips),
+            if (many || groups.length > 1) ...[
+              ProFilterRow(
+                search: many
+                    ? ProSearch(
+                        fieldKey: const Key('alerts-search'),
+                        hint: 'گەڕان بە ناو یان تیم',
+                        onChanged: (v) => setState(() => _query = v),
+                      )
+                    : null,
+                filters: [
+                  if (groups.length > 1) ...[
+                    ProPill(
+                        inkKey: const Key('alerts-all'),
+                        label: 'هەموو',
+                        count: found.length,
+                        selected: kind == null,
+                        onTap: () => setState(() => _kind = null)),
+                    for (final MapEntry(:key, :value) in groups.entries)
+                      ProPill(
+                          inkKey: ValueKey('alerts-${key.name}'),
+                          label: key.short,
+                          dot: key.color,
+                          count: value.length,
+                          selected: kind == key,
+                          onTap: () => setState(() => _kind = key)),
+                  ],
+                ],
+              ),
+              SizedBox(height: wide ? 16 : 12),
             ],
-            if (groups.isEmpty) attEmptyView(Icons.search_off_rounded, 'هیچ کەسێک نەدۆزرایەوە'),
+            if (groups.isEmpty) attEmptyView(Icons.search_off_rounded, 'هیچ کەسێک نەدۆزرایەوە', card: true),
             for (final MapEntry(:key, :value) in groups.entries)
               if (kind == null || kind == key) _group(key, value, short: kind == null && groups.length > 1, wide: wide),
           ],
@@ -245,21 +250,6 @@ class _TrackAlertsScreenState extends State<TrackAlertsScreen> {
     return t != 0 ? t : a.name.compareTo(b.name);
   }
 
-  Widget _chip(String label, int n, Color c, bool on, VoidCallback tap) => Material(
-        color: on ? AppColors.fill(c) : AppColors.surface,
-        shape: StadiumBorder(side: BorderSide(color: on ? Colors.transparent : AppColors.line)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: tap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Text('$label  $n',
-                style: TextStyle(
-                    fontSize: AppText.sm, fontWeight: FontWeight.w800, color: on ? Colors.white : AppColors.ink)),
-          ),
-        ),
-      );
-
   /// جۆرێک: ڕوونکردنەوەکە یەک جار لە سەرەوە، پاشان کەسەکان.
   /// شاشەی پان: کەسەکان بە تیم جیا دەکرێنەوە و لە سێ ستووندا ڕیز دەبن
   Widget _group(TrackAlertKind k, List<TrackAlert> list, {required bool short, required bool wide}) {
@@ -269,7 +259,7 @@ class _TrackAlertsScreenState extends State<TrackAlertsScreen> {
     final teams = {for (final a in shown) a.team}.toList();
     final byTeam = wide && teams.length > 1 && shown.length > 3;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: EdgeInsets.only(bottom: wide ? 16 : 12),
       child: ProCard(
         padding: EdgeInsets.zero,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -386,20 +376,6 @@ class _TrackAlertsScreenState extends State<TrackAlertsScreen> {
   }
 }
 
-class _KindIcon extends StatelessWidget {
-  const _KindIcon(this.icon, this.color);
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(AppRadius.md)),
-        child: Icon(icon, size: 22, color: AppColors.fg(color)),
-      );
-}
-
 class _Count extends StatelessWidget {
   const _Count(this.n, this.color, {this.solid = false});
   final int n;
@@ -417,6 +393,6 @@ class _Count extends StatelessWidget {
         ),
         child: Text('$n',
             style: TextStyle(
-                fontWeight: FontWeight.w900, fontSize: AppText.md, color: solid ? Colors.white : AppColors.fg(color))),
+                fontWeight: FontWeight.w900, fontSize: AppText.md, color: solid ? Colors.white : AppColors.onTint(color, min: 5.6))),
       );
 }

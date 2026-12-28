@@ -11,6 +11,7 @@ import '../../services/digits.dart';
 import '../../services/store_lot_service.dart' show LotApi;
 import '../../services/store_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import '../qr_scan_screen.dart';
 import 'store_lots_screen.dart';
@@ -19,7 +20,7 @@ import '../../widgets/app_window.dart';
 import '../../widgets/min_box.dart';
 
 Color get _deep => AppColors.brandDeep;
-Color get _bg => AppColors.wash;
+Color get _bg => AppColors.paper;
 Color get _line => AppColors.line;
 Color get _muted => AppColors.muted;
 Color get _gold => AppColors.gold;
@@ -509,8 +510,8 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
         textDirection: TextDirection.rtl,
         child: Scaffold(
           backgroundColor: _bg,
-          appBar: AppBar(
-            title: const Text('دانی کەرەستە', style: TextStyle(fontWeight: FontWeight.w900)),
+          appBar: ProBar(
+            title: const ProBarTitle('دانی کەرەستە'),
             leading: BackButton(onPressed: _busy ? null : _leave),
           ),
           body: LayoutBuilder(

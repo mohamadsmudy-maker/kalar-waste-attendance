@@ -15,6 +15,7 @@ import '../services/outbox.dart';
 import '../services/push_service.dart';
 import '../services/supervisor_reminders.dart';
 import '../theme.dart';
+import '../widgets/pro_frame.dart';
 import '../widgets/pro_ui.dart';
 import 'admin/alert_switches.dart';
 import 'admin/excel_lists_panel.dart';
@@ -75,7 +76,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         textDirection: TextDirection.rtl,
         child: Scaffold(
           backgroundColor: AppColors.paper,
-          appBar: AppBar(title: const Text('ڕێکخستنی ئەپ')),
+          appBar: ProBar(title: const ProBarTitle('ڕێکخستنی ئەپ')),
           body: ListenableBuilder(
             listenable: Listenable.merge([
               AppSettings.look,
@@ -125,7 +126,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Expanded(
               child: ListView(
                 key: ValueKey('settings-${_sec.name}'),
-                padding: const EdgeInsets.fromLTRB(24, 20, 20, 32),
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
                 children: [
                   ProHeading(_sec.title, icon: _sec.icon, hint: _sec.hint),
                   const SizedBox(height: 16),
@@ -168,7 +169,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(children: [
-                Icon(s.icon, size: 22, color: on ? AppColors.gold : AppColors.muted),
+                Icon(s.icon, size: 22, color: on ? AppColors.goldOnBrand : AppColors.muted),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -177,7 +178,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Text(_navNote(s),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: AppText.xs, height: 1.45, color: on ? Colors.white70 : AppColors.muted)),
+                        style: TextStyle(fontSize: AppText.xs, height: 1.45, color: on ? Colors.white : AppColors.muted)),
                   ]),
                 ),
               ]),
@@ -263,10 +264,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ]),
       ]),
     );
-    return Container(
+    return ProHero(
       key: const Key('settings-preview'),
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(gradient: AppColors.emblemGradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
       child: LayoutBuilder(
         builder: (context, c) => c.maxWidth >= 620
             ? Row(children: [

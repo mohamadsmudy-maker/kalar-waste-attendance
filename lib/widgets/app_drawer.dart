@@ -263,7 +263,7 @@ class _Item extends StatelessWidget {
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           if (count > 0)
             Badge(
-              backgroundColor: AppColors.hiVis,
+              backgroundColor: AppColors.fill(AppColors.hiVis),
               label: Text('$count', style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
           const SizedBox(width: 4),

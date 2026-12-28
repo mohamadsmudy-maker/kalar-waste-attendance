@@ -13,6 +13,7 @@ import '../../services/store_service.dart';
 import '../../services/import_lists.dart';
 import '../admin/excel_import_screen.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import '../receipts_screen.dart';
 import '../worker_profile_screen.dart' show WorkerProfileScreen, ProfileMode;
@@ -484,8 +485,30 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
     }
   }
 
+  /// کۆمپیوتەر: هەمان شێوەی تابەکانی بەشەکانی تر
+  PreferredSizeWidget _deskTabs() => PreferredSize(
+        preferredSize: const Size.fromHeight(ProDesk.tabs),
+        child: Builder(builder: (context) {
+          final tabs = DefaultTabController.of(context);
+          return AnimatedBuilder(
+            animation: tabs,
+            builder: (_, _) => ProTabStrip(
+              items: [
+                widget.fuelOnly
+                    ? (Icons.local_gas_station_rounded, 'گازی ئۆتۆمبێل', 0)
+                    : (Icons.inventory_2_rounded, 'کەرەستە', 0),
+                (Icons.history_rounded, 'مێژوو', 0),
+              ],
+              at: tabs.index,
+              onTap: tabs.animateTo,
+            ),
+          );
+        }),
+      );
+
   @override
   Widget build(BuildContext context) {
+    final desk = ProDesk.of(context);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: DefaultTabController(
@@ -493,16 +516,10 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
         initialIndex: widget.initialTab.clamp(0, 1),
         child: Scaffold(
           backgroundColor: _bg,
-          appBar: AppBar(
-            title: Column(
-              children: [
-                Text(widget.fuelOnly ? 'گاز' : 'مەخزەن', style: const TextStyle(fontWeight: FontWeight.w900)),
-                Text(
-                  widget.fuelOnly ? 'گازی ئۆتۆمبێلەکان' : 'کەرەستە و ئامرازەکان',
-                  style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: AppText.sm),
-                ),
-              ],
-            ),
+          appBar: ProBar(
+            line: false,
+            title: ProBarTitle(widget.fuelOnly ? 'گاز' : 'مەخزەن',
+                subtitle: widget.fuelOnly ? 'گازی ئۆتۆمبێلەکان' : 'کەرەستە و ئامرازەکان'),
             actions: [
               if (MediaQuery.sizeOf(context).width >= _wideAt)
                 IconButton(
@@ -540,10 +557,11 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
                   icon: const Icon(Icons.manage_accounts_rounded),
                 ),
               Padding(
-                padding: const EdgeInsetsDirectional.only(end: 10),
+                padding: EdgeInsetsDirectional.only(end: desk ? 0 : 10),
                 child: PopupMenuButton<String>(
                   key: const Key('store-more'),
                   tooltip: 'ئامرازەکانی تر',
+                  icon: desk ? const Icon(Icons.apps_rounded) : null,
                   position: PopupMenuPosition.under,
                   onSelected: _runTool,
                   itemBuilder: (_) => [
@@ -557,7 +575,7 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
                         ]),
                       ),
                   ],
-                  child: Container(
+                  child: desk ? null : Container(
                     // لانیکەم ٤٨×٤٨ بۆ ئەوەی بە پەنجە بە ئاسانی دابگیرێت
                     constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -569,7 +587,9 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
                     // شاشەی پان: ئامرازەکان لە پانێڵی لای ڕاستیش دیارن، بۆیە لێرە تەنها ئایکۆنە
                     child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                       const Icon(Icons.apps_rounded, color: Colors.white, size: 20),
-                      if (MediaQuery.sizeOf(context).width < _wideAt) ...[
+                      // مۆبایلی سەرپەرشتیار سێ دوگمەی تریشی هەیە: بێ نووسین، تا ناوی پەڕەکە نەبڕێت
+                      if (MediaQuery.sizeOf(context).width < _wideAt &&
+                          (!widget.admin || MediaQuery.sizeOf(context).width >= 480)) ...[
                         const SizedBox(width: 6),
                         const Text('ئامرازەکان', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                       ],
@@ -578,14 +598,14 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
                 ),
               ),
             ],
-            bottom: TabBar(
+            bottom: desk ? _deskTabs() : TabBar(
               // شاشەی پان: تابەکان لە ناوەڕاستن، نەک هەریەکە لە لایەکی شاشە
               isScrollable: MediaQuery.sizeOf(context).width >= _wideAt,
               tabAlignment: MediaQuery.sizeOf(context).width >= _wideAt ? TabAlignment.center : null,
               indicatorColor: _gold,
               indicatorWeight: 3,
               labelColor: Colors.white,
-              unselectedLabelColor: Colors.white60,
+              unselectedLabelColor: const Color(0xBFFFFFFF),
               labelStyle: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md),
               tabs: [
                 Tab(text: widget.fuelOnly ? 'گازی ئۆتۆمبێل' : 'کەرەستە'),
@@ -624,7 +644,7 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
                               ),
                               onPressed: () => _issue(
                                   item: widget.fuelOnly ? _items!.where((i) => i.fuel && i.active).firstOrNull : null),
-                              icon: Icon(Icons.qr_code_scanner_rounded, color: _gold),
+                              icon: Icon(Icons.qr_code_scanner_rounded, color: AppColors.goldOnBrand),
                               label: Text(widget.fuelOnly ? 'گاز بدە' : 'دان',
                                   style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900)),
                             ),
@@ -715,13 +735,13 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
       builder: (context, c) {
         final wide = c.maxWidth >= _wideAt;
         final main = <Widget>[
-          _overview(),
-          const SizedBox(height: 12),
+          _overview(wide),
+          SizedBox(height: wide ? 16 : 12),
           _reportBanner(),
-          const SizedBox(height: 16),
+          SizedBox(height: wide ? 24 : 16),
           if (empty) ...[_emptyStore(), const SizedBox(height: 16)],
           _sectionTitle('کەرەستەکان', '${rest.where((i) => i.active).length} جۆر'),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           ProGrid(minWidth: 215, maxCols: 5, minCols: 2, gap: 12, children: [
             for (final it in rest)
               _ItemTile(
@@ -749,16 +769,17 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1480),
+              constraints: const BoxConstraints(maxWidth: ProWidth.page + 2 * ProDesk.side),
               child: wide
                   ? Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          child: ListView(padding: const EdgeInsets.fromLTRB(24, 20, 24, 28), children: main),
+                          child: ListView(
+                              padding: const EdgeInsetsDirectional.fromSTEB(ProDesk.side, 20, 16, 28), children: main),
                         ),
                         SizedBox(
-                          width: 380,
+                          width: 364,
                           child: ListView(
                             padding: const EdgeInsetsDirectional.fromSTEB(0, 20, 24, 28),
                             children: [_actionsPanel(), const SizedBox(height: 16), _toolsPanel(), const SizedBox(height: 16), _needsPanel(), _recent(8)],
@@ -784,7 +805,7 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
   );
 
   /// ژمارە سەرەکییەکانی مەخزەن
-  Widget _overview() {
+  Widget _overview(bool wide) {
     final items = _items!;
     final now = DateTime.now();
     final active = items.where((i) => i.active && !i.fuel).length;
@@ -796,7 +817,7 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
     for (final i in items) {
       if (i.avgPrice != null && i.onHand > 0) value += i.onHand * i.avgPrice!;
     }
-    return ProGrid(minWidth: 215, maxCols: 4, minCols: 2, even: true, children: [
+    return ProGrid(minWidth: wide ? 195 : 215, maxCols: 4, minCols: 2, gap: wide ? 16 : 10, even: true, children: [
       ProStat(icon: Icons.inventory_2_rounded, label: 'جۆری کەرەستە', value: '$active'),
       ProStat(
         icon: Icons.report_gmailerrorred_rounded,
@@ -991,12 +1012,8 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
       ]);
 
   /// کارە خێراکان (تەنها لە شاشەی پان)
-  Widget _actionsPanel() => Container(
+  Widget _actionsPanel() => ProHero(
     padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      gradient: AppColors.emblemGradient,
-    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1156,8 +1173,10 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
   Widget _vehicleTab() {
     final list = _vehicles!;
     if (list.isEmpty) {
-      return attEmptyView(
-          Icons.local_shipping_outlined, 'هیچ ئۆتۆمبێلێک نییە. سەرپەرشتیار لە بەشی «ئۆتۆمبێلەکان» زیادیان دەکات.');
+      return ProPage(children: [
+        attEmptyView(Icons.local_shipping_outlined, 'هیچ ئۆتۆمبێلێک نییە',
+            hint: 'سەرپەرشتیار لە بەشی «ئۆتۆمبێلەکان» زیادیان دەکات.', card: true),
+      ]);
     }
     bool inFilter(StoreVehicle v, String f) => switch (f) {
           'given' => v.fuelMonth > 0,
@@ -1184,63 +1203,65 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
           selected: _vf == key,
           onTap: () => setState(() => _vf = _vf == key ? 'all' : key),
         );
-    final search = TextField(
-      key: const Key('gas-search'),
+    final search = ProSearch(
+      fieldKey: const Key('gas-search'),
+      hint: 'گەڕان: ژمارە، تابلۆ، شۆفێر…',
       onChanged: (v) => setState(() => _vq = v.trim()),
-      decoration: InputDecoration(
-        isDense: true,
-        filled: true,
-        fillColor: AppColors.surface,
-        prefixIcon: const Icon(Icons.search_rounded),
-        hintText: 'گەڕان: ژمارە، تابلۆ، شۆفێر…',
-        enabledBorder:
-            OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: BorderSide(color: _line)),
-      ),
     );
     final title = ProHeading('ئۆتۆمبێلەکان', count: shown.length);
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final space = wide ? 16.0 : 12.0;
+    final gap = SizedBox(height: space);
+    // یەک ئۆتۆمبێل: کارتێکی پان، نەک کارتێکی تەنیا لە سێیەکی پەڕەکەدا
+    final alone = wide && active.length == 1;
     return RefreshIndicator(
       onRefresh: _load,
       child: ProPage(children: [
-        if (_fuelAlerts.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: _fuelAlertCard()),
-        for (final f in _items!.where((i) => i.fuel && i.active))
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: LayoutBuilder(
-              builder: (_, c) => _FuelHero(
-                item: f,
-                wide: c.maxWidth >= 760,
-                onTap: () => _itemMenu(f),
-                onGive: () => _issue(item: f),
-                onReceive: () => _receive(f),
-              ),
+        if (_fuelAlerts.isNotEmpty) ...[_fuelAlertCard(), gap],
+        for (final f in _items!.where((i) => i.fuel && i.active)) ...[
+          LayoutBuilder(
+            builder: (_, c) => _FuelHero(
+              item: f,
+              wide: c.maxWidth >= 760,
+              onTap: () => _itemMenu(f),
+              onGive: () => _issue(item: f),
+              onReceive: () => _receive(f),
             ),
           ),
-        ProGrid(minWidth: 340, maxCols: 2, gap: 12, children: [_quotaCard(list), _fuelReportCard()]),
-        const SizedBox(height: 12),
-        ProGrid(minWidth: 220, maxCols: 4, minCols: 2, gap: 12, even: true, children: [
+          gap,
+        ],
+        ProGrid(minWidth: 340, maxCols: 2, gap: space, children: [_quotaCard(list), _fuelReportCard()]),
+        gap,
+        ProGrid(minWidth: 220, maxCols: 4, minCols: 2, gap: space, even: true, children: [
           filter('all', Icons.local_shipping_rounded, 'هەموو ئۆتۆمبێلەکان', AppColors.brand),
           filter('given', Icons.local_gas_station_rounded, 'گازی وەرگرتووە', _fuelC),
           filter('over', Icons.trending_up_rounded, 'زیاتر لە پێویست', attRed),
           filter('nokm', Icons.speed_rounded, 'بێ کیلۆمەتر', AppColors.hiVisText),
         ]),
-        const SizedBox(height: 16),
+        SizedBox(height: wide ? 24 : 16),
         LayoutBuilder(
           builder: (_, c) => c.maxWidth >= 760
-              ? Row(children: [Expanded(child: title), SizedBox(width: 380, child: search)])
+              ? Row(children: [Expanded(child: title), SizedBox(width: ProSearch.width, child: search)])
               : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [title, const SizedBox(height: 8), search]),
         ),
         const SizedBox(height: 12),
         if (shown.isEmpty)
-          attEmptyView(Icons.search_off_rounded, 'بەم فلتەرە هیچ ئۆتۆمبێلێک نییە')
+          attEmptyView(Icons.search_off_rounded, 'بەم فلتەرە هیچ ئۆتۆمبێلێک نییە', card: true)
         else ...[
-          if (active.isNotEmpty) ProGrid(minWidth: 330, maxCols: 3, gap: 12, children: [for (final v in active) _vehicleCard(v)]),
+          if (active.isNotEmpty)
+            ProGrid(
+                minWidth: 330,
+                maxCols: active.length.clamp(1, 3),
+                gap: space,
+                even: true,
+                children: [for (final v in active) _vehicleCard(v, wide: alone)]),
           if (blank.isNotEmpty) ...[
             if (active.isNotEmpty) ...[
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               ProHeading('هێشتا گاز و کیلۆمەتریان نییە', count: blank.length, color: _muted),
               const SizedBox(height: 10),
             ],
-            ProGrid(minWidth: 330, maxCols: 3, children: [for (final v in blank) _vehicleCard(v)]),
+            ProGrid(minWidth: 330, maxCols: 3, gap: wide ? 12 : 10, children: [for (final v in blank) _vehicleCard(v)]),
           ],
         ],
         const SizedBox(height: 16),
@@ -1292,8 +1313,9 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
         ]),
       );
 
-  Widget _vehicleCard(StoreVehicle v) => _VehicleCard(
+  Widget _vehicleCard(StoreVehicle v, {bool wide = false}) => _VehicleCard(
         v: v,
+        wide: wide,
         onKm: () => _odometer(v),
         onHistory: () => Navigator.of(context).push(
           MaterialPageRoute(
@@ -1464,7 +1486,9 @@ class _FuelHero extends StatelessWidget {
                 never ? '—' : '$pct٪',
                 maxLines: 1,
                 textScaler: TextScaler.noScaling,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.xl),
+                // ئاستی گاز لە ناوەڕاست بەرزتر بوو: ژمارەکە لەسەر زەردەکەیە، بۆیە تۆخە
+                style: TextStyle(
+                    color: !never && cap >= .5 ? AppColors.brandDeep : Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.xl),
               ),
             ),
           ),
@@ -1573,15 +1597,10 @@ class _FuelHero extends StatelessWidget {
       ],
     );
 
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(gradient: AppColors.emblemGradient, borderRadius: BorderRadius.circular(AppRadius.xl)),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
+    return ProHero(
+          onTap: onTap,
+          mark: wide,
+          padding: EdgeInsets.all(wide ? 20 : 18),
           child: wide
               ? Row(
                   children: [
@@ -1633,9 +1652,6 @@ class _FuelHero extends StatelessWidget {
                     ),
                   ],
                 ),
-        ),
-        ),
-      ),
     );
   }
 }
@@ -1798,9 +1814,12 @@ class _QuotaBar extends StatelessWidget {
 bool _blankGas(StoreVehicle v) => v.odometer == null && v.kmMonth <= 0 && v.fuelMonth <= 0 && v.fuelQuota == null;
 
 class _VehicleCard extends StatelessWidget {
-  const _VehicleCard({required this.v, required this.onKm, required this.onHistory});
+  const _VehicleCard({required this.v, required this.onKm, required this.onHistory, this.wide = false});
   final StoreVehicle v;
   final VoidCallback onKm, onHistory;
+
+  /// تەنها یەک کارت لە ڕیزەکەدا: کیلۆمەتر و ژمارەکان لە تەنیشت ناوەکەدان
+  final bool wide;
 
   /// هێشتا هیچی نییە: یەک ڕیز، دەستلێدان ← نووسینی کیلۆمەتر
   Widget _short(BuildContext context) {
@@ -1840,6 +1859,12 @@ class _VehicleCard extends StatelessWidget {
     final over = (v.fuelLeft ?? 0) < 0;
     final noKm = v.odometer == null;
     final kmColor = noKm ? _muted : AppColors.fg(AppColors.brand);
+    final history = IconButton(
+        tooltip: 'مێژووی گاز',
+        onPressed: onHistory,
+        icon: const Icon(Icons.history_rounded),
+        color: _muted,
+        visualDensity: VisualDensity.compact);
     Widget stat(String label, String value) => Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppText.xs, color: _muted)),
@@ -1850,12 +1875,7 @@ class _VehicleCard extends StatelessWidget {
             ),
           ]),
         );
-    return ProCard(
-      key: ValueKey('gas-${v.id}'),
-      border: over ? attRed.withValues(alpha: .4) : null,
-      padding: const EdgeInsets.all(14),
-      child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
+    final head = Row(children: [
           ProVehicleBadge(v.name, color: over ? attRed : null),
           const SizedBox(width: 12),
           Expanded(
@@ -1885,12 +1905,10 @@ class _VehicleCard extends StatelessWidget {
               ),
             ]),
           ),
-          IconButton(
-              tooltip: 'مێژووی گاز', onPressed: onHistory, icon: const Icon(Icons.history_rounded), color: _muted, visualDensity: VisualDensity.compact),
-        ]),
-        const SizedBox(height: 12),
-        // کیلۆمەتر: دەستی لێ بدە بۆ نووسین
-        Material(
+          if (!wide) history,
+        ]);
+    // کیلۆمەتر: دەستی لێ بدە بۆ نووسین
+    final km = Material(
           color: AppColors.wash,
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: InkWell(
@@ -1930,13 +1948,34 @@ class _VehicleCard extends StatelessWidget {
               ]),
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Row(children: [
-          stat('کیلۆمەتری مانگ', '${storeQty(v.kmMonth.round())} کم'),
-          stat('گازی مانگ', '${storeQty(v.fuelMonth)} لیتر'),
-          stat('بۆ هەر 100 کم', p100 == null ? '—' : '${p100.toStringAsFixed(1)} لیتر'),
-        ]),
+        );
+    final stats = Row(children: [
+      stat('کیلۆمەتری مانگ', '${storeQty(v.kmMonth.round())} کم'),
+      stat('گازی مانگ', '${storeQty(v.fuelMonth)} لیتر'),
+      stat('بۆ هەر 100 کم', p100 == null ? '—' : '${p100.toStringAsFixed(1)} لیتر'),
+    ]);
+    return ProCard(
+      key: ValueKey('gas-${v.id}'),
+      border: over ? attRed.withValues(alpha: .4) : null,
+      padding: EdgeInsets.all(wide ? 16 : 14),
+      child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (wide)
+          Row(children: [
+            Expanded(flex: 4, child: head),
+            const SizedBox(width: 20),
+            Expanded(flex: 3, child: km),
+            const SizedBox(width: 24),
+            Expanded(flex: 4, child: stats),
+            const SizedBox(width: 8),
+            history,
+          ])
+        else ...[
+          head,
+          const SizedBox(height: 12),
+          km,
+          const SizedBox(height: 12),
+          stats,
+        ],
         if (v.fuelQuota case final q?) ...[const SizedBox(height: 10), _QuotaBar(given: v.fuelMonth, quota: q)],
       ]),
     );

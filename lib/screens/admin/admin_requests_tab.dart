@@ -82,11 +82,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
     }
   }
 
-  Widget _overtimeCard(AttAdjustment a) => Card(
-    color: attGreen.withValues(alpha: 0.05),
-    margin: const EdgeInsets.symmetric(vertical: 4),
-    child: Padding(
-      padding: const EdgeInsets.all(10),
+  Widget _overtimeCard(AttAdjustment a) => ProCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
           'ئیزافی: ${a.workerName} — ${a.days != null ? '${a.days} ڕۆژ = ' : ''}${AttendanceService.money(a.amount)}\u00A0د.',
@@ -110,7 +106,6 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
           ),
         ]),
       ]),
-    ),
   );
 
   Future<void> _decideFix(AttCorrection c, bool approve) async {
@@ -144,11 +139,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
 
   Widget _fixCard(AttCorrection c) {
     final to = c.present ? attGreen : attRed;
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      color: to.withValues(alpha: 0.05),
-      child: Padding(
-        padding: const EdgeInsets.all(10),
+    return ProCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Icon(Icons.edit_calendar_rounded, color: to),
@@ -189,7 +180,6 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
               ),
             ]),
         ]),
-      ),
     );
   }
 
@@ -232,36 +222,30 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
     }
   }
 
-  /// سەری هەر کۆمەڵێک: ئایکۆن، ناو، ژمارەی چاوەڕوان و ڕوونکردنەوەیەکی کورت
+  /// سەری هەر کۆمەڵێک: ئایکۆن، ناو، ژمارەی چاوەڕوان، ڕوونکردنەوەیەکی کورت و دوگمەی کۆنەکان
   Widget _groupHeader(IconData icon, Color color, String title, int pending, String hint) => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 16, 2, 6),
-        child: Row(children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.11), borderRadius: BorderRadius.circular(11)),
-            child: Icon(icon, color: AppColors.fg(color), size: 19),
+        padding: const EdgeInsets.fromLTRB(2, 14, 2, 12),
+        child: ProHeading(
+          title,
+          icon: icon,
+          color: color,
+          hint: hint,
+          count: pending > 0 ? pending : null,
+          trailing: ProPill(
+            dense: true,
+            icon: Icons.history_rounded,
+            label: 'کۆنەکانیش',
+            selected: _history,
+            onTap: () {
+              setState(() => _history = !_history);
+              _load();
+            },
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Flexible(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),
-                if (pending > 0) ...[
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-                    decoration: BoxDecoration(color: AppColors.hiVis, borderRadius: BorderRadius.circular(AppRadius.xl)),
-                    child: Text('$pending',
-                        style: const TextStyle(color: Colors.white, fontSize: AppText.sm, fontWeight: FontWeight.w800)),
-                  ),
-                ],
-              ]),
-              Text(hint, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
-            ]),
-          ),
-        ]),
+        ),
       );
+
+  Widget _empty(String msg, String hint) =>
+      attEmptyView(Icons.task_alt_rounded, msg, hint: hint, card: true);
 
   /// جۆری پیشاندراو: یەکەم جۆر کە شتی چاوەڕوانی تێدایە
   String? _cat;
@@ -272,10 +256,7 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
     return 'req';
   }
 
-  Widget _reqCard(AttRequest r) => Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
+  Widget _reqCard(AttRequest r) => ProCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -315,7 +296,6 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
                 ]),
             ],
           ),
-        ),
       );
 
   @override
@@ -325,63 +305,61 @@ class _RequestsTabState extends State<_RequestsTab> with AutomaticKeepAliveClien
     final cat = this.cat;
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.all(14),
-        children: [
-          // 🔢 جۆرەکانی داواکاری: هەر کارتێک ژمارەی چاوەڕوانەکانی هەیە و فلتەرە
-          Row(children: [
-            for (final (k, icon, color, label, n) in [
-              ('fix', Icons.edit_note_rounded, attBlue, 'چاککردن', _fixes.where((c) => c.status == 'pending').length),
-              ('ot', Icons.more_time_rounded, attGreen, 'ئیزافی', _overtime.length),
-              ('req', Icons.manage_accounts_rounded, attOrange, 'کرێکار', items?.where((r) => r.status == 'pending').length ?? 0),
-            ]) ...[
-              Expanded(
-                child: AttKpiTile(
-                  key: ValueKey('req-cat-$k'),
-                  icon: icon,
-                  label: label,
-                  count: items == null ? null : n,
-                  color: color,
-                  selected: cat == k,
-                  onTap: () => setState(() => _cat = k),
+      child: LayoutBuilder(builder: (context, c) {
+        final side = ProPage.side(c.maxWidth), wide = c.maxWidth >= 760;
+        return ListView(
+          padding: EdgeInsets.fromLTRB(side, wide ? 20 : 14, side, 28),
+          children: [
+            // 🔢 جۆرەکانی داواکاری: هەر کارتێک ژمارەی چاوەڕوانەکانی هەیە و فلتەرە
+            Row(children: [
+              for (final (i, (k, icon, color, label, n)) in [
+                ('fix', Icons.edit_note_rounded, attBlue, 'چاککردن', _fixes.where((c) => c.status == 'pending').length),
+                ('ot', Icons.more_time_rounded, attGreen, 'ئیزافی', _overtime.length),
+                ('req', Icons.manage_accounts_rounded, attOrange, 'کرێکار', items?.where((r) => r.status == 'pending').length ?? 0),
+              ].indexed) ...[
+                if (i > 0) SizedBox(width: wide ? 16 : 8),
+                Expanded(
+                  child: AttKpiTile(
+                    key: ValueKey('req-cat-$k'),
+                    icon: icon,
+                    label: label,
+                    count: items == null ? null : n,
+                    color: color,
+                    selected: cat == k,
+                    onTap: () => setState(() => _cat = k),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
+              ],
+            ]),
+            SizedBox(height: wide ? 10 : 4),
+            if (_error)
+              Padding(padding: const EdgeInsets.only(top: 10), child: attErrorView('نەتوانرا بار بکرێت', _load, card: true))
+            else if (items == null)
+              const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+            else if (cat == 'fix') ...[
+              _groupHeader(Icons.edit_note_rounded, attBlue, 'چاککردنی ئامادەبوون',
+                  _fixes.where((c) => c.status == 'pending').length,
+                  'چاودێر بە هەڵە هاتوو/نەهاتووی کردووە؛ بە پەسەندکردن لیستەکە خۆکار چاک دەبێت.'),
+              if (_fixes.isEmpty)
+                _empty('هیچ داوای چاککردنێک نییە', 'کاتێک چاودێرێک داوای چاککردنی ڕۆژێک بکات، لێرە دەردەکەوێت.'),
+              attCardGrid([for (final c in _fixes) _fixCard(c)], gap: wide ? 12 : 10, even: true),
+            ] else if (cat == 'ot') ...[
+              _groupHeader(Icons.more_time_rounded, attGreen, 'ئیزافیی پێشنیارکراو', _overtime.length,
+                  'تا پەسەندی نەکەیت لە مووچەدا هەژمار ناکرێت.'),
+              if (_overtime.isEmpty)
+                _empty('هیچ ئیزافییەکی چاوەڕوان نییە', 'کاتێک چاودێرێک ئیزافی پێشنیار بکات، لێرە دەردەکەوێت.'),
+              attCardGrid([for (final a in _overtime) _overtimeCard(a)], gap: wide ? 12 : 10, even: true),
+            ] else ...[
+              _groupHeader(Icons.manage_accounts_rounded, attOrange, 'زیادکردن و لابردنی کرێکار',
+                  items.where((r) => r.status == 'pending').length, 'داواکاری چاودێران بۆ گۆڕینی لیستی تیمەکانیان.'),
+              if (items.isEmpty)
+                _empty('هیچ داواکارییەکی چاوەڕوان نییە',
+                    'کاتێک چاودێرێک داوای زیادکردن یان لابردنی کرێکارێک بکات، لێرە دەردەکەوێت.'),
+              attCardGrid([for (final r in items) _reqCard(r)], gap: wide ? 12 : 10, even: true),
             ],
-            IconButton.filledTonal(
-              tooltip: _history ? 'تەنها چاوەڕوانەکان' : 'هەموو (کۆنیش)',
-              isSelected: _history,
-              icon: const Icon(Icons.history_rounded),
-              onPressed: () {
-                setState(() => _history = !_history);
-                _load();
-              },
-            ),
-          ]),
-          const SizedBox(height: 10),
-          if (_error)
-            attErrorView('نەتوانرا بار بکرێت', _load)
-          else if (items == null)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
-          else if (cat == 'fix') ...[
-            _groupHeader(Icons.edit_note_rounded, attBlue, 'چاککردنی ئامادەبوون',
-                _fixes.where((c) => c.status == 'pending').length,
-                'چاودێر بە هەڵە هاتوو/نەهاتووی کردووە؛ بە پەسەندکردن لیستەکە خۆکار چاک دەبێت.'),
-            if (_fixes.isEmpty) attEmptyView(Icons.task_alt_rounded, 'هیچ داوای چاککردنێک نییە'),
-            attCardGrid([for (final c in _fixes) _fixCard(c)]),
-          ] else if (cat == 'ot') ...[
-            _groupHeader(Icons.more_time_rounded, attGreen, 'ئیزافیی پێشنیارکراو', _overtime.length,
-                'تا پەسەندی نەکەیت لە مووچەدا هەژمار ناکرێت.'),
-            if (_overtime.isEmpty) attEmptyView(Icons.task_alt_rounded, 'هیچ ئیزافییەکی چاوەڕوان نییە'),
-            attCardGrid([for (final a in _overtime) _overtimeCard(a)]),
-          ] else ...[
-            _groupHeader(Icons.manage_accounts_rounded, attOrange, 'زیادکردن و لابردنی کرێکار',
-                items.where((r) => r.status == 'pending').length, 'داواکاری چاودێران بۆ گۆڕینی لیستی تیمەکانیان.'),
-            if (items.isEmpty) attEmptyView(Icons.task_alt_rounded, 'هیچ داواکارییەکی چاوەڕوان نییە'),
-            attCardGrid([for (final r in items) _reqCard(r)]),
           ],
-        ],
-      ),
+        );
+      }),
     );
   }
 }
@@ -412,6 +390,21 @@ class _SubTabsState extends State<_SubTabs> {
         valueListenable: widget.sub,
         builder: (context, at, _) {
           _seen.add(at);
+          final pages = IndexedStack(index: at, children: [
+            for (final (i, c) in widget.children.indexed) _seen.contains(i) ? c : const SizedBox.shrink(),
+          ]);
+          // کۆمپیوتەر: تابەکان بەشێکن لە سەرپەڕەکە
+          if (ProDesk.of(context)) {
+            return Column(children: [
+              ProTabStrip(
+                items: widget.parts,
+                at: at,
+                onTap: (i) => widget.sub.value = i,
+                keys: (i) => Key('sub-${widget.parts[i].$2}'),
+              ),
+              Expanded(child: ProLane(child: pages)),
+            ]);
+          }
           final compact = MediaQuery.sizeOf(context).width < 420 && widget.parts.length > 2;
           // زیاتر لە ٣ بەش: ڕیزێکی ڕاکێشراو (ناوەکان کورت نابنەوە)
           final many = widget.parts.length > 3;
@@ -438,7 +431,7 @@ class _SubTabsState extends State<_SubTabs> {
                             selected: at == i,
                             button: true,
                             child: Material(
-                              color: at == i ? AppColors.brand : Colors.transparent,
+                              color: at == i ? AppColors.fill(AppColors.brand) : Colors.transparent,
                               borderRadius: BorderRadius.circular(AppRadius.lg),
                               child: InkWell(
                                 key: Key('sub-$label'),
@@ -481,11 +474,7 @@ class _SubTabsState extends State<_SubTabs> {
                 ),
               ),
             ),
-            Expanded(
-              child: IndexedStack(index: at, children: [
-                for (final (i, c) in widget.children.indexed) _seen.contains(i) ? c : const SizedBox.shrink(),
-              ]),
-            ),
+            Expanded(child: pages),
           ]);
         },
       );
@@ -504,10 +493,10 @@ class _SubTabsState extends State<_SubTabs> {
                   selected: at == i,
                   button: true,
                   child: Material(
-                    color: at == i ? AppColors.brand : AppColors.surface,
+                    color: at == i ? AppColors.fill(AppColors.brand) : AppColors.surface,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.xl),
-                      side: BorderSide(color: at == i ? AppColors.brand : AppColors.line),
+                      side: BorderSide(color: at == i ? AppColors.fill(AppColors.brand) : AppColors.line),
                     ),
                     child: InkWell(
                       key: Key('sub-$label'),

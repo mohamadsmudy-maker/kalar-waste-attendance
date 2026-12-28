@@ -10,6 +10,7 @@ import '../../services/offline_cache.dart' show isNetworkError;
 import '../../services/store_lot_service.dart';
 import '../../services/store_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/app_window.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/min_box.dart';
@@ -193,8 +194,8 @@ class _StoreLotsScreenState extends State<StoreLotsScreen> with RefreshOn {
         },
         child: Scaffold(
           backgroundColor: AppColors.paper,
-          appBar: AppBar(
-            title: Text(widget.keeper ? 'دان بە چاودێر (بە کۆمەڵ)' : 'کەرەستەی لای من'),
+          appBar: ProBar(
+            title: ProBarTitle(widget.keeper ? 'دان بە چاودێر (بە کۆمەڵ)' : 'کەرەستەی لای من'),
             actions: [
               if (widget.keeper)
                 IconButton(

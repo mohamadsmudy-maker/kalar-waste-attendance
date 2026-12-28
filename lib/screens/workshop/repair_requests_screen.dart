@@ -8,6 +8,7 @@ import '../../services/attendance_service.dart';
 import '../../services/repair_request_service.dart';
 import '../../services/repair_stats.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import 'repair_stats_screen.dart';
 import '../../widgets/app_window.dart';
@@ -377,12 +378,7 @@ class _RepairRequestPageState extends State<RepairRequestPage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: Column(children: [
-            const Text('داواکاری چاککردنەوە', style: TextStyle(fontWeight: FontWeight.w900)),
-            Text(r.vehicle, style: const TextStyle(fontSize: AppText.xs, fontWeight: FontWeight.w500)),
-          ]),
-        ),
+        appBar: ProBar(title: ProBarTitle('داواکاری چاککردنەوە', subtitle: r.vehicle)),
         body: LayoutBuilder(builder: (context, box) {
           final wide = box.maxWidth >= 1000;
           final status = Padding(
@@ -684,8 +680,8 @@ class _RepairRequestsScreenState extends State<RepairRequestsScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('داواکاری چاککردنەوە', style: TextStyle(fontWeight: FontWeight.w900)),
+        appBar: ProBar(
+          title: const ProBarTitle('داواکاری چاککردنەوە'),
           actions: [
             IconButton(
               key: const Key('rq-stats'),

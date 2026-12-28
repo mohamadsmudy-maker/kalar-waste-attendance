@@ -3,6 +3,7 @@
 // بەشە هاوبەشەکانی شاشەکانی ئامادەنەبوون (چاودێر و سەرپەرشتیار).
 
 import '../theme.dart';
+import '../widgets/pro_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
@@ -161,16 +162,18 @@ String attDuration(Duration d) {
   return m == 0 ? '$h کاتژمێر' : '$h کاتژمێر و $m خولەک';
 }
 
-Widget attErrorView(String msg, VoidCallback retry) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 24),
-      child: SizedBox(
-        width: double.infinity,
-        child: Column(children: [
+/// [card]: لەسەر پەڕەیەکی بەتاڵ، لە ناو کارتێکی سپیدا (نەک نووسینێکی تەنیا لە ناوەڕاستی پەڕە)
+Widget attErrorView(String msg, VoidCallback retry, {bool card = false}) {
+  final body = Padding(
+    padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
+    child: SizedBox(
+      width: double.infinity,
+      child: Column(children: [
         Container(
-          width: 76,
-          height: 76,
+          width: 72,
+          height: 72,
           decoration: BoxDecoration(color: attRed.withValues(alpha: .08), shape: BoxShape.circle),
-          child: Icon(Icons.wifi_off_rounded, size: 36, color: attRed),
+          child: Icon(Icons.wifi_off_rounded, size: 34, color: attRed),
         ),
         const SizedBox(height: 14),
         Text(msg, textAlign: TextAlign.center, style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800)),
@@ -183,24 +186,38 @@ Widget attErrorView(String msg, VoidCallback retry) => Padding(
           icon: const Icon(Icons.refresh_rounded),
           label: const Text('هەوڵدانەوە'),
         ),
-      ])),
-    );
+      ]),
+    ),
+  );
+  return card ? ProCard(padding: EdgeInsets.zero, child: body) : body;
+}
 
-Widget attEmptyView(IconData icon, String msg) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 24),
-      child: SizedBox(
-        width: double.infinity,
-        child: Column(children: [
+/// هیچ شتێک نییە: ئایکۆن، ڕستەیەک، [hint] (دواتر چی ڕوودەدات) و [action] (هەنگاوی داهاتوو)
+Widget attEmptyView(IconData icon, String msg, {String? hint, Widget? action, bool card = false}) {
+  final body = Padding(
+    padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+    child: SizedBox(
+      width: double.infinity,
+      child: Column(children: [
         Container(
-          width: 84,
-          height: 84,
-          decoration: BoxDecoration(color: AppColors.line, shape: BoxShape.circle),
-          child: Icon(icon, size: 40, color: const Color(0xFF7FA693)),
+          width: 76,
+          height: 76,
+          decoration: BoxDecoration(color: card ? AppColors.wash : AppColors.line, shape: BoxShape.circle),
+          child: Icon(icon, size: 36, color: AppColors.muted),
         ),
         const SizedBox(height: 14),
         Text(msg, textAlign: TextAlign.center, style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800)),
-      ])),
-    );
+        if (hint != null) ...[
+          const SizedBox(height: 4),
+          Text(hint,
+              textAlign: TextAlign.center, style: TextStyle(fontSize: AppText.sm, height: 1.6, color: AppColors.muted)),
+        ],
+        if (action != null) ...[const SizedBox(height: 16), action],
+      ]),
+    ),
+  );
+  return card ? ProCard(padding: EdgeInsets.zero, child: body) : body;
+}
 
 /// پرسیاری «دڵنیایت؟» پێش کارێکی نەگەڕاوە (سڕینەوە، هەڵوەشاندنەوە). true = بەڵێ
 Future<bool> attConfirm(BuildContext context,
@@ -2288,10 +2305,28 @@ String attMinutes(int minutes) {
 }
 
 /// 🧱 کارتەکان بە grid: مۆبایل ١ ستوون، تابلێت ٢، کۆمپیوتەر ٣ (لە جیاتی لیستی درێژ)
-Widget attCardGrid(List<Widget> cards, {double gap = 10, double minWidth = 330}) => LayoutBuilder(
+/// [even]: کارتەکانی هەر ڕیزێک یەک بەرزییان هەیە (ناوەڕۆکەکە نابێت LayoutBuilderی تێدا بێت)
+Widget attCardGrid(List<Widget> cards, {double gap = 10, double minWidth = 330, bool even = false}) => LayoutBuilder(
       builder: (context, c) {
-        final cols = (c.maxWidth / minWidth).floor().clamp(1, 3);
+        // کارت لە ستوون کەمتر بوو: هەموو پانییەکە دەگرن، لایەکی بەتاڵ نامێنێتەوە
+        final cols = (c.maxWidth / minWidth).floor().clamp(1, cards.length.clamp(1, 3));
         if (cols == 1) return Column(children: [for (final w in cards) Padding(padding: EdgeInsets.only(bottom: gap), child: w)]);
+        if (even) {
+          return Column(children: [
+            for (var i = 0; i < cards.length; i += cols)
+              Padding(
+                padding: EdgeInsets.only(bottom: gap),
+                child: IntrinsicHeight(
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    for (var j = i; j < i + cols; j++) ...[
+                      if (j > i) SizedBox(width: gap),
+                      Expanded(child: j < cards.length ? cards[j] : const SizedBox.shrink()),
+                    ],
+                  ]),
+                ),
+              ),
+          ]);
+        }
         final w = (c.maxWidth - gap * (cols - 1)) / cols;
         return Padding(
           padding: EdgeInsets.only(bottom: gap),
@@ -2320,7 +2355,49 @@ class AttKpiTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => MediaQuery.sizeOf(context).width >= 900 ? _wide() : _narrow();
+
+  /// کۆمپیوتەر: ئایکۆن لە تەنیشت ژمارە و ناوەکە (کارتێکی نزم)
+  Widget _wide() => ProCard(
+        selected: selected,
+        accent: AppColors.fg(color),
+        onTap: onTap,
+        radius: AppRadius.lg,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 46),
+          child: Row(children: [
+            ProIcon(icon, color: color),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (count != null)
+                    Text('$count',
+                        style: TextStyle(
+                            fontFamily: AppTheme.display,
+                            fontWeight: FontWeight.w800,
+                            fontSize: AppText.h2,
+                            color: AppColors.ink,
+                            height: 1.2)),
+                  Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: count == null ? AppText.md : AppText.sm,
+                          fontWeight: FontWeight.w700,
+                          color: count == null ? AppColors.ink : AppColors.muted)),
+                ],
+              ),
+            ),
+          ]),
+        ),
+      );
+
+  Widget _narrow() => Material(
         color: selected ? color.withValues(alpha: .12) : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -2365,6 +2442,14 @@ Future<void> attShowInfo(BuildContext context, String title, String text) => sho
       ),
     );
 
+/// ئایکۆنی تیمێک (هەمان ئایکۆن لە ڕۆژانە، کارمەندان و نەخشە)
+IconData teamIcon(String key) => switch (key) {
+      'supervisors' => Icons.badge_rounded,
+      'compactor' => Icons.local_shipping_rounded,
+      'market' => Icons.storefront_rounded,
+      _ => Icons.cleaning_services_rounded,
+    };
+
 /// 📌 لیستێک کە گەڕان و فلتەرەکانی لە کاتی سکڕۆڵدا هەمیشە لە سەرەوە دەمێننەوە.
 /// [top] لەگەڵ لیستەکە سکڕۆڵ دەبێت، [sticky] جێگیرە، [body] ناوەڕۆکەکەیە.
 Widget attStickyList({
@@ -2390,7 +2475,8 @@ Widget attStickyList({
           child: Container(
             key: const Key('sticky-bar'),
             color: background ?? AppColors.paper,
-            padding: EdgeInsets.fromLTRB(side, top.isEmpty ? topPad : 8, side, 8),
+            // کۆمپیوتەر (بۆشایی لا 24): هەمان بۆشایی 16 ی نێوان کارتەکان
+            padding: EdgeInsets.fromLTRB(side, top.isEmpty ? topPad : (side >= 24 ? 16 : 8), side, 8),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: sticky),
           ),
         ),

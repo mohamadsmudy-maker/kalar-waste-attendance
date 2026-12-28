@@ -25,6 +25,8 @@ import 'audit_screen.dart';
 import 'backup_screen.dart';
 import 'readiness_screen.dart';
 import '../../theme.dart';
+import '../../widgets/even_grid.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/pro_ui.dart';
 import 'alert_switches.dart';
@@ -350,7 +352,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
             ),
             const SizedBox(width: 8),
             Icon(phase == phase2 ? Icons.check_circle_rounded : Icons.circle_outlined,
-                size: 22, color: phase == phase2 ? AppColors.brand : AppColors.outlineStrong),
+                size: 22, color: phase == phase2 ? AppColors.fg(AppColors.brand) : AppColors.muted),
           ]),
         ),
       );
@@ -688,7 +690,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     final items = g.children.where((c) => c is! _Sub).length;
     return ProCard(
       inkKey: ValueKey('control-group-$i'),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       onTap: () => _openGroup(g.title),
       // خاڵەکان هەمیشە لە خوارەوە، تا کارتەکانی هەمان ڕیز ڕێک بن
       child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -722,7 +724,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
             final g = _values == null ? null : _groups(_values!).where((g) => g.title == title).firstOrNull;
             return Scaffold(
               key: const Key('control-group-page'),
-              appBar: AppBar(title: const Text('کۆنترۆڵ', style: TextStyle(fontWeight: FontWeight.w900))),
+              appBar: ProBar(title: const ProBarTitle('کۆنترۆڵ')),
               floatingActionButton: _dirty
                   ? FloatingActionButton.extended(
                       heroTag: 'control-save-page',
@@ -751,6 +753,8 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     super.build(context);
     final v = _values;
     if (v == null) return const Center(child: CircularProgressIndicator());
+    final desk = MediaQuery.sizeOf(context).width >= 900;
+    final gap = SizedBox(height: desk ? 16 : 12);
     return Scaffold(
       floatingActionButton: _dirty
           ? FloatingActionButton.extended(
@@ -764,11 +768,11 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
           : null,
       body: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 96),
+        child: ProPage(
+          bottom: 96,
           children: [
             _phaseCard(v['self_attendance'] == true),
-            const SizedBox(height: 14),
+            gap,
             // ڕوونکردنەوەی گشتی + ئاگاداری کاتێک گۆڕانکاری پاشەکەوت نەکراوە
             ProCard(
               color: _dirty ? Color.alphaBlend(attOrange.withValues(alpha: .08), AppColors.surface) : null,
@@ -780,9 +784,9 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   : const ProHint('هەر شتێک لێرە بکوژێنیتەوە بۆ هەموو کرێکار و چاودێرەکان ناچالاک دەبێت، و سێرڤەر خۆی جێبەجێی دەکات. '
                       'دوای گۆڕین «پاشەکەوتکردن» دابگرە.'),
             ),
-            const SizedBox(height: 14),
-            // 🧩 بەشەکان وەک کارت؛ هەر یەکە پەڕەیەکی جیا دەکاتەوە
-            ProGrid(minWidth: 260, maxCols: 4, gap: 12, children: [
+            gap,
+            // 🧩 بەشەکان وەک کارت؛ هەر یەکە پەڕەیەکی جیا دەکاتەوە. هەموو ڕیزێک پڕە
+            EvenGrid(cols: (w) => (w / 270).floor().clamp(1, 4), gap: desk ? 16 : 12, children: [
               for (final (i, g) in _groups(v).indexed) _groupTile(g, i),
             ]),
           ],

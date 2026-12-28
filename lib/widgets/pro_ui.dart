@@ -67,7 +67,7 @@ class ProIcon extends StatelessWidget {
         color: solid ? AppColors.fill(c) : AppColors.fg(c).withValues(alpha: .11),
         borderRadius: BorderRadius.circular(size * .3),
       ),
-      child: Icon(icon, size: size * .54, color: solid ? Colors.white : AppColors.fg(c)),
+      child: Icon(icon, size: size * .54, color: solid ? Colors.white : AppColors.onTint(c, min: 3)),
     );
   }
 }
@@ -199,8 +199,13 @@ class ProPanel extends StatelessWidget {
     this.count,
     this.dividers = true,
     this.inset = const EdgeInsets.symmetric(horizontal: 8),
+    this.fill = false,
     required this.children,
   });
+
+  /// لە ڕیزێکدا لەگەڵ کارتێکی بەرزتر: ڕیزەکان بە یەکسانی بەسەر هەموو بەرزییەکەدا دابەش دەبن
+  /// (تەنها لە ناو IntrinsicHeight یان بەرزییەکی دیاریکراو)
+  final bool fill;
 
   final String? title;
   final IconData? icon;
@@ -227,15 +232,17 @@ class ProPanel extends StatelessWidget {
                 count: count,
                 boxed: false,
                 padding: const EdgeInsets.fromLTRB(18, 14, 18, 6)),
-          Padding(
-            padding: inset.add(EdgeInsets.only(top: title == null ? 6 : 0, bottom: 8)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              for (final (i, w) in children.indexed) ...[
-                if (i > 0 && dividers) Divider(height: 1, indent: 8, endIndent: 8, color: AppColors.line),
-                w,
-              ],
-            ]),
-          ),
+          if (fill) Expanded(child: _rows()) else _rows(),
+        ]),
+      );
+
+  Widget _rows() => Padding(
+        padding: inset.add(EdgeInsets.only(top: title == null ? 6 : 0, bottom: 8)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (i, w) in children.indexed) ...[
+            if (i > 0 && dividers) Divider(height: 1, indent: 8, endIndent: 8, color: AppColors.line),
+            if (fill) Expanded(child: Center(child: w)) else w,
+          ],
         ]),
       );
 }
@@ -563,11 +570,15 @@ class ProHint extends StatelessWidget {
 
 /// هەڵبژاردنی مانگ: پێشوو • مانگ • دواتر
 class ProMonthBar extends StatelessWidget {
-  const ProMonthBar({super.key, required this.month, required this.onShift, this.locked = false, this.onDark = false});
+  const ProMonthBar(
+      {super.key, required this.month, required this.onShift, this.locked = false, this.onDark = false, this.canNext = true});
 
   final DateTime month;
   final ValueChanged<int> onShift;
   final bool locked;
+
+  /// نا: مانگی داهاتوو هێشتا هیچی تێدا نییە
+  final bool canNext;
 
   /// لەسەر کارتی سەوزی تۆخ
   final bool onDark;
@@ -594,7 +605,12 @@ class ProMonthBar extends StatelessWidget {
             ]),
           ),
         ),
-        IconButton(tooltip: 'مانگی دواتر', color: fg, onPressed: () => onShift(1), icon: const Icon(Icons.chevron_right_rounded)),
+        IconButton(
+            tooltip: 'مانگی دواتر',
+            color: fg,
+            disabledColor: fg.withValues(alpha: .3),
+            onPressed: canNext ? () => onShift(1) : null,
+            icon: const Icon(Icons.chevron_right_rounded)),
       ]),
     );
   }

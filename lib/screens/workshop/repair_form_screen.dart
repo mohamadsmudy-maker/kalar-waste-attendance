@@ -12,10 +12,12 @@ import '../../services/digits.dart';
 import '../../services/store_service.dart' show storeQty;
 import '../../services/workshop_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../attendance_widgets.dart';
 import '../store/store_screen.dart' show StoreSheet, storeInput, storeError;
 import '../store/store_widgets.dart' show StoreStep;
-import 'workshop_screen.dart' show kindIcon, kindColor, wsDate;
+import 'vehicle_stats_screen.dart' show vehicleCode;
+import 'workshop_screen.dart' show OilBar, kindIcon, kindColor, wsDate;
 import '../../widgets/app_sheet.dart';
 import '../../widgets/min_box.dart';
 import '../../widgets/pro_ui.dart';
@@ -23,7 +25,7 @@ import '../../widgets/pro_ui.dart';
 Color get _bg => AppColors.paper;
 Color get _line => AppColors.line;
 Color get _muted => AppColors.muted;
-Color get _gold => AppColors.gold;
+Color get _gold => AppColors.goldOnBrand;
 
 String _money(num v) => AttendanceService.money(v);
 
@@ -404,35 +406,29 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
         },
         child: Scaffold(
           backgroundColor: _bg,
-          appBar: AppBar(
-            title: Column(
-              children: [
-                Text(
-                  open == null ? 'چاککردنەوەی نوێ' : 'چاککردنی کێشە',
-                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl),
-                ),
-                Text(v.label, style: const TextStyle(fontSize: AppText.sm, color: Colors.white70)),
-              ],
-            ),
-          ),
+          appBar: ProBar(title: ProBarTitle(open == null ? 'چاککردنەوەی نوێ' : 'چاککردنی کێشە', subtitle: [v.label, ?v.driver].join(' • '))),
           body: LayoutBuilder(builder: (context, box) {
             final wide = box.maxWidth >= 1000;
-            final first = [_kindStep(), _partsStep(wide)];
-            final second = [_costStep(), _whenStep()];
+            final gap = wide ? 16.0 : 12.0;
+            final below = EdgeInsets.only(bottom: gap);
+            final first = [_kindStep(below), _partsStep(wide, below)];
+            // شاشەی پان: زانیاری ئۆتۆمبێلەکە لە ژێر ستوونە کورتەکەدایە
+            final second = [_costStep(below), _whenStep(below), if (wide) _vehicleCard()];
+            final side = ProPage.side(box.maxWidth);
             return ListView(
-              padding: EdgeInsets.fromLTRB(wide ? 24 : 14, 14, wide ? 24 : 14, 20),
+              padding: EdgeInsets.fromLTRB(side, wide ? 20 : 14, side, 20),
               children: [
                 Center(
                   child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: wide ? 1240 : 720),
+                    constraints: BoxConstraints(maxWidth: wide ? ProWidth.page : 720),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                       if (!widget.scanned)
                         Container(
                           key: const Key('ws-not-scanned'),
-                          margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.all(10),
+                          margin: below,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
                             color: AppColors.soft(const Color(0xFFFFF3DC)),
                             borderRadius: BorderRadius.circular(AppRadius.md),
@@ -449,12 +445,12 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
                             ),
                           ]),
                         ),
-                        if (open != null) _problem(open),
+                        if (open != null) _problem(open, below),
                         if (wide)
                           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Expanded(
                                 flex: 6, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: first)),
-                            const SizedBox(width: 14),
+                            SizedBox(width: gap),
                             Expanded(
                                 flex: 5, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: second)),
                           ])
@@ -468,7 +464,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
           }),
           bottomNavigationBar: SafeArea(
             child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              padding: EdgeInsets.symmetric(horizontal: ProPage.side(MediaQuery.sizeOf(context).width), vertical: 10),
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 border: Border(top: BorderSide(color: _line)),
@@ -476,7 +472,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
               child: Align(
                heightFactor: 1,
                child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1240),
+                constraints: const BoxConstraints(maxWidth: ProWidth.page),
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 if (_err != null) ...[storeError(_err!), const SizedBox(height: 10)],
                 Row(
@@ -533,8 +529,8 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
   }
 
   /// کێشەی شۆفێر؛ هەر بەشێکی دەتوانرێت بە دانان بخرێتە «چی کرا؟»
-  Widget _problem(Repair open) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+  Widget _problem(Repair open, EdgeInsets below) => Padding(
+        padding: below,
         child: ProCard(
           border: AppColors.warn.withValues(alpha: .4),
           padding: const EdgeInsets.all(14),
@@ -554,13 +550,69 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
         ),
       );
 
+  /// ئۆتۆمبێلەکە بە کورتی: تۆمارکەر پێش نووسین دەبینێت دوایین جار چی بۆ کراوە
+  Widget _vehicleCard() {
+    final v = widget.vehicle;
+    final number = ProVehicleBadge.isNumber(v.name);
+    Widget line(IconData icon, String label, String value) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          child: Row(children: [
+            Icon(icon, size: 18, color: _muted),
+            const SizedBox(width: 10),
+            Text(label, style: TextStyle(fontSize: AppText.sm, color: _muted)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800)),
+            ),
+          ]),
+        );
+    final lines = [
+      if (v.lastDate != null)
+        line(Icons.history_rounded, 'دوایین چاککردنەوە', [?v.lastTitle, wsDate(v.lastDate!)].join('، ')),
+      if (v.countYear > 0) line(Icons.payments_rounded, 'ئەمساڵ', '${_money(v.costYear)} دینار بۆ ${v.countYear} چاککردنەوە'),
+      if (v.odometer != null) line(Icons.speed_rounded, 'دوایین کیلۆمەتر', '${storeQty(v.odometer!)} کم'),
+    ];
+    return ProCard(
+      key: const Key('repair-vehicle'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          ProVehicleBadge(v.name),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(number ? v.driver ?? 'بێ شۆفێر' : v.label,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, height: 1.4)),
+              Text([vehicleCode(v.id), if (!number) ?v.driver].join('\u200f  •  \u200f'),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppText.sm, color: _muted)),
+            ]),
+          ),
+          if (v.plate?.isNotEmpty ?? false) ProPlate(v.plate!),
+        ]),
+        const SizedBox(height: 10),
+        Divider(height: 1, color: _line),
+        if (lines.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text('یەکەم تۆماری چاککردنەوەی ئەم ئۆتۆمبێلەیە.', style: TextStyle(fontSize: AppText.sm, color: _muted)),
+          )
+        else
+          for (final (i, w) in lines.indexed) ...[if (i > 0) Divider(height: 1, color: _line), w],
+        if (v.oilLeft case final left?) ...[SizedBox(height: lines.isEmpty ? 12 : 4), OilBar(left: left)],
+      ]),
+    );
+  }
+
   void _addWork(String t) {
     final now = _work.text.trim();
     if (now.contains(t)) return;
     setState(() => _work.text = now.isEmpty ? t : '$now، $t');
   }
 
-  Widget _kindStep() {
+  Widget _kindStep(EdgeInsets below) {
     final hints = [
       for (final p in (widget.openRepair?.problem ?? '').split('،'))
         if (p.trim().isNotEmpty && p.trim().length <= 30) p.trim(),
@@ -568,6 +620,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     return StoreStep(
       1,
       'جۆری کار',
+      margin: below,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final row in [repairKinds.entries.take(4), repairKinds.entries.skip(4)])
           Padding(
@@ -643,7 +696,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     );
   }
 
-  Widget _partsStep(bool wide) {
+  Widget _partsStep(bool wide, EdgeInsets below) {
     final full = _busy || _rows.length >= 40;
     Widget add(Key k, IconData i, String t, VoidCallback f) => Expanded(
           child: OutlinedButton.icon(
@@ -657,6 +710,7 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     return StoreStep(
       2,
       'پارچەکان',
+      margin: below,
       trailing: _partsTotal > 0 ? 'کۆ: ${_money(_partsTotal)} دینار' : 'ئارەزوومەندانە',
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (var i = 0; i < _rows.length; i++) _partRow(i, wide),
@@ -671,9 +725,10 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
     );
   }
 
-  Widget _costStep() => StoreStep(
+  Widget _costStep(EdgeInsets below) => StoreStep(
         3,
         'کرێی وەستا و وەسڵ',
+        margin: below,
         trailing: 'ئارەزوومەندانە',
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextField(
@@ -703,11 +758,12 @@ class _RepairFormScreenState extends State<RepairFormScreen> {
         ]),
       );
 
-  Widget _whenStep() {
+  Widget _whenStep(EdgeInsets below) {
     final v = widget.vehicle;
     return StoreStep(
       4,
       'کات و کیلۆمەتر',
+      margin: below,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Row(
                           children: [

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../services/announcement_service.dart';
 import '../../services/attendance_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/app_window.dart';
 import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
@@ -93,7 +94,7 @@ class _AnnouncePeopleScreenState extends State<AnnouncePeopleScreen> {
     final usable = [for (final s in shown) if (s.account) s.id];
     final allOn = usable.isNotEmpty && usable.every(_on.contains);
     return Scaffold(
-      appBar: AppBar(title: const Text('ئاگاداری بۆ کێ؟')),
+      appBar: ProBar(title: const ProBarTitle('ئاگاداری بۆ کێ؟')),
       bottomNavigationBar: _all == null
           ? null
           : Material(

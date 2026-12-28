@@ -9,6 +9,7 @@ import '../../services/file_export.dart';
 import '../../services/hub_pdf.dart';
 import '../../services/ops_service.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 import '../workshop/vehicle_stats_screen.dart' show vehicleCode;
@@ -151,15 +152,15 @@ class _VehicleDriversScreenState extends State<VehicleDriversScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.paper,
-        appBar: AppBar(
-          title: const Text('شۆفێر و کۆدی ئۆتۆمبێل'),
+        appBar: ProBar(
+          title: const ProBarTitle('شۆفێر و کۆدی ئۆتۆمبێل'),
           actions: [
             IconButton(
               key: const Key('vd-pdf'),
               tooltip: 'PDF',
               onPressed: _busy || shown.isEmpty ? null : _pdf,
               icon: _busy
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  ? const ProBarBusy()
                   : const Icon(Icons.picture_as_pdf_rounded),
             ),
           ],

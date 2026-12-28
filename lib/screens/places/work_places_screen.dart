@@ -10,6 +10,7 @@ import '../../services/attendance_point_service.dart';
 import '../../services/attendance_service.dart';
 import '../../services/features.dart';
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import '../../widgets/pro_ui.dart';
 import '../admin/quick_search.dart' show quickMatches;
 import '../attendance_widgets.dart';
@@ -239,20 +240,24 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
     final d = _data;
     final shown = _shown;
     return Scaffold(
-      appBar: AppBar(
+      appBar: ProBar(
         leading: _selecting
             ? IconButton(
                 tooltip: 'داخستنی هەڵبژاردن',
                 icon: const Icon(Icons.close_rounded),
                 onPressed: () => setState(_endSelection))
             : null,
-        title: Text(_selecting ? '${_selected.length} هەڵبژێردراو' : 'شوێنی کارکردن'),
+        title: ProBarTitle(_selecting ? '${_selected.length} هەڵبژێردراو' : 'شوێنی کارکردن',
+            subtitle: d == null || _selecting
+                ? null
+                : '${d.people.where((w) => _placeOf.containsKey(w.id)).length} لە ${d.people.length} کەس شوێنیان بۆ دانراوە'),
         actions: [
           if (_selecting)
             TextButton(
               key: const Key('places-all'),
               onPressed: () => setState(() => _selected.addAll(shown.map((w) => w.id))),
-              child: const Text('هەموو', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+              child: Text('هەموو',
+                  style: TextStyle(color: Theme.of(context).appBarTheme.foregroundColor, fontWeight: FontWeight.w900)),
             )
           else ...[
             IconButton(
@@ -269,24 +274,18 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
       ),
       bottomNavigationBar: _selecting && _selected.isNotEmpty ? _selectionBar() : null,
       body: d == null
-          ? Center(
-              child: _error == null
-                  ? const CircularProgressIndicator()
-                  : Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text(_error!, textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        FilledButton.tonal(onPressed: _load, child: const Text('دووبارە')),
-                      ]),
-                    ),
-            )
+          ? _error == null
+              ? const Center(child: CircularProgressIndicator())
+              : ProPage(children: [attErrorView(_error!, _load, card: true)])
           : LayoutBuilder(builder: (context, cs) {
               if (cs.maxWidth >= 1000) {
+                final side = ProPage.side(cs.maxWidth);
                 return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  SizedBox(width: 300, child: _list(d, shown, wide: true)),
+                  SizedBox(width: _paneW + side + 16, child: _list(d, shown, wide: true)),
                   Expanded(
-                    child: _editing == null
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.fromSTEB(0, 20, side, 24),
+                      child: ClipRRect(borderRadius: BorderRadius.circular(AppRadius.xl), child: _editing == null
                         ? _overview(d, controller: _map)
                         : PlaceEditorScreen.forPeople(
                             [for (final w in _editing!) PlacePerson.of(w)],
@@ -299,7 +298,8 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
                               });
                               if (changed) await _load();
                             },
-                          ),
+                          )),
+                    ),
                   ),
                 ]);
               }
@@ -339,7 +339,12 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
         ),
       );
 
+  /// کۆمپیوتەر: پانیی ستوونی ناوەکان لە تەنیشت نەخشەکە
+  static const double _paneW = 392;
+
   Widget _list(WorkPlacesData d, List<AttWorker> shown, {required bool wide}) {
+    // کۆمپیوتەر: هەمان بۆشایی لای پەڕەکانی تر، و 16 لە نێوان لیست و نەخشەکە
+    const pane = EdgeInsetsDirectional.only(start: ProDesk.side, end: 16);
     final places = _placeOf;
     final placedCount = d.people.where((w) => places.containsKey(w.id)).length;
     // بێ فلتەر: چاودێرەکان لە سەرەوەن، بۆیە لە لیستی خوارەوە دووبارە نابنەوە
@@ -354,26 +359,24 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
           onRefresh: _load,
           child: CustomScrollView(slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          padding: wide ? pane.copyWith(bottom: 12) : const EdgeInsets.fromLTRB(14, 12, 14, 8),
           sliver: SliverList.list(children: [
             _enforceCard(compact: wide),
             const SizedBox(height: 10),
             if (supervisors.isNotEmpty) ...[
-              _supervisorsCard(supervisors, places, wide: wide),
+              _supervisorsCard(supervisors, places),
               const SizedBox(height: 14),
-              const ProHeading('هەموو کارمەندەکان', icon: Icons.groups_rounded),
-              const SizedBox(height: 10),
+              ProHeading('هەموو کارمەندەکان', icon: Icons.groups_rounded, count: wide ? shown.length : null),
+              if (!wide) const SizedBox(height: 10),
             ],
-            Row(children: [
+            // کۆمپیوتەر: هەمان ژمارەکان لەسەر دوگمەکانی فلتەرن
+            if (!wide) Row(children: [
               Expanded(
-                  child: _statTile(true, placedCount, wide ? 'دانراوە' : 'شوێنیان دانراوە', Icons.where_to_vote_rounded,
-                      AppColors.present,
-                      compact: wide)),
-              SizedBox(width: wide ? 8 : 10),
+                  child: _statTile(true, placedCount, 'شوێنیان دانراوە', Icons.where_to_vote_rounded, AppColors.present)),
+              const SizedBox(width: 10),
               Expanded(
                   child: _statTile(false, d.people.length - placedCount, 'دانەنراوە', Icons.wrong_location_rounded,
-                      AppColors.fg(const Color(0xFFD97706)),
-                      compact: wide)),
+                      AppColors.warn)),
             ]),
             if (!wide) ...[
               const SizedBox(height: 10),
@@ -382,19 +385,20 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
           ]),
         ),
         if (shown.isEmpty)
-          const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: Text('هیچ کەسێک نەدۆزرایەوە', style: TextStyle(fontWeight: FontWeight.w800))),
+          SliverPadding(
+            padding: wide ? pane : const EdgeInsets.symmetric(horizontal: 14),
+            sliver: SliverToBoxAdapter(
+              child: attEmptyView(Icons.person_search_rounded, 'هیچ کەسێک نەدۆزرایەوە',
+                  hint: 'فلتەرەکان لاببە یان ناوێکی تر بنووسە.', card: true),
             ),
           )
         else
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
+            padding: wide ? pane.copyWith(bottom: 24) : const EdgeInsets.fromLTRB(14, 0, 14, 24),
             sliver: SliverList.separated(
               itemCount: shown.length,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (_, i) => _row(shown[i], places[shown[i].id], wide: wide),
+              itemBuilder: (_, i) => _row(shown[i], places[shown[i].id]),
             ),
           ),
           ]),
@@ -405,82 +409,76 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
 
   /// 🔎 گەڕان + فلتەری پیشە، شوێن و تیم
   Widget _searchBar(WorkPlacesData d, int count, {required bool wide}) {
-    // کۆمپیوتەر: پانێڵەکە باریکە و ماوس ناتوانێت بە لادا بیجووڵێنێت، بۆیە دوگمەکان دەچنە ڕیزی تر
-    Widget chips(List<Widget> c) => wide
-        ? Theme(
-            data: Theme.of(context).copyWith(visualDensity: VisualDensity.compact),
-            child: Wrap(spacing: 6, runSpacing: 6, children: c),
-          )
-        : _filterRow(c);
+    // کۆمپیوتەر: ماوس ناتوانێت بە لادا بیجووڵێنێت، بۆیە دوگمەکان دەچنە ڕیزی تر
+    Widget chips(List<Widget> c) => wide ? Wrap(spacing: 8, runSpacing: 8, children: c) : _filterRow(c);
     final places = _placeOf;
     int jobCount(String j) => d.people.where((w) => w.job == j).length;
     final noPlace = d.people.where((w) => !places.containsKey(w.id)).length;
     return Material(
-      color: AppColors.surface,
+      color: wide ? Colors.transparent : AppColors.surface,
       child: Container(
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.line)),
-        ),
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+        decoration: wide ? null : BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+        padding: wide
+            ? const EdgeInsetsDirectional.fromSTEB(ProDesk.side, 20, 16, 12)
+            : const EdgeInsets.fromLTRB(14, 10, 14, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
-              key: const Key('places-search'),
+            ProSearch(
+              fieldKey: const Key('places-search'),
               controller: _search,
+              hint: 'گەڕان بە ناو، مۆبایل یان شوێن…',
               onChanged: (v) => setState(() => _q = v),
-              decoration: InputDecoration(
-                hintText: 'گەڕان بە ناو، مۆبایل یان شوێن…',
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _q.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'سڕینەوە',
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => setState(() {
-                          _search.clear();
-                          _q = '';
-                        }),
-                      ),
-                isDense: true,
-              ),
+              onClear: _q.isEmpty
+                  ? null
+                  : () => setState(() {
+                        _search.clear();
+                        _q = '';
+                      }),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: wide ? 12 : 8),
             chips([
-              ChoiceChip(
+              ProPill(
                 key: const Key('places-f-all'),
-                label: const Text('هەموو'),
+                dense: true,
+                label: 'هەموو',
                 selected: _job == null && _placed == null,
-                onSelected: (_) => setState(() {
+                onTap: () => setState(() {
                   _job = null;
                   _placed = null;
                 }),
               ),
-              ChoiceChip(
+              ProPill(
                 key: const Key('places-f-none'),
-                avatar: Icon(Icons.wrong_location_rounded, size: 16, color: AppColors.fg(const Color(0xFFD97706))),
-                label: Text('بێ شوێن $noPlace'),
+                dense: true,
+                dot: AppColors.warn,
+                label: 'بێ شوێن',
+                count: noPlace,
                 selected: _placed == false,
-                onSelected: (_) => setState(() => _placed = _placed == false ? null : false),
+                onTap: () => setState(() => _placed = _placed == false ? null : false),
               ),
-              ChoiceChip(
+              ProPill(
                 key: const Key('places-f-placed'),
-                avatar: Icon(Icons.where_to_vote_rounded, size: 16, color: AppColors.present),
-                label: Text('دانراوە ${d.people.length - noPlace}'),
+                dense: true,
+                dot: AppColors.present,
+                label: 'دانراوە',
+                count: d.people.length - noPlace,
                 selected: _placed == true,
-                onSelected: (_) => setState(() => _placed = _placed == true ? null : true),
+                onTap: () => setState(() => _placed = _placed == true ? null : true),
               ),
               for (final j in const ['supervisor', 'worker', 'driver', 'staff'])
                 if (jobCount(j) > 0)
-                  ChoiceChip(
+                  ProPill(
                     key: Key('places-f-$j'),
-                    label: Text('${jobNames[j]!} ${jobCount(j)}'),
+                    dense: true,
+                    label: jobNames[j]!,
+                    count: jobCount(j),
                     selected: _job == j,
-                    onSelected: (_) => setState(() => _job = _job == j ? null : j),
+                    onTap: () => setState(() => _job = _job == j ? null : j),
                   ),
             ]),
             if (d.teams.length > 1) ...[
-              const SizedBox(height: 6),
+              SizedBox(height: wide ? 12 : 8),
               if (wide)
                 // کۆمپیوتەر: تیمەکان لە یەک لیستی کورتدا
                 DropdownButtonFormField<String?>(
@@ -506,11 +504,12 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
               else
                 chips([
                   for (final t in [null, ...d.teams.where((t) => d.people.any((w) => w.team == t.key))])
-                    ChoiceChip(
-                      avatar: t == null ? null : CircleAvatar(radius: 5, backgroundColor: _color(t.key)),
-                      label: Text(t == null ? 'هەموو تیمەکان' : t.name),
+                    ProPill(
+                      dense: true,
+                      dot: t == null ? null : _color(t.key),
+                      label: t == null ? 'هەموو تیمەکان' : t.name,
                       selected: _team == t?.key,
-                      onSelected: (_) => setState(() => _team = t?.key),
+                      onTap: () => setState(() => _team = t?.key),
                     ),
                 ]),
             ],
@@ -539,7 +538,7 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
 
 
   /// 📍 هەر چاودێرێک و شوێنی ناردنی خۆی
-  Widget _supervisorsCard(List<AttWorker> list, Map<int, AttendancePoint> places, {required bool wide}) => Column(
+  Widget _supervisorsCard(List<AttWorker> list, Map<int, AttendancePoint> places) => Column(
         key: const Key('places-supervisors'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -550,7 +549,7 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
           const SizedBox(height: 8),
           for (final (i, w) in list.indexed) ...[
             if (i > 0) const SizedBox(height: 8),
-            _row(w, places[w.id], wide: wide),
+            _row(w, places[w.id]),
           ],
         ],
       );
@@ -558,7 +557,7 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
   Widget _filterRow(List<Widget> chips) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(children: [
-          for (final c in chips) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: c),
+          for (final c in chips) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: c),
         ]),
       );
 
@@ -567,7 +566,7 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
         valueListenable: FeatureService.current,
         builder: (context, f, _) {
           final on = f.attendancePoint;
-          final color = on ? AppColors.present : AppColors.fg(const Color(0xFFD97706));
+          final color = on ? AppColors.present : AppColors.warn;
           return Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
             decoration: BoxDecoration(
@@ -598,7 +597,7 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
         },
       );
 
-  Widget _statTile(bool value, int n, String label, IconData icon, Color color, {bool compact = false}) {
+  Widget _statTile(bool value, int n, String label, IconData icon, Color color) {
     final sel = _placed == value;
     return Material(
       color: sel ? color.withValues(alpha: .14) : AppColors.surface,
@@ -607,23 +606,12 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
         borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: () => setState(() => _placed = sel ? null : value),
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 12, vertical: compact ? 7 : 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: sel ? color : AppColors.line, width: sel ? 1.6 : 1),
           ),
-          child: compact
-              ? Row(children: [
-                  Icon(icon, color: color, size: 18),
-                  const SizedBox(width: 6),
-                  Text('$n', style: const TextStyle(fontWeight: FontWeight.w900)),
-                  const SizedBox(width: 5),
-                  Expanded(
-                    child: Text(label,
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
-                  ),
-                ])
-              : Row(children: [
+          child: Row(children: [
             Icon(icon, color: color),
             const SizedBox(width: 10),
             Expanded(
@@ -656,7 +644,7 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
                     backgroundColor: placeBlue, padding: const EdgeInsets.symmetric(horizontal: 14)),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (ctx) => Scaffold(
-                    appBar: AppBar(title: const Text('هەموو شوێنەکان')),
+                    appBar: ProBar(title: const ProBarTitle('هەموو شوێنەکان')),
                     // داخستنی نەخشە پێش دەستکاری، بۆ ئەوەی دوای پاشەکەوت نوێ بێت
                     body: _overview(d, onTap: (w) {
                       Navigator.pop(ctx);
@@ -710,12 +698,12 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
     ));
   }
 
-  Widget _row(AttWorker w, AttendancePoint? p, {required bool wide}) {
+  Widget _row(AttWorker w, AttendancePoint? p) {
     final color = _color(w.team);
     // هەڵبژێردراو، یان ئەوەی ئێستا لە لای چەپ دەستکاری دەکرێت
     final checked = _selected.contains(w.id) || (_editing?.any((e) => e.id == w.id) ?? false);
     return Material(
-      color: checked ? placeBlue.withValues(alpha: .08) : AppColors.surface,
+      color: checked ? Color.alphaBlend(placeBlue.withValues(alpha: .08), AppColors.surface) : AppColors.surface,
       borderRadius: BorderRadius.circular(AppRadius.lg),
       child: InkWell(
         key: ValueKey('place-row-${w.id}'),
@@ -735,7 +723,7 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
               CircleAvatar(
                 backgroundColor: color.withValues(alpha: .14),
                 child: Text(w.name.isEmpty ? '?' : w.name.characters.first,
-                    style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.fg(color))),
+                    style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.onTint(color, min: 5.2))),
               ),
             const SizedBox(width: 10),
             Expanded(
@@ -756,17 +744,10 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
                 ),
-                // لیستی تەسکی کۆمپیوتەر: نیشانەکە لە خوارەوە، تا ناوەکان تەواو دیار بن
-                if (wide) ...[
-                  const SizedBox(height: 6),
-                  _pill(p, needed: w.isSupervisor),
-                ],
               ]),
             ),
-            if (!wide) ...[
-              const SizedBox(width: 8),
-              _pill(p, needed: w.isSupervisor),
-            ],
+            const SizedBox(width: 8),
+            _pill(p, needed: w.isSupervisor),
           ]),
         ),
       ),
@@ -775,7 +756,7 @@ class _WorkPlacesScreenState extends State<WorkPlacesScreen> {
 
   /// [needed]: چاودێر، کە شوێنی ناردنی بۆ دیاری نەکراوە ← «دیاری بکە»
   Widget _pill(AttendancePoint? p, {bool needed = false}) {
-    final color = p == null ? (needed ? AppColors.fg(AppColors.hiVisText) : AppColors.muted) : AppColors.fg(placeBlue);
+    final color = p == null ? (needed ? AppColors.fg(AppColors.hiVisText) : AppColors.muted) : AppColors.onTint(placeBlue, min: 5.2);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(

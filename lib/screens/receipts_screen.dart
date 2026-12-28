@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../services/receipt_service.dart';
 import '../theme.dart';
+import '../widgets/pro_frame.dart';
 import 'attendance_widgets.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/refresh_bus.dart';
@@ -177,7 +178,7 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> with RefreshOn {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.paper,
-        appBar: AppBar(title: const Text('وەرگرتنەکانم')),
+        appBar: ProBar(title: const ProBarTitle('وەرگرتنەکانم')),
         body: WideBody(maxWidth: 980, child: RefreshIndicator(
           onRefresh: _load,
           child: l == null
@@ -428,7 +429,7 @@ class DenialsScreen extends StatelessWidget {
     textDirection: TextDirection.rtl,
     child: Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: AppBar(title: const Text('وەرگرتنە ڕەتکراوەکان')),
+      appBar: ProBar(title: const ProBarTitle('وەرگرتنە ڕەتکراوەکان')),
       body: WideBody(maxWidth: 980, child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
         children: [

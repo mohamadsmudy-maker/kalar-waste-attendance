@@ -3,6 +3,7 @@
 // 🗺 کێشانی ناوچەی کاری هەر تیمێک: لەسەر نەخشە کلیک بکە بۆ دانانی خاڵەکانی سنوور.
 // کرێکارێک کە لە کاتی کاردا لە دەرەوەی ئەم سنوورە بێت، لە «شوێنی کرێکاران» و ئاگادارییەکاندا دەردەکەوێت.
 import '../../theme.dart';
+import '../../widgets/pro_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -168,9 +169,7 @@ class _TeamAreaScreenState extends State<TeamAreaScreen> {
           }
         },
         child: Scaffold(
-          appBar: AppBar(
-            title: const Text('ناوچەی کاری تیمەکان', style: TextStyle(fontWeight: FontWeight.w900)),
-          ),
+          appBar: ProBar(title: const ProBarTitle('ناوچەی کاری تیمەکان')),
           body: _error
               ? attErrorView('نەتوانرا بار بکرێت', _load)
               : areas == null

@@ -10,6 +10,7 @@ import 'package:kalar_waste_attendance/services/ops_service.dart' show Vehicle;
 import 'package:kalar_waste_attendance/services/payroll_excel.dart';
 import 'package:kalar_waste_attendance/services/staff_tools.dart';
 import 'package:kalar_waste_attendance/services/shift_work.dart';
+import 'package:kalar_waste_attendance/widgets/pro_frame.dart';
 
 final _today = DateTime(2026, 12, 22); // سێشەممە
 
@@ -95,6 +96,9 @@ Future<void> _pump(WidgetTester tester, Widget screen, {Size size = const Size(4
 }
 
 Finder _day(int d) => find.byKey(ValueKey('day-2026-12-$d'));
+
+/// لیستی پەڕەکە (ڕیزی فلتەرەکانیش لە مۆبایلدا ڕادەکێشرێت)
+final _page = find.byType(Scrollable).first;
 
 /// لە شاشەی مۆبایلدا دەبێت خانەکە بگەیەنرێتە ناو شاشە
 Future<void> _tapShown(WidgetTester tester, Finder f) async {
@@ -210,17 +214,17 @@ void main() {
     await _pump(tester, ShiftWorkScreen(service: fake, today: _today));
     // 13,250 (400,000 ÷ 30) + 14,000 (2 × 210,000 ÷ 30) + 12,750
     expect(tester.widget<Text>(find.byKey(const ValueKey('shift-money'))).data, contains('40,000'));
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('shift-chip-4')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('shift-chip-4')), 200, scrollable: _page);
 
     await _tapShown(tester, find.text('کەس بە کەس'));
     expect(find.textContaining('2 ڕۆژ × 210,000 ÷ 30 = 14,000'), findsOneWidget);
     expect(find.text('ڕۆژانی 20، 21'), findsOneWidget);
 
     await _tapShown(tester, find.text('ڕۆژ بە ڕۆژ'));
-    await _tapShown(tester, find.widgetWithText(ChoiceChip, 'ئێواران'));
+    await _tapShown(tester, find.widgetWithText(ProPill, 'ئێواران'));
     expect(find.byKey(const ValueKey('shift-chip-4')), findsNothing);
     final chip = find.byKey(const ValueKey('shift-chip-3'));
-    await tester.scrollUntilVisible(chip, 200);
+    await tester.scrollUntilVisible(chip, 200, scrollable: _page);
     await tester.tap(find.descendant(of: chip, matching: find.byTooltip('سڕینەوە')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'سڕینەوە'));
@@ -238,7 +242,7 @@ void main() {
     ]);
     await _pump(tester, ShiftWorkScreen(service: fake, today: _today));
     final chip = find.byKey(const ValueKey('shift-chip--1'));
-    await tester.scrollUntilVisible(chip, 200);
+    await tester.scrollUntilVisible(chip, 200, scrollable: _page);
     expect(find.text('جێگرەوە'), findsOneWidget, reason: 'one tag for the substitutes\' own card');
     expect(tester.widget<InputChip>(chip).onDeleted, isNull);
     expect(tester.widget<InputChip>(find.byKey(const ValueKey('shift-chip-7'))).onDeleted, isNotNull);
@@ -269,7 +273,7 @@ void main() {
     expect(find.textContaining('مانگەکە داخراوە'), findsOneWidget);
     expect(find.byKey(const ValueKey('shift-add')), findsNothing);
     final chip = find.byKey(const ValueKey('shift-chip-1'));
-    await tester.scrollUntilVisible(chip, 200);
+    await tester.scrollUntilVisible(chip, 200, scrollable: _page);
     expect(tester.widget<InputChip>(chip).onDeleted, isNull);
   });
 

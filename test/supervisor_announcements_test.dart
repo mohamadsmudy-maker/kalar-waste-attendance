@@ -59,15 +59,19 @@ void main() {
     expect(card(1), findsOneWidget);
     expect(card(2), findsNothing);
 
+    // پیتەکانی تاقیکردنەوە پانترن لە فۆنتی ڕاستەقینە: ڕیزەکە ڕابکێشە
+    await t.ensureVisible(find.byKey(const ValueKey('ann-by-supervisor')));
     await t.tap(find.byKey(const ValueKey('ann-by-supervisor')));
     await _settle(t);
     expect(card(1), findsNothing);
     expect(find.byKey(const ValueKey('ann-writer-ئارام')), findsOneWidget);
-    expect(find.text('ئارام (2)'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('ann-writer-ئارام')), matching: find.text('2')), findsOneWidget);
+    await t.ensureVisible(find.byKey(const ValueKey('ann-writer-دلێر')));
     await t.tap(find.byKey(const ValueKey('ann-writer-دلێر')));
     await _settle(t);
     expect(card(4), findsOneWidget);
     expect(card(2), findsNothing, reason: 'only that supervisor');
+    await t.ensureVisible(find.byKey(const Key('ann-writer-all')));
     await t.tap(find.byKey(const Key('ann-writer-all')));
     await _settle(t);
     expect(card(2), findsOneWidget);

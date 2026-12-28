@@ -147,13 +147,13 @@ class _HomeDashboardState extends State<HomeDashboard> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
         final wide = c.maxWidth >= 1000;
-        const gap = SizedBox(height: 12);
+        final gap = SizedBox(height: wide ? 16 : 12);
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (wide && widget.beside != null)
             IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Expanded(flex: 7, child: _payCard(true)),
-                const SizedBox(width: 12),
+                const SizedBox(width: 16),
                 Expanded(flex: 5, child: widget.beside!),
               ]),
             )
@@ -162,7 +162,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
             if (widget.beside != null) ...[gap, widget.beside!],
           ],
           if (widget.below != null) ...[gap, widget.below!],
-          const SizedBox(height: 22),
+          SizedBox(height: wide ? 26 : 22),
           const ProHeading('ئۆتۆمبێل و مەخزەن', icon: Icons.local_shipping_rounded, boxed: false),
           const SizedBox(height: 10),
           if (c.maxWidth >= 620)
