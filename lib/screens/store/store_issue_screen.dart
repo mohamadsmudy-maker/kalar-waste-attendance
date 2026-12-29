@@ -28,7 +28,7 @@ Color get _muted => AppColors.muted;
 Color get _gold => AppColors.gold;
 Color get _fuelC => AppColors.fuel;
 
-bool storeQrOk(String v) => RegExp(r'^\s*K[WV][:\-]0*\d{1,12}\s*$', caseSensitive: false).hasMatch(v);
+bool storeQrOk(String v) => RegExp(r'^\s*K[WVP][:\-]0*\d{1,12}\s*$', caseSensitive: false).hasMatch(v);
 
 /// یەک ڕیزی لیستی دان (چەند شت بۆ هەمان وەرگر بە یەک جار)
 class _Line {
@@ -159,7 +159,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
   /// وەرگری نوێ: لیستی دانی کەسێکی تر ناگوازرێتەوە، و گاز بەبێ QR ـی ئۆتۆمبێل هەڵبژێردراو نامێنێت
   void _take(StoreTarget t, {required bool scanned}) {
     setState(() {
-      if (_to?.id != t.id || _to?.vehicle != t.vehicle) _cart.clear();
+      if (_to?.id != t.id || _to?.vehicle != t.vehicle || _to?.forParty != t.forParty) _cart.clear();
       _to = t;
       _scanned = scanned;
       if (scanned) _manual = false;
@@ -323,7 +323,7 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
           l.item.id,
           l.qty,
           to,
-          l.note,
+          to.noteFor(l.note),
           l.replace,
           l.reason,
         );
@@ -1020,6 +1020,13 @@ class _StoreIssueScreenState extends State<StoreIssueScreen> {
           children: [
             Text(t.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
             if (t.sub.isNotEmpty) Text(t.sub, style: TextStyle(color: _muted, fontSize: AppText.sm)),
+            if (t.forParty != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('بۆ: ${t.forParty}',
+                    key: const Key('issue-for-party'),
+                    style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.fg(AppColors.warn))),
+              ),
             const SizedBox(height: 4),
             Row(children: [
               Icon(_scanned ? Icons.verified_rounded : Icons.qr_code_2_rounded,

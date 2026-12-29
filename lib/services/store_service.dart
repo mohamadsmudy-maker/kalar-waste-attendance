@@ -311,10 +311,11 @@ class StoreMove {
 
 /// وەرگر: کرێکار یان ئۆتۆمبێل
 class StoreTarget {
-  const StoreTarget.worker(this.id, this.name, {this.sub = '', this.job = ''}) : vehicle = false;
+  const StoreTarget.worker(this.id, this.name, {this.sub = '', this.job = '', this.forParty}) : vehicle = false;
   const StoreTarget.vehicle(this.id, this.name, {this.sub = ''})
       : vehicle = true,
-        job = '';
+        job = '',
+        forParty = null;
 
   final int id;
   final String name, sub;
@@ -325,6 +326,16 @@ class StoreTarget {
 
   /// چاودێر: دەکرێت کەرەستەی لەسەر تۆمار بکرێت بۆ دابەشکردن بەسەر کرێکاران
   bool get supervisor => !vehicle && job == 'supervisor';
+
+  /// QR ـی «بۆ لایەنی تر» (KP): کەرەستەکە بۆ ئەم لایەنە دەبرێت
+  final String? forParty;
+
+  /// تێبینیی دان: «بۆ: لایەن» لە پێشەوە
+  String noteFor(String note) {
+    final p = forParty, n = note.trim();
+    if (p == null || p.isEmpty) return note;
+    return n.isEmpty ? 'بۆ: $p' : 'بۆ: $p • $n';
+  }
 }
 
 /// هۆکارەکانی گۆڕینەوەی کەرەستەی کۆن
@@ -612,11 +623,13 @@ class StoreService {
               '${r['name']}',
               sub: [if (title.isNotEmpty) title, if (team.isNotEmpty) team].join(' • '),
               job: '${r['job'] ?? ''}',
+              forParty: '${r['for'] ?? ''}'.trim().isEmpty ? null : '${r['for']}'.trim(),
             );
     }
     return switch (st) {
       'inactive' => 'ئەم کەسە/ئۆتۆمبێلە ناچالاکە',
       'not_found' => 'لە سیستەمەکەدا نییە',
+      'expired' => 'ئەم QR ـە بەسەرچووە؛ با سەرپەرشتیار QR ـێکی نوێ دروست بکات',
       'forbidden' => 'دەسەڵاتی مەخزەنت نییە',
       _ => 'ئەمە QR ـی باجی کرێکار یان ستیکەری ئۆتۆمبێل نییە',
     };

@@ -100,6 +100,8 @@ const readOnlyRpcs = <String>{
   'my_month',
   'my_name',
   'my_notices',
+  'my_own_staff_id',
+  'my_pickup_parties',
   'my_receipts',
   'my_remote_checks',
   'my_staff_complaints',

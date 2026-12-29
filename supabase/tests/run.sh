@@ -42,3 +42,4 @@ run -f supabase/tests/43_attendance_control_test.sql
 run -f supabase/tests/44_phase_two_test.sql
 run -f supabase/tests/45_leave_fines_purge_test.sql
 run -f supabase/tests/46_staff_complaints_test.sql
+run -f supabase/tests/47_pickup_qr_test.sql

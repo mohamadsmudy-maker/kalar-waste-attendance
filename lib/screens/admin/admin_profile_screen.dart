@@ -5,11 +5,15 @@ import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
 import '../../services/auth_service.dart';
-import '../attendance_widgets.dart' show attSnack;
 import '../../theme.dart';
 import '../../widgets/pro_frame.dart';
 import '../../widgets/att_alert.dart';
 import 'admin_security.dart';
+import '../../services/pickup_service.dart';
+import '../../services/staff_tools.dart' show Equipment;
+import '../../widgets/identity_qr.dart';
+import '../receipts_screen.dart';
+import '../worker/my_items_screen.dart';
 import '../../widgets/app_sheet.dart';
 import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
@@ -28,6 +32,174 @@ class AdminProfileScreen extends StatefulWidget {
 
 class _AdminProfileScreenState extends State<AdminProfileScreen> {
   late String _name = widget.name;
+
+  /// کارمەندی بەستراو بەم ئەکاونتە (QR ـەکان)؛ null = هێشتا بار نەبووە یان نییە
+  int? _staff;
+  bool _staffLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStaff();
+  }
+
+  Future<void> _loadStaff() async {
+    try {
+      final s = await PickupService.staff();
+      if (mounted) setState(() => _staff = s);
+    } catch (e) {
+      debugPrint('⚠️ my staff id: $e');
+    } finally {
+      if (mounted) setState(() => _staffLoaded = true);
+    }
+  }
+
+  String get _who => _name.isEmpty ? 'سەرپەرشتیار' : _name;
+
+  /// QR ـی «بۆ لایەنی تر»: ناوی لایەنەکە دەنووسێت (یان یەکێکی پێشوو هەڵدەبژێرێت)
+  Future<void> _forOthers() async {
+    var recent = const <String>[];
+    try {
+      recent = await PickupService.parties();
+    } catch (_) {}
+    if (!mounted) return;
+    final c = TextEditingController();
+    final party = await showDialog<String>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: StatefulBuilder(
+          builder: (ctx, set) => AttAlert(
+            icon: Icon(Icons.groups_2_rounded, color: AppColors.brand, size: 32),
+            title: const Text('بۆ کام لایەن وەری دەگریت؟'),
+            content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              TextField(
+                key: const Key('pickup-party'),
+                controller: c,
+                autofocus: true,
+                maxLength: 120,
+                onChanged: (_) => set(() {}),
+                onSubmitted: (v) {
+                  if (v.trim().length >= 2) Navigator.pop(ctx, v.trim());
+                },
+                decoration: const InputDecoration(
+                  labelText: 'ناوی لایەن',
+                  hintText: 'نموونە: نوسینگەی سەرۆکی شارەوانی',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              if (recent.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text('پێشوو:', style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+                const SizedBox(height: 6),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  for (final r in recent.take(8))
+                    ActionChip(label: Text(r), onPressed: () => Navigator.pop(ctx, r)),
+                ]),
+              ],
+            ]),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('پاشگەزبوونەوە')),
+              FilledButton(
+                key: const Key('pickup-make'),
+                onPressed: c.text.trim().length < 2 ? null : () => Navigator.pop(ctx, c.text.trim()),
+                child: const Text('QR دروست بکە'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (party == null || !mounted) return;
+    try {
+      final r = await PickupService.ticket(party);
+      if (!mounted) return;
+      if (r is! (int, String)) return _toast('$r');
+      final (id, name) = r;
+      await showQrWindow(
+        context,
+        title: 'بۆ: $name',
+        subtitle: 'وەرگر: $_who',
+        icon: Icons.groups_2_rounded,
+        data: pickupCode(id),
+        code: pickupNumber(id),
+        note: 'لە مەخزەن نیشانی بدە: کەرەستەکە بە ناوی تۆوە و بۆ «$name» تۆمار دەکرێت. '
+            'تا ٣٠ ڕۆژ کار دەکات؛ هەمان لایەن هەمان QR ـی هەیە.',
+      );
+    } catch (e) {
+      if (mounted) _toast(friendlyError(e, 'QR دروست نەبوو، ئینتەرنێتەکەت بپشکنە'));
+    }
+  }
+
+  Future<void> _openItems() async {
+    try {
+      final items = await Equipment.mine();
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MyItemsScreen(items: items, loader: Equipment.mine)));
+    } catch (e) {
+      if (mounted) _toast(friendlyError(e, 'کەرەستەکان بار نەبوون'));
+    }
+  }
+
+  /// QR ـەکان، وەرگرتنەکان و کەرەستەکانی خۆی
+  Widget _qrPanel() {
+    final s = _staff;
+    return ProPanel(
+      title: 'QR بۆ وەرگرتنی کەرەستە',
+      icon: Icons.qr_code_2_rounded,
+      children: [
+        if (!_staffLoaded)
+          const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
+        else if (s == null)
+          ProLinkTile(
+            key: const Key('profile-no-staff'),
+            icon: Icons.link_off_rounded,
+            title: 'ئەکاونتەکەت بە تۆماری کارمەندێکەوە نەبەستراوە',
+            subtitle: 'بۆ ئەوەی QR ـت هەبێت، ئەکاونتەکەت بە تۆماری کارمەندەکەتەوە ببەستەرەوە',
+            trailing: const SizedBox.shrink(),
+          )
+        else ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: QrTile(
+              inkKey: const Key('profile-qr-self'),
+              data: identityCode(s),
+              title: 'بۆ خۆم',
+              text: 'کەرەستە بۆ خۆت لە مەخزەن وەردەگریت',
+              code: identityNumber(s),
+              onTap: () => showIdentityQr(context, workerId: s, name: _who, sub: 'بۆ خۆم'),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: QrTile(
+              inkKey: const Key('profile-qr-others'),
+              data: 'KP',
+              title: 'بۆ لایەنی تر',
+              text: 'ناوی ئەو لایەنە دەنووسیت کە داوای کەرەستەی کردووە',
+              code: 'KP-…',
+              accent: AppColors.warn,
+              onTap: _forOthers,
+            ),
+          ),
+          ProLinkTile(
+            key: const Key('profile-receipts'),
+            icon: Icons.move_to_inbox_rounded,
+            title: 'وەرگرتنەکانم',
+            subtitle: 'ئەوەی بە ناوی تۆوە درا: «وەرمگرت» یان «نا»',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReceiptsScreen())),
+          ),
+          ProLinkTile(
+            key: const Key('profile-items'),
+            icon: Icons.inventory_2_rounded,
+            title: 'کەرەستەکانم',
+            subtitle: 'ئەوەی لای تۆیە (بۆ خۆت و بۆ لایەنی تر)',
+            onTap: _openItems,
+          ),
+        ],
+      ],
+    );
+  }
 
   void _toast(String m, {bool ok = false}) => attSnack(context, m, ok: ok);
 
@@ -186,6 +358,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
             ),
           ],
         ),
+        _qrPanel(),
         if (widget.onSignOut != null)
           ProPanel(children: [
             ProLinkTile(icon: Icons.logout_rounded, title: 'چوونەدەرەوە', danger: true, trailing: const SizedBox.shrink(), onTap: _signOut),
