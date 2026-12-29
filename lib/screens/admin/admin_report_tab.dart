@@ -310,7 +310,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
     }
   }
 
-  /// خشتەی ئامادەنەبوونی هەموو کرێکاران (A4 ی ئاسۆیی، ڕەنگاوڕەنگ) — هەر شەفتێک فایلێکی جیا
+  /// خشتەی ئامادەنەبوونی هەموو کرێکاران (A4 ی ئاسۆیی، ✓ ✗ وەک Excel) — هەر شەفتێک فایلێکی جیا
   Future<void> _exportGrid() async {
     // کام شەفت؟
     String? shift = widget.shifts.length == 1 ? widget.shifts.first.key : null;
@@ -703,7 +703,7 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
           _team == null ? 'لیستی ئامادەبوونی مانگ' : 'لیستی ئامادەبوونی ئەم تیمە', 'ڕۆژ بە ڕۆژ',
           _pdf ? null : _exportAttendanceSheet,
           badge: 'Excel'),
-      _fileTile('grid', Icons.grid_on_rounded, attGreen, 'خشتەی ئامادەنەبوون', 'ڕەنگاوڕەنگ، بۆ چاپ', _pdf ? null : _exportGrid,
+      _fileTile('grid', Icons.grid_on_rounded, attGreen, 'خشتەی ئامادەنەبوون', 'هەمان نیشانەکانی Excel، بۆ چاپ', _pdf ? null : _exportGrid,
           badge: 'PDF'),
     ]);
     final docs = _fileGroup(Icons.folder_copy_rounded, 'بەڵگەنامەکان', [
