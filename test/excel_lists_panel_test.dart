@@ -35,5 +35,19 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key('settings-nav-data')), findsOneWidget);
     expect(find.byKey(const Key('settings-nav-lists')), findsNothing);
+    expect(find.byKey(const Key('settings-nav-staffNotices')), findsNothing, reason: 'staff notices are for the admin');
+  });
+
+  testWidgets('the admin finds the staff notices in settings', (t) async {
+    t.view.physicalSize = const Size(1400, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const MaterialApp(home: SettingsScreen(role: SettingsRole.admin)));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('settings-nav-staffNotices')), findsOneWidget);
+    await t.tap(find.byKey(const Key('settings-nav-staffNotices')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('ئاگاداری بۆ کارمەندان'), findsWidgets);
+    expect(t.takeException(), isNull);
   });
 }

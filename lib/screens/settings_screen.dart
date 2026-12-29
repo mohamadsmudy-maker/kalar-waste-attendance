@@ -18,6 +18,7 @@ import '../theme.dart';
 import '../widgets/pro_frame.dart';
 import '../widgets/pro_ui.dart';
 import 'admin/alert_switches.dart';
+import 'admin/auto_notices_view.dart';
 import 'admin/excel_lists_panel.dart';
 import 'attendance_widgets.dart';
 import 'help_screen.dart';
@@ -30,6 +31,7 @@ enum _Sec {
   look(Icons.palette_rounded, 'ڕووکار', 'ڕەنگ، فۆنت و قەبارەی نووسین'),
   map(Icons.map_rounded, 'نەخشە', 'شێوەی نەخشە لە هەموو شاشەکاندا'),
   notify(Icons.notifications_rounded, 'ئاگادارکردنەوە', 'تەنها بۆ ئەم ئامێرە'),
+  staffNotices(Icons.campaign_rounded, 'ئاگاداری بۆ کارمەندان', 'ئەوانەی خۆیان دەنێردرێن بۆ ئەپی کارمەندان (بۆ هەمووان)'),
   data(Icons.cloud_sync_rounded, 'داتا و ئۆفلاین', 'ئەوەی لەسەر ئەم ئامێرە هەڵگیراوە'),
   lists(Icons.table_view_rounded, 'لیستەکان بە Excel', 'کارمەندان، ئۆتۆمبێل، مەخزەن: دابەزاندن و نوێکردنەوە'),
   about(Icons.info_rounded, 'دەربارە و یارمەتی', 'وەشان، یارمەتی و گەڕانەوە بۆ بنەڕەت');
@@ -68,8 +70,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   int get _waiting => Outbox.pending.value + OfflineQueue.pending.value;
 
-  /// «لیستەکان بە Excel» تەنها بۆ ئەدمین
-  List<_Sec> get _secs => [for (final s in _Sec.values) if (s != _Sec.lists || widget.role == SettingsRole.admin) s];
+  /// «لیستەکان بە Excel» و «ئاگاداری بۆ کارمەندان» تەنها بۆ ئەدمین
+  List<_Sec> get _secs => [
+        for (final s in _Sec.values)
+          if ((s != _Sec.lists && s != _Sec.staffNotices) || widget.role == SettingsRole.admin) s,
+      ];
 
   @override
   Widget build(BuildContext context) => Directionality(
@@ -147,6 +152,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SettingsRole.admin => '…',
             _ => AppSettings.workerNotices.value ? 'چالاکە' : 'کوژاوەیە',
           },
+        _Sec.staffNotices => 'غیاب، لێبڕین، مووچە، مۆڵەت …',
         _Sec.data => _waiting == 0 ? 'هەموو شتێک نێردراوە' : '$_waiting کار چاوەڕێیە',
         _Sec.lists => '${excelLists.length} لیست',
         _Sec.about => appBuild > 0 ? 'وەشانی $appBuild' : 'ژینگەپارێزی کەلار',
@@ -195,6 +201,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _Sec.notify => _notifications(),
         _Sec.data => [_data()],
         _Sec.lists => const [ExcelListsPanel()],
+        _Sec.staffNotices => const [AutoNoticesView(embedded: true)],
         _Sec.about => _about(),
       };
 

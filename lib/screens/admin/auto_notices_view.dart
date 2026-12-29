@@ -44,7 +44,10 @@ const autoNoticeGroups = <(String, IconData, List<AutoNoticeInfo>)>[
 ];
 
 class AutoNoticesView extends StatefulWidget {
-  const AutoNoticesView({super.key});
+  const AutoNoticesView({super.key, this.embedded = false});
+
+  /// لەناو پەڕەیەکی تردا (ڕێکخستن): بێ خشۆکی خۆی و بێ پانکردنەوە
+  final bool embedded;
 
   @override
   State<AutoNoticesView> createState() => _AutoNoticesViewState();
@@ -109,7 +112,9 @@ class _AutoNoticesViewState extends State<AutoNoticesView> {
   @override
   Widget build(BuildContext context) {
     final s = _s;
-    if (_error != null) return ProPage(children: [attErrorView(_error!, _load, card: true)]);
+    if (_error != null) {
+      return widget.embedded ? attErrorView(_error!, _load, card: true) : ProPage(children: [attErrorView(_error!, _load, card: true)]);
+    }
     if (s == null) return const Center(child: CircularProgressIndicator());
     final on = s.values.where((a) => a.on).length;
     final panels = [
@@ -124,7 +129,10 @@ class _AutoNoticesViewState extends State<AutoNoticesView> {
         ]);
     return LayoutBuilder(builder: (context, c) {
       final wide = c.maxWidth >= 1000;
-      return ProPage(maxWidth: wide ? ProWidth.page : ProWidth.form, children: [
+      Widget page(List<Widget> children) => widget.embedded
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)
+          : ProPage(maxWidth: wide ? ProWidth.page : ProWidth.form, children: children);
+      return page([
         ProCard(
           padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
           child: ProHeading('خۆیان دەنێردرێن',
