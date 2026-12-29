@@ -6,7 +6,7 @@ import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/features.dart';
 
 void main() {
-  final roster = [for (var i = 1; i <= 7; i++) AttRosterEntry(workerId: i, name: 'کرێکار $i', present: i == 3 ? false : null)];
+  final roster = [for (var i = 1; i <= 30; i++) AttRosterEntry(workerId: i, name: 'کرێکار $i', present: i == 3 ? false : null)];
 
   Future<void> open(WidgetTester t, Size size, {double scale = 1}) async {
     t.view.physicalSize = size;
@@ -27,8 +27,13 @@ void main() {
       FeatureService.current.value = const Features({'self_attendance': true});
       addTearDown(() => FeatureService.current.value = const Features());
       await open(t, size, scale: scale);
-      // شریتەکە لە سەرەوە دەمێنێتەوە: پاش سکرۆڵ هەموو فلتەرەکان دەبێت دیار بن (بەسەر ناوەکاندا)
-      await t.drag(find.byType(CustomScrollView), const Offset(0, -900));
+      // شریتەکە کاتی سکرۆڵ بۆ خوارەوە دەشاردرێتەوە، بە کەمێک سکرۆڵ بۆ سەرەوە دەگەڕێتەوە
+      for (var i = 0; i < 4; i++) {
+        await t.dragFrom(t.getRect(find.byType(CustomScrollView)).bottomCenter - const Offset(0, 40), const Offset(0, -500));
+        await t.pumpAndSettle();
+      }
+      expect(find.byType(TextField).hitTestable(), findsNothing, reason: 'hidden while reading names');
+      await t.drag(find.byType(CustomScrollView), const Offset(0, 60));
       await t.pumpAndSettle();
       for (final label in ['هەمووان', 'هاتوون', 'نەهاتوون']) {
         final f = find.textContaining(label).first;
@@ -36,7 +41,7 @@ void main() {
         expect(r.left >= 0 && r.right <= size.width, isTrue, reason: '$label is cut at the edge');
         expect(f.hitTestable(), findsOneWidget);
       }
-      // شریتی جێگیر بەرزییەکەی بە ژمارەی دێڕەکان حساب دەکرێت: هیچ شتێک لە خوارەوە دەرناچێت
+      // بەرزی شریتەکە بە ناوەڕۆکەکەیەتی: هیچ شتێک لە خوارەوە دەرناچێت
       final errors = <String>[];
       for (var e = t.takeException(); e != null; e = t.takeException()) {
         errors.add('$e');

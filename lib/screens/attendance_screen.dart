@@ -1823,9 +1823,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         .toList();
     final ready = roster != null && roster.isNotEmpty;
     return LayoutBuilder(builder: (context, box) {
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.2);
-    final pillH = (18 + AppText.md * 1.45 * scale).clamp(48.0, 200.0);
-    final rows = ready ? _filterRows(context, roster, box.maxWidth - 28) : 1;
     return RefreshIndicator(
       onRefresh: () async {
         setState(() => _swapTick++);
@@ -1945,12 +1942,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
               ],
             ),
           ),
-          // 🔎 گەڕان و فلتەرەکان: لە سەرەوە دەمێننەوە کاتی سکرۆڵ
+          // 🔎 گەڕان و فلتەرەکان: کاتی سکرۆڵ بۆ خوارەوە دەشاردرێنەوە (ناوی زیاتر دیار دەبێت)،
+          // بە کەمێک سکرۆڵ بۆ سەرەوە یەکسەر دەگەڕێنەوە. بەرزییەکەی بە ناوەڕۆکەکەی خۆیەتی (بێ بۆشایی).
           if (ready)
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: _PinnedBar(
-                height: 86 + 48 * scale + (rows - 1) * (pillH + 6),
+            SliverFloatingHeader(
+              child: Container(
+                color: AppColors.wash,
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -2155,35 +2153,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       items.add(('lent', to.length == 1 ? 'چوونە ${to.single}' : 'چوونە تیمی تر', lent.length, attBlue, null));
     }
     return items;
-  }
-
-  /// پانی فلتەرێک (هەمان ڕێکخستنی [_FilterPill])
-  static double _pillWidth(BuildContext context, String label, int n, bool dot) {
-    final tp = TextPainter(
-      text: TextSpan(children: [
-        TextSpan(text: '$label '),
-        TextSpan(text: '$n', style: const TextStyle(fontWeight: FontWeight.w900)),
-      ], style: DefaultTextStyle.of(context).style.merge(const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.md))),
-      textDirection: TextDirection.rtl,
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final w = 24 + (dot ? 15 : 21) + tp.width;
-    tp.dispose();
-    return w < 48 ? 48 : w;
-  }
-
-  /// چەند دێڕ؟ — شریتی جێگیری سەرەوە پێویستی بە بەرزییەکی دیاریکراوە
-  int _filterRows(BuildContext context, List<AttRosterEntry> all, double width) {
-    var x = 0.0, rows = 1;
-    for (final (key, label, n, _, _) in _filterItems(all)) {
-      final w = _pillWidth(context, label, n, key != null) + 6;
-      if (x > 0 && x + w > width) {
-        rows++;
-        x = 0;
-      }
-      x += w;
-    }
-    return rows;
   }
 
   Widget _filterPills(List<AttRosterEntry> all) {
@@ -2939,7 +2908,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         w.endedEarlyAt == null &&
         !mismatch;
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
+      margin: const EdgeInsets.symmetric(vertical: 3),
       color: absent ? AppColors.soft(Color(0xFFFFF5F4)) : AppColors.surface,
       elevation: 0,
       clipBehavior: Clip.antiAlias,
@@ -2952,12 +2921,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
           border: BorderDirectional(start: BorderSide(color: mismatch ? attOrange : color, width: 4)),
         ),
         child: ListTile(
-          contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 4, 4, 4),
+          contentPadding: const EdgeInsetsDirectional.fromSTEB(10, 0, 0, 0),
+          minVerticalPadding: 6,
+          horizontalTitleGap: 10,
           onTap: () => _toggle(w),
           leading: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            width: plain ? 32 : 40,
-            height: plain ? 32 : 40,
+            width: plain ? 32 : 36,
+            height: plain ? 32 : 36,
             decoration: BoxDecoration(
               color: mark.withValues(alpha: absent ? 1 : .12),
               shape: BoxShape.circle,
@@ -2973,7 +2944,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                                     ? Icons.help_outline_rounded
                                     : Icons.check_rounded))),
               color: absent ? Colors.white : AppColors.fg(mark),
-              size: plain ? 20 : 24,
+              size: plain ? 20 : 22,
             ),
           ),
           title: Row(
@@ -3076,9 +3047,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       if (w.endedEarlyAt != null) ('🚪 لە ${attClock(w.endedEarlyAt!)} ڕۆیشت — ${endReasons[w.endReason] ?? ''}', attOrange),
     ];
     return Padding(
-      padding: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.only(top: 3),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Wrap(spacing: 6, runSpacing: 4, children: [
+        Wrap(spacing: 6, runSpacing: 3, children: [
           for (final (t, c, i) in chips)
             Container(
               padding: const EdgeInsets.fromLTRB(8, 2, 8, 3),
@@ -3816,48 +3787,6 @@ class _MyAttendanceCardState extends State<MyAttendanceCard> {
   }
 }
 
-/// شریتی سەرەوە (گەڕان + فلتەر) کە کاتی سکرۆڵ دەمێنێتەوە
-class _PinnedBar extends SliverPersistentHeaderDelegate {
-  _PinnedBar({required this.child, required this.height});
-
-  final Widget child;
-  final double height;
-
-  @override
-  double get minExtent => height;
-  @override
-  double get maxExtent => height;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    final lifted = overlapsContent || shrinkOffset > 0;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      decoration: BoxDecoration(
-        color: AppColors.wash,
-        boxShadow: lifted
-            ? const [
-                BoxShadow(
-                  color: Color(0x1A0A3F24),
-                  blurRadius: 14,
-                  offset: Offset(0, 6),
-                ),
-              ]
-            : null,
-      ),
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-      alignment: Alignment.center,
-      child: child,
-    );
-  }
-
-  @override
-  bool shouldRebuild(_PinnedBar old) => true;
-}
 
 /// فلتەرێک: خاڵی ڕەنگ + ناو + ژمارە
 class _FilterPill extends StatelessWidget {
