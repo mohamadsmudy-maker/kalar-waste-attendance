@@ -66,6 +66,7 @@ import '../../widgets/att_alert.dart';
 import '../../widgets/app_sheet.dart';
 import '../../widgets/app_window.dart';
 import '../../widgets/min_box.dart';
+import '../staff_complaint_screen.dart';
 
 class WorkerHome extends StatefulWidget {
   const WorkerHome({super.key, required this.me, this.onRefresh, this.onRenew});
@@ -362,10 +363,11 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
                 if (!office)
                   const SheetAction('boss', Icons.support_agent_rounded, 'پەیوەندی بە چاودێرەکەم', color: Color(0xFFB84A0E)),
                 const SheetAction('receipts', Icons.move_to_inbox_rounded, 'وەرگرتنەکانم', color: Color(0xFFB7791F)),
+                const SheetAction('complain', Icons.record_voice_over_rounded, 'سکاڵا بۆ سەرپەرشتیار', color: Color(0xFFB3261E)),
               ]),
             ],
             counts: () => {'receipts': ReceiptService.pending.value},
-            stayOpen: const {'receipts', 'profile', 'store', 'workshop', 'pay'},
+            stayOpen: const {'receipts', 'profile', 'store', 'workshop', 'pay', 'complain'},
             onSelect: (v) async {
               switch (v) {
                 case 'myqr':
@@ -382,6 +384,8 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
                   await _open(const WorkshopScreen());
                 case 'pay':
                   await _open(const PayoutScreen());
+                case 'complain':
+                  await openStaffComplaint(context);
                 case 'boss':
                   await showSupervisorContacts(context);
                 case 'receipts':

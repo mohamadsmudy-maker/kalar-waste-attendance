@@ -37,6 +37,7 @@ const List<(String, List<AlertKind>)> adminAlertGroups = [
       ('devices', 'مۆبایلی نوێ', 'کرێکار مۆبایلەکەی گۆڕیوە', Icons.phone_android_rounded, Color(0xFF2B57A8)),
       ('faces', 'وێنەی سەرەکی', 'وێنەی نوێ بۆ پەسەندکردن', Icons.face_retouching_natural_rounded, Color(0xFF2B57A8)),
       ('complaints', 'سکاڵای کراوە', 'سکاڵای هاووڵاتیان', Icons.report_rounded, Color(0xFF2B57A8)),
+      ('staff_complaints', 'سکاڵای کارمەندان', 'نووسین، وێنە یان دەنگ لە کارمەندانەوە', Icons.record_voice_over_rounded, Color(0xFF2B57A8)),
       ('swaps', 'گۆڕینی ئۆتۆمبێل', 'چاوەڕێی پەسەندکردنە', Icons.swap_horiz_rounded, Color(0xFF2B57A8)),
     ],
   ),

@@ -122,6 +122,9 @@ void main() {
     expect(find.byType(ReceiptsScreen), findsOneWidget);
     await back(t);
     expect(menu, findsOneWidget, reason: 'back from a page: the menu is still where it was');
+    await t.scrollUntilVisible(find.byKey(const Key('menu-complain')), 200,
+        scrollable: find.descendant(of: menu, matching: find.byType(Scrollable)).first);
+    expect(find.byKey(const Key('menu-complain')), findsOneWidget, reason: 'a supervisor can complain to the admin');
     await t.pump(const Duration(seconds: 6));
   });
 
@@ -134,6 +137,7 @@ void main() {
     await open(t);
     expect(find.descendant(of: menu, matching: find.text('کرێکار')), findsOneWidget);
     expect(find.byKey(const Key('menu-boss')), findsOneWidget);
+    expect(find.byKey(const Key('menu-complain')), findsOneWidget, reason: 'a worker can complain to the admin');
     await t.tap(find.byKey(const Key('menu-dark')));
     await settle(t);
     expect((AppSettings.isDark, menu.evaluate().length), (true, 1));
@@ -145,7 +149,8 @@ void main() {
     expect(menu, findsNothing);
 
     await open(t);
-    await t.ensureVisible(find.byKey(const Key('menu-out')));
+    await t.scrollUntilVisible(find.byKey(const Key('menu-out')), 200,
+        scrollable: find.descendant(of: menu, matching: find.byType(Scrollable)).first);
     await settle(t);
     await t.tap(find.byKey(const Key('menu-out')));
     await settle(t);

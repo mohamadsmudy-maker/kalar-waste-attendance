@@ -65,6 +65,7 @@ import '../widgets/announcement_bar.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/push_off_hint.dart';
 import '../widgets/refresh_bus.dart';
+import 'staff_complaint_screen.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({
@@ -1618,6 +1619,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     'myqr',
     'requests',
     'leaves',
+    'complain',
     'store',
     'workshop',
   };
@@ -1718,12 +1720,20 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         'وەرگرتنەکانم',
         color: AppColors.warn,
       ),
+      const SheetAction(
+        'complain',
+        Icons.record_voice_over_rounded,
+        'سکاڵا بۆ سەرپەرشتیار',
+        color: Color(0xFFB3261E),
+      ),
     ]),
   ];
 
   Future<void> _menu(String v) async {
     final nav = Navigator.of(context);
     switch (v) {
+      case 'complain':
+        await nav.push(MaterialPageRoute(builder: (_) => const StaffComplaintScreen()));
       case 'receipts':
         await nav.push(MaterialPageRoute(builder: (_) => const ReceiptsScreen()));
         ReceiptService.refresh();

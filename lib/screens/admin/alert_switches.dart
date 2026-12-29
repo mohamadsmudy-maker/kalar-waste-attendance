@@ -15,7 +15,7 @@ class AlertSwitches extends StatelessWidget {
   final void Function(Iterable<String> kinds, bool on) onChanged;
 
   static const _groups = <(IconData, String, List<String>)>[
-    (Icons.inbox_rounded, 'داواکارییەکان', ['requests', 'leaves', 'overtime', 'accounts', 'devices', 'faces', 'complaints']),
+    (Icons.inbox_rounded, 'داواکارییەکان', ['requests', 'leaves', 'overtime', 'accounts', 'devices', 'faces', 'complaints', 'staff_complaints']),
     (Icons.location_on_rounded, 'سەر کار', ['not_submitted', 'field']),
     (Icons.local_shipping_rounded, 'ئۆتۆمبێل و بەڵگەنامە', ['repairs', 'expiring']),
     (Icons.insights_rounded, 'کورتەکان', ['weekly', 'monthly']),
@@ -29,6 +29,7 @@ class AlertSwitches extends StatelessWidget {
         'overtime' => Icons.more_time_rounded,
         'faces' => Icons.face_rounded,
         'complaints' => Icons.campaign_rounded,
+        'staff_complaints' => Icons.record_voice_over_rounded,
         'repairs' => Icons.build_circle_rounded,
         'field' => Icons.gps_not_fixed_rounded,
         'expiring' => Icons.badge_rounded,

@@ -41,3 +41,4 @@ run -f supabase/tests/42_gas_vehicle_only_test.sql
 run -f supabase/tests/43_attendance_control_test.sql
 run -f supabase/tests/44_phase_two_test.sql
 run -f supabase/tests/45_leave_fines_purge_test.sql
+run -f supabase/tests/46_staff_complaints_test.sql
