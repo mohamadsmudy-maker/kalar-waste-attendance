@@ -146,9 +146,8 @@ void main() {
     await settle(t);
     expect(find.byType(SettingsScreen), findsOneWidget);
     await back(t);
-    expect(menu, findsNothing);
+    expect(menu, findsOneWidget, reason: 'back from a page returns to the menu, where it was');
 
-    await open(t);
     await t.scrollUntilVisible(find.byKey(const Key('menu-out')), 200,
         scrollable: find.descendant(of: menu, matching: find.byType(Scrollable)).first);
     await settle(t);
