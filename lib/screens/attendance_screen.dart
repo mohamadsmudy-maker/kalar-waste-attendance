@@ -140,6 +140,26 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   /// گەڕانی خێرا: دوای نیشانەکردن پاک دەبێتەوە بۆ ناوی دواتر
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
+  final _scroll = ScrollController();
+
+  /// شوێنی لیستەکە پێش دەستپێکردنی گەڕان
+  double _beforeSearch = 0;
+
+  /// 🔎 گەڕان لە هەر شوێنێکی لیستەکەوە دەست پێ بکات، ئەنجامەکان لە یەکەمەوە دیارن؛
+  /// کە پاک کرایەوە، لیستەکە دەگەڕێتەوە هەمان ئەو ناوەی پێشتر لێی بوو
+  void _setQuery(String v) {
+    final was = _query.trim().isNotEmpty, now = v.trim().isNotEmpty;
+    setState(() => _query = v);
+    if (!_scroll.hasClients || !(was || now)) return;
+    if (!was) _beforeSearch = _scroll.offset;
+    // correctPixels: لیستەکە لە هەمان فرەیمدا درێژ دەبێتەوە، بۆیە jumpTo هێشتا سنوورە کۆنەکەی دەبینی
+    now ? _scroll.jumpTo(0) : _scroll.position.correctPixels(_beforeSearch);
+  }
+
+  void _clearSearch() {
+    _search.clear();
+    _setQuery('');
+  }
 
   /// ئەم ڕۆژە پشووە؟ («هەینی» یان ناوی پشوو) — نەهاتن تیایدا ئامادەنەبوون نییە
   String? _restDay;
@@ -252,6 +272,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     _live?.cancel();
     _search.dispose();
     _searchFocus.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -582,13 +603,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       _byRule.remove(w.workerId);
       _touched.add(w.workerId);
       _dirty = true;
-      // گەڕان پاک دەبێتەوە تا ناوی دواتر ڕاستەوخۆ بنووسرێت
-      if (_query.trim().isNotEmpty) {
-        _query = '';
-        _search.clear();
-        _searchFocus.requestFocus();
-      }
     });
+    // گەڕان پاک دەبێتەوە تا ناوی دواتر ڕاستەوخۆ بنووسرێت
+    if (_query.trim().isNotEmpty) {
+      _clearSearch();
+      _searchFocus.requestFocus();
+    }
   }
 
   /// ⏰ یاساکە وەک ئامادەنەبوو نیشانەی کردووە: تەنها ئەگەر لە کاتی خۆیدا هاتبێت لادەبرێت
@@ -1826,16 +1846,22 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         .where((r) => _job == null || r.isDriver == (_job == 'driver'))
         .toList();
     final ready = roster != null && roster.isNotEmpty;
-    return LayoutBuilder(builder: (context, box) {
-    return RefreshIndicator(
+    return Column(children: [
+      // لیستی بەتاڵ یان هەڵە: هیچ ناوێک نییە بۆ گەڕان
+      if (ready || (roster == null && _error == null)) _searchBar(),
+      Expanded(child: RefreshIndicator(
       onRefresh: () async {
         setState(() => _swapTick++);
         await _load();
       },
       child: CustomScrollView(
+        controller: _scroll,
         slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+          // لە کاتی گەڕاندا دەشاردرێنەوە، تا ناوە دۆزراوەکان ڕاستەوخۆ لە ژێر گەڕانەکەدا بن
+          SliverOffstage(
+            offstage: q.isNotEmpty && ready && _error == null,
+            sliver: SliverPadding(
+            padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
             sliver: SliverList.list(
               children: [
                 if (!widget.adminMode)
@@ -1945,54 +1971,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                   ),
               ],
             ),
-          ),
-          // 🔎 گەڕان و فلتەرەکان: کاتی سکرۆڵ بۆ خوارەوە دەشاردرێنەوە (ناوی زیاتر دیار دەبێت)،
+          )),
+          // فلتەرەکان: کاتی سکرۆڵ بۆ خوارەوە دەشاردرێنەوە (ناوی زیاتر دیار دەبێت)،
           // بە کەمێک سکرۆڵ بۆ سەرەوە یەکسەر دەگەڕێنەوە. بەرزییەکەی بە ناوەڕۆکەکەی خۆیەتی (بێ بۆشایی).
           if (ready)
             SliverFloatingHeader(
               child: Container(
-                color: AppColors.wash,
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: _search,
-                      focusNode: _searchFocus,
-                      decoration: InputDecoration(
-                        isDense: true,
-                        filled: true,
-                        fillColor: AppColors.surface,
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffixIcon: _query.isEmpty
-                            ? null
-                            : IconButton(tooltip: 'داخستن', 
-                                icon: const Icon(Icons.close_rounded),
-                                onPressed: () => setState(() {
-                                  _query = '';
-                                  _search.clear();
-                                }),
-                              ),
-                        hintText: _phase2
-                            ? 'گەڕان بە ناو'
-                            : 'ناوی ئەوەی نەهاتووە بنووسە',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                          borderSide: BorderSide.none,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                          borderSide: BorderSide(
-                            color: AppColors.line,
-                          ),
-                        ),
-                      ),
-                      onChanged: (v) => setState(() => _query = v),
-                    ),
-                    const SizedBox(height: 8),
-                    _filterPills(roster),
-                  ],
-                ),
+                color: AppColors.paper,
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
+                child: _filterPills(roster),
               ),
             ),
           if (ready)
@@ -2000,7 +1987,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
               padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
               sliver: SliverList.list(
                 children: [
-                  _jobBar(roster),
+                  if (q.isEmpty || _job != null) _jobBar(roster),
+                  if (q.isEmpty) ...[
                   _lentBanner(roster),
                   _summary(roster),
                   if (_canAssign && !_closed)
@@ -2068,12 +2056,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                       ),
                     ),
                   const SizedBox(height: 6),
-                  if (shown!.isEmpty && _filter != null)
+                  ],
+                  if (shown!.isEmpty && (_filter != null || q.isNotEmpty))
                     Padding(
                       padding: const EdgeInsets.all(20),
                       child: Center(
                         child: Text(
-                          'کەس لەم بەشەدا نییە',
+                          _filter == null && _job == null ? 'هیچ ناوێک بەم شێوەیە نییە' : 'کەس لەم بەشەدا نییە',
                           style: TextStyle(color: Theme.of(context).hintColor),
                         ),
                       ),
@@ -2088,9 +2077,41 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
             ),
         ],
       ),
-    );
-    });
+      )),
+    ]);
   }
+
+  /// 🔎 گەڕان لە سەرەوە جێگیرە: لەگەڵ سکرۆڵی لیستەکە ناجوڵێت و ناشاردرێتەوە
+  Widget _searchBar() => Padding(
+    padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+    child: TextField(
+      key: const Key('roster-search'),
+      controller: _search,
+      focusNode: _searchFocus,
+      style: const TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w700),
+      decoration: InputDecoration(
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(vertical: 10),
+        filled: true,
+        fillColor: AppColors.surface,
+        prefixIcon: const Icon(Icons.search_rounded),
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(tooltip: 'داخستن', icon: const Icon(Icons.close_rounded), onPressed: _clearSearch),
+        // لیستی قوفڵکراو یان پشوو: نیشانەکردنی نەهاتوو نییە
+        hintText: _phase2 || _fixOnly || _invert ? 'گەڕان بە ناو' : 'ناوی ئەوەی نەهاتووە بنووسە',
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderSide: BorderSide(color: AppColors.line),
+        ),
+      ),
+      onChanged: _setQuery,
+    ),
+  );
 
   /// فلتەرەکان وەک شریتێکی بچووک لە ژێر گەڕان (لە سەرەوە دەمێنێتەوە)
   List<(Object?, String, int, Color, String?)> _filterItems(List<AttRosterEntry> all) {
@@ -2225,12 +2246,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppColors.muted),
+          Icon(icon, size: 15, color: AppColors.muted),
           const SizedBox(width: 4),
           Flexible(child: Text(
             text,
             style: TextStyle(
-              fontSize: AppText.sm,
+              fontSize: AppText.md,
               fontWeight: FontWeight.w700,
               color: AppColors.ink,
             ),
@@ -2285,7 +2306,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                     Text(
                       sub,
                       style: TextStyle(
-                        fontSize: AppText.sm,
+                        fontSize: AppText.md,
                         color: AppColors.muted,
                       ),
                     ),
@@ -2559,7 +2580,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
               Text(
                 sub,
                 style: TextStyle(
-                  fontSize: AppText.sm,
+                  fontSize: AppText.md,
                   color: AppColors.muted,
                   fontWeight: FontWeight.w600,
                 ),
@@ -2580,7 +2601,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         child: Text(
           text,
           style: TextStyle(
-            fontSize: AppText.sm,
+            fontSize: AppText.md,
             height: 1.45,
             color: color ?? AppColors.muted,
             fontWeight: FontWeight.w700,
@@ -2785,7 +2806,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
 
   /// کرێکاری ئەم تیمە کە ئەمڕۆ لە تیمێکی ترە — خۆڵەمێشی، دەستکاری ناکرێت
   Widget _lentTile(AttRosterEntry w) => Card(
-    margin: const EdgeInsets.symmetric(vertical: 3),
+    margin: const EdgeInsets.symmetric(vertical: 2),
     color: attBlue.withValues(alpha: 0.06),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.md),
@@ -2794,44 +2815,24 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     child: ListTile(
       onTap: () => _toggle(w),
       leading: Icon(Icons.swap_horiz_rounded, color: AppColors.fg(attBlue), size: 30),
-      title: Row(
-        children: [
-          Flexible(
-            child: Text(
-              w.name,
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                color: AppColors.muted,
-              ),
-            ),
+      title: _nameLine(
+        Text(
+          w.name,
+          style: TextStyle(
+            fontSize: AppText.xl,
+            fontWeight: FontWeight.w800,
+            height: 1.3,
+            color: AppColors.muted,
           ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-              decoration: BoxDecoration(
-                color: attBlue,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                'چووەتە لای ${w.lentTo}',
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: AppText.xs,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
+        'چووەتە لای ${w.lentTo}',
       ),
       subtitle: Text(
         'ئەمڕۆ چووەتە لای «${w.lentTo}»'
         '${w.replacesName == null ? '' : ' — لە شوێنی ${w.replacesName}'}'
         '\nلێرە ئامادەنەبوون نییە؛ ئامادەنەبوونەکەی لەوێ دەنێردرێت',
         style: TextStyle(
-          fontSize: AppText.sm,
+          fontSize: AppText.md,
           fontWeight: FontWeight.w700,
           color: AppColors.fg(attBlue),
         ),
@@ -2839,6 +2840,33 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       isThreeLine: true,
       trailing: _assignMenu(w),
     ),
+  );
+
+  /// ناوی کرێکار و نیشانەیەکی شین لە تەنیشتی: ئەگەر پێکەوە جێیان نەبوو، نیشانەکە دەچێتە ژێر ناوەکە
+  Widget _nameLine(Widget name, String badge) => Wrap(
+    spacing: 6,
+    runSpacing: 2,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      name,
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(
+          color: attBlue,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          badge,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: AppText.sm,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    ],
   );
 
   /// ئاگاداری سەرەوەی لیست: کێ لە تیمەکەت چووەتە تیمێکی تر
@@ -2916,8 +2944,17 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         !w.isBorrowed &&
         w.endedEarlyAt == null &&
         !mismatch;
+    final name = Text(
+      w.name,
+      style: TextStyle(
+        fontSize: AppText.xl,
+        fontWeight: FontWeight.w800,
+        height: 1.3,
+        decoration: absent ? TextDecoration.lineThrough : null,
+      ),
+    );
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 3),
+      margin: const EdgeInsets.symmetric(vertical: 2),
       color: absent ? AppColors.soft(Color(0xFFFFF5F4)) : AppColors.surface,
       elevation: 0,
       clipBehavior: Clip.antiAlias,
@@ -2965,41 +3002,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                     '$n.',
                     style: TextStyle(
                       color: AppColors.muted,
-                      fontSize: AppText.sm,
+                      fontSize: AppText.md,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-              Flexible(
-                child: Text(
-                  w.name,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    decoration: absent ? TextDecoration.lineThrough : null,
-                  ),
-                ),
-              ),
-              if (w.isBorrowed) ...[
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: attBlue,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Text(
-                    'جێگرەوە',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: AppText.xs,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
+              Flexible(child: w.isBorrowed ? _nameLine(name, 'جێگرەوە') : name),
             ],
           ),
           dense: plain,
@@ -3067,13 +3075,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                 borderRadius: BorderRadius.circular(99),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(i, size: 13, color: AppColors.fg(c)),
+                Icon(i, size: 15, color: AppColors.fg(c)),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(t,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.fg(c), fontSize: AppText.sm, fontWeight: FontWeight.w800)),
+                      style: TextStyle(color: AppColors.fg(c), fontSize: AppText.md, fontWeight: FontWeight.w800)),
                 ),
               ]),
             ),
@@ -3081,7 +3089,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         for (final (t, c) in lines)
           Padding(
             padding: const EdgeInsets.only(top: 3),
-            child: Text(t, style: TextStyle(color: AppColors.fg(c), fontSize: AppText.sm, fontWeight: FontWeight.w700)),
+            child: Text(t, style: TextStyle(color: AppColors.fg(c), fontSize: AppText.md, fontWeight: FontWeight.w700)),
           ),
       ]),
     );
@@ -3282,11 +3290,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          // قوفڵ: زانیارییە نەک دوگمە، بۆیە باریکە و ناوی زیاتر دیار دەبێت
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: closed ? 6 : 10),
           child: Align(
             heightFactor: 1,
             child: MinBox(
-            height: 54,
+            height: closed ? 40 : 54,
             width: 620,
             // قوفڵ: شریتی زانیاری بە نووسینی تۆخ (دوگمەی ناچالاک بە ئاستەم دەخوێنرایەوە)
             child: closed
@@ -3304,7 +3313,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                       Expanded(
                         child: Text(label,
                             maxLines: 2,
-                            style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                            style: TextStyle(fontSize: AppText.md, fontWeight: FontWeight.w800, color: AppColors.ink)),
                       ),
                     ]),
                   )
