@@ -75,6 +75,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a filter shows only who went to another team, and is there only when someone did', (tester) async {
+    setSize(tester);
+    await tester.pumpWidget(app([
+      const AttRosterEntry(workerId: 1, name: 'ئەحمەد'),
+      const AttRosterEntry(workerId: 3, name: 'سامان', present: false, lentTo: 'سەیارەی کابیسە', assignmentId: 8),
+      const AttRosterEntry(workerId: 4, name: 'کاوە', present: false, lentTo: 'سەیارەی کابیسە', assignmentId: 9),
+    ]));
+    await tester.pump();
+    final pill = find.textContaining('چوونە سەیارەی کابیسە');
+    expect(pill, findsOneWidget);
+    await tester.tap(pill);
+    await tester.pump();
+    expect(find.text('ئەحمەد'), findsNothing);
+    expect(find.text('سامان'), findsOneWidget);
+    expect(find.text('کاوە'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app([const AttRosterEntry(workerId: 1, name: 'ئەحمەد')]));
+    await tester.pump();
+    expect(find.textContaining('چوونە '), findsNothing);
+  });
+
   testWidgets('substitute sheet lists other teams and the missing worker', (tester) async {
     setSize(tester);
     await tester.pumpWidget(app(

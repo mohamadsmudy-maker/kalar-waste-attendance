@@ -223,6 +223,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   bool _matches(AttRosterEntry r) {
     final f = _filter;
     if (f == null) return true;
+    if (f == 'lent') return r.isLent;
     if (r.isLent) return false;
     if (f is AppPresence) return _dayPresence(r) == f;
     final absent = _absent.contains(r.workerId);
@@ -2115,6 +2116,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         items.add(('leave', 'مۆڵەت', leave, AppColors.leave, null));
       }
     }
+    // 🚚 ئەوانەی ئەمڕۆ چوونەتە تیمێکی تر (بۆ نموونە کابیسە): تەنها کاتێک هەبن
+    final lent = [for (final r in all) if (r.isLent) r.lentTo!];
+    if (lent.isNotEmpty || _filter == 'lent') {
+      final to = lent.toSet();
+      items.add(('lent', to.length == 1 ? 'چوونە ${to.single}' : 'چوونە تیمی تر', lent.length, attBlue, null));
+    }
     return items;
   }
 
@@ -3881,7 +3888,11 @@ class _FilterPill extends StatelessWidget {
                   ),
                   const SizedBox(width: 5),
                 ],
-                Text.rich(
+                // ناوی درێژ (بۆ نموونە ناوی تیمێک) لە پانی شاشە دەرناچێت
+                Flexible(
+                  child: Text.rich(
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   TextSpan(
                     children: [
                       TextSpan(text: '$label '),
@@ -3896,6 +3907,7 @@ class _FilterPill extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     fontSize: AppText.md,
                   ),
+                ),
                 ),
               ],
             ),
