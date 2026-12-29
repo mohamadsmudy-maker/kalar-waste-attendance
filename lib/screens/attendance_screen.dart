@@ -2384,7 +2384,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   AppPresence _dayPresence(AttRosterEntry w) {
     if (_hasTime(w) && !_absent.contains(w.workerId)) return AppPresence.waiting;
     final p = _presence(w);
-    if (!_autoMode) return p;
+    // نیشانەی «ئامادەنەبوو»ی چاودێر هەمیشە دەژمێردرێت (بێ مۆبایلیش)
+    if (!_autoMode) return p != AppPresence.leave && _absent.contains(w.workerId) ? AppPresence.notCame : p;
     if (p == AppPresence.noPhone) {
       return _absent.contains(w.workerId)
           ? AppPresence.notCame
@@ -2677,10 +2678,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     final waiting = counts[AppPresence.waiting] ?? 0;
     final red = roster.where(_unmarked).length;
     final limit = _limit(roster), over = limit != null && ServerClock.now().isAfter(limit);
-    final withApp =
-        roster.length -
-        (counts[AppPresence.noPhone] ?? 0) -
-        (counts[AppPresence.leave] ?? 0);
+    final withApp = roster.where((r) => r.hasPhone && !r.onLeave).length;
     return _ProgressCard(
       segments: [
         for (final p in AppPresence.values) (counts[p] ?? 0, presenceColor(p)),

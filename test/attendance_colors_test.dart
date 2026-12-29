@@ -38,6 +38,32 @@ void main() {
     expect(presenceColor(AppPresence.leave), attBlue);
   });
 
+  testWidgets('people without a phone marked absent count as «نەهاتوون»', (tester) async {
+    FeatureService.current.value = const Features({'self_attendance': true}); // قۆناغی ٢
+    addTearDown(() => FeatureService.current.value = const Features());
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: AttendanceScreen(
+        testData: (
+          const [AttTeam(key: 'street', name: 'سەر جادە')],
+          const [AttShift(key: 'morning', name: 'شەفتی بەیانیان')],
+          const [
+            AttRosterEntry(workerId: 1, name: 'ئەحمەد', hasPhone: false, present: false),
+            AttRosterEntry(workerId: 2, name: 'کەریم', hasPhone: false, present: false),
+            AttRosterEntry(workerId: 3, name: 'سەلام', hasPhone: false, present: true),
+            AttRosterEntry(workerId: 4, name: 'هاوڕێ'),
+          ],
+        ),
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('نەهاتوون 3'), findsOneWidget, reason: 'two marked without a phone + one who did not press');
+    expect(find.text('بێ ئەپ 1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('supervisor list shows who came, who did not and who is on leave', (tester) async {
     FeatureService.current.value = const Features({'self_attendance': true}); // قۆناغی ٢
     addTearDown(() => FeatureService.current.value = const Features());
