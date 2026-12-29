@@ -211,12 +211,30 @@ class AttendancePdfService {
 
   // ── خشتەی ئامادەنەبوونی هەموو کرێکاران ────────────────────────────────────
 
-  static const _cellPresent = PdfColor.fromInt(0xFF4ADE80);
-  static const _cellAbsent = PdfColor.fromInt(0xFFF87171);
-  static const _cellLeave = PdfColor.fromInt(0xFFFDBA74);
-  /// لە تیمێکی تر کاری کردووە
-  static const _cellMoved = PdfColor.fromInt(0xFF60A5FA);
-  static const _cellEarly = PdfColor.fromInt(0xFFF59E0B);
+  static const _markPresent = PdfColor.fromInt(0xFF15803D);
+  static const _markAbsent = PdfColor.fromInt(0xFFDC2626);
+  static const _markLeave = PdfColor.fromInt(0xFFEA580C);
+  static const _markMoved = PdfColor.fromInt(0xFF2563EB);
+
+  static String _hex(PdfColor c) => c.toHex().substring(0, 7);
+
+  /// نیشانەی ڕۆژ وەک لیستی Excel، بە SVG (فۆنتی PDF ـەکە ✓ ✗ ⇄ ی نییە)
+  static pw.Widget? _mark(String code, double size) {
+    final svg = switch (code) {
+      'P' => '<path d="M3 10.5 L8 15.5 L17 5" fill="none" stroke="${_hex(_markPresent)}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+      'A' => '<path d="M4.5 4.5 L15.5 15.5 M15.5 4.5 L4.5 15.5" fill="none" stroke="${_hex(_markAbsent)}" stroke-width="2.6" stroke-linecap="round"/>',
+      'L' => '<circle cx="10" cy="10" r="5" fill="${_hex(_markLeave)}"/>',
+      'T' => '<path d="M3 7 H16 M12.5 3.5 L16 7 L12.5 10.5 M17 13 H4 M7.5 9.5 L4 13 L7.5 16.5" fill="none" stroke="${_hex(_markMoved)}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+      _ => null,
+    };
+    if (svg == null) return null;
+    return pw.SizedBox(
+      width: size,
+      height: size,
+      child: pw.SvgImage(svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">$svg</svg>'),
+    );
+  }
+
   static const _shortDays = ['شە', 'یە', 'دو', 'سێ', 'چو', 'پێ', 'هە'];
 
   /// A4 ی ئاسۆیی: ناو لە ڕاست، ڕۆژەکان لە ١ەوە لە ڕاستەوە بۆ چەپ، هەر ڕۆژێک چوارگۆشەیەکی ڕەنگاوڕەنگ.
@@ -270,23 +288,15 @@ class AttendancePdfService {
     pw.Widget txt(String t, {double size = 7.5, bool b = false, PdfColor? color, pw.TextAlign align = pw.TextAlign.center}) =>
         pw.Text(t, textAlign: align, style: pw.TextStyle(font: b ? bold : font, fontSize: size, color: color));
 
-    pw.Widget cell(String code, bool early, bool fri) {
-      final color = switch (code) {
-        'P' => _cellPresent,
-        'A' => _cellAbsent,
-        'L' => _cellLeave,
-        'T' => _cellMoved,
-        _ => fri ? PdfColors.grey200 : PdfColors.white,
-      };
-      return pw.Container(
-        height: 13,
-        color: color,
-        alignment: pw.Alignment.center,
-        child: early
-            ? pw.Container(width: 5, height: 5, decoration: const pw.BoxDecoration(color: _cellEarly, shape: pw.BoxShape.circle))
-            : null,
-      );
-    }
+    // وەک لیستی Excel: ✓ ✗ ● ⇄ و «ز» (فۆنتەکە ✓ ✗ ی نییە، بۆیە دەکێشرێن)
+    pw.Widget cell(String code, bool early, bool fri) => pw.Container(
+          height: 13,
+          color: fri ? PdfColors.grey200 : null,
+          alignment: pw.Alignment.center,
+          child: early
+              ? txt('ز', b: true, size: 8, color: _markAbsent)
+              : _mark(code, 9),
+        );
 
     pw.TableRow header() => pw.TableRow(
           decoration: const pw.BoxDecoration(color: _green),
@@ -305,26 +315,19 @@ class AttendancePdfService {
         );
 
     pw.Widget legend() {
-      pw.Widget item(PdfColor c, String t) => pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
-            pw.Container(
-                width: 10,
-                height: 10,
-                decoration: pw.BoxDecoration(color: c, border: pw.Border.all(color: PdfColors.grey500, width: 0.4))),
+      pw.Widget item(pw.Widget m, String t) => pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
+            pw.SizedBox(width: 11, height: 11, child: pw.Center(child: m)),
             pw.SizedBox(width: 3),
             txt(t, size: 8.5),
             pw.SizedBox(width: 12),
           ]);
       return pw.Row(mainAxisAlignment: pw.MainAxisAlignment.start, children: [
-        item(_cellPresent, 'ئامادە'),
-        item(_cellAbsent, 'ئامادەنەبوون'),
-        item(_cellLeave, 'مۆڵەت'),
-        item(_cellMoved, 'لە تیمی تر'),
-        item(PdfColors.white, 'تۆمار نییە'),
-        pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
-          txt('زوو ڕۆیشت', size: 8.5),
-          pw.SizedBox(width: 3),
-          pw.Container(width: 6, height: 6, decoration: const pw.BoxDecoration(color: _cellEarly, shape: pw.BoxShape.circle)),
-        ]),
+        item(_mark('P', 10)!, 'ئامادە'),
+        item(_mark('A', 10)!, 'ئامادەنەبوون'),
+        item(_mark('L', 10)!, 'مۆڵەت'),
+        item(_mark('T', 10)!, 'لە تیمی تر'),
+        item(txt('ز', b: true, size: 9, color: _markAbsent), 'زوو ڕۆیشت'),
+        item(pw.SizedBox(), 'بەتاڵ = تۆمار نییە'),
       ]);
     }
 
