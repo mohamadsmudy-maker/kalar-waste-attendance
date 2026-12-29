@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""پارچەکانی لۆگۆی زێڕین بۆ جوڵەی سپلاش جیا دەکاتەوە.
+"""پارچەکانی لۆگۆی زێڕین (گەڵاکانی سەوزی زەیتوونی) بۆ جوڵەی سپلاش جیا دەکاتەوە.
 
     python3 tool/splash_pieces.py <وێنەی لۆگۆی زێڕین لەسەر سەوز، 944x931>
 
 دەردەچێت: assets/images/splash_pieces.webp و lib/widgets/splash_pieces.g.dart
+لۆگۆ وەستاوەکان (سەرپەڕە، PDF، وێب): tool/logo_assets.py بە هەمان وێنە
 پێویستە: numpy, opencv-python, pillow
 """
 import sys
@@ -17,7 +18,11 @@ ROOT = Path(__file__).resolve().parent.parent
 PAD = 16  # شوێنی سێبەر
 
 
-def main(src):
+def cut(src):
+    """هێڵەکان لە سەوزی پشتەوە جیا دەکاتەوە.
+
+    ← (وێنەکە، ڕوونی 0..1، ڕەنگی بێ پشتەوە، ماسکی گەڵا سەوزەکان، ناوەڕاستی x، ناوەڕاستی y، نیوەتیرە)
+    """
     a = np.array(Image.open(src).convert('RGB')).astype(np.float32)
     assert a.shape[:2] == (931, 944), 'سنوورەکانی خوارەوە بۆ ئەم قەبارەیەن'
     al = np.clip((a[..., 0] - 50) / 115, 0, 1)
@@ -26,12 +31,39 @@ def main(src):
     r = np.hypot(xs - cx, ys - cy).max()
     h, w = al.shape
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    al *= np.clip(r + 2.5 - np.hypot(xx - cx, yy - cy), 0, 1)
-    # ڕەنگی زێڕ بێ سەوزی پشتەوە
-    un = (a - (1 - al[..., None]) * np.array([25, 58, 34], np.float32)) / np.maximum(al[..., None], 1e-3)
-    ref = np.median(a[al > .95], 0)
+    away = np.hypot(xx - cx, yy - cy)
+    # سەوزی پشتەوە: دوور لە هێڵ و سێبەرەکان
+    empty = cv2.erode((al < .05).astype(np.uint8), np.ones((25, 25))) > 0
+    bg = np.median(a[empty & (away < r - 30)], 0)
+    al *= np.clip(r + 2.5 - away, 0, 1)
+    # گەڵا یان زێڕ؟ لە گەڵادا سەوز لە سوور زیاترە؛ لێوارەکان وەک نزیکترین شوێنی پڕ
+    full = al > .95
+    green = full & (cv2.GaussianBlur(a[..., 1] - a[..., 0], (0, 0), 1.2) > 0)
+    _, near = cv2.distanceTransformWithLabels((~full).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+
+    def spread(m):
+        lut = np.zeros(near.max() + 1, bool)
+        lut[near[full]] = m[full]
+        return lut[near]
+
+    # بریقەی لێواری زێڕەکەش کەمێک سەوزە: تەنها دوو چڵەکە گەڵان
+    _, gl, gs, _ = cv2.connectedComponentsWithStats((spread(green) & (al > .35)).astype(np.uint8), connectivity=8)
+    green &= (gl > 0) & (gs[gl, 4] > 5000)
+    leaf = spread(green)
+    # ڕەنگی خۆی بێ سەوزی پشتەوە
+    un = (a - (1 - al[..., None]) * bg) / np.maximum(al[..., None], 1e-3)
+    ref = np.broadcast_to(np.median(a[full & ~green], 0), a.shape).copy()
+    if green.any():
+        ref[leaf] = np.median(a[green], 0)
     k = np.clip((al - .15) / .35, 0, 1)[..., None]
     col = np.clip(k * un + (1 - k) * ref, 0, 255)
+    return a, al, col, leaf, cx, cy, r
+
+
+def main(src):
+    _, al, col, _, cx, cy, r = cut(src)
+    h, w = al.shape
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
 
     n, lab, st, ce = cv2.connectedComponentsWithStats((al > .35).astype(np.uint8), connectivity=8)
     big = [i for i in range(1, n) if st[i, 4] > 25]
@@ -75,7 +107,10 @@ def main(src):
     leaves = []
     for tag, comp_id in (('L', laurel_l), ('R', laurel_r)):
         lm = owner == comp_id
-        full = cv2.morphologyEx(lm.astype(np.uint8), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
+        # هێڵی ناوەڕاستی گەڵا کونێکە: پڕی بکەرەوە (نەک گەڵای دراوسێ پێکەوە بلکێنیت)
+        _, hl, hs, _ = cv2.connectedComponentsWithStats((~lm).astype(np.uint8), connectivity=4)
+        full = (lm | (hs[hl, 4] < 900)).astype(np.uint8)
+        full = cv2.morphologyEx(full, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
         body = cv2.morphologyEx(full, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
         nb, bl, bs, bc = cv2.connectedComponentsWithStats(body)
         ids = [i for i in range(1, nb) if bs[i, 4] > 500]
@@ -102,7 +137,7 @@ def main(src):
             nm = f'leaf{tag}{k_}'
             name[nm] = (own == i) & lm
             leaves.append((nm, an, dist))
-        print(tag, 'leaves', len(ids))
+        assert len(ids) == 12, (tag, len(ids), '٩ گەڵا و ٣ زەیتوون')
 
     # پیتەکان لە ڕاستەوە بۆ چەپ
     letters = [[(705, 243), (743, 213), (730, 215), (741, 226)], [(655, 180), (669, 137), (692, 175), (675, 230)],
@@ -205,4 +240,5 @@ def main(src):
     (ROOT / 'lib/widgets/splash_pieces.g.dart').write_text('\n'.join(L).rstrip() + '\n', encoding='utf-8')
 
 
-main(sys.argv[1])
+if __name__ == '__main__':
+    main(sys.argv[1])

@@ -429,6 +429,7 @@ class AppTheme {
 }
 
 /// نیشانەی فەرمی (بازنەیی، ناوی تێدایە). چوار وێنەی فەرمی، هەریەکە بۆ شوێنی خۆی:
+/// (زێڕینەکان گەڵای سەوزی زەیتوونییان هەیە؛ هەموویان لە یەک وێنەوە: tool/logo_assets.py و tool/splash_pieces.py)
 ///   • ئاسایی: هێڵی زێڕینی شەفاف بە نووسینەوە — تەنها بۆ شوێنی گەورە (≥ 100) و چاپ (ڕێنمایی).
 ///     لە شوێنی بچووکدا نووسینەکە ناخوێنرێتەوە: [AppLogo] بەکاربهێنە.
 ///   • [splash]: مەدالیای زێڕین لەسەر سەوز — شاشەی کردنەوە (ئەندرۆید و وێبیش).
@@ -456,7 +457,7 @@ class AppEmblem extends StatelessWidget {
       );
 }
 
-/// هەمان نیشانە بێ نووسین و بێ بازنە، زێڕین و شەفاف: بۆ سەرپەڕە سەوزەکان (ئەدمین، چوونەژوورەوە)
+/// هەمان نیشانە بێ نووسین و بێ بازنە، زێڕین بە گەڵای سەوزەوە: بۆ سەرپەڕە سەوزەکان (ئەدمین، چوونەژوورەوە)
 /// کە ناوەکە لە تەنیشتیەوە نووسراوە
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 44});
@@ -465,7 +466,7 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Image.asset(
-        'assets/images/logo_gold.png', // زەردی شەفاف
+        'assets/images/logo_gold.png', // زێڕین و شەفاف، گەڵاکان سەوزی زەیتوونی
         width: size,
         height: size,
         filterQuality: FilterQuality.medium,

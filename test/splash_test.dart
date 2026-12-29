@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/home_gate.dart';
 import 'package:kalar_waste_attendance/theme.dart';
 import 'package:kalar_waste_attendance/widgets/splash_emblem.dart';
+import 'package:kalar_waste_attendance/widgets/splash_pieces.g.dart';
 
 const _about = 'سیستەمی بەڕێوەبردن و چاودێریکردنی پرۆژەی ژینگەپارێزانی کەلار';
 
@@ -25,6 +26,14 @@ double _seen(WidgetTester t, String text) =>
     t.widget<FadeTransition>(find.ancestor(of: find.text(text), matching: find.byType(FadeTransition)).first).opacity.value;
 
 void main() {
+  test('every leaf and olive opens on its own, the same on both sides', () {
+    for (final side in const ['L', 'R']) {
+      final own = splashLeaves.keys.where((k) => k.startsWith('leaf$side')).toList();
+      expect(own, hasLength(12), reason: '9 leaves and 3 olives on $side');
+      expect(own.every(splashPieces.containsKey), isTrue);
+    }
+  });
+
   testWidgets('splash builds the emblem piece by piece, with the loading status from the start', (tester) async {
     await _open(tester);
     await tester.pump(const Duration(milliseconds: 600));
