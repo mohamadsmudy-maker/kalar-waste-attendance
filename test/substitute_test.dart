@@ -85,6 +85,8 @@ void main() {
     await tester.pump();
     final pill = find.textContaining('چوونە سەیارەی کابیسە');
     expect(pill, findsOneWidget);
+    await tester.ensureVisible(pill); // مۆبایل: شریتی فلتەرەکان بە لادا دەڕوات
+    await tester.pumpAndSettle();
     await tester.tap(pill);
     await tester.pump();
     expect(find.text('ئەحمەد'), findsNothing);

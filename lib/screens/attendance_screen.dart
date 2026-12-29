@@ -2157,34 +2157,39 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
 
   Widget _filterPills(List<AttRosterEntry> all) {
     final items = _filterItems(all);
-    // قەبارەی تەواو (≥ 48 بۆ پەنجە)؛ ئەگەر جێ نەبوو دەچێتە دێڕی دووەم، نەک بچووک بکرێتەوە یان ون ببێت
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 52),
-      child: Align(
-        alignment: AlignmentDirectional.topStart,
-        child: Wrap(
-          spacing: 0,
-          runSpacing: 6,
-          children: [
-            for (final (key, label, n, color, semantic) in items)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 6),
-                child: _FilterPill(
-                  key: _phase2 ? null : ValueKey('stat-${key ?? 'all'}'),
-                  label: label,
-                  count: n,
-                  color: color,
-                  dot: key != null,
-                  semantic: _phase2 ? null : '${semantic ?? label} $n',
-                  selected: _filter == key,
-                  onTap: () => setState(
-                    () => _filter = _filter == key || key == null ? null : key,
-                  ),
-                ),
-              ),
-          ],
+    final pills = [
+      for (final (key, label, n, color, semantic) in items)
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 6),
+          child: _FilterPill(
+            key: _phase2 ? null : ValueKey('stat-${key ?? 'all'}'),
+            label: label,
+            count: n,
+            color: color,
+            dot: key != null,
+            semantic: _phase2 ? null : '${semantic ?? label} $n',
+            selected: _filter == key,
+            onTap: () => setState(
+              () => _filter = _filter == key || key == null ? null : key,
+            ),
+          ),
         ),
-      ),
+    ];
+    // 📱 مۆبایل: یەک دێڕ کە بە پەنجە بە لادا دەڕوات (نووسینی گەورە شریتەکە سێ دێڕ ناکات)
+    if (MediaQuery.sizeOf(context).width < 600) {
+      return MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: SingleChildScrollView(
+          key: const Key('filter-row'),
+          scrollDirection: Axis.horizontal,
+          child: Row(children: pills),
+        ),
+      );
+    }
+    // کۆمپیوتەر: قەبارەی تەواو؛ ئەگەر جێ نەبوو دەچێتە دێڕی دووەم
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      child: Wrap(spacing: 0, runSpacing: 6, children: pills),
     );
   }
 
@@ -3825,7 +3830,7 @@ class _FilterPill extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

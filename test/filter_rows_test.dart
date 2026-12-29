@@ -35,8 +35,13 @@ void main() {
       expect(find.byType(TextField).hitTestable(), findsNothing, reason: 'hidden while reading names');
       await t.drag(find.byType(CustomScrollView), const Offset(0, 60));
       await t.pumpAndSettle();
+      // 📱 یەک دێڕ: هەموویان لە هەمان بەرزیدان، و هەر یەکێک بە لادانی شریتەکە دەگاتە بەردەست
+      final tops = {for (final l in ['هەمووان', 'هاتوون', 'نەهاتوون']) t.getRect(find.textContaining(l).first).center.dy.round()};
+      expect(tops.length, 1, reason: 'one row of filters');
       for (final label in ['هەمووان', 'هاتوون', 'نەهاتوون']) {
         final f = find.textContaining(label).first;
+        await t.ensureVisible(f);
+        await t.pumpAndSettle();
         final r = t.getRect(f);
         expect(r.left >= 0 && r.right <= size.width, isTrue, reason: '$label is cut at the edge');
         expect(f.hitTestable(), findsOneWidget);
