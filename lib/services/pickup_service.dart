@@ -35,6 +35,7 @@ class PickupService {
     final r = await ticketMaker(party);
     if (r['status'] == 'ok') return ((r['id'] as num).toInt(), '${r['party']}');
     return switch ('${r['status']}') {
+      'off' => 'سەرپەرشتیار QR ـی «بۆ لایەنی تر»ی ڕاگرتووە (کۆنترۆڵ)',
       'no_staff' => 'ئەکاونتەکەت بە تۆماری کارمەندێکەوە نەبەستراوە',
       'invalid' => 'ناوی لایەنەکە بنووسە (لانیکەم ٢ پیت)',
       'forbidden' => 'تەنها سەرپەرشتیار',

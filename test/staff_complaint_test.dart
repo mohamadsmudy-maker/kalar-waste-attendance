@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/admin/staff_complaints_tab.dart';
 import 'package:kalar_waste_attendance/screens/staff_complaint_screen.dart';
+import 'package:kalar_waste_attendance/services/features.dart';
 import 'package:kalar_waste_attendance/services/staff_complaint_service.dart';
 
 void main() {
@@ -161,6 +162,30 @@ void main() {
         (null, true, 'staff/u/k.jpg', 'staff/u/k.m4a', 12, 'چاودێر', 'چارەسەر کرا'));
     final mine = StaffComplaint.fromMap({'id': 4, 'created_at': '2026-12-29T06:00:00Z', 'photo': false, 'voice': true});
     expect((mine.hasPhoto, mine.hasVoice, mine.voice), (false, true, null));
-    expect(StaffComplaintService.message('limit'), contains('٥'));
+    expect(StaffComplaintService.message('limit'), contains('5'));
+  });
+
+  testWidgets('the admin switches decide what the complaint screen offers', (t) async {
+    StaffComplaintService.mineLoader = () async => const [];
+    addTearDown(() => FeatureService.current.value = const Features());
+
+    FeatureService.current.value = const Features({'complaint_voice': false, 'complaint_photo': false});
+    await show(t, const StaffComplaintScreen());
+    expect(find.byKey(const Key('complaint-text')), findsOneWidget);
+    expect(find.byKey(const Key('voice-record')), findsNothing, reason: 'voice switched off');
+    expect(find.byKey(const Key('complaint-camera')), findsNothing, reason: 'photo switched off');
+
+    FeatureService.current.value = const Features({'staff_complaints': false});
+    await show(t, const StaffComplaintScreen());
+    expect(find.byKey(const Key('complaint-off')), findsOneWidget);
+    expect(find.byKey(const Key('complaint-send')), findsNothing);
+    expect(find.byKey(const Key('complaint-text')), findsNothing);
+  });
+
+  test('the daily limit message follows the setting', () {
+    addTearDown(() => FeatureService.current.value = const Features());
+    FeatureService.current.value = const Features({'complaints_per_day': 3});
+    expect(StaffComplaintService.message('limit'), contains('3'));
+    expect(StaffComplaintService.message('off'), contains('ڕاگرتووە'));
   });
 }

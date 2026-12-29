@@ -330,12 +330,12 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         _dirty = true;
       });
 
-  Widget _switch(String key, String title, String subtitle, IconData icon) => ProSwitchTile(
+  Widget _switch(String key, String title, String subtitle, IconData icon, {bool enabled = true}) => ProSwitchTile(
         icon: icon,
         title: title,
         subtitle: subtitle,
         value: _values![key] == true,
-        onChanged: (v) => _set(key, v),
+        onChanged: enabled ? (v) => _set(key, v) : null,
       );
 
   /// ژمارەیەک کە سەر بە سویچی پێشووە: − ژمارە +
@@ -814,6 +814,23 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   _switch('worker_sees_fines', 'کرێکار لێبڕین و ئیزافی دەبینێت', 'لیستی لێبڕین و ئیزافییەکان لەگەڵ هۆکار',
                       Icons.receipt_long_rounded),
                 ], keys: const ['leave_requests', 'leave_via_supervisor', 'leave_password', 'worker_sees_money', 'worker_sees_fines']),
+        _G(Icons.record_voice_over_rounded, 'سکاڵا و QR ـی کەرەستە', [
+                  _switch('staff_complaints', 'سکاڵا بۆ سەرپەرشتیار',
+                      'کرێکار و چاودێر لە ☰ سکاڵا دەنێرن. ئەگەر کوژایەوە دوگمەکە نامێنێت و هیچ سکاڵایەک نانێردرێت.',
+                      Icons.record_voice_over_rounded),
+                  _Sub(_switch('complaint_photo', 'وێنە لەگەڵ سکاڵا', 'وێنە گرتن یان هەڵبژاردن لە گەلەری',
+                      Icons.photo_camera_rounded, enabled: v['staff_complaints'] == true)),
+                  _Sub(_switch('complaint_voice', 'دەنگ لەگەڵ سکاڵا', 'تۆمارکردنی دەنگ تا ٢ خولەک',
+                      Icons.mic_rounded, enabled: v['staff_complaints'] == true)),
+                  _Sub(_number('complaints_per_day', 'زۆرترین سکاڵا لە ٢٤ کاتژمێردا', 'دانە', 1, 20,
+                      enabled: v['staff_complaints'] == true)),
+                  _switch('pickup_qr', 'QR ـی «بۆ لایەنی تر»',
+                      'لە «پرۆفایلەکەم» QR بۆ ئەو لایەنەی کەرەستەی بۆ دەبەیت. ئەگەر کوژایەوە، QR ـی نوێ دروست نابێت '
+                          'و مەخزەن QR ـە کۆنەکانیش وەرناگرێت. QR ـی «بۆ خۆم» هەر کار دەکات.',
+                      Icons.qr_code_2_rounded),
+                  _Sub(_number('pickup_qr_days', 'هەر QR ـێک چەند ڕۆژ کار دەکات', 'ڕۆژ', 1, 90,
+                      enabled: v['pickup_qr'] == true)),
+                ], keys: const ['staff_complaints', 'complaint_photo', 'complaint_voice', 'pickup_qr']),
         _G(Icons.badge_rounded, 'چاودێرەکان', [
                   _switch('absence_deadline', 'کۆتا کاتی ئامادەنەبوون',
                       'ئەگەر کوژایەوە چاودێر هەر کاتێک دەتوانێت ئامادەنەبوون بنێرێت', Icons.lock_clock_rounded),

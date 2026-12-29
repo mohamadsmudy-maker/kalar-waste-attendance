@@ -9,6 +9,7 @@ import '../../theme.dart';
 import '../../widgets/pro_frame.dart';
 import '../../widgets/att_alert.dart';
 import 'admin_security.dart';
+import '../../services/features.dart';
 import '../../services/pickup_service.dart';
 import '../../services/staff_tools.dart' show Equipment;
 import '../../widgets/identity_qr.dart';
@@ -170,18 +171,20 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
               onTap: () => showIdentityQr(context, workerId: s, name: _who, sub: 'بۆ خۆم'),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: QrTile(
+          if (FeatureService.current.value.pickupQr)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: QrTile(
               inkKey: const Key('profile-qr-others'),
               data: 'KP',
               title: 'بۆ لایەنی تر',
-              text: 'ناوی ئەو لایەنە دەنووسیت کە داوای کەرەستەی کردووە',
+              text: 'ناوی ئەو لایەنە دەنووسیت کە داوای کەرەستەی کردووە '
+                  '(${FeatureService.current.value.pickupQrDays} ڕۆژ کار دەکات)',
               code: 'KP-…',
               accent: AppColors.warn,
               onTap: _forOthers,
             ),
-          ),
+            ),
           ProLinkTile(
             key: const Key('profile-receipts'),
             icon: Icons.move_to_inbox_rounded,

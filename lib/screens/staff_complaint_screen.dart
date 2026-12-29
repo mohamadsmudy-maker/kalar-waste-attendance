@@ -11,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 import '../services/once.dart';
 import '../services/staff_complaint_service.dart';
 import '../theme.dart';
+import '../services/features.dart';
 import '../widgets/pro_frame.dart';
 import '../widgets/voice_note.dart';
 import 'attendance_widgets.dart';
@@ -127,9 +128,12 @@ class _StaffComplaintScreenState extends State<StaffComplaintScreen> {
                 child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: [
                   _hero(),
                   const SizedBox(height: 14),
-                  _warning(),
-                  const SizedBox(height: 14),
-                  _composer(),
+                  if (_f.staffComplaints) ...[
+                    _warning(),
+                    const SizedBox(height: 14),
+                    _composer(),
+                  ] else
+                    _off(),
                   const SizedBox(height: 26),
                   _historyHead(),
                   const SizedBox(height: 10),
@@ -139,8 +143,29 @@ class _StaffComplaintScreenState extends State<StaffComplaintScreen> {
             ),
           ),
           // دوگمەی ناردن هەمیشە لە خوارەوە دیارە
-          bottomNavigationBar: _sendBar(),
+          bottomNavigationBar: _f.staffComplaints ? _sendBar() : null,
         ),
+      );
+
+  Features get _f => FeatureService.current.value;
+
+  /// ⏸ سەرپەرشتیار سکاڵای ڕاگرتووە (کۆنترۆڵ)
+  Widget _off() => Container(
+        key: const Key('complaint-off'),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(children: [
+          Icon(Icons.pause_circle_outline_rounded, color: AppColors.muted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(StaffComplaintService.message('off'),
+                style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
+          ),
+        ]),
       );
 
   /// 🟩 سەرەوە: سەوزی لۆگۆ، بە نیشانەی ئاڵتوونی
@@ -266,11 +291,12 @@ class _StaffComplaintScreenState extends State<StaffComplaintScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          _label(Icons.attach_file_rounded, 'پاشکۆ (ئارەزوومەندانە)'),
-          const SizedBox(height: 10),
-          _photoRow(),
-          const SizedBox(height: 10),
-          VoiceRecordField(value: _voice, onChanged: (v) => _changed(() => _voice = v)),
+          if (_f.complaintPhoto || _f.complaintVoice) ...[
+            _label(Icons.attach_file_rounded, 'پاشکۆ (ئارەزوومەندانە)'),
+            const SizedBox(height: 10),
+          ],
+          if (_f.complaintPhoto) ...[_photoRow(), const SizedBox(height: 10)],
+          if (_f.complaintVoice) VoiceRecordField(value: _voice, onChanged: (v) => _changed(() => _voice = v)),
         ]),
       );
 

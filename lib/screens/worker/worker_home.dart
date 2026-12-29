@@ -363,7 +363,8 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
                 if (!office)
                   const SheetAction('boss', Icons.support_agent_rounded, 'پەیوەندی بە چاودێرەکەم', color: Color(0xFFB84A0E)),
                 const SheetAction('receipts', Icons.move_to_inbox_rounded, 'وەرگرتنەکانم', color: Color(0xFFB7791F)),
-                const SheetAction('complain', Icons.record_voice_over_rounded, 'سکاڵا بۆ سەرپەرشتیار', color: Color(0xFFB3261E)),
+                if (FeatureService.current.value.staffComplaints)
+                  const SheetAction('complain', Icons.record_voice_over_rounded, 'سکاڵا بۆ سەرپەرشتیار', color: Color(0xFFB3261E)),
               ]),
             ],
             counts: () => {'receipts': ReceiptService.pending.value},

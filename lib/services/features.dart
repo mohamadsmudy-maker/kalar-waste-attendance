@@ -82,6 +82,14 @@ class Features {
     'absence_fine': true,
     'absence_fine_days': 3,
     'absence_fine_amount': 5000,
+    // 📣 سکاڵای کارمەندان بۆ سەرپەرشتیار
+    'staff_complaints': true,
+    'complaint_voice': true,
+    'complaint_photo': true,
+    'complaints_per_day': 5,
+    // 📦 QR ـی سەرپەرشتیار «بۆ لایەنی تر»
+    'pickup_qr': true,
+    'pickup_qr_days': 30,
   };
 
   bool on(String key) => (values[key] ?? defaults[key]) == true;
@@ -90,6 +98,16 @@ class Features {
   /// قۆناغی ٢: کرێکار و شۆفێر خۆیان «دەستپێکردنی کار» دادەگرن (شوێن، سێلفی، پشکنین).
   /// قۆناغی ١ (بنەڕەت): تەنها چاودێر ئامادەنەبوونەکان نیشانە دەکات؛ ئەپی کرێکار دوگمەی کاری تێدا نییە.
   bool get selfAttendance => on('self_attendance');
+
+  /// 📣 سکاڵا بۆ سەرپەرشتیار: دوگمەکە، دەنگ و وێنە، و ژمارەی ڕۆژانە
+  bool get staffComplaints => on('staff_complaints');
+  bool get complaintVoice => on('complaint_voice');
+  bool get complaintPhoto => on('complaint_photo');
+  int get complaintsPerDay => number('complaints_per_day').clamp(1, 20);
+
+  /// 📦 QR ـی «بۆ لایەنی تر» و چەند ڕۆژ کار دەکات
+  bool get pickupQr => on('pickup_qr');
+  int get pickupQrDays => number('pickup_qr_days').clamp(1, 90);
 
   /// 📱 قۆناغی ٢: ئامادەبوونی ئەوەی ئەپەکەی ئامادەیە لە دوگمەی «دەستپێکردنی کار»ەوە دێت، نەک لە لیستی چاودێر
   bool get phoneAutoAttendance => on('phone_auto_attendance');

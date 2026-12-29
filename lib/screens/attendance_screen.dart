@@ -1723,12 +1723,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         'وەرگرتنەکانم',
         color: AppColors.warn,
       ),
-      const SheetAction(
-        'complain',
-        Icons.record_voice_over_rounded,
-        'سکاڵا بۆ سەرپەرشتیار',
-        color: Color(0xFFB3261E),
-      ),
+      if (_features.staffComplaints)
+        const SheetAction(
+          'complain',
+          Icons.record_voice_over_rounded,
+          'سکاڵا بۆ سەرپەرشتیار',
+          color: Color(0xFFB3261E),
+        ),
     ]),
   ];
 

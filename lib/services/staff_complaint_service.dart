@@ -5,6 +5,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'features.dart';
 import 'once.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
@@ -167,7 +168,9 @@ class StaffComplaintService {
   static String message(String r) => switch (r) {
         'ok' => 'سکاڵاکەت نێردرا بۆ سەرپەرشتیار',
         'empty' => 'شتێک بنووسە، یان وێنە یان دەنگ زیاد بکە',
-        'limit' => 'لە ٢٤ کاتژمێردا زیاتر لە ٥ سکاڵا نانێردرێت',
+        'limit' => 'لە ٢٤ کاتژمێردا زیاتر لە ${FeatureService.current.value.complaintsPerDay} سکاڵا نانێردرێت',
+        'off' => 'سەرپەرشتیار ناردنی سکاڵای ڕاگرتووە',
+        'part_off' => 'سەرپەرشتیار ناردنی وێنە یان دەنگی ڕاگرتووە؛ تەنها بە نووسین بینێرە',
         'invalid' => 'سکاڵاکە دروست نییە، دووبارە هەوڵ بدە',
         'forbidden' => 'ڕێگەت پێ نەدراوە',
         _ => 'نەنێردرا، دووبارە هەوڵ بدە',

@@ -264,7 +264,7 @@ void main() {
     expect(find.text('پشکنینی لەناکاو'), findsNothing, reason: 'no long list on the main page');
     final tiles = find.byWidgetPredicate((w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('control-group-'));
     final n = tiles.evaluate().length;
-    expect(n, 12);
+    expect(n, 13);
     var switches = 0, limit = 0;
     for (var i = 0; i < n; i++) {
       await tester.tap(find.byKey(ValueKey('control-group-$i')));
@@ -289,7 +289,8 @@ void main() {
     // ٢٤ سویچی سێرڤەر + ١٠ جۆری ئاگادارکردنەوەی ئەم مۆبایلە (+ سویچی قۆناغ لە سەرەوە نییە لە پەڕەکاندا)
     // + شوێنی ناردنی ئامادەبوون + ڕاپۆرتی مانگانە + ٧ی «دەستپێکردن و ئامادەنەبوون»
     // + مۆڵەت بە ڕێگەی چاودێر + غەرامەی غیاب + ئاگادارکردنەوەی سکاڵای کارمەندان
-    expect(switches + find.byType(SwitchListTile).evaluate().length, 47);
+    // + ٤ی «سکاڵا و QR ـی کەرەستە»
+    expect(switches + find.byType(SwitchListTile).evaluate().length, 51);
     expect(find.text('پاشەکەوتکردن'), findsOneWidget, reason: 'unsaved change still shows save on the main page');
     expect(tester.takeException(), isNull);
   });
