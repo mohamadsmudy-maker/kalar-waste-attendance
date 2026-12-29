@@ -74,6 +74,14 @@ class Features {
     'phone_auto_attendance': false,
     // 📍 شوێنی ناردنی ئامادەبوون بۆ هەر ستافێک (بازنەی سەر نەخشە)
     'attendance_point': false,
+    // 🏖 داوای مۆڵەتی کرێکار سەرەتا بۆ چاودێری تیمەکەی، پاشان بۆ سەرپەرشتیار
+    'leave_via_supervisor': true,
+    // چەند داواکاری مۆڵەت لە مانگێکدا؛ زیاتر لەوە تەنها سەرپەرشتیار، بە هۆکارەوە
+    'leave_monthly': 2,
+    // 💸 غەرامەی غیاب: دوای [absence_fine_days] ڕۆژ نەهاتن لە مانگێکدا، هەر ڕۆژێک [absence_fine_amount] دینار
+    'absence_fine': true,
+    'absence_fine_days': 3,
+    'absence_fine_amount': 5000,
   };
 
   bool on(String key) => (values[key] ?? defaults[key]) == true;
@@ -147,6 +155,15 @@ class Features {
   bool get detailedTracking => on('detailed_tracking');
   int get detailedSeconds => number('detailed_seconds').clamp(15, 300);
 
+  /// 🏖 مۆڵەت بە ڕێگەی چاودێر
+  bool get leaveViaSupervisor => on('leave_via_supervisor');
+  int get leaveMonthly => number('leave_monthly').clamp(1, 10);
+
+  /// 💸 غەرامەی غیاب
+  bool get absenceFine => on('absence_fine');
+  int get absenceFineDays => number('absence_fine_days').clamp(1, 15);
+  int get absenceFineAmount => number('absence_fine_amount').clamp(250, 100000);
+
   /// سێلفی دوای چەند ڕۆژ دەسڕدرێتەوە
   int get selfieKeepDays => number('selfie_keep_days').clamp(14, 365);
 
@@ -195,6 +212,15 @@ class FeatureService {
     final r = await Supabase.instance.client.rpc('set_phone_auto', params: {'p_on': on});
     if ('$r' == 'ok') await load();
     return '$r';
+  }
+
+  /// 💸 غەرامەی غیابی ئەم مانگە دووبارە دەژمێردرێتەوە (دوای گۆڕینی سویچ یان بڕ)
+  static Future<void> refreshFines() async {
+    try {
+      await Supabase.instance.client.rpc('absence_fines_refresh');
+    } catch (e) {
+      debugPrint('⚠️ absence fines: $e');
+    }
   }
 
   static Future<String> save(Map<String, dynamic> values) async {

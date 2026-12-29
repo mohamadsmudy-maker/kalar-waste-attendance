@@ -242,7 +242,11 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
       final r = await FeatureService.save(v);
       if (!mounted) return;
       attSnack(context, r == 'ok' ? 'پاشەکەوت کرا ✅ — بۆ هەمووان جێبەجێ دەبێت' : 'تەنها سەرپەرشتیار دەتوانێت', ok: r == 'ok');
-      if (r == 'ok') setState(() => _dirty = false);
+      if (r == 'ok') {
+        setState(() => _dirty = false);
+        // غەرامەی غیابی ئەم مانگە بەپێی سویچ و بڕە نوێیەکە
+        unawaited(FeatureService.refreshFines());
+      }
     } catch (e) {
       debugPrint('⚠️ save features: $e');
       if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
@@ -798,13 +802,18 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         _G(Icons.person_rounded, 'ئەپی کرێکار: مۆڵەت و پارە', [
                   _switch('leave_requests', 'داوای مۆڵەت لە ئەپی کرێکار',
                       'کرێکار خۆی داوای مۆڵەت دەکات؛ سەرپەرشتیار پەسەندی دەکات', Icons.event_busy_rounded),
+                  _switch('leave_via_supervisor', 'مۆڵەت بە ڕێگەی چاودێر',
+                      'داوای کرێکار سەرەتا دەچێت بۆ چاودێری تیمەکەی. ئەگەر پەسەندی کرد، دەچێت بۆ سەرپەرشتیار.',
+                      Icons.alt_route_rounded),
+                  _number('leave_monthly', 'ژمارەی مۆڵەت لە مانگێکدا', 'جار', 1, 10),
+                  _Sub(_hint('زیاتر لەم ژمارەیە تەنها سەرپەرشتیار پەسەندی دەکات و دەبێت هۆکارەکەی بنووسێت.')),
                   _switch('leave_password', 'پاسۆرد بۆ جێهێشتنی کار',
                       'کاتێک کرێکار پێش کات کار جێدەهێڵێت دەبێت پاسۆردەکەی بنووسێت', Icons.password_rounded),
                   _switch('worker_sees_money', 'کرێکار مووچەی خۆی دەبینێت',
                       'مووچە، لێبڕینی ئامادەنەبوون و کۆی پارە لە «ئەکاونتەکەم»', Icons.payments_rounded),
                   _switch('worker_sees_fines', 'کرێکار لێبڕین و ئیزافی دەبینێت', 'لیستی لێبڕین و ئیزافییەکان لەگەڵ هۆکار',
                       Icons.receipt_long_rounded),
-                ], keys: const ['leave_requests', 'leave_password', 'worker_sees_money', 'worker_sees_fines']),
+                ], keys: const ['leave_requests', 'leave_via_supervisor', 'leave_password', 'worker_sees_money', 'worker_sees_fines']),
         _G(Icons.badge_rounded, 'چاودێرەکان', [
                   _switch('absence_deadline', 'کۆتا کاتی ئامادەنەبوون',
                       'ئەگەر کوژایەوە چاودێر هەر کاتێک دەتوانێت ئامادەنەبوون بنێرێت', Icons.lock_clock_rounded),
@@ -825,7 +834,14 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       'هەڵکراو: هەر کەسێک لە هەینی یان پشوو کار بکات ڕۆژێکی ئیزافی وەردەگرێت. '
                           'کوژاوە (بنەڕەت): تەنها ئەو تیمانەی لە «تیم و شەفتەکان» «هەینیش کار دەکات»یان بۆ هەڵکراوە.',
                       Icons.weekend_rounded),
-                ], keys: const ['pay_by_days', 'rest_day_overtime']),
+                  _switch('absence_fine', 'غەرامەی غیاب',
+                      'کەسێک لە مانگێکدا زیاتر لە ${v['absence_fine_days'] ?? 3} ڕۆژ نەهات، بۆ هەر ڕۆژێکی تر جگە لە ڕۆژانەکە غەرامە دەکرێت. '
+                          'سیستەم خۆی دەینووسێت. ڕۆژی مۆڵەت ناژمێردرێت.',
+                      Icons.money_off_rounded),
+                  _Sub(_number('absence_fine_days', 'دوای چەند ڕۆژ نەهاتن', 'ڕۆژ', 1, 15, enabled: v['absence_fine'] == true)),
+                  _Sub(_number('absence_fine_amount', 'غەرامەی هەر ڕۆژێک', 'دینار', 250, 100000,
+                      enabled: v['absence_fine'] == true, step: 250)),
+                ], keys: const ['pay_by_days', 'rest_day_overtime', 'absence_fine']),
         _G(Icons.campaign_rounded, 'ئاگادارییەکان', [
                   _switch('together_alerts', 'دوو مۆبایل پێکەوە', 'کاتێک دوو مۆبایل هەموو ڕۆژەکە پێکەوە بوون',
                       Icons.phonelink_ring_rounded),

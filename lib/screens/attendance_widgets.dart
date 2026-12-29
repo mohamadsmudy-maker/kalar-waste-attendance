@@ -1934,6 +1934,9 @@ class _LeaveDialogState extends State<_LeaveDialog> {
   };
 
   Color get _accent => _kindStyle[_kind]?.$3 ?? attGreen;
+
+  /// کەسێک بۆ خۆی داوا دەکات (نەک چاودێر/سەرپەرشتیار بۆ کەسێکی تر)
+  bool get _self => widget.workerName == null;
   int get _days => _to.difference(_from).inDays + 1;
 
   @override
@@ -2175,9 +2178,11 @@ class _LeaveDialogState extends State<_LeaveDialog> {
                     _shiftRow(),
                   ],
                   _label('هۆکار',
-                      trailing: Text('ئارەزوومەندانە', style: TextStyle(fontSize: AppText.xs, color: AppColors.muted))),
+                      trailing: Text(_self ? 'پێویستە' : 'ئارەزوومەندانە',
+                          style: TextStyle(fontSize: AppText.xs, color: _self ? attRed : AppColors.muted))),
                   TextField(
                     controller: _note,
+                    onChanged: _self ? (_) => setState(() {}) : null,
                     maxLength: 500,
                     minLines: 2,
                     maxLines: 4,
@@ -2202,7 +2207,9 @@ class _LeaveDialogState extends State<_LeaveDialog> {
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'داواکارییەکە دەچێت بۆ سەرپەرشتیار. دوای پەسەندکردن ئەو ڕۆژانە وەک مۆڵەت دەژمێردرێن.',
+                            '${_self && FeatureService.current.value.leaveViaSupervisor ? 'داواکارییەکە سەرەتا دەچێت بۆ چاودێرەکەت، پاشان بۆ سەرپەرشتیار.' : 'داواکارییەکە دەچێت بۆ سەرپەرشتیار.'} '
+                            'دوای پەسەندکردن ئەو ڕۆژانە وەک هاتوو دەژمێردرێن. '
+                            'لە مانگێکدا ${FeatureService.current.value.leaveMonthly} جار؛ زیاتر لەوە تەنها سەرپەرشتیار بڕیار دەدات.',
                             style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -2225,8 +2232,11 @@ class _LeaveDialogState extends State<_LeaveDialog> {
                       backgroundColor: _accent,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
                     ),
-                    onPressed: () => Navigator.pop(
-                        context, LeaveForm(from: _from, to: _to, kind: _kind, note: _note.text.trim(), shift: _shift)),
+                    // کەسێک بۆ خۆی داوا دەکات: هۆکار پێویستە
+                    onPressed: _self && _note.text.trim().isEmpty
+                        ? null
+                        : () => Navigator.pop(
+                            context, LeaveForm(from: _from, to: _to, kind: _kind, note: _note.text.trim(), shift: _shift)),
                     icon: Icon(widget.pastAllowed ? Icons.check_rounded : Icons.send_rounded),
                     label: Text(saveLabel, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
                   ),
@@ -2246,6 +2256,7 @@ Widget leaveStatusChip(String status) {
     'approved' => ('پەسەندکرا', attGreen),
     'rejected' => ('ڕەتکرایەوە', attRed),
     'cancelled' => ('هەڵوەشێنرایەوە', AppColors.muted),
+    'waiting' => ('چاوەڕوانی چاودێر', attOrange),
     _ => ('چاوەڕوانی سەرپەرشتیار', attOrange),
   };
   return Container(

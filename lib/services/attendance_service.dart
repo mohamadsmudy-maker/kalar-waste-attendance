@@ -430,6 +430,9 @@ class Leave {
     this.reviewedBy = '',
     this.reviewNote = '',
     this.createdAt,
+    this.extra = false,
+    this.checkedBy = '',
+    this.checkNote = '',
   });
 
   final int id;
@@ -441,7 +444,7 @@ class Leave {
   /// sick | personal | other
   final String kind;
 
-  /// pending | approved | rejected | cancelled
+  /// waiting (چاوەڕێی چاودێر) | pending (چاوەڕێی سەرپەرشتیار) | approved | rejected | cancelled
   final String status;
   final String note;
   final String workerName;
@@ -450,6 +453,16 @@ class Leave {
   final String reviewedBy;
   final String reviewNote;
   final DateTime? createdAt;
+
+  /// زیادە لە سنووری مانگ: تەنها سەرپەرشتیار، بە هۆکارەوە
+  final bool extra;
+
+  /// چاودێرێک کە ناردی بۆ سەرپەرشتیار
+  final String checkedBy;
+  final String checkNote;
+
+  /// چاوەڕێی بڕیارە (چاودێر یان سەرپەرشتیار)
+  bool get open => status == 'waiting' || status == 'pending';
 
   int get days => to.difference(from).inDays + 1;
   String get kindName => leaveKinds[kind] ?? kind;
@@ -471,6 +484,9 @@ class Leave {
       reviewedBy: '${m['reviewed_by'] ?? ''}',
       reviewNote: '${m['review_note'] ?? ''}',
       createdAt: DateTime.tryParse('${m['created_at'] ?? ''}')?.toLocal(),
+      extra: m['extra'] == true,
+      checkedBy: '${m['checked_by'] ?? ''}',
+      checkNote: '${m['check_note'] ?? ''}',
     );
   }
 }
@@ -1848,6 +1864,8 @@ class AttendanceService {
     'taken' => 'ئەم کرێکارە پێشتر ئەکاونتێکی پێوە بەستراوە',
     'disabled' => 'ئەم بەشە لەلایەن سەرپەرشتیارەوە ناچالاک کراوە',
     'overlap' => 'لەم ڕۆژانەدا پێشتر داوای مۆڵەت کراوە',
+    'need_reason' => 'هۆکاری مۆڵەتەکە بنووسە',
+    'need_note' => 'ئەمە زیاترە لە سنووری مۆڵەتی مانگ؛ هۆکارەکەی بنووسە',
     'same_team' => 'ئەم کرێکارە هەر لەم تیمەیە',
     'on_leave' => 'ئەم کرێکارە ئەو ڕۆژە مۆڵەتی هەیە',
     'leave' => 'ئەم کرێکارە ئەو ڕۆژە مۆڵەتی هەیە',
@@ -2445,11 +2463,13 @@ class AttendanceService {
   static Future<String> cancelLeave(int id) async => '${await _db.rpc('cancel_leave', params: {'p_id': id})}';
 
   /// مۆڵەتەکان (کرێکار: هی خۆی؛ چاودێر: تیمەکەی؛ سەرپەرشتیار: هەموو)
-  static Future<List<Leave>> leaves({bool pendingOnly = false, int? workerId}) async {
+  /// [pendingOnly]: ئەوانەی چاوەڕێی بڕیاری سەرپەرشتیارن؛ [checker]: ئەوانەی چاوەڕێی چاودێرن
+  static Future<List<Leave>> leaves({bool pendingOnly = false, int? workerId, bool checker = false}) async {
     var q = _db.from('leaves').select('*, workers(name, team)');
-    if (pendingOnly) q = q.eq('status', 'pending');
+    if (pendingOnly) q = q.eq('status', checker ? 'waiting' : 'pending');
     if (workerId != null) q = q.eq('worker_id', workerId);
-    final rows = await OfflineCache.fetch('leaves/$pendingOnly/${workerId ?? ''}', () => q.order('created_at', ascending: false).limit(200)) as List;
+    final key = 'leaves/$pendingOnly${checker ? '/c' : ''}/${workerId ?? ''}';
+    final rows = await OfflineCache.fetch(key, () => q.order('created_at', ascending: false).limit(200)) as List;
     return [for (final r in rows) Leave.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 

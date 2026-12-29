@@ -38,7 +38,8 @@ select t.check((select string_agg(team || ' ' || shift || ' ' || to_char(start_t
 update profiles set role = 'admin' where phone = '07500000001';                       -- first admin by SQL
 -- تاقیکردنەوە کۆنەکان بە شێوازی کۆن (مووچەی تەواو − ئامادەنەبوون)؛ شێوازی نوێ لە کۆتاییدا تاقی دەکرێتەوە
 -- یاسای ٣٠ خولەک و پاراستن لە وەستان لە 44_phase_two_test.sql تاقی دەکرێنەوە: لێرەدا (و لە ژمارە ١٠–٤٣) کوژاون
-insert into app_settings (key, value) values ('features', '{"pay_by_days": false, "phone_auto_attendance": false, "late_is_absent": false, "outage_guard": false}')
+-- غەرامەی غیاب لە 45_leave_fines_purge_test.sql تاقی دەکرێتەوە
+insert into app_settings (key, value) values ('features', '{"pay_by_days": false, "phone_auto_attendance": false, "late_is_absent": false, "outage_guard": false, "absence_fine": false}')
 on conflict (key) do update set value = app_settings.value || excluded.value;
 insert into workers (id, team, name) values (1, 'street', 'ئەحمەد'), (2, 'street', 'کەریم'), (3, 'market', 'سەلام');
 insert into worker_shifts (worker_id, shift, monthly_salary) values
@@ -618,6 +619,7 @@ select t.as_user('00000000-0000-0000-0000-000000000002');                       
 select t.check(request_leave(50, iraq_now()::date, iraq_now()::date + 2, 'personal', 'بۆ مام ڕەسوڵ') = 'ok',
                'supervisor requests leave for an elderly worker without a phone');
 select t.check(review_leave((select max(id) from leaves), true) = 'forbidden', 'supervisors cannot approve');
+select t.check(review_leave((select id from leaves where worker_id = 1), true) = 'ok', 'the team supervisor passes the worker''s request to the admin');
 
 select t.as_user('00000000-0000-0000-0000-000000000001');                            -- admin
 select t.check((select count(*) from leaves where status = 'pending') = 2, 'admin sees the pending requests');

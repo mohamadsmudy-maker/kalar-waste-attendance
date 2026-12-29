@@ -470,7 +470,7 @@ Future<bool> requestMyLeave(BuildContext context) async {
     final r = await AttendanceService.requestLeave(from: f.from, to: f.to, kind: f.kind, note: f.note, shift: f.shift);
     final sent = r == 'ok' || r == 'queued';
     if (context.mounted) {
-      attSnack(context, r == 'ok' ? 'داواکاری نێردرا؛ چاوەڕێی پەسەندکردنی بەڕێوەبەر بە' : AttendanceService.message(r),
+      attSnack(context, r == 'ok' ? 'داواکاری نێردرا؛ چاوەڕێی بڕیاری چاودێر و سەرپەرشتیار بە' : AttendanceService.message(r),
           ok: sent);
     }
     return sent;

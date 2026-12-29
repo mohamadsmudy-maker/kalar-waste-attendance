@@ -128,6 +128,33 @@ void main() {
     expect(f.shift, isNull, reason: 'all shifts by default');
   });
 
+  testWidgets('a worker asking for leave must write the reason', (tester) async {
+    final ctx = await _host(tester);
+    final result = showLeaveForm(ctx, title: 'داوای مۆڵەت', today: DateTime(2026, 11, 23));
+    await tester.pumpAndSettle();
+    expect(find.text('پێویستە'), findsOneWidget);
+    expect(find.textContaining('سەرەتا دەچێت بۆ چاودێرەکەت'), findsOneWidget);
+    final save = find.byKey(const Key('leave-save'));
+    await tester.ensureVisible(save);
+    expect(tester.widget<FilledButton>(save).onPressed, isNull, reason: 'no reason yet');
+    await tester.enterText(find.widgetWithText(TextField, 'هۆکار / تێبینی'), 'نەخۆشم');
+    await tester.pump();
+    expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect((await result)!.note, 'نەخۆشم');
+  });
+
+  testWidgets('a supervisor asking for a worker: the reason is optional', (tester) async {
+    final ctx = await _host(tester);
+    showLeaveForm(ctx, title: 'مۆڵەت', today: DateTime(2026, 11, 23), workerName: 'ئەحمەد');
+    await tester.pumpAndSettle();
+    expect(find.text('ئارەزوومەندانە'), findsOneWidget);
+    final save = find.byKey(const Key('leave-save'));
+    await tester.ensureVisible(save);
+    expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+  });
+
   testWidgets('supervisor fine: pick a reason, amount is fixed', (tester) async {
     final ctx = await _host(tester);
     showAdjustmentDialog(ctx,

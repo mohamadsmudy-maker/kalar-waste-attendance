@@ -13,6 +13,7 @@
 //
 
 import 'admin/announcements_screen.dart';
+import 'admin/leaves_tab.dart';
 import '../services/receipt_service.dart';
 import 'receipts_screen.dart';
 import 'settings_screen.dart';
@@ -1616,6 +1617,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     'myaccount',
     'myqr',
     'requests',
+    'leaves',
     'store',
     'workshop',
   };
@@ -1630,6 +1632,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
           Icons.person_add_alt_1_rounded,
           'داواکارییەکان',
           color: attBlue,
+        ),
+      if (_teams?.isNotEmpty ?? false)
+        const SheetAction(
+          'leaves',
+          Icons.event_busy_rounded,
+          'مۆڵەتەکان',
+          color: Color(0xFF2B57A8),
         ),
       if (_teams?.isNotEmpty ?? false)
         const SheetAction(
@@ -1770,6 +1779,19 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
           MaterialPageRoute(
             builder: (_) =>
                 AttendanceRequestsScreen(team: _team!, shifts: _shifts),
+          ),
+        );
+      case 'leaves':
+        await nav.push(
+          MaterialPageRoute(
+            builder: (_) => Scaffold(
+              appBar: AppBar(title: const Text('مۆڵەتەکان')),
+              body: LeavesTab(
+                teams: _teams ?? const [],
+                shifts: _shifts,
+                checker: true,
+              ),
+            ),
           ),
         );
       case 'store':

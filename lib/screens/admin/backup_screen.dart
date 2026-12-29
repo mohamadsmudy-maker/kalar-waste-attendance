@@ -15,6 +15,7 @@ import '../../theme.dart';
 import '../../widgets/pro_frame.dart';
 import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
+import 'purge_screen.dart';
 import 'readiness_screen.dart';
 
 class BackupScreen extends StatefulWidget {
@@ -113,6 +114,21 @@ class _BackupScreenState extends State<BackupScreen> {
             ),
             const SizedBox(height: 14),
             if (AutoBackup.available) _computer() else _phone(),
+            const SizedBox(height: 12),
+            ProPanel(title: 'جێگای سێرڤەر', icon: Icons.storage_rounded, children: [
+              ProLinkTile(
+                key: const Key('backup-purge'),
+                icon: Icons.delete_sweep_rounded,
+                danger: true,
+                title: 'سڕینەوەی مانگە کۆنەکان',
+                subtitle: 'دوای یەدەگ: ئامادەبوون و دەوامی مانگە داخراوە کۆنەکان لە سێرڤەر دەسڕێتەوە',
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: () async {
+                  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PurgeScreen()));
+                  if (mounted) _load();
+                },
+              ),
+            ]),
             const SizedBox(height: 12),
             const ProHint(
               'فایلەکە ناو، ژمارە و مووچەی هەمووانی تێدایە: تەنها لە شوێنێکی پارێزراو هەڵیبگرە و بۆ کەسی مەنێرە. '

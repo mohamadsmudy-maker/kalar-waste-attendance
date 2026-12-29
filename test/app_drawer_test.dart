@@ -114,6 +114,9 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing, reason: 'back closed the menu, it did not ask to leave the list');
 
     await open(t);
+    expect(find.byKey(const Key('menu-leaves')), findsOneWidget, reason: 'the team supervisor decides leave requests first');
+    await t.scrollUntilVisible(find.byKey(const Key('menu-receipts')), 200,
+        scrollable: find.descendant(of: menu, matching: find.byType(Scrollable)).first);
     await t.tap(find.byKey(const Key('menu-receipts')));
     await settle(t);
     expect(find.byType(ReceiptsScreen), findsOneWidget);
