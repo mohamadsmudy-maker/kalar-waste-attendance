@@ -5,11 +5,12 @@
 
 دەردەچێت:
     assets/images/splash_emblem.webp   مەدالیا، سەوزی پشتەوەی تێدایە
-    web/icons/emblem.png               هەمان مەدالیا بۆ چاوەڕوانیی وێب
+    web/icons/boot_emblem.webp         نەخشی کاڵی لۆگۆکە بۆ چاوەڕوانیی وێب (بێ بازنە؛ ئەوە web/index.html دەیکێشێت)
     assets/images/logo_full.png        شەفاف، بە ناو و بازنەوە (PDFـی ڕێنمایی)
     assets/images/logo_gold.png        تەخت و شەفاف، بێ ناو و بێ بازنە (سەرپەڕەکان): تەنها گەڵا و لقەکانی سەوز دەکات
 
-ئایکۆنی ئەپ (ic_launcher، Icon-*، favicon، app_icon.ico) و لۆگۆی سپی و سەر کاغەز دەستیان لێ نادرێت.
+ئایکۆنی ئەپ (ic_launcher، favicon، app_icon.ico) و لۆگۆی سپی و سەر کاغەز دەستیان لێ نادرێت.
+ئایکۆنی وێب (Icon-*): tool/web_icons.py
 لۆگۆی جوڵاو: tool/splash_pieces.py
 پێویستە: numpy, opencv-python, pillow
 """
@@ -45,7 +46,9 @@ def round_logos(a, al, col, cx, cy, r):
     yy, xx = np.mgrid[0:al.shape[0], 0:al.shape[1]].astype(np.float32)
     disc = np.clip(r + 1 - np.hypot(xx - cx, yy - cy), 0, 1)
     Image.fromarray(shrink(a, disc, box, 600), 'RGBA').save(IMAGES / 'splash_emblem.webp', quality=92, alpha_quality=95, method=6)
-    Image.fromarray(shrink(a, disc, box, 256), 'RGBA').save(ROOT / 'web/icons/emblem.png', optimize=True)
+    faint = al * np.clip(col.mean(-1) / 255 * 1.25, 0, 1) * (np.hypot(xx - cx, yy - cy) < r - 25)
+    Image.fromarray(shrink(np.full_like(col, (233, 217, 166)), faint, box, 600), 'RGBA').save(
+        ROOT / 'web/icons/boot_emblem.webp', quality=70, alpha_quality=70, method=6)
     Image.fromarray(shrink(col, al, box, 600), 'RGBA').save(IMAGES / 'logo_full.png', optimize=True)
 
 
@@ -85,7 +88,7 @@ def main(src):
     assert leaf.any(), 'گەڵای سەوز لە وێنەکەدا نییە'
     round_logos(a, al, col, cx, cy, r)
     flat_logo(al, leaf, cx, cy, r)
-    for f in ('assets/images/splash_emblem.webp', 'web/icons/emblem.png', 'assets/images/logo_full.png', 'assets/images/logo_gold.png'):
+    for f in ('assets/images/splash_emblem.webp', 'web/icons/boot_emblem.webp', 'assets/images/logo_full.png', 'assets/images/logo_gold.png'):
         print(f, Image.open(ROOT / f).size, (ROOT / f).stat().st_size // 1024, 'KB')
 
 

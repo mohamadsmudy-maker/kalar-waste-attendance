@@ -32,6 +32,58 @@
   <title>ژینگەپارێزان</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0B3326">
+
+  <!-- بێ ئەمە مۆبایل لاپەڕەکە بە پانیی کۆمپیوتەر دەکێشێت و لۆگۆکە بچووک دەبێت، تا Flutter خۆی دایدەنێت (هەمان نرخی Flutter) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <!-- پارچەکانی سپلاش زوو بێن، تا دوای بارکردن یەکسەر دەست پێ بکات -->
+  <link rel="preload" href="assets/assets/images/splash_pieces.webp" as="fetch" crossorigin>
+
+  <!--
+    🎬 چاوەڕوانیی پێش Flutter: هەمان پاشبنەما، هەمان بازنە و هەمان شوێنی SplashView (lib/screens/home_gate.dart)،
+    تا سپلاشەکە لەسەر هەمان وێنە بەردەوام بێت. ئەگەر ئەوێ گۆڕا، ئێرەش بگۆڕە (test/web_boot_test.dart).
+  -->
+  <style>
+    @font-face{font-family:KGoran;src:url(assets/assets/fonts/KGoran.ttf);font-display:block}
+    html{background:#0B3326}
+    body{margin:0}
+    #boot{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;
+      container-type:size;pointer-events:none;font-family:KGoran,Tahoma,sans-serif;font-size:14px;line-height:1.6}
+    #boot>*,#boot img{transition:opacity .45s ease-out}
+    #boot .bg{position:absolute;inset:0;background:linear-gradient(155deg,#14503A,#0B3326,#06221A);
+      background:linear-gradient(calc(180deg - atan2(100cqw,100cqh)),#14503A,#0B3326,#06221A)}
+    #boot .logo{position:relative;flex:none;transition-duration:.9s;
+      width:clamp(150px,min(80vw,48vh),420px);height:clamp(150px,min(80vw,48vh),420px);
+      width:clamp(150px,min(80cqw,48cqh),420px);height:clamp(150px,min(80cqw,48cqh),420px)}
+    #boot .logo>*{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
+    /* نەخشی کاڵی لۆگۆکە: سپلاشەکە دواتر بە زێڕ پڕی دەکاتەوە */
+    #boot img{opacity:0}
+    #boot img.on{opacity:.16}
+    /* بازنەکە، و ڕووناکییەک کە بە دەوریدا دەسووڕێت */
+    #boot .ring,#boot .turn::before{-webkit-mask:radial-gradient(closest-side,#0000 95.9%,#000 96.5%,#000 99.4%,#0000 100%);
+      mask:radial-gradient(closest-side,#0000 95.9%,#000 96.5%,#000 99.4%,#0000 100%)}
+    #boot .ring{background:linear-gradient(#FCECC4,#AF8D45 45%,#9A7330);opacity:.22}
+    #boot .turn{animation:boot-turn 1.8s linear infinite;will-change:transform}
+    #boot .turn::before{content:"";position:absolute;inset:0;border-radius:50%;
+      background:conic-gradient(#FFD76600 62%,#FFD76659 82%,#FFE9A8 97%,#FFF6D8)}
+    #boot .turn::after{content:"";position:absolute;left:42%;top:-6.9%;width:16%;height:16%;border-radius:50%;
+      background:radial-gradient(closest-side,#FFF6D8,#FFF6D8D9 10%,#FFD76657 28%,#FFD76600)}
+    /* جێی ناوی سیستەمەکە (لە سپلاشەکەدا دواتر دێت): سێ دێڕ، دوو، یان یەک بەپێی پانیی شاشە. ئینجا خاڵەکان و دۆخەکە */
+    #boot .name{height:105px;margin:28px 0 40px}
+    #boot .dots{display:flex;position:relative;height:8px}
+    #boot b{position:relative;width:8px;height:8px;margin:0 4px;border-radius:50%;background:#D9B45A66;animation:boot-hop 1.6s linear infinite}
+    #boot b::after{content:"";position:absolute;inset:0;border-radius:50%;background:#E9D9A6;opacity:0;animation:boot-lit 1.6s linear infinite}
+    #boot b:nth-child(2),#boot b:nth-child(2)::after{animation-delay:.24s}
+    #boot b:nth-child(3),#boot b:nth-child(3)::after{animation-delay:.48s}
+    #boot .status{position:relative;height:22px;margin-top:16px;color:#FFFFFFB3}
+    #boot.off>*{opacity:0}
+    @keyframes boot-turn{to{transform:rotate(1turn)}}
+    @keyframes boot-hop{0%,40%,100%{transform:none}20%{transform:translateY(-7px)}}
+    @keyframes boot-lit{0%,40%,100%{opacity:0}20%{opacity:1}}
+    @media (min-width:365px){#boot .name{height:70px}}
+    @media (min-width:586px){#boot .name{height:35px}}
+    @media (min-width:900px){#boot{font-size:16.8px}#boot .name{height:42px}#boot .status{height:27px}}
+    @media (prefers-reduced-motion:reduce){#boot .turn{display:none}#boot b,#boot b::after{animation:none}}
+  </style>
 </head>
 <body>
   <!--
@@ -42,12 +94,28 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <div id="boot" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#14503A,#0B3326 60%,#06221A);color:#fff;font-family:Tahoma,sans-serif;direction:rtl">
-    <img src="icons/emblem.png" width="170" height="170" alt="" style="filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))">
-    <div style="margin-top:18px;font-size:22px;font-weight:bold">ژینگەپارێزی کەلار</div>
-    <div style="margin-top:8px;font-size:15px;opacity:.8">تکایە چاوەڕێ بکە، ئەپەکە بار دەبێت…</div>
+  <div id="boot">
+    <div class="bg"></div>
+    <div class="logo">
+      <img src="icons/boot_emblem.webp" alt="ژینگەپارێزی کەلار" onload="this.className='on'">
+      <div class="ring"></div>
+      <div class="turn"></div>
+    </div>
+    <div class="name"></div>
+    <div class="dots"><b></b><b></b><b></b></div>
+    <div class="status">تکایە چاوەڕێ بکە، ئەپەکە بار دەبێت...</div>
   </div>
-  <script>window.addEventListener('flutter-first-frame',function(){var b=document.getElementById('boot');if(b){b.style.transition='opacity .35s';b.style.opacity=0;b.style.pointerEvents='none';setTimeout(function(){b.remove();},400);}});</script>
+  <script>
+    // یەکەم وێنەی Flutter هات: ئەمە بە نەرمی لادەچێت و سپلاشەکە لە هەمان شوێندا بەردەوام دەبێت
+    addEventListener('flutter-first-frame', function () {
+      var boot = document.getElementById('boot');
+      boot.className = 'off';
+      setTimeout(function () {
+        boot.remove();
+        document.documentElement.style.background = 'none';
+      }, 1000);
+    }, { once: true });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
