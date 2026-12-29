@@ -33,6 +33,10 @@ import 'admin/admin_security.dart';
 class HomeGate extends StatefulWidget {
   const HomeGate({super.key});
 
+  /// ئەپەکە دوای ئەم ماوەیە هاتەوە پێشەوە: پرۆفایل و سویچەکان نوێ دەکرێنەوە
+  @visibleForTesting
+  static Duration renewAfter = const Duration(minutes: 10);
+
   @override
   State<HomeGate> createState() => _HomeGateState();
 }
@@ -70,11 +74,36 @@ class _HomeGateState extends State<HomeGate> {
       }
       if (s.event == AuthChangeEvent.signedIn || s.event == AuthChangeEvent.signedOut) _load();
     });
+    _life = AppLifecycleListener(onResume: () {
+      final at = _shownAt;
+      if (at != null && DateTime.now().difference(at) >= HomeGate.renewAfter) unawaited(_renew());
+    });
     _load();
+  }
+
+  /// ئەپەکە بە «گەڕانەوە» داناخرێت (بڕوانە MainActivity) و دەکرێت چەند ڕۆژ لە پشتەوە بمێنێتەوە:
+  /// کە هاتەوە پێشەوە، کاتی کار و سویچەکان و تیمەکان نوێ دەبنەوە — بێ سپلاش و لە شوێنی خۆی
+  late final AppLifecycleListener _life;
+  DateTime? _shownAt;
+  bool _renewing = false;
+
+  Future<void> _renew() async {
+    if (_renewing || _loading || _mfa || _me == null || !AuthService.signedIn) return;
+    _renewing = true;
+    final turn = _turn;
+    try {
+      final (me, problem) = await _ask();
+      if (me != null && turn == _turn && !_loading) _show(me, problem);
+    } catch (e) {
+      debugPrint('⚠️ renew: $e'); // بێ ئینتەرنێت: ئەوەی هەیە دەمێنێتەوە
+    } finally {
+      _renewing = false;
+    }
   }
 
   @override
   void dispose() {
+    _life.dispose();
     _sub?.cancel();
     super.dispose();
   }
@@ -107,6 +136,7 @@ class _HomeGateState extends State<HomeGate> {
   }
 
   void _show(AppUser? me, String? problem) {
+    _shownAt = DateTime.now();
     Prefetch.me = me;
     unawaited(Prefetch.run());
     if (!mounted) return;
@@ -216,7 +246,7 @@ class _HomeGateState extends State<HomeGate> {
     });
     if (me.isAdmin) return IdleSignOut(child: AdminAttendanceScreen(me: me));
     if (me.isSupervisor && me.teams.isNotEmpty) return AttendanceScreen(staffId: me.staffId, me: me);
-    if (me.isWorker) return WorkerHome(me: me, onRefresh: _load);
+    if (me.isWorker) return WorkerHome(me: me, onRefresh: _load, onRenew: _renew);
     return _Waiting(
       icon: Icons.hourglass_top_rounded,
       text: 'سڵاو ${me.label} 👋\n\nئەکاونتەکەت دروست کرا.\n'

@@ -10,6 +10,7 @@ import 'package:kalar_waste_attendance/screens/attendance_widgets.dart';
 import 'package:kalar_waste_attendance/screens/worker/worker_home.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/device_id.dart';
+import 'package:kalar_waste_attendance/services/duty_review.dart';
 import 'package:kalar_waste_attendance/services/duty_service.dart';
 import 'package:kalar_waste_attendance/services/features.dart';
 import 'package:kalar_waste_attendance/services/worker_notices.dart';
@@ -64,7 +65,7 @@ void main() {
     DutyService.poster = (events) async {
       if (!online) throw Exception('SocketException: no internet');
       sent.add(events);
-      return events.length;
+      return DutyPosted(events.length);
     };
   });
 
@@ -272,6 +273,8 @@ void main() {
       switches += find.byType(SwitchListTile).evaluate().length;
       if (find.text('پشکنینی لەناکاو').evaluate().isNotEmpty) {
         expect(find.text('پاشەکەوتکردن'), findsNothing, reason: 'save appears only after a change');
+        expect(find.textContaining('چەند خولەک «درەنگ»ە'), findsOneWidget, reason: 'the limit of the review list');
+        expect(find.text('30 خولەک'), findsOneWidget);
         await tester.tap(find.text('پشکنینی لەناکاو'));
         await tester.pump();
         expect(find.text('پاشەکەوتکردن'), findsWidgets, reason: 'save shows on the section page');
@@ -344,12 +347,51 @@ void main() {
     expect(find.text('قۆناغی 1: چاودێر'), findsOneWidget);
     expect(find.text('قۆناغی 2: کرێکار خۆی'), findsOneWidget);
     expect(find.textContaining('ئێستا: تەنها چاودێر'), findsOneWidget);
+    final old = DutyReviewApi.ready;
+    addTearDown(() => DutyReviewApi.ready = old);
+    DutyReviewApi.ready = ([_]) async => const PhoneReady(people: 100, ready: 4, noPhone: 10, noAccount: 6, noPhoto: 80);
     await tester.tap(find.text('قۆناغی 2: کرێکار خۆی'));
     await tester.pumpAndSettle();
     expect(find.text('چوونە قۆناغی دووەم؟'), findsOneWidget, reason: 'asks before switching');
+    expect(find.text('ئێستا 4 لە 100 کەس ئامادەن'), findsOneWidget, reason: '…and says how many can really start');
+    expect(find.text('ئەوانی تر هێشتا ئامادە نین: 10 بێ مۆبایل، 6 بێ ئەکاونت، 80 بێ وێنەی سەرەکی.'), findsOneWidget);
     await tester.tap(find.text('نا'));
     await tester.pumpAndSettle();
     expect(find.textContaining('ئێستا: تەنها چاودێر'), findsOneWidget);
+
+    // ژمارەکان نەهاتن (سێرڤەری کۆن، ئینتەرنێت): پرسیارەکە هەر دەکرێت
+    DutyReviewApi.ready = ([_]) async => throw Exception('PGRST202');
+    await tester.tap(find.text('قۆناغی 2: کرێکار خۆی'));
+    await tester.pumpAndSettle();
+    expect(find.text('چوونە قۆناغی دووەم؟'), findsOneWidget);
+    expect(find.byKey(const Key('phone-ready')), findsNothing);
+    await tester.tap(find.text('نا'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the automatic switch says who stays on the supervisor\'s list, and what an absence costs', (tester) async {
+    tester.view.physicalSize = const Size(1080, 20000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    FeatureService.current.value = const Features({'self_attendance': true}); // قۆناغی ٢
+    final old = DutyReviewApi.ready;
+    addTearDown(() {
+      DutyReviewApi.ready = old;
+      FeatureService.current.value = const Features();
+    });
+    DutyReviewApi.ready = ([_]) async => const PhoneReady(people: 10, ready: 8, noPhoto: 2);
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ControlTab())));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('phone-auto-switch')));
+    await tester.pumpAndSettle();
+    expect(find.text('ئامادەبوونی خۆکار بە دوگمەی کار؟'), findsOneWidget);
+    expect(find.textContaining('مووچەی ئەو ڕۆژەی پێ نادرێت'), findsOneWidget);
+    expect(find.text('ئێستا 8 لە 10 کەس ئامادەن'), findsOneWidget);
+    expect(find.text('ئەوانی تر لە لیستی چاودێردا دەمێننەوە: 2 بێ وێنەی سەرەکی.'), findsOneWidget);
+    await tester.tap(find.text('نا'));
+    await tester.pumpAndSettle();
+    expect(FeatureService.current.value.phoneAutoAttendance, isFalse);
     expect(tester.takeException(), isNull);
   });
 

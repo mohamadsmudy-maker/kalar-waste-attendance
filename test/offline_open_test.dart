@@ -201,6 +201,53 @@ void main() {
     }
   });
 
+  testWidgets('the app stays in memory for days: new hours arrive when it comes back, without the splash', (t) async {
+    final shift = {'key': 'morning', 'name': 'بەیانی', 'start': '06:00', 'end': '13:00'};
+    await install(t, {
+      'id': 'u3',
+      'role': 'worker',
+      'worker': {'id': 9, 'name': 'هێمن', 'team': 'street', 'team_name': 'سەر جادە', 'face_status': 'approved', 'shifts': [shift]},
+    });
+    await open(t);
+    List<String> hours() => [for (final s in t.widget<WorkerHome>(find.byType(WorkerHome)).me.workerShifts) '${s.start}-${s.end}'];
+    void toBack() {
+      for (final s in const [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+        t.binding.handleAppLifecycleStateChanged(s);
+      }
+    }
+
+    void toFront() {
+      for (final s in const [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        t.binding.handleAppLifecycleStateChanged(s);
+      }
+    }
+
+    expect(hours(), ['06:00-13:00']);
+    shift['start'] = '07:30';
+    toBack();
+    toFront();
+    await settle(t);
+    expect(hours(), ['06:00-13:00'], reason: 'a moment ago: not asked again');
+
+    HomeGate.renewAfter = Duration.zero;
+    addTearDown(() => HomeGate.renewAfter = const Duration(minutes: 10));
+    toBack();
+    toFront();
+    await t.pump();
+    expect(find.byType(SplashView), findsNothing);
+    await settle(t);
+    expect(hours(), ['07:30-13:00']);
+    expect(find.byType(WorkerHome), findsOneWidget);
+
+    // بێ ئینتەرنێت: ئەوەی هەیە دەمێنێتەوە
+    server.net = _Net.off;
+    toBack();
+    toFront();
+    await settle(t);
+    expect(hours(), ['07:30-13:00']);
+    await close(t);
+  });
+
   testWidgets('supervisor: takes and sends the list without internet; it arrives by itself later', (t) async {
     await install(t, {
       'id': 'u2', // کەسێکی تر: پێشخستن بەپێی کەس دەژمێردرێت

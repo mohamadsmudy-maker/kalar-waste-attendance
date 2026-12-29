@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/admin/admin_screen.dart';
+import 'package:kalar_waste_attendance/screens/admin/duty_review_screen.dart';
 import 'package:kalar_waste_attendance/screens/attendance_screen.dart';
 import 'package:kalar_waste_attendance/screens/receipts_screen.dart';
 import 'package:kalar_waste_attendance/screens/settings_screen.dart';
 import 'package:kalar_waste_attendance/screens/worker/worker_home.dart';
 import 'package:kalar_waste_attendance/services/app_settings.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
+import 'package:kalar_waste_attendance/services/duty_review.dart';
 import 'package:kalar_waste_attendance/services/features.dart';
 import 'package:kalar_waste_attendance/widgets/identity_qr.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -74,6 +76,24 @@ void main() {
     expect((menu.evaluate().length, tabs.index), (0, 1));
     await back(t);
     expect(tabs.index, 0);
+  });
+
+  testWidgets('admin: the unusual check-ins open from the menu', (t) async {
+    final load = DutyReviewApi.load;
+    addTearDown(() => DutyReviewApi.load = load);
+    DutyReviewApi.load = (_, _) async => const [];
+    await show(
+      t,
+      const AdminAttendanceScreen(me: AppUser(id: 'a', name: 'ئاکۆ', role: 'admin'), preview: ([_team], [_shift])),
+    );
+    await open(t);
+    await t.tap(find.byKey(const Key('menu-review')));
+    await settle(t);
+    expect(find.byType(DutyReviewScreen), findsOneWidget);
+    expect(find.text('هیچ هاتنێک چاوەڕێی بڕیار نییە'), findsOneWidget);
+    await back(t);
+    expect(find.byType(DutyReviewScreen), findsNothing);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('supervisor: one menu instead of ⋮, and unsent marks are safe', (t) async {

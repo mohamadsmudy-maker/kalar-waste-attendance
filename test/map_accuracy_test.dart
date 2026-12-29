@@ -297,7 +297,7 @@ void main() {
       final (oldPoster, oldBattery) = (DutyService.poster, DutyService.batteryReader);
       DutyService.poster = (events) async {
         posted.addAll(events);
-        return events.length;
+        return DutyPosted(events.length);
       };
       DutyService.batteryReader = () async => null;
       SharedPreferences.setMockInitialValues({});

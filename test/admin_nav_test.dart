@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/tracking_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/admin_screen.dart';
+import 'package:kalar_waste_attendance/screens/admin/duty_review_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/announcements_screen.dart';
 import 'package:kalar_waste_attendance/screens/places/work_places_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/quick_search.dart';
@@ -264,6 +265,12 @@ void main() {
     expect(side.hitTestable(), findsOneWidget, reason: 'the list is still there');
     expect((active('شوێنی کارکردن'), active('ئامار')), (true, false));
     expect(t.getSize(find.byType(WorkPlacesScreen)).width, 1536 - 252);
+
+    // 👁 هاتنی نائاسایی: لە لیستی لادا، لەگەڵ ئەوانی تر
+    await go(item('پێداچوونەوەی هاتن'));
+    expect(find.byType(DutyReviewScreen), findsOneWidget);
+    expect(find.byType(WorkPlacesScreen, skipOffstage: false), findsNothing);
+    await go(item('شوێنی کارکردن'));
 
     // لە بەشێکەوە بۆ بەشێکی تر: یەکەم دادەخرێت، نەک لەسەر یەک کەڵەکە بن
     await go(item('ئاگاداری'));

@@ -1126,7 +1126,7 @@ select t.check((select status from sacc where worker_id = 360) = 'created', 'sta
 select t.check(not exists (select 1 from sacc s join workers w on w.id = s.worker_id where w.job <> 'staff'), 'the staff run only touches staff');
 select t.check((select role from profiles where worker_id = 360) = 'worker', 'staff accounts are worker accounts');
 -- لیستی ئامادەبوونی خستنەکار
-select t.check(jsonb_array_length(launch_readiness()) = 9, 'readiness has all checks');
+select t.check(jsonb_array_length(launch_readiness()) = 13, 'readiness has all checks');
 select t.check((select (e->>'count')::int from jsonb_array_elements(launch_readiness()) e where e->>'key' = 'admins_no_mfa') >= 1, 'admin without 2FA is listed');
 -- 🔐 2FA: ئەدمینێک کە چالاکی کردووە، بێ کۆد ئەدمین نییە
 insert into auth.mfa_factors (user_id) values ('00000000-0000-0000-0000-000000000001');
@@ -2042,6 +2042,14 @@ update app_settings set value = value || '{"phone_auto_attendance": true, "self_
 insert into workers (id, team, name, has_phone) values
   (500, 'street', 'مۆبایلدار', true), (501, 'street', 'بێ مۆبایل', false), (502, 'street', 'مۆبایلداری دووەم', true);
 insert into worker_shifts (worker_id, shift, monthly_salary) values (500, 'morning', 300000), (501, 'morning', 300000), (502, 'morning', 300000);
+-- هەردوو مۆبایلدارەکە ئامادەن: ئەکاونت، مۆبایلی بەستراو و وێنەی پەسەندکراو (سویچەکەش پێش مانگێک هەڵکراوە)
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000005a0', 'w500@test.local'), ('00000000-0000-0000-0000-0000000005a2', 'w502@test.local');
+insert into profiles (id, role, worker_id, device_id, device_bound_at)
+values ('00000000-0000-0000-0000-0000000005a0', 'worker', 500, 'phone-500-aaaaaaaaaaaa', now() - interval '30 days'),
+       ('00000000-0000-0000-0000-0000000005a2', 'worker', 502, 'phone-502-aaaaaaaaaaaa', now() - interval '30 days')
+on conflict (id) do update set role = 'worker', worker_id = excluded.worker_id, device_id = excluded.device_id, device_bound_at = excluded.device_bound_at;
+update workers set face_status = 'approved', face_reviewed_at = now() - interval '30 days' where id in (500, 502);
+update app_settings set value = to_jsonb(iraq_now() - interval '30 days') where key = 'phone_auto_since';
 insert into duty_sessions (id, worker_id, shift, work_date, started_at)
 values ('cccccccc-0000-0000-0000-000000000500', 500, 'morning', iraq_now()::date, now());
 select t.check((select present from attendance where worker_id = 500 and shift = 'morning' and work_date = iraq_now()::date),
@@ -2066,7 +2074,7 @@ reset role;
 create temp table pa as
   select x::date as d from generate_series(iraq_now()::date - 7, iraq_now()::date - 1, interval '1 day') x
    where rest_day(x::date) is null limit 1;
-select t.check(phone_auto_absent((select d from pa)) >= 2, 'after the shift, phone workers who never started are absent');
+select t.check(phone_auto_absent((select d from pa)) = 2, 'after the shift, phone workers who never started are absent');
 select t.check((select not present and note = auto_absent_note() from attendance
                  where worker_id = 502 and shift = 'morning' and work_date = (select d from pa)), '…with the reason');
 select t.check(not exists (select 1 from attendance where worker_id = 501 and work_date = (select d from pa)),

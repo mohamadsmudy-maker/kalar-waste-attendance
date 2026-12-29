@@ -436,7 +436,11 @@ class AdminAlerts {
     'silent': 'لە کاتی کاردا بێ شوێن (ماوەیەکی زۆر)',
     'outside': 'ئێستا لە دەرەوەی ناوچەی کارن',
     'expiring': 'بەڵگەنامەی بەسەرچوو/نزیک لە بەسەرچوون',
+    'review': 'هاتن بۆ سەیرکردن (چاوەڕێی بڕیار)',
   };
+
+  /// تەنها لە ئەپەکەدا دەردەکەون: هەموو ڕۆژێک چەندین دانە دەبن، بۆیە مۆبایل ئاگادار ناکەنەوە
+  static const _quiet = {'review'};
 
   int get total => counts.values.fold(0, (a, b) => a + b) + notSubmitted.length;
 
@@ -512,7 +516,7 @@ class AdminAlerts {
     final out = <(String, String, String)>[];
     for (final k in labels.keys) {
       final c = now.counts[k] ?? 0, was = counts[k] ?? 0;
-      if (c <= was || off.contains(groupOf(k))) continue;
+      if (c <= was || _quiet.contains(k) || off.contains(groupOf(k))) continue;
       final n = c - was;
       out.add((
         k,

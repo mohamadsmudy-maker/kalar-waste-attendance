@@ -336,7 +336,7 @@ class ProLinkTile extends StatelessWidget {
 
 /// نیشانەی بچووک (دۆخ، ژمارە، جۆر)
 class ProTag extends StatelessWidget {
-  const ProTag(this.text, {super.key, this.color, this.icon, this.solid = false, this.ltr = false});
+  const ProTag(this.text, {super.key, this.color, this.icon, this.solid = false, this.ltr = false, this.maxLines = 1});
 
   final String text;
   final Color? color;
@@ -345,6 +345,9 @@ class ProTag extends StatelessWidget {
 
   /// ژمارەیەک بە نیشانەی + یان − لە پێشەوە
   final bool ltr;
+
+  /// زیاتر لە 1: دەقی درێژ دەچێتە دێڕی دواتر، نابڕدرێت
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -360,7 +363,7 @@ class ProTag extends StatelessWidget {
         if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 4)],
         Flexible(
           child: Text(text,
-              maxLines: 1,
+              maxLines: maxLines,
               overflow: TextOverflow.ellipsis,
               textDirection: ltr ? TextDirection.ltr : null,
               style: TextStyle(fontSize: AppText.sm, fontWeight: FontWeight.w800, height: 1.45, color: fg)),

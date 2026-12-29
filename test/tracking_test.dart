@@ -115,6 +115,20 @@ void main() {
     expect(batteryNote(40, last: true), contains('دوایین باتری 40%'));
   });
 
+  test('a gap that is over says from when to when, also for a silent phone', () {
+    LocationGap g(String kind, {DateTime? to}) => LocationGap.fromMap({
+          'worker_id': 1, 'name': 'ئەحمەد', 'team': 'street', 'kind': kind,
+          'from_at': DateTime(2026, 12, 28, 7, 10).toUtc().toIso8601String(),
+          'to_at': to?.toUtc().toIso8601String(), 'minutes': 40, 'battery': 63,
+        });
+    final back = DateTime(2026, 12, 28, 7, 50);
+    expect(gapDetail(g('silent')), startsWith('40 خولەکە، دوایین '), reason: 'still silent');
+    expect(gapDetail(g('silent', to: back)), startsWith('${attClock(DateTime(2026, 12, 28, 7, 10))} تا ${attClock(back)} (40 خولەک)'));
+    expect(gapDetail(g('gps_off')), contains(' تا ئێستا (40 خولەک)'));
+    expect(gapDetail(g('gps_off', to: back)), contains(' تا ${attClock(back)} (40 خولەک)'));
+    expect([gapDetail(g('silent')), gapDetail(g('gps_off'))].map((t) => t.contains('دوایین باتری')), [true, false]);
+  });
+
   test('times are shown on the 12-hour clock', () {
     expect(attTime(DateTime(2026, 11, 27, 14, 36)), '2:36 د.ن');
     expect(attTime(DateTime(2026, 11, 27, 5, 7)), '5:07 ب.ن');

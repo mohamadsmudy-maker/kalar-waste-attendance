@@ -44,6 +44,13 @@ String batteryNote(int? battery, {bool last = false}) {
   return ' • $label $battery% (${battery >= 20 ? 'شەحنی تەواو نەبووبوو' : 'شەحنی خەریک بوو تەواو بێت'})';
 }
 
+/// «7:10 تا 7:50 (40 خولەک)» — بۆشایی شوێن: هێشتا بەردەوامە، یان دواتر شوێنەکانی گەڕانەوە
+String gapDetail(LocationGap g) {
+  final from = attClock(g.from), to = g.to;
+  if (!g.gpsOff && to == null) return '${g.minutes} خولەکە، دوایین $from${batteryNote(g.battery, last: true)}';
+  return '$from تا ${to == null ? 'ئێستا' : attClock(to)} (${g.minutes} خولەک)${batteryNote(g.battery, last: !g.gpsOff)}';
+}
+
 /// ناوەندی کەلار
 const kalarCenter = LatLng(34.6297, 45.3222);
 
@@ -638,7 +645,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
       ('هاتوون', counts[AppPresence.came]!, const Color(0xFF7FE0A8)),
       ('نەهاتوون', counts[AppPresence.notCame]!, const Color(0xFFFF8A7A)),
       ('مۆڵەت', counts[AppPresence.leave]!, const Color(0xFF8FB8FF)),
-      ('بێ مۆبایل', counts[AppPresence.noPhone]!, const Color(0xFF8FA39A)),
+      ('بێ ئەپ', counts[AppPresence.noPhone]!, const Color(0xFF8FA39A)),
     ];
     return ProHero(
       padding: EdgeInsets.all(wide ? 16 : 14),
@@ -866,7 +873,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
       ('working', 'لە کاردا', attGreen),
       ('not', 'نەهاتوو', attRed),
       ('done', 'تەواوی کرد', Colors.blueGrey),
-      ('other', 'مۆڵەت / بێ مۆبایل', attBlue),
+      ('other', 'مۆڵەت / بێ ئەپ', attBlue),
     ];
     return _pillRow([
       for (final (k, label, c) in opts)
@@ -1025,7 +1032,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
       'working' => ('لە کاردایە • ${attTime(i.startedAt!)}', attGreen),
       'done' => ('تەواوی کرد', Colors.blueGrey),
       'not' => ('دەستی بە کار نەکردووە', attRed),
-      _ => (i.onLeave ? 'مۆڵەتی هەیە' : 'بێ مۆبایل', attBlue),
+      _ => (i.onLeave ? 'مۆڵەتی هەیە' : noAppLabel(i.phoneState).$1, attBlue),
     };
     final sel = _focus == i.workerId;
     final hasPos = i.lastLat != null;
@@ -1103,7 +1110,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
       ('working', 'لە کاردا', attGreen),
       ('not', 'نەهاتوو', attRed),
       ('done', 'تەواوی کرد', Colors.blueGrey),
-      ('other', 'مۆڵەت / بێ مۆبایل', attBlue),
+      ('other', 'مۆڵەت / بێ ئەپ', attBlue),
     ];
 
     return Directionality(
@@ -1316,10 +1323,11 @@ class _TrackingScreenState extends State<TrackingScreen> {
   // ── کارتی هەر کەسێک ──
   /// دەستی پێ نەکردووە (زۆرینە لە بەیانیدا): یەک ڕیزی کورت، نەک کارتێکی گەورەی بەتاڵ
   Widget _idlePerson(BuildContext context, DutyOverview i) {
+    final (noApp, noAppIcon) = noAppLabel(i.phoneState);
     final (IconData icon, String text, Color c) = i.onLeave
         ? (Icons.beach_access_rounded, 'مۆڵەتی هەیە', attBlue)
         : !i.hasPhone
-            ? (Icons.phone_disabled_rounded, 'بێ مۆبایل', AppColors.muted)
+            ? (noAppIcon, noApp, AppColors.muted)
             : (Icons.schedule_rounded, 'دەستی بە کار نەکردووە', attRed);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -1563,9 +1571,7 @@ extension on _TrackingScreenState {
         TrackAlert(g.gpsOff ? TrackAlertKind.gpsOff : TrackAlertKind.silent, g.name,
             workerId: g.workerId,
             team: _teamName(g.team),
-            detail: g.gpsOff
-                ? '${attClock(g.from)}${g.to == null ? ' تا ئێستا' : ' تا ${attClock(g.to!)}'} (${g.minutes} خولەک)${batteryNote(g.battery)}'
-                : '${g.minutes} خولەکە، دوایین ${attClock(g.from)}${batteryNote(g.battery, last: true)}'),
+            detail: gapDetail(g)),
       for (final m in _mismatch)
         TrackAlert(m.absentButCheckedIn ? TrackAlertKind.absentButStarted : TrackAlertKind.presentNoButton, m.name,
             workerId: m.workerId,

@@ -22,11 +22,13 @@ import 'dart:math';
 
 import 'package:battery_plus/battery_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import 'best_fix.dart';
 import 'device_id.dart';
@@ -56,6 +58,38 @@ class WorkerShift {
 /// ئەنجامی هەوڵی دەستپێکردن
 enum DutyStartResult { ok, gpsOff, denied, deniedForever, noHours, outsideHours, mockLocation }
 
+/// وەڵامی سێرڤەر بۆ کۆمەڵێک ڕووداو
+class DutyPosted {
+  const DutyPosted(this.n, [this.skipped = const []]);
+
+  /// ژمارەی وەرگیراوەکان. ‎-1: ئەکاونتی کرێکار نییە، ‎-2: ئەم مۆبایلە هی ئەم ئەکاونتە نییە، ‎-3: وێنەی سەرەکی پەسەند نەکراوە
+  final int n;
+
+  /// ئەوەی تۆمار نەکرا: {id, kind, session, reason}
+  final List<Map<String, dynamic>> skipped;
+}
+
+/// 🚫 دەستپێکردنێک کە سێرڤەر تۆماری نەکرد: کرێکار دەبێت بیزانێت، نەک وا بزانێت لە کاردایە
+class DutyRefusal {
+  const DutyRefusal({required this.reason, required this.at, this.shift = ''});
+
+  /// hours | no_hours | too_old | phase1 | other_session | error
+  final String reason;
+  final DateTime at;
+  final String shift;
+
+  Map<String, dynamic> toMap() => {'reason': reason, 'at': at.toIso8601String(), 'shift': shift};
+
+  static DutyRefusal? tryParse(String? json) {
+    try {
+      final m = jsonDecode(json ?? '') as Map;
+      return DutyRefusal(reason: '${m['reason']}', at: DateTime.parse('${m['at']}'), shift: '${m['shift'] ?? ''}');
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
 class DutyService extends ChangeNotifier {
   DutyService._();
 
@@ -79,10 +113,12 @@ class DutyService extends ChangeNotifier {
   static const _kGpsOff = 'duty.gpsoff';
   static const _kTrail = 'duty.trail';
   static const _kQuiet = 'duty.quiet';
+  static const _kRefused = 'duty.refused';
+  static const _kDone = 'duty.done';
 
   /// بۆ تاقیکردنەوە دەگۆڕدرێت
   @visibleForTesting
-  static Future<int> Function(List<Map<String, dynamic>> events) poster = _post;
+  static Future<DutyPosted> Function(List<Map<String, dynamic>> events) poster = _post;
 
   /// بۆ تاقیکردنەوە دەگۆڕدرێت: (ناوی فایل لە Storage، ڕێڕەوی فایل لە مۆبایل)
   @visibleForTesting
@@ -155,7 +191,24 @@ class DutyService extends ChangeNotifier {
   /// {id, at (کاتی پلان)، requested (کاتی داواکردن)، window، answered (bool)}
   List<Map<String, dynamic>> _checks = [];
 
+  /// دەستپێکردنەکانی ئەم ناردنە کە سێرڤەر ڕەتی کردنەوە: {دەوام: هۆکار}
+  final Map<String, DutyRefusal> _refusedStarts = {};
+
+  /// 🚫 دوایین دەستپێکردن کە تۆمار نەکرا (تا کرێکار «باشە» دادەگرێت یان دووبارە دەست پێ دەکات)
+  DutyRefusal? _refusal;
+  DutyRefusal? get refusal => _refusal;
+
+  /// سێرڤەر هیچ لەم مۆبایلە/ئەکاونتە وەرناگرێت: ‎-1 | -2 | -3 (بڕوانە [DutyPosted.n])؛ ٠ = ئاسایی
+  int _blocked = 0;
+  int get blocked => _blocked;
+
+  /// ئەو شەفتانەی ئەمڕۆ لەم مۆبایلەوە تەواو کراون: «2026-12-28|morning,evening»
+  String _done = '';
+
   bool get active => _session != null;
+
+  /// دەستی پێکردووە بەڵام GPS هێشتا هیچ شوێنێکی نەدۆزیوەتەوە
+  bool get searching => active && _needFix;
   String? get shift => _shift;
   DateTime? get startedAt => _startedAt;
   DateTime? get autoEndAt => _autoEndAt;
@@ -210,6 +263,8 @@ class DutyService extends ChangeNotifier {
     _lastSentAt = DateTime.tryParse(p.getString(_kSent) ?? '');
     _gpsOffSince = DateTime.tryParse(p.getString(_kGpsOff) ?? '');
     _quiet = p.getBool(_kQuiet) ?? false;
+    _refusal = DutyRefusal.tryParse(p.getString(_kRefused));
+    _done = p.getString(_kDone) ?? '';
     try {
       final t = jsonDecode(p.getString(_kTrail) ?? '{}') as Map;
       _trailSession = t['s'] as String?;
@@ -276,6 +331,8 @@ class DutyService extends ChangeNotifier {
     await p.setString(_kPhotos, jsonEncode(_photos));
     await p.setString(_kChecks, jsonEncode(_checks));
     await p.setBool(_kQuiet, _quiet);
+    await put(_kRefused, _refusal == null ? null : jsonEncode(_refusal!.toMap()));
+    await put(_kDone, _done.isEmpty ? null : _done);
     if (_workerId == null) {
       await p.remove(_kWorker);
     } else {
@@ -311,7 +368,10 @@ class DutyService extends ChangeNotifier {
     _approximate = quiet ? await PreciseLocation.isApproximate() : !await PreciseLocation.ensure();
     // شوێن پێش دروستکردنی دەوام: GPSی ساختە ڕێگەی پێ نادرێت
     final pos = await _currentPosition();
-    if (pos != null && pos.isMocked && _f.blockMockLocation) return DutyStartResult.mockLocation;
+    if (pos != null && pos.isMocked && _f.blockMockLocation) {
+      await _reportMock(shift, pos, now);
+      return DutyStartResult.mockLocation;
+    }
 
     _session = newId();
     _workerId = workerId;
@@ -323,13 +383,17 @@ class DutyService extends ChangeNotifier {
     _autoEndAt = shiftEnd(shift, now);
     _lastPointAt = null;
     _quiet = quiet;
+    _refusal = null;
     _checks = !quiet && _f.randomChecks ? planChecks(now, shiftEnd(shift, now), _f.randomChecksCount, Random()) : [];
     await _save();
     notifyListeners();
     if (_checks.isNotEmpty) unawaited(_askNotificationPermission());
 
     _needFix = pos == null;
-    await _enqueue('start', pos, now, extra: photoPath == null || faceScore == null ? null : {'face': faceScore});
+    await _enqueue('start', pos, now, extra: {
+      if (photoPath != null) 'face': ?faceScore,
+      if (quiet) 'quiet': true,
+    });
     _startTracking();
     unawaited(flush());
     return DutyStartResult.ok;
@@ -338,17 +402,36 @@ class DutyService extends ChangeNotifier {
   /// [reason]: ئەگەر کار پێش کات جێدەهێڵێت (sick | personal | other) و [note].
   Future<void> stop({bool auto = false, String? reason, String note = ''}) async {
     if (!active) return;
+    await _halt();
+    // کۆتایی خۆکار (دوای کاتی کار): بەبێ شوێن
+    final pos = auto || _afterWork(ServerClock.now()) ? null : await _currentPosition(timeout: const Duration(seconds: 10));
+    // ئەپەکە داخرابوو و دوای کۆتایی شەفت کرایەوە: کۆتایی کار کۆتایی شەفتەکەیە، نەک کاتی کردنەوە
+    final now = ServerClock.now(), end = _autoEndAt;
+    await _enqueue('end', pos, auto && end != null && end.isBefore(now) ? end : now,
+        extra: reason == null ? null : {'reason': reason, if (note.trim().isNotEmpty) 'note': note.trim()});
+    if (auto) debugPrint('⏹ duty ended automatically at shift end');
+    if (!_quiet) _markDone(_shift, _startedAt);
+    _forget();
+    await _save();
+    notifyListeners();
+    await flush();
+    // ئەگەر هێشتا شتێک ماوە، هەر خولەکێک هەوڵ دەدرێتەوە
+    _keepTrying();
+  }
+
+  /// گوێگرتن لە شوێن و کاتژمێرەکان ڕادەوەستێت
+  Future<void> _halt() async {
     await _stream?.cancel();
     _stream = null;
     await _gpsStatus?.cancel();
     _gpsStatus = null;
     _timer?.cancel();
     _timer = null;
-    // کۆتایی خۆکار (دوای کاتی کار): بەبێ شوێن
-    final pos = auto || _afterWork(ServerClock.now()) ? null : await _currentPosition(timeout: const Duration(seconds: 10));
-    await _enqueue('end', pos, ServerClock.now(),
-        extra: reason == null ? null : {'reason': reason, if (note.trim().isNotEmpty) 'note': note.trim()});
-    if (auto) debugPrint('⏹ duty ended automatically at shift end');
+    unawaited(_cancelAway());
+  }
+
+  /// دۆخی «لە کاردایە» پاک دەبێتەوە (ڕیزی ناردن وەک خۆی دەمێنێتەوە)
+  void _forget() {
     _session = null;
     _shift = null;
     _startedAt = null;
@@ -360,13 +443,178 @@ class DutyService extends ChangeNotifier {
     _gpsOffSince = null;
     _gpsWarnedAt = null;
     _approximate = false;
+    _needFix = false;
     _still.reset();
     _lastFixAt = null;
+  }
+
+  // ── کام شەفت؟ ─────────────────────────────────────────────────────
+
+  static String _day(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+
+  void _markDone(String? shift, DateTime? startedAt) {
+    if (shift == null || shift.isEmpty || startedAt == null) return;
+    final day = _day(startedAt);
+    final old = _done.startsWith('$day|') ? _done.substring(day.length + 1).split(',') : const <String>[];
+    _done = '$day|${{...old, shift}.join(',')}';
+  }
+
+  /// ئایا ئەم شەفتە ئەمڕۆ لەم مۆبایلەوە تەواو کراوە؟
+  bool doneToday(String shift) {
+    final day = _day(ServerClock.now());
+    return _done.startsWith('$day|') && _done.substring(day.length + 1).split(',').contains(shift);
+  }
+
+  /// ئەو شەفتانەی ئێستا دەکرێت دەستیان پێ بکرێت (یەک کاتژمێر پێش دەستپێک تا کۆتایی).
+  /// زیاتر لە یەک: دەبێت لە کرێکار بپرسرێت. ئەوەی ئەمڕۆ تەواوی کردووە لادەبرێت، مەگەر هیچی تر نەبێت.
+  List<WorkerShift> openShifts(List<WorkerShift> shifts, [DateTime? at]) {
+    final now = at ?? ServerClock.now();
+    final open = [for (final s in shifts) if (checkHours(s, now) == null) s];
+    final left = [for (final s in open) if (!doneToday(s.key)) s];
+    return left.isEmpty ? open : left;
+  }
+
+  // ── دەستپێکردنی تۆمارنەکراو ────────────────────────────────────────
+
+  /// 🛰 هەوڵی دەستپێکردن بە GPSی ساختە: دەوام دەست پێ ناکات، بەڵام هەوڵەکە بۆ سەرپەرشتیار دەچێت
+  Future<void> _reportMock(WorkerShift shift, Position pos, DateTime at) async {
+    _queue.add({
+      'id': newId(),
+      'kind': 'mock',
+      'shift': shift.key,
+      'at': at.toUtc().toIso8601String(),
+      'trusted': ServerClock.trusted,
+      'lat': pos.latitude,
+      'lng': pos.longitude,
+      'acc': double.parse(pos.accuracy.toStringAsFixed(1)),
+    });
     await _save();
     notifyListeners();
-    await flush();
-    // ئەگەر هێشتا شتێک ماوە، هەر خولەکێک هەوڵ دەدرێتەوە
-    _keepTrying();
+    unawaited(flush().then((_) => _keepTrying()));
+  }
+
+  /// وەڵامی سێرڤەر: ئەو دەستپێکردنانەی تۆمار نەکران. ئەگەر شتێکی تری هەمان دەوام وەرگیرا
+  /// (بۆ نموونە شوێنێک دوای کرانەوەی کاتی کار)، دەوامەکە لە سێرڤەر هەیە و کرێکار لە کاردایە.
+  void _noteSkipped(List<Map<String, dynamic>> batch, List<Map<String, dynamic>> skipped) {
+    final why = {for (final s in skipped) '${s['id']}': '${s['reason']}'};
+    for (final e in batch) {
+      final session = e['session'];
+      if (session == null) continue;
+      final reason = why['${e['id']}'];
+      if (reason == null) {
+        _refusedStarts.remove('$session');
+      } else if (e['kind'] == 'start') {
+        _refusedStarts['$session'] = DutyRefusal(
+          reason: e['quiet'] == true ? '' : reason,
+          at: DateTime.parse('${e['at']}').toLocal(),
+          shift: '${e['shift'] ?? ''}',
+        );
+      }
+    }
+  }
+
+  /// دەستپێکردنەکە تۆمار نەکرا و هیچی تری نەماوە: دوگمەکە دەگەڕێتەوە و هۆکارەکە بە کرێکار دەوترێت
+  Future<void> _settleRefused() async {
+    for (final MapEntry(key: session, value: r) in _refusedStarts.entries.toList()) {
+      if (_queue.any((e) => e['session'] == session)) continue;
+      _refusedStarts.remove(session);
+      _oldTrails.removeWhere((t) => t['s'] == session);
+      if (_trailSession == session) _trail = [];
+      if (_session == session) {
+        await _halt();
+        _forget();
+      }
+      if (r.reason.isNotEmpty) {
+        _refusal = r;
+        unawaited(refusedNotifier());
+      }
+      await _save();
+      notifyListeners();
+    }
+  }
+
+  /// کرێکار پەیامەکەی خوێندەوە
+  Future<void> dismissRefusal() async {
+    if (_refusal == null) return;
+    _refusal = null;
+    notifyListeners();
+    await _save();
+  }
+
+  /// بۆ تاقیکردنەوە دەگۆڕدرێت
+  static Future<void> Function() refusedNotifier = _notifyRefused;
+
+  static Future<void> _notifyRefused() async {
+    // ئەپەکە لەبەردەمیدایە: لە پەڕەکەدا دیارە
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) return;
+    try {
+      await _initNotifications();
+      await _notifications.show(
+        id: 10,
+        title: '🚫 دەستپێکردنەکەت تۆمار نەکرا',
+        body: 'ئەپەکە بکەرەوە، هۆکارەکە ببینە و دووبارە دەست پێ بکە.',
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails('duty', 'دەستپێکردنی کار', importance: Importance.max, priority: Priority.high),
+          iOS: DarwinNotificationDetails(presentSound: true),
+        ),
+      );
+    } catch (e) {
+      debugPrint('⚠️ refused notice: $e');
+    }
+  }
+
+  // ── ئەپەکە لە کاتی کاردا داخرا؟ ─────────────────────────────────────
+
+  /// تا ئەپەکە کار دەکات، ئاگادارییەکە بەردەوام دوا دەخرێت و هەرگیز دەرناکەوێت.
+  /// ئەگەر داخرا (لابردنی لە لیستی ئەپەکان، یان مۆبایلەکە کوژاندیەوە)، دوای ئەم ماوەیە دێت.
+  static const awayAfter = Duration(minutes: 15);
+  static const _awayRenew = Duration(minutes: 3);
+  DateTime? _awaySetAt;
+
+  /// بۆ تاقیکردنەوە دەگۆڕدرێت: کاتی دەرکەوتنی ئاگادارییەکە؛ null = لادەبرێت
+  static Future<void> Function(DateTime? at) awayNotifier = _notifyAway;
+
+  /// «هێشتا لێرەم»: ئاگادارییەکە دوا دەخرێت
+  void _stillHere() {
+    if (!active || _quiet) return;
+    final now = DateTime.now(), set = _awaySetAt;
+    if (set != null && now.difference(set).abs() < _awayRenew) return;
+    _awaySetAt = now;
+    final at = now.add(awayAfter);
+    // نزیکی کۆتایی شەفت پێویست ناکات
+    final left = _autoEndAt?.difference(ServerClock.now());
+    unawaited(awayNotifier(left != null && left <= awayAfter ? null : at));
+  }
+
+  /// هەمیشە: لەوانەیە ئاگادارییەکە لە کردنەوەی پێشووی ئەپەوە مابێتەوە
+  Future<void> _cancelAway() async {
+    _awaySetAt = null;
+    await awayNotifier(null);
+  }
+
+  static bool get _phone =>
+      !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
+
+  static Future<void> _notifyAway(DateTime? at) async {
+    if (!_phone) return;
+    try {
+      await _initNotifications();
+      await _notifications.cancel(id: 9);
+      if (at == null) return;
+      await _notifications.zonedSchedule(
+        id: 9,
+        title: '⏸ ئەپەکە لە کاتی کاردا داخرا',
+        body: 'ئەپەکە بکەرەوە تا تۆماری کارەکەت نەپچڕێت، و تا کۆتایی کار دایمەخە.',
+        scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails('duty', 'دەستپێکردنی کار', importance: Importance.max, priority: Priority.high),
+          iOS: DarwinNotificationDetails(presentSound: true),
+        ),
+      );
+    } catch (e) {
+      debugPrint('⚠️ away notice: $e');
+    }
   }
 
   /// ئایا ئێستا کاتی کاری ئەم شەفتەیە؟ null = بەڵێ؛ ئەگەرنا هۆکارەکە.
@@ -569,10 +817,12 @@ class DutyService extends ChangeNotifier {
     // یان شتێک لە ڕیزدا ماوە بۆ ناردن.
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(minutes: 1), (_) => _tick());
+    _stillHere();
   }
 
   Future<void> _tick() async {
     if (!active) return;
+    _stillHere();
     final now = ServerClock.now();
     if (_autoEndAt != null && now.isAfter(_autoEndAt!)) {
       await stop(auto: true);
@@ -889,6 +1139,7 @@ class DutyService extends ChangeNotifier {
     // 🔋 باتری لەگەڵ هەموو ڕووداوێک (دەستپێک، شوێن، کوژاندنەوەی لۆکەیشن، کۆتایی) —
     // سەرپەرشتیار دەبینێت کاتێک لۆکەیشن کوژایەوە یان ئینتەرنێت پچڕا باتری چەند بوو
     final bat = await batteryReader();
+    if (_session != session) return; // لەم ماوەیەدا دەوامەکە تەواو بوو
     // پاراستنی کۆتایی: دوای کاتی کار هەرگیز شوێن هەڵناگیرێت
     if (_afterWork(at)) {
       if (kind != 'end') return;
@@ -1001,19 +1252,25 @@ class DutyService extends ChangeNotifier {
       }
       while (_queue.isNotEmpty) {
         final batch = _queue.take(100).toList();
-        final n = await poster(batch);
-        if (n < 0) {
-          // -1: ئەکاونتی کرێکار نییە؛ -2: ئەم مۆبایلە هی ئەم ئەکاونتە نییە
-          debugPrint('⚠️ post_events refused ($n)');
+        final r = await poster(batch);
+        if (r.n < 0) {
+          debugPrint('⚠️ post_events refused (${r.n})');
+          if (_blocked != r.n) {
+            _blocked = r.n;
+            notifyListeners();
+          }
           break;
         }
+        _blocked = 0;
         final ids = {for (final e in batch) e['id']};
         _queue.removeWhere((e) => ids.contains(e['id']));
+        _noteSkipped(batch, r.skipped);
         _lastSentAt = ServerClock.now();
         unawaited(ServerClock.sync(force: false));
         await _save();
         notifyListeners();
       }
+      await _settleRefused();
       // دەوامەکە گەیشت: ئێستا ڕێڕەوەکەی
       if (_hasTrail && (!active || _oldTrails.isNotEmpty)) await _uploadTrail();
       _stopIfDone();
@@ -1030,10 +1287,24 @@ class DutyService extends ChangeNotifier {
     _timer = null;
   }
 
-  static Future<int> _post(List<Map<String, dynamic>> events) async {
-    final r = await Supabase.instance.client
-        .rpc('post_events', params: {'p_events': events, 'p_device': await DeviceId.get()});
-    return (r as num).toInt();
+  /// بۆ تاقیکردنەوە دەگۆڕدرێت
+  @visibleForTesting
+  static Future<Object?> Function(String name, Map<String, dynamic> params) rpc =
+      (name, params) => Supabase.instance.client.rpc(name, params: params);
+
+  static Future<DutyPosted> _post(List<Map<String, dynamic>> events) async {
+    final device = await DeviceId.get();
+    try {
+      final r = await rpc('post_events_detail', {'p_events': events, 'p_device': device}) as Map;
+      return DutyPosted((r['n'] as num).toInt(),
+          [for (final s in (r['skipped'] as List? ?? const [])) Map<String, dynamic>.from(s as Map)]);
+    } on PostgrestException catch (e) {
+      if (e.code != 'PGRST202') rethrow;
+      // سێرڤەری کۆن: تەنها ژمارەکە. هەوڵی GPSی ساختە لێی تێناگات و دەیکردە دەوام، بۆیە نانێردرێت
+      final known = [for (final e in events) if (e['kind'] != 'mock') e];
+      if (known.isEmpty) return const DutyPosted(0);
+      return DutyPosted((await rpc('post_events', {'p_events': known, 'p_device': device}) as num).toInt());
+    }
   }
 
   /// UUID v4
@@ -1072,6 +1343,11 @@ class DutyService extends ChangeNotifier {
     _checks = [];
     _workerId = null;
     _restored = false;
+    _refusedStarts.clear();
+    _refusal = null;
+    _blocked = 0;
+    _done = '';
+    _awaySetAt = null;
   }
 
   /// بۆ تاقیکردنەوە: ڕووداوێک بێ GPS زیاد دەکات
@@ -1101,6 +1377,14 @@ class DutyService extends ChangeNotifier {
   /// بۆ تاقیکردنەوە: کاتژمێری خولەکێک
   @visibleForTesting
   Future<void> debugTick(DateTime now) => _dueChecks(now);
+
+  /// بۆ تاقیکردنەوە: ڕووداوێک بێ شوێن
+  @visibleForTesting
+  Future<void> debugEvent(String kind) => _enqueue(kind, null, ServerClock.now());
+
+  /// بۆ تاقیکردنەوە: خولەکێکی تەواوی کار
+  @visibleForTesting
+  Future<void> debugMinute() => _tick();
 }
 
 /// 🧍 ناسینەوەی مۆبایلی وەستاو: ئەگەر هەموو شوێنەکان بۆ ماوەی [limit] لە بازنەیەکی ٦٠ مەتریدا بن

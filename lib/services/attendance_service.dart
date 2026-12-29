@@ -195,6 +195,7 @@ class AttRosterEntry {
     this.assignmentId,
     this.absentNote,
     this.job = 'worker',
+    this.phoneState,
   });
 
   final int workerId;
@@ -230,8 +231,11 @@ class AttRosterEntry {
   /// مۆڵەتی پەسەندکراوی هەیە (ئامادەنەبوون نییە)
   final bool onLeave;
 
-  /// مۆبایلی هەیە؟ (کرێکاری بەتەمەن بێ مۆبایل)
+  /// قۆناغی ١: مۆبایلی هەیە؟ قۆناغی ٢: خۆی دەستپێکردن تۆمار دەکات؟ (ئەگەر نا، لە لیستی چاودێردایە)
   final bool hasPhone;
+
+  /// بۆچی لە لیستی چاودێردایە: no_phone | no_account | no_login | no_photo | ready؛ null = نەزانراو
+  final String? phoneState;
 
   /// کاری پێش کات جێهێشتووە: کەی و بۆچی (sick | personal | other)
   final DateTime? endedEarlyAt;
@@ -253,6 +257,26 @@ class AttRosterEntry {
     assignmentId: (m['assignment_id'] as num?)?.toInt(),
     absentNote: m['absent_note'] as String?,
     job: '${m['job'] ?? 'worker'}',
+    phoneState: m['phone_state'] as String?,
+  );
+
+  /// هەمان کەس، ئێستا بە دەست وەک ئامادە تۆمار کراوە
+  AttRosterEntry asPresent() => AttRosterEntry(
+    workerId: workerId,
+    name: name,
+    phone: phone,
+    present: true,
+    startedAt: startedAt,
+    onLeave: onLeave,
+    hasPhone: hasPhone,
+    endedEarlyAt: endedEarlyAt,
+    endReason: endReason,
+    borrowedFrom: borrowedFrom,
+    lentTo: lentTo,
+    replacesName: replacesName,
+    assignmentId: assignmentId,
+    job: job,
+    phoneState: phoneState,
   );
 }
 
@@ -1418,7 +1442,11 @@ class DutyOverview {
     this.startBattery,
     this.lastBattery,
     this.lastBatteryAt,
+    this.phoneState,
   });
+
+  /// بۆچی خۆی دەست پێ ناکات (وەک [AttRosterEntry.phoneState])
+  final String? phoneState;
 
   /// 🔋 باتری لە دەستپێکردن و دوایین باتری ناردراو
   final int? startBattery;
@@ -1497,6 +1525,7 @@ class DutyOverview {
     startBattery: (m['start_battery'] as num?)?.toInt(),
     lastBattery: (m['last_battery'] as num?)?.toInt(),
     lastBatteryAt: DateTime.tryParse('${m['last_battery_at'] ?? ''}')?.toLocal(),
+    phoneState: m['phone_state'] as String?,
   );
 }
 

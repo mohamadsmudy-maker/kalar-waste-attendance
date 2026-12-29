@@ -681,10 +681,13 @@ Future<T?> attPickSheet<T>(
 }
 
 /// ✏️ چاودێر: داوای چاککردنی هاتوو/نەهاتوو بۆ سەرپەرشتیار. → هۆکار، یان null
-/// [nowPresent]: نیشانەی ئێستا؛ داواکە پێچەوانەکەیەتی.
-Future<String?> showCorrectionDialog(BuildContext context, {required String name, required bool nowPresent}) {
+/// [nowPresent]: نیشانەی ئێستا؛ داواکە پێچەوانەکەیەتی. [noButton]: دوگمەی کاری دانەگرتووە (ئامادەبوونی خۆکار)
+Future<String?> showCorrectionDialog(BuildContext context,
+    {required String name, required bool nowPresent, bool noButton = false}) {
   final c = TextEditingController();
-  const quick = ['بە هەڵە نیشانم کرد', 'دواتر هات', 'لە شوێنێکی تر کاری دەکرد'];
+  final quick = noButton
+      ? const ['مۆبایلەکەی کار ناکات', 'پاتریی نەما', 'دوگمەکەی لەبیر چوو']
+      : const ['بە هەڵە نیشانم کرد', 'دواتر هات', 'لە شوێنێکی تر کاری دەکرد'];
   Widget state(String label, bool present, {bool faded = false}) {
     final col = present ? attGreen : attRed;
     return Container(
@@ -723,8 +726,9 @@ Future<String?> showCorrectionDialog(BuildContext context, {required String name
             onPressed: ok ? () => Navigator.pop(ctx, c.text.trim()) : null,
           ),
           children: [
-            AttSheetFrame.info(
-                'کاتی ناردن تەواو بووە؛ گۆڕانکاری وەک پێشنیار دەچێت بۆ سەرپەرشتیار و دوای پەسەندکردن جێبەجێ دەبێت.'),
+            AttSheetFrame.info(noButton
+                ? 'دوگمەی دەستپێکردنی کاری دانەگرتووە. داواکە دەچێت بۆ سەرپەرشتیار و دوای پەسەندکردن وەک ئامادە تۆمار دەکرێت.'
+                : 'کاتی ناردن تەواو بووە؛ گۆڕانکاری وەک پێشنیار دەچێت بۆ سەرپەرشتیار و دوای پەسەندکردن جێبەجێ دەبێت.'),
             AttSheetFrame.label('گۆڕانکاری'),
             Row(children: [
               Expanded(child: state('ئێستا', nowPresent, faded: true)),
@@ -2246,7 +2250,7 @@ Widget leaveStatusChip(String status) {
 }
 
 /// دۆخی کرێکار بەپێی ئەپ (بۆ ڕەنگکردنی لیست):
-/// 🟢 هات (دوگمەی کاری داگرت) • 🔴 نەهات • 🔵 مۆڵەت • ⚪ بێ مۆبایل (بە چاو بپشکنە)
+/// 🟢 هات (دوگمەی کاری داگرت) • 🔴 نەهات • 🔵 مۆڵەت • ⚪ بێ ئەپ: بێ مۆبایل یان هێشتا ئامادە نییە (بە چاو بپشکنە)
 enum AppPresence { came, notCame, leave, noPhone }
 
 AppPresence appPresence({required bool onLeave, required bool hasPhone, required bool started}) {
@@ -2255,6 +2259,15 @@ AppPresence appPresence({required bool onLeave, required bool hasPhone, required
   if (!hasPhone) return AppPresence.noPhone;
   return AppPresence.notCame;
 }
+
+/// 📱 بۆچی ئەم کەسە خۆی دەست پێ ناکات (سێرڤەری کۆن هۆکارەکە نانێرێت: «بێ مۆبایل»)
+(String, IconData) noAppLabel(String? phoneState) => switch (phoneState) {
+      'no_account' => ('ئەکاونتی نییە', Icons.person_off_rounded),
+      'no_login' => ('نەچووەتە ژوورەوەی ئەپ', Icons.phonelink_off_rounded),
+      'no_photo' => ('وێنەی سەرەکی نییە', Icons.no_photography_rounded),
+      'ready' => ('ئەمجارە بە لیست', Icons.fact_check_rounded),
+      _ => ('بێ مۆبایل', Icons.phone_disabled_rounded),
+    };
 
 Color presenceColor(AppPresence p) => switch (p) {
       AppPresence.came => attGreen,
@@ -2278,7 +2291,7 @@ Widget presenceLegend(Map<AppPresence, int> counts) {
     item(AppPresence.came, 'هاتوون'),
     item(AppPresence.notCame, 'نەهاتوون'),
     item(AppPresence.leave, 'مۆڵەت'),
-    if ((counts[AppPresence.noPhone] ?? 0) > 0) item(AppPresence.noPhone, 'بێ مۆبایل'),
+    if ((counts[AppPresence.noPhone] ?? 0) > 0) item(AppPresence.noPhone, 'بێ ئەپ'),
   ]);
 }
 

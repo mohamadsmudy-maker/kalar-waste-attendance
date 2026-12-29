@@ -49,7 +49,7 @@ void main() {
     final sent = <Map<String, dynamic>>[];
     DutyService.poster = (events) async {
       sent.addAll(events);
-      return events.length;
+      return DutyPosted(events.length);
     };
     ServerClock.set(server);
     await duty.debugStartWithoutGps('morning');

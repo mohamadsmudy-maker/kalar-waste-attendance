@@ -42,7 +42,7 @@ void main() {
           arrived.add('${e['kind']}');
           events.add(Map.of(e));
         }
-        return list.length;
+        return DutyPosted(list.length);
       };
       DutyService.uploader = (name, path) async {
         needNet();

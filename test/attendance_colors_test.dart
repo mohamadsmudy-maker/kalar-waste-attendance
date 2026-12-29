@@ -49,7 +49,7 @@ void main() {
     expect(find.text('هاتوون 1'), findsOneWidget);
     expect(find.text('نەهاتوون 1'), findsOneWidget);
     expect(find.text('مۆڵەت 1'), findsOneWidget);
-    expect(find.text('بێ مۆبایل 1'), findsOneWidget);
+    expect(find.text('بێ ئەپ 1'), findsOneWidget);
     expect(find.textContaining('کەس ناکۆکن'), findsOneWidget, reason: 'کەریم did not come but is still marked present');
 
     await tester.tap(find.text('1 سوورەکە وەک ئامادەنەبوون نیشانە بکە'));

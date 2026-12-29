@@ -46,6 +46,35 @@ void main() {
     expect(popped, 'tab_accounts');
   });
 
+  testWidgets('who cannot start by phone, shifts without hours, teams without an area: each opens its page', (t) async {
+    ReadinessApi.load = () async => const [
+          ReadyItem('workers_no_login', 9, ['ئەحمەد']),
+          ReadyItem('workers_no_photo', 150, ['سارا']),
+          ReadyItem('shifts_no_hours', 1, ['کابیسە — ئێواران']),
+          ReadyItem('teams_no_area', 3, ['سەر جادە']),
+        ];
+    t.view.physicalSize = const Size(1200, 2600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final opened = <String?>[];
+    await t.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (c) => TextButton(
+          onPressed: () async => opened.add(await Navigator.of(c).push<String>(MaterialPageRoute(builder: (_) => const ReadinessScreen()))),
+          child: const Text('go'),
+        ),
+      ),
+    ));
+    for (final k in ['workers_no_login', 'workers_no_photo', 'shifts_no_hours', 'teams_no_area']) {
+      await t.tap(find.text('go'));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(Key('ready-fix-$k')));
+      await t.pumpAndSettle();
+    }
+    expect(opened, ['tab_accounts', 'faces', 'hours', 'areas']);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('card summarises what is left', (t) async {
     String? opened;
     await t.pumpWidget(MaterialApp(home: Scaffold(body: ReadinessCard(onOpen: (k) => opened = k))));

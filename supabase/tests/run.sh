@@ -38,3 +38,4 @@ run -f supabase/tests/39_round_250_test.sql
 run -f supabase/tests/40_track_keep_test.sql
 run -f supabase/tests/41_office_me_test.sql
 run -f supabase/tests/42_gas_vehicle_only_test.sql
+run -f supabase/tests/43_attendance_control_test.sql

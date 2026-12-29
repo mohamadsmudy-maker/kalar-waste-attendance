@@ -28,6 +28,7 @@ const List<(String, List<AlertKind>)> adminAlertGroups = [
   (
     'داواکاری و پەسەندکردن',
     [
+      ('review', 'هاتن بۆ سەیرکردن', 'درەنگ، دوور، کورت یان بێ شوێن؛ بڕیار لای تۆیە', Icons.rule_rounded, Color(0xFF2B57A8)),
       ('requests', 'داواکاریی چاودێران', 'زیادکردن، لابردن و چاککردنی ئامادەبوون', Icons.inbox_rounded, Color(0xFF2B57A8)),
       ('leaves', 'داوای مۆڵەت', 'چاوەڕێی پەسەندکردنن', Icons.event_busy_rounded, Color(0xFF2B57A8)),
       ('overtime', 'ئیزافی', 'ئیزافیی چاودێر بۆ پەسەندکردن', Icons.more_time_rounded, Color(0xFF2B57A8)),

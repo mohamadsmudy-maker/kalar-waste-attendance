@@ -15,6 +15,7 @@ import '../../services/push_service.dart';
 import '../../services/attendance_service.dart';
 import '../../services/backup_service.dart';
 import '../../services/digits.dart';
+import '../../services/duty_review.dart';
 import '../../services/features.dart';
 import '../../services/guides_pdf.dart';
 import '../../services/ops_service.dart';
@@ -92,7 +93,81 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     }
   }
 
+  /// 📱 چەند کەس ئێستا دەتوانن بە مۆبایل دەست پێ بکەن (null = نەزانرا: پرسیارەکە بێ ژمارە دەکرێت)
+  Future<PhoneReady?> _ready([String? team]) async {
+    try {
+      return await DutyReviewApi.ready(team).timeout(const Duration(seconds: 8));
+    } catch (e) {
+      debugPrint('⚠️ phone ready: $e');
+      return null;
+    }
+  }
+
+  /// پرسیارێک پێش هەڵکردنی دەستپێکردنی کرێکار، لەگەڵ ژمارەی ئامادەکان ([others]: چی بەسەر ئەوانی تردا دێت)
+  Future<bool> _askReady(String title, String text, String action, PhoneReady? r,
+      {String others = 'ئەوانی تر هێشتا ئامادە نین'}) async {
+    final missing = [
+      if (r != null) ...[
+        if (r.noPhone > 0) '${r.noPhone} بێ مۆبایل',
+        if (r.noAccount > 0) '${r.noAccount} بێ ئەکاونت',
+        if (r.noLogin > 0) '${r.noLogin} نەچوونەتە ژوورەوەی ئەپ',
+        if (r.noPhoto > 0) '${r.noPhoto} بێ وێنەی سەرەکی',
+      ],
+    ];
+    final few = r != null && r.ready * 2 < r.people;
+    return await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AttAlert(
+            title: Text(title),
+            content: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(text),
+                if (r != null && r.people > 0) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    key: const Key('phone-ready'),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: (few ? attOrange : attGreen).withValues(alpha: .1),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text('ئێستا ${r.ready} لە ${r.people} کەس ئامادەن',
+                          style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.fg(few ? attOrange : attGreen))),
+                      const SizedBox(height: 8),
+                      ProMeter(r.ready / r.people, color: few ? attOrange : attGreen, height: 6),
+                      if (missing.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text('$others: ${missing.join('، ')}.',
+                            style: TextStyle(fontSize: AppText.sm, height: 1.55, color: AppColors.muted)),
+                      ],
+                    ]),
+                  ),
+                ],
+              ]),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نا')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(action)),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
   Future<void> _setTeamPhase(AttTeam t, bool on) async {
+    if (on) {
+      setState(() => _teamBusy.add(t.key));
+      final r = await _ready(t.key);
+      if (!mounted) return;
+      setState(() => _teamBusy.remove(t.key));
+      final ok = await _askReady(
+          '«${t.name}» بچێتە قۆناغی 2؟',
+          'کرێکار و شۆفێرەکانی ئەم تیمە لە ئەپەکەی خۆیانەوە «دەستپێکردنی کار» دادەگرن.',
+          'چوونە قۆناغی 2',
+          r);
+      if (!ok || !mounted) return;
+    }
     setState(() => _teamBusy.add(t.key));
     try {
       await AttendanceService.setTeamPhase2(t.key, on);
@@ -259,22 +334,19 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
   bool _phaseSaving = false;
 
   Future<void> _setPhase(bool phase2) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AttAlert(
-        title: Text(phase2 ? 'چوونە قۆناغی دووەم؟' : 'گەڕانەوە بۆ قۆناغی یەکەم؟'),
-        content: Text(phase2
+    setState(() => _phaseSaving = true);
+    final r = phase2 ? await _ready() : null;
+    if (!mounted) return;
+    setState(() => _phaseSaving = false);
+    final ok = await _askReady(
+        phase2 ? 'چوونە قۆناغی دووەم؟' : 'گەڕانەوە بۆ قۆناغی یەکەم؟',
+        phase2
             ? 'کرێکار و شۆفێرەکان لە ئەپەکەی خۆیانەوە دوگمەی «دەستپێکردنی کار» دادەگرن '
-                '(سێلفی، شوێن، پشکنین). چاودێر هێشتا ئامادەنەبوون دەنێرێت و ڕەنگی «هاتوو/نەهاتوو» دەبینێت.\n\n'
-                'پێش ئەمە دڵنیابە هەمووان ئەپەکەیان دامەزراندووە و ئەکاونتیان هەیە.'
-            : 'دوگمەی کار لە ئەپی کرێکاران لادەبرێت. تەنها چاودێر ئەوانەی نەهاتوون نیشانە دەکات و دەینێرێت.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نا')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(phase2 ? 'چوونە قۆناغی دووەم' : 'گەڕانەوە بۆ قۆناغی یەکەم')),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
+                '(سێلفی، شوێن، پشکنین). چاودێر هێشتا ئامادەنەبوون دەنێرێت و ڕەنگی «هاتوو/نەهاتوو» دەبینێت.'
+            : 'دوگمەی کار لە ئەپی کرێکاران لادەبرێت. تەنها چاودێر ئەوانەی نەهاتوون نیشانە دەکات و دەینێرێت.',
+        phase2 ? 'چوونە قۆناغی دووەم' : 'گەڕانەوە بۆ قۆناغی یەکەم',
+        r);
+    if (!ok || !mounted) return;
     setState(() => _phaseSaving = true);
     try {
       final r = await FeatureService.save({'self_attendance': phase2});
@@ -292,28 +364,25 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
     }
   }
 
-  /// 📱 قۆناغی ٢: ئامادەبوونی خۆکاری خاوەن مۆبایل
+  /// 📱 قۆناغی ٢: ئامادەبوونی خۆکار بە دوگمەی کار
   bool _autoSaving = false;
 
   Future<void> _setPhoneAuto(bool on) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AttAlert(
-        title: Text(on ? 'ئامادەبوونی خۆکاری خاوەن مۆبایل؟' : 'گەڕانەوە بۆ ناردنی چاودێر؟'),
-        content: Text(on
-            ? 'کرێکار و شۆفێری خاوەن مۆبایل کاتێک گەیشتنە لای چاودێر و دوگمەی «دەستپێکردنی کار»یان داگرت، ئامادە تۆمار دەکرێن. '
-                'ئەوەی تا کۆتایی شەفت دوگمەکەی دانەگرێت، خۆکار ئامادەنەبوو دەبێت.\n\n'
-                'چاودێر تەنها بێ مۆبایلەکان و خۆی دەنێرێت. ئەمە لە شەفتی داهاتووەوە دەست پێدەکات.\n\n'
-                '⚠️ پێش ئەمە دڵنیابە هەموو خاوەن مۆبایلەکان ئەپەکەیان هەیە و دەزانن دوگمەکە دابگرن، '
-                'و ئەوانەی مۆبایلیان نییە لە پرۆفایلەکەیان «مۆبایلی زیرەک» ناچالاک کراوە.'
-            : 'چاودێر دووبارە ئامادەبوونی هەمووان دەنێرێت، و ئامادەنەبوونی خۆکار ناوەستێت.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نا')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(on ? 'هەڵکردن' : 'گەڕانەوە')),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
+    setState(() => _autoSaving = true);
+    final r = on ? await _ready() : null;
+    if (!mounted) return;
+    setState(() => _autoSaving = false);
+    final ok = await _askReady(
+        on ? 'ئامادەبوونی خۆکار بە دوگمەی کار؟' : 'گەڕانەوە بۆ ناردنی چاودێر؟',
+        on
+            ? 'ئەوەی ئەپەکەی ئامادەیە، کاتێک دوگمەی «دەستپێکردنی کار» دادەگرێت ئامادە تۆمار دەکرێت. '
+                'ئەگەر تا کۆتایی شەفت دایینەگرێت، خۆکار ئامادەنەبوو دەبێت و مووچەی ئەو ڕۆژەی پێ نادرێت.\n\n'
+                'هەموو کەسی تر وەک ئێستا بە لیستی چاودێر دەنێردرێت. ئەمە لە شەفتی داهاتووەوە دەست پێدەکات.'
+            : 'چاودێر دووبارە ئامادەبوونی هەمووان دەنێرێت، و کەس خۆکار ئامادەنەبوو نابێت.',
+        on ? 'هەڵکردن' : 'گەڕانەوە',
+        r,
+        others: 'ئەوانی تر لە لیستی چاودێردا دەمێننەوە');
+    if (!ok || !mounted) return;
     setState(() => _autoSaving = true);
     try {
       final r = await FeatureService.setPhoneAuto(on);
@@ -396,8 +465,8 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
               ProSwitchTile(
                 switchKey: const Key('phone-auto-switch'),
                 icon: _autoSaving ? Icons.hourglass_top_rounded : Icons.phone_android_rounded,
-                title: 'خاوەن مۆبایل خۆی ئامادە دەبێت',
-                subtitle: 'بە دوگمەی «دەستپێکردنی کار». چاودێر تەنها بێ مۆبایلەکان و خۆی دەنێرێت.',
+                title: 'ئامادەبوون خۆکار بێت بە دوگمەی کار',
+                subtitle: 'تەنها بۆ ئەوانەی ئەپەکەیان ئامادەیە. هەموو کەسی تر لە لیستی چاودێردا دەمێننەوە.',
                 value: _values?['phone_auto_attendance'] == true,
                 onChanged: _autoSaving ? null : _setPhoneAuto,
               ),
@@ -624,6 +693,10 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       Icons.phone_android_rounded),
                   _Sub(_number('stationary_minutes', 'دوای چەند خولەک وەستان', 'خولەک', 10, 120,
                       enabled: v['stationary_check'] == true, step: 5)),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: _number('late_minutes', 'دوای چەند خولەک «درەنگ»ە؟ (بۆ «پێداچوونەوەی هاتن»)', 'خولەک', 5, 240, step: 5),
+                  ),
                 ], keys: const ['random_checks', 'stationary_check']),
         _G(Icons.person_rounded, 'ئەپی کرێکار: مۆڵەت و پارە', [
                   _switch('leave_requests', 'داوای مۆڵەت لە ئەپی کرێکار',

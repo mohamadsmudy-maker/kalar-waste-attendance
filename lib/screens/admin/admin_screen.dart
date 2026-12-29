@@ -59,6 +59,7 @@ import 'admin_profile_screen.dart';
 import '../action_sheet.dart';
 import 'backup_screen.dart';
 import 'control_tab.dart';
+import 'duty_review_screen.dart';
 import 'exchange_rate_card.dart';
 import 'fine_reasons_card.dart';
 import 'holidays_card.dart';
@@ -71,6 +72,7 @@ import 'excel_lists_panel.dart';
 import 'staff_import_screen.dart';
 import '../../services/import_lists.dart';
 import 'stats_tab.dart';
+import 'team_area_screen.dart';
 import '../reports/people_report_screens.dart';
 import '../../services/store_report.dart' show ReportRange, ReportSpan;
 import 'readiness_screen.dart';
@@ -211,6 +213,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _goTab(_swaps);
       case 'expiring':
         _push(ExpiringDocsScreen(teams: _teams ?? const [], shifts: _shifts));
+      case 'review':
+        _openExtra(_review);
+      case 'hours':
+        _goTab(9);
+      case 'areas':
+        _push(TeamAreaScreen(teams: _teams ?? const []));
       default:
         _openMap();
     }
@@ -388,12 +396,17 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   int get _accountAsks => (_alerts?.counts['accounts'] ?? 0) + (_alerts?.counts['devices'] ?? 0);
   int get _facesWaiting => _alerts?.counts['faces'] ?? 0;
   int get _swapsWaiting => _alerts?.counts['swaps'] ?? 0;
+  int get _reviewWaiting => _alerts?.counts['review'] ?? 0;
 
   /// بەشەکانی دەرەوەی تابەکان (پەڕەی جیا دەکەنەوە)
   static const _store = -1, _workshop = -2, _reports = -3, _gas = -4, _places = -5, _shiftWork = -6, _announce = -7, _map = -8;
 
   /// کورتەڕێکانی «سیستەم»: بۆ بەشێکی ناوەوە دەچن (ئەکاونت، وێنەی سەرەکی) یان پەڕەیەک (Excel)
   static const _accountsLink = -9, _facesLink = -10, _excelLists = -11;
+
+  /// 👁 هاتنی نائاسایی کە چاوەڕێی بڕیارە. کۆمپیوتەر: لیستی لای ڕاست؛ مۆبایل: ☰ و «ئاگادارییەکان»
+  /// (خشتەی ماڵەوە 4 بە 4 پڕە و نەخشە لە کۆتاییەکەیەتی)
+  static const _review = -12;
 
   /// گرووپی بەشەکان، بۆ ئەوەی هەر شتێک بە ئاسانی بدۆزرێتەوە و تێکەڵ نەبن
   /// ڕیز: کاری ڕۆژانە ← کارمەندان ← مووچە ← ئۆتۆمبێل ← ڕێکخستنی سیستەم
@@ -408,6 +421,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     (Icons.warehouse_rounded, 'مەخزەن', 0, _store),
     (Icons.local_gas_station_rounded, 'گاز', 0, _gas),
     (Icons.car_repair_rounded, 'وەرشە', 0, _workshop),
+    (Icons.rule_rounded, 'پێداچوونەوەی هاتن', _reviewWaiting, _review),
     (Icons.campaign_rounded, 'ئاگاداری', 0, _announce),
     (Icons.share_location_rounded, 'شوێنی کارکردن', 0, _places),
     (Icons.more_time_rounded, 'کۆنترۆڵی شەفت', 0, _shiftWork),
@@ -431,12 +445,15 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _announce => AnnouncementsScreen(teams: _teams ?? const []),
         _places => const WorkPlacesScreen(),
         _shiftWork => const ShiftWorkScreen(),
+        _review => DutyReviewScreen(teams: _teams ?? const [], shifts: _shifts),
         _map => TrackingScreen(teams: _teams ?? const [], isAdmin: true),
         _excelLists => const ExcelListsScreen(),
         _ => const WorkshopScreen(admin: true),
       },
       name: name,
     );
+    // ژمارەی چاوەڕوانەکان دوای بڕیارەکان
+    if (i == _review && mounted) await _reloadAlerts();
   }
 
   /// لیستی لای ڕاست: پەڕەیەکی هەژمار یان ڕێکخستن
@@ -521,7 +538,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           menu: [
         for (final (i, (icon, label, n)) in _sections.indexed)
           if (i != 0 && !_hidden.contains(i)) (icon, label, n, i),
-        ..._extras,
+        for (final e in _extras) if (e.$4 != _review) e,
       ])),
       _SubTabs(
         sub: _subs[1]!,
@@ -680,12 +697,17 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                 SheetSection('کرێکاران', [
                   if (_teams?.isNotEmpty ?? false)
                     const SheetAction('map', Icons.map_rounded, 'نەخشەی کرێکاران', color: Color(0xFF2B6CB0)),
+                  const SheetAction('review', Icons.rule_rounded, 'پێداچوونەوەی هاتن', color: Color(0xFFC25E00)),
                   const SheetAction('faces', Icons.face_retouching_natural_rounded, 'وێنەی سەرەکی',
                       color: Color(0xFFB7791F)),
                 ]),
               ],
-              counts: () => {'faces': _facesWaiting},
-              onSelect: (v) => v == 'map' ? _openMap() : _openFaces(),
+              counts: () => {'faces': _facesWaiting, 'review': _reviewWaiting},
+              onSelect: (v) => switch (v) {
+                'map' => _openMap(),
+                'review' => _openExtra(_review),
+                _ => _openFaces(),
+              },
               onAccount: _openMyProfile,
               settings: SettingsRole.admin,
               help: const [HelpRole.admin],
@@ -745,7 +767,10 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       _AdminSidebar(
         sections: _sections,
         // ئەکاونت لە ناو «کارمەندان» ی هەمان لیستە؛ لێرە جێی نییە
-        groups: [for (final (t, ids) in _groups) (t, [for (final i in ids) if (i != _accountsLink) i])],
+        groups: [
+          for (final (t, ids) in _groups)
+            (t, [for (final i in ids) if (i != _accountsLink) ...[i, if (i == 1) _review]]),
+        ],
         extras: _extras,
         watch: _watch,
         onTab: _goTab,
@@ -894,6 +919,8 @@ class _AdminSidebar extends StatelessWidget {
                     height: height,
                     icon: e.$1,
                     label: e.$2,
+                    // ئەوانی تر لە ژمارەی «داواکاری»دا هەن
+                    badge: i == _AdminAttendanceScreenState._review ? e.$3 : 0,
                     active: watch.open == i,
                     onTap: () => onExtra?.call(i)),
       ],

@@ -63,12 +63,15 @@ import '../../widgets/app_window.dart';
 import '../../widgets/min_box.dart';
 
 class WorkerHome extends StatefulWidget {
-  const WorkerHome({super.key, required this.me, this.onRefresh});
+  const WorkerHome({super.key, required this.me, this.onRefresh, this.onRenew});
 
   final AppUser me;
 
   /// بارکردنەوەی زانیارییەکان (بۆ نموونە دوای ناردنی وێنەی سەرەکی)
   final Future<void> Function()? onRefresh;
+
+  /// هەمان شت بەبێ سپلاش: کاتی کار و سویچەکان لە شوێنی خۆیان نوێ دەبنەوە
+  final Future<void> Function()? onRenew;
 
   /// بۆ تاقیکردنەوە: کەرەستەکانی «ئەکاونتەکەم»
   @visibleForTesting
@@ -139,6 +142,7 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
     if (FeatureService.current.value.attendancePoint) {
       unawaited(AttendancePointService.mine().then((_) {}, onError: (Object _) {}));
     }
+    DutyService.instance.addListener(_onDuty);
     DutyService.instance.restore();
     _loadVehicle();
     // ئاڵوگۆڕەکە کاتێک پەسەند دەکرێت کە ئەپەکە لە پشتەوەیە
@@ -157,9 +161,19 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
 
   @override
   void dispose() {
+    DutyService.instance.removeListener(_onDuty);
     _life.dispose();
     WorkerNotices.stop();
     super.dispose();
+  }
+
+  /// 🚫 سێرڤەر دەستپێکردنێکی تۆمار نەکرد: لەوانەیە کاتی کار یان قۆناغەکە لەو کاتەوە گۆڕابێت
+  DutyRefusal? _seenRefusal;
+  void _onDuty() {
+    final r = DutyService.instance.refusal;
+    if (identical(r, _seenRefusal)) return;
+    _seenRefusal = r;
+    if (r != null) unawaited(widget.onRenew?.call());
   }
 
   Future<void> _loadStoreKeeper() async {
@@ -359,7 +373,7 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
             // (ئەگەر دەوامێکی کراوەی پێشووی هەبێت، هێشتا دەتوانێت کۆتایی پێبهێنێت)
             ListenableBuilder(
               listenable: Listenable.merge([FeatureService.current, DutyService.instance]),
-              builder: (context, _) {
+              builder: (context, _) => DutyRefusalNote(child: () {
                 final f = FeatureService.current.value;
                 if (!f.selfAttendance && !widget.me.selfAttendance && !DutyService.instance.active) {
                   if (office) {
@@ -376,7 +390,7 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
                 return f.faceReference && widget.me.workerFaceStatus != 'approved'
                     ? FaceRefGate(me: widget.me, onRefresh: widget.onRefresh)
                     : DutyPanel(me: widget.me);
-              },
+              }()),
             ),
             if (_drives)
               MyVehiclesTab(
@@ -962,6 +976,77 @@ class FaceRefGateState extends State<FaceRefGate> {
 }
 
 // ═══════════════════════════════════════════════════════════════════
+// دەستپێکردنی تۆمارنەکراو
+// ═══════════════════════════════════════════════════════════════════
+/// 🚫 بۆچی دەستپێکردنەکە تۆمار نەکرا، و کرێکار چی بکات
+String refusalText(DutyRefusal r) => switch (r.reason) {
+      'hours' => 'لە دەرەوەی کاتی کار بوو. کاتی کارەکەت لەم پەڕەیەدا ببینە و لە کاتی خۆیدا دووبارە دەست پێ بکە.',
+      'no_hours' => 'کاتی کاری ئەم شەفتە دیاری نەکراوە. پەیوەندی بە بەڕێوەبەرەوە بکە.',
+      'too_old' => 'زیاتر لە 7 ڕۆژ بێ ئینتەرنێت مایەوە. پەیوەندی بە چاودێرەکەتەوە بکە.',
+      'phase1' => 'ئێستا چاودێرەکەت ئامادەبوون تۆمار دەکات؛ پێویست ناکات دەست پێ بکەیت.',
+      _ => 'هەڵەیەک ڕوویدا. دووبارە دەست پێ بکە.',
+    };
+
+String refusalTitle(DutyRefusal r, [DateTime? today]) {
+  final now = today ?? ServerClock.now();
+  final same = r.at.year == now.year && r.at.month == now.month && r.at.day == now.day;
+  return 'دەستپێکردنی ${same ? '' : '${AttendanceService.dmy(r.at)}، '}${attClock(r.at)} تۆمار نەکرا';
+}
+
+/// سێرڤەر هیچ لەم مۆبایلە وەرناگرێت ([DutyService.blocked])
+String blockedText(int code) => switch (code) {
+      -2 => 'ئەم مۆبایلە هی ئەکاونتەکەت نییە، بۆیە کارەکەت تۆمار نابێت. پەیوەندی بە بەڕێوەبەرەوە بکە.',
+      -3 => 'وێنەی سەرەکیت هێشتا پەسەند نەکراوە. کە پەسەند کرا، کارەکەت خۆکار دەنێردرێت.',
+      _ => 'ئەم ئەکاونتە هی کارمەند نییە، بۆیە کارەکەت تۆمار نابێت. پەیوەندی بە بەڕێوەبەرەوە بکە.',
+    };
+
+/// پەیامەکە لەسەر هەر شاشەیەکی «کار» دەمێنێتەوە تا کرێکار دەیخوێنێتەوە
+/// (لەوانەیە وەڵامی سێرڤەر کاتژمێرێک دواتر بێت، کە ئینتەرنێت گەڕایەوە)
+class DutyRefusalNote extends StatelessWidget {
+  const DutyRefusalNote({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: DutyService.instance,
+        builder: (context, _) {
+          final r = DutyService.instance.refusal;
+          return Column(children: [
+            if (r != null && !DutyService.instance.active)
+              Container(
+                key: const Key('duty-refused'),
+                margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+                decoration: BoxDecoration(
+                  color: attRed.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(color: attRed.withValues(alpha: 0.45)),
+                ),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.error_outline_rounded, color: AppColors.fg(attRed)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(refusalTitle(r), style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.fg(attRed))),
+                      const SizedBox(height: 2),
+                      Text(refusalText(r), style: const TextStyle(fontSize: AppText.sm)),
+                    ]),
+                  ),
+                  TextButton(
+                    key: const Key('duty-refused-ok'),
+                    onPressed: DutyService.instance.dismissRefusal,
+                    child: const Text('باشە'),
+                  ),
+                ]),
+              ),
+            Expanded(child: child),
+          ]);
+        },
+      );
+}
+
+// ═══════════════════════════════════════════════════════════════════
 // دوگمەی کار
 // ═══════════════════════════════════════════════════════════════════
 /// دوگمەی کار و زانیارییەکانی (بۆ کرێکار و چاودێر)
@@ -1001,35 +1086,23 @@ class DutyPanelState extends State<DutyPanel> {
 
   DutyService get _duty => DutyService.instance;
 
-  /// شەفتی ئێستا: ئەگەر کاتی کار دانرابێت، ئەوەی ئێستا لە ماوەکەیدایە؛ ئەگەر نا یەکەم.
-  WorkerShift? _guessShift() {
+  /// ئەو شەفتانەی ئێستا کاتیانە؛ یان تاکە شەفتەکەی
+  List<WorkerShift> _shiftsNow() {
     final shifts = widget.me.workerShifts;
-    if (shifts.isEmpty) return null;
-    final now = TimeOfDay.fromDateTime(ServerClock.now());
-    final mins = now.hour * 60 + now.minute;
-    int? m(String hhmm) {
-      final p = hhmm.split(':');
-      return p.length == 2 ? int.tryParse(p[0])! * 60 + int.tryParse(p[1])! : null;
-    }
-
-    for (final s in shifts) {
-      final a = m(s.start), b = m(s.end);
-      if (a == null || b == null) continue;
-      // یەک کاتژمێر پێش دەستپێک ڕێگە دەدرێت
-      final inside = a <= b ? mins >= a - 60 && mins <= b : mins >= a - 60 || mins <= b;
-      if (inside) return s;
-    }
-    return shifts.length == 1 ? shifts.first : null;
+    final open = _duty.openShifts(shifts);
+    return open.isEmpty && shifts.length == 1 ? shifts : open;
   }
 
   Future<void> _start() async {
-    var shift = _guessShift();
     final shifts = widget.me.workerShifts;
+    final open = _shiftsNow();
+    var shift = open.length == 1 ? open.first : null;
     if (shift == null && shifts.length > 1) {
+      // دوو شەفت پێکەوە کراوەن (یان هیچیان): خۆکار یەکێک هەڵنابژێردرێت
       shift = await attPickSheet<WorkerShift>(context,
           title: 'کام شەفت؟',
           icon: Icons.schedule_rounded,
-          options: [for (final s in shifts) (s, s.name, attShiftHours(s))]);
+          options: [for (final s in open.isEmpty ? shifts : open) (s, s.name, attShiftHours(s))]);
     }
     shift ??= shifts.isEmpty ? const WorkerShift(key: '', name: 'کار') : null;
     if (shift == null || !mounted) return;
@@ -1083,11 +1156,30 @@ class DutyPanelState extends State<DutyPanel> {
           await Future<void>.delayed(const Duration(milliseconds: 250));
         }
         if (!mounted) return;
+        // سێرڤەر تۆماری نەکرد: دوگمەکە گەڕاوەتەوە و هۆکارەکە دەوترێت
+        if (_duty.refusal case final no? when !_duty.active) {
+          await showDialog<void>(
+            context: context,
+            builder: (c) => AttAlert(
+              icon: Icon(Icons.error_outline_rounded, color: AppColors.fg(attRed), size: 40),
+              title: Text(refusalTitle(no)),
+              content: Text(refusalText(no)),
+              actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('باشە'))],
+            ),
+          );
+          return;
+        }
+        if (_duty.blocked != 0) {
+          attSnack(context, blockedText(_duty.blocked), ok: false);
+          return;
+        }
         attSnack(
           context,
-          _duty.pending == 0
-              ? 'دەستت بە کار کرد ✅ شوێنەکەت نێردرا'
-              : 'دەستت بە کار کرد ✅ ئینتەرنێت نییە: هەموو شتێک لە مۆبایلەکەت هەڵدەگیرێت و کە ئینتەرنێت هات خۆکار دەنێردرێت',
+          _duty.pending > 0
+              ? 'دەستت بە کار کرد ✅ ئینتەرنێت نییە: هەموو شتێک لە مۆبایلەکەت هەڵدەگیرێت و کە ئینتەرنێت هات خۆکار دەنێردرێت'
+              : _duty.searching
+                  ? 'دەستت بە کار کرد ✅ GPS هێشتا شوێنەکەتی نەدۆزیوەتەوە؛ بڕۆ شوێنێکی کراوە'
+                  : 'دەستت بە کار کرد ✅ شوێنەکەت نێردرا',
         );
         // 🔋 با مۆبایلەکە ئەپەکە لە پشتەوە نەکوژێنێت
         unawaited(BatteryGuard.askIfNeeded(context));
@@ -1317,6 +1409,24 @@ class DutyPanelState extends State<DutyPanel> {
                   ]),
                 ),
               ),
+            if (on && _duty.blocked != 0)
+              Card(
+                key: const Key('duty-blocked'),
+                elevation: 0,
+                color: attRed.withValues(alpha: 0.1),
+                margin: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(children: [
+                    Icon(Icons.phonelink_lock_rounded, color: AppColors.fg(attRed)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(blockedText(_duty.blocked),
+                          style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.fg(attRed))),
+                    ),
+                  ]),
+                ),
+              ),
             if (on && _duty.gpsOffSince != null)
               Card(
                 elevation: 0,
@@ -1398,7 +1508,7 @@ class DutyPanelState extends State<DutyPanel> {
   Widget _hoursCard(bool on) {
     final shifts = widget.me.workerShifts;
     if (shifts.isEmpty) return const SizedBox.shrink();
-    final current = on ? shifts.where((s) => s.key == _duty.shift).firstOrNull : _guessShift();
+    final current = on ? {?_duty.shift} : {for (final s in _shiftsNow()) s.key};
     final now = ServerClock.now();
     final nowMin = now.hour * 60 + now.minute;
 
@@ -1409,9 +1519,10 @@ class DutyPanelState extends State<DutyPanel> {
         return left.isNegative ? 'کاتی کار تەواو بوو' : 'ماوە بۆ تەواوبوون: ${attDuration(left)}';
       }
       if (on || a == null || b == null) return null;
+      if (_duty.doneToday(s.key)) return 'ئەمڕۆ تەواو بوو';
       if (nowMin < a) return 'دەست پێدەکات دوای ${attDuration(Duration(minutes: a - nowMin))}';
       if (a <= b && nowMin > b) return 'ئەمڕۆ تەواو بوو';
-      if (s.key == current?.key) return 'ئێستا کاتی کارە';
+      if (current.contains(s.key)) return 'ئێستا کاتی کارە';
       return null;
     }
 
@@ -1439,7 +1550,7 @@ class DutyPanelState extends State<DutyPanel> {
           for (var i = 0; i < shifts.length; i++) ...[
             if (i > 0) Divider(height: 22, color: AppColors.line) else const SizedBox(height: 12),
             Row(children: [
-              if (shifts[i].key == current?.key)
+              if (current.contains(shifts[i].key))
                 Container(
                   width: 8,
                   height: 8,
@@ -1470,7 +1581,7 @@ class DutyPanelState extends State<DutyPanel> {
               Row(children: [
                 Flexible(child: _timeBox('دەستپێکردن', shifts[i].start)),
                 const SizedBox(width: 12),
-                Expanded(child: _ShiftTrack(progress: progress(shifts[i]), active: shifts[i].key == current?.key)),
+                Expanded(child: _ShiftTrack(progress: progress(shifts[i]), active: current.contains(shifts[i].key))),
                 const SizedBox(width: 12),
                 Flexible(child: _timeBox('تەواوبوون', shifts[i].end)),
               ]),
