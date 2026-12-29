@@ -147,11 +147,37 @@ class _VoiceRecordFieldState extends State<VoiceRecordField> {
         ],
       );
     }
-    return OutlinedButton.icon(
-      key: const Key('voice-record'),
-      onPressed: _busy ? null : _start,
-      icon: const Icon(Icons.mic_rounded),
-      label: const Text('تۆمارکردنی دەنگ'),
+    final c = attRed;
+    return Material(
+      color: c.withValues(alpha: .06),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: c.withValues(alpha: .22)),
+      ),
+      child: InkWell(
+        key: const Key('voice-record'),
+        onTap: _busy ? null : _start,
+        customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          child: Row(children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(color: c.withValues(alpha: .14), shape: BoxShape.circle),
+              child: Icon(Icons.mic_rounded, color: AppColors.fg(c), size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('تۆمارکردنی دەنگ', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.fg(c))),
+                Text('دەستی لێبدە و قسە بکە • تا ${widget.maxSeconds ~/ 60} خولەک',
+                    style: TextStyle(fontSize: AppText.sm, color: AppColors.muted)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 

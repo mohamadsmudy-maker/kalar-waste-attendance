@@ -15,7 +15,8 @@ void main() {
     t.view.physicalSize = const Size(800, 1600);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(MaterialApp(home: Scaffold(body: w)));
+    // پەڕەکە Scaffold ی خۆی هەیە (دوگمەی ناردن لە خوارەوەیە)
+    await t.pumpWidget(MaterialApp(home: w is StaffComplaintScreen ? w : Scaffold(body: w)));
     await t.pumpAndSettle();
   }
 
