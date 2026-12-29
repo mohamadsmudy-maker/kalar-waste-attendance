@@ -301,9 +301,36 @@ delete from closed_months using dd where month = date_trunc('month', d)::date;
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000001');
 create temp table rd as select e ->> 'key' as key, (e ->> 'count')::int as n, e -> 'names' as names from jsonb_array_elements(launch_readiness()) e;
-select t.check((select names ? 'نەچووەتە ژوورەوە' from rd where key = 'workers_no_login') and (select names ? 'بێ وێنە' from rd where key = 'workers_no_photo'), 'who is not ready, and why');
-select t.check((select names ? ('تیمی بێ کات — ' || (select name from shifts where key = 'morning')) from rd where key = 'shifts_no_hours'), 'a shift without hours');
-select t.check((select names ? 'تیمی ئێستا' and not names ? 'تیمی کۆنترۆڵ' from rd where key = 'teams_no_area'), 'a team without an area');
+-- تەنها ١٥ ناوی یەکەم دەنێردرێت و ڕیزبەندیی پیت لە هەر سێرڤەرێک جیاوازە: هەموو ناوەکان بەراورد دەکرێن، نەک یەک ناو
+reset role;
+create temp table rx as
+select 'workers_no_login' as key, w.name from workers w where w.active and w.job in ('worker', 'driver') and phone_state(w.id) = 'no_login'
+union all
+select 'workers_no_photo', w.name from workers w where w.active and w.job in ('worker', 'driver') and phone_state(w.id) = 'no_photo'
+union all
+select 'shifts_no_hours', tm.name || ' — ' || s.name from teams tm cross join shifts s
+ where not exists (select 1 from team_shift_hours h where h.team = tm.key and h.shift = s.key and h.start_time is not null and h.end_time is not null)
+   and exists (select 1 from workers w join worker_shifts ws on ws.worker_id = w.id
+                where w.active and w.job in ('worker', 'driver') and coalesce(ws.team, w.team) = tm.key and ws.shift = s.key)
+union all
+select 'teams_no_area', tm.name from teams tm
+ where not exists (select 1 from team_areas a where a.team = tm.key)
+   and exists (select 1 from workers w where w.active and w.job in ('worker', 'driver') and w.team = tm.key
+                 and not exists (select 1 from attendance_points ap where ap.worker_id = w.id));
+create or replace function t.rd_ok(p_key text) returns boolean language sql as $$
+  select n = (select count(*) from rx where rx.key = p_key)
+         and names = (select coalesce(jsonb_agg(x.name order by x.name), '[]') from (select rx.name from rx where rx.key = p_key order by rx.name limit 15) x)
+    from rd where rd.key = p_key;
+$$;
+select t.check((select count(*) from rx where (key, name) in (('workers_no_login', 'نەچووەتە ژوورەوە'), ('workers_no_photo', 'بێ وێنە'))) = 2
+               and t.rd_ok('workers_no_login') and t.rd_ok('workers_no_photo'), 'who is not ready, and why');
+select t.check(exists (select 1 from rx where key = 'shifts_no_hours' and name = 'تیمی بێ کات — ' || (select name from shifts where key = 'morning'))
+               and t.rd_ok('shifts_no_hours'), 'a shift without hours');
+select t.check(exists (select 1 from rx where key = 'teams_no_area' and name = 'تیمی ئێستا')
+               and not exists (select 1 from rx where key = 'teams_no_area' and name = 'تیمی کۆنترۆڵ')
+               and t.rd_ok('teams_no_area'), 'a team without an area');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check((select (c ->> 'people')::int = (c ->> 'ready')::int + (c ->> 'no_phone')::int + (c ->> 'no_account')::int + (c ->> 'no_login')::int + (c ->> 'no_photo')::int
                        and (c ->> 'no_login')::int = (select n from rd where key = 'workers_no_login') from (select phone_ready_counts() as c) x), 'the numbers before switching on');
 select t.check((select (c ->> 'people')::int = (select count(*) from workers w where w.active and w.job in ('worker', 'driver') and w.team = 'ac')
