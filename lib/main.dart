@@ -20,10 +20,10 @@ import 'services/connectivity.dart';
 import 'services/offline_cache.dart';
 import 'services/offline_http.dart';
 import 'services/outbox.dart';
+import 'services/outbox_reasons.dart';
 import 'services/duty_service.dart';
 import 'services/prefetch.dart';
 import 'services/server_clock.dart';
-import 'services/store_service.dart' show StoreService;
 import 'theme.dart';
 import 'widgets/att_alert.dart';
 import 'widgets/refresh_bus.dart';
@@ -54,10 +54,7 @@ Future<void> main() async {
     OfflineQueue.sender = AttendanceService.sendPending;
     await OfflineQueue.init();
     // 📤 کارە مەیدانییە دواخراوەکان (لێبڕین، مۆڵەت، مەخزەن، وەرشە…)
-    Outbox.describe = (code) {
-      final s = StoreService.message(code);
-      return s != code ? s : AttendanceService.message(code);
-    };
+    Outbox.describe = outboxReason;
     await Outbox.init();
     OfflineQueue.before = Outbox.flush;
     await ServerClock.restore();

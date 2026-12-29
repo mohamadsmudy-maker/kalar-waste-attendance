@@ -39,24 +39,28 @@ import 'server_clock.dart';
 
 /// شەفتێکی کرێکار لەگەڵ کاتی کارکردن ("05:00" / "13:00"، یان بەتاڵ)
 class WorkerShift {
-  const WorkerShift({required this.key, required this.name, this.start = '', this.end = ''});
+  const WorkerShift({required this.key, required this.name, this.start = '', this.end = '', this.self = true});
 
   final String key;
   final String name;
   final String start;
   final String end;
 
+  /// تیمی ئەم شەفتە لە قۆناغی ٢ ـدایە: خۆی دەست پێ دەکات. ئەگەرنا چاودێر تۆماری دەکات
+  /// (کەسێک دەکرێت لە هەر شەفتێکدا لە تیمێکی جیاواز بێت)
+  final bool self;
+
   factory WorkerShift.fromMap(Map<String, dynamic> m) => WorkerShift(
         key: '${m['key']}',
         name: '${m['name'] ?? m['key']}',
         start: '${m['start'] ?? ''}',
         end: '${m['end'] ?? ''}',
+        self: m['self'] != false,
       );
-
 }
 
 /// ئەنجامی هەوڵی دەستپێکردن
-enum DutyStartResult { ok, gpsOff, denied, deniedForever, noHours, outsideHours, mockLocation }
+enum DutyStartResult { ok, gpsOff, denied, deniedForever, noHours, outsideHours, tooLate, mockLocation }
 
 /// وەڵامی سێرڤەر بۆ کۆمەڵێک ڕووداو
 class DutyPosted {
@@ -73,7 +77,7 @@ class DutyPosted {
 class DutyRefusal {
   const DutyRefusal({required this.reason, required this.at, this.shift = ''});
 
-  /// hours | no_hours | too_old | phase1 | other_session | error
+  /// late | hours | no_hours | too_old | phase1 | other_session | error
   final String reason;
   final DateTime at;
   final String shift;
@@ -342,6 +346,9 @@ class DutyService extends ChangeNotifier {
 
   // ── دەستپێکردن / کۆتایی ───────────────────────────────────────────
 
+  /// هەمان مۆڵەتی سێرڤەر (start_too_late): سێلفی و دۆزینەوەی شوێن چەند خولەکێک دەخایەنن
+  static const startGrace = Duration(minutes: 5);
+
   /// مۆڵەتی شوێن دەپرسێت؛ null = ئامادەیە
   static Future<DutyStartResult?> _checkPermission() async {
     if (!await Geolocator.isLocationServiceEnabled()) return DutyStartResult.gpsOff;
@@ -354,14 +361,16 @@ class DutyService extends ChangeNotifier {
 
   /// [photoPath]: سێلفی کە کرێکار ئێستا گرتی؛ [workerId] بۆ ناوی فایلەکە؛
   /// [liveness]: ئایا چاوتروکاندن و سووڕاندنی سەر پشکنران؛ [faceScore]: بەراوردی خۆکار بە وێنەی سەرەکی (٠–١٠٠).
+  /// [until]: دوا کاتی دەستپێکردن. ئەوەی لە کاتی خۆیدا دوگمەکەی داگرتووە [startGrace] ی بۆ سێلفی و شوێن هەیە.
   Future<DutyStartResult> start(WorkerShift shift,
-      {String? photoPath, int? workerId, bool? liveness, double? faceScore, bool quiet = false}) async {
+      {String? photoPath, int? workerId, bool? liveness, double? faceScore, bool quiet = false, DateTime? until}) async {
     if (active) return DutyStartResult.ok;
     // کاتی سێرڤەر (ئەگەر ئینتەرنێت هەبێت)؛ بێ ئینتەرنێت کۆتا کاتی وەرگیراو بەردەوام دەبێت
     await ServerClock.sync(force: false, timeout: const Duration(seconds: 5));
     final now = ServerClock.now();
     final hours = checkHours(shift, now);
     if (hours != null) return hours;
+    if (until != null && now.isAfter(until.add(startGrace))) return DutyStartResult.tooLate;
     final problem = await _checkPermission();
     if (problem != null) return problem;
     // 🎯 تەنها «شوێنی نزیکەیی»: داوای ورد دەکرێت، بەڵام ڕێگری لە دەستپێکردن ناکات (چاودێر بێدەنگە)
@@ -460,8 +469,11 @@ class DutyService extends ChangeNotifier {
   }
 
   /// ئایا ئەم شەفتە ئەمڕۆ لەم مۆبایلەوە تەواو کراوە؟
-  bool doneToday(String shift) {
-    final day = _day(ServerClock.now());
+  bool doneToday(String shift) => doneOn(ServerClock.now(), shift);
+
+  /// ...یان لەو ڕۆژەدا (شەفتی شەو: ڕۆژی دەستپێکردنەکەی)
+  bool doneOn(DateTime date, String shift) {
+    final day = _day(date);
     return _done.startsWith('$day|') && _done.substring(day.length + 1).split(',').contains(shift);
   }
 
@@ -620,18 +632,24 @@ class DutyService extends ChangeNotifier {
   /// ئایا ئێستا کاتی کاری ئەم شەفتەیە؟ null = بەڵێ؛ ئەگەرنا هۆکارەکە.
   /// یەک کاتژمێر پێش دەستپێک تا کۆتایی (شەفتی شەو پشتگیری دەکرێت).
   static DutyStartResult? checkHours(WorkerShift s, DateTime now) {
-    int? mins(String hhmm) {
-      final m = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(hhmm);
-      return m == null ? null : int.parse(m[1]!) * 60 + int.parse(m[2]!);
-    }
+    if (_mins(s.start) == null || _mins(s.end) == null) return DutyStartResult.noHours;
+    return shiftStart(s, now) == null ? DutyStartResult.outsideHours : null;
+  }
 
-    final a = mins(s.start), b = mins(s.end);
-    if (a == null || b == null) return DutyStartResult.noHours;
-    final t = now.hour * 60 + now.minute;
+  static int? _mins(String hhmm) {
+    final m = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(hhmm);
+    return m == null ? null : int.parse(m[1]!) * 60 + int.parse(m[2]!);
+  }
+
+  /// سەرەتای ئەو شەفتەی ئێستا تێیداین (یەک کاتژمێر پێش دەستپێک تا کۆتایی)؛ null = کاتی کار نییە.
+  /// شەفتی شەو: دوای نیوەشەو سەرەتاکەی دوێنێیە.
+  static DateTime? shiftStart(WorkerShift s, DateTime now) {
+    final a = _mins(s.start), b = _mins(s.end);
+    if (a == null || b == null) return null;
     // خولەکەکانی دوای «یەک کاتژمێر پێش دەستپێک» و درێژی پەنجەرەکە (بە شەفتی شەویشەوە)
-    final sinceOpen = (t - (a - 60)) % 1440;
-    final length = (b - a) % 1440 + 60;
-    return sinceOpen < length ? null : DutyStartResult.outsideHours;
+    final sinceOpen = (now.hour * 60 + now.minute - (a - 60)) % 1440;
+    if (sinceOpen >= (b - a) % 1440 + 60) return null;
+    return DateTime(now.year, now.month, now.day, now.hour, now.minute + 60 - sinceOpen);
   }
 
   /// دوای کاتی کار؟

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/attendance_widgets.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
+import 'package:kalar_waste_attendance/services/features.dart';
 
 const _shifts = [
   AttShift(key: 'morning', name: 'شەفتی بەیانیان'),
@@ -37,6 +38,20 @@ void main() {
     await tester.tap(send);
     await tester.pumpAndSettle();
     expect(await result, 'بە هەڵە نیشانم کرد');
+  });
+
+  testWidgets('«came later» is no reason for a correction while late means absent', (tester) async {
+    addTearDown(() => FeatureService.current.value = const Features());
+    for (final strict in [true, false]) {
+      FeatureService.current.value = Features({'late_is_absent': strict});
+      final ctx = await _host(tester);
+      showCorrectionDialog(ctx, name: 'ئەحمەد', nowPresent: false);
+      await tester.pumpAndSettle();
+      expect(find.text('دواتر هات'), strict ? findsNothing : findsOneWidget);
+      expect(find.text('بە هەڵە نیشانم کرد'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('admin worker form returns both shifts with salaries', (tester) async {

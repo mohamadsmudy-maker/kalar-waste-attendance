@@ -31,10 +31,12 @@ import '../services/attendance_point_service.dart';
 import '../services/attendance_service.dart';
 import '../services/attendance_pdf_service.dart';
 import '../services/features.dart';
+import '../services/start_for.dart';
 import '../services/supervisor_reminders.dart';
 import 'attendance_requests_screen.dart';
 import 'action_sheet.dart';
 import 'remove_request_sheet.dart';
+import 'start_flow.dart';
 import 'store/store_screen.dart';
 import 'workshop/workshop_screen.dart';
 import '../services/store_service.dart';
@@ -121,6 +123,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   AttStatus? _status;
   final Set<int> _absent = {};
 
+  /// ⏰ ئەوانەی ئەپەکە نیشانەی کردوون (لە کاتی خۆیاندا دەستیان پێ نەکرد)، نەک چاودێر
+  final Set<int> _byRule = {};
+
+  /// ئەوانەی چاودێر خۆی بڕیاری لەسەر داون: یاساکە چیتر دەستیان لێ نادات
+  final Set<int> _touched = {};
+
   /// 📴 لیستی ئەمڕۆ نێردراوە بەڵام چاوەڕێی ئینتەرنێتە
   PendingSubmission? _queued;
 
@@ -146,7 +154,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         (r) =>
             !r.onLeave &&
             !r.isLent &&
-            (r.present == false || (_invert && r.present == null)),
+            (r.present == false || (_invert && r.present == null) || _ruleAbsent(r)),
       )
       .map((r) => r.workerId);
   bool _dirty = false;
@@ -174,8 +182,39 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
 
   /// 📱 قۆناغی ٢: ئەوەی دەتوانێت، خۆی دەست پێ دەکات (دوگمەی کار)؛ هەموو کەسی تر لە لیستی چاودێردایە
   bool get _autoMode =>
-      _phase2 && _features.phoneAutoAttendance && _team?.key != 'supervisors';
+      _phase2 &&
+      (_features.phoneAutoAttendance || (_team?.phoneAuto ?? false)) &&
+      _team?.key != 'supervisors';
   bool _auto(AttRosterEntry w) => _autoMode && w.hasPhone && !w.onLeave;
+
+  /// ⏰ ئەپەکەی ئامادەیە و کاتەکەی سنووری هەیە، بەڵام هێشتا دەستی پێ نەکردووە.
+  /// (بۆ کەسێکی بێ مۆبایل ئەپەکە هیچ نازانێت: ئەو تەنها بە نیشانەی چاودێرە)
+  bool _notStarted(AttRosterEntry w) =>
+      _phase2 &&
+      !_pastDay &&
+      !w.onLeave &&
+      !w.isLent &&
+      w.phoneState == 'ready' &&
+      w.startedAt == null &&
+      w.startUntil != null;
+
+  /// تیمێک کە بە لیستی چاودێرە: لە کاتی خۆیدا دەستی پێ نەکرد، بۆیە لە پێشەوە وەک ئامادەنەبوو نیشانە کراوە.
+  /// (لە تیمی خۆکاردا سێرڤەر خۆی دەینووسێت)
+  bool _ruleAbsent(AttRosterEntry w) =>
+      !_autoMode && w.present == null && _notStarted(w) && w.startClosed(ServerClock.now());
+
+  /// هێشتا کاتی هەیە دەست پێ بکات
+  bool _hasTime(AttRosterEntry w) => _notStarted(w) && !w.startClosed(ServerClock.now());
+
+  /// ⏰ دوا کاتی دەستپێکردنی ئەم شەفتە: ئەوەی زۆربەی ناوەکان هەیانە (جێگرەوە لەوانەیە کاتی خۆی هەبێت)
+  DateTime? _limit(Iterable<AttRosterEntry> list) {
+    if (_pastDay) return null;
+    final n = <DateTime, int>{};
+    for (final r in list) {
+      if (r.startUntil case final u? when !r.isLent) n[u] = (n[u] ?? 0) + 1;
+    }
+    return n.isEmpty ? null : n.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+  }
 
   /// دەبوو خۆی دەست پێ بکات، بەڵام هێشتا نە دوگمەکەی داگرتووە و نە بە دەست تۆمار کراوە
   bool _waiting(AttRosterEntry w) =>
@@ -273,14 +312,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     if (widget.testData == null && !_pastDay) {
       _live = Timer.periodic(const Duration(minutes: 1), (_) {
         if (mounted && _newDay) return onRefreshAll();
-        // تەنها کاتێک چاودێر هیچی نەگۆڕیوە، بۆ ئەوەی نیشانەکانی تێک نەچن
-        if (mounted &&
-            _phase2 &&
-            !_dirty &&
-            !_loading &&
-            !_sending &&
-            !_modalOpen) {
-          _load();
+        if (mounted && _phase2 && !_loading && !_sending && !_modalOpen) {
+          // چاودێر نیشانەی کردووە: تەنها هاتنەکان نوێ دەبنەوە، نیشانەکانی تێک ناچن
+          _dirty ? _freshen() : _load();
         }
       });
     }
@@ -307,9 +341,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         _roster = test.$3;
         _restDay = widget.testRestDay;
         _status = widget.testStatus;
-        _absent
-          ..clear()
-          ..addAll(_initialAbsent(test.$3));
+        _resetMarks(test.$3);
       });
       return;
     }
@@ -330,6 +362,73 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     } catch (e) {
       debugPrint('⚠️ attendance init: $e');
       if (mounted) setState(() => _error = 'نەتوانرا زانیارییەکان بار بکرێن');
+    }
+  }
+
+  /// نیشانەکان لە سەرەتاوە: ئەوەی سێرڤەر دەیزانێت و یاسای کاتەکە ([sent] = لیستێک کە چاوەڕێی ئینتەرنێتە)
+  void _resetMarks(List<AttRosterEntry> roster, {Iterable<int>? sent}) {
+    _touched.clear();
+    _byRule
+      ..clear()
+      ..addAll([if (sent == null) for (final r in roster) if (_ruleAbsent(r)) r.workerId]);
+    _absent
+      ..clear()
+      ..addAll(sent ?? _initialAbsent(roster));
+    _dirty = false;
+  }
+
+  /// 📴 ئەوانەی لەم مۆبایلەوە دەستیان پێ کراوە و هێشتا نەگەیشتوونەتە سێرڤەر
+  Future<List<AttRosterEntry>> _withWaiting(List<AttRosterEntry> roster, String shift) async {
+    if (_pastDay || !StartFor.mobile) return roster;
+    final sent = await StartFor.waiting();
+    return [
+      for (final r in roster)
+        if (r.startedAt == null && sent[(r.workerId, shift)] != null)
+          r.asStarted(sent[(r.workerId, shift)]!, widget.me?.label)
+        else
+          r,
+    ];
+  }
+
+  /// لیستی سێرڤەر + ئەوانەی هێشتا لەم مۆبایلەدان (دەستپێکردن و جێگرەوەی بێ ئینتەرنێت)
+  Future<List<AttRosterEntry>> _withLocal(List<AttRosterEntry> served, AttTeam team, String shift) async => [
+    ...await _withWaiting(served, shift),
+    for (final (slot, w) in _queuedSubs)
+      if (slot == '${team.key}/$shift' && !served.any((r) => r.workerId == w.workerId)) w,
+  ];
+
+  /// 📱 چاودێر خەریکی نیشانەکردنە: کێ لەم چەند خولەکەدا دەستی پێکردووە و کاتی کێ تەواو بووە؟
+  /// نیشانەکانی خۆی وەک خۆیان دەمێننەوە. بێ ئینتەرنێت: لیستەکە ناگۆڕێت.
+  Future<void> _freshen() async {
+    final team = _team, shift = _shift;
+    if (!_phase2 || _pastDay || widget.testData != null || team == null || shift == null) return;
+    try {
+      final served = await AttendanceService.roster(team.key, shift).timeout(const Duration(seconds: 6));
+      final fresh = await _withLocal(served, team, shift);
+      if (!mounted || team != _team || shift != _shift || _newDay) return;
+      setState(() => _merge(fresh));
+    } catch (e) {
+      debugPrint('⚠️ attendance freshen: $e');
+    }
+  }
+
+  void _merge(List<AttRosterEntry> fresh) {
+    final old = {for (final r in _roster ?? const <AttRosterEntry>[]) r.workerId: r};
+    _roster = [
+      for (final r in fresh)
+        // دەستپێکردنێک کە لێرەوە تۆمار کرا، لیستێکی هەڵگیراوی کۆنتر ناسڕێتەوە
+        r.startedAt == null && old[r.workerId]?.startedAt != null ? old[r.workerId]! : r,
+    ];
+    _absent.retainAll({for (final r in _roster!) if (!r.onLeave && !r.isLent) r.workerId});
+    for (final r in _roster!) {
+      final id = r.workerId;
+      if (_touched.contains(id)) continue;
+      if (_ruleAbsent(r)) {
+        if (_absent.add(id)) _byRule.add(id);
+      } else if ((r.startedAt != null || r.present == true || !r.hasPhone) && _byRule.remove(id)) {
+        _absent.remove(id);
+      }
+      if (r.present == false && !r.onLeave && !r.isLent) _absent.add(id); // سێرڤەر ئامادەنەبووی نووسیوە
     }
   }
 
@@ -356,21 +455,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       if (!mounted || team != _team || shift != _shift) return;
       final served = results[0] as List<AttRosterEntry>;
       if (Outbox.pending.value == 0 || newDay) _queuedSubs.clear();
-      final roster = [
-        ...served,
-        for (final (slot, w) in _queuedSubs)
-          if (slot == '${team.key}/$shift' && !served.any((r) => r.workerId == w.workerId)) w,
-      ];
+      final roster = await _withLocal(served, team, shift);
+      if (!mounted || team != _team || shift != _shift) return;
       setState(() {
         _listDay = day;
         _queued = queued;
         _roster = roster;
         _status = _pastDay ? null : results[1] as AttStatus?;
         _restDay = _pastDay ? results[1] as String? : _status?.restDay;
-        _absent
-          ..clear()
-          ..addAll(queued?.absent ?? _initialAbsent(roster));
-        _dirty = false;
+        _resetMarks(roster, sent: queued?.absent);
       });
       if (newDay) {
         attSnack(context, 'ڕۆژێکی نوێیە: لیستەکە بۆ ئەمڕۆ نوێ کرایەوە');
@@ -475,10 +568,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       _toggleAuto(w);
       return;
     }
+    if (_byRule.contains(w.workerId) && w.startUntil != null) {
+      _cameInTime(w);
+      return;
+    }
     setState(() {
       _absent.contains(w.workerId)
           ? _absent.remove(w.workerId)
           : _absent.add(w.workerId);
+      _byRule.remove(w.workerId);
+      _touched.add(w.workerId);
       _dirty = true;
       // گەڕان پاک دەبێتەوە تا ناوی دواتر ڕاستەوخۆ بنووسرێت
       if (_query.trim().isNotEmpty) {
@@ -487,6 +586,64 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         _searchFocus.requestFocus();
       }
     });
+  }
+
+  /// ⏰ یاساکە وەک ئامادەنەبوو نیشانەی کردووە: تەنها ئەگەر لە کاتی خۆیدا هاتبێت لادەبرێت
+  Future<void> _cameInTime(AttRosterEntry w) async {
+    final until = attClock(w.startUntil!);
+    final ok = await attConfirm(
+      context,
+      title: '${w.name} لە کاتی خۆیدا هاتووە؟',
+      message: 'تا $until دوگمەی کاری دانەگرتووە. ئەگەر دوای $until هاتووە، دەبێت ئامادەنەبوو بمێنێتەوە.',
+      action: 'لە کاتی خۆیدا هات',
+      danger: false,
+    );
+    if (!ok || !mounted) return;
+    setState(() {
+      _byRule.remove(w.workerId);
+      _absent.remove(w.workerId);
+      _touched.add(w.workerId);
+      _dirty = true;
+    });
+  }
+
+  /// 🤝 دەتوانرێت لێرەوە دەستی پێ بکرێت؟ (وێنە و شوێنی دەوێت، بۆیە تەنها لە مۆبایلی چاودێرەوە)
+  bool get _startsForOthers =>
+      _phase2 && !_pastDay && !widget.adminMode && _features.startBySupervisor && StartFor.mobile;
+
+  bool _canStartFor(AttRosterEntry w) =>
+      _startsForOthers &&
+      w.startedAt == null &&
+      !w.onLeave &&
+      !w.isLent &&
+      w.job != 'supervisor';
+
+  Future<void> _startFor(AttRosterEntry w) async {
+    final shift = _shift;
+    if (shift == null) return;
+    _modalOpen = true; // لیستەکە لە کاتی وێنەگرتندا ناگۆڕێت
+    final r = await startForPerson(
+      context,
+      StartPerson(workerId: w.workerId, name: w.name, shift: shift, job: w.job, phoneState: w.phoneState, until: w.startUntil),
+    ).whenComplete(() => _modalOpen = false);
+    if (r == null || !mounted) return;
+    final started = r.code == 'ok' || r.code == 'queued';
+    if (started) {
+      setState(() {
+        _absent.remove(w.workerId);
+        _byRule.remove(w.workerId);
+        _roster = [
+          for (final x in _roster ?? const <AttRosterEntry>[])
+            x.workerId == w.workerId ? x.asStarted(r.at, widget.me?.label) : x,
+        ];
+      });
+    }
+    // نیشانەکانی تری چاودێر ون نابن
+    if (_dirty) {
+      if (!started) unawaited(_freshen());
+    } else {
+      onRefreshAll();
+    }
   }
 
   /// 📱 ئەوەی خۆی دەست پێ دەکات: ئامادەبوونی لە ئەپەکەیەوە دێت. چاودێر دەتوانێت وەک ئامادەنەبوو نیشانەی
@@ -498,26 +655,37 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       if (w.present == false) return _sayCame(w);
       setState(() {
         _absent.remove(id);
+        _touched.add(id);
         _dirty = true;
       });
       return;
     }
     if (_waiting(w)) {
-      final came = await attPickSheet<bool>(
+      final until = w.startUntil, closed = w.startClosed(ServerClock.now());
+      final pick = await attPickSheet<String>(
         context,
         title: w.name,
         icon: Icons.hourglass_empty_rounded,
         options: [
+          if (_canStartFor(w) && !closed)
+            ('start', 'هاتووە: بە مۆبایلی من دەستی پێ بکە', 'وێنەی دەگریت و یەکسەر ئامادە دەبێت'),
           (
-            true,
-            'هاتووە، مۆبایلەکەی کار ناکات',
+            'came',
+            closed ? 'لە کاتی خۆیدا هات، مۆبایلەکەی کار ناکات' : 'هاتووە، مۆبایلەکەی کار ناکات',
             widget.adminMode ? 'بەبێ دوگمەی کار وەک ئامادە تۆمار دەکرێت' : 'داواکە دەچێت بۆ سەرپەرشتیار بۆ پەسەندکردن',
           ),
-          (false, 'ئامادەنەبوو', 'ئەگەر تا کۆتایی شەفت دوگمەکە دانەگرێت، خۆکار ئامادەنەبوو دەبێت'),
+          (
+            'absent',
+            'ئامادەنەبوو',
+            closed
+                ? 'تا ${attClock(until!)} دەستی پێ نەکرد'
+                : 'ئەگەر تا ${until == null ? 'کۆتایی شەفت' : attClock(until)} دوگمەکە دانەگرێت، خۆکار ئامادەنەبوو دەبێت',
+          ),
         ],
       );
-      if (came == null || !mounted) return;
-      if (came) return _sayCame(w);
+      if (pick == null || !mounted) return;
+      if (pick == 'start') return _startFor(w);
+      if (pick == 'came') return _sayCame(w);
     } else {
       final ok = await attConfirm(
         context,
@@ -531,6 +699,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     }
     setState(() {
       _absent.add(id);
+      _touched.add(id);
       _dirty = true;
     });
   }
@@ -566,9 +735,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   }
 
   Future<void> _send() async {
+    if (_newDay) return onRefreshAll();
+    if (_phase2 && !_pastDay && widget.testData == null) {
+      // لیستەکە لەوانەیە چەند خولەکێک کۆن بێت: لەو کاتەوە هەندێک دەستیان پێکردووە یان کاتیان تەواو بووە
+      setState(() => _sending = true);
+      await _freshen();
+      if (!mounted) return;
+      setState(() => _sending = false);
+    }
     final team = _team, shift = _shift, all = _roster;
     if (team == null || shift == null || all == null || all.isEmpty) return;
-    if (_newDay) return onRefreshAll();
     final everyone = _active(all);
     // 📱 ئەوانەی خۆیان دەست پێ دەکەن خۆکارن؛ تەنها ئەوەی چاودێر وەک ئامادەنەبوو نیشانەی کردووە دەنێردرێت
     final roster = [
@@ -579,6 +755,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         .where((r) => _absent.contains(r.workerId))
         .map((r) => r.name)
         .toList();
+    final late = roster.where((r) => _byRule.contains(r.workerId) && r.startUntil != null).length;
+    final early = [for (final r in roster) if (!_absent.contains(r.workerId) && _hasTime(r)) r];
     _modalOpen = true; // لیستەکە لەژێر ئەم پەنجەرەیەدا ناگۆڕێت
     final ok = await showDialog<bool>(
       context: context,
@@ -598,6 +776,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                 if (_pastDay)
                   Text('بەرواری ${AttendanceService.dmy(widget.date!)}'),
                 const SizedBox(height: 10),
+                if (early.isNotEmpty) ...[_tooEarly(early), const SizedBox(height: 10)],
                 Text(
                   'ئامادە: ${roster.where((r) => !r.onLeave).length - absentNames.length}   •   ئامادەنەبوون: ${absentNames.length}'
                   '${roster.any((r) => r.onLeave) ? '   •   مۆڵەت: ${roster.where((r) => r.onLeave).length}' : ''}',
@@ -617,6 +796,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                   Text(
                     'گوازراوە بۆ تیمی تر: ${all.where((r) => r.isLent).length} کەس (ئامادەنەبوون نین)',
                     style: TextStyle(color: AppColors.muted, fontSize: AppText.sm),
+                  ),
+                if (late > 0)
+                  Padding(
+                    key: const Key('send-late'),
+                    padding: const EdgeInsets.only(top: 6),
+                    child: _hint(
+                      Icons.timer_off_rounded,
+                      '$late کەس لە کاتی خۆیاندا دەستیان بە کار نەکرد، بۆیە ئامادەنەبوون',
+                      color: attRed,
+                    ),
                   ),
                 const SizedBox(height: 8),
                 if (absentNames.isEmpty)
@@ -716,6 +905,33 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     }
   }
 
+  /// ⏳ ئەگەر ئێستا بنێردرێت، ئەوانەی هێشتا نەهاتوون بە «ئامادە» تۆمار دەکرێن
+  Widget _tooEarly(List<AttRosterEntry> early) {
+    final last = early.map((r) => r.startUntil!).reduce((a, b) => b.isAfter(a) ? b : a);
+    final until = attClock(last), names = early.take(5).map((r) => r.name).join('، ');
+    // ئەگەر کۆتا کاتی ناردن پێش ئەو کاتە بێت، چاوەڕێکردن لیستەکە دادەخات
+    final deadline = _status?.deadline ?? '';
+    final hm = '${last.hour.toString().padLeft(2, '0')}:${last.minute.toString().padLeft(2, '0')}';
+    final wait = widget.adminMode || deadline.isEmpty || deadline.compareTo(hm) > 0;
+    return Container(
+      key: const Key('send-early'),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: attOrange.withValues(alpha: .1),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: attOrange.withValues(alpha: .5)),
+      ),
+      child: _hint(
+        Icons.hourglass_empty_rounded,
+        '${early.length} کەس هێشتا دەستیان پێ نەکردووە و تا $until کاتیان هەیە: '
+        '$names${early.length > 5 ? ' و ${early.length - 5}ی تر' : ''}.\n'
+        'ئەگەر ئێستا بینێریت، ئامادە تۆمار دەکرێن. '
+        '${wait ? 'باشترە دوای $until بینێریت.' : 'ئەوەی لێرە نییە، پێش ناردن نیشانەی بکە.'}',
+        color: attOrange,
+      ),
+    );
+  }
+
   /// 🛣 ئایا دوای ناردن ڕێڕەوی ئەم چاودێرە دەست پێ دەکات؟
   bool _willTrack(String shift) =>
       !widget.adminMode &&
@@ -753,6 +969,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     final team = _team;
     if (team == null) return;
     switch (action) {
+      case 'start':
+        await _startFor(w);
       case 'leave':
         final f = await showLeaveForm(
           context,
@@ -1045,8 +1263,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     );
     if (picked == null) return;
     try {
-      // نیشانە نەنێردراوەکان پاش بارکردنەوە دەگەڕێنرێنەوە؛ ئەوەی جێگرەوەی بۆ دانرا ئامادەنەبووە
-      final marks = {if (!_newDay) ..._absent, ?picked.$2};
+      // نیشانە نەنێردراوەکان پاش بارکردنەوە دەگەڕێنرێنەوە؛ ئەوەی جێگرەوەی بۆ دانرا ئامادەنەبووە.
+      // نیشانەی ئەپەکە (یاسای کات) لێرە نا: بارکردنەوەکە خۆی دایدەنێتەوە
+      final marks = {if (!_newDay) ..._absent.difference(_byRule), ?picked.$2};
+      final touched = {if (!_newDay) ..._touched};
       final r = await AttendanceService.assignWorker(
         picked.$1.workerId,
         team.key,
@@ -1078,9 +1298,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       final now = _roster;
       if (r == 'ok' && mounted && now != null) {
         final ids = {for (final w in now) w.workerId};
-        final keep = marks.where(ids.contains).toSet();
+        final keep = {...marks.where(ids.contains), ..._byRule.difference(touched)};
         setState(() {
           _dirty = !(keep.length == _absent.length && keep.containsAll(_absent));
+          _touched.addAll(touched);
+          _byRule.removeAll(touched);
           _absent
             ..clear()
             ..addAll(keep);
@@ -1847,13 +2069,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       items.add((null, 'هەمووان', roster.length, AppColors.ink, null));
       for (final (p, label) in const [
         (AppPresence.came, 'هاتوون'),
+        (AppPresence.waiting, 'چاوەڕێ'),
         (AppPresence.notCame, 'نەهاتوون'),
         (AppPresence.leave, 'مۆڵەت'),
         (AppPresence.noPhone, 'بێ ئەپ'),
       ]) {
+        // فلتەرێکی هەڵبژێردراو لە ژێر دەستی چاودێردا ون نابێت (کە کات تەواو بوو، «چاوەڕێ» دەبێتە 0)
         if ((counts[p] ?? 0) > 0 ||
             p == AppPresence.came ||
-            p == AppPresence.notCame) {
+            p == AppPresence.notCame ||
+            p == _filter) {
           items.add((p, label, counts[p] ?? 0, presenceColor(p), null));
         }
       }
@@ -2118,6 +2343,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
 
   /// بۆ ژمارە و فلتەر: لە دۆخی خۆکار هەمووان «هات/نەهات»ن (لیستی چاودێر بەپێی نیشانەی چاودێر)
   AppPresence _dayPresence(AttRosterEntry w) {
+    if (_hasTime(w) && !_absent.contains(w.workerId)) return AppPresence.waiting;
     final p = _presence(w);
     if (!_autoMode) return p;
     if (p == AppPresence.noPhone) {
@@ -2141,8 +2367,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     final p = _presence(w);
     final absent = _absent.contains(w.workerId);
     return (p == AppPresence.came && absent) ||
-        (p == AppPresence.notCame && !absent);
+        (p == AppPresence.notCame && !absent && !_hasTime(w));
   }
+
+  /// سوور و هێشتا نیشانە نەکراو: دوگمەی دانەگرتووە و کاتی نەماوە
+  bool _unmarked(AttRosterEntry w) =>
+      _presence(w) == AppPresence.notCame && !_hasTime(w) && !_absent.contains(w.workerId);
 
   /// هەموو ئەوانەی دوگمەیان دانەگرتووە (سوور) وەک ئامادەنەبوون نیشانە دەکات
   void _markNotCame() {
@@ -2150,11 +2380,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     if (roster == null || _closed) return;
     final ids = [
       for (final w in _active(roster))
-        if (_presence(w) == AppPresence.notCame) w.workerId,
+        if (_unmarked(w)) w.workerId,
     ];
     if (ids.isEmpty) return;
     setState(() {
       _absent.addAll(ids);
+      _byRule.addAll(ids); // ئەگەر یەکێکیان دوای ئەمە دەستی پێ کرد، نیشانەکەی لادەچێت
       _dirty = true;
     });
     attSnack(
@@ -2223,7 +2454,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
           ),
           (
             'خۆیان دەست پێ دەکەن',
-            'کە دوگمەی کاریان داگرت، خۆکار ئامادە دەبن',
+            switch (_limit(shown.where((w) => w.hasPhone))) {
+              null => 'کە دوگمەی کاریان داگرت، خۆکار ئامادە دەبن',
+              final u when ServerClock.now().isAfter(u) => 'کاتی دەستپێکردن لە ${attClock(u)} تەواو بوو',
+              final u => 'تا ${attClock(u)} کاتیان هەیە دوگمەی کار دابگرن',
+            },
             Icons.phone_android_rounded,
             [for (final w in shown) if (w.hasPhone) w],
           ),
@@ -2359,12 +2594,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
               _hint(
                 Icons.phone_android_rounded,
                 'خۆیان دەست پێ دەکەن: کە گەیشتە لات و دوگمەی «دەستپێکردنی کار»ی داگرت، خۆکار ئامادە دەبێت. '
-                'ئەگەر تا کۆتایی شەفت دایینەگرێت، ئامادەنەبوو دەبێت.',
+                'ئەگەر تا ${_features.lateIsAbsent ? '${_features.lateMinutes} خولەک دوای دەستپێکی شەفت' : 'کۆتایی شەفت'} دایینەگرێت، ئامادەنەبوو دەبێت.',
               ),
               const SizedBox(height: 10),
               _hint(
                 Icons.touch_app_rounded,
-                'هاتووە بەڵام مۆبایلەکەی کار ناکات؟ دەست لە ناوەکەی بدە و «هاتووە، مۆبایلەکەی کار ناکات» هەڵبژێرە.',
+                'هاتووە بەڵام مۆبایلەکەی کار ناکات؟ دەست لە ناوەکەی بدە: '
+                '${_startsForOthers ? 'بە مۆبایلی خۆت دەستی پێ بکە، یان ' : ''}«هاتووە، مۆبایلەکەی کار ناکات» هەڵبژێرە.',
               ),
               if (money) ...[
                 const SizedBox(height: 10),
@@ -2399,6 +2635,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     final mismatches = roster.where(_mismatch).length;
     final notCame = counts[AppPresence.notCame] ?? 0;
     final came = counts[AppPresence.came] ?? 0;
+    final waiting = counts[AppPresence.waiting] ?? 0;
+    final red = roster.where(_unmarked).length;
+    final limit = _limit(roster), over = limit != null && ServerClock.now().isAfter(limit);
     final withApp =
         roster.length -
         (counts[AppPresence.noPhone] ?? 0) -
@@ -2410,7 +2649,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       headline: _autoMode
           ? (roster.length - (counts[AppPresence.leave] ?? 0) <= 0
                 ? ''
-                : '$came لە ${roster.length - (counts[AppPresence.leave] ?? 0)} هاتوون  •  $notCame نەهاتوون')
+                : '$came لە ${roster.length - (counts[AppPresence.leave] ?? 0)} هاتوون  •  '
+                  '${waiting > 0 ? '$waiting چاوەڕێ  •  ' : ''}$notCame نەهاتوون')
           : withApp <= 0
           ? ''
           : '$came لە $withApp دەستیان پێکردووە',
@@ -2435,6 +2675,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
               ],
             ),
           ),
+        if (limit != null) ...[
+          const SizedBox(height: 6),
+          _hint(
+            over ? Icons.timer_off_rounded : Icons.timer_outlined,
+            over
+                ? 'کاتی دەستپێکردن لە ${attClock(limit)} تەواو بوو. ئەوەی دوای ئەو کاتە بێت، ئامادەنەبوو دەژمێردرێت.'
+                : 'تا ${attClock(limit)} کاتی دەستپێکردنە. ئەوەی دوای ئەو کاتە بێت، ئامادەنەبوو دەژمێردرێت.',
+            color: over ? attRed : attOrange,
+          ),
+        ],
         if (mismatches > 0) ...[
           const SizedBox(height: 6),
           _hint(
@@ -2442,7 +2692,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
             '$mismatches کەس ناکۆکن — بیانپشکنە.',
             color: attOrange,
           ),
-        ] else if (!_autoMode) ...[
+        ] else if (!_autoMode && waiting == 0) ...[
           const SizedBox(height: 6),
           _hint(
             Icons.verified_rounded,
@@ -2461,7 +2711,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
             color: attBlue,
           ),
         ],
-        if (notCame > 0 && !_closed && !_autoMode) ...[
+        if (red > 0 && !_closed && !_autoMode) ...[
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
@@ -2476,7 +2726,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
               ),
               onPressed: _markNotCame,
               icon: const Icon(Icons.playlist_remove_rounded),
-              label: Text('$notCame سوورەکە وەک ئامادەنەبوون نیشانە بکە'),
+              label: Text('$red سوورەکە وەک ئامادەنەبوون نیشانە بکە'),
             ),
           ),
         ],
@@ -2609,7 +2859,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     if (w.isLent) return _lentTile(w);
     final absent = _absent.contains(w.workerId);
     final auto = _auto(w);
-    final p = auto ? _dayPresence(w) : _presence(w);
+    final hasTime = _hasTime(w), late = _notStarted(w) && !hasTime;
+    final p = auto || hasTime ? _dayPresence(w) : _presence(w);
     // قۆناغی ١: ڕەنگ تەنها بەپێی نیشانەی چاودێرە (ئەپی کرێکار بەکارنایەت)
     final color = _phase2
         ? presenceColor(p)
@@ -2620,7 +2871,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                     : (!_dirty && _missed ? AppColors.muted : attGreen)));
     final mismatch = _mismatch(w);
     // 📱 هێشتا دوگمەی کاری دانەگرتووە: چاوەڕێ (نە ئامادە، نە ئامادەنەبوو)
-    final waiting = _waiting(w);
+    final waiting = _waiting(w) || (hasTime && !absent);
     // دۆخی خۆکار: تەنها یەک دێڕی کورت (ڕوونکردنەوەکە یەکجار لە سەرەوەی بەشەکەیە)
     final autoText = !auto
         ? null
@@ -2629,7 +2880,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
               ? 'هات — ${attClock(w.startedAt!)} • ئامادەنەبوو'
               : 'ئامادەنەبوو')
         : waiting
-        ? 'چاوەڕێی دوگمەی کار'
+        ? (late
+              ? 'تا ${attClock(w.startUntil!)} دەستی پێ نەکرد'
+              : 'چاوەڕێی دوگمەی کار${hasTime ? ' • تا ${attClock(w.startUntil!)}' : ''}')
         : w.startedAt == null
         ? 'ئامادە — بەبێ دوگمە'
         : 'هات — ${attClock(w.startedAt!)}';
@@ -2637,7 +2890,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     final unknown = !_phase2 && _missed && !_dirty && !absent && !w.onLeave;
     final mark = w.onLeave
         ? attBlue
-        : (absent ? attRed : (waiting || unknown ? AppColors.muted : attGreen));
+        : (absent || (waiting && late) ? attRed : (waiting || unknown ? AppColors.muted : attGreen));
     // قۆناغی ١ و ئامادە و هیچ تێبینییەک: تەنها یەک دێڕ (لیستێکی کورتتر بۆ ١٠٠+ کەس)
     final plain =
         !_phase2 &&
@@ -2678,7 +2931,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                   : (absent
                         ? Icons.close_rounded
                         : (waiting
-                              ? Icons.hourglass_empty_rounded
+                              ? (late ? Icons.timer_off_rounded : Icons.hourglass_empty_rounded)
                               : (unknown
                                     ? Icons.help_outline_rounded
                                     : Icons.check_rounded))),
@@ -2734,7 +2987,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
           ),
           dense: plain,
           visualDensity: plain ? VisualDensity.compact : null,
-          subtitle: plain ? null : _tileInfo(w, absent, p, mismatch, auto, autoText, waiting),
+          subtitle: plain ? null : _tileInfo(w, absent, p, mismatch, auto, autoText, waiting, late),
           trailing: IconButton(
             tooltip: 'کردارەکان',
             style: IconButton.styleFrom(foregroundColor: AppColors.muted),
@@ -2747,13 +3000,28 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   }
 
   /// 🏷️ زانیاری کورتی ڕیزی کرێکار: چیپی بچووک لە جیاتی چەند دێڕ دەق
-  Widget _tileInfo(AttRosterEntry w, bool absent, AppPresence p, bool mismatch, bool auto, String? autoText, bool waiting) {
+  Widget _tileInfo(
+    AttRosterEntry w,
+    bool absent,
+    AppPresence p,
+    bool mismatch,
+    bool auto,
+    String? autoText,
+    bool waiting,
+    bool late,
+  ) {
     final chips = <(String, Color, IconData)>[
       if (autoText != null)
-        (autoText, absent ? attRed : (waiting ? attOrange : attGreen), waiting ? Icons.hourglass_empty_rounded : Icons.touch_app_rounded)
+        (
+          autoText,
+          absent || (waiting && late) ? attRed : (waiting ? attOrange : attGreen),
+          !waiting ? Icons.touch_app_rounded : (late ? Icons.timer_off_rounded : Icons.hourglass_empty_rounded),
+        )
       else if (_phase2 || p == AppPresence.leave)
         switch (p) {
           AppPresence.came => ('هات — ${attClock(w.startedAt!)}', attGreen, Icons.touch_app_rounded),
+          AppPresence.waiting => ('چاوەڕێ • تا ${attClock(w.startUntil!)}', attOrange, Icons.hourglass_empty_rounded),
+          AppPresence.notCame when late => ('تا ${attClock(w.startUntil!)} دەستی پێ نەکرد', attRed, Icons.timer_off_rounded),
           AppPresence.notCame => ('دوگمەی کاری نەداوە', attRed, Icons.phonelink_erase_rounded),
           AppPresence.leave => ('مۆڵەت', attBlue, Icons.event_busy_rounded),
           AppPresence.noPhone => (noAppLabel(w.phoneState).$1, AppColors.muted, noAppLabel(w.phoneState).$2),
@@ -2766,6 +3034,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     final lines = <(String, Color)>[
       if (w.isBorrowed)
         ('لە «${w.borrowedFrom}» ـەوە${w.replacesName == null ? '' : ' — لە شوێنی ${w.replacesName}'}', attBlue),
+      if (w.startedBy != null) ('🤝 بە مۆبایلی ${w.startedBy}', attBlue),
       if (absent && w.absentNote != null) ('🚪 ${w.absentNote}', attRed),
       if (w.endedEarlyAt != null) ('🚪 لە ${attClock(w.endedEarlyAt!)} ڕۆیشت — ${endReasons[w.endReason] ?? ''}', attOrange),
     ];
@@ -2826,9 +3095,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         ? ('مۆڵەت', AppColors.leave)
         : absent
         ? ('ئامادەنەبوون', AppColors.absent)
-        : _waiting(w)
-        ? ('چاوەڕێی دوگمەی کار', attOrange)
+        : _waiting(w) || _hasTime(w)
+        ? (w.startClosed(ServerClock.now()) ? ('کاتی تەواو بوو', attRed) : ('چاوەڕێی دوگمەی کار', attOrange))
         : ('ئامادە', AppColors.present);
+    final closed = w.startClosed(ServerClock.now());
     return showActionSheet(
       context,
       memoryKey: key,
@@ -2858,6 +3128,18 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
           ),
         ]),
         SheetSection('ئەمڕۆ', [
+          // 🤝 مۆبایلی نییە، یان ئەمڕۆ کار ناکات
+          if (_canStartFor(w))
+            SheetAction(
+              'start',
+              Icons.photo_camera_front_rounded,
+              'دەستپێکردن بە مۆبایلی من',
+              subtitle: closed
+                  ? 'کاتی دەستپێکردن لە ${attClock(w.startUntil!)} تەواو بوو'
+                  : 'وێنەی دەگریت و یەکسەر ئامادە دەبێت${w.startUntil == null ? '' : ' • تا ${attClock(w.startUntil!)}'}',
+              color: attGreen,
+              enabled: !closed,
+            ),
           if (_fixOnly && !w.onLeave)
             SheetAction(
               'correction',

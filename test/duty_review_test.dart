@@ -41,11 +41,13 @@ class FakeServer {
   (DateTime, DateTime)? range;
 
   void install() {
-    final (load, set) = (DutyReviewApi.load, DutyReviewApi.set);
+    final (load, set, holds) = (DutyReviewApi.load, DutyReviewApi.set, DutyReviewApi.holds);
     addTearDown(() {
       DutyReviewApi.load = load;
       DutyReviewApi.set = set;
+      DutyReviewApi.holds = holds;
     });
+    DutyReviewApi.holds = () async => const [];
     DutyReviewApi.load = (from, to) async {
       range = (from, to);
       return items;
@@ -114,10 +116,17 @@ void main() {
       '5 کاتژمێر دواتر گەیشت، بە کاتژمێری مۆبایل',
       'پێویستی بە سەیرکردنە',
     ]);
+    // 📱 بە مۆبایلی کەسێکی تر، و داوای ڕێگەپێدانی مۆبایلی نوێ
+    final by = ReviewIssue.fromMap(const {'k': 'other_phone', 'by': 'چاودێری یەک'});
+    expect(reviewIssueText(by), 'بە مۆبایلی چاودێری یەک دەستی پێکرد');
+    expect(reviewIssueText(const ReviewIssue('other_phone')), 'بە مۆبایلی کەسێکی تر دەستی پێکرد');
+    expect(reviewIssueText(ReviewIssue('refused', reason: 'new_phone', n: 1, at: DateTime(2026, 12, 28, 6, 5))),
+        contains('مۆبایلی نوێ'));
     expect(i.decided('absent').present, isFalse);
     expect((i.decided('ok').present, i.decided('ok').waiting), (null, false), reason: '«fine» changes nothing');
     expect(PhoneReady.fromJson(null), isNull);
     expect(PhoneReady.fromJson({'people': 10, 'ready': 4, 'no_photo': 6})!.noPhoto, 6);
+    expect(PhoneReady.fromJson({'people': 10, 'ready': 4, 'new_phone': 2})!.newPhone, 2);
   });
 
   test('every reason of the server has a text, an icon and its place', () {

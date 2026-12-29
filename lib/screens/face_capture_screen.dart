@@ -31,6 +31,23 @@ class FaceCapture {
   final bool liveness;
 }
 
+/// 📷 وێنەی کەسێکی تر (چاودێر یان شۆفێر بۆی دەستی پێ دەکات): کامێرای پشتەوە، بێ پشکنینی زیندوویی.
+/// null = پاشگەز بووەوە یان کامێرا کار ناکات
+Future<String?> capturePerson() async {
+  try {
+    final x = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      preferredCameraDevice: CameraDevice.rear,
+      maxWidth: 720,
+      imageQuality: 62,
+    );
+    return x?.path;
+  } catch (e) {
+    debugPrint('⚠️ camera: $e');
+    return null;
+  }
+}
+
 /// سێلفی دەگرێت. [liveness]: پشکنینی زیندوویی (سویچی سەرپەرشتیار).
 Future<FaceCapture?> captureFace(BuildContext context, {required bool liveness, String title = 'سێلفی'}) async {
   if (!liveness) {

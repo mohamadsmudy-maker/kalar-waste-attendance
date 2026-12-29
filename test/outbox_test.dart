@@ -21,7 +21,7 @@ void main() {
       sent.add(op.label);
       return op.label.contains('زۆر') ? 'short' : 'ok';
     };
-    Outbox.describe = (c) => c == 'short' ? 'ئەوەندە لە مەخزەن نییە' : c;
+    Outbox.describe = (c, _) => c == 'short' ? 'ئەوەندە لە مەخزەن نییە' : c;
 
     // ١) بێ ئینتەرنێت: هەڵدەگیرێت و نرخی «queued» دەگەڕێتەوە
     final r1 = await Outbox.run<String>(

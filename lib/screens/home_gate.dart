@@ -337,6 +337,8 @@ class _DeviceLockedState extends State<_DeviceLocked> {
   @override
   Widget build(BuildContext context) {
     final sent = _sentAt;
+    // 📱 مۆبایلی نوێ کەس بە ئامادەنەبوو ناژمێرێت، ئەگەر لە کاتی خۆیدا داوای کردبێت: چاودێر تۆماری دەکات
+    final wait = FeatureService.current.value.newPhoneWait;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -356,7 +358,8 @@ class _DeviceLockedState extends State<_DeviceLocked> {
                 Text(
                   sent == null
                       ? 'ئەگەر مۆبایلەکەت گۆڕیوە، دوگمەی خوارەوە دابگرە. داواکارییەکەت دەچێتە لای بەڕێوەبەر.'
-                      : 'کاتێک بەڕێوەبەر ڕێگەی پێدایت، «نوێکردنەوە» دابگرە.',
+                      : 'کاتێک بەڕێوەبەر ڕێگەی پێدایت، «نوێکردنەوە» دابگرە.'
+                          '${wait ? '\nئەگەر ئێستا کاتی کارە، بچۆ لای چاودێرەکەت با ئامادەبوونت تۆمار بکات.' : ''}',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: AppText.md, color: AppColors.muted),
                 ),

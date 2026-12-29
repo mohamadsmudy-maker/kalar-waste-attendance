@@ -51,6 +51,7 @@ void main() {
           ReadyItem('workers_no_login', 9, ['ئەحمەد']),
           ReadyItem('workers_no_photo', 150, ['سارا']),
           ReadyItem('shifts_no_hours', 1, ['کابیسە — ئێواران']),
+          ReadyItem('shifts_long', 1, ['ناوبازاڕ — بەیانیان (05:30 تا 23:30)']),
           ReadyItem('teams_no_area', 3, ['سەر جادە']),
         ];
     t.view.physicalSize = const Size(1200, 2600);
@@ -65,13 +66,13 @@ void main() {
         ),
       ),
     ));
-    for (final k in ['workers_no_login', 'workers_no_photo', 'shifts_no_hours', 'teams_no_area']) {
+    for (final k in ['workers_no_login', 'workers_no_photo', 'shifts_no_hours', 'shifts_long', 'teams_no_area']) {
       await t.tap(find.text('go'));
       await t.pumpAndSettle();
       await t.tap(find.byKey(Key('ready-fix-$k')));
       await t.pumpAndSettle();
     }
-    expect(opened, ['tab_accounts', 'faces', 'hours', 'areas']);
+    expect(opened, ['tab_accounts', 'faces', 'hours', 'hours', 'areas']);
     expect(t.takeException(), isNull);
   });
 

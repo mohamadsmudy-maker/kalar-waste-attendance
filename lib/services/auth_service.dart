@@ -7,8 +7,10 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'digits.dart';
+import 'my_starts.dart';
 import 'offline_cache.dart';
 import 'push_service.dart';
+import 'start_reminders.dart';
 
 /// دانیشتنی چوونەژوورەوە، وەک بنەڕەتی Supabase. بێ ئینتەرنێت پاکێجەکە هەر ١٠ چرکە جارێک
 /// هەمان دانیشتن دەداتەوە؛ لێرە تەنها کاتێک دەنووسرێت کە گۆڕابێت.
@@ -111,6 +113,9 @@ class AuthService {
   static Future<void> signOut() async {
     // زانیاریی هەڵگیراوی ئەم بەکارهێنەرە (بێ ئینتەرنێت) دەسڕدرێتەوە
     await OfflineCache.clearUser();
+    // کاتەکان و بیرخستنەوەکانی ئەم کەسە لەسەر مۆبایلەکە نامێننەوە
+    MyStarts.current.value = null;
+    await StartReminders.clear();
     // ئەم مۆبایلە ئیتر ئاگادارکردنەوەی سەرپەرشتیار وەرناگرێت
     await PushService.stop();
     await _auth.signOut();

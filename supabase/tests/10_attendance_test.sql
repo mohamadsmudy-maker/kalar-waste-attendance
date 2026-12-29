@@ -37,7 +37,8 @@ select t.check((select string_agg(team || ' ' || shift || ' ' || to_char(start_t
                'default working hours');
 update profiles set role = 'admin' where phone = '07500000001';                       -- first admin by SQL
 -- تاقیکردنەوە کۆنەکان بە شێوازی کۆن (مووچەی تەواو − ئامادەنەبوون)؛ شێوازی نوێ لە کۆتاییدا تاقی دەکرێتەوە
-insert into app_settings (key, value) values ('features', '{"pay_by_days": false, "phone_auto_attendance": false}')
+-- یاسای ٣٠ خولەک و پاراستن لە وەستان لە 44_phase_two_test.sql تاقی دەکرێنەوە: لێرەدا (و لە ژمارە ١٠–٤٣) کوژاون
+insert into app_settings (key, value) values ('features', '{"pay_by_days": false, "phone_auto_attendance": false, "late_is_absent": false, "outage_guard": false}')
 on conflict (key) do update set value = app_settings.value || excluded.value;
 insert into workers (id, team, name) values (1, 'street', 'ئەحمەد'), (2, 'street', 'کەریم'), (3, 'market', 'سەلام');
 insert into worker_shifts (worker_id, shift, monthly_salary) values
@@ -1126,7 +1127,7 @@ select t.check((select status from sacc where worker_id = 360) = 'created', 'sta
 select t.check(not exists (select 1 from sacc s join workers w on w.id = s.worker_id where w.job <> 'staff'), 'the staff run only touches staff');
 select t.check((select role from profiles where worker_id = 360) = 'worker', 'staff accounts are worker accounts');
 -- لیستی ئامادەبوونی خستنەکار
-select t.check(jsonb_array_length(launch_readiness()) = 13, 'readiness has all checks');
+select t.check(jsonb_array_length(launch_readiness()) = 14, 'readiness has all checks');
 select t.check((select (e->>'count')::int from jsonb_array_elements(launch_readiness()) e where e->>'key' = 'admins_no_mfa') >= 1, 'admin without 2FA is listed');
 -- 🔐 2FA: ئەدمینێک کە چالاکی کردووە، بێ کۆد ئەدمین نییە
 insert into auth.mfa_factors (user_id) values ('00000000-0000-0000-0000-000000000001');

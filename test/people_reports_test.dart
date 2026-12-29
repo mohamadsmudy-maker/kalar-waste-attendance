@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/reports/people_report_screens.dart';
 import 'package:kalar_waste_attendance/screens/reports/report_page.dart';
+import 'package:kalar_waste_attendance/services/features.dart';
 import 'package:kalar_waste_attendance/services/hub_pdf.dart';
 import 'package:kalar_waste_attendance/services/people_reports.dart';
 import 'package:kalar_waste_attendance/services/store_report.dart';
@@ -163,6 +164,17 @@ void main() {
     await t.enterText(find.byKey(const Key('report-search')), 'کرێکار 7');
     await t.pumpAndSettle();
     expect(find.text('کرێکار 8'), findsNothing);
+  });
+
+  testWidgets('the number of late starts is shown only while late is not absent', (t) async {
+    addTearDown(() => FeatureService.current.value = const Features());
+    for (final strict in [true, false]) {
+      FeatureService.current.value = Features({'late_is_absent': strict});
+      await pump(t, AttendanceReportScreen(initial: month));
+      expect(find.text('پێش کات ڕۆیشتوون'), findsOneWidget);
+      expect(find.text('زیاتر لە 15 خولەک درەنگ'), strict ? findsNothing : findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('period buttons ask for the new range', (t) async {

@@ -50,8 +50,22 @@ class Features {
     'selfie_keep_days': 60,
     'stationary_check': true,
     'stationary_minutes': 20,
-    // 👁 «پێداچوونەوەی هاتن»: دوای چەند خولەک لە سەرەتای شەفت «درەنگ»ە
+    // ⏰ دوای چەند خولەک لە سەرەتای کار دوگمەکە دادەخرێت و دەبێتە ئامادەنەبوو
+    // (ئەگەر late_is_absent کوژاوە بێت: تەنها لە «پێداچوونەوەی هاتن»دا «درەنگ»ە)
     'late_minutes': 30,
+    'late_is_absent': true,
+    // 🛟 ئەگەر لە ڕێژەیەک کەمتر دەستیان پێ کردبوو، کەس خۆکار بە ئامادەنەبوو نانووسرێت و بڕیار لای سەرپەرشتیارە
+    'outage_guard': true,
+    'outage_percent': 50,
+    // 📱 مۆبایلی نوێ: ئەو ڕۆژە لە لیستی چاودێردا دەمێنێتەوە
+    'new_phone_wait': true,
+    // 🏁 دەوامی جێماو لە کۆتایی شەفتدا دادەخرێت
+    'auto_end': true,
+    // 🔔 بیرخستنەوەی کرێکار پێش سەرەتای کار
+    'start_reminders': true,
+    // 🤝 دەستپێکردن بۆ کەسێک کە مۆبایلی نییە، بە مۆبایلی چاودێر یان شۆفێر
+    'start_by_supervisor': true,
+    'start_by_driver': true,
     'detailed_tracking': true,
     'detailed_seconds': 45,
     'track_keep_days': 30,
@@ -71,6 +85,20 @@ class Features {
 
   /// 📱 قۆناغی ٢: ئامادەبوونی ئەوەی ئەپەکەی ئامادەیە لە دوگمەی «دەستپێکردنی کار»ەوە دێت، نەک لە لیستی چاودێر
   bool get phoneAutoAttendance => on('phone_auto_attendance');
+
+  /// ⏰ دوای [lateMinutes] لە سەرەتای کار دوگمەکە دادەخرێت: ئەو کەسە ئامادەنەبووە، نەک «درەنگ»
+  bool get lateIsAbsent => on('late_is_absent');
+  int get lateMinutes => number('late_minutes').clamp(5, 240);
+
+  /// 🔔 بیرخستنەوەی کرێکار: 15 خولەک پێش سەرەتای کار، و پێش داخستنی دوگمەکە
+  bool get startReminders => on('start_reminders');
+
+  /// 🤝 چاودێر/شۆفێر بە مۆبایلی خۆی بۆ کەسێکی تر دەست پێ دەکات
+  bool get startBySupervisor => on('start_by_supervisor');
+  bool get startByDriver => on('start_by_driver');
+
+  /// 📱 مۆبایلی نوێ: تا پەسەند دەکرێت لە لیستی چاودێردایە
+  bool get newPhoneWait => on('new_phone_wait');
 
   /// 📍 هەر ستافێک کە خاڵی بۆ دانراوە، تەنها لە ناو بازنەکەیەوە ئامادەبوون دەنێرێت
   bool get attendancePoint => on('attendance_point');

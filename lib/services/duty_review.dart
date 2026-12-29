@@ -8,9 +8,10 @@ import 'attendance_service.dart';
 
 /// یەک هۆکار. ناوی خانەکان هەمان کلیلی کورتی سێرڤەرن (`_duty_issues`)
 class ReviewIssue {
-  const ReviewIssue(this.kind, {this.n = 0, this.of = 0, this.reason = '', this.at, this.byPhoneClock = false});
+  const ReviewIssue(this.kind, {this.n = 0, this.of = 0, this.reason = '', this.at, this.byPhoneClock = false, this.by = ''});
 
-  /// mock | face | far | refused | mock_try | no_photo | late | short | lost | no_place | gap | live | sent_late | missed
+  /// mock | face | far | refused | mock_try | no_photo | late | short | lost | no_place | gap | live | sent_late |
+  /// missed | other_phone
   final String kind;
 
   /// ژمارەکە: خولەک، مەتر، لەسەد یان جار (بەپێی جۆر)
@@ -26,6 +27,9 @@ class ReviewIssue {
   /// بە کاتژمێری مۆبایل تۆمار کراوە (sent_late)
   final bool byPhoneClock;
 
+  /// کێ بە مۆبایلی خۆی دەستی بۆ پێکرد (other_phone)
+  final String by;
+
   static ReviewIssue fromMap(Map m) => ReviewIssue(
         '${m['k']}',
         n: (m['n'] as num?)?.toInt() ?? 0,
@@ -33,6 +37,7 @@ class ReviewIssue {
         reason: '${m['r'] ?? ''}',
         at: DateTime.tryParse('${m['at'] ?? ''}')?.toLocal(),
         byPhoneClock: m['dev'] == true,
+        by: '${m['by'] ?? ''}',
       );
 }
 
@@ -134,9 +139,20 @@ class ReviewItem {
 
 /// 📱 چەند کەس دەتوانن ئێستا بە مۆبایل دەست پێ بکەن، و ئەوانی تر چییان ماوە
 class PhoneReady {
-  const PhoneReady({this.people = 0, this.ready = 0, this.noPhone = 0, this.noAccount = 0, this.noLogin = 0, this.noPhoto = 0});
+  const PhoneReady({
+    this.people = 0,
+    this.ready = 0,
+    this.noPhone = 0,
+    this.noAccount = 0,
+    this.noLogin = 0,
+    this.noPhoto = 0,
+    this.newPhone = 0,
+  });
 
   final int people, ready, noPhone, noAccount, noLogin, noPhoto;
+
+  /// مۆبایلی نوێی هێناوە و چاوەڕێی ڕێگەپێدانە
+  final int newPhone;
 
   static PhoneReady? fromJson(Object? v) {
     if (v is! Map) return null;
@@ -148,8 +164,55 @@ class PhoneReady {
       noAccount: n('no_account'),
       noLogin: n('no_login'),
       noPhoto: n('no_photo'),
+      newPhone: n('new_phone'),
     );
   }
+}
+
+/// 🛟 شەفتێک کە کەم کەسی تێدا دەستی پێکردووە: لەوانەیە ئینتەرنێت یان سێرڤەر وەستابێت، بۆیە کەس خۆکار
+/// ئامادەنەبوو نەکراوە. سەرپەرشتیار دەڵێت کێ هاتووە.
+class HeldShift {
+  const HeldShift({
+    required this.team,
+    required this.shift,
+    required this.day,
+    required this.people,
+    this.teamName = '',
+    this.shiftName = '',
+    this.start,
+    this.expected = 0,
+    this.closed = false,
+  });
+
+  final String team, shift;
+  final String teamName, shiftName;
+  final DateTime day;
+  final DateTime? start;
+
+  /// هەموو ئەوانەی چاوەڕێ دەکران؛ [people] ئەوانەن کە هێشتا بڕیاریان لەسەر نەدراوە
+  final int expected;
+  final List<({int id, String name, bool driver})> people;
+
+  /// مانگەکە داخراوە
+  final bool closed;
+
+  /// بۆ جیاکردنەوە: یەک شەفتی یەک ڕۆژ
+  String get key => '$team/$shift/${AttendanceService.ymd(day)}';
+
+  static HeldShift fromMap(Map m) => HeldShift(
+        team: '${m['team']}',
+        shift: '${m['shift']}',
+        teamName: '${m['team_name'] ?? m['team']}',
+        shiftName: '${m['shift_name'] ?? m['shift']}',
+        day: DateTime.parse('${m['day']}'),
+        start: DateTime.tryParse('${m['start'] ?? ''}')?.toLocal(),
+        expected: (m['expected'] as num?)?.toInt() ?? 0,
+        closed: m['closed'] == true,
+        people: [
+          for (final p in (m['people'] as List? ?? const []))
+            if (p is Map) (id: (p['id'] as num).toInt(), name: '${p['name'] ?? ''}', driver: p['job'] == 'driver'),
+        ],
+      );
 }
 
 class DutyReviewApi {
@@ -160,6 +223,8 @@ class DutyReviewApi {
   static Future<String> Function({required int workerId, required String shift, required DateTime date, String? verdict})
       set = _set;
   static Future<PhoneReady?> Function([String? team]) ready = _ready;
+  static Future<List<HeldShift>> Function() holds = _holds;
+  static Future<String> Function(HeldShift h, Set<int> absent) decide = _decide;
 
   static SupabaseClient get _db => Supabase.instance.client;
 
@@ -189,8 +254,28 @@ class DutyReviewApi {
   static Future<PhoneReady?> _ready([String? team]) async =>
       PhoneReady.fromJson(await _db.rpc('phone_ready_counts', params: {'p_team': ?team}));
 
+  /// شەفتە ڕاگیراوەکان. سێرڤەرێکی کۆن ئەم فەنکشنەی نییە: وەک هیچ
+  static Future<List<HeldShift>> _holds() async {
+    try {
+      final rows = await _db.rpc('auto_holds_open') as List? ?? const [];
+      return [for (final r in rows) HeldShift.fromMap(r as Map)];
+    } on PostgrestException catch (e) {
+      if (e.code == 'PGRST202') return const [];
+      rethrow;
+    }
+  }
+
+  /// [absent] نەهاتوون، ئەوانی تری لیستەکە هاتوون → ok | forbidden | not_found | done | closed
+  static Future<String> _decide(HeldShift h, Set<int> absent) async => '${await _db.rpc('auto_hold_decide', params: {
+        'p_team': h.team,
+        'p_shift': h.shift,
+        'p_date': AttendanceService.ymd(h.day),
+        'p_absent': absent.toList(),
+      })}';
+
   static String message(String r) => switch (r) {
         'ok' => 'تۆمار کرا ✅',
+        'done' || 'not_found' => 'پێشتر بڕیاری لەسەر دراوە',
         'closed' => 'ئەو مانگە داخراوە 🔒؛ سەرەتا لە «ڕاپۆرتی مانگ» بیکەرەوە',
         'leave' => 'ئەو ڕۆژە لە مۆڵەتدایە؛ سەرەتا مۆڵەتەکە لاببە',
         'forbidden' => 'تەنها سەرپەرشتیار دەتوانێت',

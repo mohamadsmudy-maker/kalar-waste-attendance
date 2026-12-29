@@ -176,6 +176,11 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       _openExtra(_announce);
       return;
     }
+    // 🛟 شەفتێک ڕاگیرا: سێرڤەر خۆی ئاگاداریی ناردووە
+    if (key.startsWith('nt-hold-')) {
+      _openExtra(_review);
+      return;
+    }
     switch (key) {
       case 'requests' || 'overtime':
         _goTab(1);
@@ -213,7 +218,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _goTab(_swaps);
       case 'expiring':
         _push(ExpiringDocsScreen(teams: _teams ?? const [], shifts: _shifts));
-      case 'review':
+      case 'review' || 'holds':
         _openExtra(_review);
       case 'hours':
         _goTab(9);
@@ -396,7 +401,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   int get _accountAsks => (_alerts?.counts['accounts'] ?? 0) + (_alerts?.counts['devices'] ?? 0);
   int get _facesWaiting => _alerts?.counts['faces'] ?? 0;
   int get _swapsWaiting => _alerts?.counts['swaps'] ?? 0;
-  int get _reviewWaiting => _alerts?.counts['review'] ?? 0;
+  int get _reviewWaiting => (_alerts?.counts['review'] ?? 0) + (_alerts?.counts['holds'] ?? 0);
 
   /// بەشەکانی دەرەوەی تابەکان (پەڕەی جیا دەکەنەوە)
   static const _store = -1, _workshop = -2, _reports = -3, _gas = -4, _places = -5, _shiftWork = -6, _announce = -7, _map = -8;

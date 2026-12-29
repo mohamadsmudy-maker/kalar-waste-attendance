@@ -11,6 +11,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- ئاگادارکردنەوەی کۆتا کاتی ئامادەنەبوون دوای داگیرساندنەوەی مۆبایل -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- بیرخستنەوەی سەرەتای کار لە کاتی خۆیدا؛ بێ ئەمە ئەندرۆید 12+ لەوانەیە کاتژمێرێک دوای بخات -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
     <application
         android:label="ژینگەپارێزان"
         android:name="${applicationName}"

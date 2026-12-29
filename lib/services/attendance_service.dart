@@ -26,6 +26,7 @@ class AttTeam {
     this.worksTogether = false,
     this.detailedTracking = true,
     this.selfAttendance = false,
+    this.phoneAuto = false,
     this.fridayFrom,
     this.fridayTo,
   });
@@ -52,6 +53,9 @@ class AttTeam {
   /// 🚦 قۆناغی ٢ (پایلۆت) بۆ ئەم تیمە: کرێکارەکانی خۆیان دوگمەی کار دادەگرن
   final bool selfAttendance;
 
+  /// 📱 ئامادەبوونی خۆکار تەنها بۆ ئەم تیمە (سویچی هەمووان جیایە)
+  final bool phoneAuto;
+
   final String key;
   final String name;
   final int sort;
@@ -66,6 +70,7 @@ class AttTeam {
     worksTogether: m['works_together'] == true,
     detailedTracking: m['detailed_tracking'] != false,
     selfAttendance: m['self_attendance'] == true,
+    phoneAuto: m['phone_auto'] == true,
     fridayFrom: DateTime.tryParse('${m['friday_from'] ?? ''}'),
     fridayTo: DateTime.tryParse('${m['friday_to'] ?? ''}'),
   );
@@ -196,6 +201,8 @@ class AttRosterEntry {
     this.absentNote,
     this.job = 'worker',
     this.phoneState,
+    this.startedBy,
+    this.startUntil,
   });
 
   final int workerId;
@@ -225,8 +232,17 @@ class AttRosterEntry {
   bool get isBorrowed => borrowedFrom != null;
   bool get isLent => lentTo != null;
 
-  /// کەی لە ئەپی خۆیەوە دەوامی دەست پێکرد (ئەگەر کردبێتی)
+  /// کەی دەوامی دەست پێکرد: خۆی، یان [startedBy] بە مۆبایلی خۆی بۆی کردووە
   final DateTime? startedAt;
+
+  /// 🤝 کێ بە مۆبایلی خۆی دەستی پێکردووە (null = خۆی)
+  final String? startedBy;
+
+  /// ⏰ ئەمڕۆ: دوا کاتی دەستپێکردن (null = سنووری نییە: یاسا کوژاوەیە، دەستی پێکردووە، مۆڵەتی هەیە…)
+  final DateTime? startUntil;
+
+  /// دەستی پێ نەکردووە و کاتەکەی تەواو بووە
+  bool startClosed(DateTime now) => startedAt == null && startUntil != null && now.isAfter(startUntil!);
 
   /// مۆڵەتی پەسەندکراوی هەیە (ئامادەنەبوون نییە)
   final bool onLeave;
@@ -234,7 +250,7 @@ class AttRosterEntry {
   /// قۆناغی ١: مۆبایلی هەیە؟ قۆناغی ٢: خۆی دەستپێکردن تۆمار دەکات؟ (ئەگەر نا، لە لیستی چاودێردایە)
   final bool hasPhone;
 
-  /// بۆچی لە لیستی چاودێردایە: no_phone | no_account | no_login | no_photo | ready؛ null = نەزانراو
+  /// بۆچی لە لیستی چاودێردایە: no_phone | no_account | no_login | no_photo | new_phone | ready؛ null = نەزانراو
   final String? phoneState;
 
   /// کاری پێش کات جێهێشتووە: کەی و بۆچی (sick | personal | other)
@@ -258,15 +274,23 @@ class AttRosterEntry {
     absentNote: m['absent_note'] as String?,
     job: '${m['job'] ?? 'worker'}',
     phoneState: m['phone_state'] as String?,
+    startedBy: m['started_by'] as String?,
+    startUntil: DateTime.tryParse('${m['start_until'] ?? ''}')?.toLocal(),
   );
 
   /// هەمان کەس، ئێستا بە دەست وەک ئامادە تۆمار کراوە
-  AttRosterEntry asPresent() => AttRosterEntry(
+  AttRosterEntry asPresent() => _with(present: true);
+
+  /// هەمان کەس، ئێستا بە مۆبایلی کەسێکی تر دەستی پێکرد
+  AttRosterEntry asStarted(DateTime at, String? by) => _with(present: present, startedAt: at, startedBy: by);
+
+  AttRosterEntry _with({required bool? present, DateTime? startedAt, String? startedBy}) => AttRosterEntry(
     workerId: workerId,
     name: name,
     phone: phone,
-    present: true,
-    startedAt: startedAt,
+    present: present,
+    startedAt: startedAt ?? this.startedAt,
+    startedBy: startedBy ?? this.startedBy,
     onLeave: onLeave,
     hasPhone: hasPhone,
     endedEarlyAt: endedEarlyAt,
@@ -275,6 +299,7 @@ class AttRosterEntry {
     lentTo: lentTo,
     replacesName: replacesName,
     assignmentId: assignmentId,
+    absentNote: present == true ? null : absentNote,
     job: job,
     phoneState: phoneState,
   );
@@ -282,7 +307,14 @@ class AttRosterEntry {
 
 /// 📋 دۆخی ئەمڕۆی کرێکار بۆ شەفتێک
 class TodayStatus {
-  const TodayStatus({required this.shift, required this.shiftName, required this.status, this.note});
+  const TodayStatus({
+    required this.shift,
+    required this.shiftName,
+    required this.status,
+    this.note,
+    this.startedAt,
+    this.startedBy = '',
+  });
 
   final String shift;
   final String shiftName;
@@ -291,11 +323,17 @@ class TodayStatus {
   final String status;
   final String? note;
 
+  /// دەوامی ئەمڕۆ لە سێرڤەر؛ [startedBy]: ناوی ئەوەی بە مۆبایلی خۆی بۆی دەستی پێکردووە (بەتاڵ = خۆی)
+  final DateTime? startedAt;
+  final String startedBy;
+
   factory TodayStatus.fromMap(Map<String, dynamic> m) => TodayStatus(
         shift: '${m['shift']}',
         shiftName: '${m['shift_name'] ?? m['shift']}',
         status: '${m['status'] ?? 'pending'}',
         note: m['note'] as String?,
+        startedAt: DateTime.tryParse('${m['started_at'] ?? ''}')?.toLocal(),
+        startedBy: '${m['started_by'] ?? ''}',
       );
 }
 
@@ -1914,6 +1952,8 @@ class AttendanceService {
               'lent_to': null,
               'replaces_name': null,
               'assignment_id': null,
+              'started_by': null,
+              'start_until': null,
             },
         }),
     ];
@@ -2540,6 +2580,9 @@ class AttendanceService {
   /// 🚦 قۆناغی ٢ بۆ یەک تیم (پایلۆت) — تەنها سەرپەرشتیار
   static Future<void> setTeamPhase2(String key, bool on) =>
       _db.from('teams').update({'self_attendance': on}).eq('key', key);
+
+  /// 📱 ئامادەبوونی خۆکار تەنها بۆ یەک تیم — تەنها سەرپەرشتیار
+  static Future<void> setTeamAuto(String key, bool on) => _db.from('teams').update({'phone_auto': on}).eq('key', key);
 
   /// 🕌 تیمەکە هەینیش کار دەکات؟ (لە ئەمڕۆوە) → 'ok' | 'forbidden' | 'invalid'
   static Future<String> setTeamFriday(String key, bool on) async =>

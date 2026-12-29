@@ -264,17 +264,20 @@ void main() {
     expect(find.text('پشکنینی لەناکاو'), findsNothing, reason: 'no long list on the main page');
     final tiles = find.byWidgetPredicate((w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('control-group-'));
     final n = tiles.evaluate().length;
-    expect(n, 11);
-    var switches = 0;
+    expect(n, 12);
+    var switches = 0, limit = 0;
     for (var i = 0; i < n; i++) {
       await tester.tap(find.byKey(ValueKey('control-group-$i')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('control-group-page')), findsOneWidget);
       switches += find.byType(SwitchListTile).evaluate().length;
+      if (find.text('دوای کاتی خۆی = ئامادەنەبوو').evaluate().isNotEmpty) {
+        limit++;
+        expect(find.text('30 خولەک'), findsOneWidget, reason: 'the limit has its own place, next to the rule');
+        expect(find.text('50 ٪'), findsOneWidget);
+      }
       if (find.text('پشکنینی لەناکاو').evaluate().isNotEmpty) {
         expect(find.text('پاشەکەوتکردن'), findsNothing, reason: 'save appears only after a change');
-        expect(find.textContaining('چەند خولەک «درەنگ»ە'), findsOneWidget, reason: 'the limit of the review list');
-        expect(find.text('30 خولەک'), findsOneWidget);
         await tester.tap(find.text('پشکنینی لەناکاو'));
         await tester.pump();
         expect(find.text('پاشەکەوتکردن'), findsWidgets, reason: 'save shows on the section page');
@@ -282,8 +285,10 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
     }
+    expect(limit, 1);
     // ٢٤ سویچی سێرڤەر + ١٠ جۆری ئاگادارکردنەوەی ئەم مۆبایلە (+ سویچی قۆناغ لە سەرەوە نییە لە پەڕەکاندا)
-    expect(switches + find.byType(SwitchListTile).evaluate().length, 37); // + شوێنی ناردنی ئامادەبوون + ڕاپۆرتی مانگانە
+    // + شوێنی ناردنی ئامادەبوون + ڕاپۆرتی مانگانە + ٧ی «دەستپێکردن و ئامادەنەبوون»
+    expect(switches + find.byType(SwitchListTile).evaluate().length, 44);
     expect(find.text('پاشەکەوتکردن'), findsOneWidget, reason: 'unsaved change still shows save on the main page');
     expect(tester.takeException(), isNull);
   });

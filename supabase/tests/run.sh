@@ -4,12 +4,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 DB=${TEST_DB:-waste_attendance_test}
-# تاقیکردنەوەکان کاتی ئێستا بەکاردێنن (شەفتێک کە ٤٠ خولەک پێش ئێستا دەستیپێکردووە).
-# لە نێوان ١٢:٠٠ و ١:٠٠ـی شەو (کاتی عێراق) شەفتەکە دەکەوێتە ڕۆژی پێشوو و هەندێک پشکنین هەڵە دەردەچن.
-if [ "$(TZ=Asia/Baghdad date +%H)" = "00" ]; then
-  echo "⚠ کاتی عێراق 00:xx ـە: تاقیکردنەوەکان دوای کاتژمێر 01:00 بکە (شەفتی تاقیکردنەوە دەکەوێتە دوێنێ)." >&2
-  exit 2
-fi
+# تاقیکردنەوەکان کاتی ئێستا بەکاردێنن (دەوامێک کە ٣ کاتژمێر پێش ئێستا دەستیپێکردووە).
+# لە نێوان ١٢:٠٠ و ٣:٠٠ـی شەو (کاتی عێراق) ئەوە دوێنێیە و هەندێک پشکنین هەڵە دەردەچن.
+case "$(TZ=Asia/Baghdad date +%H)" in 00|01|02)
+  echo "⚠ کاتی عێراق نێوان 00:00 و 03:00 ـە: تاقیکردنەوەکان دوای کاتژمێر 03:00 بکە (دەوامی تاقیکردنەوە دەکەوێتە دوێنێ)." >&2
+  exit 2;;
+esac
 psql -v ON_ERROR_STOP=1 -q -d postgres -c "drop database if exists $DB" -c "create database $DB"
 run() { psql -v ON_ERROR_STOP=1 -q -d "$DB" "$@"; }
 run -f supabase/tests/00_mock_supabase.sql
@@ -39,3 +39,4 @@ run -f supabase/tests/40_track_keep_test.sql
 run -f supabase/tests/41_office_me_test.sql
 run -f supabase/tests/42_gas_vehicle_only_test.sql
 run -f supabase/tests/43_attendance_control_test.sql
+run -f supabase/tests/44_phase_two_test.sql

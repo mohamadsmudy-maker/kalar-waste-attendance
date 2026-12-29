@@ -33,10 +33,15 @@ import '../../widgets/pro_ui.dart';
 import 'alert_switches.dart';
 
 class ControlTab extends StatefulWidget {
-  const ControlTab({super.key, this.onOpen});
+  const ControlTab(
+      {super.key, this.onOpen, this.teams = AttendanceService.teams, this.setTeamAuto = AttendanceService.setTeamAuto});
 
   /// بەشێک دەکاتەوە (بۆ نموونە لە «ئامادەبوونی خستنەکار» ەوە)
   final ValueChanged<String>? onOpen;
+
+  /// تیمەکان و سویچی خۆکاریان (دەگۆڕدرێن بۆ تاقیکردنەوە)
+  final Future<List<AttTeam>> Function() teams;
+  final Future<void> Function(String key, bool on) setTeamAuto;
 
   @override
   State<ControlTab> createState() => _ControlTabState();
@@ -86,7 +91,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
 
   Future<void> _loadTeams() async {
     try {
-      final t = await AttendanceService.teams();
+      final t = await widget.teams();
       if (mounted) setState(() => _teams = t);
     } catch (e) {
       debugPrint('⚠️ teams: $e');
@@ -112,6 +117,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         if (r.noAccount > 0) '${r.noAccount} بێ ئەکاونت',
         if (r.noLogin > 0) '${r.noLogin} نەچوونەتە ژوورەوەی ئەپ',
         if (r.noPhoto > 0) '${r.noPhoto} بێ وێنەی سەرەکی',
+        if (r.newPhone > 0) '${r.newPhone} چاوەڕێی ڕێگەپێدانی مۆبایلی نوێ',
       ],
     ];
     final few = r != null && r.ready * 2 < r.people;
@@ -173,6 +179,43 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
       await AttendanceService.setTeamPhase2(t.key, on);
       await _loadTeams();
       if (mounted) attSnack(context, on ? '«${t.name}» چووە قۆناغی 2 ✅' : '«${t.name}» گەڕایەوە قۆناغی 1 ✅');
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
+    } finally {
+      if (mounted) setState(() => _teamBusy.remove(t.key));
+    }
+  }
+
+  /// ئەوەی خۆکارە و دوگمەکە دانەگرێت چی بەسەردا دێت (بەپێی ڕێکخستنی پاشەکەوتکراو)
+  static String get _missed {
+    final f = FeatureService.current.value;
+    return 'ئەگەر تا ${f.lateIsAbsent ? '${f.lateMinutes} خولەک دوای سەرەتای کار' : 'کۆتایی شەفت'} دایینەگرێت، '
+        'خۆکار ئامادەنەبوو دەبێت و مووچەی ئەو ڕۆژەی پێ نادرێت.';
+  }
+
+  /// 📱 ئامادەبوونی خۆکار تەنها بۆ یەک تیم
+  Future<void> _setTeamAuto(AttTeam t, bool on) async {
+    if (on) {
+      setState(() => _teamBusy.add(t.key));
+      final r = await _ready(t.key);
+      if (!mounted) return;
+      setState(() => _teamBusy.remove(t.key));
+      final ok = await _askReady(
+          'ئامادەبوونی «${t.name}» خۆکار بێت؟',
+          'لەم تیمەدا ئەوەی ئەپەکەی ئامادەیە، کاتێک دوگمەی «دەستپێکردنی کار» دادەگرێت ئامادە تۆمار دەکرێت. $_missed\n\n'
+              'ئەمە لە شەفتی داهاتووەوە دەست پێدەکات.',
+          'هەڵکردن',
+          r,
+          others: 'ئەوانی تر لە لیستی چاودێردا دەمێننەوە');
+      if (!ok || !mounted) return;
+    }
+    setState(() => _teamBusy.add(t.key));
+    try {
+      await widget.setTeamAuto(t.key, on);
+      await _loadTeams();
+      if (mounted) {
+        attSnack(context, on ? '«${t.name}»: ئامادەبوون خۆکارە ✅' : '«${t.name}»: چاودێر دووبارە هەمووان دەنێرێت ✅');
+      }
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e, 'پاشەکەوت نەکرا'), ok: false);
     } finally {
@@ -376,7 +419,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         on ? 'ئامادەبوونی خۆکار بە دوگمەی کار؟' : 'گەڕانەوە بۆ ناردنی چاودێر؟',
         on
             ? 'ئەوەی ئەپەکەی ئامادەیە، کاتێک دوگمەی «دەستپێکردنی کار» دادەگرێت ئامادە تۆمار دەکرێت. '
-                'ئەگەر تا کۆتایی شەفت دایینەگرێت، خۆکار ئامادەنەبوو دەبێت و مووچەی ئەو ڕۆژەی پێ نادرێت.\n\n'
+                '$_missed\n\n'
                 'هەموو کەسی تر وەک ئێستا بە لیستی چاودێر دەنێردرێت. ئەمە لە شەفتی داهاتووەوە دەست پێدەکات.'
             : 'چاودێر دووبارە ئامادەبوونی هەمووان دەنێرێت، و کەس خۆکار ئامادەنەبوو نابێت.',
         on ? 'هەڵکردن' : 'گەڕانەوە',
@@ -434,9 +477,41 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         onChanged: _teamBusy.contains(t.key) ? null : (v) => _setTeamPhase(t, v),
       );
 
+  /// سویچی خۆکار بۆ یەک تیم
+  Widget _teamAuto(AttTeam t) => ProSwitchTile(
+        switchKey: Key('team-auto-${t.key}'),
+        title: t.name,
+        subtitle: t.phoneAuto ? 'خۆکار بە دوگمەی کار' : 'چاودێر دەینێرێت',
+        value: t.phoneAuto,
+        onChanged: _teamBusy.contains(t.key) ? null : (v) => _setTeamAuto(t, v),
+      );
+
+  /// سویچێک بۆ هەر تیمێک: کۆمپیوتەر کارتی هاوبەرز، مۆبایل یەک کارت بە هێڵی جیاکەرەوە
+  Widget _teamSwitches(bool wide, List<AttTeam> teams, Widget Function(AttTeam) tile) => wide
+      ? ProGrid(minWidth: 235, maxCols: 4, children: [
+          for (final t in teams)
+            ProCard(radius: AppRadius.lg, padding: const EdgeInsets.symmetric(horizontal: 6), child: tile(t)),
+        ])
+      : ProCard(
+          radius: AppRadius.lg,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Column(children: [
+            for (final (i, t) in teams.indexed) ...[
+              if (i > 0) Divider(height: 1, indent: 8, endIndent: 8, color: AppColors.line),
+              tile(t),
+            ],
+          ]),
+        );
+
   Widget _phaseCard(bool phase2) => ProCard(
         child: LayoutBuilder(builder: (context, c) {
           final wide = c.maxWidth >= 720;
+          // تیمەکانی قۆناغی 2 (چاودێران خۆیان دەنێرن)
+          final started = [
+            for (final t in _teams ?? const <AttTeam>[])
+              if (t.key != 'supervisors' && (phase2 || t.selfAttendance)) t,
+          ];
+          final auto = _values?['phone_auto_attendance'] == true;
           final one = _phaseOption(false, phase2, Icons.fact_check_rounded, 'قۆناغی 1: چاودێر',
               'چاودێر ئەو کرێکار و شۆفێرانە نیشانە دەکات کە نەهاتوون و دەینێرێت. ئەپی کرێکار دوگمەی کاری تێدا نییە.');
           final two = _phaseOption(true, phase2, Icons.touch_app_rounded, 'قۆناغی 2: کرێکار خۆی',
@@ -460,38 +535,31 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                 Expanded(child: two),
               ])
             else ...[one, const SizedBox(height: 10), two],
-            if (phase2) ...[
-              const SizedBox(height: 10),
-              ProSwitchTile(
-                switchKey: const Key('phone-auto-switch'),
-                icon: _autoSaving ? Icons.hourglass_top_rounded : Icons.phone_android_rounded,
-                title: 'ئامادەبوون خۆکار بێت بە دوگمەی کار',
-                subtitle: 'تەنها بۆ ئەوانەی ئەپەکەیان ئامادەیە. هەموو کەسی تر لە لیستی چاودێردا دەمێننەوە.',
-                value: _values?['phone_auto_attendance'] == true,
-                onChanged: _autoSaving ? null : _setPhoneAuto,
-              ),
-            ],
             // پایلۆت: هەر تیمێک بە جیا
             if (!phase2 && _teams != null && _teams!.isNotEmpty) ...[
               const SizedBox(height: 18),
               const Text('تاقیکردنەوە: ئەم تیمانە پێشتر بچنە قۆناغی 2', style: TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
-              if (wide)
-                ProGrid(minWidth: 235, maxCols: 4, children: [
-                  for (final t in _teams!)
-                    ProCard(radius: AppRadius.lg, padding: const EdgeInsets.symmetric(horizontal: 6), child: _pilot(t)),
-                ])
-              else
-                ProCard(
-                  radius: AppRadius.lg,
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                  child: Column(children: [
-                    for (final (i, t) in _teams!.indexed) ...[
-                      if (i > 0) Divider(height: 1, indent: 8, endIndent: 8, color: AppColors.line),
-                      _pilot(t),
-                    ],
-                  ]),
-                ),
+              _teamSwitches(wide, _teams!, _pilot),
+            ],
+            // 📱 ئامادەبوونی خۆکار: بۆ هەموو تیمەکان، یان یەک یەک
+            if (phase2 || started.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              ProSwitchTile(
+                switchKey: const Key('phone-auto-switch'),
+                icon: _autoSaving ? Icons.hourglass_top_rounded : Icons.phone_android_rounded,
+                title: 'ئامادەبوون خۆکار بێت بە دوگمەی کار',
+                subtitle: '${phase2 ? 'بۆ هەموو تیمەکان' : 'بۆ هەموو تیمەکانی قۆناغی 2'}، تەنها ئەوانەی ئەپەکەیان ئامادەیە. '
+                    'هەموو کەسی تر لە لیستی چاودێردا دەمێننەوە.',
+                value: auto,
+                onChanged: _autoSaving ? null : _setPhoneAuto,
+              ),
+              if (!auto && started.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                const Text('یان تەنها بۆ ئەم تیمانە خۆکار بێت', style: TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 10),
+                _teamSwitches(wide, started, _teamAuto),
+              ],
             ],
           ]);
         }),
@@ -628,6 +696,39 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                           },
                         ),
                       ], keys: const []),
+        _G(Icons.timer_rounded, 'دەستپێکردن و ئامادەنەبوون',
+                hint: 'بۆ قۆناغی 2، کاتێک کرێکار خۆی «دەستپێکردنی کار» دادەگرێت', [
+                  _switch('late_is_absent', 'دوای کاتی خۆی = ئامادەنەبوو',
+                      v['late_is_absent'] == true
+                          ? 'کە کاتەکە تەواو بوو دوگمەی «دەستپێکردنی کار» دادەخرێت و ئەو کەسە بە ئامادەنەبوو دەژمێردرێت، نەک درەنگ.'
+                          : 'کوژاوە: هەر کاتێک بێت دەتوانێت دەست پێ بکات، و تەنها وەک «درەنگ» لە «پێداچوونەوەی هاتن» دەردەکەوێت.',
+                      Icons.timer_off_rounded),
+                  _Sub(_number('late_minutes', 'چەند خولەک دوای سەرەتای کار', 'خولەک', 5, 240, step: 5)),
+                  _switch('outage_guard', 'پاراستن لە وەستانی ئینتەرنێت یان سێرڤەر',
+                      'ئەگەر لە شەفتێکدا کەم کەس دەستیان پێ کردبوو، کەس خۆکار ئامادەنەبوو نابێت: ئاگادار دەکرێیتەوە و لە '
+                          '«پێداچوونەوەی هاتن» خۆت دەڵێیت کێ هاتووە.',
+                      Icons.shield_rounded),
+                  _Sub(_number('outage_percent', 'ئەگەر کەمتر لەم ڕێژەیە دەستیان پێ کرد', '٪', 10, 90,
+                      enabled: v['outage_guard'] == true, step: 5)),
+                  _switch('new_phone_wait', 'چاوەڕوانی بۆ مۆبایلی نوێ',
+                      'ئەوەی مۆبایلی گۆڕیوە و هێشتا ڕێگەی پێ نەدراوە، لە لیستی چاودێردا دەمێنێتەوە و خۆکار ئامادەنەبوو نابێت',
+                      Icons.phonelink_setup_rounded),
+                  _switch('auto_end', 'داخستنی خۆکاری دەوام',
+                      'ئەوەی «کۆتایی کار» لەبیر دەکات، دەوامەکەی بە کاتی کۆتایی شەفتەکە دادەخرێت (10 خولەک دواتر)',
+                      Icons.flag_circle_rounded),
+                  _switch('start_reminders', 'بیرخستنەوەی کرێکار',
+                      'مۆبایلەکەی 15 خولەک پێش سەرەتای کار ئاگاداری دەکاتەوە، و جارێکی تر ئەگەر هێشتا دەستی پێ نەکردبوو',
+                      Icons.alarm_rounded),
+                  _switch('start_by_supervisor', 'دەستپێکردن بە مۆبایلی چاودێر',
+                      'بۆ کەسێک کە مۆبایلی نییە: چاودێر وێنەی دەگرێت و لەو شوێنەوە دەستی بۆ پێ دەکات. هەمان دوا کاتی هەیە.',
+                      Icons.supervisor_account_rounded),
+                  _switch('start_by_driver', 'دەستپێکردن بە مۆبایلی شۆفێر',
+                      'هەمان شت، بەڵام شۆفێر بۆ کرێکارەکانی تیم و شەفتەکەی خۆی', Icons.local_shipping_rounded),
+                  _Sub(_hint('ئاگادارکردنەوەی چاودێر لەوانەی هێشتا دەستیان پێ نەکردووە سویچی خۆی هەیە، لە بەشی «ئاگاداری» لە «خۆکار».')),
+                ], keys: const [
+                  'late_is_absent', 'outage_guard', 'new_phone_wait', 'auto_end', 'start_reminders', 'start_by_supervisor',
+                  'start_by_driver',
+                ]),
         _G(Icons.face_rounded, 'ناسینەوەی کرێکار', hint: 'سێلفی، ڕووخسار و GPS لە کاتی دەستپێکردنی کار', [
                   _switch('checkin_selfie', 'سێلفی لە کاتی دەستپێکردن', 'کرێکار پێش دەستپێکردنی کار وێنەی خۆی دەگرێت',
                       Icons.camera_front_rounded),
@@ -693,10 +794,6 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       Icons.phone_android_rounded),
                   _Sub(_number('stationary_minutes', 'دوای چەند خولەک وەستان', 'خولەک', 10, 120,
                       enabled: v['stationary_check'] == true, step: 5)),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: _number('late_minutes', 'دوای چەند خولەک «درەنگ»ە؟ (بۆ «پێداچوونەوەی هاتن»)', 'خولەک', 5, 240, step: 5),
-                  ),
                 ], keys: const ['random_checks', 'stationary_check']),
         _G(Icons.person_rounded, 'ئەپی کرێکار: مۆڵەت و پارە', [
                   _switch('leave_requests', 'داوای مۆڵەت لە ئەپی کرێکار',

@@ -48,6 +48,9 @@ class OutboxOp {
   /// {'rpc': ناو, 'params': {...}} یان {'insert': خشتە, 'row': {...}}
   final Map<String, dynamic> call;
 
+  /// ناوی کارەکە لای سێرڤەر (فەنکشن یان خشتە)
+  String get job => '${call['rpc'] ?? call['insert'] ?? ''}';
+
   /// وێنە: پێش ناردن لە [photoBucket]/[photoPath] بار دەکرێت
   final String? photoBucket;
   final String? photoPath;
@@ -102,8 +105,8 @@ class Outbox {
   @visibleForTesting
   static Map<String, String>? memoryStore;
 
-  /// پەیامی ڕەتکردنەوە (کۆد ← نووسین)؛ لە main دادەنرێت
-  static String Function(String code) describe = (c) => c;
+  /// پەیامی ڕەتکردنەوە (کۆد و ناوی کارەکە ← نووسین)؛ لە main دادەنرێت
+  static String Function(String code, String job) describe = (c, _) => c;
 
   /// چەند چاوەڕێی وەڵام دەکات پێش ئەوەی کارەکە هەڵبگیرێت
   @visibleForTesting
@@ -298,14 +301,14 @@ class Outbox {
         try {
           final r = await _send(op);
           done.add(op.id);
-          if (r != 'ok') rejected.add((op.label, describe(r)));
+          if (r != 'ok') rejected.add((op.label, describe(r, op.job)));
         } catch (e) {
           if (isNetworkError(e) || (isTemporaryError(e) && _stillPatient(op.id))) {
             online = false; // بە ڕیز دەمێنێتەوە
             break;
           }
           done.add(op.id);
-          rejected.add((op.label, describe('$e')));
+          rejected.add((op.label, describe('$e', op.job)));
         }
       }
       if (done.isEmpty) return online;

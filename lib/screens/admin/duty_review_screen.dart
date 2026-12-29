@@ -1,11 +1,13 @@
 // lib/screens/admin/duty_review_screen.dart
 //
-// 👁 پێداچوونەوەی هاتن: ئەو هاتنانەی شتێکیان نائاساییە (درەنگ، دوور، کورت، بێ شوێن، سێلفی…)،
-// لەگەڵ وێنە و هۆکارەکانیان. هیچ لێبڕینێک خۆکار نییە: سەرپەرشتیار بۆ هەر یەکێک بڕیار دەدات.
+// 👁 پێداچوونەوەی هاتن: ئەو هاتنانەی شتێکیان نائاساییە (دوور، کورت، بێ شوێن، سێلفی…)، لەگەڵ وێنە و
+// هۆکارەکانیان. هیچ لێبڕینێک خۆکار نییە: سەرپەرشتیار بۆ هەر یەکێک بڕیار دەدات.
+// لە سەرەوە: شەفتە ڕاگیراوەکان، کە کەم کەسیان تێدا دەستی پێکردووە («کێ هاتبوو؟»).
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
 import '../../services/duty_review.dart';
+import '../../services/features.dart';
 import '../../services/ops_service.dart' show normName;
 import '../../services/server_clock.dart';
 import '../../services/team_areas.dart';
@@ -16,6 +18,7 @@ import '../../widgets/refresh_bus.dart';
 import '../attendance_widgets.dart';
 import '../face_review_screen.dart';
 import '../tracking_screen.dart';
+import 'held_shift_sheet.dart';
 import 'team_area_screen.dart';
 
 /// هۆکارەکان بەپێی گرنگی (هەمان ڕیزی سێرڤەر)
@@ -33,7 +36,8 @@ enum ReviewReason {
   gap('gap', 'ماوەیەک بێ شوێن', Icons.signal_wifi_off_rounded),
   still('live', 'سێلفی بێ زیندوویی', Icons.motion_photos_off_rounded),
   sentLate('sent_late', 'دواتر گەیشت', Icons.cloud_upload_rounded),
-  missed('missed', 'پشکنینی بێ وەڵام', Icons.notifications_off_rounded);
+  missed('missed', 'پشکنینی بێ وەڵام', Icons.notifications_off_rounded),
+  otherPhone('other_phone', 'مۆبایلی کەسێکی تر', Icons.phonelink_rounded);
 
   const ReviewReason(this.key, this.title, this.icon, {this.serious = false});
 
@@ -63,6 +67,7 @@ String reviewIssueText(ReviewIssue i) {
         'no_hours' => 'کاتی کاری ئەم شەفتە دانەنراوە',
         'too_old' => 'زیاتر لە هەفتەیەک دواتر گەیشت',
         'other_session' => 'دەوامەکە هی کەسێکی ترە',
+        'new_phone' => 'داوای ڕێگەپێدانی مۆبایلی نوێی کرد${at.isEmpty ? '' : ' ($at)'}',
         _ => 'هەڵەی تۆمارکردن${at.isEmpty ? '' : ' ($at)'}',
       },
     'mock_try' => 'هەوڵی GPSی ساختە${at.isEmpty ? '' : ' $at'}${i.n > 1 ? '، ${i.n} جار' : ''}',
@@ -75,6 +80,7 @@ String reviewIssueText(ReviewIssue i) {
     'live' => 'زیندوویی سێلفی نەپشکنرا',
     'sent_late' => '${i.n} کاتژمێر دواتر گەیشت${i.byPhoneClock ? '، بە کاتژمێری مۆبایل' : ''}',
     'missed' => '${i.n} پشکنین بێ وەڵام',
+    'other_phone' => 'بە مۆبایلی ${i.by.isEmpty ? 'کەسێکی تر' : i.by} دەستی پێکرد',
     _ => 'پێویستی بە سەیرکردنە',
   };
 }
@@ -94,6 +100,9 @@ class DutyReviewScreen extends StatefulWidget {
 
 class _DutyReviewScreenState extends State<DutyReviewScreen> with RefreshOn {
   List<ReviewItem>? _items;
+
+  /// 🛟 ئەو شەفتانەی کەم کەس دەستی پێکردبوو و چاوەڕێی بڕیارن
+  List<HeldShift> _held = const [];
   Object? _error;
   bool _loading = false;
 
@@ -125,9 +134,11 @@ class _DutyReviewScreenState extends State<DutyReviewScreen> with RefreshOn {
       _loading = true;
       _error = null;
     });
+    final held = _loadHeld(); // هاوکات؛ هەڵەی خۆی دەگرێت
     try {
       final now = ServerClock.now();
       final l = await DutyReviewApi.load(DateTime(now.year, now.month, now.day - days + 1), now);
+      await held;
       if (mounted && days == _days) setState(() => _items = l);
     } catch (e) {
       debugPrint('⚠️ duty review: $e');
@@ -136,6 +147,50 @@ class _DutyReviewScreenState extends State<DutyReviewScreen> with RefreshOn {
       if (_items != null) attSnack(context, friendlyError(e), ok: false);
     } finally {
       if (mounted && days == _days) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadHeld() async {
+    try {
+      final l = await DutyReviewApi.holds();
+      if (mounted) setState(() => _held = l);
+    } catch (e) {
+      debugPrint('⚠️ held shifts: $e');
+    }
+  }
+
+  /// «کێ هاتبوو؟» ← ناوەکان ← تۆمارکردن
+  Future<void> _decideHeld(HeldShift h) async {
+    // هەموویان لە نێوانەوە تۆمارێکیان بۆ کراوە: تەنها ئاگادارییەکە دادەخرێت
+    final absent = h.people.isEmpty ? const <int>{} : await showHeldShift(context, h);
+    if (absent == null || !mounted) return;
+    if (absent.isNotEmpty) {
+      final ok = await attConfirm(
+        context,
+        title: '${absent.length} کەس نەهاتبوون؟',
+        message: '${h.teamName} • ${h.shiftName} • ${kuLongDate(h.day)}\nوەک ئامادەنەبوو تۆمار دەکرێن و مووچەی ئەو ڕۆژەیان پێ نادرێت.',
+        action: 'تۆمارکردن',
+      );
+      if (!ok || !mounted) return;
+    }
+    setState(() => _busy.add(h.key));
+    try {
+      final r = await DutyReviewApi.decide(h, absent);
+      if (!mounted) return;
+      final came = h.people.length - absent.length;
+      attSnack(
+          context,
+          r != 'ok'
+              ? DutyReviewApi.message(r)
+              : h.people.isEmpty
+                  ? 'داخرا ✅'
+                  : 'تۆمار کرا: $came هات، ${absent.length} نەهات ✅',
+          ok: r == 'ok');
+      if (r != 'closed') await _load();
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e), ok: false);
+    } finally {
+      if (mounted) setState(() => _busy.remove(h.key));
     }
   }
 
@@ -303,6 +358,10 @@ class _DutyReviewScreenState extends State<DutyReviewScreen> with RefreshOn {
         children: [
           const ProHint('ئەم هاتنانە شتێکی نائاساییان تێدایە. بەهۆیانەوە هیچ مووچەیەک خۆکار نابڕدرێت؛ تۆ بڕیار دەدەیت.'),
           const SizedBox(height: 12),
+          if (_held.isNotEmpty && !_done) ...[
+            ProGrid(minWidth: 330, maxCols: 3, gap: 12, children: [for (final h in _held) _heldCard(h)]),
+            const SizedBox(height: 12),
+          ],
           if (_noArea) ...[_areaNote(), const SizedBox(height: 12)],
           ProFilterRow(
             search: all.length > 8
@@ -393,7 +452,49 @@ class _DutyReviewScreenState extends State<DutyReviewScreen> with RefreshOn {
       : _done
           ? attEmptyView(Icons.rule_rounded, 'هێشتا هیچ بڕیارێک نەدراوە', card: true)
           : attEmptyView(Icons.verified_rounded, 'هیچ هاتنێک چاوەڕێی بڕیار نییە',
-              hint: 'ئەگەر کەسێک درەنگ هات، زوو ڕۆیشت یان لە دوورەوە دەستی پێکرد، لێرە دەردەکەوێت.', card: true);
+              hint: 'ئەگەر کەسێک ${FeatureService.current.value.lateIsAbsent ? '' : 'درەنگ هات، '}زوو ڕۆیشت یان لە دوورەوە دەستی پێکرد، لێرە دەردەکەوێت.',
+              card: true);
+
+  /// 🛟 شەفتێک کە کەس تێیدا خۆکار ئامادەنەبوو نەکراوە
+  Widget _heldCard(HeldShift h) {
+    final n = h.people.length;
+    return ProCard(
+      key: ValueKey('held-${h.key}'),
+      accent: attRed,
+      border: attRed.withValues(alpha: .4),
+      padding: const EdgeInsets.all(14),
+      child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ProIcon(Icons.wifi_off_rounded, color: attRed),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${h.teamName} • ${h.shiftName}', style: const TextStyle(fontWeight: FontWeight.w900, height: 1.4)),
+              Text('${_dayTitle(h.day)}${h.start == null ? '' : ' • ${attClock(h.start!)}'}',
+                  style: TextStyle(fontSize: AppText.sm, height: 1.5, color: AppColors.muted)),
+              const SizedBox(height: 6),
+              Text(
+                h.closed
+                    ? 'مانگەکە داخراوە 🔒؛ سەرەتا لە «ڕاپۆرتی مانگ» بیکەرەوە، پاشان بڵێ کێ هاتبوو.'
+                    : n == 0
+                        ? 'کەم کەس دەستیان بە کار کردبوو، بەڵام ئێستا هەموویان تۆمارێکیان هەیە.'
+                        : '$n لە ${h.expected} کەس دەستیان بە کار نەکردووە. لەوانەیە ئینتەرنێت یان سێرڤەر وەستابێت، بۆیە کەس بە '
+                            'ئامادەنەبوو نەنووسراوە.',
+                style: const TextStyle(fontSize: AppText.sm, height: 1.6),
+              ),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          key: ValueKey('held-open-${h.key}'),
+          onPressed: h.closed || _busy.contains(h.key) ? null : () => _decideHeld(h),
+          icon: Icon(n == 0 ? Icons.check_rounded : Icons.how_to_reg_rounded),
+          label: Text(n == 0 ? 'داخستن' : 'کێ هاتبوو؟', style: const TextStyle(fontWeight: FontWeight.w900)),
+        ),
+      ]),
+    );
+  }
 
   Widget _areaNote() => ProCard(
         accent: attOrange,

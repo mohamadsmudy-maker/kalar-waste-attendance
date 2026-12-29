@@ -13,6 +13,7 @@ import '../services/attendance_service.dart';
 import '../services/digits.dart';
 import '../services/fine_doc_pdf.dart';
 import '../services/duty_service.dart' show WorkerShift;
+import '../services/features.dart';
 import '../widgets/att_alert.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_window.dart';
@@ -687,7 +688,12 @@ Future<String?> showCorrectionDialog(BuildContext context,
   final c = TextEditingController();
   final quick = noButton
       ? const ['مۆبایلەکەی کار ناکات', 'پاتریی نەما', 'دوگمەکەی لەبیر چوو']
-      : const ['بە هەڵە نیشانم کرد', 'دواتر هات', 'لە شوێنێکی تر کاری دەکرد'];
+      : [
+          'بە هەڵە نیشانم کرد',
+          // ⏰ ئەوەی دوای کاتی خۆی بێت ئامادەنەبووە: درەنگهاتن هۆکاری چاککردن نییە
+          if (!FeatureService.current.value.lateIsAbsent) 'دواتر هات',
+          'لە شوێنێکی تر کاری دەکرد',
+        ];
   Widget state(String label, bool present, {bool faded = false}) {
     final col = present ? attGreen : attRed;
     return Container(
@@ -2251,7 +2257,8 @@ Widget leaveStatusChip(String status) {
 
 /// دۆخی کرێکار بەپێی ئەپ (بۆ ڕەنگکردنی لیست):
 /// 🟢 هات (دوگمەی کاری داگرت) • 🔴 نەهات • 🔵 مۆڵەت • ⚪ بێ ئەپ: بێ مۆبایل یان هێشتا ئامادە نییە (بە چاو بپشکنە)
-enum AppPresence { came, notCame, leave, noPhone }
+/// waiting: هێشتا کاتی ماوە دوگمەکە دابگرێت (تەنها لە لیستی چاودێردا؛ [appPresence] نایگەڕێنێتەوە)
+enum AppPresence { came, waiting, notCame, leave, noPhone }
 
 AppPresence appPresence({required bool onLeave, required bool hasPhone, required bool started}) {
   if (onLeave) return AppPresence.leave;
@@ -2265,12 +2272,14 @@ AppPresence appPresence({required bool onLeave, required bool hasPhone, required
       'no_account' => ('ئەکاونتی نییە', Icons.person_off_rounded),
       'no_login' => ('نەچووەتە ژوورەوەی ئەپ', Icons.phonelink_off_rounded),
       'no_photo' => ('وێنەی سەرەکی نییە', Icons.no_photography_rounded),
+      'new_phone' => ('چاوەڕێی مۆبایلی نوێ', Icons.phonelink_setup_rounded),
       'ready' => ('ئەمجارە بە لیست', Icons.fact_check_rounded),
       _ => ('بێ مۆبایل', Icons.phone_disabled_rounded),
     };
 
 Color presenceColor(AppPresence p) => switch (p) {
       AppPresence.came => attGreen,
+      AppPresence.waiting => attOrange,
       AppPresence.notCame => attRed,
       AppPresence.leave => attBlue,
       AppPresence.noPhone => const Color(0xFF546E7A), // blueGrey 600: ≥ 4.5 لەسەر سپی
