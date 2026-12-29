@@ -52,6 +52,10 @@ select t.check((select confirm_status = 'yes' from store_moves where worker_id =
 select t.check(not exists (select 1 from push_outbox o join profiles p on p.id = o.user_id
                             where o.key = 'rc-s-' || (select max(id) from store_moves where worker_id = 4701) and p.role = 'supervisor'),
                'the team supervisors are not asked for him');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(admin_new_password(4701) = 'no_account', 'a new password from his staff page never touches the admin account');
+reset role;
 delete from store_moves where worker_id = 4701;
 delete from pickup_tickets;
 update profiles set worker_id = null where id = '00000000-0000-0000-0000-000000000001';
