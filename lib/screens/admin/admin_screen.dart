@@ -60,6 +60,8 @@ import 'account_requests_screen.dart';
 import 'admin_profile_screen.dart';
 import '../action_sheet.dart';
 import 'backup_screen.dart';
+import 'vehicle_profile_screen.dart';
+import 'vehicle_zones_screen.dart';
 import 'control_tab.dart';
 import 'duty_review_screen.dart';
 import 'exchange_rate_card.dart';
@@ -177,6 +179,11 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       _openExtra(_announce);
       return;
     }
+    // 🚀 ئامادەبوونی خستنەکار: کلیک لەسەر ناوێک
+    if (key.startsWith('ready:')) {
+      _openReady(key);
+      return;
+    }
     // 🛟 شەفتێک ڕاگیرا: سێرڤەر خۆی ئاگاداریی ناردووە
     if (key.startsWith('nt-hold-')) {
       _openExtra(_review);
@@ -229,6 +236,42 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _openExtra(_places);
       default:
         _openMap();
+    }
+  }
+
+  /// «ready:جۆر:کلیل» ← کەسەکە، ئۆتۆمبێلەکە، یان بەشەکە
+  Future<void> _openReady(String key) async {
+    final [_, kind, id] = key.split(':');
+    final person = int.tryParse(id);
+    switch (kind) {
+      case 'workers_no_account' || 'supervisors_no_account' || 'staff_no_account' || 'workers_no_login' || 'workers_no_photo'
+          when person != null:
+        // ئەکاونت و QR، کە وێنەی سەرەکییش لەوێیە
+        _push(WorkerProfileScreen(
+            workerId: person, initialTab: 3, mode: ProfileMode.admin, teams: _teams ?? const [], shifts: _shifts));
+      case 'bad_phone' when person != null:
+        _push(WorkerProfileScreen(
+            workerId: person, initialTab: 1, mode: ProfileMode.admin, teams: _teams ?? const [], shifts: _shifts));
+      case 'vehicles_no_zone' when person != null:
+        _push(VehicleZonesScreen(focusVehicleId: person));
+      case 'vehicles_no_driver' when person != null:
+        try {
+          final v = (await VehicleService.overview()).where((v) => v.id == person).firstOrNull;
+          if (!mounted) return;
+          if (v == null) {
+            _goTab(7);
+          } else {
+            _push(VehicleProfileScreen(info: v, shifts: _shifts));
+          }
+        } catch (e) {
+          if (mounted) attSnack(context, friendlyError(e), ok: false);
+        }
+      case 'shifts_no_hours' || 'shifts_long':
+        _goTab(9);
+      case 'teams_no_area':
+        _openExtra(_places);
+      default:
+        _goTab(3);
     }
   }
 

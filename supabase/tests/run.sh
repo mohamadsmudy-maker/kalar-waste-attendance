@@ -47,3 +47,4 @@ run -f supabase/tests/48_complaint_pickup_switches_test.sql
 run -f supabase/tests/49_precise_pin_test.sql
 run -f supabase/tests/50_send_places_test.sql
 run -f supabase/tests/51_end_places_test.sql
+run -f supabase/tests/52_readiness_links_test.sql

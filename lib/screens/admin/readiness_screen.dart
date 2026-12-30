@@ -8,10 +8,16 @@ import '../../widgets/pro_ui.dart';
 import '../attendance_widgets.dart';
 
 class ReadyItem {
-  const ReadyItem(this.key, this.count, this.names);
+  const ReadyItem(this.key, this.count, this.names, [this.ids = const []]);
   final String key;
   final int count;
   final List<String> names;
+
+  /// کلیلی هەر ناوێک (کارمەند، ئۆتۆمبێل، «تیم/شەفت»، تیم)؛ سێرڤەری کۆن: بەتاڵ
+  final List<String> ids;
+
+  /// ئەو کلیلەی کلیک لەسەر ناوی [i] دەیکاتەوە: «ready:جۆر:کلیل»
+  String? openFor(int i) => i < ids.length && ids[i].isNotEmpty ? 'ready:$key:${ids[i]}' : null;
 
   bool get ok => count == 0;
 
@@ -19,6 +25,7 @@ class ReadyItem {
         j['key'] as String,
         ((j['count'] ?? 0) as num).toInt(),
         [for (final n in (j['names'] as List? ?? const [])) '$n'],
+        [for (final n in (j['ids'] as List? ?? const [])) '$n'],
       );
 }
 
@@ -339,12 +346,8 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
         if (i.names.isNotEmpty) ...[
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final n in i.names)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(AppRadius.md)),
-                child: Text(n, style: const TextStyle(fontSize: AppText.sm)),
-              ),
+            for (final (k, n) in i.names.indexed)
+              _chip(n, color, i.openFor(k)),
             if (i.count > i.names.length)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -365,6 +368,35 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
           ),
         ),
       ]),
+    );
+  }
+
+  /// ناوێک؛ ئەگەر کلیلی هەبێت، کلیک ڕاستەوخۆ شوێنی خۆی دەکاتەوە
+  Widget _chip(String n, Color color, String? open) {
+    final box = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: open == null ? null : Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Flexible(child: Text(n, style: const TextStyle(fontSize: AppText.sm))),
+        if (open != null) ...[
+          const SizedBox(width: 2),
+          Icon(Icons.chevron_left_rounded, size: 16, color: AppColors.muted),
+        ],
+      ]),
+    );
+    if (open == null) return box;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: Key('ready-go-$open'),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: () => Navigator.of(context).pop(open),
+        child: Tooltip(message: 'کردنەوە', child: box),
+      ),
     );
   }
 

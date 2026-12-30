@@ -4,7 +4,7 @@ import 'package:kalar_waste_attendance/screens/admin/readiness_screen.dart';
 
 void main() {
   final items = [
-    const ReadyItem('workers_no_account', 3, ['ئەحمەد', 'سارا', 'کاوە']),
+    const ReadyItem('workers_no_account', 3, ['ئەحمەد', 'سارا', 'کاوە'], ['11', '12']),
     const ReadyItem('staff_no_account', 0, []),
     const ReadyItem('no_store_keeper', 1, []),
     const ReadyItem('unknown_future_key', 5, []),
@@ -17,6 +17,31 @@ void main() {
     expect(r.count, 2);
     expect(r.names, ['a', 'b']);
     expect(r.ok, isFalse);
+    expect(r.openFor(0), isNull, reason: 'an older server sends no ids');
+    final v = ReadyItem.fromJson({'key': 'vehicles_no_zone', 'count': 1, 'names': ['235'], 'ids': [7]});
+    expect(v.openFor(0), 'ready:vehicles_no_zone:7');
+  });
+
+  testWidgets('a name opens that person, not the whole section', (t) async {
+    t.view.physicalSize = const Size(1200, 1800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    String? popped;
+    await t.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (c) => TextButton(
+          onPressed: () async => popped = await Navigator.of(c)
+              .push<String>(MaterialPageRoute(builder: (_) => const ReadinessScreen())),
+          child: const Text('go'),
+        ),
+      ),
+    ));
+    await t.tap(find.text('go'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('ready-go-ready:workers_no_account:13')), findsNothing, reason: 'no id: not a link');
+    await t.tap(find.text('سارا'));
+    await t.pumpAndSettle();
+    expect(popped, 'ready:workers_no_account:12');
   });
 
   testWidgets('open and done items, fix pops the section key', (t) async {
