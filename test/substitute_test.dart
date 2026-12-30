@@ -94,6 +94,7 @@ void main() {
     ]));
     await tester.pump();
     expect(find.descendant(of: pill, matching: find.textContaining('1')), findsOneWidget);
+    expect(find.text('🔁 جێگرەوەکەی: هێمن'), findsOneWidget, reason: 'the absent man shows who replaces him');
     expect(tester.getCenter(pill).dx, lessThan(tester.getCenter(find.byKey(const ValueKey('stat-absent'))).dx));
     await tester.ensureVisible(pill);
     await tester.pumpAndSettle();
@@ -188,6 +189,14 @@ void main() {
           assignmentId: 7),
     ]));
     await tester.pump();
+    // لە ڕیزەکەی خۆیدا، بێ کردنەوەی هیچ
+    expect(find.text('🔁 جێگرەوەکەی: هێمن'), findsOneWidget);
+    await tester.tap(find.text('دانا'));
+    await tester.pump();
+    expect(find.text('🔁 جێگرەوەکەی: هێمن — بەڵام خۆی ئامادەنەبوو نییە'), findsOneWidget, reason: 'replaced but marked present');
+    await tester.tap(find.text('دانا'));
+    await tester.pump();
+    expect(find.text('🔁 جێگرەوەکەی: هێمن'), findsOneWidget);
     await tester.tap(find.byTooltip('کردارەکان').first);
     await tester.pumpAndSettle();
     expect(find.text('جێگرەوەکەی: هێمن'), findsOneWidget);

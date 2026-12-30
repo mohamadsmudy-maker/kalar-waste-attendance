@@ -3037,6 +3037,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         (!absent || w.absentNote == null) &&
         !w.onLeave &&
         !w.isBorrowed &&
+        _replacementOf(w) == null &&
         w.endedEarlyAt == null &&
         !mismatch;
     final name = Text(
@@ -3153,7 +3154,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       if (!w.onLeave && !auto && !absent && (_invert || _fridayWork)) ('هات — ئیزافی', attGreen, Icons.add_task_rounded),
       if (mismatch) ('ناکۆکە', attOrange, Icons.warning_amber_rounded),
     ];
+    final sub = _replacementOf(w);
     final lines = <(String, Color)>[
+      // 🔁 کێ لە شوێنی دانراوە؛ ئەگەر خۆی «ئامادە» بێت، دژیەکە و بە پرتەقاڵی دەردەکەوێت
+      if (sub != null)
+        absent || w.onLeave
+            ? ('🔁 جێگرەوەکەی: ${sub.name}', attBlue)
+            : ('🔁 جێگرەوەکەی: ${sub.name} — بەڵام خۆی ئامادەنەبوو نییە', attOrange),
       if (w.isBorrowed)
         ('لە «${w.borrowedFrom}» ـەوە${w.replacesName == null ? '' : ' — لە شوێنی ${w.replacesName}'}', attBlue),
       if (w.startedBy != null) ('🤝 بە مۆبایلی ${w.startedBy}', attBlue),
