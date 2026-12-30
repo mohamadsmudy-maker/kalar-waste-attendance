@@ -1581,6 +1581,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
               _info(Icons.cloud_off_rounded, attOrange,
                   'وێنەکەت لە مۆبایلەکەت هەڵگیراوە؛ کە ئینتەرنێت هات دەنێردرێت'),
             const SizedBox(height: 16),
+            if (on) ...[_stayWarning(), const SizedBox(height: 10)],
             Container(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
               decoration: BoxDecoration(
@@ -1589,8 +1590,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
               ),
               child: Column(children: [
                 if (on) ...[
-                  _info(Icons.phone_android_rounded, AppColors.brand, 'ئەپەکە دامەخە و GPS مەکوژێنەوە.'),
-                  _info(Icons.lock_outline_rounded, AppColors.brand, 'دەتوانیت مۆبایلەکە قفڵ بکەیت.'),
+                  _info(Icons.lock_outline_rounded, AppColors.brand, 'دەتوانیت مۆبایلەکە قفڵ بکەیت، ئەمە کێشە نییە.'),
                 ] else if (closed != null)
                   _info(Icons.alarm_rounded, AppColors.brand,
                       'جاری داهاتوو لە کاتی خۆیدا دەست پێ بکە: تا ${f.lateMinutes} خولەک دوای سەرەتای کار.')
@@ -1605,6 +1605,34 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
       },
     );
   }
+
+  /// ⚠️ لە کاتی دەوامدا: داخستنی ئەپ، کوژاندنەوەی GPS یان دەرچوون = نەهاتوو بۆ ئەو ڕۆژە
+  Widget _stayWarning() => Container(
+    key: const Key('duty-stay-warning'),
+    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+    decoration: BoxDecoration(
+      color: attRed.withValues(alpha: 0.07),
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      border: Border.all(color: attRed.withValues(alpha: 0.35)),
+    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Icon(Icons.warning_amber_rounded, color: AppColors.fg(attRed)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text('تا کۆتایی دەوام ئاگادار بە',
+              style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900, color: AppColors.fg(attRed))),
+        ),
+      ]),
+      const SizedBox(height: 6),
+      _info(Icons.close_rounded, attRed, 'ئەپەکە دامەخە.'),
+      _info(Icons.location_off_rounded, attRed, 'GPS مەکوژێنەوە.'),
+      _info(Icons.logout_rounded, attRed, 'لە ئەپەکە دەرمەچۆ.'),
+      const SizedBox(height: 4),
+      Text('ئەگەر یەکێک لەمانە بکەیت، بۆ ئەو ڕۆژە بە نەهاتوو هەژمار دەکرێیت.',
+          style: TextStyle(fontSize: AppText.md, fontWeight: FontWeight.w800, height: 1.5, color: AppColors.fg(attRed))),
+    ]),
+  );
 
   /// دۆخی ئەمڕۆی شەفتێک لە سێرڤەر
   TodayStatus? _statusOf(String shift) => _today.where((t) => t.shift == shift).firstOrNull;
