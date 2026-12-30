@@ -1135,10 +1135,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   }
 
   /// دەوامی چاودێر خۆی: هەمان دوگمە، سێلفی و ناردنی شوێنی کرێکاران (چاودێرانیش چاودێری دەکرێن)
-  void _openMyDuty() {
+  Future<void> _openMyDuty() async {
     final me = widget.me;
     if (me == null) return;
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => Directionality(
           textDirection: TextDirection.rtl,
@@ -1147,6 +1147,55 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
             body: WideBody(maxWidth: 760, child: _features.faceReference && me.workerFaceStatus != 'approved'
                 ? FaceRefGate(me: me)
                 : DutyPanel(me: me)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// ⏱ دەوامی خۆم لە سەرپەڕە: بە نووسین و ڕەنگ (ئایکۆنی ⏻ وەک «کوژاندنەوە» دەخوێنرایەوە)
+  Widget _dutyChip() {
+    final on = DutyService.instance.active && !DutyService.instance.quiet;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 2),
+      child: Tooltip(
+        message: 'دەوامی من',
+        child: Semantics(
+          button: true,
+          label: on ? 'دەوامی من: لە دەوامم' : 'دەوامی من: دەستم پێ نەکردووە',
+          excludeSemantics: true,
+          child: Material(
+            key: const Key('duty-chip'),
+            color: on ? const Color(0xFF2E7D32) : Colors.white.withValues(alpha: .14),
+            shape: StadiumBorder(side: BorderSide(color: on ? Colors.lightGreenAccent : Colors.white54)),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: _openMyDuty,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 36, minWidth: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Container(
+                      width: 9,
+                      height: 9,
+                      decoration: BoxDecoration(
+                        color: on ? Colors.lightGreenAccent : Colors.white60,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.2,
+                      child: Text(
+                        on ? 'لە دەوامم' : 'دەوام',
+                        style: const TextStyle(color: Colors.white, fontSize: AppText.md, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -1568,18 +1617,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
               if (widget.me?.workerId != null && !widget.adminMode)
                 ListenableBuilder(
                   listenable: DutyService.instance,
-                  builder: (context, _) => IconButton(
-                    tooltip: 'دەوامی من',
-                    icon: Icon(
-                      Icons.power_settings_new_rounded,
-                      color:
-                          DutyService.instance.active &&
-                              !DutyService.instance.quiet
-                          ? Colors.lightGreenAccent
-                          : Colors.white,
-                    ),
-                    onPressed: _openMyDuty,
-                  ),
+                  builder: (context, _) => _dutyChip(),
                 ),
               IconButton(
                 tooltip: 'نوێکردنەوە',
@@ -1633,6 +1671,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
 
   /// ئەو کردارانەی پەڕەیەک دەکەنەوە: دوای گەڕانەوە، ☰ هێشتا لە هەمان شوێن کراوەیە
   static const _pages = {
+    'duty',
     'receipts',
     'profile',
     'myaccount',
@@ -1717,6 +1756,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       ],
     ]),
     SheetSection('هەژمارەکەم', [
+      if (widget.me?.workerId != null)
+        SheetAction(
+          'duty',
+          Icons.timer_rounded,
+          'دەوامی من',
+          subtitle: DutyService.instance.active ? 'لە دەوامدایت' : 'دەستپێکردن و کۆتاییهێنانی دەوامی خۆت',
+          color: attGreen,
+        ),
       if (widget.staffId != null)
         const SheetAction(
           'profile',
@@ -1756,6 +1803,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   Future<void> _menu(String v) async {
     final nav = Navigator.of(context);
     switch (v) {
+      case 'duty':
+        await _openMyDuty();
       case 'complain':
         await nav.push(MaterialPageRoute(builder: (_) => const StaffComplaintScreen()));
       case 'receipts':
