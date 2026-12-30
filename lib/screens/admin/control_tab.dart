@@ -828,8 +828,6 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       'لە «پرۆفایلەکەم» QR بۆ ئەو لایەنەی کەرەستەی بۆ دەبەیت. ئەگەر کوژایەوە، QR ـی نوێ دروست نابێت '
                           'و مەخزەن QR ـە کۆنەکانیش وەرناگرێت. QR ـی «بۆ خۆم» هەر کار دەکات.',
                       Icons.qr_code_2_rounded),
-                  _Sub(_number('pickup_qr_days', 'هەر QR ـێک چەند ڕۆژ کار دەکات', 'ڕۆژ', 1, 90,
-                      enabled: v['pickup_qr'] == true)),
                 ], keys: const ['staff_complaints', 'complaint_photo', 'complaint_voice', 'pickup_qr']),
         _G(Icons.badge_rounded, 'چاودێرەکان', [
                   _switch('supervisor_duty_first', 'سەرەتا دەوامی چاودێر',

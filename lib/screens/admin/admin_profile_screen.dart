@@ -125,7 +125,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
         data: pickupCode(id),
         code: pickupNumber(id),
         note: 'لە مەخزەن نیشانی بدە: کەرەستەکە بە ناوی تۆوە و بۆ «$name» تۆمار دەکرێت. '
-            'تا ٣٠ ڕۆژ کار دەکات؛ هەمان لایەن هەمان QR ـی هەیە.',
+            'هەمیشە کار دەکات؛ هەمان لایەن هەمیشە هەمان QR ـی هەیە.',
       );
     } catch (e) {
       if (mounted) _toast(friendlyError(e, 'QR دروست نەبوو، ئینتەرنێتەکەت بپشکنە'));
@@ -178,8 +178,8 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
               inkKey: const Key('profile-qr-others'),
               data: 'KP',
               title: 'بۆ لایەنی تر',
-              text: 'ناوی ئەو لایەنە دەنووسیت کە داوای کەرەستەی کردووە '
-                  '(${FeatureService.current.value.pickupQrDays} ڕۆژ کار دەکات)',
+              text: 'ناوی ئەو لایەنە دەنووسیت کە داوای کەرەستەی کردووە. '
+                  'هەمیشە کار دەکات و هەر لایەنێک یەک QR ـی هەیە.',
               code: 'KP-…',
               accent: AppColors.warn,
               onTap: _forOthers,

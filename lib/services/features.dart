@@ -89,7 +89,6 @@ class Features {
     'complaints_per_day': 5,
     // 📦 QR ـی سەرپەرشتیار «بۆ لایەنی تر»
     'pickup_qr': true,
-    'pickup_qr_days': 30,
     // ⏱ چاودێر تا دەوامی خۆی دەست پێ نەکات، لیستی ئامادەبوونی کرێکاران ناکرێتەوە (وەک ئەپی شۆفێر)
     'supervisor_duty_first': true,
   };
@@ -107,10 +106,9 @@ class Features {
   bool get complaintPhoto => on('complaint_photo');
   int get complaintsPerDay => number('complaints_per_day').clamp(1, 20);
 
-  /// 📦 QR ـی «بۆ لایەنی تر» و چەند ڕۆژ کار دەکات
+  /// 📦 QR ـی «بۆ لایەنی تر» (هەتاهەتاییە)
   bool get pickupQr => on('pickup_qr');
   bool get supervisorDutyFirst => on('supervisor_duty_first');
-  int get pickupQrDays => number('pickup_qr_days').clamp(1, 90);
 
   /// 📱 قۆناغی ٢: ئامادەبوونی ئەوەی ئەپەکەی ئامادەیە لە دوگمەی «دەستپێکردنی کار»ەوە دێت، نەک لە لیستی چاودێر
   bool get phoneAutoAttendance => on('phone_auto_attendance');

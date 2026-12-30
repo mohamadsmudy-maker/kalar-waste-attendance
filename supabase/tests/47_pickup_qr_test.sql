@@ -34,10 +34,10 @@ select t.check((select store_lookup('kp-' || lpad((select id from k47)::text, 5,
 select t.check(store_lookup('KP:999999') ->> 'status' = 'not_found', 'unknown ticket');
 select t.check((store_lookup('KW:4701') ->> 'name') = 'سەرپەرشتیاری ئیدارە' and not (store_lookup('KW:4701') ? 'for'), 'his own badge QR is for himself');
 reset role;
-update pickup_tickets set created_at = now() - interval '31 days' where id = (select id from k47);
+update pickup_tickets set created_at = now() - interval '400 days' where id = (select id from k47);
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000002');
-select t.check(store_lookup('KP:' || (select id from k47)) ->> 'status' = 'expired', 'an old QR has expired');
+select t.check(store_lookup('KP:' || (select id from k47)) ->> 'status' = 'ok', 'an old QR still works: it never expires');
 
 -- 📦 کەرەستەی دراو بە سەرپەرشتیار: خۆی پشتڕاستی دەکاتەوە
 reset role;

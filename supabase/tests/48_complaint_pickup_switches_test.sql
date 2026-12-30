@@ -33,11 +33,11 @@ reset role;
 update pickup_tickets set created_at = now() - interval '11 days' where id = (select id from k48);
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000002');                            -- store keeper
-select t.check(store_lookup('KP:' || (select id from k48)) ->> 'status' = 'expired', 'the QR lasts as many days as set');
+select t.check(store_lookup('KP:' || (select id from k48)) ->> 'status' = 'ok', 'the QR does not expire');
 select t.as_user('00000000-0000-0000-0000-000000000001');
 create temp table n48 as select (pickup_ticket('بەشی ژمێریاری') ->> 'id')::bigint id;
 grant select on n48 to authenticated;
-select t.check((select id from n48) <> (select id from k48), 'an old one is not reused');
+select t.check((select id from n48) = (select id from k48), 'the same party keeps the same QR, so the store counts it as one');
 select set_features('{"pickup_qr": false}');
 select t.check(pickup_ticket('بەشی ژمێریاری') ->> 'status' = 'off', 'switched off: no new QR');
 select t.as_user('00000000-0000-0000-0000-000000000002');
