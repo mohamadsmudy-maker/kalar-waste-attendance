@@ -865,7 +865,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       w.startedAt == null &&
       !w.onLeave &&
       !w.isLent &&
-      w.job != 'supervisor';
+      w.job != 'supervisor' &&
+      // 📵 بێ مۆبایل: وێنەی ناگیرێت، چاودێر تەنها لە لیستەکەدا ئامادە/ئامادەنەبووی دەکات
+      w.phoneState != 'no_phone';
 
   Future<void> _startFor(AttRosterEntry w) async {
     final shift = _shift;
@@ -3540,7 +3542,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
           ),
         ]),
         SheetSection('ئەمڕۆ', [
-          // 🤝 مۆبایلی نییە، یان ئەمڕۆ کار ناکات
+          // 🤝 مۆبایلی هەیە بەڵام ئەپەکەی ئەمڕۆ کار ناکات (بێ مۆبایل: تەنها لە لیستەکەدا)
           if (_canStartFor(w))
             SheetAction(
               'start',

@@ -49,3 +49,4 @@ run -f supabase/tests/50_send_places_test.sql
 run -f supabase/tests/51_end_places_test.sql
 run -f supabase/tests/52_readiness_links_test.sql
 run -f supabase/tests/53_roster_replaces_id_test.sql
+run -f supabase/tests/54_street_substitutes_test.sql

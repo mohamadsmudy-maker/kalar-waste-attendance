@@ -1,6 +1,7 @@
 // lib/screens/worker/team_starts.dart
 //
-// 🚚 شۆفێر: هاوکارێکی کە مۆبایلی نییە (یان ئەمڕۆ کار ناکات) بە مۆبایلی ئەم دەست بە کار دەکات.
+// 🚚 شۆفێر: هاوکارێک کە ئەپەکەی ئەمڕۆ کار ناکات بە مۆبایلی ئەم دەست بە کار دەکات.
+// (ئەوەی مۆبایلی نییە لێرە نییە: چاودێرەکەی لە لیستی ئامادەبوون نیشانەی دەکات)
 // تەنها ئەوانەی هەمان تیم و شەفت کە هێشتا دەستیان پێ نەکردووە و کاتیان ماوە (سێرڤەر: start_people).
 // کە کەس نەما، کارتەکە دیار نامێنێت.
 import 'dart:async';
@@ -78,10 +79,10 @@ class _TeamStartsCardState extends State<TeamStartsCard> with RefreshOn {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: ProLinkTile(
           icon: Icons.group_add_rounded,
-          title: 'هاوکارەکەت مۆبایلی نییە؟',
+          title: 'ئەپی هاوکارەکەت کار ناکات؟',
           subtitle: [
             'بە مۆبایلی خۆت دەستپێکردنی کاری بۆ تۆمار بکە',
-            if (noPhone > 0) '$noPhone کەس بێ مۆبایل',
+            if (noPhone > 0) '$noPhone کەس ئەپیان ئامادە نییە',
             if (until.isNotEmpty) 'تا ${attClock(until.last)}',
           ].join(' • '),
           onTap: () => _open(people),

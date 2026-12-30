@@ -365,9 +365,9 @@ select duty_auto_end();
 select t.check((select end_auto and abs(extract(epoch from ended_at - (now() - interval '11 minutes'))) < 5 from duty_sessions where worker_id = 4472), '…then the server does');
 
 -- ── 🤝 دەستپێکردن بۆ کەسێکی تر ──
-select t.person(4481, 'pa', 'بێ مۆبایلی یەک', 'no_phone'), t.person(4482, 'pa', 'بێ مۆبایلی دوو', 'no_phone'), t.person(4483, 'pa', 'مۆبایلدار'), t.person(4484, 'pa', 'شۆفێری تیم', 'ready', 'driver'),
-       t.person(4485, 'po', 'هی تیمی یەک', 'no_phone'), t.person(4486, 'pb', 'هی تیمی خۆکار', 'no_phone'), t.person(4487, 'pa', 'لە مۆڵەتی دوو', 'no_phone'), t.person(4488, 'pa', 'درەنگ', 'no_phone'),
-       t.person(4489, 'pb', 'شۆفێری تیمێکی تر', 'ready', 'driver'), t.person(4490, 'pa', 'بۆ شۆفێر', 'no_phone'), t.person(4491, 'px', 'تیمی بێ کات', 'no_phone');
+select t.person(4481, 'pa', 'بێ مۆبایلی یەک', 'no_account'), t.person(4482, 'pa', 'بێ مۆبایلی دوو', 'no_account'), t.person(4483, 'pa', 'مۆبایلدار'), t.person(4484, 'pa', 'شۆفێری تیم', 'ready', 'driver'),
+       t.person(4485, 'po', 'هی تیمی یەک', 'no_account'), t.person(4486, 'pb', 'هی تیمی خۆکار', 'no_account'), t.person(4487, 'pa', 'لە مۆڵەتی دوو', 'no_account'), t.person(4488, 'pa', 'درەنگ', 'no_account'),
+       t.person(4489, 'pb', 'شۆفێری تیمێکی تر', 'ready', 'driver'), t.person(4490, 'pa', 'بۆ شۆفێر', 'no_account'), t.person(4491, 'px', 'تیمی بێ کات', 'no_account');
 insert into leaves (worker_id, from_date, to_date, status) select 4487, d, d, 'approved' from d4;
 insert into supervisor_teams (user_id, team) values ('00000000-0000-0000-0044-000000000001', 'pb'), ('00000000-0000-0000-0044-000000000001', 'po'), ('00000000-0000-0000-0044-000000000001', 'px');
 create or replace function t.sf(p_worker bigint, p_at timestamptz, p_n int default 0, p_shift text default 'morning', p_photo text default null) returns text language sql as $$
@@ -415,6 +415,14 @@ select t.check(t.err($$insert into storage.objects (bucket_id, name) values ('se
 select t.as_user(t.uid(4401));
 select t.check((select t.sf(4482, t.at(d, '05:50')) from d4) = 'forbidden' and (select count(*) from start_people()) = 0, 'a worker cannot');
 reset role;
+select t.person(4479, 'pa', 'بێ مۆبایلی ڕاستەقینە', 'no_phone');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0044-000000000001');
+select t.check((select t.sf(4479, t.at(d, '05:50')) from d4) = 'forbidden', 'nobody photographs a person without a phone: the supervisor marks him on the list');
+select t.as_user(t.uid(4484));
+select t.check((select t.sf(4479, t.at(d, '05:50')) from d4) = 'forbidden' and not exists (select 1 from start_people() where worker_id = 4479), '…nor the driver, and he is not on his list');
+select t.as_user(t.uid(4401));
+reset role;
 update app_settings set value = value || '{"start_by_supervisor": false, "start_by_driver": false}' where key = 'features';
 set role authenticated;
 select t.as_user('00000000-0000-0000-0044-000000000001');
@@ -430,13 +438,13 @@ select t.check((select end_auto from duty_sessions where worker_id = 4490), 'nob
 update app_settings set value = value || '{"auto_end": true}' where key = 'features';
 
 -- لیستی شۆفێر و ئەمڕۆ
-select t.person(id, 'pt', 'ئەمڕۆ ' || id, s, j) from (values (4492, 'ready', 'driver'), (4493, 'no_phone', 'worker'), (4494, 'ready', 'worker')) v(id, s, j);
+select t.person(id, 'pt', 'ئەمڕۆ ' || id, s, j) from (values (4492, 'ready', 'driver'), (4493, 'no_account', 'worker'), (4494, 'ready', 'worker')) v(id, s, j);
 select t.hours('pt', 'morning', iraq_now()::timestamp - interval '10 minutes', iraq_now()::timestamp + interval '3 hours');
 delete from attendance where worker_id = 4428;
 set role authenticated;
 select t.as_user(t.uid(4492));
 select t.check((select string_agg(worker_id || ':' || phone_state, ',' order by ord) from start_people() with ordinality as x(worker_id, name, job, shift, shift_name, phone_state, start_until, ord))
-               in ('4493:no_phone,4494:ready,4428:ready', '4493:no_phone,4428:ready,4494:ready'), 'people without a phone come first');
+               in ('4493:no_account,4494:ready,4428:ready', '4493:no_account,4428:ready,4494:ready'), 'people whose app is not ready come first');
 select t.check((select bool_and(coalesce(abs(extract(epoch from start_until - (now() + interval '20 minutes'))) < 5, t.free(t.cur()))) from start_people()), 'with the time that is left');
 select t.check(t.sf(4493, now()) = 'ok', 'he starts one of them');
 select t.check(not exists (select 1 from start_people() where worker_id = 4493), '…who leaves the list');

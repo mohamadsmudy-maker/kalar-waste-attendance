@@ -23,7 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // یەکشەممە 6ی ئەیلوولی 2026
 DateTime at(int h, int m) => DateTime(2026, 9, 6, h, m);
 
-StartPerson person(int id, String name, {String state = 'no_phone', DateTime? until}) =>
+StartPerson person(int id, String name, {String state = 'no_account', DateTime? until}) =>
     StartPerson(workerId: id, name: name, shift: 'morning', phoneState: state, until: until ?? at(6, 0));
 
 Position place({bool mock = false}) => Position(
@@ -40,11 +40,11 @@ Position place({bool mock = false}) => Position(
       isMocked: mock,
     );
 
-/// ئەحمەد هاتووە، کەریم مۆبایلی هەیە و هێشتا نا، ڕەسوڵ مۆبایلی نییە، سەلام لە مۆڵەتدایە
+/// ئەحمەد هاتووە، کەریم مۆبایلی هەیە و هێشتا نا، ڕەسوڵ ئەپەکەی ئامادە نییە، سەلام لە مۆڵەتدایە
 List<AttRosterEntry> roster() => [
       AttRosterEntry(workerId: 1, name: 'ئەحمەد', startedAt: at(5, 31), phoneState: 'ready'),
       AttRosterEntry(workerId: 2, name: 'کەریم', phoneState: 'ready', startUntil: at(6, 0)),
-      AttRosterEntry(workerId: 4, name: 'مام ڕەسوڵ', hasPhone: false, phoneState: 'no_phone', startUntil: at(6, 0)),
+      AttRosterEntry(workerId: 4, name: 'مام ڕەسوڵ', hasPhone: false, phoneState: 'no_account', startUntil: at(6, 0)),
       const AttRosterEntry(workerId: 3, name: 'سەلام', onLeave: true, phoneState: 'ready'),
     ];
 
@@ -357,6 +357,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a person with no phone at all is never photographed: only marked on the list', (tester) async {
+      await open(tester, people: [
+        AttRosterEntry(workerId: 4, name: 'مام ڕەسوڵ', hasPhone: false, phoneState: 'no_phone', startUntil: at(6, 0)),
+      ]);
+      await menu(tester, 'مام ڕەسوڵ');
+      expect(find.text('دەستپێکردن بە مۆبایلی من'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the button is closed after six, and is not there for the admin, a computer or a switched-off feature', (tester) async {
       ServerClock.set(at(6, 1).toUtc());
       await open(tester);
@@ -441,7 +450,7 @@ void main() {
       var left = [person(4, 'ڕەسوڵ'), person(5, 'حەمە', state: 'no_photo'), person(6, 'کەریم', state: 'ready')];
       StartFor.loader = () async => left;
       await open(tester);
-      expect(says('2 کەس بێ مۆبایل'), findsOneWidget);
+      expect(says('2 کەس ئەپیان ئامادە نییە'), findsOneWidget);
       await tester.tap(find.byKey(const Key('team-starts')));
       await tester.pumpAndSettle();
       expect(says('مۆبایلی هەیە'), findsOneWidget);
@@ -452,7 +461,7 @@ void main() {
       await tester.tap(find.text('وێنەگرتن'));
       await tester.pumpAndSettle();
       expect(sent.single['p_worker'], 4);
-      expect(says('1 کەس بێ مۆبایل'), findsOneWidget);
+      expect(says('1 کەس ئەپیان ئامادە نییە'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     });
