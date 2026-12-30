@@ -2294,44 +2294,76 @@ class _BigButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = closed ? const Color(0xFF7C8783) : (on ? AppColors.present : AppColors.hiVis);
+    // 🏅 لە کاردایە: لۆگۆ لە ناو بازنەکە، ✓ لە گۆشەکەی، نووسین لە ژێریدا
+    final badge = on && !busy && !closed;
+    final circle = AnimatedContainer(
+      duration: const Duration(milliseconds: 350),
+      width: 230,
+      height: 230,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: badge ? const Color(0xFF0E3B23) : color,
+        boxShadow: [
+          if (!closed) BoxShadow(color: color.withValues(alpha: 0.45), blurRadius: 36, spreadRadius: 6),
+        ],
+        border: Border.all(color: badge ? color : Colors.white, width: 6),
+      ),
+      child: Center(
+        child: busy
+            ? const CircularProgressIndicator(color: Colors.white)
+            : badge
+                ? ClipOval(
+                    child: Image.asset('assets/images/logo_badge.webp',
+                        key: const Key('duty-badge'), width: 218, height: 218, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(closed ? Icons.lock_clock_rounded : Icons.power_settings_new_rounded,
+                              color: Colors.white, size: 72),
+                          const SizedBox(height: 6),
+                          Text(closed ? 'کاتەکە تەواو بوو' : 'دەستپێکردنی کار',
+                              style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900)),
+                        ]))),
+      ),
+    );
     return Semantics(
       button: true,
       enabled: !closed,
       label: closed ? 'کاتی دەستپێکردن تەواو بوو' : (on ? 'لە کاردام — کۆتایی کار' : 'دەستپێکردنی کار'),
       child: GestureDetector(
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 350),
-          width: 230,
-          height: 230,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color,
-            boxShadow: [
-              if (!closed) BoxShadow(color: color.withValues(alpha: 0.45), blurRadius: 36, spreadRadius: 6),
-            ],
-            border: Border.all(color: Colors.white, width: 6),
-          ),
-          child: Center(
-            child: busy
-                ? const CircularProgressIndicator(color: Colors.white)
-                : Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(
-                        closed
-                            ? Icons.lock_clock_rounded
-                            : (on ? Icons.check_rounded : Icons.power_settings_new_rounded),
-                        color: Colors.white,
-                        size: 72),
-                    const SizedBox(height: 6),
-                    Text(closed ? 'کاتەکە تەواو بوو' : (on ? 'لە کاردام' : 'دەستپێکردنی کار'),
-                        style: const TextStyle(color: Colors.white, fontSize: AppText.h2, fontWeight: FontWeight.w900)),
-                    if (on)
-                      const Text('بۆ کۆتایی دایبگرە', style: TextStyle(color: Colors.white, fontSize: AppText.sm)),
-                  ]))),
-          ),
-        ),
+        behavior: HitTestBehavior.opaque,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Stack(clipBehavior: Clip.none, children: [
+            circle,
+            if (badge)
+              // سەرەوە، لەسەر لێوارەکە: نووسینی لۆگۆکە (خوارەوە) دانەپۆشێت
+              PositionedDirectional(
+                top: 4,
+                start: 4,
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color,
+                    border: Border.all(color: Colors.white, width: 4),
+                    boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2))],
+                  ),
+                  child: const Icon(Icons.check_rounded, color: Colors.white, size: 30),
+                ),
+              ),
+          ]),
+          if (on && !closed) ...[
+            const SizedBox(height: 14),
+            Text('لە کاردام',
+                style: TextStyle(color: AppColors.fg(color), fontSize: AppText.h2, fontWeight: FontWeight.w900)),
+            Text('بۆ کۆتایی دایبگرە', style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
+          ],
+        ]),
       ),
     );
   }

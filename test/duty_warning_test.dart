@@ -16,6 +16,7 @@ void main() {
     await DutyService.instance.resetForTest();
     await t.pumpWidget(const MaterialApp(home: Scaffold(body: DutyPanel(me: me))));
     expect(warning, findsNothing);
+    expect(find.byKey(const Key('duty-badge')), findsNothing, reason: 'not before starting');
   });
 
   testWidgets('on duty: closing the app, GPS off or signing out = absent for the day', (t) async {
@@ -36,6 +37,8 @@ void main() {
     await t.pumpWidget(const MaterialApp(home: Scaffold(body: DutyPanel(me: me))));
     await t.pump();
     expect(warning, findsOneWidget);
+    expect(find.byKey(const Key('duty-badge')), findsOneWidget, reason: 'on duty the circle shows the emblem');
+    expect(find.text('لە کاردام'), findsOneWidget);
     for (final s in ['ئەپەکە دامەخە.', 'GPS مەکوژێنەوە.', 'لە ئەپەکە دەرمەچۆ.']) {
       expect(find.descendant(of: warning, matching: find.text(s)), findsOneWidget);
     }
