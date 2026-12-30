@@ -1175,24 +1175,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     return Column(
       key: const Key('duty-first'),
       children: [
-        Container(
-          margin: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.xl),
-            border: BorderDirectional(start: BorderSide(color: attOrange, width: 4)),
+        // نووسینێکی نەرم، نەک ئاگاداری: چاودێر خۆی دەڵێت دەوام دەست پێدەکات
+        const Padding(
+          padding: EdgeInsets.fromLTRB(14, 16, 14, 0),
+          child: Text(
+            'دەوامی خۆم دەست پێدەکەم',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w800),
           ),
-          child: Row(children: [
-            Icon(Icons.lock_clock_rounded, color: AppColors.fg(attOrange), size: 30),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Text(
-                'سەرەتا دەوامی خۆت دەست پێ بکە.\nپاشان لیستی ئامادەبوونی کرێکاران دەکرێتەوە.',
-                style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800, height: 1.5),
-              ),
-            ),
-          ]),
         ),
         // پەڕەی دەوام خۆی سکرۆڵ دەکات
         Expanded(
