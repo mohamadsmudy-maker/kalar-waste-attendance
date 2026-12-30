@@ -2939,7 +2939,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         !_phase2 &&
         _restDay == null &&
         !_fridayWork &&
-        !absent &&
+        (!absent || w.absentNote == null) &&
         !w.onLeave &&
         !w.isBorrowed &&
         w.endedEarlyAt == null &&
@@ -3025,7 +3025,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   }
 
   /// 🏷️ زانیاری کورتی ڕیزی کرێکار: چیپی بچووک لە جیاتی چەند دێڕ دەق
-  Widget _tileInfo(
+  Widget? _tileInfo(
     AttRosterEntry w,
     bool absent,
     AppPresence p,
@@ -3052,7 +3052,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
           AppPresence.noPhone => (noAppLabel(w.phoneState).$1, AppColors.muted, noAppLabel(w.phoneState).$2),
         },
       if (!w.onLeave && !auto && absent)
-        (_fridayWork ? 'نەهات (تەنها هەینی)' : _restDay != null ? 'نەهات (پشوو)' : 'ئامادەنەبوو', attRed, Icons.close_rounded),
+        // ئامادەنەبووی ئاسایی: ✗ ـە سوورەکە بەسە؛ تەنها هەینی و پشوو ڕوونکردنەوەیان دەوێت
+        if (_fridayWork || _restDay != null)
+          (_fridayWork ? 'نەهات (تەنها هەینی)' : 'نەهات (پشوو)', attRed, Icons.close_rounded),
       if (!w.onLeave && !auto && !absent && (_invert || _fridayWork)) ('هات — ئیزافی', attGreen, Icons.add_task_rounded),
       if (mismatch) ('ناکۆکە', attOrange, Icons.warning_amber_rounded),
     ];
@@ -3063,6 +3065,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       if (absent && w.absentNote != null) ('🚪 ${w.absentNote}', attRed),
       if (w.endedEarlyAt != null) ('🚪 لە ${attClock(w.endedEarlyAt!)} ڕۆیشت — ${endReasons[w.endReason] ?? ''}', attOrange),
     ];
+    if (chips.isEmpty && lines.isEmpty) return null;
     return Padding(
       padding: const EdgeInsets.only(top: 3),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
