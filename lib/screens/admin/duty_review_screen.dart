@@ -38,7 +38,8 @@ enum ReviewReason {
   still('live', 'سێلفی بێ زیندوویی', Icons.motion_photos_off_rounded),
   sentLate('sent_late', 'دواتر گەیشت', Icons.cloud_upload_rounded),
   missed('missed', 'پشکنینی بێ وەڵام', Icons.notifications_off_rounded),
-  otherPhone('other_phone', 'مۆبایلی کەسێکی تر', Icons.phonelink_rounded);
+  otherPhone('other_phone', 'مۆبایلی کەسێکی تر', Icons.phonelink_rounded),
+  endAway('end_away', 'کۆتایی لە شوێنی خۆی نەبوو', Icons.sports_score_rounded);
 
   const ReviewReason(this.key, this.title, this.icon, {this.serious = false});
 
@@ -82,6 +83,8 @@ String reviewIssueText(ReviewIssue i) {
     'sent_late' => '${i.n} کاتژمێر دواتر گەیشت${i.byPhoneClock ? '، بە کاتژمێری مۆبایل' : ''}',
     'missed' => '${i.n} پشکنین بێ وەڵام',
     'other_phone' => 'بە مۆبایلی ${i.by.isEmpty ? 'کەسێکی تر' : i.by} دەستی پێکرد',
+    'end_away' => '${i.reason == 'auto' ? 'سیستەم کارەکەی کۆتایی پێهێنا؛ ' : 'کۆتایی کار '}'
+        '${i.n < 1000 ? '${i.n} مەتر' : '${(i.n / 1000).toStringAsFixed(1)} کم'} دوور لە شوێنی کۆتایی',
     _ => 'پێویستی بە سەیرکردنە',
   };
 }

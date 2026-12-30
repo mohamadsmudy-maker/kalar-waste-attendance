@@ -19,7 +19,17 @@ Color teamMapColor(List<AttTeam> teams, String key) {
 }
 
 extension PlaceKindName on PlaceKind {
-  String get title => this == PlaceKind.send ? 'شوێنی ناردنی ئامادەبوون' : 'شوێنی کارکردن';
+  String get title => switch (this) {
+        PlaceKind.send => 'شوێنی ناردنی ئامادەبوون',
+        PlaceKind.end => 'شوێنی کۆتایی کار',
+        PlaceKind.work => 'شوێنی کارکردن',
+      };
+
+  IconData get icon => switch (this) {
+        PlaceKind.send => Icons.share_location_rounded,
+        PlaceKind.end => Icons.sports_score_rounded,
+        PlaceKind.work => Icons.work_outline_rounded,
+      };
 }
 
 /// «3 کەس»، «2 تیم» یان «2 تیم و 1 کەس»
@@ -34,7 +44,9 @@ String placeWho(List<PlaceTarget> who) => who.length == 1 ? who.first.name : pla
 /// دوای لابردنی شوێنەکە چی دەبێت (بۆ پرسیاری دڵنیابوونەوە)
 String placeClearNote(PlaceKind kind, List<PlaceTarget> who) => kind == PlaceKind.work
     ? 'شوێنی کارکردنی ${placeWho(who)} لادەبرێت.'
-    : who.any((t) => t.isGroup)
+    : kind == PlaceKind.end
+        ? 'شوێنی کۆتایی کاری ${placeWho(who)} لادەبرێت؛ دوای ئەوە سیستەم خۆی لە کۆتایی شەفتدا کارەکەی کۆتایی پێدەهێنێت.'
+        : who.any((t) => t.isGroup)
         ? 'شوێنی ناردنی ${placeWho(who)} لادەبرێت؛ دوای ئەوە لە هەر شوێنێکەوە دەتوانن ئامادەبوون بنێرن.'
         : 'شوێنی تایبەتی ${placeWho(who)} لادەبرێت؛ دوای ئەوە شوێنی ناردنی تیمەکە بەکاردێت.';
 

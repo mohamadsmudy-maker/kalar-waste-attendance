@@ -100,7 +100,7 @@ class PlaceEditorScreen extends StatefulWidget {
                 return m == null ? null : (point: LatLng(m.lastLat!, m.lastLng!), at: m.lastAt);
               },
         // ناوچەی تیمەکە هی کارکردنە، نەک ناردن
-        areaLoader: kind == PlaceKind.send || one == null || one.team.isEmpty
+        areaLoader: kind != PlaceKind.work || one == null || one.team.isEmpty
             ? null
             : () async =>
                 (await TeamAreas.list()).where((a) => a.team == one.team).firstOrNull?.points ?? const <LatLng>[],
@@ -630,7 +630,7 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
               ),
             ]),
           ),
-          Icon(_send ? Icons.share_location_rounded : Icons.work_outline_rounded, color: AppColors.fg(placeBlue)),
+          Icon(widget.kind.icon, color: AppColors.fg(placeBlue)),
         ]),
         const SizedBox(height: 6),
         Padding(
@@ -937,6 +937,11 @@ class _PlaceEditorScreenState extends State<PlaceEditorScreen> {
 
   /// ئەم شوێنە چی دەکات
   String get _meaning {
+    if (widget.kind == PlaceKind.end) {
+      final one = widget.who.length == 1;
+      return '${one ? 'ئەم کەسە' : 'ئەم کەسانە'} تەنها ${_isLine ? 'لە $_buffer مەتری ئەم هێڵەوە' : 'لە ناو ئەم بازنەیەوە'} '
+          '${one ? 'دەتوانێت «کۆتایی کار» دابگرێت' : 'دەتوانن «کۆتایی کار» دابگرن'}. ئەگەر لابرا، سیستەم خۆی لە کۆتایی شەفتدا کارەکە کۆتایی پێدەهێنێت.';
+    }
     if (!_send) return 'بۆ نەخشە و پێداچوونەوەیە: دیار دەبێت لە شوێنی کارەکەیەتی یان نا. ڕێگری لە ناردنی ئامادەبوون ناکات.';
     final group = widget.who.any((t) => t.isGroup);
     final one = _one != null && !group;

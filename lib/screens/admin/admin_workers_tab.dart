@@ -185,7 +185,13 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
               color: attBlue),
           SheetAction('qr', Icons.qr_code_2_rounded, 'QR ـی ناسنامە',
               subtitle: 'بۆ کەرەستە و مووچە: پیشاندان یان چاپکردنی باج', color: AppColors.fuel),
-          const SheetAction('point', Icons.share_location_rounded, 'شوێنی کارکردن',
+          if (w.job != 'staff')
+            const SheetAction('start-place', Icons.share_location_rounded, 'شوێنی دەستپێکردن',
+                subtitle: 'شوێنی تایبەتی خۆی بۆ ناردنی ئامادەبوون، لەبری هی تیمەکەی', color: Color(0xFF1565C0)),
+          if (w.job != 'staff')
+            const SheetAction('end-place', Icons.sports_score_rounded, 'شوێنی کۆتایی کار',
+                subtitle: 'نەبێت: سیستەم خۆی کۆتایی پێدەهێنێت', color: Color(0xFF1565C0)),
+          const SheetAction('point', Icons.work_outline_rounded, 'شوێنی کارکردن',
               subtitle: 'لەسەر نەخشە: بازنە یان هێڵ بەسەر کۆڵانەکاندا', color: Color(0xFF1565C0)),
           if (w.active)
             const SheetAction('announce', Icons.campaign_rounded, 'ئاگاداری بۆ بنێرە',
@@ -228,6 +234,10 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
         await showIdentityQr(context, workerId: w.id, name: w.name, sub: w.jobName);
       case 'point':
         await PlaceEditorScreen.open(context, PlaceKind.work, [PlaceTarget.of(w)]);
+      case 'start-place':
+        await PlaceEditorScreen.open(context, PlaceKind.send, [PlaceTarget.of(w)]);
+      case 'end-place':
+        await PlaceEditorScreen.open(context, PlaceKind.end, [PlaceTarget.of(w)]);
     }
   }
 

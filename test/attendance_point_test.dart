@@ -122,6 +122,42 @@ void main() {
     expect(await g, isFalse);
   });
 
+  testWidgets('end of work: only from the end place, if one is set', (tester) async {
+    addTearDown(() => AttendancePointService.debugMyEnd = null);
+    tester.view.physicalSize = const Size(412, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    late BuildContext ctx;
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (c) {
+      ctx = c;
+      return const Scaffold();
+    })));
+
+    var asked = 0;
+    Future<Position?> at(double lat, double lng) async {
+      asked++;
+      return _pos(lat, lng);
+    }
+
+    AttendancePointService.debugMyEnd = () async => null;
+    expect(await ensureAtEndPlace(ctx, locate: () => at(34.70, 45.40)), isTrue);
+    expect(asked, 0, reason: 'automatic: no need to find the phone');
+
+    AttendancePointService.debugMyEnd = () async => const AttendancePoint(lat: 34.63, lng: 45.32, radius: 100, label: 'گەراج');
+    expect(await ensureAtEndPlace(ctx, locate: () => at(34.6301, 45.3201)), isTrue);
+
+    final f = ensureAtEndPlace(ctx, locate: () => at(34.64, 45.32));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('لە شوێنی کۆتایی کار نیت'), findsOneWidget);
+    expect(find.textContaining('دەتوانیت کار کۆتایی پێبهێنیت'), findsOneWidget);
+    await tester.tap(find.text('تێگەیشتم'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(await f, isFalse);
+  });
+
   testWidgets('picker: tap the map to place, radius chips, save enabled only after a change', (tester) async {
     tester.view.physicalSize = const Size(412, 900);
     tester.view.devicePixelRatio = 1;

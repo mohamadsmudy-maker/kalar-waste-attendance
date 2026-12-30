@@ -34,7 +34,8 @@ class ReviewIssue {
         '${m['k']}',
         n: (m['n'] as num?)?.toInt() ?? 0,
         of: (m['of'] as num?)?.toInt() ?? 0,
-        reason: '${m['r'] ?? ''}',
+        // end_away: «auto» = سیستەم دایخست
+        reason: '${m['r'] ?? (m['auto'] == true ? 'auto' : '')}',
         at: DateTime.tryParse('${m['at'] ?? ''}')?.toLocal(),
         byPhoneClock: m['dev'] == true,
         by: '${m['by'] ?? ''}',

@@ -24,6 +24,7 @@ class PlacesData {
   const PlacesData({
     required this.people,
     this.send = const [],
+    this.end = const [],
     this.work = const [],
     this.teams = const [],
     this.shifts = const [],
@@ -35,6 +36,9 @@ class PlacesData {
   /// شوێنی ناردنی ئامادەبوون: هی تیم و شەفتێک، یان تایبەت بە کەسێک
   final List<AttendancePoint> send;
 
+  /// شوێنی کۆتایی کاری هەر کەسێک (نەبوو: سیستەم خۆی کۆتایی پێدەهێنێت)
+  final List<AttendancePoint> end;
+
   /// شوێنی کارکردنی هەر کەسێک
   final List<AttendancePoint> work;
   final List<AttTeam> teams;
@@ -43,7 +47,11 @@ class PlacesData {
   /// چاودێر ← ئەو تیمانەی لیستەکەیان دەنێرێت
   final Map<int, List<String>> supervises;
 
-  List<AttendancePoint> of(PlaceKind k) => k == PlaceKind.send ? send : work;
+  List<AttendancePoint> of(PlaceKind k) => switch (k) {
+        PlaceKind.send => send,
+        PlaceKind.end => end,
+        PlaceKind.work => work,
+      };
 }
 
 /// تیمێک لە شەفتێکدا، چاودێرەکەی و ژمارەی کارمەندەکانی
@@ -133,6 +141,7 @@ class _PlacesScreenState extends State<PlacesScreen> {
       AttendanceService.workers(),
       AttendancePointService.list(PlaceKind.send),
       AttendancePointService.list(PlaceKind.work),
+      AttendancePointService.list(PlaceKind.end),
       AttendanceService.teams(),
       AttendanceService.shifts(),
       // تەنها بۆ نیشاندانی ناوی تیمەکە؛ ئەگەر نەهات، شاشەکە هەر کار دەکات
@@ -145,10 +154,11 @@ class _PlacesScreenState extends State<PlacesScreen> {
       people: r[0] as List<AttWorker>,
       send: r[1] as List<AttendancePoint>,
       work: r[2] as List<AttendancePoint>,
-      teams: r[3] as List<AttTeam>,
-      shifts: r[4] as List<AttShift>,
+      end: r[3] as List<AttendancePoint>,
+      teams: r[4] as List<AttTeam>,
+      shifts: r[5] as List<AttShift>,
       supervises: {
-        for (final u in r[5] as List<AppUser>)
+        for (final u in r[6] as List<AppUser>)
           if (u.isSupervisor && u.workerId != null) u.workerId!: u.teams,
       },
     );
@@ -200,7 +210,7 @@ class _PlacesScreenState extends State<PlacesScreen> {
 
   /// ئەوانەی «هەموو» هەڵیاندەبژێرێت: لە تابی ناردن تیمەکان، و کەسەکان تەنها لە کاتی گەڕاندا
   List<PlaceTarget> _visible(PlacesData d) {
-    if (_kind == PlaceKind.work) return [for (final w in _shown) PlaceTarget.of(w)];
+    if (_kind != PlaceKind.send) return [for (final w in _shown) PlaceTarget.of(w)];
     final (groups, people) = _sendShown(d);
     return [for (final g in groups) g.who, if (_q.trim().isNotEmpty) for (final w in people) PlaceTarget.of(w)];
   }
@@ -334,6 +344,7 @@ class _PlacesScreenState extends State<PlacesScreen> {
 
   static const _tabs = [
     (Icons.share_location_rounded, 'ناردنی ئامادەبوون', 0),
+    (Icons.sports_score_rounded, 'کۆتایی کار', 0),
     (Icons.work_outline_rounded, 'شوێنی کارکردن', 0),
   ];
 
@@ -391,8 +402,9 @@ class _PlacesScreenState extends State<PlacesScreen> {
               key: const Key('places-tabs'),
               showSelectedIcon: false,
               segments: [
-                for (final (i, (icon, label, _)) in _tabs.indexed)
-                  ButtonSegment(value: PlaceKind.values[i], icon: Icon(icon), label: Text(label)),
+                // مۆبایل: سێ تاب، بە ناوی کورت و بێ وێنۆچکە
+                for (final (i, label) in const ['ئامادەبوون', 'کۆتایی کار', 'شوێنی کار'].indexed)
+                  ButtonSegment(value: PlaceKind.values[i], label: Text(label, maxLines: 1)),
               ],
               selected: {_kind},
               onSelectionChanged: (s) => _setKind(s.first),
@@ -406,7 +418,7 @@ class _PlacesScreenState extends State<PlacesScreen> {
   /// «4 لە 6 تیم شوێنیان بۆ دانراوە»
   String _progress(PlacesData d) {
     final places = _placeOf;
-    if (_kind == PlaceKind.work) {
+    if (_kind != PlaceKind.send) {
       return '${d.people.where((w) => places.containsKey('${w.id}')).length} لە ${d.people.length} کەس شوێنیان بۆ دانراوە';
     }
     final groups = _groups(d);
@@ -557,9 +569,14 @@ class _PlacesScreenState extends State<PlacesScreen> {
       SliverPadding(
         padding: pane.copyWith(top: wide ? 0 : 12, bottom: wide ? 12 : 10),
         sliver: SliverList.list(children: [
-          const ProHint('لە کوێ کار دەکەن. بۆ نەخشە و پێداچوونەوەیە، و ڕێگری لە ناردنی ئامادەبوون ناکات.'),
+          if (_kind == PlaceKind.end)
+            const ProHint('شوێنی بۆ دانەنراوە: سیستەم خۆی لە کۆتایی شەفتدا کارەکەی کۆتایی پێدەهێنێت. '
+                'دانراوە: تەنها لەو شوێنەوە دەتوانێت «کۆتایی کار» دابگرێت. '
+                'شوێنی دەستپێکردنی کەسێک لە تابی «ناردنی ئامادەبوون» بە گەڕان بە ناوەکەی دادەنرێت.')
+          else
+            const ProHint('لە کوێ کار دەکەن. بۆ نەخشە و پێداچوونەوەیە، و ڕێگری لە ناردنی ئامادەبوون ناکات.'),
           const SizedBox(height: 10),
-          Material(
+          if (_kind == PlaceKind.work) Material(
             color: AppColors.surface,
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.lg), side: BorderSide(color: AppColors.line)),
@@ -610,7 +627,7 @@ class _PlacesScreenState extends State<PlacesScreen> {
 
   /// 🔎 گەڕان؛ تابی کارکردن: لەگەڵ فلتەری پیشە، شوێن و تیم
   Widget _searchBar(PlacesData d, {required bool wide}) {
-    final work = _kind == PlaceKind.work;
+    final work = _kind != PlaceKind.send;
     // کۆمپیوتەر: ماوس ناتوانێت بە لادا بیجووڵێنێت، بۆیە دوگمەکان دەچنە ڕیزی تر
     Widget chips(List<Widget> c) => wide ? Wrap(spacing: 8, runSpacing: 8, children: c) : _filterRow(c);
     final places = _placeOf;
@@ -906,7 +923,11 @@ class _PlacesScreenState extends State<PlacesScreen> {
           ],
           if (p != null && p.label.isNotEmpty) p.label,
         ].join(' • '),
-        pill: byTeam ? _pill(p, none: 'هی تیمەکەی', icon: Icons.groups_rounded) : _pill(p, none: 'نییە'),
+        pill: byTeam
+            ? _pill(p, none: 'هی تیمەکەی', icon: Icons.groups_rounded)
+            : _kind == PlaceKind.end
+                ? _pill(p, none: 'خۆکار', icon: Icons.autorenew_rounded)
+                : _pill(p, none: 'نییە'),
       );
 
   Widget _row(PlaceTarget t, {required String subtitle, required Widget pill, required int lines}) {

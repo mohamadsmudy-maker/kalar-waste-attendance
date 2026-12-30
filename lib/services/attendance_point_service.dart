@@ -12,8 +12,8 @@ import 'precise_location.dart';
 /// شێوەی شوێن: بازنە (خاڵ و تیرە) یان هێڵ (بەسەر کۆڵانەکاندا)
 enum PlaceShape { circle, line }
 
-/// دوو شوێنی جیا: لە کوێ ئامادەبوون دەنێرن ([send])، و لە کوێ کار دەکەن ([work])
-enum PlaceKind { send, work }
+/// شوێنەکان: لە کوێ ئامادەبوون دەنێرن ([send])، لە کوێ کار کۆتایی دێت ([end])، و لە کوێ کار دەکەن ([work])
+enum PlaceKind { send, end, work }
 
 /// شوێن بۆ کێ دادەنرێت: کەسێک، یان (تەنها شوێنی ناردن) تیمێک لە شەفتێکدا، واتە چاودێر و هەموو کارمەندەکانی
 class PlaceTarget {
@@ -202,9 +202,26 @@ class AttendancePointService {
     return r is Map ? SendPlaces.fromMap(Map<String, dynamic>.from(r)) : null;
   }
 
+  /// بۆ تاقیکردنەوە
+  @visibleForTesting
+  static Future<AttendancePoint?> Function()? debugMyEnd;
+
+  /// 🏁 شوێنی کۆتایی کاری خۆم؛ null = سیستەم خۆی کار کۆتایی پێدەهێنێت
+  static Future<AttendancePoint?> myEnd() async {
+    if (debugMyEnd != null) return debugMyEnd!();
+    final r = await OfflineCache.fetch('my_end_place', () => _db.rpc('my_end_place'));
+    return r is Map ? AttendancePoint.fromMap(Map<String, dynamic>.from(r)) : null;
+  }
+
+  static String _rpc(PlaceKind kind, String send, String end, String work) => switch (kind) {
+        PlaceKind.send => send,
+        PlaceKind.end => end,
+        PlaceKind.work => work,
+      };
+
   /// هەموو شوێنە دانراوەکان (تەنها سەرپەرشتیار)
   static Future<List<AttendancePoint>> list(PlaceKind kind) async {
-    final rows = await _db.rpc(kind == PlaceKind.send ? 'send_places_list' : 'attendance_points_list') as List;
+    final rows = await _db.rpc(_rpc(kind, 'send_places_list', 'end_places_list', 'attendance_points_list')) as List;
     return [for (final r in rows) AttendancePoint.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
@@ -227,7 +244,7 @@ class AttendancePointService {
   /// دانانی یەک شوێن بۆ یەک یان چەند کەس/تیمێک
   static Future<String> savePlace(PlaceKind kind, List<PlaceTarget> who, AttendancePoint place) async {
     if (debugSave != null) return debugSave!(kind, who, place);
-    return '${await _db.rpc(kind == PlaceKind.send ? 'save_send_place' : 'save_work_place', params: {
+    return '${await _db.rpc(_rpc(kind, 'save_send_place', 'save_end_place', 'save_work_place'), params: {
           ..._who(kind, who),
           'p_shape': place.isLine ? 'line' : 'circle',
           if (place.isLine) ...{
@@ -248,7 +265,7 @@ class AttendancePointService {
 
   static Future<String> clearPlace(PlaceKind kind, List<PlaceTarget> who) async {
     if (debugClear != null) return debugClear!(kind, who);
-    return '${await _db.rpc(kind == PlaceKind.send ? 'clear_send_places' : 'clear_work_places', params: _who(kind, who))}';
+    return '${await _db.rpc(_rpc(kind, 'clear_send_places', 'clear_end_places', 'clear_work_places'), params: _who(kind, who))}';
   }
 
   /// نزیکترین شوێن لەوانەی ڕێگەیان پێدراوە
@@ -256,13 +273,18 @@ class AttendancePointService {
       places.reduce((a, b) => a.outsideBy(lat, lng) <= b.outsideBy(lat, lng) ? a : b);
 
   /// null ئەگەر لە ناو شوێنەکەدایە؛ ئەگەرنا پەیامێک بە دووری
-  static String? outsideMessage(AttendancePoint p, double lat, double lng, {double? accuracy}) {
+  /// [end]: شوێنی کۆتایی کار، نەک ناردنی ئامادەبوون
+  static String? outsideMessage(AttendancePoint p, double lat, double lng, {double? accuracy, bool end = false}) {
     if (p.contains(lat, lng, accuracy: accuracy)) return null;
     final away = p.outsideBy(lat, lng).clamp(0, double.infinity);
-    final where = p.label.trim().isEmpty ? 'شوێنی ناردنی ئامادەبوون' : '«${p.label.trim()}»';
+    final where = p.label.trim().isNotEmpty
+        ? '«${p.label.trim()}»'
+        : end
+            ? 'شوێنی کۆتایی کار'
+            : 'شوێنی ناردنی ئامادەبوون';
     return 'تۆ ${formatMeters(away.toDouble())} لە $where دووریت. '
         '${p.isLine ? 'تەنها لە ${p.buffer} مەتری هێڵەکەوە' : 'تەنها لە ناو بازنەی ${p.radius} مەتریدا'} '
-        'دەتوانیت ئامادەبوون بنێریت.';
+        '${end ? 'دەتوانیت کار کۆتایی پێبهێنیت.' : 'دەتوانیت ئامادەبوون بنێریت.'}';
   }
 
   static String formatMeters(double m) =>

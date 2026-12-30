@@ -210,9 +210,14 @@ void main() {
     AttWorker(id: 6, team: 'market', name: 'ستافی ئیدارە', job: 'staff', shifts: [AttShiftSalary('morning', 0)]),
   ];
   const market = AttendancePoint(team: 'market', shift: 'morning', name: 'ناوبازاڕ • بەیانیان', lat: 34.63, lng: 45.32, radius: 300, label: 'گەراج');
-  PlacesData data({List<AttendancePoint> send = const [market], List<AttendancePoint> work = const []}) => PlacesData(
+  PlacesData data(
+          {List<AttendancePoint> send = const [market],
+          List<AttendancePoint> work = const [],
+          List<AttendancePoint> end = const []}) =>
+      PlacesData(
         people: people,
         send: send,
+        end: end,
         work: work,
         teams: const [
           AttTeam(key: 'supervisors', name: 'چاودێران'),
@@ -342,10 +347,27 @@ void main() {
     expect(FeatureService.current.value.attendancePoint, isFalse);
   });
 
+  testWidgets('end of work: automatic unless a place is set for the person', (t) async {
+    await openPage(
+        t, () => data(end: const [AttendancePoint(workerId: 1, lat: 34.63, lng: 45.32, radius: 100, label: 'گەراج')]));
+    await t.tap(find.text('کۆتایی کار'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('places-enforce')), findsNothing);
+    expect(find.byKey(const Key('places-team-areas')), findsNothing, reason: 'team areas belong to the work tab');
+    expect(find.textContaining('سیستەم خۆی'), findsWidgets);
+    expect(inRow(1, '100 مەتر'), findsOneWidget);
+    expect(inRow(5, 'خۆکار'), findsOneWidget, reason: 'no end place: the system ends the work');
+    await t.tap(row(5));
+    await t.pumpAndSettle();
+    expect(find.textContaining('شوێنی کۆتایی کار'), findsWidgets, reason: 'the editor opens for an end place');
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('work: everyone is listed with his own place, filtered and multi-selected', (t) async {
     await openPage(
         t, () => data(work: const [AttendancePoint(workerId: 2, lat: 34.63, lng: 45.32, radius: 150, label: 'بازاڕی سەرەکی')]));
-    await t.tap(find.text('شوێنی کارکردن'));
+    await t.tap(find.text('شوێنی کار'));
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.byKey(const Key('places-enforce')), findsNothing, reason: 'the work place limits nothing');
@@ -375,7 +397,7 @@ void main() {
     expect(find.text('1 هەڵبژێردراو'), findsOneWidget);
     expect(find.text('دانانی شوێن بۆ 1 کەس'), findsOneWidget);
     // گۆڕینی تاب: هەڵبژاردنەکە نامێنێت
-    await t.tap(find.text('ناردنی ئامادەبوون'));
+    await t.tap(find.text('ئامادەبوون'));
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.textContaining('هەڵبژێردراو'), findsNothing);
@@ -393,7 +415,7 @@ void main() {
     expect(row('market/morning'), findsOneWidget, reason: 'the list stays beside the editor');
     expect(route?.isCurrent, isTrue, reason: 'no new page was opened');
     // تابی تر: دەستکارییەکە دادەخرێت، نەک شوێنی کار وەک شوێنی ناردن پاشەکەوت بکرێت
-    await tester.tap(find.text('شوێنی کارکردن').first);
+    await tester.tap(find.text('شوێنی کار'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(PlaceEditorScreen), findsNothing);

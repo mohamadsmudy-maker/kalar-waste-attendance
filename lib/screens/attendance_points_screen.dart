@@ -43,6 +43,28 @@ Future<bool> ensureInsideAttendancePoint(BuildContext context, Position? pos, {r
 }
 
 /// 🎯 مۆبایلەکە تەنها شوێنی نزیکەیی دەدات: چۆن بکرێتە ورد
+/// 🏁 کۆتایی کار: ئەگەر شوێنی کۆتایی کاری بۆ دانراوە، تەنها لەوێوە. true = ڕێگەپێدراوە.
+/// [locate]: بۆ تاقیکردنەوە
+Future<bool> ensureAtEndPlace(BuildContext context, {Future<Position?> Function() locate = AttendancePointService.here}) async {
+  final AttendancePoint? p;
+  try {
+    p = await AttendancePointService.myEnd();
+  } catch (e) {
+    debugPrint('⚠️ end place: $e');
+    return true; // نازانرێت: لە پێداچوونەوەدا دەردەکەوێت
+  }
+  if (p == null) return true;
+  final pos = await locate();
+  final msg = pos == null
+      ? 'شوێنەکەت نەدۆزرایەوە — GPS هەڵبکە و دووبارە هەوڵ بدەرەوە'
+      : AttendancePointService.outsideMessage(p, pos.latitude, pos.longitude, accuracy: pos.accuracy, end: true);
+  if (msg == null) return true;
+  final rough = pos != null && pos.accuracy > vagueMeters && await PreciseLocation.isApproximate();
+  if (!context.mounted) return false;
+  await (rough ? showPreciseNeeded(context) : showPointBlockedSheet(context, p, pos, msg, end: true));
+  return false;
+}
+
 Future<void> showPreciseNeeded(BuildContext context) => showAppWindow<void>(
       context,
       (ctx) => AppWindow(
@@ -74,15 +96,19 @@ Future<void> showPreciseNeeded(BuildContext context) => showAppWindow<void>(
 
 /// [p]: نزیکترین شوێن؛ [places]: هەموو ئەوانەی ڕێگەیان پێدراوە
 Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Position? pos, String message,
-        {List<AttendancePoint> places = const []}) =>
+        {List<AttendancePoint> places = const [], bool end = false}) =>
     showAppWindow<void>(
       context,
       (ctx) {
         final me = pos == null ? null : LatLng(pos.latitude, pos.longitude);
         return AppWindow(
-          title: 'لە شوێنی ناردنی ئامادەبوون نیت',
+          title: end ? 'لە شوێنی کۆتایی کار نیت' : 'لە شوێنی ناردنی ئامادەبوون نیت',
           titleKey: const Key('point-blocked'),
-          subtitle: p.isLine ? 'ئامادەبوون تەنها لە نزیک هێڵەکەوە دەنێردرێت' : 'ئامادەبوون تەنها لەناو بازنەکەوە دەنێردرێت',
+          subtitle: end
+              ? 'کار تەنها لە ${p.isLine ? 'نزیک هێڵەکەوە' : 'ناو بازنەکەوە'} کۆتایی پێدێت'
+              : p.isLine
+                  ? 'ئامادەبوون تەنها لە نزیک هێڵەکەوە دەنێردرێت'
+                  : 'ئامادەبوون تەنها لەناو بازنەکەوە دەنێردرێت',
           icon: Icons.wrong_location_rounded,
           accent: AppColors.absent,
           footer: appWindowButton(label: 'تێگەیشتم', onPressed: () => Navigator.pop(ctx)),
@@ -137,7 +163,7 @@ Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Posi
               Row(children: [
                 Icon(Icons.circle, size: 10, color: placeBlue),
                 SizedBox(width: 4),
-                Text('شوێنی ناردنی ئامادەبوون', style: TextStyle(fontSize: AppText.sm)),
+                Text(end ? 'شوێنی کۆتایی کار' : 'شوێنی ناردنی ئامادەبوون', style: const TextStyle(fontSize: AppText.sm)),
                 SizedBox(width: 14),
                 Icon(Icons.circle, size: 10, color: AppColors.absent),
                 SizedBox(width: 4),

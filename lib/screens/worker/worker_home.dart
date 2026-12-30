@@ -46,7 +46,7 @@ import '../admin/vehicles_tab.dart' show showVehicleQr;
 import '../vehicle_swap_screen.dart' show SwapApi;
 import '../../services/battery_guard.dart';
 import '../../services/ops_service.dart';
-import '../attendance_points_screen.dart' show ensureInsideAttendancePoint;
+import '../attendance_points_screen.dart' show ensureAtEndPlace, ensureInsideAttendancePoint;
 import '../attendance_widgets.dart';
 import '../../theme.dart';
 import '../../widgets/identity_qr.dart';
@@ -149,6 +149,8 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
     super.initState();
     // 📴 ئامادەکاری بۆ کاتی بێ ئینتەرنێت: پەنجەمۆری وێنەی سەرەکی و شوێنی ناردنی ئامادەبوون پێشوەختە لەسەر مۆبایلن
     _useProfile();
+    // 🏁 شوێنی کۆتایی کار: بێ ئینتەرنێتیش دەزانرێت
+    unawaited(AttendancePointService.myEnd().then((_) {}, onError: (Object _) {}));
     if (FeatureService.current.value.attendancePoint) {
       unawaited(AttendancePointService.mine().then((_) {}, onError: (Object _) {}));
     }
@@ -1455,8 +1457,15 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
           ),
         ),
       );
-      if (yes != true) return;
+      if (yes != true || !mounted) return;
+      // 🏁 ئەگەر شوێنی کۆتایی کاری بۆ دانراوە، تەنها لەوێوە
       setState(() => _busy = true);
+      final here = await ensureAtEndPlace(context);
+      if (!mounted) return;
+      if (!here) {
+        setState(() => _busy = false);
+        return;
+      }
       await _duty.stop();
       if (mounted) setState(() => _busy = false);
       return;
