@@ -247,6 +247,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     if (f == null) return true;
     if (f == 'lent') return r.isLent;
     if (r.isLent) return false;
+    if (f == 'sub') return r.isBorrowed;
     if (f is AppPresence) return _dayPresence(r) == f;
     final absent = _absent.contains(r.workerId);
     return switch (f) {
@@ -2258,6 +2259,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       if (leave > 0) {
         items.add(('leave', 'مۆڵەت', leave, AppColors.leave, null));
       }
+    }
+    // 🔁 ئەوانەی ئەمڕۆ لە تیمێکی ترەوە هاتوون: ڕاستەوخۆ دوای «نەهاتوو»، تەنها کاتێک هەبن
+    final subs = roster.where((r) => r.isBorrowed).length;
+    if (subs > 0 || _filter == 'sub') {
+      final at = items.indexWhere((i) => i.$1 == 'absent' || i.$1 == AppPresence.notCame);
+      items.insert(at < 0 ? items.length : at + 1, ('sub', 'جێگرەوە', subs, attBlue, null));
     }
     // 🚚 ئەوانەی ئەمڕۆ چوونەتە تیمێکی تر (بۆ نموونە کابیسە): تەنها کاتێک هەبن
     final lent = [for (final r in all) if (r.isLent) r.lentTo!];

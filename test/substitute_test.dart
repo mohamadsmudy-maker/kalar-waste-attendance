@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/attendance_screen.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
+import 'package:kalar_waste_attendance/services/features.dart';
 
 Widget app(List<AttRosterEntry> roster, {List<AvailableWorker> available = const [], AttStatus? status}) =>
     MaterialApp(
@@ -72,6 +73,35 @@ void main() {
     await tester.tap(find.text('سامان'));
     await tester.pump();
     expect(find.text('ناردن  •  1 ئامادەنەبوون لە 3'), findsOneWidget, reason: 'lent worker cannot be toggled');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('substitutes have their own filter right after the absent one, only when there are any', (tester) async {
+    setSize(tester);
+    final before = FeatureService.current.value;
+    FeatureService.current.value = const Features({'self_attendance': false});
+    addTearDown(() => FeatureService.current.value = before);
+    const own = [AttRosterEntry(workerId: 1, name: 'ئەحمەد'), AttRosterEntry(workerId: 2, name: 'دانا', present: false)];
+    final pill = find.byKey(const ValueKey('stat-sub'));
+    await tester.pumpWidget(app(own));
+    await tester.pump();
+    expect(pill, findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app([
+      ...own,
+      const AttRosterEntry(workerId: 62, name: 'هێمن', borrowedFrom: 'سەر جادە', replacesName: 'دانا', assignmentId: 7),
+    ]));
+    await tester.pump();
+    expect(find.descendant(of: pill, matching: find.textContaining('1')), findsOneWidget);
+    expect(tester.getCenter(pill).dx, lessThan(tester.getCenter(find.byKey(const ValueKey('stat-absent'))).dx));
+    await tester.ensureVisible(pill);
+    await tester.pumpAndSettle();
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+    expect(find.text('هێمن'), findsOneWidget);
+    expect(find.text('ئەحمەد'), findsNothing);
+    expect(find.text('دانا'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
