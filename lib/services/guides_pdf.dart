@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'admin_tools.dart' show PdfLogo, pdfLogo;
 import 'features.dart';
 import 'file_export.dart';
 import 'pdf_palette.dart';
@@ -28,10 +29,7 @@ class GuidesPdf {
     final f = FeatureService.current.value;
     final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/Vazirmatn-Regular.ttf'));
     final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/Vazirmatn-Bold.ttf'));
-    pw.MemoryImage? logo;
-    try {
-      logo = pw.MemoryImage((await rootBundle.load('assets/images/logo_full.png')).buffer.asUint8List());
-    } catch (_) {}
+    final logo = await pdfLogo(PdfLogo.onGreen);
     final doc = pw.Document(
       theme: pw.ThemeData.withFont(base: regular, bold: bold),
     );
@@ -45,7 +43,7 @@ class GuidesPdf {
       ),
       child: pw.Row(
         children: [
-          if (logo != null) pw.Container(width: 52, height: 52, child: pw.Image(logo)),
+          if (logo != null) pw.Image(logo, width: 56, height: 56),
           pw.SizedBox(width: 12),
           pw.Expanded(
             child: pw.Column(

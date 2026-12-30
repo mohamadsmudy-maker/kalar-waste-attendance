@@ -678,7 +678,7 @@ class VehicleStickerPdf {
 
   static Future<Uint8List> build(List<StoreVehicle> list) async {
     final theme = await kurdishPdfTheme();
-    final logo = await pdfLogo();
+    final logo = await pdfLogo(PdfLogo.mark);
     final doc = pw.Document(theme: theme, title: 'ستیکەری ئۆتۆمبێل');
     const green = PdfColor.fromInt(0xFF14563C);
     const w = 90 * PdfPageFormat.mm, h = 62 * PdfPageFormat.mm;

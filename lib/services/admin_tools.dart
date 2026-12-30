@@ -28,9 +28,35 @@ SupabaseClient get _db => Supabase.instance.client;
 /// ژمارەی build ـی ئەم ئەپە (build_release.ps1 دایدەنێت: --dart-define=APP_BUILD=...)
 const appBuild = int.fromEnvironment('APP_BUILD');
 
-/// فۆنت و لۆگۆی PDF بۆ ڕاپۆرتەکانی تر
+/// فۆنتی PDF بۆ ڕاپۆرتەکانی تر
 Future<pw.ThemeData> kurdishPdfTheme() => _pdfTheme();
-Future<pw.MemoryImage?> pdfLogo() => _logo();
+
+/// لۆگۆی PDF، هەریەکە بۆ شوێنی خۆی (tool/logo_assets.py)
+enum PdfLogo {
+  /// سەوز، بە ناو و بازنەوە: سەر کاغەزی سپی (کارت، پسوولە، ڕاپۆرت)
+  paper('logo_paper'),
+
+  /// سەوز، تەنها نیشانەکە: شوێنی بچووک لەسەر کاغەز (کەمتر لە 36pt)، کە ناوی ناو بازنەکە ناخوێنرێتەوە
+  mark('logo_paper_mark'),
+
+  /// زەرد، بە ناو و بازنەوە: سەر شریتی سەوزی تۆخ (ڕووی باج، ڕێنمایی)
+  onGreen('logo_on_green'),
+
+  /// زێڕین بە گەڵای سەوز، بە ناو و بازنەوە: چاپی ڕەنگاوڕەنگ لەسەر سپی (پشتی باج)
+  color('logo_full');
+
+  const PdfLogo(this.file);
+
+  final String file;
+}
+
+Future<pw.MemoryImage?> pdfLogo([PdfLogo kind = PdfLogo.paper]) async {
+  try {
+    return pw.MemoryImage((await rootBundle.load('assets/images/${kind.file}.png')).buffer.asUint8List());
+  } catch (_) {
+    return null;
+  }
+}
 
 const _pdfGreen = PdfColor.fromInt(0xFF14563C); // سەوزی لۆگۆکە
 const _pdfMint = PdfColor.fromInt(0xFFE3F3E9);
@@ -40,16 +66,6 @@ Future<pw.ThemeData> _pdfTheme() async {
   final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/Vazirmatn-Regular.ttf'));
   final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/Vazirmatn-Bold.ttf'));
   return pw.ThemeData.withFont(base: regular, bold: bold);
-}
-
-/// لۆگۆی سەوز لەسەر سپی — بۆ PDFـی سەر کاغەزی سپی (کارت، پسوولە، لێبڕین، ئامار).
-/// سەرپەڕە سەوزە تۆخەکان (ڕێنمایی) و شاشەکانی ئەپ لۆگۆی ئاڵتوونی (logo_full) بەکاردێنن.
-Future<pw.MemoryImage?> _logo() async {
-  try {
-    return pw.MemoryImage((await rootBundle.load('assets/images/logo_paper.png')).buffer.asUint8List());
-  } catch (_) {
-    return null;
-  }
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -162,7 +178,7 @@ class AccountService {
   /// کارتی چاپکراو: ١٠ کارت لە هەر پەڕەیەکی A4 دا (بۆ بڕین)
   static Future<Uint8List> slipsPdf(List<CreatedAccount> accounts, String Function(String) teamName) async {
     final theme = await _pdfTheme();
-    final logo = await _logo();
+    final logo = await pdfLogo(PdfLogo.mark);
     final doc = pw.Document(theme: theme);
     pw.Widget card(CreatedAccount a) => pw.Container(
       padding: const pw.EdgeInsets.all(10),
@@ -680,7 +696,7 @@ class PayslipPdf {
     required String Function(String) shiftName,
   }) async {
     final theme = await _pdfTheme();
-    final logo = await _logo();
+    final logo = await pdfLogo(PdfLogo.mark);
     final doc = pw.Document(theme: theme);
     final ym = '${month.month}/${month.year}';
     pw.Widget slip(PayrollRow r) => pw.Container(

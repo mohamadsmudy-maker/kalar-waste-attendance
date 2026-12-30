@@ -26,10 +26,10 @@ double _seen(WidgetTester t, String text) =>
     t.widget<FadeTransition>(find.ancestor(of: find.text(text), matching: find.byType(FadeTransition)).first).opacity.value;
 
 void main() {
-  test('every leaf and olive opens on its own, the same on both sides', () {
+  test('every leaf opens on its own, the same on both sides', () {
     for (final side in const ['L', 'R']) {
       final own = splashLeaves.keys.where((k) => k.startsWith('leaf$side')).toList();
-      expect(own, hasLength(12), reason: '9 leaves and 3 olives on $side');
+      expect(own, hasLength(14), reason: '14 leaves on $side');
       expect(own.every(splashPieces.containsKey), isTrue);
     }
   });

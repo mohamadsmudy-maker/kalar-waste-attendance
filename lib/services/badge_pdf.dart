@@ -44,7 +44,7 @@ class BadgePdf {
 
   static Future<Uint8List> build(List<BadgeData> badges, {int? year, bool compress = true}) async {
     final theme = await kurdishPdfTheme();
-    final logo = await pdfLogo();
+    final logo = await pdfLogo(PdfLogo.onGreen), backLogo = await pdfLogo(PdfLogo.color);
     final doc = pw.Document(theme: theme, title: 'باجی کرێکاران', compress: compress);
     final y = year ?? DateTime.now().year;
 
@@ -66,7 +66,7 @@ class BadgePdf {
 
     const mm = PdfPageFormat.mm;
     pw.Widget front(BadgeData b) => frame(pw.Column(children: [
-          // سەرپەڕە 21 ملم: لۆگۆی گەورە و ناوەکە لە تەنیشتی
+          // سەرپەڕە 21 ملم: لۆگۆی زەرد لەسەر سەوز و ناوەکە لە تەنیشتی
           pw.Container(
             height: 21 * mm,
             width: double.infinity,
@@ -76,13 +76,7 @@ class BadgePdf {
             padding: const pw.EdgeInsets.symmetric(horizontal: 3 * mm),
             child: pw.Row(children: [
               if (logo != null) ...[
-                pw.Container(
-                  width: 17 * mm,
-                  height: 17 * mm,
-                  padding: const pw.EdgeInsets.all(.7 * mm),
-                  decoration: const pw.BoxDecoration(color: PdfColors.white, shape: pw.BoxShape.circle),
-                  child: pw.Image(logo),
-                ),
+                pw.Image(logo, width: 18 * mm, height: 18 * mm),
                 pw.SizedBox(width: 2.5 * mm),
               ],
               pw.Expanded(
@@ -173,7 +167,7 @@ class BadgePdf {
     pw.Widget back() => frame(pw.Padding(
           padding: const pw.EdgeInsets.all(8),
           child: pw.Column(mainAxisAlignment: pw.MainAxisAlignment.center, children: [
-            if (logo != null) pw.Opacity(opacity: .9, child: pw.Image(logo, width: 78, height: 78)),
+            if (backLogo != null) pw.Image(backLogo, width: 82, height: 82),
             pw.SizedBox(height: 6),
             pw.Text('ژینگەپارێزی کەلار', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: _green)),
             pw.SizedBox(height: 8),

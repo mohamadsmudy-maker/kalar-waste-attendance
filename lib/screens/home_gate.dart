@@ -517,7 +517,7 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
                       child: sheet != null
                           ? SplashEmblem(sheet: sheet, progress: _c, idle: _dust, size: size)
                           : _noSheet
-                              ? AppEmblem(splash: true, size: size)
+                              ? AppEmblem(size: size)
                               : null,
                     ),
                     const SizedBox(height: 28),

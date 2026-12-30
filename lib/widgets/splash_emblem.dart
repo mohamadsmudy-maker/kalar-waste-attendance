@@ -1,7 +1,7 @@
 // lib/widgets/splash_emblem.dart
 //
 // 🎬 لۆگۆکە پارچە بە پارچە دروست دەبێت: بازنەی زێڕین ← تاوەرەکان ← دیوار ← قەڵا ← دەروازە
-// ← خاکەناز و گسک ← چڵە زەیتوون ← ناو ← تیشکی کۆتایی.
+// ← خاکەناز و گسک ← دوو چڵ کە لە دەسکەکانیانەوە دەڕوێن و گەڵا دەکەنەوە ← ناو ← تیشکی کۆتایی.
 //
 // هەمووی لەناو ئەپەکەدا دەکێشرێت (نەک ڤیدیۆ): لە هەر قەبارەیەکدا ڕوونە و لە مۆبایل، ویندۆز و وێب وەک یەکە.
 import 'dart:math' as math;
@@ -64,6 +64,9 @@ class SplashEmblemPainter extends CustomPainter {
   static final _leaves = splashLeaves.keys.toList();
   static final _bottom = math.pi / 2;
 
+  /// یەکتربڕینی دەسکی خاکەناز و گسکەکە
+  static const _cross = Offset(0, 231);
+
   @override
   void paint(Canvas canvas, Size size) {
     final t = progress.value * end;
@@ -71,10 +74,11 @@ class SplashEmblemPainter extends CustomPainter {
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(size.width / (2 * splashRadius));
 
+    // ڕیزی کێشان وەک ڕیزی splashPieces ـە: ئەوەی یەکەمە لە ژێرەوەیە
     _ring(canvas, t);
-    _towers(canvas, t);
-    _wall(canvas, t);
     _keep(canvas, t);
+    _wall(canvas, t);
+    _towers(canvas, t);
     _gate(canvas, t);
     _branches(canvas, t);
     _tools(canvas, t);
@@ -153,7 +157,14 @@ class SplashEmblemPainter extends CustomPainter {
   void _wall(Canvas canvas, double t) {
     final p = _at(t, 1.95, 2.45, Curves.easeInOutCubic);
     if (p <= 0) return;
-    const half = 178.0;
+    for (var i = 0; i < 8; i++) {
+      final far = (i - 3.5).abs() - 0.5; // لە ناوەڕاستەوە بۆ دەرەوە
+      final s = _at(t, 2.4 + far * 0.08, 2.7 + far * 0.08, Curves.easeOutBack);
+      if (s <= 0) continue;
+      final (_, _, w, _, x, _) = splashPieces['merlon$i']!;
+      _piece(canvas, 'merlon$i', scale: s, anchor: Offset(x + w / 2, -61));
+    }
+    const half = 197.0;
     if (p < 1) {
       final gap = half * (1 - p);
       for (final r in [Rect.fromLTRB(-half - 30, -120, -gap, 40), Rect.fromLTRB(gap, -120, half + 30, 40)]) {
@@ -163,20 +174,13 @@ class SplashEmblemPainter extends CustomPainter {
         canvas.restore();
       }
       for (final x in [-gap, gap]) {
-        _glow(canvas, Offset(x, -61), 38, 1);
-        _glow(canvas, Offset(x, -34), 38, 1);
+        _glow(canvas, Offset(x, -56), 38, 1);
+        _glow(canvas, Offset(x, -25), 38, 1);
       }
     } else {
       _piece(canvas, 'beams');
     }
-    _star(canvas, const Offset(0, -47), 70, _pulse(t, 2.42, 2.52, 2.8));
-    for (var i = 0; i < 8; i++) {
-      final far = (i - 3.5).abs() - 0.5; // لە ناوەڕاستەوە بۆ دەرەوە
-      final s = _at(t, 2.4 + far * 0.08, 2.7 + far * 0.08, Curves.easeOutBack);
-      if (s <= 0) continue;
-      final (_, _, w, _, x, _) = splashPieces['merlon$i']!;
-      _piece(canvas, 'merlon$i', scale: s, anchor: Offset(x + w / 2, -64));
-    }
+    _star(canvas, const Offset(0, -40), 70, _pulse(t, 2.42, 2.52, 2.8));
   }
 
   /// 🏯 قەڵاکە لە سەرەوە دادەبەزێت و لەسەر دیوارەکە دادەنیشێت
@@ -185,7 +189,7 @@ class SplashEmblemPainter extends CustomPainter {
       final k = 1 - p;
       return (Offset(0, -330 * k), 1 + 0.45 * k, 0);
     }, curve: Curves.easeOutQuart);
-    _dust(canvas, t, 3.05, 1.0, n: 22, seed: 5, from: (r) => Offset((r - .5) * 260, -95), fall: 60, spread: 80, rise: 70);
+    _dust(canvas, t, 3.05, 1.0, n: 22, seed: 5, from: (r) => Offset((r - .5) * 280, -88), fall: 60, spread: 80, rise: 70);
   }
 
   /// 🚪 دەروازەکە لە خوارەوە بۆ سەرەوە دەکێشرێت
@@ -201,7 +205,7 @@ class SplashEmblemPainter extends CustomPainter {
       final x = line[i].$1 + (line[i + 1].$1 - line[i].$1) * u;
       final y = line[i].$2 + (line[i + 1].$2 - line[i].$2) * u;
       canvas.save();
-      canvas.clipRect(Rect.fromLTRB(-140, y, 140, 220));
+      canvas.clipRect(Rect.fromLTRB(-140, y, 140, 240));
       _piece(canvas, name);
       canvas.restore();
       _glow(canvas, Offset(x, y), 34, 1);
@@ -219,43 +223,49 @@ class SplashEmblemPainter extends CustomPainter {
       final k = 1 - p;
       return (Offset(-170 * k, 300 * k), 1 + 0.7 * k, -0.7 * k);
     });
-    const cross = Offset(0, 244);
-    _star(canvas, cross, 130, _pulse(t, 4.32, 4.48, 5.0));
-    _dust(canvas, t, 4.4, 0.8, n: 18, seed: 9, from: (r) => cross, fall: 50, spread: 150, rise: 60);
+    _star(canvas, _cross, 130, _pulse(t, 4.32, 4.48, 5.0));
+    _dust(canvas, t, 4.4, 0.8, n: 18, seed: 9, from: (r) => _cross, fall: 50, spread: 150, rise: 60);
   }
 
-  /// 🌿 چڵەکان لە ناوەڕاستەوە درێژ دەبن و گەڵاکان یەک لە دوای یەک دەکرێنەوە
+  /// 🌿 دوو چڵەکە لە سەری دەسکەکانەوە دەڕوێن و گەڵاکان یەک لە دوای یەک دەکرێنەوە
   void _branches(Canvas canvas, double t) {
-    const a = 4.4, long = 1.05;
-    final p = _at(t, a, a + long, Curves.easeOutSine);
+    const a = 4.4, long = 1.2;
+    final p = _at(t, a, a + long, Curves.easeInOutSine);
     if (p <= 0) return;
-    for (final (name, x) in const [('stemL', -44.0), ('stemR', 48.0)]) {
-      if (p < 1) {
-        canvas.save();
-        canvas.clipPath(Path()..addOval(Rect.fromCircle(center: Offset(x, 269), radius: 12 + 350 * p)));
-        _piece(canvas, name);
-        canvas.restore();
-      } else {
-        _piece(canvas, name);
-      }
-    }
     for (final name in _leaves) {
       final (x, y, far) = splashLeaves[name]!;
-      final from = a + 0.05 + far * long * 0.72;
-      final s = _at(t, from, from + 0.42, Curves.easeOutBack);
+      final from = a + _reach(far) * long;
+      final s = _at(t, from, from + 0.45, Curves.easeOutBack);
       if (s <= 0) continue;
-      _piece(canvas, name, scale: s, anchor: Offset(x, y), turn: (x < 0 ? -0.5 : 0.5) * (1 - s));
+      _piece(canvas, name, scale: s, anchor: Offset(x, y), turn: (x < 0 ? -0.6 : 0.6) * (1 - s));
     }
-    _dust(canvas, t, 5.2, 1.0, n: 20, seed: 13, from: (r) => Offset((r < .5 ? -1 : 1) * (170 + (r * 337 % 1) * 160), 150), fall: 90, spread: 60);
+    for (final (name, line) in const [('stemL', splashStemL), ('stemR', splashStemR)]) {
+      if (p == 1) {
+        _piece(canvas, name);
+        continue;
+      }
+      // لووتکەی چڵەکە؛ هەموو خاڵێکی چڵەکە لە پێشووتر دوورترە لە یەکتربڕینی دەسکەکان، بۆیە بازنەیەک بەسە بۆ بڕینی
+      final f = p * (line.length - 1), i = math.min(f.floor(), line.length - 2), u = f - i;
+      final tip = Offset(line[i].$1 + (line[i + 1].$1 - line[i].$1) * u, line[i].$2 + (line[i + 1].$2 - line[i].$2) * u);
+      canvas.save();
+      canvas.clipPath(Path()..addOval(Rect.fromCircle(center: _cross, radius: (tip - _cross).distance)));
+      _piece(canvas, name);
+      canvas.restore();
+      _glow(canvas, tip, 46, 1);
+    }
+    _dust(canvas, t, 5.35, 1.0, n: 20, seed: 13, from: (r) => Offset((r < .5 ? -1 : 1) * (190 + (r * 337 % 1) * 200), 60), fall: 90, spread: 90);
   }
+
+  /// کەی (0..1 لە کاتی ڕواندنەکەدا) لووتکەی چڵەکە دەگاتە [far]: پێچەوانەی Curves.easeInOutSine
+  static double _reach(double far) => math.acos(1 - 2 * far) / math.pi;
 
   /// ✍️ ناوەکە پیت بە پیت، لە ڕاستەوە بۆ چەپ
   void _name(Canvas canvas, double t) {
-    for (var i = 0; i < 10; i++) {
-      final from = 5.35 + i * 0.115;
+    for (var i = 0; i < 9; i++) {
+      final from = 5.55 + i * 0.11;
       _fly(canvas, 'letter$i', t, from, 0.42, (p) {
         final k = 1 - p;
-        return (Offset(-46 * k, -14 * k), 1 + 0.75 * k, -0.35 * k);
+        return (Offset(-46 * k, 14 * k), 1 + 0.75 * k, 0.35 * k);
       });
       final (_, _, w, h, x, y) = splashPieces['letter$i']!;
       _dust(canvas, t, from + 0.34, 0.7,
@@ -285,7 +295,7 @@ class SplashEmblemPainter extends CustomPainter {
 
   /// دوای تەواوبوون: جاروبار پریشکێکی بچووک، تا دیار بێت ئەپەکە هێشتا کار دەکات
   void _twinkle(Canvas canvas, double t) {
-    const spots = [Offset(300, 298), Offset(-262, -330), Offset(80, -262), Offset(-330, 22)];
+    const spots = [Offset(338, -338), Offset(-76, 292), Offset(62, -294), Offset(-262, -126)];
     for (var i = 0; i < spots.length; i++) {
       final at = (i + 0.4) / spots.length;
       _star(canvas, spots[i], 58, _pulse(t, at - .035, at, at + .06));

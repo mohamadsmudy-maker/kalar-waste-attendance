@@ -50,10 +50,14 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/logo.png
-    - assets/images/logo_gold.png
-    - assets/images/logo_full.png
+    # کام لۆگۆ بۆ کام شوێن: lib/theme.dart (AppEmblem) و PdfLogo — tool/logo_assets.py
+    - assets/images/logo_gold.webp
+    - assets/images/logo_yellow.png
     - assets/images/logo_white.png
     - assets/images/logo_paper.png
+    - assets/images/logo_paper_mark.png
+    - assets/images/logo_on_green.png
+    - assets/images/logo_full.png
     - assets/images/splash_emblem.webp
     - assets/images/splash_pieces.webp
     # 🤖 MobileFaceNet بۆ بەراوردی ڕووخسار (BSD-3 — assets/models/LICENSE-mobilefacenet.txt)
