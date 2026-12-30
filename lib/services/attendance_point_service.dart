@@ -203,10 +203,7 @@ class AttendancePointService {
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return null;
       await PreciseLocation.ensure(); // تەنها «نزیکەیی» درابێت: داوای ورد دەکات، بەڵام ڕێگری ناکات
-      return await bestFix(
-          (limit) => Geolocator.getCurrentPosition(
-              locationSettings: LocationSettings(accuracy: LocationAccuracy.high, timeLimit: limit)),
-          timeout: const Duration(seconds: 10));
+      return await currentFix(timeout: const Duration(seconds: 15));
     } catch (e) {
       debugPrint('⚠️ location: $e');
       if (kIsWeb) return null;

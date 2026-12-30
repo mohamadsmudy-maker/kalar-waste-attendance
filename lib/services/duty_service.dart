@@ -211,7 +211,7 @@ class DutyService extends ChangeNotifier {
 
   bool get active => _session != null;
 
-  /// دەستی پێکردووە بەڵام GPS هێشتا هیچ شوێنێکی نەدۆزیوەتەوە
+  /// دەستی پێکردووە بەڵام GPS هێشتا شوێنەکەی نەدۆزیوەتەوە (هیچ شوێنێک نییە، یان تەنها هی تاوەر)
   bool get searching => active && _needFix;
   String? get shift => _shift;
   DateTime? get startedAt => _startedAt;
@@ -398,7 +398,8 @@ class DutyService extends ChangeNotifier {
     notifyListeners();
     if (_checks.isNotEmpty) unawaited(_askNotificationPermission());
 
-    _needFix = pos == null;
+    // شوێنی تاوەر: دەستپێکردن دواناکەوێت، بەڵام یەکەم شوێنی GPS یەکسەر دەنێردرێت، نەک دوای ماوەکە
+    _needFix = pos == null || pos.accuracy > towerFix;
     await _enqueue('start', pos, now, extra: {
       if (photoPath != null) 'face': ?faceScore,
       if (quiet) 'quiet': true,
@@ -849,21 +850,23 @@ class DutyService extends ChangeNotifier {
     await _dueChecks(now);
     await _checkGps(now);
     // بۆ مۆبایلی وەستاو: ئەگەر ٥ خولەکە هیچ شوێنێک نەهاتووە، ڕاستەوخۆ بپرسە
+    Position? asked;
     if (_f.stationaryCheck && !_noStill && _gpsOffSince == null &&
         (_lastFixAt == null || now.difference(_lastFixAt!) >= const Duration(minutes: 5))) {
-      final pos = await _currentPosition(timeout: const Duration(seconds: 15));
-      if (pos != null) {
+      asked = await _currentPosition(timeout: const Duration(seconds: 15));
+      if (asked != null) {
         _lastFixAt = now;
-        await _trackStill(pos.latitude, pos.longitude, pos.accuracy, now);
+        await _trackStill(asked.latitude, asked.longitude, asked.accuracy, now);
       }
     }
+    if (!active) return; // لەم چەند چرکەیەدا کارەکە تەواو کرا
     final last = _lastPointAt ?? _startedAt!;
-    if (_f.locationTracking && now.difference(last) >= interval + const Duration(minutes: 1)) {
+    if (_f.locationTracking && !_improving && now.difference(last) >= interval + const Duration(minutes: 1)) {
       // stream نەیگەیاندووە؛ ڕاستەوخۆ بپرسە
-      final pos = await _currentPosition();
+      final pos = asked ?? await _currentPosition();
       if (pos != null) {
         _needFix = true;              // کاتەکەی هاتووە؛ با یەکسەر تۆمار بێت
-        _onPosition(pos);
+        _onPosition(pos, best: true);
       }
     }
     await _answerLocates(now);
@@ -979,41 +982,44 @@ class DutyService extends ChangeNotifier {
     }
   }
 
-  void _onPosition(Position pos) {
+  /// [best]: مۆبایلەکە ڕاستەوخۆ پرسیاری لێ کراوە و لەمە وردتری نییە
+  void _onPosition(Position pos, {bool best = false}) {
     if (!active) return;
-    _lastFixAt = ServerClock.now();
-    unawaited(_trackStill(pos.latitude, pos.longitude, pos.accuracy, ServerClock.now()));
-    _addTrail(pos, ServerClock.now());
+    final now = ServerClock.now();
+    _lastFixAt = now;
+    unawaited(_trackStill(pos.latitude, pos.longitude, pos.accuracy, now));
+    // ئەگەر لە کاتی دەستپێکردن GPS ئامادە نەبوو، یەکەم شوێن یەکسەر دەنێردرێت
+    final due = _f.locationTracking && !_improving &&
+        (_needFix || now.difference(_lastPointAt ?? _startedAt!) >= interval - const Duration(minutes: 1));
+    // شوێنی تاوەر یان Wi-Fi وەک شوێنی کەسەکە نانێردرێت پێش ئەوەی GPS تاقی بکرێتەوە
+    // (GPSی ساختە وەک خۆی دەنێردرێت، تا نیشانە بکرێت)
+    final improve = due && !best && !pos.isMocked && pos.accuracy > clearFix;
+    if (!improve) _addTrail(pos, now);
     if (!_f.locationTracking) return;
     // دوای کاتی کار هیچ شوێنێک نانێردرێت
-    if (_afterWork(ServerClock.now())) {
+    if (_afterWork(now)) {
       unawaited(stop(auto: true));
       return;
     }
-    final now = ServerClock.now();
-    final last = _lastPointAt ?? _startedAt!;
-    if (_improving) return;
-    // ئەگەر لە کاتی دەستپێکردن GPS ئامادە نەبوو، یەکەم شوێن یەکسەر دەنێردرێت
-    if (!_needFix && now.difference(last) < interval - const Duration(minutes: 1)) return;
+    if (!due) return;
     _needFix = false;
-    // GPSی ساختە وەک خۆی دەنێردرێت، تا نیشانە بکرێت
-    if (pos.accuracy > vagueFixMeters && !pos.isMocked) {
+    if (improve) {
       unawaited(_sendImproved(pos, now));
       return;
     }
     _enqueue('track', pos, now).then((_) => flush());
   }
 
-  /// لەمە ناڕوونتر (مەتر) وەک شوێنی کەسەکە نانێردرێت پێش ئەوەی باشترێک تاقی بکرێتەوە
-  static const vagueFixMeters = 60.0;
-
   Future<void> _sendImproved(Position first, DateTime at) async {
     _improving = true;
     try {
       final session = _session;
-      final next = await _currentPosition(timeout: const Duration(seconds: 15));
+      // کەس چاوەڕێ ناکات: GPS نیو خولەکی پێ دەدرێت
+      const time = Duration(seconds: 30);
+      final next = await _currentPosition(timeout: time, gpsTime: time);
       if (!active || _session != session) return;
       final best = next != null && !next.isMocked && next.accuracy < first.accuracy ? next : first;
+      _addTrail(best, ServerClock.now());
       await _enqueue('track', best, at);
       unawaited(flush());
     } finally {
@@ -1021,12 +1027,9 @@ class DutyService extends ChangeNotifier {
     }
   }
 
-  static Future<Position?> _currentPosition({Duration timeout = const Duration(seconds: 25)}) async {
+  static Future<Position?> _currentPosition({Duration timeout = const Duration(seconds: 25), Duration? gpsTime}) async {
     try {
-      return await bestFix(
-          (limit) => Geolocator.getCurrentPosition(
-              locationSettings: LocationSettings(accuracy: LocationAccuracy.high, timeLimit: limit)),
-          timeout: timeout);
+      return await currentFix(timeout: timeout, gpsTime: gpsTime);
     } catch (e) {
       debugPrint('⚠️ current position: $e');
       // دوایین شوێنی ناسراو تەنها ئەگەر تازە بێت (٢ خولەک)؛ شوێنی کۆن هەرگیز وەک شوێنی ئێستا نانێردرێت
@@ -1090,7 +1093,7 @@ class DutyService extends ChangeNotifier {
       await _enqueue('gps_on', null, now);
       unawaited(_cancelGpsNotice());
       final pos = await _currentPosition();
-      if (pos != null) _onPosition(pos);
+      if (pos != null) _onPosition(pos, best: true);
       unawaited(flush());
       notifyListeners();
     }
@@ -1107,7 +1110,7 @@ class DutyService extends ChangeNotifier {
     _startTracking();
     _needFix = true;
     final pos = await _currentPosition();
-    if (pos != null) _onPosition(pos);
+    if (pos != null) _onPosition(pos, best: true);
   }
 
   /// گەڕانەوە بۆ ئەپ (بۆ نموونە لە ڕێکخستنەکانی مۆبایل): یەکسەر بپشکنە، چاوەڕێی خولەکەکە مەکە

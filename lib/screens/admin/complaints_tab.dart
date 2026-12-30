@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/attendance_service.dart';
+import '../../services/best_fix.dart';
 import '../../services/digits.dart';
 import '../../services/ops_service.dart';
 import '../../theme.dart';
@@ -375,8 +376,7 @@ class _ComplaintDialogState extends State<_ComplaintDialog> {
     try {
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-      final p = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)));
+      final p = await currentFix(timeout: const Duration(seconds: 20));
       if (mounted) setState(() => _pos = p);
     } catch (e) {
       debugPrint('⚠️ complaint location: $e');
