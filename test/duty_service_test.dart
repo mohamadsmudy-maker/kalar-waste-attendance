@@ -289,8 +289,8 @@ void main() {
     // ٢٤ سویچی سێرڤەر + ١٠ جۆری ئاگادارکردنەوەی ئەم مۆبایلە (+ سویچی قۆناغ لە سەرەوە نییە لە پەڕەکاندا)
     // + شوێنی ناردنی ئامادەبوون + ڕاپۆرتی مانگانە + ٧ی «دەستپێکردن و ئامادەنەبوون»
     // + مۆڵەت بە ڕێگەی چاودێر + غەرامەی غیاب + ئاگادارکردنەوەی سکاڵای کارمەندان
-    // + ٤ی «سکاڵا و QR ـی کەرەستە»
-    expect(switches + find.byType(SwitchListTile).evaluate().length, 51);
+    // + ٤ی «سکاڵا و QR ـی کەرەستە» + «سەرەتا دەوامی چاودێر»
+    expect(switches + find.byType(SwitchListTile).evaluate().length, 52);
     expect(find.text('پاشەکەوتکردن'), findsOneWidget, reason: 'unsaved change still shows save on the main page');
     expect(tester.takeException(), isNull);
   });

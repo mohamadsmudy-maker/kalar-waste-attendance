@@ -269,6 +269,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   void dispose() {
     if (_notices) WorkerNotices.stop();
     OfflineQueue.lastResult.removeListener(_onQueuedSent);
+    DutyService.instance.removeListener(_onDuty);
     _live?.cancel();
     _search.dispose();
     _searchFocus.dispose();
@@ -332,6 +333,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       }
     }
     OfflineQueue.lastResult.addListener(_onQueuedSent);
+    DutyService.instance.addListener(_onDuty);
     unawaited(OfflineQueue.flush());
     if (widget.testData == null && !_pastDay) {
       _live = Timer.periodic(const Duration(minutes: 1), (_) {
@@ -1153,6 +1155,53 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     );
   }
 
+  /// ⏱ وەک ئەپی شۆفێر: چاودێر تا دەوامی خۆی دەست پێ نەکات، لیستی کرێکاران ناکرێتەوە
+  bool get _dutyFirst =>
+      !widget.adminMode &&
+      !_pastDay &&
+      _features.supervisorDutyFirst &&
+      widget.me?.workerId != null &&
+      (widget.me?.workerShifts.isNotEmpty ?? false) &&
+      !DutyService.instance.active;
+
+  bool _wasGated = false;
+  void _onDuty() {
+    if (mounted && _dutyFirst != _wasGated) setState(() {});
+  }
+
+  /// پەڕەی دەوام لە جیاتی لیست
+  Widget _dutyGate() {
+    final me = widget.me!;
+    return Column(
+      key: const Key('duty-first'),
+      children: [
+        Container(
+          margin: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: BorderDirectional(start: BorderSide(color: attOrange, width: 4)),
+          ),
+          child: Row(children: [
+            Icon(Icons.lock_clock_rounded, color: AppColors.fg(attOrange), size: 30),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'سەرەتا دەوامی خۆت دەست پێ بکە.\nپاشان لیستی ئامادەبوونی کرێکاران دەکرێتەوە.',
+                style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w800, height: 1.5),
+              ),
+            ),
+          ]),
+        ),
+        // پەڕەی دەوام خۆی سکرۆڵ دەکات
+        Expanded(
+          child: _features.faceReference && me.workerFaceStatus != 'approved' ? FaceRefGate(me: me) : DutyPanel(me: me),
+        ),
+      ],
+    );
+  }
+
   /// ⏱ دەوامی خۆم لە سەرپەڕە: بە نووسین و ڕەنگ (ئایکۆنی ⏻ وەک «کوژاندنەوە» دەخوێنرایەوە)
   Widget _dutyChip() {
     final on = DutyService.instance.active && !DutyService.instance.quiet;
@@ -1659,9 +1708,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
               : Column(children: [
                   if (!widget.adminMode) ...const [AnnouncementBar(), PushOffHint()],
                   const ReceiptsBanner(),
-                  Expanded(child: _body(teams)),
+                  Expanded(child: (_wasGated = _dutyFirst) ? _dutyGate() : _body(teams)),
                 ])),
-          bottomNavigationBar: _bottomBar(),
+          bottomNavigationBar: _dutyFirst ? null : _bottomBar(),
         ),
       ),
     );

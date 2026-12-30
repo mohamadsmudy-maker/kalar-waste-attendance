@@ -90,6 +90,8 @@ class Features {
     // 📦 QR ـی سەرپەرشتیار «بۆ لایەنی تر»
     'pickup_qr': true,
     'pickup_qr_days': 30,
+    // ⏱ چاودێر تا دەوامی خۆی دەست پێ نەکات، لیستی ئامادەبوونی کرێکاران ناکرێتەوە (وەک ئەپی شۆفێر)
+    'supervisor_duty_first': true,
   };
 
   bool on(String key) => (values[key] ?? defaults[key]) == true;
@@ -107,6 +109,7 @@ class Features {
 
   /// 📦 QR ـی «بۆ لایەنی تر» و چەند ڕۆژ کار دەکات
   bool get pickupQr => on('pickup_qr');
+  bool get supervisorDutyFirst => on('supervisor_duty_first');
   int get pickupQrDays => number('pickup_qr_days').clamp(1, 90);
 
   /// 📱 قۆناغی ٢: ئامادەبوونی ئەوەی ئەپەکەی ئامادەیە لە دوگمەی «دەستپێکردنی کار»ەوە دێت، نەک لە لیستی چاودێر

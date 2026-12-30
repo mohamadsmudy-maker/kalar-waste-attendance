@@ -832,6 +832,10 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       enabled: v['pickup_qr'] == true)),
                 ], keys: const ['staff_complaints', 'complaint_photo', 'complaint_voice', 'pickup_qr']),
         _G(Icons.badge_rounded, 'چاودێرەکان', [
+                  _switch('supervisor_duty_first', 'سەرەتا دەوامی چاودێر',
+                      'وەک ئەپی شۆفێر: چاودێر تا دەوامی خۆی دەست پێ نەکات، لیستی ئامادەبوونی کرێکاران ناکرێتەوە. '
+                          'تەنها بۆ ئەو چاودێرانەی شەفتیان بۆ دانراوە.',
+                      Icons.timer_rounded),
                   _switch('absence_deadline', 'کۆتا کاتی ئامادەنەبوون',
                       'ئەگەر کوژایەوە چاودێر هەر کاتێک دەتوانێت ئامادەنەبوون بنێرێت', Icons.lock_clock_rounded),
                   _switch('supervisor_requests', 'داوای زیادکردن و لابردنی کرێکار', 'چاودێر دەتوانێت داواکاری بنێرێت',
@@ -842,7 +846,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       'دوای ناردنی لیستی غیابات، شوێن و ڕێڕەوی چاودێر تا کۆتایی شەفت تۆمار دەکرێت. '
                           'لە نەخشە، تیمی «چاودێران» هەڵبژێرە (لە قۆناغی یەکیشدا).',
                       Icons.route_rounded),
-                ], keys: const ['absence_deadline', 'supervisor_requests', 'supervisor_adjustments', 'supervisor_tracking']),
+                ], keys: const ['supervisor_duty_first', 'absence_deadline', 'supervisor_requests', 'supervisor_adjustments', 'supervisor_tracking']),
         _G(Icons.calculate_rounded, 'ژماردنی مووچە', hint: 'گۆڕانکاری لێرە کار لە مووچەی هەمووان دەکات', intro: _payFormula(v), [
                   _switch('pay_by_days', 'ڕۆژی کار لە لیستی ئامادەبوونەوە',
                       'هەڵکراو: تەنها ئەو ڕۆژانەی تۆمار کراون پارەیان هەیە. کوژاوە: 30 ڕۆژ − ئامادەنەبوون.',
