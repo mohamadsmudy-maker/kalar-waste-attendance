@@ -227,7 +227,7 @@ class _WorkersTabState extends State<_WorkersTab> with AutomaticKeepAliveClientM
       case 'qr':
         await showIdentityQr(context, workerId: w.id, name: w.name, sub: w.jobName);
       case 'point':
-        await PlaceEditorScreen.open(context, [PlacePerson.of(w)]);
+        await PlaceEditorScreen.open(context, PlaceKind.work, [PlaceTarget.of(w)]);
     }
   }
 

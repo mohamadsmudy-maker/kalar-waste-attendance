@@ -147,7 +147,7 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
   @override
   void initState() {
     super.initState();
-    // 📴 ئامادەکاری بۆ کاتی بێ ئینتەرنێت: پەنجەمۆری وێنەی سەرەکی و شوێنی کار پێشوەختە لەسەر مۆبایلن
+    // 📴 ئامادەکاری بۆ کاتی بێ ئینتەرنێت: پەنجەمۆری وێنەی سەرەکی و شوێنی ناردنی ئامادەبوون پێشوەختە لەسەر مۆبایلن
     _useProfile();
     if (FeatureService.current.value.attendancePoint) {
       unawaited(AttendancePointService.mine().then((_) {}, onError: (Object _) {}));
@@ -1230,13 +1230,13 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
       return;
     }
 
-    // 📍 شوێنی ناردنی ئامادەبوون: تەنها لە ناو بازنەی دیاریکراوەوە
+    // 📍 شوێنی ناردنی ئامادەبوون (نەک شوێنی کارکردن): هی ئەم شەفتە
     if (FeatureService.current.value.attendancePoint) {
       setState(() => _busy = true);
       final pos = await AttendancePointService.here();
       if (!mounted) return;
       setState(() => _busy = false);
-      if (!await ensureInsideAttendancePoint(context, pos) || !mounted) return;
+      if (!await ensureInsideAttendancePoint(context, pos, shift: shift.key) || !mounted) return;
     }
 
     // سێلفی (ئەگەر سەرپەرشتیار چالاکی کردبێت): تەنها کامێرای ڕاستەوخۆ، نەک گەلەری
@@ -1595,7 +1595,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
                   _info(Icons.alarm_rounded, AppColors.brand,
                       'جاری داهاتوو لە کاتی خۆیدا دەست پێ بکە: تا ${f.lateMinutes} خولەک دوای سەرەتای کار.')
                 else ...[
-                  _info(Icons.place_outlined, AppColors.brand, 'کە گەیشتیتە شوێنی کار، دوگمە پرتەقاڵییەکە دابگرە.'),
+                  _info(Icons.place_outlined, AppColors.brand, 'کە گەیشتیتە شوێنی ئامادەبوون، دوگمە پرتەقاڵییەکە دابگرە.'),
                   if (f.checkinSelfie) _info(Icons.photo_camera_outlined, AppColors.brand, 'پاشان وێنەیەکی ڕووخسارت بگرە.'),
                 ],
               ]),

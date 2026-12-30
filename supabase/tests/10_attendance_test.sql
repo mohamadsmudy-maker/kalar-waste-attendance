@@ -2183,7 +2183,7 @@ select t.as_user('00000000-0000-0000-0000-000000000002');
 select t.check((select count(*) from vehicle_overview()) = 0, 'overview: admin only');
 select t.check(t.rows($$insert into vehicle_documents (vehicle_id, title) values (1, 'x')$$) in (-1, 0), 'others cannot add vehicle docs');
 
--- ── 📍 شوێنی ناردنی ئامادەبوون ──
+-- ── 📍 شوێنی کارکردن (ئەپی کۆنی سەرپەرشتیار) و شوێنی ناردنی ئامادەبوون (زیاتر لە 50_send_places_test.sql) ──
 reset role;
 update app_settings set value = value || '{"absence_deadline": false}' where key = 'features';
 insert into workers (id, team, name, job) values (600, 'supervisors', 'چاودێری خاڵ', 'supervisor');
@@ -2198,6 +2198,17 @@ select t.check(set_attendance_point(600, 34.63, 45.32, 5, '') = 'invalid', 'radi
 select t.check(set_attendance_point(600, 34.63, 45.32, 100, 'بنکەی جادە') = 'ok', 'admin sets a point');
 select t.check(set_attendance_point(600, 34.63, 45.32, 120, 'بنکەی جادە') = 'ok', 'admin changes the point');
 select t.check((select radius from attendance_points_list() where worker_id = 600) = 120, '…list shows it');
+reset role;
+update app_settings set value = value || '{"attendance_point": true}' where key = 'features';
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000002');
+select t.unlock('street');
+select t.check(submit_attendance('street', 'morning', '{}') = 'ok' and my_attendance_point() is null, 'a work place never limits where attendance is sent from');
+reset role;
+update app_settings set value = value || '{"attendance_point": false}' where key = 'features';
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000001');
+select t.check(save_send_place(null, array[600]::bigint[], 'circle', 34.63, 45.32, 120, p_label => 'بنکەی جادە') = 'ok', 'admin sets a sending place');
 select t.as_user('00000000-0000-0000-0000-000000000002');
 select t.check((my_attendance_point() ->> 'radius')::int = 120 and not (my_attendance_point() ->> 'on')::boolean,
                'supervisor sees own point (switch off)');
@@ -2222,7 +2233,7 @@ select t.unlock('market');
 select t.check(submit_attendance('market', 'morning', '{}') = 'ok', 'a supervisor without a point is not limited');
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(submit_attendance('street', 'morning', '{}') = 'ok', 'admin is never limited');
-select t.check(clear_attendance_point(600) = 'ok', 'admin removes the point');
+select t.check(clear_attendance_point(600) = 'ok' and clear_send_places(null, array[600]::bigint[]) = 'ok', 'admin removes the point');
 select t.as_user('00000000-0000-0000-0000-000000000002');
 select t.unlock('street');
 select t.check(submit_attendance('street', 'morning', '{}', null, 34.70, 45.40) = 'ok', '…then any place is fine again');
@@ -2250,6 +2261,8 @@ select t.check(save_work_place(array[600, 1, 1]::bigint[], 'line',
 select t.check((select count(*) from attendance_points_list() where worker_id in (600, 1) and shape = 'line'
                   and buffer = 30 and label = 'کۆڵانی مامۆستایان' and radius >= 500) = 2,
                '…stored once each, with an enclosing radius for older apps');
+select t.check(save_send_place(null, array[600]::bigint[], 'line',
+                 p_path => '[[[34.63,45.32],[34.63,45.33]],[[34.64,45.32],[34.641,45.32]]]', p_buffer => 30) = 'ok', 'attendance can be sent from along a line too');
 reset role;
 select t.check(abs(path_distance_m('[[[34.63,45.32],[34.63,45.33]]]', 34.63045, 45.325) - 49.8) < 1,
                'distance to the middle of a segment');
@@ -2278,6 +2291,7 @@ select t.check(clear_work_places(array[600]::bigint[]) = 'forbidden', 'only the 
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(clear_work_places(array[600, 1]::bigint[]) = 'ok', 'clear several at once');
 select t.check((select count(*) from attendance_points_list() where worker_id in (600, 1)) = 0, '…both are gone');
+select t.check(clear_send_places(null, array[600]::bigint[]) = 'ok', '…and the sending place');
 reset role;
 select t.check(not has_function_privilege('anon',
                  'public.save_work_place(bigint[],text,double precision,double precision,integer,jsonb,integer,text)', 'execute')

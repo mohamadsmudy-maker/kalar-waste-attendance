@@ -316,7 +316,8 @@ union all
 select 'teams_no_area', tm.name from teams tm
  where not exists (select 1 from team_areas a where a.team = tm.key)
    and exists (select 1 from workers w where w.active and w.job in ('worker', 'driver') and w.team = tm.key
-                 and not exists (select 1 from attendance_points ap where ap.worker_id = w.id));
+                 and not exists (select 1 from attendance_points ap where ap.worker_id = w.id)
+                 and not exists (select 1 from send_places sp where sp.worker_id = w.id or sp.team = tm.key));
 create or replace function t.rd_ok(p_key text) returns boolean language sql as $$
   select n = (select count(*) from rx where rx.key = p_key)
          and names = (select coalesce(jsonb_agg(x.name order by x.name), '[]') from (select rx.name from rx where rx.key = p_key order by rx.name limit 15) x)

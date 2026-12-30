@@ -1,4 +1,4 @@
-// 📍 کێشانی شوێنەکانی کارکردن لەسەر نەخشە: بازنە بە مەتر، و هێڵ بە پانیی ڕاستەقینەی
+// 📍 کێشانی شوێنەکان (ناردنی ئامادەبوون، و کارکردن) لەسەر نەخشە: بازنە بە مەتر، و هێڵ بە پانیی ڕاستەقینەی
 // ناوچەی ڕێگەپێدراو (هەر دوو لای هێڵەکە). هەموو شاشەکان ئەمە بەکاردێنن.
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -16,6 +16,44 @@ const _teamColors = [Color(0xFF16A34A), Color(0xFF2563EB), Color(0xFFD97706), Co
 Color teamMapColor(List<AttTeam> teams, String key) {
   final i = teams.indexWhere((t) => t.key == key);
   return _teamColors[(i < 0 ? 0 : i) % _teamColors.length];
+}
+
+extension PlaceKindName on PlaceKind {
+  String get title => this == PlaceKind.send ? 'شوێنی ناردنی ئامادەبوون' : 'شوێنی کارکردن';
+}
+
+/// «3 کەس»، «2 تیم» یان «2 تیم و 1 کەس»
+String placeCount(List<PlaceTarget> who) {
+  final teams = who.where((t) => t.isGroup).length, people = who.length - teams;
+  return [if (teams > 0) '$teams تیم', if (people > 0) '$people کەس'].join(' و ');
+}
+
+/// ناوی کەسەکە یان تیمەکە؛ زیاتر لە یەک: ژمارەکەیان
+String placeWho(List<PlaceTarget> who) => who.length == 1 ? who.first.name : placeCount(who);
+
+/// دوای لابردنی شوێنەکە چی دەبێت (بۆ پرسیاری دڵنیابوونەوە)
+String placeClearNote(PlaceKind kind, List<PlaceTarget> who) => kind == PlaceKind.work
+    ? 'شوێنی کارکردنی ${placeWho(who)} لادەبرێت.'
+    : who.any((t) => t.isGroup)
+        ? 'شوێنی ناردنی ${placeWho(who)} لادەبرێت؛ دوای ئەوە لە هەر شوێنێکەوە دەتوانن ئامادەبوون بنێرن.'
+        : 'شوێنی تایبەتی ${placeWho(who)} لادەبرێت؛ دوای ئەوە شوێنی ناردنی تیمەکە بەکاردێت.';
+
+/// هەمان شوێن بۆ چەند کەس یان تیمێک: لەسەر نەخشە یەک جار دەکێشرێت، نەک لەسەر یەک
+List<List<AttendancePoint>> mergePlaces(Iterable<AttendancePoint> places) {
+  final same = <String, List<AttendancePoint>>{};
+  for (final p in places) {
+    (same[p.shapeKey] ??= []).add(p);
+  }
+  return same.values.toList();
+}
+
+/// ناوی یەک شوێن لەسەر نەخشە: «ئاراز»، یان بۆ چەند کەسێک «بازاڕ (35)» / «ئاراز +34»
+String placesTitle(List<AttendancePoint> same) {
+  final first = same.first;
+  if (same.length == 1) return first.name.isEmpty ? first.label : first.name;
+  return first.label.isNotEmpty && same.every((p) => p.label == first.label)
+      ? '${first.label} (${same.length})'
+      : '${first.name} +${same.length - 1}';
 }
 
 /// شوێنێک و چۆنیەتی کێشانی

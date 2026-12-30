@@ -8,9 +8,7 @@ import 'package:kalar_waste_attendance/screens/admin/duty_review_screen.dart';
 import 'package:kalar_waste_attendance/services/admin_tools.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/duty_review.dart';
-import 'package:kalar_waste_attendance/services/team_areas.dart';
 import 'package:kalar_waste_attendance/widgets/pro_ui.dart';
-import 'package:latlong2/latlong.dart';
 
 final now = DateTime.now();
 final today = DateTime(now.year, now.month, now.day);
@@ -59,7 +57,7 @@ class FakeServer {
   }
 }
 
-Future<FakeServer> open(WidgetTester t, List<ReviewItem> items, {bool area = true, Size size = const Size(420, 2600)}) async {
+Future<FakeServer> open(WidgetTester t, List<ReviewItem> items, {bool placed = true, Size size = const Size(420, 2600)}) async {
   final server = FakeServer(items)..install();
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
@@ -68,9 +66,7 @@ Future<FakeServer> open(WidgetTester t, List<ReviewItem> items, {bool area = tru
     home: DutyReviewScreen(
       teams: const [AttTeam(key: 'street', name: 'سەر جادە')],
       shifts: const [AttShift(key: 'morning', name: 'بەیانیان')],
-      areas: () async => [
-        if (area) const TeamArea('street', [LatLng(34.6, 45.3), LatLng(34.7, 45.3), LatLng(34.7, 45.4)]),
-      ],
+      placed: () async => placed,
     ),
   ));
   await t.pumpAndSettle();
@@ -136,7 +132,7 @@ void main() {
     };
     expect(text.values.where((t) => t == 'پێویستی بە سەیرکردنە'), isEmpty);
     expect(text.values.toSet().length, ReviewReason.values.length, reason: 'no two reasons read the same');
-    expect(reviewIssueText(const ReviewIssue('far', n: 2340)), '2.3 کم دوور لە شوێنی کار');
+    expect(reviewIssueText(const ReviewIssue('far', n: 2340)), '2.3 کم دوور لە شوێنی خۆی');
     expect([for (final r in ReviewReason.values) if (r.serious) r.key], ['mock', 'face', 'far', 'mock_try']);
   });
 
@@ -227,10 +223,10 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('says when no work area is drawn', (t) async {
-    await open(t, const [], area: false);
-    expect(find.text('ناوچەی کاری تیمەکان نەکێشراوە'), findsOneWidget);
-    expect(find.byKey(const Key('review-areas')), findsOneWidget);
+  testWidgets('says when no team has a place on the map', (t) async {
+    await open(t, const [], placed: false);
+    expect(find.text('شوێنی هیچ تیمێک دیاری نەکراوە'), findsOneWidget);
+    expect(find.byKey(const Key('review-places')), findsOneWidget);
     expect(find.text('هیچ هاتنێک چاوەڕێی بڕیار نییە'), findsOneWidget);
   });
 
@@ -238,7 +234,7 @@ void main() {
     final load = DutyReviewApi.load;
     addTearDown(() => DutyReviewApi.load = load);
     DutyReviewApi.load = (_, _) async => throw Exception('PostgrestException(code: PGRST202)');
-    await t.pumpWidget(MaterialApp(home: DutyReviewScreen(teams: const [], shifts: const [], areas: () async => const [])));
+    await t.pumpWidget(MaterialApp(home: DutyReviewScreen(teams: const [], shifts: const [], placed: () async => false)));
     await t.pumpAndSettle();
     expect(find.text('سێرڤەر هێشتا بۆ ئەم بەشە نوێ نەکراوەتەوە.'), findsOneWidget);
   });
@@ -261,7 +257,7 @@ void main() {
       await t.pumpWidget(MediaQuery(
         data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
         child: MaterialApp(
-          home: DutyReviewScreen(key: ValueKey(size), teams: const [], shifts: const [], areas: () async => const []),
+          home: DutyReviewScreen(key: ValueKey(size), teams: const [], shifts: const [], placed: () async => false),
         ),
       ));
       await t.pumpAndSettle();

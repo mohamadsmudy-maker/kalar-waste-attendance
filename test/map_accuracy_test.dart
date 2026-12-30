@@ -257,16 +257,17 @@ void main() {
       expect(await PreciseLocation.isApproximate(), isFalse);
     });
 
-    testWidgets('outside the work place: asks for the exact place instead of a wrong distance', (t) async {
+    testWidgets('outside the sending place: asks for the exact place instead of a wrong distance', (t) async {
       addTearDown(() => AttendancePointService.debugMine = null);
-      AttendancePointService.debugMine =
-          () async => const AttendancePoint(lat: 34.63, lng: 45.32, radius: 100, on: true);
+      AttendancePointService.debugMine = () async => const SendPlaces(rows: [
+            (shift: 'morning', team: null, places: [AttendancePoint(lat: 34.63, lng: 45.32, radius: 100)]),
+          ]);
       late BuildContext ctx;
       await t.pumpWidget(MaterialApp(home: Builder(builder: (c) {
         ctx = c;
         return const Scaffold();
       })));
-      final f = ensureInsideAttendancePoint(ctx, _pos(34.645, 45.32, accuracy: 2000));
+      final f = ensureInsideAttendancePoint(ctx, _pos(34.645, 45.32, accuracy: 2000), shift: 'morning');
       await t.pumpAndSettle();
       expect(find.byKey(const Key('precise-needed')), findsOneWidget);
       expect(find.byKey(const Key('point-blocked')), findsNothing);

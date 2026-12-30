@@ -72,7 +72,7 @@ void main() {
       await t.tap(find.byKey(Key('ready-fix-$k')));
       await t.pumpAndSettle();
     }
-    expect(opened, ['tab_accounts', 'faces', 'hours', 'hours', 'areas']);
+    expect(opened, ['tab_accounts', 'faces', 'hours', 'hours', 'places']);
     expect(t.takeException(), isNull);
   });
 

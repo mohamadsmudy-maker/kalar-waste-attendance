@@ -20,7 +20,7 @@ import '../../services/features.dart';
 import '../../services/guides_pdf.dart';
 import '../../services/ops_service.dart';
 import '../attendance_widgets.dart';
-import '../places/work_places_screen.dart';
+import '../places/places_screen.dart';
 import 'app_errors_screen.dart';
 import 'audit_screen.dart';
 import 'backup_screen.dart';
@@ -769,9 +769,9 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   _Sub(_hint('GPSی مۆبایل کاتێک کەسەکە وەستاوە ±5–20 مەتر دەلەرزێت. ژمارەی بچووک (وەک 4) واتە زۆربەی '
                       'وەستانەکان وەک جووڵە دەژمێردرێن. بۆ ئەنجامی ڕاست 15–25 م باشترە.')),
                   _switch('attendance_point', 'تەنها لە شوێنی خۆیەوە ئامادەبوون',
-                      'بۆ هەر کەسێک لەسەر نەخشە شوێنی کارکردن (بازنە یان هێڵ) دیاری دەکەیت. ئەو کەسە تەنها لەوێوە '
-                          'دەتوانێت ئامادەبوون بنێرێت: چاودێر (لیست و ئامادەبوونی خۆی) و کرێکار (دەستپێکردنی کار). '
-                          'ئەوانەی شوێنیان بۆ دانەنراوە سنووردار نین.',
+                      'بۆ هەر تیم و شەفتێک شوێنی ناردنی ئامادەبوون لەسەر نەخشە دیاری دەکەیت. تەنها لەوێوە دەتوانن بنێرن: '
+                          'چاودێر (لیست و ئامادەبوونی خۆی) و کارمەندەکانی (دەستپێکردنی کار). ئەو تیمانەی شوێنیان بۆ '
+                          'دانەنراوە سنووردار نین.',
                       Icons.share_location_rounded),
                   _Sub(Padding(
                     padding: const EdgeInsetsDirectional.only(start: 56, bottom: 6),
@@ -779,9 +779,9 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       key: const Key('open-attendance-points'),
                       icon: Icons.map_rounded,
                       color: attBlue,
-                      title: 'شوێنی کارکردنی کارمەندان',
-                      subtitle: 'بازنە یان هێڵ، بۆ یەک یان چەند کەس پێکەوە',
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkPlacesScreen())),
+                      title: 'شوێنی ناردن و کار',
+                      subtitle: 'لە کوێ ئامادەبوون دەنێرن، و لە کوێ کار دەکەن',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlacesScreen())),
                     ),
                   )),
                 ], keys: const ['location_tracking', 'detailed_tracking', 'attendance_point']),

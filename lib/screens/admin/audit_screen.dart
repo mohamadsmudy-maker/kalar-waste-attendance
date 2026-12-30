@@ -16,7 +16,7 @@ const auditGroups = {
   'ئامادەنەبوون': ['attendance', 'leaves', 'assignments'],
   'پارە': ['adjustments', 'worker_shifts'],
   'کرێکاران': ['workers', 'profiles', 'supervisor_teams', 'auth'],
-  'ڕێکخستن': ['holidays', 'fine_reasons', 'app_settings', 'team_shift_hours', 'announcements'],
+  'ڕێکخستن': ['holidays', 'fine_reasons', 'app_settings', 'team_shift_hours', 'send_places', 'announcements'],
 };
 
 IconData auditIcon(String tbl) => switch (tbl) {
@@ -28,6 +28,7 @@ IconData auditIcon(String tbl) => switch (tbl) {
   'profiles' || 'supervisor_teams' => Icons.admin_panel_settings_rounded,
   'auth' => Icons.key_rounded,
   'announcements' => Icons.campaign_rounded,
+  'send_places' => Icons.share_location_rounded,
   _ => Icons.tune_rounded,
 };
 

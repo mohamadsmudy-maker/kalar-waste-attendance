@@ -27,7 +27,7 @@ import 'face_review_screen.dart';
 import 'places/place_editor.dart';
 import 'places/place_layers.dart';
 import 'tracking_alerts.dart';
-import 'places/work_places_screen.dart';
+import 'places/places_screen.dart';
 import 'route_days_screen.dart';
 import '../widgets/att_alert.dart';
 import '../widgets/app_window.dart';
@@ -287,8 +287,8 @@ class TrackingScreen extends StatefulWidget {
   /// بۆ تاقیکردنەوە: لەبری Supabase (ئاگادارییەکان بەتاڵ دەبن)
   final Future<List<DutyOverview>> Function(String team, DateTime date)? overviewLoader;
 
-  /// بۆ تاقیکردنەوە: شوێنەکانی کارکردن
-  final Future<List<AttendancePoint>> Function()? placeLoader;
+  /// بۆ تاقیکردنەوە: شوێنەکانی کارکردن، و شوێنەکانی ناردنی ئامادەبوون
+  final Future<(List<AttendancePoint> work, List<AttendancePoint> send)> Function()? placeLoader;
 
   @override
   State<TrackingScreen> createState() => _TrackingScreenState();
@@ -326,6 +326,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
 
   /// 📍 شوێنی کارکردنی هەر کەسێک (سەرپەرشتیار)
   Map<int, AttendancePoint> _places = const {};
+
+  /// 📍 شوێنەکانی ناردنی ئامادەبوون: هی تیم و شەفتێک، یان تایبەت بە کەسێک
+  List<AttendancePoint> _sends = const [];
 
   /// 🏘️ سنووری گەڕەکەکانی کەلار
   List<Neighborhood> _hoods = const [];
@@ -398,8 +401,10 @@ class _TrackingScreenState extends State<TrackingScreen> {
         widget.placeLoader != null
             ? widget.placeLoader!()
             : !widget.isAdmin || test
-                ? Future.value(<AttendancePoint>[])
-                : AttendancePointService.list().catchError((Object _) => <AttendancePoint>[]),
+                ? Future.value((<AttendancePoint>[], <AttendancePoint>[]))
+                : Future.wait([AttendancePointService.list(PlaceKind.work), AttendancePointService.list(PlaceKind.send)])
+                    .then((l) => (l[0], l[1]))
+                    .catchError((Object _) => (<AttendancePoint>[], <AttendancePoint>[])),
       ]);
       if (mounted && req == _req) {
         setState(() {
@@ -416,7 +421,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
           final (areas, outside) = r[8] as (List<TeamArea>, List<OutsideItem>);
           _areas = areas.where((a) => _inTeam(a.team)).toList();
           _outside = outside.where((o) => _inTeam(o.team)).toList();
-          _places = {for (final p in r[9] as List<AttendancePoint>) p.workerId: p};
+          final (work, send) = r[9] as (List<AttendancePoint>, List<AttendancePoint>);
+          _places = {for (final p in work) p.workerId: p};
+          _sends = send;
         });
       }
     } catch (e) {
@@ -470,9 +477,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
               ),
             if (widget.isAdmin)
               IconButton(
-                tooltip: 'شوێنی کارکردن',
+                tooltip: 'شوێنی ناردن و کار',
                 onPressed: () async {
-                  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkPlacesScreen()));
+                  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlacesScreen()));
                   if (mounted) _load();
                 },
                 icon: const Icon(Icons.share_location_rounded),
@@ -739,6 +746,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
 
   Color _pinColor(DutyOverview i) => i.endedAt == null ? _teamColor(i.team) : const Color(0xFF546E7A);
 
+  /// شوێنەکانی ناردنی تیمی هەڵبژێردراو؛ هەمان شوێنی چەند تیم یان شەفتێک یەک جار دەکێشرێت
+  List<List<AttendancePoint>> get _sendSpots => mergePlaces(_sends.where((p) => _inTeam(p.team)));
+
   // ── نەخشە ──
   Widget _map(List<DutyOverview> withPos,
           {MapController? ctrl,
@@ -778,8 +788,24 @@ class _TrackingScreenState extends State<TrackingScreen> {
                   ),
             ]),
           ...placeLayers([
-            for (final i in _items ?? const <DutyOverview>[])
-              if (_places[i.workerId] case final p?) PlaceDraw(p, _teamColor(i.team)),
+            for (final same in _sendSpots) PlaceDraw(same.first, _teamColor(same.first.team)),
+            // هەمان شوێنی چەند کەسێک: یەک جار دەکێشرێت
+            for (final same in mergePlaces([for (final i in _items ?? const <DutyOverview>[]) ?_places[i.workerId]]))
+              PlaceDraw(same.first, _teamColor(same.first.team)),
+          ]),
+          MarkerLayer(markers: [
+            for (final same in _sendSpots)
+              Marker(
+                // لێواری خوارەوەی بازنەکە: لە ناوەڕاستدا دەچێتە ژێر نیشانەی ئەوانەی لەوێن
+                point: same.first.isLine
+                    ? placeLabelPoint(same.first)
+                    : LatLng(same.first.lat - same.first.radius / 111320, same.first.lng),
+                width: 190,
+                height: 26,
+                child: IgnorePointer(
+                  child: PlaceTag('ناردن: ${placesTitle(same)}', _teamColor(same.first.team), faded: true),
+                ),
+              ),
           ]),
           accuracyLayer([for (final i in withPos) (LatLng(i.lastLat!, i.lastLng!), i.lastAcc, _pinColor(i))]),
           MarkerLayer(markers: [
@@ -1366,6 +1392,29 @@ class _TrackingScreenState extends State<TrackingScreen> {
         child: Text(t, style: TextStyle(fontSize: AppText.xs, color: solid ? Colors.white : AppColors.onTint(c), fontWeight: FontWeight.w800)),
       );
 
+  /// شوێنی ناردنی ئەم کەسە: هی خۆی، ئەگەرنا هی تیمەکەی (شەفتەکە لێرە نازانرێت، بۆیە هی هەموو شەفتەکانی)
+  Iterable<AttendancePoint> _sendPlacesOf(DutyOverview i) {
+    final own = _sends.where((p) => p.workerId == i.workerId);
+    return own.isNotEmpty ? own : _sends.where((p) => p.isGroup && (p.team == i.team || p.team == i.homeTeam));
+  }
+
+  /// دوایین شوێنی: لە شوێنی کارە، هێشتا لە شوێنی ناردنە، یان لە دەرەوەیە؟ (null = نازانرێت)
+  (IconData, String, Color)? _whereNow(DutyOverview i) {
+    final lat = i.lastLat, lng = i.lastLng;
+    if (lat == null || lng == null) return null;
+    // وردی GPS لێخۆشبوونی هەیە، وەک سێرڤەر (نەزانراو: ٣٠ مەتر)
+    bool inside(AttendancePoint p) => p.contains(lat, lng, accuracy: i.lastAcc ?? 30);
+    final work = _places[i.workerId];
+    if (work != null && inside(work)) return (Icons.where_to_vote_rounded, 'لە شوێنی کارە', attGreen);
+    if (_sendPlacesOf(i).any(inside)) return (Icons.share_location_rounded, 'لە شوێنی ناردنی ئامادەبوونە', attBlue);
+    if (work == null) return null;
+    return (
+      Icons.wrong_location_rounded,
+      'دەرەوەی شوێنی کار • ${AttendancePointService.formatMeters(work.outsideBy(lat, lng))}',
+      attRed
+    );
+  }
+
   Widget _placeButton(BuildContext context, DutyOverview i) => IconButton(
         key: ValueKey('set-place-${i.workerId}'),
         tooltip: 'شوێنی کارکردن',
@@ -1373,7 +1422,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
             color: AppColors.fg(placeBlue), size: 21),
         onPressed: () async {
           final changed = await PlaceEditorScreen.open(
-              context, [PlacePerson(id: i.workerId, name: i.name, job: i.job, team: i.team)],
+              context, PlaceKind.work, [PlaceTarget(id: i.workerId, name: i.name, job: i.job, team: i.team)],
               places: widget.placeLoader != null || widget.overviewLoader != null ? _places.values.toList() : null);
           if (changed && mounted) _load();
         },
@@ -1487,14 +1536,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       if (i.lastAcc case final acc?)
                         info(acc > vagueMeters ? Icons.gps_not_fixed_rounded : Icons.gps_fixed_rounded,
                             'وردی ${accuracyText(acc)}', c: acc > vagueMeters ? attOrange : null),
-                      // وردی GPS لێخۆشبوونی هەیە، وەک سێرڤەر (نەزانراو: ٣٠ مەتر)
-                      if ((_places[i.workerId], i.lastLat, i.lastLng) case (final place?, final lat?, final lng?))
-                        place.contains(lat, lng, accuracy: i.lastAcc ?? 30)
-                            ? info(Icons.where_to_vote_rounded, 'لە شوێنی کارە', c: attGreen)
-                            : info(
-                                Icons.wrong_location_rounded,
-                                'دەرەوەی شوێنی کار • ${AttendancePointService.formatMeters(place.distanceTo(lat, lng) - place.reach)}',
-                                c: attRed),
+                      if (_whereNow(i) case (final icon, final text, final color)) info(icon, text, c: color),
                       if (NeighborhoodService.nameAt(i.lastLat, i.lastLng) case final hood?)
                         info(Icons.holiday_village_outlined, hood, c: attBlue),
                       if (battery != null)

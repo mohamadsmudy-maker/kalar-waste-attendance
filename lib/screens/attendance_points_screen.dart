@@ -1,6 +1,6 @@
 // lib/screens/attendance_points_screen.dart
 //
-// 🚫 کاتێک کەسێک لە دەرەوەی شوێنی کارکردنی خۆیەتی: نەخشەیەکی بچووک بە بازنە یان هێڵەکە.
+// 🚫 کاتێک کەسێک لە دەرەوەی شوێنی ناردنی ئامادەبوونە: نەخشەیەکی بچووک بە بازنە یان هێڵەکە.
 // دانانی شوێنەکان: lib/screens/places/
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -20,23 +20,25 @@ import 'tracking_screen.dart' show NeighborhoodLayer, mapWithNotice, osmTiles;
 // ═══════════════════════════════════════════════════════════════════════
 
 /// پێشپشکنین و پیشاندانی نەخشە ئەگەر لە دەرەوەیە. true = ڕێگەپێدراوە.
-Future<bool> ensureInsideAttendancePoint(BuildContext context, Position? pos) async {
-  AttendancePoint? p;
+/// [team]: ناردنی لیستی ئەو تیمە؛ بەتاڵ = ئامادەبوونی خۆی
+Future<bool> ensureInsideAttendancePoint(BuildContext context, Position? pos, {required String shift, String? team}) async {
+  final List<AttendancePoint> places;
   try {
-    p = await AttendancePointService.mine();
+    places = (await AttendancePointService.mine())?.of(shift, team: team) ?? const [];
   } catch (e) {
     debugPrint('⚠️ attendance point: $e');
     return true; // بێ ئینتەرنێت: سێرڤەر بڕیار دەدات
   }
-  if (p == null || !p.on) return true;
+  if (places.isEmpty) return true;
+  final near = pos == null ? places.first : AttendancePointService.nearest(places, pos.latitude, pos.longitude);
   final msg = pos == null
       ? 'شوێنەکەت نەدۆزرایەوە — GPS هەڵبکە و دووبارە هەوڵ بدەرەوە'
-      : AttendancePointService.outsideMessage(p, pos.latitude, pos.longitude, accuracy: pos.accuracy);
+      : AttendancePointService.outsideMessage(near, pos.latitude, pos.longitude, accuracy: pos.accuracy);
   if (msg == null) return true;
-  // 🎯 تەنها «شوێنی نزیکەیی»: دووری بێ مانایە، لەوانەیە ڕێک لە شوێنی کارەکەی بێت
+  // 🎯 تەنها «شوێنی نزیکەیی»: دووری بێ مانایە، لەوانەیە ڕێک لە شوێنەکەی بێت
   final rough = pos != null && pos.accuracy > vagueMeters && await PreciseLocation.isApproximate();
   if (!context.mounted) return false;
-  await (rough ? showPreciseNeeded(context) : showPointBlockedSheet(context, p, pos, msg));
+  await (rough ? showPreciseNeeded(context) : showPointBlockedSheet(context, near, pos, msg, places: places));
   return false;
 }
 
@@ -59,7 +61,7 @@ Future<void> showPreciseNeeded(BuildContext context) => showAppWindow<void>(
           },
         ),
         children: const [
-          Text('بەم شێوەیە نازانرێت لە شوێنی کارکردنتیت یان نا. ئەمە هەڵبکە، پاشان دووبارە هەوڵ بدەرەوە:',
+          Text('بەم شێوەیە نازانرێت لە شوێنی ناردنی ئامادەبوونیت یان نا. ئەمە هەڵبکە، پاشان دووبارە هەوڵ بدەرەوە:',
               style: TextStyle(fontSize: AppText.md, height: 1.6)),
           SizedBox(height: 8),
           Text(PreciseLocation.settingsPath,
@@ -70,15 +72,17 @@ Future<void> showPreciseNeeded(BuildContext context) => showAppWindow<void>(
       ),
     );
 
-Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Position? pos, String message) =>
+/// [p]: نزیکترین شوێن؛ [places]: هەموو ئەوانەی ڕێگەیان پێدراوە
+Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Position? pos, String message,
+        {List<AttendancePoint> places = const []}) =>
     showAppWindow<void>(
       context,
       (ctx) {
         final me = pos == null ? null : LatLng(pos.latitude, pos.longitude);
         return AppWindow(
-          title: 'لە شوێنی کارکردنت نیت',
+          title: 'لە شوێنی ناردنی ئامادەبوون نیت',
           titleKey: const Key('point-blocked'),
-          subtitle: p.isLine ? 'ئامادەبوون تەنها لە نزیک هێڵی کارکردنەکەتەوە' : 'ئامادەبوون تەنها لەناو بازنەکەوە دەنێردرێت',
+          subtitle: p.isLine ? 'ئامادەبوون تەنها لە نزیک هێڵەکەوە دەنێردرێت' : 'ئامادەبوون تەنها لەناو بازنەکەوە دەنێردرێت',
           icon: Icons.wrong_location_rounded,
           accent: AppColors.absent,
           footer: appWindowButton(label: 'تێگەیشتم', onPressed: () => Navigator.pop(ctx)),
@@ -98,7 +102,11 @@ Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Posi
                     children: [
                       osmTiles(),
                       const NeighborhoodLayer(tappable: false),
-                      ...placeLayers([PlaceDraw(p, placeBlue, strong: true)]),
+                      ...placeLayers([
+                        for (final o in places)
+                          if (!identical(o, p)) PlaceDraw(o, placeBlue),
+                        PlaceDraw(p, placeBlue, strong: true),
+                      ]),
                       if (me != null && !p.isLine)
                         PolylineLayer(polylines: [
                           Polyline(points: [me, p.center], color: AppColors.absent, strokeWidth: 2.5, pattern: StrokePattern.dashed(segments: const [8, 6])),
@@ -129,7 +137,7 @@ Future<void> showPointBlockedSheet(BuildContext context, AttendancePoint p, Posi
               Row(children: [
                 Icon(Icons.circle, size: 10, color: placeBlue),
                 SizedBox(width: 4),
-                Text('شوێنی کارکردن', style: TextStyle(fontSize: AppText.sm)),
+                Text('شوێنی ناردنی ئامادەبوون', style: TextStyle(fontSize: AppText.sm)),
                 SizedBox(width: 14),
                 Icon(Icons.circle, size: 10, color: AppColors.absent),
                 SizedBox(width: 4),

@@ -894,11 +894,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       final pos = widget.adminMode || widget.testData != null
           ? null
           : await _here();
-      // 📍 ئەگەر شوێنی ناردنی بۆ دانراوە و لە دەرەوەیە، ناردن ناکرێت
+      // 📍 ئەگەر ئەم تیمە شوێنی ناردنی بۆ دانراوە و لە دەرەوەیە، ناردن ناکرێت
       if (!mounted) return;
       if (!widget.adminMode &&
           widget.testData == null &&
-          !await ensureInsideAttendancePoint(context, pos)) {
+          !await ensureInsideAttendancePoint(context, pos, shift: shift, team: team.key)) {
         return;
       }
       if (!mounted) return;
@@ -3774,7 +3774,7 @@ class _MyAttendanceCardState extends State<MyAttendanceCard> {
           ? await AttendancePointService.here()
           : null;
       if (present && !MyAttendanceCard.skipLocation) {
-        if (!mounted || !await ensureInsideAttendancePoint(context, pos)) {
+        if (!mounted || !await ensureInsideAttendancePoint(context, pos, shift: t.shift)) {
           return;
         }
       }

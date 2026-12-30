@@ -36,7 +36,7 @@ class StartReminders {
       add(
         due.subtract(before),
         '⏰ کارەکەت دوای ${before.inMinutes} خولەک دەست پێ دەکات',
-        '${s.name}: ${clock(due)}. کە گەیشتیتە شوێنی کار، ئەپەکە بکەرەوە و «دەستپێکردنی کار» دابگرە.'
+        '${s.name}: ${clock(due)}. کە گەیشتیتە شوێنی ئامادەبوون، ئەپەکە بکەرەوە و «دەستپێکردنی کار» دابگرە.'
             '${until == null ? '' : ' دوا کات: ${clock(until)}.'}',
       );
       final half = until == null ? before.inMinutes : (data.late ~/ 2).clamp(1, before.inMinutes);

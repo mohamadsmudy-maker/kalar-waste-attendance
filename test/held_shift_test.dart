@@ -68,7 +68,7 @@ Future<Fake> open(WidgetTester t, List<HeldShift> held, {Object? error, Size siz
       data: MediaQueryData(size: size, textScaler: TextScaler.linear(text)),
       child: Directionality(
         textDirection: TextDirection.rtl,
-        child: DutyReviewScreen(teams: const [], shifts: const [], areas: () async => const []),
+        child: DutyReviewScreen(teams: const [], shifts: const [], placed: () async => false),
       ),
     ),
   ));

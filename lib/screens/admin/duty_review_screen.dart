@@ -5,6 +5,7 @@
 // لە سەرەوە: شەفتە ڕاگیراوەکان، کە کەم کەسیان تێدا دەستی پێکردووە («کێ هاتبوو؟»).
 import 'package:flutter/material.dart';
 
+import '../../services/attendance_point_service.dart';
 import '../../services/attendance_service.dart';
 import '../../services/duty_review.dart';
 import '../../services/features.dart';
@@ -17,15 +18,15 @@ import '../../widgets/pro_ui.dart';
 import '../../widgets/refresh_bus.dart';
 import '../attendance_widgets.dart';
 import '../face_review_screen.dart';
+import '../places/places_screen.dart';
 import '../tracking_screen.dart';
 import 'held_shift_sheet.dart';
-import 'team_area_screen.dart';
 
 /// هۆکارەکان بەپێی گرنگی (هەمان ڕیزی سێرڤەر)
 enum ReviewReason {
   mock('mock', 'GPSی ساختە', Icons.gps_off_rounded, serious: true),
   face('face', 'ڕووخسار جیاوازە', Icons.face_retouching_off_rounded, serious: true),
-  far('far', 'دوور لە شوێنی کار', Icons.wrong_location_rounded, serious: true),
+  far('far', 'دوور لە شوێنی خۆی', Icons.wrong_location_rounded, serious: true),
   refused('refused', 'تۆمار نەکرا', Icons.block_rounded),
   mockTry('mock_try', 'هەوڵی GPSی ساختە', Icons.gpp_maybe_rounded, serious: true),
   noPhoto('no_photo', 'بێ سێلفی', Icons.no_photography_rounded),
@@ -61,7 +62,7 @@ String reviewIssueText(ReviewIssue i) {
   return switch (i.kind) {
     'mock' => 'GPSی ساختە',
     'face' => 'لێکچوونی ڕووخسار ${i.n}%',
-    'far' => '${i.n < 1000 ? '${i.n} مەتر' : '${(i.n / 1000).toStringAsFixed(1)} کم'} دوور لە شوێنی کار',
+    'far' => '${i.n < 1000 ? '${i.n} مەتر' : '${(i.n / 1000).toStringAsFixed(1)} کم'} دوور لە شوێنی خۆی',
     'refused' => switch (i.reason) {
         'hours' => 'هەوڵی دا لە دەرەوەی کاتی کار${at.isEmpty ? '' : ' ($at)'}',
         'no_hours' => 'کاتی کاری ئەم شەفتە دانەنراوە',
@@ -86,13 +87,13 @@ String reviewIssueText(ReviewIssue i) {
 }
 
 class DutyReviewScreen extends StatefulWidget {
-  const DutyReviewScreen({super.key, required this.teams, required this.shifts, this.areas});
+  const DutyReviewScreen({super.key, required this.teams, required this.shifts, this.placed});
 
   final List<AttTeam> teams;
   final List<AttShift> shifts;
 
-  /// بۆ تاقیکردنەوە: لەبری Supabase
-  final Future<List<TeamArea>> Function()? areas;
+  /// بۆ تاقیکردنەوە: شوێنی هیچ تیمێک لەسەر نەخشە دیاری کراوە؟
+  final Future<bool> Function()? placed;
 
   @override
   State<DutyReviewScreen> createState() => _DutyReviewScreenState();
@@ -114,15 +115,15 @@ class _DutyReviewScreenState extends State<DutyReviewScreen> with RefreshOn {
   ReviewReason? _reason;
   String _query = '';
 
-  /// ناوچەی کاری هیچ تیمێک نەکێشراوە: «دوور لە شوێنی کار» نازانرێت
-  bool _noArea = false;
+  /// نە شوێنی ناردن و نە ناوچەی کاری هیچ تیمێک دیاری کراوە: «دوور لە شوێنی خۆی» نازانرێت
+  bool _noPlace = false;
   final _busy = <String>{};
 
   @override
   void initState() {
     super.initState();
     _load();
-    _loadAreas();
+    _loadPlaces();
   }
 
   @override
@@ -194,18 +195,22 @@ class _DutyReviewScreenState extends State<DutyReviewScreen> with RefreshOn {
     }
   }
 
-  Future<void> _loadAreas() async {
+  static Future<bool> _anyPlace() async =>
+      (await AttendancePointService.list(PlaceKind.send)).isNotEmpty ||
+      (await TeamAreas.list()).any((a) => a.points.length >= 3);
+
+  Future<void> _loadPlaces() async {
     try {
-      final l = await (widget.areas ?? TeamAreas.list)();
-      if (mounted) setState(() => _noArea = l.every((a) => a.points.length < 3));
+      final any = await (widget.placed ?? _anyPlace)();
+      if (mounted) setState(() => _noPlace = !any);
     } catch (e) {
-      debugPrint('⚠️ duty review areas: $e');
+      debugPrint('⚠️ duty review places: $e');
     }
   }
 
-  Future<void> _openAreas() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TeamAreaScreen(teams: widget.teams)));
-    if (mounted) await _loadAreas();
+  Future<void> _openPlaces() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PlacesScreen()));
+    if (mounted) await _loadPlaces();
   }
 
   String _team(String key) => widget.teams.where((t) => t.key == key).firstOrNull?.name ?? key;
@@ -362,7 +367,7 @@ class _DutyReviewScreenState extends State<DutyReviewScreen> with RefreshOn {
             ProGrid(minWidth: 330, maxCols: 3, gap: 12, children: [for (final h in _held) _heldCard(h)]),
             const SizedBox(height: 12),
           ],
-          if (_noArea) ...[_areaNote(), const SizedBox(height: 12)],
+          if (_noPlace) ...[_placeNote(), const SizedBox(height: 12)],
           ProFilterRow(
             search: all.length > 8
                 ? ProSearch(
@@ -496,7 +501,7 @@ class _DutyReviewScreenState extends State<DutyReviewScreen> with RefreshOn {
     );
   }
 
-  Widget _areaNote() => ProCard(
+  Widget _placeNote() => ProCard(
         accent: attOrange,
         border: attOrange.withValues(alpha: .4),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -505,16 +510,16 @@ class _DutyReviewScreenState extends State<DutyReviewScreen> with RefreshOn {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('ناوچەی کاری تیمەکان نەکێشراوە', style: TextStyle(fontWeight: FontWeight.w800, height: 1.4)),
-              Text('تا نەکێشرێت، ئەپەکە نازانێت کەسێک لە دوورەوە دەستی پێکردووە یان نا.',
+              const Text('شوێنی هیچ تیمێک دیاری نەکراوە', style: TextStyle(fontWeight: FontWeight.w800, height: 1.4)),
+              Text('تا دیاری نەکرێت، ئەپەکە نازانێت کەسێک لە دوورەوە دەستی پێکردووە یان نا.',
                   style: TextStyle(fontSize: AppText.sm, height: 1.5, color: AppColors.muted)),
             ]),
           ),
           const SizedBox(width: 8),
           TextButton(
-            key: const Key('review-areas'),
-            onPressed: _openAreas,
-            child: const Text('کێشان', style: TextStyle(fontWeight: FontWeight.w900)),
+            key: const Key('review-places'),
+            onPressed: _openPlaces,
+            child: const Text('دانان', style: TextStyle(fontWeight: FontWeight.w900)),
           ),
         ]),
       );

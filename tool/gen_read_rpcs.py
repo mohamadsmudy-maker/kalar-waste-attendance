@@ -6,7 +6,9 @@ import glob, re
 defs = {}
 for f in sorted(glob.glob('supabase/migrations/*.sql')):
     s = open(f, encoding='utf-8').read()
-    for m in re.finditer(r'create (?:or replace )?function public\.([a-z_0-9]+)\s*\((.*?)\)\s*returns(.*?)\$\$', s, re.S | re.I):
+    # the header ends where the body starts: $$ or a named quote such as $function$. Missing the named one would
+    # read on into the next function, and a function that writes could be listed as read-only.
+    for m in re.finditer(r'create (?:or replace )?function public\.([a-z_0-9]+)\s*\((.*?)\)\s*returns(.*?)\$(?:[a-z_]\w*)?\$', s, re.S | re.I):
         hdr = m.group(3).lower()
         defs[m.group(1)] = bool(re.search(r'\bstable\b|\bimmutable\b', hdr))
 names = sorted(n for n, ro in defs.items() if ro)

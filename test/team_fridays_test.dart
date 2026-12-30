@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/admin/admin_screen.dart';
 import 'package:kalar_waste_attendance/screens/attendance_screen.dart';
-import 'package:kalar_waste_attendance/screens/places/work_places_screen.dart';
-import 'package:kalar_waste_attendance/services/attendance_point_service.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/supervisor_reminders.dart';
 
@@ -104,60 +102,5 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     }
-  });
-
-  testWidgets('places: every supervisor with his team and his own sending place, above everyone else', (tester) async {
-    tester.view.physicalSize = const Size(430, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-        home: WorkPlacesScreen(
-            loader: () async => const WorkPlacesData(
-                  people: [
-                    AttWorker(id: 1, team: 'market', name: 'کرێکاری بازاڕ'),
-                    AttWorker(id: 2, team: 'supervisors', name: 'ئاراز', job: 'supervisor', shifts: [AttShiftSalary('morning', 0)]),
-                    AttWorker(id: 3, team: 'supervisors', name: 'سەردار', job: 'supervisor'),
-                  ],
-                  places: [AttendancePoint(workerId: 2, lat: 34.63, lng: 45.32, radius: 300, label: 'بازاڕی سەرەکی')],
-                  teams: [AttTeam(key: 'supervisors', name: 'چاودێران'), AttTeam(key: 'market', name: 'ناوبازاڕ')],
-                  shifts: [AttShift(key: 'morning', name: 'بەیانیان')],
-                  supervises: {2: ['market'], 3: []},
-                ))));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byKey(const Key('places-supervisors')), findsOneWidget);
-    expect(find.text('تیمی ناوبازاڕ • بەیانیان • بازاڕی سەرەکی'), findsOneWidget);
-    expect(find.text('هیچ تیمێکی بۆ دیاری نەکراوە'), findsOneWidget);
-    expect(find.text('دیاری بکە'), findsOneWidget);
-    expect(find.byKey(const ValueKey('place-row-2')), findsOneWidget, reason: 'not listed twice');
-    // گەڕان و فلتەر لە سەرەوەی لیستەکەن، پێش چاودێرەکان
-    expect(
-        tester.getTopLeft(find.byKey(const Key('places-search'))).dy < tester.getTopLeft(find.byKey(const ValueKey('place-row-3'))).dy, isTrue);
-    // گەڕان: یەک لیست
-    await tester.enterText(find.byKey(const Key('places-search')), 'ئاراز');
-    await tester.pump();
-    expect(find.byKey(const Key('places-supervisors')), findsNothing);
-    expect(find.byKey(const ValueKey('place-row-2')), findsOneWidget);
-    expect(find.text('1 کەس'), findsOneWidget);
-    // لابردنی فلتەر ← هەمووان دەگەڕێنەوە
-    await tester.tap(find.byKey(const Key('places-clear')));
-    await tester.pump();
-    expect(find.byKey(const Key('places-supervisors')), findsOneWidget);
-    // «بێ شوێن»: ئەوانەی شوێنیان نییە (١ و ٣)
-    await tester.ensureVisible(find.byKey(const Key('places-f-none')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('places-f-none')));
-    await tester.pump();
-    expect(find.byKey(const ValueKey('place-row-1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('place-row-3')), findsOneWidget);
-    expect(find.byKey(const ValueKey('place-row-2')), findsNothing);
-    // + «چاودێر»: تەنها سەردار
-    await tester.ensureVisible(find.byKey(const Key('places-f-supervisor')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('places-f-supervisor')));
-    await tester.pump();
-    expect(find.byKey(const ValueKey('place-row-3')), findsOneWidget);
-    expect(find.byKey(const ValueKey('place-row-1')), findsNothing);
-    expect(tester.takeException(), isNull);
   });
 }

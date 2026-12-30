@@ -19,7 +19,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../places/place_editor.dart';
-import '../places/work_places_screen.dart';
+import '../places/places_screen.dart';
 import 'announcements_screen.dart';
 import 'shift_work_screen.dart';
 import '../../services/announcement_service.dart';
@@ -37,6 +37,7 @@ import '../../services/features.dart';
 import '../../services/month_lists.dart';
 import '../../services/app_settings.dart';
 import '../../services/admin_tools.dart';
+import '../../services/attendance_point_service.dart';
 import '../../services/attendance_service.dart';
 import '../../services/file_export.dart';
 import '../../services/fine_doc_pdf.dart';
@@ -73,7 +74,6 @@ import 'excel_lists_panel.dart';
 import 'staff_import_screen.dart';
 import '../../services/import_lists.dart';
 import 'stats_tab.dart';
-import 'team_area_screen.dart';
 import '../reports/people_report_screens.dart';
 import '../../services/store_report.dart' show ReportRange, ReportSpan;
 import 'readiness_screen.dart';
@@ -225,8 +225,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _openExtra(_review);
       case 'hours':
         _goTab(9);
-      case 'areas':
-        _push(TeamAreaScreen(teams: _teams ?? const []));
+      case 'places':
+        _openExtra(_places);
       default:
         _openMap();
     }
@@ -432,7 +432,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     (Icons.car_repair_rounded, 'وەرشە', 0, _workshop),
     (Icons.rule_rounded, 'پێداچوونەوەی هاتن', _reviewWaiting, _review),
     (Icons.campaign_rounded, 'ئاگاداری', 0, _announce),
-    (Icons.share_location_rounded, 'شوێنی کارکردن', 0, _places),
+    (Icons.share_location_rounded, 'شوێنی ناردن و کار', 0, _places),
     (Icons.more_time_rounded, 'کۆنترۆڵی شەفت', 0, _shiftWork),
     // بێ تیم، نەخشەکە هیچی بۆ پیشاندان نییە
     if (_teams?.isNotEmpty ?? false) (Icons.map_rounded, 'نەخشەی کرێکاران', 0, _map),
@@ -452,7 +452,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _store => const StoreScreen(admin: true),
         _gas => const StoreScreen(admin: true, fuelOnly: true),
         _announce => AnnouncementsScreen(teams: _teams ?? const []),
-        _places => const WorkPlacesScreen(),
+        _places => const PlacesScreen(),
         _shiftWork => const ShiftWorkScreen(),
         _review => DutyReviewScreen(teams: _teams ?? const [], shifts: _shifts),
         _map => TrackingScreen(teams: _teams ?? const [], isAdmin: true),

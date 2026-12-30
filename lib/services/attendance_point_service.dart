@@ -3,6 +3,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'attendance_service.dart' show AttWorker;
 import 'best_fix.dart';
 import 'offline_cache.dart';
 import 'place_geometry.dart';
@@ -11,32 +12,62 @@ import 'precise_location.dart';
 /// شێوەی شوێن: بازنە (خاڵ و تیرە) یان هێڵ (بەسەر کۆڵانەکاندا)
 enum PlaceShape { circle, line }
 
-/// 📍 شوێنی کارکردنی کەسێک: بازنەیەک، یان هێڵێک و دووری ڕێگەپێدراو لێی (مەتر)
+/// دوو شوێنی جیا: لە کوێ ئامادەبوون دەنێرن ([send])، و لە کوێ کار دەکەن ([work])
+enum PlaceKind { send, work }
+
+/// شوێن بۆ کێ دادەنرێت: کەسێک، یان (تەنها شوێنی ناردن) تیمێک لە شەفتێکدا، واتە چاودێر و هەموو کارمەندەکانی
+class PlaceTarget {
+  const PlaceTarget({required this.id, required this.name, this.job = '', this.team = ''}) : shift = '';
+
+  const PlaceTarget.group({required this.team, required this.shift, required this.name})
+      : id = 0,
+        job = '';
+
+  PlaceTarget.of(AttWorker w) : this(id: w.id, name: w.name, job: w.job, team: w.team);
+
+  final int id;
+  final String name;
+  final String job;
+  final String team;
+
+  /// تەنها بۆ تیم
+  final String shift;
+
+  bool get isGroup => id == 0;
+
+  /// هەمان کلیلی [AttendancePoint.key]
+  String get key => placeKey(id, team, shift);
+}
+
+/// هی کێیە: «58» (کەسێک) یان «market/morning» (تیم و شەفت)
+String placeKey(int workerId, String team, String shift) => workerId != 0 ? '$workerId' : '$team/$shift';
+
+/// 📍 شوێنێک: بازنەیەک، یان هێڵێک و دووری ڕێگەپێدراو لێی (مەتر)
 class AttendancePoint {
   final int workerId;
   final String name;
   final String job;
   final String team;
+
+  /// شوێنی ناردنی تیمێک: لەم شەفتەدا ([workerId] = 0)
+  final String shift;
   final double lat;
   final double lng;
   final int radius;
   final String label;
   final DateTime? updatedAt;
 
-  /// ئایا سویچی «شوێنی ناردن» چالاکە (تەنها لە my_attendance_point)
-  final bool on;
-
   const AttendancePoint({
     this.workerId = 0,
     this.name = '',
     this.job = '',
     this.team = '',
+    this.shift = '',
     required this.lat,
     required this.lng,
     required this.radius,
     this.label = '',
     this.updatedAt,
-    this.on = true,
     this.shape = PlaceShape.circle,
     this.path = const [],
     this.buffer = 30,
@@ -49,6 +80,9 @@ class AttendancePoint {
 
   /// هێڵ: دووری ڕێگەپێدراو لە هەر دوو لای هێڵەکە (مەتر)
   final int buffer;
+
+  String get key => placeKey(workerId, team, shift);
+  bool get isGroup => workerId == 0;
 
   bool get isLine => shape == PlaceShape.line && path.any((l) => l.length >= 2);
 
@@ -76,12 +110,12 @@ class AttendancePoint {
         name: '${m['name'] ?? ''}',
         job: '${m['job'] ?? ''}',
         team: '${m['team'] ?? ''}',
+        shift: '${m['shift'] ?? ''}',
         lat: (m['lat'] as num).toDouble(),
         lng: (m['lng'] as num).toDouble(),
         radius: (m['radius'] as num?)?.toInt() ?? 150,
         label: '${m['label'] ?? ''}',
         updatedAt: DateTime.tryParse('${m['updated_at'] ?? ''}')?.toLocal(),
-        on: m['on'] != false,
         shape: m['shape'] == 'line' ? PlaceShape.line : PlaceShape.circle,
         path: parsePath(m['path']),
         buffer: (m['buffer'] as num?)?.toInt() ?? 30,
@@ -113,9 +147,44 @@ class AttendancePoint {
       ? distanceToPath(path, LatLng(lat, lng))
       : const Distance().as(LengthUnit.Meter, center, LatLng(lat, lng));
 
-  /// ئایا ئەم شوێنە لە ناو شوێنی کارکردندایە؟ (وەک سێرڤەر: وردی GPS تا ٥٠ م لێخۆشبوونی هەیە)
-  bool contains(double lat, double lng, {double? accuracy}) =>
-      distanceTo(lat, lng) <= reach + (accuracy ?? 0).clamp(0, 50);
+  /// چەند مەتر لە دەرەوەیەتی (٠ یان کەمتر: لە ناوەوەیە)
+  double outsideBy(double lat, double lng) => distanceTo(lat, lng) - reach;
+
+  /// ئایا ئەم خاڵە لە ناو شوێنەکەدایە؟ (وەک سێرڤەر: وردی GPS تا ٥٠ م لێخۆشبوونی هەیە)
+  bool contains(double lat, double lng, {double? accuracy}) => outsideBy(lat, lng) <= (accuracy ?? 0).clamp(0, 50);
+
+  /// بۆ دوو شوێن کە لەسەر نەخشە ڕێک وەک یەکن (بۆ نموونە دوو شەفتی یەک تیم) هەمان دەقە
+  String get shapeKey => isLine ? '$buffer ${encodePath(path)}' : '$lat,$lng $radius';
+}
+
+/// 📍 شوێنەکانی ناردنی ئامادەبوونم: بۆ هەر شەفتێکم، و چاودێر بۆ لیستی هەر تیمێکیش
+class SendPlaces {
+  const SendPlaces({this.on = true, this.rows = const []});
+
+  /// سویچی «تەنها لە شوێنی خۆیەوە»
+  final bool on;
+
+  /// team = null: ئامادەبوونی خۆم؛ ئەگەرنا لیستی ئەو تیمە
+  final List<({String shift, String? team, List<AttendancePoint> places})> rows;
+
+  /// ئەو شوێنانەی ڕێگەیان پێدراوە؛ بەتاڵ = لە هەر شوێنێکەوە
+  List<AttendancePoint> of(String shift, {String? team}) => [
+        if (on)
+          for (final r in rows)
+            if (r.shift == shift && r.team == team) ...r.places,
+      ];
+
+  factory SendPlaces.fromMap(Map<String, dynamic> m) => SendPlaces(on: m['on'] == true, rows: [
+        for (final r in (m['rows'] as List? ?? const []).whereType<Map>())
+          (
+            shift: '${r['shift']}',
+            team: r['team'] as String?,
+            places: [
+              for (final p in (r['places'] as List? ?? const []).whereType<Map>())
+                AttendancePoint.fromMap(Map<String, dynamic>.from(p)),
+            ],
+          ),
+      ]);
 }
 
 class AttendancePointService {
@@ -123,49 +192,44 @@ class AttendancePointService {
 
   /// بۆ تاقیکردنەوە
   @visibleForTesting
-  static Future<AttendancePoint?> Function()? debugMine;
+  static Future<SendPlaces?> Function()? debugMine;
 
-  /// خاڵی خۆم (null = هیچ خاڵێک نییە)
-  static Future<AttendancePoint?> mine() async {
+  /// شوێنەکانی ناردنی ئامادەبوونم (null = نازانرێت؛ سێرڤەر خۆی بڕیار دەدات)
+  static Future<SendPlaces?> mine() async {
     if (debugMine != null) return debugMine!();
     // هەڵدەگیرێت: بێ ئینتەرنێتیش دەزانرێت لە ناو شوێنەکەیدایە یان نا
-    final r = await OfflineCache.fetch('my_attendance_point', () => _db.rpc('my_attendance_point'));
-    if (r is! Map) return null;
-    return AttendancePoint.fromMap(Map<String, dynamic>.from(r));
+    final r = await OfflineCache.fetch('my_send_places', () => _db.rpc('my_send_places'));
+    return r is Map ? SendPlaces.fromMap(Map<String, dynamic>.from(r)) : null;
   }
 
-  /// خاڵی هەموو ستاف (تەنها سەرپەرشتیار)
-  static Future<List<AttendancePoint>> list() async {
-    final rows = await _db.rpc('attendance_points_list') as List;
+  /// هەموو شوێنە دانراوەکان (تەنها سەرپەرشتیار)
+  static Future<List<AttendancePoint>> list(PlaceKind kind) async {
+    final rows = await _db.rpc(kind == PlaceKind.send ? 'send_places_list' : 'attendance_points_list') as List;
     return [for (final r in rows) AttendancePoint.fromMap(Map<String, dynamic>.from(r as Map))];
   }
 
-  static Future<String> save(int workerId, double lat, double lng, int radius, String label) async =>
-      '${await _db.rpc('set_attendance_point', params: {
-            'p_worker': workerId,
-            'p_lat': lat,
-            'p_lng': lng,
-            'p_radius': radius,
-            'p_label': label.trim(),
-          })}';
-
-  static Future<String> clear(int workerId) async =>
-      '${await _db.rpc('clear_attendance_point', params: {'p_worker': workerId})}';
-
   /// بۆ تاقیکردنەوە: لەبری Supabase
   @visibleForTesting
-  static Future<String> Function(List<int> workers, AttendancePoint place)? debugSave;
+  static Future<String> Function(PlaceKind kind, List<PlaceTarget> who, AttendancePoint place)? debugSave;
 
-  /// دانانی یەک شوێن بۆ یەک یان چەند کەسێک. تەنها بازنە بۆ یەک کەس بە فەنکشنی کۆن
-  /// دەچێت؛ هێڵ و کۆمەڵ پێویستیان بە save_work_place ـە.
-  static Future<String> savePlace(List<int> workers, AttendancePoint place) async {
-    if (debugSave != null) return debugSave!(workers, place);
-    if (workers.length == 1 && !place.isLine) {
-      return save(workers.first, place.lat, place.lng, place.radius, place.label);
-    }
-    return '${await _db.rpc('save_work_place', params: {
-          'p_workers': workers,
-          'p_shape': place.shape.name,
+  static Map<String, dynamic> _who(PlaceKind kind, List<PlaceTarget> who) => {
+        if (kind == PlaceKind.send)
+          'p_groups': [
+            for (final t in who)
+              if (t.isGroup) {'team': t.team, 'shift': t.shift},
+          ],
+        'p_workers': [
+          for (final t in who)
+            if (!t.isGroup) t.id,
+        ],
+      };
+
+  /// دانانی یەک شوێن بۆ یەک یان چەند کەس/تیمێک
+  static Future<String> savePlace(PlaceKind kind, List<PlaceTarget> who, AttendancePoint place) async {
+    if (debugSave != null) return debugSave!(kind, who, place);
+    return '${await _db.rpc(kind == PlaceKind.send ? 'save_send_place' : 'save_work_place', params: {
+          ..._who(kind, who),
+          'p_shape': place.isLine ? 'line' : 'circle',
           if (place.isLine) ...{
             'p_path': AttendancePoint.encodePath(place.path.where((l) => l.length >= 2).toList()),
             'p_buffer': place.buffer,
@@ -178,17 +242,26 @@ class AttendancePointService {
         })}';
   }
 
-  static Future<String> clearMany(List<int> workers) async => workers.length == 1
-      ? clear(workers.first)
-      : '${await _db.rpc('clear_work_places', params: {'p_workers': workers})}';
+  /// بۆ تاقیکردنەوە: لەبری Supabase
+  @visibleForTesting
+  static Future<String> Function(PlaceKind kind, List<PlaceTarget> who)? debugClear;
+
+  static Future<String> clearPlace(PlaceKind kind, List<PlaceTarget> who) async {
+    if (debugClear != null) return debugClear!(kind, who);
+    return '${await _db.rpc(kind == PlaceKind.send ? 'clear_send_places' : 'clear_work_places', params: _who(kind, who))}';
+  }
+
+  /// نزیکترین شوێن لەوانەی ڕێگەیان پێدراوە
+  static AttendancePoint nearest(List<AttendancePoint> places, double lat, double lng) =>
+      places.reduce((a, b) => a.outsideBy(lat, lng) <= b.outsideBy(lat, lng) ? a : b);
 
   /// null ئەگەر لە ناو شوێنەکەدایە؛ ئەگەرنا پەیامێک بە دووری
   static String? outsideMessage(AttendancePoint p, double lat, double lng, {double? accuracy}) {
     if (p.contains(lat, lng, accuracy: accuracy)) return null;
-    final away = (p.distanceTo(lat, lng) - p.reach).clamp(0, double.infinity);
-    final where = p.label.trim().isEmpty ? 'شوێنی کارکردنت' : '«${p.label.trim()}»';
+    final away = p.outsideBy(lat, lng).clamp(0, double.infinity);
+    final where = p.label.trim().isEmpty ? 'شوێنی ناردنی ئامادەبوون' : '«${p.label.trim()}»';
     return 'تۆ ${formatMeters(away.toDouble())} لە $where دووریت. '
-        '${p.isLine ? 'تەنها لە ${p.buffer} مەتری هێڵی کارکردنەکەتەوە' : 'تەنها لە ناو بازنەی ${p.radius} مەتریدا'} '
+        '${p.isLine ? 'تەنها لە ${p.buffer} مەتری هێڵەکەوە' : 'تەنها لە ناو بازنەی ${p.radius} مەتریدا'} '
         'دەتوانیت ئامادەبوون بنێریت.';
   }
 

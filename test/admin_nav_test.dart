@@ -8,7 +8,7 @@ import 'package:kalar_waste_attendance/screens/tracking_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/admin_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/duty_review_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/announcements_screen.dart';
-import 'package:kalar_waste_attendance/screens/places/work_places_screen.dart';
+import 'package:kalar_waste_attendance/screens/places/places_screen.dart';
 import 'package:kalar_waste_attendance/screens/admin/quick_search.dart';
 import 'package:kalar_waste_attendance/screens/admin/weekly_screen.dart';
 import 'package:kalar_waste_attendance/screens/worker_profile_screen.dart';
@@ -260,22 +260,22 @@ void main() {
     }
     expect(active('ئامار'), isTrue);
 
-    await go(item('شوێنی کارکردن'));
-    expect(find.byType(WorkPlacesScreen), findsOneWidget);
+    await go(item('شوێنی ناردن و کار'));
+    expect(find.byType(PlacesScreen), findsOneWidget);
     expect(side.hitTestable(), findsOneWidget, reason: 'the list is still there');
-    expect((active('شوێنی کارکردن'), active('ئامار')), (true, false));
-    expect(t.getSize(find.byType(WorkPlacesScreen)).width, 1536 - 252);
+    expect((active('شوێنی ناردن و کار'), active('ئامار')), (true, false));
+    expect(t.getSize(find.byType(PlacesScreen)).width, 1536 - 252);
 
     // 👁 هاتنی نائاسایی: لە لیستی لادا، لەگەڵ ئەوانی تر
     await go(item('پێداچوونەوەی هاتن'));
     expect(find.byType(DutyReviewScreen), findsOneWidget);
-    expect(find.byType(WorkPlacesScreen, skipOffstage: false), findsNothing);
-    await go(item('شوێنی کارکردن'));
+    expect(find.byType(PlacesScreen, skipOffstage: false), findsNothing);
+    await go(item('شوێنی ناردن و کار'));
 
     // لە بەشێکەوە بۆ بەشێکی تر: یەکەم دادەخرێت، نەک لەسەر یەک کەڵەکە بن
     await go(item('ئاگاداری'));
     expect(find.byType(AnnouncementsScreen), findsOneWidget);
-    expect(find.byType(WorkPlacesScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(PlacesScreen, skipOffstage: false), findsNothing);
     await go(item('ئاگاداری'));
     expect(find.byType(AnnouncementsScreen, skipOffstage: false), findsOneWidget, reason: 'not opened twice');
 
@@ -329,13 +329,13 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(t.getSize(side).width, 76);
-    expect(find.descendant(of: side, matching: find.text('شوێنی کارکردن')), findsNothing, reason: 'icons only');
+    expect(find.descendant(of: side, matching: find.text('شوێنی ناردن و کار')), findsNothing, reason: 'icons only');
     // ناوەکە لە Tooltip دا دەمێنێتەوە و دوگمەکە هێشتا کار دەکات
-    await t.tap(find.byTooltip('شوێنی کارکردن'));
+    await t.tap(find.byTooltip('شوێنی ناردن و کار'));
     for (var i = 0; i < 12; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    expect(t.getSize(find.byType(WorkPlacesScreen)).width, 1536 - 76);
+    expect(t.getSize(find.byType(PlacesScreen)).width, 1536 - 76);
     await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await t.sendKeyEvent(LogicalKeyboardKey.keyB);
     await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);

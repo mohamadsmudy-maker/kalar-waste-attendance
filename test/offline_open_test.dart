@@ -91,7 +91,7 @@ class _Server {
           if (lists.isNotEmpty) 'submitted_at': DateTime.now().toUtc().toIso8601String(),
         },
       'rpc/submit_attendance' => 'ok',
-      'rpc/my_attendance_point' => null,
+      'rpc/my_send_places' => null,
       _ => <Object>[],
     };
     return http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json; charset=utf-8'}, request: r);
@@ -184,7 +184,7 @@ void main() {
     expect(find.text('ئامادە'), findsWidgets);
     // «ئەکاونتەکەم» نەکراوەتەوە، بەڵام پێشوەختە هێنراوە
     await t.pump(const Duration(seconds: 6));
-    expect(server.asked, containsAll(['rpc/my_month', 'rpc/my_unpaid_days', 'rpc/my_attendance_point']));
+    expect(server.asked, containsAll(['rpc/my_month', 'rpc/my_unpaid_days', 'rpc/my_send_places']));
     await close(t);
 
     for (final net in [_Net.off, _Net.dead]) {

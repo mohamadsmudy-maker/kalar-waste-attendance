@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:kalar_waste_attendance/services/offline_cache.dart';
 import 'package:kalar_waste_attendance/services/offline_http.dart';
+import 'package:kalar_waste_attendance/services/read_rpcs.g.dart';
 
 String _jwt(String sub) {
   String b(Map m) => base64Url.encode(utf8.encode(jsonEncode(m))).replaceAll('=', '');
@@ -64,5 +65,23 @@ void main() {
     expect(OfflineHttpClient.isReadRequest(req('POST', '/rest/v1/rpc/submit_attendance')), isFalse);
     expect(OfflineHttpClient.isReadRequest(req('PATCH', '/rest/v1/teams')), isFalse);
     expect(OfflineHttpClient.isReadRequest(req('GET', '/auth/v1/user')), isFalse);
+  });
+
+  // فەنکشنێکی نووسین لە لیستەکەدا: بێ ئینتەرنێت وەڵامی کۆن دەدرێتەوە و کارەکە «کراو» دەردەکەوێت بەڵام نەکراوە
+  test('the generated list holds no function that writes', () {
+    final def = RegExp(r'create (?:or replace )?function public\.(\w+)\s*\((.*?)\bas\s+\$', caseSensitive: false, dotAll: true);
+    final readOnly = RegExp(r'\b(stable|immutable)\b', caseSensitive: false);
+    final reads = <String, bool>{}; // دوایین پێناسەی هەر فەنکشنێک
+    final files = Directory('supabase/migrations').listSync().whereType<File>().toList()
+      ..sort((a, b) => a.path.compareTo(b.path));
+    for (final f in files) {
+      for (final m in def.allMatches(f.readAsStringSync())) {
+        reads[m.group(1)!] = readOnly.hasMatch(m.group(2)!);
+      }
+    }
+    for (final f in ['submit_attendance', 'submit_my_attendance', 'store_issue', 'save_send_place']) {
+      expect(reads[f], isFalse, reason: f);
+    }
+    expect([for (final f in readOnlyRpcs) if (reads[f] != true) f], isEmpty);
   });
 }

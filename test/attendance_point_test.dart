@@ -19,6 +19,10 @@ Position _pos(double lat, double lng, {double acc = 5}) => Position(
       speedAccuracy: 0,
     );
 
+/// هەمان شوێن بۆ ئامادەبوونی خۆی لە شەفتی بەیانیان
+SendPlaces _morning(List<AttendancePoint> places, {bool on = true}) =>
+    SendPlaces(on: on, rows: [(shift: 'morning', team: null, places: places)]);
+
 void main() {
   const point = AttendancePoint(lat: 34.63, lng: 45.32, radius: 100, label: 'بنکەی جادە');
 
@@ -39,6 +43,33 @@ void main() {
     expect(AttendancePointService.outsideMessage(point, 34.70, 45.32)!, contains('کم'));
   });
 
+  test('server answer → the places of one shift, and of a list', () {
+    final s = SendPlaces.fromMap({
+      'on': true,
+      'rows': [
+        {
+          'shift': 'morning',
+          'team': null,
+          'places': [
+            {'lat': 34.63, 'lng': 45.32, 'radius': 100, 'label': 'گەراج', 'shape': 'circle', 'path': null, 'buffer': 30},
+          ],
+        },
+        {
+          'shift': 'morning',
+          'team': 'market',
+          'places': [
+            {'lat': 34.65, 'lng': 45.35, 'radius': 200, 'label': '', 'shape': 'circle', 'path': null, 'buffer': 30},
+          ],
+        },
+      ],
+    });
+    expect(s.of('morning').single.label, 'گەراج');
+    expect(s.of('morning', team: 'market').single.radius, 200);
+    expect(s.of('evening'), isEmpty, reason: 'another shift has no place: it may be sent from anywhere');
+    expect(s.of('morning', team: 'street'), isEmpty);
+    expect(SendPlaces(on: false, rows: s.rows).of('morning'), isEmpty, reason: 'the switch is off');
+  });
+
   testWidgets('blocked sheet appears when outside, nothing when inside or without a point', (tester) async {
     addTearDown(() => AttendancePointService.debugMine = null);
     tester.view.physicalSize = const Size(412, 900);
@@ -51,29 +82,36 @@ void main() {
     })));
 
     AttendancePointService.debugMine = () async => null;
-    expect(await ensureInsideAttendancePoint(ctx, null), isTrue);
+    expect(await ensureInsideAttendancePoint(ctx, null, shift: 'morning'), isTrue);
 
-    AttendancePointService.debugMine = () async => point;
-    expect(await ensureInsideAttendancePoint(ctx, _pos(34.6301, 45.3201)), isTrue);
+    AttendancePointService.debugMine = () async => _morning([point]);
+    expect(await ensureInsideAttendancePoint(ctx, _pos(34.6301, 45.3201), shift: 'morning'), isTrue);
+    // شەفتێکی تر، یان لیستی تیمێک کە شوێنی بۆ دانەنراوە: سنووردار نییە
+    expect(await ensureInsideAttendancePoint(ctx, _pos(34.70, 45.40), shift: 'evening'), isTrue);
+    expect(await ensureInsideAttendancePoint(ctx, _pos(34.70, 45.40), shift: 'morning', team: 'market'), isTrue);
 
-    const off = AttendancePoint(lat: 34.63, lng: 45.32, radius: 100, on: false);
-    AttendancePointService.debugMine = () async => off;
-    expect(await ensureInsideAttendancePoint(ctx, _pos(34.70, 45.40)), isTrue);
+    AttendancePointService.debugMine = () async => _morning([point], on: false);
+    expect(await ensureInsideAttendancePoint(ctx, _pos(34.70, 45.40), shift: 'morning'), isTrue);
 
-    AttendancePointService.debugMine = () async => point;
-    final f = ensureInsideAttendancePoint(ctx, _pos(34.64, 45.32));
+    // دوو شوێن (بۆ نموونە جێگرەوە: هی هەردوو تیم): یەکێکیان بەسە
+    const second = AttendancePoint(lat: 34.70, lng: 45.40, radius: 100, label: 'بنکەی بازاڕ');
+    AttendancePointService.debugMine = () async => _morning([point, second]);
+    expect(await ensureInsideAttendancePoint(ctx, _pos(34.70, 45.40), shift: 'morning'), isTrue);
+
+    final f = ensureInsideAttendancePoint(ctx, _pos(34.64, 45.32), shift: 'morning');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byKey(const Key('point-blocked')), findsOneWidget);
-    expect(find.textContaining('«بنکەی جادە»'), findsOneWidget);
+    expect(find.text('لە شوێنی ناردنی ئامادەبوون نیت'), findsOneWidget);
+    expect(find.textContaining('«بنکەی جادە»'), findsOneWidget, reason: 'the nearest of the two');
     await tester.tap(find.text('تێگەیشتم'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(await f, isFalse);
 
-    AttendancePointService.debugMine = () async => point;
-    final g = ensureInsideAttendancePoint(ctx, null);
+    AttendancePointService.debugMine = () async => _morning([point]);
+    final g = ensureInsideAttendancePoint(ctx, null, shift: 'morning');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(seconds: 1));
@@ -91,9 +129,12 @@ void main() {
     FeatureService.current.value = const Features({'attendance_point': true});
     addTearDown(() => FeatureService.current.value = const Features());
 
-    await tester.pumpWidget(const MaterialApp(home: PlaceEditorScreen(people: [PlacePerson(id: 1, name: 'ئەحمەد', job: 'supervisor')])));
+    await tester.pumpWidget(const MaterialApp(
+        home: PlaceEditorScreen(
+            kind: PlaceKind.send, who: [PlaceTarget.group(team: 'market', shift: 'morning', name: 'ناوبازاڕ • بەیانیان')])));
     await tester.pump();
-    expect(find.text('ئەحمەد'), findsOneWidget);
+    expect(find.text('ناوبازاڕ • بەیانیان'), findsOneWidget);
+    expect(find.text('شوێنی ناردنی ئامادەبوون'), findsOneWidget);
     expect(find.textContaining('دەست لە نەخشە بدە'), findsOneWidget);
     FilledButton save() => tester.widget<FilledButton>(find.ancestor(
         of: find.text('دانانی شوێن'), matching: find.byWidgetPredicate((w) => w is FilledButton)));
@@ -116,12 +157,21 @@ void main() {
     tester.view.physicalSize = const Size(412, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    const who = [PlaceTarget(id: 1, name: 'ئەحمەد')];
+    // شوێنی کارکردن: سویچەکە پەیوەندی پێوە نییە
     await tester.pumpWidget(const MaterialApp(
-        home: PlaceEditorScreen(people: [PlacePerson(id: 1, name: 'ئەحمەد')], initial: point)));
+        home: PlaceEditorScreen(key: Key('work'), kind: PlaceKind.work, who: who, initial: point)));
+    await tester.pump();
+    expect(find.textContaining('«تەنها لە شوێنی خۆیەوە» کوژاوەیە'), findsNothing);
+    expect(find.textContaining('ڕێگری لە ناردنی ئامادەبوون ناکات'), findsOneWidget);
+
+    await tester.pumpWidget(const MaterialApp(
+        home: PlaceEditorScreen(key: Key('send'), kind: PlaceKind.send, who: who, initial: point)));
     await tester.pump();
     expect(find.text('100 مەتر'), findsOneWidget);
     expect(find.byKey(const Key('point-clear')), findsOneWidget);
-    expect(find.textContaining('سنووردارکردن بە شوێنی کارکردن کوژاوەیە'), findsOneWidget);
+    expect(find.textContaining('«تەنها لە شوێنی خۆیەوە» کوژاوەیە'), findsOneWidget);
+    expect(find.textContaining('لەبری شوێنی تیمەکەی'), findsOneWidget);
     FilledButton save() => tester.widget<FilledButton>(find.ancestor(
         of: find.text('پاشەکەوتکردن'), matching: find.byWidgetPredicate((w) => w is FilledButton)));
     expect(save().onPressed, isNull, reason: 'nothing changed yet');

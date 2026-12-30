@@ -81,7 +81,7 @@ void main() {
             if (sent != null) ...{'submitted_at': now().toUtc().toIso8601String(), 'total_count': 2},
           },
         'rpc/submit_attendance' => 'ok',
-        'rpc/my_attendance_point' => null,
+        'rpc/my_send_places' => null,
         _ => <Object>[],
       };
       return http.Response(jsonEncode(body), 200,
