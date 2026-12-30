@@ -169,6 +169,16 @@ class Outbox {
     pending.value = ops.length;
   }
 
+  /// تەنها بۆ تاقیکردنەوە: وەک کردنەوەی نوێی ئەپەکە (قوفڵی تاقیکردنەوەی پێشوو هەرگیز ناکرێتەوە)
+  @visibleForTesting
+  static void debugRestart() {
+    _lock = Future.value();
+    _running = null;
+    _timer?.cancel();
+    _timer = null;
+    pending.value = 0;
+  }
+
   static Future<void> init() async {
     pending.value = (await _load()).length;
     try {
@@ -327,17 +337,41 @@ class Outbox {
           failed.value = [...failed.value, ...rejected];
           await _set(_kFailed, jsonEncode([for (final f in failed.value) [f.$1, f.$2]]));
         }
-        if (pending.value == 0) {
-          _timer?.cancel();
-          _timer = null;
-        }
+        _restWhenEmpty();
       });
     }
     return online;
   }
 
+  /// هیچ کارێک چاوەڕوان نییە: پشکنینی هەر خولەکێک دەوەستێت
+  static void _restWhenEmpty() {
+    if (pending.value > 0) return;
+    _timer?.cancel();
+    _timer = null;
+  }
+
   /// لیستی چاوەڕوانەکان (بۆ پیشاندان)
   static Future<List<OutboxOp>> list() => _locked(_load);
+
+  /// کارێکی چاوەڕوان پێش ناردنی لادەبرێت (بۆ نموونە جێگرەوەیەک کە بە هەڵە دانرا).
+  /// false = لە سندوقەکەدا نییە: لەوانەیە هەر ئێستا نێردرابێت.
+  static Future<bool> drop(bool Function(OutboxOp op) test) async {
+    // ناردنێک کە دەستی پێکردووە، سەرەتا تەواو دەبێت
+    await _running?.timeout(const Duration(seconds: 8), onTimeout: () => false);
+    return _locked(() async {
+      final ops = await _load(), gone = ops.where(test).toList();
+      if (gone.isEmpty) return false;
+      for (final o in gone) {
+        if (o.photoFile == null) continue;
+        try {
+          File(o.photoFile!).deleteSync();
+        } catch (_) {}
+      }
+      await _save([for (final o in ops) if (!gone.contains(o)) o]);
+      _restWhenEmpty();
+      return true;
+    });
+  }
 
   static Future<void> clearFailed() async {
     failed.value = const [];

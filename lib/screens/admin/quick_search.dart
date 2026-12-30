@@ -19,11 +19,12 @@ typedef QuickSection = ({IconData icon, String label, VoidCallback open});
 /// ئەنجامێکی هەڵبژێردراو: دوای داخستنی گەڕان لەسەر شاشەی پانێڵ جێبەجێ دەبێت
 typedef _Pick = void Function(BuildContext context);
 
-/// بۆ بەراوردکردن: جیاوازی پیتە نزیکەکان (ێ/ی، ڕ/ر، ڵ/ل، ۆ/و، ک/ك...) و ژمارە کوردییەکان لادەبات
+/// بۆ بەراوردکردن: جیاوازی پیتە نزیکەکان (ێ/ی، ڕ/ر، ڵ/ل، ۆ/و، ک/ك، ئا/آ/أ...) و ژمارە کوردییەکان لادەبات
 String quickSearchKey(String s) {
   const same = {
-    'ي': 'ی', 'ى': 'ی', 'ێ': 'ی', 'ك': 'ک', 'ڕ': 'ر', 'ڵ': 'ل', 'ۆ': 'و',
+    'ي': 'ی', 'ى': 'ی', 'ێ': 'ی', 'ك': 'ک', 'ڕ': 'ر', 'ڵ': 'ل', 'ۆ': 'و', 'ؤ': 'و',
     'ة': 'ه', 'ە': 'ه', 'ھ': 'ه', 'ـ': '', '\u200c': '',
+    'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ئ': 'ا',
   };
   const digits = '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹';
   final b = StringBuffer();
@@ -32,7 +33,7 @@ String quickSearchKey(String s) {
     final d = digits.indexOf(ch);
     b.write(d >= 0 ? '${d % 10}' : (same[ch] ?? ch));
   }
-  return b.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+  return b.toString().replaceAll(RegExp('ا+'), 'ا').replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
 /// هەموو وشەکانی گەڕان دەبێت لە دەقەکەدا بن (بە هەر ڕیزێک)

@@ -191,11 +191,16 @@ void main() {
     await tester.pump();
     // لە ڕیزەکەی خۆیدا، بێ کردنەوەی هیچ
     expect(find.text('🔁 جێگرەوەکەی: هێمن'), findsOneWidget);
+    // نیشانەکە لادەبرێت: پرسیاری جێگرەوەکە دەکرێت
     await tester.tap(find.text('دانا'));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('دانا هاتووە؟'), findsOneWidget);
+    await tester.tap(find.text('هاتووە: هەردووکیان کار دەکەن'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('🔁 جێگرەوەکەی: هێمن — بەڵام خۆی ئامادەنەبوو نییە'), findsOneWidget, reason: 'replaced but marked present');
     await tester.tap(find.text('دانا'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('🔁 جێگرەوەکەی: هێمن'), findsOneWidget);
     await tester.tap(find.byTooltip('کردارەکان').first);
     await tester.pumpAndSettle();

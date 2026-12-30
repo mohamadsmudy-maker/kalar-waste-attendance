@@ -197,6 +197,7 @@ class AttRosterEntry {
     this.borrowedFrom,
     this.lentTo,
     this.replacesName,
+    this.replacesId,
     this.assignmentId,
     this.absentNote,
     this.job = 'worker',
@@ -226,11 +227,20 @@ class AttRosterEntry {
   /// لە شوێنی کێ کار دەکات
   final String? replacesName;
 
-  /// ژمارەی گواستنەوەکە (بۆ هەڵوەشاندنەوە)
+  /// ژمارەی ئەو کەسە: دوو کەس لەوانەیە هەمان ناویان هەبێت (null = سێرڤەری کۆن)
+  final int? replacesId;
+
+  /// ژمارەی گواستنەوەکە (بۆ هەڵوەشاندنەوە)؛ null = هێشتا نەگەیشتووەتە سێرڤەر
   final int? assignmentId;
 
   bool get isBorrowed => borrowedFrom != null;
   bool get isLent => lentTo != null;
+
+  /// 🔁 ئەم جێگرەوەیە لە شوێنی [w] دانراوە؟
+  bool replaces(AttRosterEntry w) =>
+      isBorrowed &&
+      w.workerId != workerId &&
+      (replacesId != null ? replacesId == w.workerId : replacesName != null && replacesName == w.name);
 
   /// کەی دەوامی دەست پێکرد: خۆی، یان [startedBy] بە مۆبایلی خۆی بۆی کردووە
   final DateTime? startedAt;
@@ -270,6 +280,7 @@ class AttRosterEntry {
     borrowedFrom: m['borrowed_from'] as String?,
     lentTo: m['lent_to'] as String?,
     replacesName: m['replaces_name'] as String?,
+    replacesId: (m['replaces_id'] as num?)?.toInt(),
     assignmentId: (m['assignment_id'] as num?)?.toInt(),
     absentNote: m['absent_note'] as String?,
     job: '${m['job'] ?? 'worker'}',
@@ -298,12 +309,32 @@ class AttRosterEntry {
     borrowedFrom: borrowedFrom,
     lentTo: lentTo,
     replacesName: replacesName,
+    replacesId: replacesId,
     assignmentId: assignmentId,
     absentNote: present == true ? null : absentNote,
     job: job,
     phoneState: phoneState,
   );
+
+  /// 📴 کرێکاری ئەم تیمە: گواستنەوەکەی بۆ [to] هێشتا لەم مۆبایلەدایە (null = گەڕێنرایەوە بۆ تیمی خۆی)
+  AttRosterEntry asLent(String? to) => AttRosterEntry(
+    workerId: workerId,
+    name: name,
+    phone: phone,
+    onLeave: onLeave,
+    hasPhone: hasPhone,
+    lentTo: to,
+    job: job,
+    phoneState: phoneState,
+    startUntil: startUntil,
+  );
 }
+
+/// 🔁 جێگرەوەیان هەیە، بەڵام خۆیان «ئامادە» تۆمار کراون: ڕۆژەکە بۆ هەردووکیان دەژمێردرێت
+List<AttRosterEntry> replacedButPresent(List<AttRosterEntry> roster) => [
+  for (final w in roster)
+    if (w.present == true && !w.onLeave && !w.isLent && roster.any((r) => r.present != false && r.replaces(w))) w,
+];
 
 /// 📋 دۆخی ئەمڕۆی کرێکار بۆ شەفتێک
 class TodayStatus {
@@ -533,6 +564,18 @@ class AttStatus {
       deviceTime: sameDay && deviceTime,
     );
   }
+
+  /// 📶 لەم مۆبایلەوە نێردرا، بەڵام ئینتەرنێت پێش نوێبوونەوەی دۆخەکە نەما ([AttendanceService.sentHere])
+  AttStatus sentAt(DateTime at, {required int absent, required int total}) => AttStatus(
+    date: date,
+    now: now,
+    deadline: deadline,
+    open: open,
+    submittedAt: at,
+    absentCount: absent,
+    totalCount: total,
+    restDay: restDay,
+  );
 
   /// ئەمڕۆ پشووە؟ «هەینی» یان ناوی پشووە فەرمییەکە
   final String? restDay;
@@ -1895,13 +1938,16 @@ class AttendanceService {
       );
 
   /// 📴 کارێکی چاودێر: ئێستا دەنێردرێت؛ بێ ئینتەرنێت لەگەڵ کاتی خۆی (p_at) هەڵدەگیرێت ← 'queued'
-  static Future<String> _runOrKeep(String rpc, Map<String, dynamic> params, {required String label, bool timed = true}) =>
+  /// [view]: ئەوەی لیستەکە پێویستی پێیەتی تا کارە هەڵگیراوەکە پیشان بدات (نانێردرێت بۆ سێرڤەر)
+  static Future<String> _runOrKeep(String rpc, Map<String, dynamic> params,
+          {required String label, bool timed = true, Map<String, dynamic>? view}) =>
       Outbox.run(
         label: label,
         online: () async => '${await _db.rpc(rpc, params: params)}',
         call: {
           'rpc': rpc,
           'params': {...params, if (timed) 'p_at': ServerClock.now().toUtc().toIso8601String()},
+          'view': ?view,
         },
         queued: 'queued',
       );
@@ -1969,6 +2015,7 @@ class AttendanceService {
               'borrowed_from': null,
               'lent_to': null,
               'replaces_name': null,
+              'replaces_id': null,
               'assignment_id': null,
               'started_by': null,
               'start_until': null,
@@ -1998,6 +2045,7 @@ class AttendanceService {
   }
 
   /// → 'ok' | 'forbidden' | 'invalid' | 'same_team' | 'on_leave'
+  /// [from]/[to]: ناوی تیمی خۆی و تیمە نوێیەکە، [replacesName]: لە شوێنی کێ — بۆ پیشاندانی کارە هەڵگیراوەکە
   static Future<String> assignWorker(
     int workerId,
     String toTeam, {
@@ -2006,6 +2054,10 @@ class AttendanceService {
     int? replaces,
     String note = '',
     String name = '',
+    String from = '',
+    String to = '',
+    String? replacesName,
+    bool hasPhone = true,
   }) =>
       _runOrKeep(
       'assign_worker',
@@ -2018,11 +2070,61 @@ class AttendanceService {
         'p_note': note.trim().isEmpty ? null : note.trim(),
       },
       label: name.isEmpty ? 'جێگرەوە / گواستنەوە' : 'جێگرەوە: $name',
+      view: {'name': name, 'from': from, 'to': to, 'replaces': ?replacesName, 'phone': hasPhone},
     );
 
   /// → 'ok' | 'forbidden' | 'not_found'
   static Future<String> cancelAssignment(int id) =>
       _runOrKeep('cancel_assignment', {'p_id': id}, label: 'هەڵوەشاندنەوەی جێگرەوە', timed: false);
+
+  /// 📴 گواستنەوەیەک کە هێشتا نەگەیشتووەتە سێرڤەر، پێش ناردنی لادەبرێت ← false = لەوانەیە هەر ئێستا نێردرابێت
+  static Future<bool> dropQueuedMove(int workerId, String shift) =>
+      Outbox.drop((op) => op.call['rpc'] == 'assign_worker' && _moveOf(op, shift, ymd(ServerClock.now())) == workerId);
+
+  /// ژمارەی ئەو کەسەی [op] لەم ڕۆژ و شەفتەدا دەیگوازێتەوە (null = هی ڕۆژ یان شەفتێکی ترە)
+  static int? _moveOf(OutboxOp op, String shift, String day) {
+    final p = op.call['params'];
+    if (p is! Map || '${p['p_date']}' != day || (p['p_shift'] != null && p['p_shift'] != shift)) return null;
+    return (p['p_worker'] as num?)?.toInt();
+  }
+
+  /// 📴 لیستی ئەمڕۆ لەگەڵ ئەو گواستنەوانەی لەم مۆبایلەدان و هێشتا نەگەیشتوونەتە سێرڤەر:
+  /// جێگرەوە زیاد دەکرێت، ئەوەی چووەتە تیمێکی تر شین دەبێت، و هەڵوەشێنراوەکان لادەچن
+  static Future<List<AttRosterEntry>> withQueuedMoves(List<AttRosterEntry> served, String team, String shift) async {
+    if (Outbox.pending.value == 0) return served;
+    final me = OfflineQueue.uid, day = ymd(ServerClock.now());
+    final rows = [...served];
+    for (final op in await Outbox.list()) {
+      if (op.uid.isNotEmpty && me.isNotEmpty && op.uid != me) continue;
+      final p = op.call['params'];
+      if (p is! Map) continue;
+      if (op.call['rpc'] == 'cancel_assignment') {
+        final i = rows.indexWhere((r) => r.assignmentId != null && r.assignmentId == p['p_id']);
+        if (i >= 0) rows[i].isBorrowed ? rows.removeAt(i) : rows[i] = rows[i].asLent(null);
+        continue;
+      }
+      final id = op.call['rpc'] == 'assign_worker' ? _moveOf(op, shift, day) : null;
+      if (id == null) continue;
+      final view = op.call['view'] is Map ? op.call['view'] as Map : const {};
+      String text(String k) => '${view[k] ?? ''}';
+      final i = rows.indexWhere((r) => r.workerId == id);
+      if (p['p_to_team'] != team) {
+        if (i >= 0) {
+          rows[i].isBorrowed ? rows.removeAt(i) : rows[i] = rows[i].asLent(text('to').isEmpty ? 'تیمێکی تر' : text('to'));
+        }
+      } else if (i < 0) {
+        rows.add(AttRosterEntry(
+          workerId: id,
+          name: text('name').isEmpty ? op.label.replaceFirst('جێگرەوە: ', '') : text('name'),
+          hasPhone: view['phone'] != false,
+          borrowedFrom: text('from').isEmpty ? 'تیمێکی تر' : text('from'),
+          replacesId: (p['p_replaces'] as num?)?.toInt(),
+          replacesName: view['replaces'] as String?,
+        ));
+      }
+    }
+    return rows;
+  }
 
   static Future<AttStatus?> status(String team, String shift) async {
     final today = ymd(ServerClock.now());
@@ -2086,7 +2188,23 @@ class AttendanceService {
         if (at != null) ...{'p_at': at.toUtc().toIso8601String(), 'p_trusted': trusted},
       },
     );
+    if ('$r' == 'ok') {
+      final now = at ?? ServerClock.now();
+      await OfflineCache.keep('sent/$team/$shift', {
+        'day': ymd(date ?? now),
+        'at': now.toIso8601String(),
+        'absent': absent,
+      }).catchError((Object _) {});
+    }
     return '$r';
+  }
+
+  /// 📶 ئەو لیستەی ئەمڕۆ لەم مۆبایلەوە گەیشت: (کات، ئامادەنەبووەکان). ئەگەر ئینتەرنێت یەکسەر دوای ناردن نەما،
+  /// دۆخی هەڵگیراو هێشتا دەڵێت «نەنێردراوە» و چاودێر وا دەزانێت دەبێت دووبارەی بکاتەوە.
+  static Future<(DateTime, List<int>)?> sentHere(String team, String shift) async {
+    final s = await OfflineCache.peek('sent/$team/$shift');
+    final at = s is Map && s['day'] == ymd(ServerClock.now()) ? DateTime.tryParse('${s['at']}') : null;
+    return at == null ? null : (at, [for (final x in (s as Map)['absent'] as List) (x as num).toInt()]);
   }
 
   static Future<String> requestAdd(
@@ -2140,6 +2258,19 @@ class AttendanceService {
   static Future<List<AttCorrection>> corrections({String? status = 'pending'}) async {
     final rows = await _db.rpc('corrections_list', params: {'p_status': status}) as List;
     return [for (final r in rows) AttCorrection.fromMap(Map<String, dynamic>.from(r as Map))];
+  }
+
+  /// ✏️ ئەم ڕۆژ و شەفتە: کێ داوای چاککردنی بۆ کراوە و چاوەڕێی سەرپەرشتیارە (ئەوانەی هێشتا لە مۆبایلەکەدانیش)
+  static Future<Set<int>> askedCorrections(String shift, DateTime date) async {
+    final day = ymd(date);
+    return {
+      for (final c in await corrections())
+        if (c.shift == shift && ymd(c.date) == day) c.workerId,
+      for (final op in await Outbox.list())
+        if (op.call case {'rpc': 'request_correction', 'params': {'p_worker': final num id, 'p_shift': final s, 'p_date': final d}}
+            when s == shift && d == day)
+          id.toInt(),
+    };
   }
 
   /// سەرپەرشتیار → 'ok' | 'forbidden' | 'not_found' | 'already' | 'closed'

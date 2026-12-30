@@ -282,7 +282,9 @@ class _DailyTabState extends State<_DailyTab> with AutomaticKeepAliveClientMixin
         absent: [for (final e in roster) if (e.present == false && !e.onLeave) e.name],
         leave: roster.where((e) => e.onLeave).length,
         started: roster.where((e) => e.startedAt != null).length,
-        mismatch: sub == null
+        replaced: [if (sub != null) for (final w in replacedButPresent(roster)) w.name],
+        // تەنها ئەگەر کرێکارانی ئەم تیمە خۆیان دوگمەی کار دادەگرن؛ ئەگەرنا هەمووان «جیاواز» دەبوون
+        mismatch: sub == null || !(FeatureService.current.value.selfAttendance || t.selfAttendance)
             ? 0
             : roster
                 .where((w) =>
@@ -447,6 +449,7 @@ class _ShiftRow {
     required this.leave,
     required this.started,
     required this.mismatch,
+    required this.replaced,
     required this.onTap,
     this.onMap,
     this.rest = false,
@@ -458,7 +461,9 @@ class _ShiftRow {
   final bool evening;
   final AttSubmission? sub;
   final int total, leave, started, mismatch;
-  final List<String> absent;
+
+  /// ناوی ئامادەنەبووەکان، و ئەوانەی جێگرەوەیان هەیە بەڵام «ئامادە» تۆمار کراون
+  final List<String> absent, replaced;
   final VoidCallback onTap;
   final VoidCallback? onMap;
 }
@@ -612,6 +617,19 @@ class _DailyTeamCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: AppColors.fg(attRed), fontSize: AppText.sm, fontWeight: FontWeight.w700)),
+            ),
+          ],
+          // 🔁 ڕۆژەکە بۆ هەردووکیان دەژمێردرێت: زۆربەی کات لەبیرکراوە نەهاتووەکە نیشانە بکرێت
+          if (r.replaced.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 42),
+              child: Text(
+                  '${r.replaced.length == 1 ? 'جێگرەوەی هەیە، بەڵام ئامادە تۆمار کراوە' : 'جێگرەوەیان هەیە، بەڵام ئامادە تۆمار کراون'}: '
+                  '${r.replaced.join('، ')}',
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.fg(attOrange), fontSize: AppText.sm, fontWeight: FontWeight.w700)),
             ),
           ],
           if (sent && (r.sub!.submittedBy.isNotEmpty || r.onMap != null || r.mismatch > 0))

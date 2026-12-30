@@ -97,6 +97,16 @@ class OfflineCache {
     return raw == null ? null : (jsonDecode(raw) as Map)['data'];
   }
 
+  /// 📝 شتێکی خودی ئەپەکە، نەک وەڵامی سێرڤەر (بۆ نموونە نیشانە نەنێردراوەکان): [peek] دەیخوێنێتەوە،
+  /// null دەیسڕێتەوە، و لە کاتی چوونەدەرەوەدا لەگەڵ ئەوانی تر لادەچێت
+  static Future<void> keep(String key, Object? data) async {
+    final k = _key(key);
+    final p = await SharedPreferences.getInstance();
+    data == null
+        ? await p.remove(k)
+        : await p.setString(k, jsonEncode({'at': DateTime.now().toIso8601String(), 'data': data}));
+  }
+
   /// [network] لە سێرڤەر وەردەگرێت (JSON: List/Map/String/num)؛ سەرکەوتوو ← هەڵدەگیرێت.
   /// بێ ئینتەرنێت ← یەکسەر دوایین وەشانی هەڵگیراو؛ ئەگەر نەبوو هەڵەکە دەگەڕێتەوە.
   static Future<dynamic> fetch(String key, Future<dynamic> Function() network,
@@ -232,6 +242,16 @@ class OfflineQueue {
     final r = _lock.then((_) => fn());
     _lock = r.then((_) {}, onError: (_) {});
     return r;
+  }
+
+  /// تەنها بۆ تاقیکردنەوە: وەک کردنەوەی نوێی ئەپەکە (قوفڵی تاقیکردنەوەی پێشوو هەرگیز ناکرێتەوە)
+  @visibleForTesting
+  static void debugRestart() {
+    _lock = Future.value();
+    _timer?.cancel();
+    _timer = null;
+    _flushing = false;
+    pending.value = 0;
   }
 
   static bool _same(PendingSubmission a, PendingSubmission b) =>
