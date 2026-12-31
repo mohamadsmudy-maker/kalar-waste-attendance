@@ -88,6 +88,8 @@ class _HomeBarState extends State<HomeBar> {
 
   void _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return;
+    // لیستی مێنیوی ☰ ـیش لە هەمان Scaffold دایە: کردنەوەی نابێت سەرپەڕەکە بکاتەوە بە شەفاف
+    if (n.context?.findAncestorWidgetOfExactType<HomeBody>() == null) return;
     final moved = n.metrics.pixels > 6, past = n.metrics.pixels > 190;
     if (mounted && (moved != _moved || past != _past)) {
       setState(() {

@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/attendance_screen.dart';
 import 'package:kalar_waste_attendance/screens/supervisor_home.dart';
 import 'package:kalar_waste_attendance/screens/vehicle_swap_screen.dart';
+import 'package:kalar_waste_attendance/screens/worker/worker_home.dart' show MyToday;
+import 'package:kalar_waste_attendance/widgets/home_kit.dart' show HomeTone;
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/duty_service.dart';
 import 'package:kalar_waste_attendance/services/features.dart';
@@ -199,6 +201,30 @@ void main() {
     expect(find.text('کارمەندی یەکەم'), findsOneWidget);
     await close(t);
     await t.runAsync(DutyService.instance.resetForTest);
+  });
+
+  testWidgets('recorded as present but not started: the logo is orange like the button, not a green tick', (t) async {
+    final today = MyToday.loader;
+    addTearDown(() => MyToday.loader = today);
+    FeatureService.current.value = const Features({'supervisor_duty_first': true});
+    Color ring() =>
+        ((t.widget<AnimatedContainer>(find.byKey(const Key('home-medal'))).decoration! as BoxDecoration).border! as Border).top.color;
+
+    MyToday.loader = () async => const [TodayStatus(shift: 'morning', shiftName: 'بەیانیان', status: 'present')];
+    await open(t);
+    expect(find.text('ئامادەبوونت تۆمار کراوە'), findsOneWidget);
+    expect(find.byKey(const Key('duty-start')), findsOneWidget);
+    expect((ring(), find.byKey(const Key('home-done')).evaluate().length), (HomeTone.go, 0));
+    await close(t);
+
+    // کەسێکی تر بە مۆبایلی خۆی دەستی بۆ پێ کردووە: هیچی لێ ناوێت
+    MyToday.loader = () async => [
+          TodayStatus(
+              shift: 'morning', shiftName: 'بەیانیان', status: 'present', startedBy: 'کەسێک', startedAt: ServerClock.now()),
+        ];
+    await open(t);
+    expect((ring(), find.byKey(const Key('home-done')).evaluate().length), (HomeTone.ok, 1));
+    await close(t);
   });
 
   testWidgets('a small phone with 200% text and two shifts', (t) async {

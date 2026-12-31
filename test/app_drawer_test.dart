@@ -10,6 +10,7 @@ import 'package:kalar_waste_attendance/services/app_settings.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/duty_review.dart';
 import 'package:kalar_waste_attendance/services/features.dart';
+import 'package:kalar_waste_attendance/theme.dart';
 import 'package:kalar_waste_attendance/widgets/identity_qr.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -25,8 +26,8 @@ void main() {
     }
   }
 
-  Future<void> show(WidgetTester t, Widget home) async {
-    t.view.physicalSize = const Size(400, 860);
+  Future<void> show(WidgetTester t, Widget home, {double height = 860}) async {
+    t.view.physicalSize = Size(400, height);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(MaterialApp(home: home));
@@ -156,6 +157,30 @@ void main() {
     expect(find.text('چوونەدەرەوە؟'), findsOneWidget);
     await t.tap(find.text('نەخێر'));
     await settle(t);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 30));
+  });
+
+  testWidgets('opening the menu on a scrolled page does not make the bar transparent over the cards', (t) async {
+    await show(
+      t,
+      const WorkerHome(me: AppUser(id: 'w', role: 'worker', workerId: 1, workerName: 'دانا', workerTeamName: 'سەر جادە')),
+      height: 240,
+    );
+    Color bar() => t.widget<AppBar>(find.byType(AppBar)).backgroundColor!;
+    expect(bar(), Colors.transparent);
+    await t.drag(find.byType(SingleChildScrollView).first, const Offset(0, -260));
+    await settle(t);
+    expect(bar(), AppColors.emblemDeep);
+    expect(t.state<ScrollableState>(find.byType(Scrollable).first).position.pixels, greaterThan(190));
+    await open(t);
+    expect(bar(), AppColors.emblemDeep);
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('دانا')), findsOneWidget);
+    await back(t);
+    expect(bar(), AppColors.emblemDeep);
+    await t.drag(find.byType(SingleChildScrollView).first, const Offset(0, 400));
+    await settle(t);
+    expect(bar(), Colors.transparent, reason: 'back at the top');
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 30));
   });

@@ -1516,8 +1516,20 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
     return ([..._mine]..sort((a, b) => wait(a).compareTo(wait(b)))).firstOrNull;
   }
 
+  /// ئامادەبوونی لەلایەن کەسێکی ترەوە تۆمار کراوە، بەڵام ئێستا کاتی کارە و خۆی دەستی پێ نەکردووە
+  bool _onlyRecorded(bool on, WorkerShift? closed) {
+    if (on || closed != null) return false;
+    final s = _shown(on, closed), t = s == null ? null : _statusOf(s.key);
+    return t?.status == 'present' &&
+        t!.startedBy.isEmpty &&
+        !_duty.doneToday(s!.key) &&
+        _shiftProgress(s, ServerClock.now()) != null;
+  }
+
+  /// پرتەقاڵی = دوگمەکە چاوەڕێی ئەوە، سەوز = هیچی لێ ناوێت
   Color _ring(bool on, WorkerShift? closed) {
     if (on) return HomeTone.ok;
+    if (_onlyRecorded(on, closed)) return HomeTone.go;
     final s = _shown(on, closed), t = s == null ? null : _statusOf(s.key);
     if (t?.status == 'present' || (s != null && _duty.doneToday(s.key))) return HomeTone.ok;
     if (t?.status == 'leave') return HomeTone.leave;
@@ -1553,6 +1565,8 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
             ? 'ئەمڕۆ تەواو بوو'
             : w != null
             ? 'تا ${attClock(w.until)} دەست پێ بکە'
+            : _onlyRecorded(on, closed)
+            ? 'ئامادەبوونت تۆمار کراوە'
             : wait == null
             ? 'ئێستا کاتی کارە'
             : 'دەست پێدەکات دوای ${attDuration(Duration(minutes: wait))}',
