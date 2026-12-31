@@ -58,8 +58,6 @@ flutter:
     - assets/images/logo_paper_mark.png
     - assets/images/logo_on_green.png
     - assets/images/logo_full.png
-    # 🏅 بازنەی «لە کاردام» (lib/screens/worker/worker_home.dart)
-    - assets/images/logo_badge.webp
     - assets/images/splash_emblem.webp
     - assets/images/splash_pieces.webp
     # 🤖 MobileFaceNet بۆ بەراوردی ڕووخسار (BSD-3 — assets/models/LICENSE-mobilefacenet.txt)

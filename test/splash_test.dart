@@ -29,7 +29,7 @@ void main() {
   test('every leaf opens on its own, the same on both sides', () {
     for (final side in const ['L', 'R']) {
       final own = splashLeaves.keys.where((k) => k.startsWith('leaf$side')).toList();
-      expect(own, hasLength(14), reason: '14 leaves on $side');
+      expect(own, hasLength(16), reason: '16 leaves on $side');
       expect(own.every(splashPieces.containsKey), isTrue);
     }
   });

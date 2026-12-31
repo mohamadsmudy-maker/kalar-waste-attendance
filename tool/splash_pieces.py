@@ -3,7 +3,7 @@
 
     python3 tool/splash_pieces.py
 
-سەرچاوە: tool/logo/metal.jpg
+سەرچاوە: tool/logo/metal.png (زێڕینی 3D، شەفاف)
 دەردەچێت: assets/images/splash_pieces.webp و lib/widgets/splash_pieces.g.dart
 لۆگۆ وەستاوەکان: tool/logo_assets.py — ئایکۆنەکان: tool/app_icons.py
 پێویستە: numpy, opencv-python, pillow, scipy
@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ROOT / 'tool/logo'
 PAD = 16  # شوێنی سێبەر
 C, SIZE = 511.5, 1024  # ناوەڕاستی بازنەکە و قەبارەی وێنەکە
+LEAVES = 16  # گەڵاکانی هەر لایەک
 
 CROSS = (511.6, 742.2)  # یەکتربڕینی دەسکی خاکەناز و گسکەکە
 # ناوەڕاستی دەسک و چڵەکان، لە ئامرازەکەوە بۆ لووتکە (نزیکەیی: دواتر لەسەر وێنەکە وردتر دەکرێنەوە).
@@ -33,22 +34,12 @@ LAYERS = ['ring', 'keep', 'merlon', 'beams', 'tower', 'gate', 'leaf', 'stem', 'b
 
 
 def cut():
-    """زێڕ و گەڵاکان لە سەوزی پشتەوە جیا دەکاتەوە.
-
-    ← (وێنەکە، ڕوونی 0..1، نیوەتیرەی بازنەکە)
-    """
-    a = np.asarray(Image.open(SOURCES / 'metal.jpg').convert('RGB')).astype(np.float32)
-    assert a.shape[:2] == (SIZE, SIZE), 'سنوورەکانی خوارەوە بۆ ئەم قەبارەیەن'
+    """← (ڕەنگەکان، ڕوونی 0..1، نیوەتیرەی بازنەکە)"""
+    im = np.asarray(Image.open(SOURCES / 'metal.png').convert('RGBA')).astype(np.float32)
+    assert im.shape[:2] == (SIZE, SIZE), 'سنوورەکانی خوارەوە بۆ ئەم قەبارەیەن'
     yy, xx = np.mgrid[0:SIZE, 0:SIZE].astype(np.float32)
-    # سەوزی پشتەوە لە هەموو شوێنێک یەک نییە: لە شوێنە چۆڵەکانەوە دەخەمڵێنرێت (سووری زۆر کەمە)
-    red = a[..., 0]
-    empty = (cv2.dilate((red > 45).astype(np.uint8), np.ones((23, 23))) == 0).astype(np.float32)
-    back = cv2.GaussianBlur(red * empty, (0, 0), 28) / np.maximum(cv2.GaussianBlur(empty, (0, 0), 28), 1e-4)
-    al = np.clip((red - back - 18) / 55, 0, 1)
-    away = np.hypot(xx - C, yy - C)
-    r = float(away[(al > .5) & (away < 495)].max())
-    al *= np.clip(r + 1.5 - away, 0, 1)
-    return a, al, r
+    al = im[..., 3] / 255
+    return im[..., :3], al, float(np.hypot(xx - C, yy - C)[al > .5].max())
 
 
 def branch_line(al, guide):
@@ -156,7 +147,7 @@ def split(a, al, r):
     green = rest & (cv2.GaussianBlur(a[..., 1] - a[..., 0], (0, 0), 1.) > 0) & (away < r - 24)
     _, lab, st, ce = blobs(green, 4)
     bodies = [i for i in range(1, len(st)) if st[i, 4] > 900]
-    assert len(bodies) == 28, ('١٤ گەڵا لە هەر لایەک', len(bodies))
+    assert len(bodies) == 2 * LEAVES, ('گەڵاکان', len(bodies))
     leaves = {}
     body = np.zeros(on.shape, np.int32)
     for k, i in enumerate(bodies, 1):
@@ -164,7 +155,7 @@ def split(a, al, r):
         body[(whole > 0) & free & (body == 0)] = k
     # کلکی گەڵاکان: ئەوەی لە نێوان گەڵا و چڵەکەدا ماوەتەوە
     n, lab, st, _ = blobs(free & (body == 0) & (yy < 760))
-    grown = {k: cv2.dilate((body == k).astype(np.uint8), np.ones((3, 3))) > 0 for k in range(1, 29)}
+    grown = {k: cv2.dilate((body == k).astype(np.uint8), np.ones((3, 3))) > 0 for k in range(1, 2 * LEAVES + 1)}
     for j in range(1, n):
         if st[j, 4] > 700:
             continue
@@ -179,7 +170,7 @@ def split(a, al, r):
         line, _, x = lines[tag]
         line = line[x + HANDLE:]
         mine = []
-        for k in range(1, 29):
+        for k in range(1, 2 * LEAVES + 1):
             m = body == k
             if (ce[bodies[k - 1]][0] < C) != (tag == 'L'):
                 continue
@@ -261,17 +252,15 @@ def sprites(a, al, name, cover, lines, edge):
     lut = np.zeros(lab.max() + 1, np.int32)
     lut[lab[idx > 0]] = idx[idx > 0]
     idx = np.where((dist <= np.where(edge < 5, 1.5, 3.5)) & (drawn == 0), lut[lab], idx)
-    al = np.where((idx > 0) | (drawn > 0), al, 0).astype(np.float32)
+    every, al = al, np.where((idx > 0) | (drawn > 0), al, 0).astype(np.float32)
 
-    # ڕەنگی خۆی، بێ سەوزی پشتەوە لە لێوارەکاندا
-    back = np.median(a[(al == 0) & (cv2.dilate((al > 0).astype(np.uint8), np.ones((25, 25))) == 0)], 0)
-    clean = np.clip((a - (1 - al[..., None]) * back) / np.maximum(al[..., None], 1e-3), 0, 255)
+    # پیکسڵە زۆر کاڵەکانی لێوار ڕەنگی نزیکترین شوێنی پڕ وەردەگرن
     full = al > .97
     _, lab = cv2.distanceTransformWithLabels((~full).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
     first = np.zeros((lab.max() + 1, 3), np.float32)
     first[lab[full]] = a[full]
     k = np.clip((al - .15) / .35, 0, 1)[..., None]
-    col = (k * clean + (1 - k) * first[lab]).astype(np.float32)
+    col = (k * a + (1 - k) * first[lab]).astype(np.float32)
 
     # لە لکانەکاندا ئەوەی ژێرەوە ٤ پیکسڵ دەچێتە ژێر ئەوەی سەرەوە و بڕینەکان نەرمن:
     # نە درز دەکەوێت و نە لێواری زبر دەردەکەوێت
@@ -297,6 +286,11 @@ def sprites(a, al, name, cover, lines, edge):
     for nm, v in cover.items():
         alphas[nm] = al * v
     names += list(cover)
+    # ئەو پیکسڵانەی لێواری چڵەکان کە هیچ پارچەیەک نەیگرتوونەتەوە: بۆ ئەوەی لە هەمووان نزیکترە، تا لۆگۆ تەواوەکە کونی تێدا نەبێت
+    lost = every - (1 - np.prod([1 - v for v in alphas.values()], 0)) > .08
+    owner = np.argmax([cv2.GaussianBlur(v, (0, 0), 1.5) for v in alphas.values()], 0)
+    for i, nm in enumerate(alphas):
+        alphas[nm] = np.where(lost & (owner == i), every, alphas[nm]).astype(np.float32)
     colors = {}
     hole, hcol, hal = hidden_handle(col, al, *lines['L'])
     colors['broom'] = np.where(hole[..., None], hcol, col)
@@ -305,13 +299,13 @@ def sprites(a, al, name, cover, lines, edge):
     # سێبەری نەرم: کۆی هەمووی دابەش دەکرێت، تا لە لکانەکاندا دوو هێندە تاریک نەبێت
     move = np.float32([[1, 0, 2], [0, 1, 5]])
     soft = {nm: cv2.GaussianBlur(cv2.warpAffine(v, move, (SIZE, SIZE)), (0, 0), 4) for nm, v in alphas.items()}
-    whole = cv2.GaussianBlur(cv2.warpAffine(al, move, (SIZE, SIZE)), (0, 0), 4)
+    whole = cv2.GaussianBlur(cv2.warpAffine(every, move, (SIZE, SIZE)), (0, 0), 4)
     share = whole / np.maximum(sum(soft.values()), 1e-4)
 
     out = {}
     for nm in names:
         pa, pc = alphas[nm], colors.get(nm, col)
-        shade = soft[nm] * np.minimum(share, 1) * .55 * np.where(pa > 0, 1, 1 - al)  # نەکەوێتە سەر دراوسێکانی
+        shade = soft[nm] * np.minimum(share, 1) * .55 * np.where(pa > 0, 1, 1 - every)  # نەکەوێتە سەر دراوسێکانی
         oa = pa + shade * (1 - pa)
         big = np.zeros((SIZE + 2 * PAD, SIZE + 2 * PAD, 4), np.float32)
         big[PAD:-PAD, PAD:-PAD, :3] = pc * (pa / np.maximum(oa, 1e-4))[..., None]

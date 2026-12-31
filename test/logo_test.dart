@@ -53,4 +53,19 @@ void main() {
     expect(green, own);
     image.dispose();
   });
+
+  // ئەندرۆید 13+: «ئایکۆنە ڕەنگکراوەکان». فایلێکی کەم build ـەکە دەشکێنێت، نەک تاقیکردنەوەکان
+  test('the Android icon has every layer, on every screen density', () async {
+    const res = 'android/app/src/main/res';
+    final icon = File('$res/mipmap-anydpi-v26/ic_launcher.xml').readAsStringSync();
+    for (final layer in const ['foreground', 'monochrome']) {
+      expect(icon, contains('<$layer android:drawable="@mipmap/ic_launcher_$layer"/>'));
+      for (final (density, px) in const [('mdpi', 108), ('hdpi', 162), ('xhdpi', 216), ('xxhdpi', 324), ('xxxhdpi', 432)]) {
+        final bytes = File('$res/mipmap-$density/ic_launcher_$layer.png').readAsBytesSync();
+        final image = (await (await instantiateImageCodec(bytes)).getNextFrame()).image;
+        expect((image.width, image.height), (px, px), reason: '$layer $density');
+        image.dispose();
+      }
+    }
+  });
 }

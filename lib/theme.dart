@@ -432,10 +432,11 @@ class AppTheme {
 /// (tool/logo ← tool/logo_assets.py، tool/splash_pieces.py، tool/app_icons.py):
 ///   • شاشەی کردنەوە: زێڕینی 3D، پارچە بە پارچە ([SplashEmblem]؛ ئەگەر نەخوێنرایەوە: ئەم وێنەیە).
 ///     چاوەڕوانیی وێب نەخشی کاڵی هەیە: web/icons/boot_emblem.webp.
+///   • بازنەی «لە کاردام»ی کرێکار: هەمان مەدالیا.
 ///   • [white]: هێڵی سپی — نیشانەی ئاوی کاڵ لەسەر کارتە سەوزەکان.
 ///   • سەرپەڕەکان و چوونەژوورەوە: بێ ناو و بێ بازنە ([AppLogo]).
 ///   • PDF و باج: PdfLogo (services/admin_tools.dart).
-///   • ئایکۆنی ئەپ، ئاگادارکردنەوە و favicon: سپی بێ ناو، لەسەر سەوزی تۆخ.
+///   • ئایکۆنی ئەپ: سپیی 3D بێ ناو، لەسەر سەوزی تۆخ؛ ئاگادارکردنەوە و favicon: هەمان نەخشە، تەخت.
 class AppEmblem extends StatelessWidget {
   const AppEmblem({super.key, this.size = 120, this.white = false});
 

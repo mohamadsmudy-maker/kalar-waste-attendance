@@ -2313,7 +2313,7 @@ class _BigButton extends StatelessWidget {
             ? const CircularProgressIndicator(color: Colors.white)
             : badge
                 ? ClipOval(
-                    child: Image.asset('assets/images/logo_badge.webp',
+                    child: Image.asset('assets/images/splash_emblem.webp',
                         key: const Key('duty-badge'), width: 218, height: 218, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
                   )
                 : Padding(
