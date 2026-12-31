@@ -20,6 +20,8 @@ const autoNoticeGroups = <(String, IconData, List<AutoNoticeInfo>)>[
     ('idle', Icons.chair_alt_rounded, 'زۆر وەستان لە کاتی کاردا', 'کە لە یەک ڕۆژدا ئەم چەند جارە ماوەیەکی زۆر لە یەک شوێن وەستا', true),
     ('leave', Icons.beach_access_rounded, 'وەڵامی مۆڵەت', 'پەسەند کرا (سەوز) یان ڕەت کرایەوە (سوور)', false),
     ('list_late', Icons.assignment_late_rounded, 'چاودێر: لیست نەنێردراوە', 'کاتی ناردنی لیست تەواو بوو و نەینارد', true),
+    ('moved', Icons.swap_horiz_rounded, 'چاودێر: کرێکارێکی چوو بۆ تیمێکی تر',
+        'کە کابیسە یان تیمێکی تر کرێکارێکی بۆ ئەو ڕۆژە برد، یان گەڕاندییەوە', false),
     ('not_started', Icons.hourglass_bottom_rounded, 'چاودێر: هێشتا دەستیان پێ نەکردووە',
         'قۆناغی 2: پێش داخستنی دوگمەکە، ناوی ئەوانەی دەستیان بە کار نەکردووە', true),
     ('holds', Icons.wifi_off_rounded, 'سەرپەرشتیار: شەفتێک ڕاگیرا',

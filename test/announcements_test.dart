@@ -160,7 +160,7 @@ void main() {
     await tester.pump();
     bool on(String t) =>
         tester.widget<SwitchListTile>(find.descendant(of: find.byKey(ValueKey('auto-$t')), matching: find.byType(SwitchListTile))).value;
-    expect(find.byType(SwitchListTile), findsNWidgets(17));
+    expect(find.byType(SwitchListTile), findsNWidgets(18));
     expect(on('absent'), isTrue);
     await tester.tap(find.byKey(const ValueKey('auto-absent')));
     await tester.pump();

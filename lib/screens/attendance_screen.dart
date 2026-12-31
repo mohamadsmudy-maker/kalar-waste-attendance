@@ -275,6 +275,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   void dispose() {
     if (_notices) WorkerNotices.stop();
     OfflineQueue.lastResult.removeListener(_onQueuedSent);
+    PushService.received.removeListener(_onPush);
     DutyService.instance.removeListener(_onDuty);
     _live?.cancel();
     _calmTimer?.cancel();
@@ -298,6 +299,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   void onRefreshAll() {
     if (widget.testData != null || _loading || _sending || _moving || _modalOpen) return;
     _teams == null ? _init() : _load();
+  }
+
+  /// 🔔 پەیامێک گەیشت (بۆ نموونە کابیسە کرێکارێکی ئەم تیمەی برد): لیستەکە یەکسەر نوێ دەبێتەوە، نیشانەکان دەمێننەوە
+  void _onPush() {
+    if (mounted) onRefreshAll();
   }
 
   /// ئامادەنەبوونێکی دواخراو (بێ ئینتەرنێت) ئێستا نێردرا
@@ -340,6 +346,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       }
     }
     OfflineQueue.lastResult.addListener(_onQueuedSent);
+    if (!widget.adminMode && !_pastDay) PushService.received.addListener(_onPush);
     DutyService.instance.addListener(_onDuty);
     unawaited(OfflineQueue.flush());
     if (widget.testData == null && !_pastDay) {
@@ -1683,7 +1690,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       if (r == 'ok' || r == 'queued') {
         // ئەوەی جێگرەوەی بۆ دانرا ئامادەنەبووە؛ لە ڕۆژی پشوودا جێگرەوەکە خۆی هاتووە
         if (replaces != null && !_absent.contains(replaces)) _mark([replaces], absent: true);
-        if (_invert) _mark([who.workerId], absent: false);
+        // کە دەبرێت، لێرە کار دەکات: «ئامادەنەبوو»ی لیستی تیمی خۆی نابێت لێرە بمێنێتەوە
+        if (_invert || who.marked == false) _mark([who.workerId], absent: false);
       }
       await _afterAssign(r, '${who.name} وەک جێگرەوە${replaced == null ? '' : ' لە شوێنی ${replaced.name}'} دانرا ✅');
       if (r == 'ok' && mounted && _dirty) {
@@ -3892,12 +3900,9 @@ class _SubstituteSheetState extends State<_SubstituteSheet> {
     setState(() => _error = false);
     try {
       final l = await widget.loader();
-      // ئەوانەی ئەمڕۆ هاتوون سەرەتا
-      l.sort(
-        (a, b) => (a.startedAt == null ? 1 : 0).compareTo(
-          b.startedAt == null ? 1 : 0,
-        ),
-      );
+      // ئەوانەی ئەمڕۆ هاتوون سەرەتا؛ ئەوانەی تیمی خۆیان وەک نەهاتوو ناردوونی لە کۆتاییدا
+      int rank(AvailableWorker w) => w.startedAt != null || w.marked == true ? 0 : w.marked == null ? 1 : 2;
+      l.sort((a, b) => rank(a).compareTo(rank(b)));
       if (mounted) setState(() => _list = l);
     } catch (e) {
       debugPrint('⚠️ available workers: $e');
@@ -3999,7 +4004,10 @@ class _SubstituteSheetState extends State<_SubstituteSheet> {
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
-              const AppWindowNote('مووچەی خۆی وەردەگرێت و سبەی دەگەڕێتەوە بۆ تیمی خۆی.'),
+              const AppWindowNote(
+                'بۆ ئەم ڕۆژە لە لیستی ئەم تیمەدا هەژمار دەکرێت، با چاودێرەکەی لیستی خۆی ناردبێتیش. چاودێرەکەی خۆکار ئاگادار دەکرێتەوە. '
+                'مووچەی خۆی وەردەگرێت و سبەی دەگەڕێتەوە بۆ تیمی خۆی.',
+              ),
               const SizedBox(height: 12),
               if (only == null && (widget.missing.isNotEmpty || widget.others.isNotEmpty)) _forWhom(),
               TextField(
@@ -4044,10 +4052,18 @@ class _SubstituteSheetState extends State<_SubstituteSheet> {
                     margin: const EdgeInsets.symmetric(vertical: 3),
                     child: ListTile(
                       leading: Icon(
-                        w.startedAt != null
+                        w.startedAt != null || w.marked == true
                             ? Icons.check_circle_rounded
+                            : w.marked == false
+                            ? Icons.person_off_rounded
                             : Icons.person_rounded,
-                        color: AppColors.fg(w.startedAt != null ? attGreen : AppColors.muted),
+                        color: AppColors.fg(
+                          w.startedAt != null || w.marked == true
+                              ? attGreen
+                              : w.marked == false
+                              ? attOrange
+                              : AppColors.muted,
+                        ),
                       ),
                       title: Text(
                         w.name,
@@ -4057,7 +4073,9 @@ class _SubstituteSheetState extends State<_SubstituteSheet> {
                         [
                           w.teamName,
                           if (w.startedAt != null)
-                            'ئەمڕۆ هاتووە ${attClock(w.startedAt!)}',
+                            'ئەمڕۆ هاتووە ${attClock(w.startedAt!)}'
+                          else if (w.marked != null)
+                            w.marked! ? 'لە لیستی چاودێرەکەیدا ئامادەیە' : 'چاودێرەکەی وەک نەهاتوو ناردوویەتی',
                           if (!w.hasPhone) 'بێ مۆبایل',
                         ].join(' • '),
                       ),

@@ -419,6 +419,7 @@ class AvailableWorker {
     this.teamName = '',
     this.hasPhone = true,
     this.startedAt,
+    this.marked,
   });
 
   final int workerId;
@@ -426,6 +427,9 @@ class AvailableWorker {
   final String team;
   final String teamName;
   final bool hasPhone;
+
+  /// لە لیستە نێردراوەکەی تیمی خۆیدا: ئامادە / ئامادەنەبوو (null = هێشتا نەنێردراوە)
+  final bool? marked;
 
   /// ئەمڕۆ دەوامی دەست پێکردووە (واتە هاتووە)
   final DateTime? startedAt;
@@ -437,6 +441,7 @@ class AvailableWorker {
     teamName: '${m['team_name'] ?? m['team'] ?? ''}',
     hasPhone: m['has_phone'] != false,
     startedAt: DateTime.tryParse('${m['started_at'] ?? ''}')?.toLocal(),
+    marked: m['marked'] as bool?,
   );
 }
 

@@ -22,6 +22,7 @@ import 'package:kalar_waste_attendance/services/features.dart';
 import 'package:kalar_waste_attendance/services/offline_cache.dart';
 import 'package:kalar_waste_attendance/services/offline_http.dart';
 import 'package:kalar_waste_attendance/services/outbox.dart';
+import 'package:kalar_waste_attendance/services/push_service.dart';
 import 'package:kalar_waste_attendance/services/server_clock.dart';
 import 'package:kalar_waste_attendance/widgets/refresh_bus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -66,8 +67,9 @@ class _Server {
   static String teamOf(int id) => people.entries.firstWhere((t) => t.value.containsKey(id)).key;
 
   List<Map<String, dynamic>> roster(String team, String shift) {
-    final absent = sent['$day/$team/$shift']?.$1;
     Map<String, dynamic> row(int id, {String? from, String? to}) {
+      // جێگرەوە: تا ئەم لیستە دەنێردرێت، ئەوەی لیستی تیمی خۆی وتوویەتی لەگەڵیدا دێت
+      final absent = (sent['$day/$team/$shift'] ?? (from == null ? null : sent['$day/${teamOf(id)}/$shift']))?.$1;
       final m = moves.entries.where((e) => e.value.worker == id && (e.value.shift ?? shift) == shift).firstOrNull;
       return {
         'worker_id': id,
@@ -129,7 +131,14 @@ class _Server {
           for (final t in people.keys)
             if (t != p['p_to_team'])
               for (final e in people[t]!.entries)
-                {'worker_id': e.key, 'name': e.value, 'team': t, 'team_name': teamNames[t], 'has_phone': false},
+                {
+                  'worker_id': e.key,
+                  'name': e.value,
+                  'team': t,
+                  'team_name': teamNames[t],
+                  'has_phone': false,
+                  'marked': switch (sent['$day/$t/$shift']?.$1) { null => null, final a => !a.contains(e.key) },
+                },
         ],
       'rpc/day_status' => {
           'date': day,
@@ -458,6 +467,35 @@ void main() {
       expect(server.moves, isEmpty);
       expect(bar(0), findsOneWidget);
       expect(find.text('هێمن'), findsNothing);
+      await close(t);
+    });
+
+    testWidgets('his own supervisor already sent the list: he can still be taken, and works here', (t) async {
+      server.sent['${server.day}/bazar/morning'] = (<dynamic>[11], 'چاودێری بازاڕ');
+      await openApp(t);
+      await t.tap(find.text('زیادکردنی جێگرەوە لە تیمێکی تر'));
+      await settle(t, 4);
+      expect(find.textContaining('لە لیستی چاودێرەکەیدا ئامادەیە'), findsOneWidget);
+      expect(find.textContaining('چاودێرەکەی وەک نەهاتوو ناردوویەتی'), findsOneWidget);
+      expect(find.textContaining('چاودێرەکەی خۆکار ئاگادار دەکرێتەوە'), findsOneWidget);
+      expect(t.getTopLeft(find.text('بەختیار')).dy, lessThan(t.getTopLeft(find.text('هێمن')).dy), reason: 'those who came first');
+      await t.tap(find.byKey(const Key('sub-for-nobody')));
+      await settle(t, 2);
+      await t.tap(find.text('هێمن')); // لەوێ نەهاتوو بوو، بەڵام ئێستا لێرەیە
+      await settle(t);
+      expect(server.moves.values.single.worker, 11);
+      expect(bar(0, 6), findsOneWidget, reason: 'not absent here');
+      await close(t);
+    });
+
+    testWidgets('a worker is taken by another team: a push refreshes the list and keeps the marks', (t) async {
+      await openApp(t);
+      await tapName(t, 'کەریم');
+      server.moves[7] = (worker: 3, to: 'bazar', replaces: null, shift: 'morning');
+      PushService.received.value++;
+      await settle(t);
+      expect(find.text('چووەتە لای ناوبازاڕ'), findsOneWidget);
+      expect(bar(1, 4), findsOneWidget);
       await close(t);
     });
 
