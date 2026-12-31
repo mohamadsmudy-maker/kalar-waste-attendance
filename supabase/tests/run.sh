@@ -51,3 +51,4 @@ run -f supabase/tests/52_readiness_links_test.sql
 run -f supabase/tests/53_roster_replaces_id_test.sql
 run -f supabase/tests/54_street_substitutes_test.sql
 run -f supabase/tests/55_moved_notice_test.sql
+run -f supabase/tests/56_one_start_test.sql

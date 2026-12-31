@@ -77,7 +77,7 @@ class DutyPosted {
 class DutyRefusal {
   const DutyRefusal({required this.reason, required this.at, this.shift = ''});
 
-  /// late | hours | no_hours | too_old | phase1 | other_session | error
+  /// late | again | hours | no_hours | too_old | phase1 | other_session | error
   final String reason;
   final DateTime at;
   final String shift;
@@ -182,7 +182,7 @@ class DutyService extends ChangeNotifier {
   bool get _detailedOn => detailed && _f.detailedTracking && _f.locationTracking;
   DateTime? _lastFixAt;
   bool _flushing = false;
-  bool _restored = false;
+  bool _restored = false, _loaded = false;
   bool _needFix = false;
   bool _improving = false; // چاوەڕێی خوێندنەوەیەکی وردترە
 
@@ -301,6 +301,7 @@ class DutyService extends ChangeNotifier {
       _checks = [];
     }
     _workerId = p.getInt(_kWorker);
+    _loaded = true;
     notifyListeners();
     if (active) {
       if (_autoEndAt != null && ServerClock.now().isAfter(_autoEndAt!)) {
@@ -472,6 +473,9 @@ class DutyService extends ChangeNotifier {
   /// ئایا ئەم شەفتە ئەمڕۆ لەم مۆبایلەوە تەواو کراوە؟
   bool doneToday(String shift) => doneOn(ServerClock.now(), shift);
 
+  /// ...و لەلایەن هەمان کەسەوە (مۆبایلێک کە دوو کارمەند بەکاری دەهێنن)
+  bool doneTodayBy(int? worker, String shift) => (_workerId == null || _workerId == worker) && doneToday(shift);
+
   /// ...یان لەو ڕۆژەدا (شەفتی شەو: ڕۆژی دەستپێکردنەکەی)
   bool doneOn(DateTime date, String shift) {
     final day = _day(date);
@@ -485,6 +489,19 @@ class DutyService extends ChangeNotifier {
     final open = [for (final s in shifts) if (checkHours(s, now) == null) s];
     final left = [for (final s in open) if (!doneToday(s.key)) s];
     return left.isEmpty ? open : left;
+  }
+
+  /// 📱 سێرڤەر دەڵێت ئەمڕۆ لەم شەفتەدا دەستی پێ کردووە، بەڵام ئەم مۆبایلە هیچی لێ نازانێت: ئەپەکە سڕابووەوە.
+  /// سێرڤەر دەوامە کراوەکە دادەخات و ڕۆژەکە بە ئامادەنەبوو دەنووسێت. true = وای لێهات.
+  /// تا دۆخی هەڵگیراو نەخوێنرابێتەوە، یان شتێک مابێت بۆ ناردن، هیچ ناوترێت.
+  Future<bool> reportLeft(String shift) async {
+    if (!_loaded || active || _waiting || shift.isEmpty || doneToday(shift)) return false;
+    try {
+      return await rpc('duty_left', {'p_device': await DeviceId.get(), 'p_shift': shift}) == 'left';
+    } catch (e) {
+      debugPrint('⚠️ duty left: $e');
+      return false;
+    }
   }
 
   // ── دەستپێکردنی تۆمارنەکراو ────────────────────────────────────────
@@ -565,7 +582,7 @@ class DutyService extends ChangeNotifier {
       await _notifications.show(
         id: 10,
         title: '🚫 دەستپێکردنەکەت تۆمار نەکرا',
-        body: 'ئەپەکە بکەرەوە، هۆکارەکە ببینە و دووبارە دەست پێ بکە.',
+        body: 'ئەپەکە بکەرەوە و هۆکارەکە ببینە.',
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails('duty', 'دەستپێکردنی کار', importance: Importance.max, priority: Priority.high),
           iOS: DarwinNotificationDetails(presentSound: true),
@@ -1363,7 +1380,7 @@ class DutyService extends ChangeNotifier {
     _quiet = false;
     _checks = [];
     _workerId = null;
-    _restored = false;
+    _restored = _loaded = false;
     _refusedStarts.clear();
     _refusal = null;
     _blocked = 0;

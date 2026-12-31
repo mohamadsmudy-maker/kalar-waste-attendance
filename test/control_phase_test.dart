@@ -129,6 +129,7 @@ void main() {
     await openGroup(t);
     const titles = [
       'دوای کاتی خۆی = ئامادەنەبوو',
+      'تەنها یەک جار دەستپێکردن لە ڕۆژێکدا',
       'پاراستن لە وەستانی ئینتەرنێت یان سێرڤەر',
       'چاوەڕوانی بۆ مۆبایلی نوێ',
       'داخستنی خۆکاری دەوام',
@@ -151,7 +152,7 @@ void main() {
     // 🛟 ڕێژەکە تەنها لەگەڵ پاراستنەکەدا کار دەکات
     IconButton plus() => t.widget(find.ancestor(of: find.byTooltip('زیادکردن').last, matching: find.byType(IconButton)));
     expect(plus().onPressed, isNotNull);
-    await t.tap(find.text(titles[1]));
+    await t.tap(find.text('پاراستن لە وەستانی ئینتەرنێت یان سێرڤەر'));
     await t.pumpAndSettle();
     expect(plus().onPressed, isNull);
     expect(find.text('پاشەکەوتکردن'), findsWidgets);

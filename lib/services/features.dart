@@ -90,6 +90,8 @@ class Features {
     'pickup_qr': true,
     // ⏱ چاودێر تا دەوامی خۆی دەست پێ نەکات، لیستی ئامادەبوونی کرێکاران ناکرێتەوە (وەک ئەپی شۆفێر)
     'supervisor_duty_first': true,
+    // 🔁 ڕۆژی یەک جار: دەستپێکردنی دووەم نییە، و سڕینەوەی ئەپ لە کاتی کاردا = ئامادەنەبوو
+    'one_start': true,
   };
 
   bool on(String key) => (values[key] ?? defaults[key]) == true;
@@ -115,6 +117,9 @@ class Features {
   /// ⏰ دوای [lateMinutes] لە سەرەتای کار دوگمەکە دادەخرێت: ئەو کەسە ئامادەنەبووە، نەک «درەنگ»
   bool get lateIsAbsent => on('late_is_absent');
   int get lateMinutes => number('late_minutes').clamp(5, 240);
+
+  /// 🔁 کرێکار و شۆفێر بۆ هەر شەفتێک لە ڕۆژێکدا تەنها یەک جار دەست پێ دەکەن
+  bool get oneStart => on('one_start');
 
   /// 🔔 بیرخستنەوەی کرێکار: 15 خولەک پێش سەرەتای کار، و پێش داخستنی دوگمەکە
   bool get startReminders => on('start_reminders');

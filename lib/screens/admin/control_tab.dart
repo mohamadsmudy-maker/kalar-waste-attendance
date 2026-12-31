@@ -708,6 +708,10 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                           : 'کوژاوە: هەر کاتێک بێت دەتوانێت دەست پێ بکات، و تەنها وەک «درەنگ» لە «پێداچوونەوەی هاتن» دەردەکەوێت.',
                       Icons.timer_off_rounded),
                   _Sub(_number('late_minutes', 'چەند خولەک دوای سەرەتای کار', 'خولەک', 5, 240, step: 5)),
+                  _switch('one_start', 'تەنها یەک جار دەستپێکردن لە ڕۆژێکدا',
+                      'کرێکار و شۆفێر بۆ هەر شەفتێک یەک جار دەست پێ دەکەن. ئەوەی لە کاتی کاردا ئەپەکە بسڕێتەوە، بۆ ئەو ڕۆژە '
+                          'بە ئامادەنەبوو دەژمێردرێت.',
+                      Icons.looks_one_rounded),
                   _switch('outage_guard', 'پاراستن لە وەستانی ئینتەرنێت یان سێرڤەر',
                       'ئەگەر لە شەفتێکدا کەم کەس دەستیان پێ کردبوو، کەس خۆکار ئامادەنەبوو نابێت: ئاگادار دەکرێیتەوە و لە '
                           '«پێداچوونەوەی هاتن» خۆت دەڵێیت کێ هاتووە.',
@@ -728,7 +732,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       Icons.supervisor_account_rounded),
                   _Sub(_hint('ئاگادارکردنەوەی چاودێر لەوانەی هێشتا دەستیان پێ نەکردووە سویچی خۆی هەیە، لە بەشی «ئاگاداری» لە «خۆکار».')),
                 ], keys: const [
-                  'late_is_absent', 'outage_guard', 'new_phone_wait', 'auto_end', 'start_reminders', 'start_by_supervisor',
+                  'late_is_absent', 'one_start', 'outage_guard', 'new_phone_wait', 'auto_end', 'start_reminders', 'start_by_supervisor',
                 ]),
         _G(Icons.face_rounded, 'ناسینەوەی کرێکار', hint: 'سێلفی، ڕووخسار و GPS لە کاتی دەستپێکردنی کار', [
                   _switch('checkin_selfie', 'سێلفی لە کاتی دەستپێکردن', 'کرێکار پێش دەستپێکردنی کار وێنەی خۆی دەگرێت',

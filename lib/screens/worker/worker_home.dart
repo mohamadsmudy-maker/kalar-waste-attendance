@@ -864,6 +864,8 @@ class FaceRefGateState extends State<FaceRefGate> {
 String refusalText(DutyRefusal r) => switch (r.reason) {
       'late' => 'زیاتر لە ${FeatureService.current.value.lateMinutes} خولەک دوای سەرەتای کار بوو، بۆیە بە ئامادەنەبوو '
           'دەژمێردرێیت. ئەگەر هەڵەیە، پەیوەندی بە چاودێرەکەتەوە بکە.',
+      'again' => 'ئەمڕۆ پێشتر دەستت بە کار کردووە، و لە ڕۆژێکدا تەنها یەک جار دەکرێت. ئەگەر لە کاتی کاردا ئەپەکەت '
+          'سڕیبێتەوە، ئەمڕۆ بە ئامادەنەبوو دەژمێردرێیت. ئەگەر هەڵەیە، پەیوەندی بە چاودێرەکەتەوە بکە.',
       'hours' => 'لە دەرەوەی کاتی کار بوو. کاتی کارەکەت لەم پەڕەیەدا ببینە و لە کاتی خۆیدا دووبارە دەست پێ بکە.',
       'no_hours' => 'کاتی کاری ئەم شەفتە دیاری نەکراوە. پەیوەندی بە بەڕێوەبەرەوە بکە.',
       'too_old' => 'زیاتر لە 7 ڕۆژ بێ ئینتەرنێت مایەوە. پەیوەندی بە چاودێرەکەتەوە بکە.',
@@ -962,9 +964,38 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
     try {
       final r = await MyToday.loader();
       if (mounted) setState(() => _today = r);
+      if (await _lostDuty()) {
+        final now = await MyToday.loader();
+        if (mounted) setState(() => _today = now);
+      }
     } catch (e) {
       debugPrint('⚠️ duty today: $e');
     }
+  }
+
+  /// 🔁 ڕۆژی یەک جار (چاودێر نا: بۆ کردنەوەی لیستەکەی دەوامی دەوێت)
+  bool get _once =>
+      FeatureService.current.value.oneStart &&
+      widget.me.role == 'worker' &&
+      const {'worker', 'driver'}.contains(widget.me.workerJob);
+
+  /// لە سێرڤەر ئەمڕۆ بە مۆبایلی خۆی دەستی بەم شەفتە کردووە
+  bool _onServer(String shift) {
+    final t = _statusOf(shift), at = t?.startedAt, now = ServerClock.now();
+    return at != null && t!.startedBy.isEmpty && at.year == now.year && at.month == now.month && at.day == now.day;
+  }
+
+  /// ئەمڕۆ جارەکەی خۆی بەکارهێناوە: دوگمەکە نامێنێت
+  bool _used(String shift) => _once && !_duty.active && (_duty.doneTodayBy(widget.me.workerId, shift) || _onServer(shift));
+
+  /// ئەپەکە لە کاتی کاردا سڕابووەوە: بە سێرڤەر دەوترێت
+  Future<bool> _lostDuty() async {
+    var lost = false;
+    if (!_once) return lost;
+    for (final s in _mine) {
+      if (_onServer(s.key) && await _duty.reportLeft(s.key)) lost = true;
+    }
+    return lost;
   }
 
   /// «دووبارە بپشکنە»: لەوانەیە سەرپەرشتیار کاتەکەی گۆڕیبێت یان بە ئامادە نووسیبێتی
@@ -1015,7 +1046,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
   }
 
   /// ⏰ سنووری دەستپێکردنی ئەم شەفتە لە ئێستادا (null = سنووری نییە)
-  StartWindow? _window(WorkerShift s) => MyStarts.window(s, job: widget.me.workerJob);
+  StartWindow? _window(WorkerShift s) => _used(s.key) ? null : MyStarts.window(s, job: widget.me.workerJob);
   bool _late(WorkerShift s) => _window(s)?.closed(ServerClock.now()) ?? false;
 
   /// ئەو شەفتانەی ئێستا کاتیانە؛ یان تاکە شەفتەکەی.
@@ -1023,7 +1054,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
   List<WorkerShift> _shiftsNow() {
     final shifts = _mine;
     final open = _duty.openShifts(shifts);
-    final left = [for (final s in open) if (!_late(s)) s];
+    final left = [for (final s in open) if (!_late(s) && !_used(s.key)) s];
     if (left.isNotEmpty) return left;
     return open.isEmpty && shifts.length == 1 ? shifts : open;
   }
@@ -1058,6 +1089,10 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
     }
     shift ??= shifts.isEmpty ? const WorkerShift(key: '', name: 'کار') : null;
     if (shift == null || !mounted) return;
+    if (_used(shift.key)) {
+      attSnack(context, _onceText, ok: false);
+      return;
+    }
 
     // پێش کامێرا: ئایا ئێستا کاتی کارە، و کاتی دەستپێکردن ماوە؟
     final hours = DutyService.checkHours(shift, ServerClock.now());
@@ -1119,6 +1154,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
         if (!mounted) return;
         // سێرڤەر تۆماری نەکرد: دوگمەکە گەڕاوەتەوە و هۆکارەکە دەوترێت
         if (_duty.refusal case final no? when !_duty.active) {
+          if (no.reason == 'again') unawaited(_loadToday());
           await showDialog<void>(
             context: context,
             builder: (c) => AttAlert(
@@ -1292,7 +1328,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
           textDirection: TextDirection.rtl,
           child: AttAlert(
             title: const Text('کۆتایی کار؟'),
-            content: const Text('دوای ئەمە شوێنەکەت نانێردرێت.'),
+            content: Text('دوای ئەمە شوێنەکەت نانێردرێت.${_once ? ' ئەمڕۆ ناتوانیت دووبارە دەست پێ بکەیتەوە.' : ''}'),
             actions: [
               TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
               FilledButton(
@@ -1328,6 +1364,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
         endsAt: end,
         startedAt: _duty.startedAt,
         askPassword: FeatureService.current.value.leavePassword,
+        once: _once,
       ),
     );
     if (leave == null || !mounted) return;
@@ -1489,6 +1526,8 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
       child: Column(children: [
         if (on)
           _info(Icons.lock_outline_rounded, AppColors.brand, 'دەتوانیت مۆبایلەکە قفڵ بکەیت، ئەمە کێشە نییە.')
+        else if (_usedUp(on, closed))
+          _info(Icons.alarm_rounded, AppColors.brand, 'جاری داهاتوو لە کاتی خۆیدا دەست پێ بکە.')
         else if (closed != null)
           _info(Icons.alarm_rounded, AppColors.brand,
               'جاری داهاتوو لە کاتی خۆیدا دەست پێ بکە: تا ${f.lateMinutes} خولەک دوای سەرەتای کار.')
@@ -1518,6 +1557,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
     return t?.status == 'present' &&
         t!.startedBy.isEmpty &&
         !_duty.doneToday(s!.key) &&
+        !_used(s.key) &&
         _shiftProgress(s, ServerClock.now()) != null;
   }
 
@@ -1526,9 +1566,19 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
     if (on) return HomeTone.ok;
     if (_onlyRecorded(on, closed)) return HomeTone.go;
     final s = _shown(on, closed), t = s == null ? null : _statusOf(s.key);
-    if (t?.status == 'present' || (s != null && _duty.doneToday(s.key))) return HomeTone.ok;
+    if (t?.status == 'absent') return HomeTone.bad;
+    if (t?.status == 'present' || (s != null && (_duty.doneToday(s.key) || _used(s.key)))) return HomeTone.ok;
     if (t?.status == 'leave') return HomeTone.leave;
-    return closed != null || t?.status == 'absent' ? HomeTone.bad : HomeTone.go;
+    return closed != null ? HomeTone.bad : HomeTone.go;
+  }
+
+  static const _onceText = 'ئەمڕۆ دەستت بە کار کردووە. لە ڕۆژێکدا تەنها یەک جار دەکرێت.';
+
+  /// هیچ شەفتێکی نەماوە کە ئەمڕۆ دەستی پێ بکات
+  bool _usedUp(bool on, WorkerShift? closed) {
+    if (on || closed != null) return false;
+    final s = _shown(on, closed), open = _shiftsNow();
+    return s != null && _used(s.key) && open.every((x) => _used(x.key));
   }
 
   /// دۆخ، کاتی شەفتەکە و دوگمەی کار، لە ژێر لۆگۆکە
@@ -1540,6 +1590,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
     final a = s == null ? null : _mins(s.start);
     final wait = a == null || _shiftProgress(s!, now) != null ? null : (a - now.hour * 60 - now.minute) % 1440;
     final ended = !on && s != null && _duty.doneToday(s.key);
+    final used = _usedUp(on, closed), absent = s != null && _statusOf(s.key)?.status == 'absent';
     final left = on ? _duty.autoEndAt?.difference(now) : null;
     final more = widget.onDetails;
     return HomePanel(onTap: more, children: [
@@ -1556,8 +1607,12 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
             ? (left == null ? null : (left.isNegative ? 'کاتی کار تەواو بوو' : 'ماوە: ${attDuration(left)}'))
             : closed != null
             ? 'کاتەکە تەواو بوو'
+            : used && absent
+            ? 'ئەمڕۆ ئامادەنەبوویت'
             : ended
             ? 'ئەمڕۆ تەواو بوو'
+            : used
+            ? 'دەستت پێ کردووە'
             : w != null
             ? 'تا ${attClock(w.until)} دەست پێ بکە'
             : _onlyRecorded(on, closed)
@@ -1567,7 +1622,9 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
             : 'دەست پێدەکات دوای ${attDuration(Duration(minutes: wait))}',
       ),
       if (open.length <= 1) ?_shiftTrack(s, now),
-      if (closed == null && !(on && more != null)) ...[
+      if (used)
+        const HomeText(key: Key('duty-once'), _onceText)
+      else if (closed == null && !(on && more != null)) ...[
         on
             ? HomeButton(key: const Key('duty-stop'), label: 'کۆتایی کار', icon: Icons.stop_circle_outlined, line: true, busy: _busy, onTap: _stop)
             : HomeButton(key: const Key('duty-start'), label: 'دەستپێکردنی کار', icon: Icons.power_settings_new_rounded, busy: _busy, onTap: _start),
@@ -1595,7 +1652,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                  'تا کۆتایی دەوام: ئەپەکە دامەخە، GPS مەکوژێنەوە و لە ئەپەکە دەرمەچۆ. '
+                  'تا کۆتایی دەوام: ئەپەکە دامەخە و مەیسڕەوە، GPS مەکوژێنەوە و لە ئەپەکە دەرمەچۆ. '
                   'ئەگەر نا، بۆ ئەو ڕۆژە بە نەهاتوو هەژمار دەکرێیت.',
                   style: TextStyle(fontSize: AppText.md, fontWeight: FontWeight.w700, height: 1.5, color: AppColors.fg(attRed))),
             ),
@@ -1709,7 +1766,8 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
             _todayNote(Icons.event_available_rounded, attBlue, '${t.shiftName}: ئەمڕۆ مۆڵەتت هەیە.')
           else if (t.status == 'absent' && t.shift != closed?.key)
             _todayNote(Icons.event_busy_rounded, attRed,
-                '${t.shiftName}: ئەمڕۆ بە ئامادەنەبوو تۆمار کراویت. ئەگەر هەڵەیە، پەیوەندی بە چاودێرەکەتەوە بکە.'),
+                '${t.shiftName}: ئەمڕۆ بە ئامادەنەبوو تۆمار کراویت.${(t.note ?? '').isEmpty ? '' : ' هۆکار: ${t.note}.'} '
+                'ئەگەر هەڵەیە، پەیوەندی بە چاودێرەکەتەوە بکە.'),
       ];
 
   Widget _todayNote(IconData icon, Color color, String text) => Container(
@@ -1826,11 +1884,14 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
 
 /// «ئایا دڵنیایت کە کار بەجێدێڵیت؟» + هۆکار + پاسۆرد (پەنجەرەی خوارەوە)
 class EarlyLeaveSheet extends StatefulWidget {
-  const EarlyLeaveSheet({super.key, required this.endsAt, this.startedAt, required this.askPassword});
+  const EarlyLeaveSheet({super.key, required this.endsAt, this.startedAt, required this.askPassword, this.once = false});
 
   final DateTime endsAt;
   final DateTime? startedAt;
   final bool askPassword;
+
+  /// ئەمڕۆ جارێکی تر ناتوانێت دەست پێ بکات
+  final bool once;
 
   @override
   State<EarlyLeaveSheet> createState() => EarlyLeaveSheetState();
@@ -2051,7 +2112,8 @@ class EarlyLeaveSheetState extends State<EarlyLeaveSheet> {
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'جێهێشتنەکە و هۆکارەکەی بۆ بەڕێوەبەر تۆمار دەکرێت، و دوای ئەمە شوێنەکەت نانێردرێت.',
+                            'جێهێشتنەکە و هۆکارەکەی بۆ بەڕێوەبەر تۆمار دەکرێت، و دوای ئەمە شوێنەکەت نانێردرێت.'
+                            '${widget.once ? ' ئەمڕۆ ناتوانیت دووبارە دەست پێ بکەیتەوە.' : ''}',
                             style: TextStyle(fontSize: AppText.sm, height: 1.5, color: AppColors.fg(Color(0xFF8A4B06))),
                           ),
                         ),
