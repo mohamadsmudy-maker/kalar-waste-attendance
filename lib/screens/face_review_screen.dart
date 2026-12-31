@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets/pro_frame.dart';
 import 'package:flutter/material.dart';
 
+import '../services/admin_tools.dart' show AdminAlerts;
 import '../services/attendance_service.dart';
 import '../services/face_match.dart';
 import '../services/features.dart';
@@ -371,6 +372,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> with RefreshOn {
   Future<void> _decide(PendingFace f, bool approve) async {
     try {
       final r = await AttendanceService.reviewFaceRef(f.workerId, approve);
+      AdminAlerts.recount();
       if (!mounted) return;
       attSnack(
         context,
@@ -401,6 +403,7 @@ class _FaceReviewScreenState extends State<FaceReviewScreen> with RefreshOn {
     if (ok != true) return;
     try {
       final r = await AttendanceService.resetFaceRef(f.workerId);
+      AdminAlerts.recount();
       if (!mounted) return;
       attSnack(context, r == 'ok' ? 'داواکرا' : AttendanceService.message(r), ok: r == 'ok');
       _load();

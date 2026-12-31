@@ -479,6 +479,11 @@ class AdminAlerts {
 
   static Future<AdminAlerts?> load() async => fromJson(await _db.rpc('admin_alerts'));
 
+  /// بڕیارێک لەسەر شتێکی چاوەڕوان درا، لە هەر پەڕەیەکەوە بێت: ژمارە سوورەکانی پانێڵ یەکسەر نوێ دەبنەوە،
+  /// نەک دوای پشکنینی داهاتوو (٣ خولەک) یان دوگمەی نوێکردنەوە.
+  static final ValueNotifier<int> decided = ValueNotifier(0);
+  static void recount() => decided.value++;
+
   // ── ئاگادارکردنەوەی مۆبایل ─────────────────────────────────────────
 
   /// جۆرەکانی ئاگادارکردنەوە (هەر جۆرێک لە «کۆنترۆڵ» بۆ ئەم مۆبایلە هەڵدەکرێت/دەکوژێنرێتەوە)

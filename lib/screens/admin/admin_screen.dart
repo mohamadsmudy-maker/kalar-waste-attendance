@@ -295,6 +295,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         if (mounted) setState(() => _alerts = a);
       });
       AdminAlerts.tapped.addListener(_onAlertTap);
+      AdminAlerts.decided.addListener(_reloadAlerts);
       _onAlertTap();
       // Firebase: ئاگادارکردنەوە تەنانەت کاتێک ئەپەکە داخراوە (ئەگەر ڕێکخرابێت)
       PushService.startForAdmin();
@@ -304,6 +305,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   @override
   void dispose() {
     AdminAlerts.tapped.removeListener(_onAlertTap);
+    AdminAlerts.decided.removeListener(_reloadAlerts);
     AdminAlerts.stopPolling();
     AutoBackup.stop();
     for (final n in _subs.values) {
@@ -313,11 +315,25 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     super.dispose();
   }
 
-  /// ئاگادارییەکان دووبارە (دوای وەڵامدانەوەی داواکاری ئەکاونت)
+  int _alertsAsk = 0;
+
+  /// ئاگادارییەکان دووبارە (دوای هەر بڕیارێک: AdminAlerts.recount)
   Future<void> _reloadAlerts() async {
     if (widget.preview != null) return;
-    final a = await AdminAlerts.load();
-    if (mounted && a != null) setState(() => _alerts = a);
+    final ask = ++_alertsAsk;
+    try {
+      final a = await AdminAlerts.load();
+      // دوو بڕیار بەدوای یەکدا: وەڵامی کۆن کە درەنگ دێت ژمارەکە بەرز ناکاتەوە
+      if (mounted && a != null && ask == _alertsAsk) setState(() => _alerts = a);
+    } catch (e) {
+      debugPrint('⚠️ admin alerts: $e');
+    }
+  }
+
+  /// داواکاری و مۆڵەت: ژمارەی بەشەکە و کۆی «ئامار» پێکەوە
+  void _onDecided() {
+    _loadBase();
+    _reloadAlerts();
   }
 
   bool _refreshing = false;
@@ -604,8 +620,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
           (Icons.record_voice_over_rounded, 'سکاڵای کارمەندان', _staffAsks),
         ],
         children: [
-          _RequestsTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
-          LeavesTab(teams: teams, shifts: _shifts, onChanged: _loadBase),
+          _RequestsTab(teams: teams, shifts: _shifts, onChanged: _onDecided),
+          LeavesTab(teams: teams, shifts: _shifts, onChanged: _onDecided),
           AccountRequestsScreen(teams: teams, embedded: true, onChanged: _reloadAlerts),
           FaceReviewScreen(teams: teams, isAdmin: true, embedded: true),
           const VehicleSwapsScreen(embedded: true),

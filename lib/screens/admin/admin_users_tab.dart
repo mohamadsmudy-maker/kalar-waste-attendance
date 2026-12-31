@@ -331,6 +331,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
     if (yes != true) return;
     try {
       final r = await AttendanceService.resetDevice(u.id);
+      AdminAlerts.recount();
       if (mounted) attSnack(context, r == 'ok' ? 'ئێستا دەتوانێت لە مۆبایلە نوێیەکەی بچێتە ژوورەوە ✅' : 'تەنها سەرپەرشتیار', ok: r == 'ok');
       _load();
     } catch (e) {
@@ -531,6 +532,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
     try {
       final r = await AttendanceService.setUserRole(u.id, role, teams.toList(),
           workerId: role == 'worker' || role == 'supervisor' ? workerId : null);
+      AdminAlerts.recount();
       if (!mounted) return;
       attSnack(context, r == 'ok' ? 'پاشەکەوت کرا ✅' : (r == 'invalid' ? 'ناتوانیت ڕۆڵی خۆت بگۆڕیت' : AttendanceService.message(r)),
           ok: r == 'ok');

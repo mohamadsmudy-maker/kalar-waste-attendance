@@ -1097,6 +1097,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             if (_admin && w.faceStatus != 'none')
                               _action(Icons.restart_alt_rounded, 'داوای وێنەی نوێ بکە', () async {
                                 final r = await AttendanceService.resetFaceRef(w.id);
+                                AdminAlerts.recount();
                                 if (!mounted) return;
                                 attSnack(
                                   context,

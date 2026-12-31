@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/account_requests.dart';
+import '../../services/admin_tools.dart' show AdminAlerts;
 import '../../services/attendance_service.dart';
 import '../../services/staff_list_excel.dart' show staffPlace;
 import '../../theme.dart';
@@ -71,6 +72,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> with Refr
     setState(() => _busy.add(r.id));
     try {
       final res = await action();
+      AdminAlerts.recount();
       if (!mounted) return;
       if (res == 'ok') {
         attSnack(context, done);
@@ -313,6 +315,7 @@ class _AccountRequestsScreenState extends State<AccountRequestsScreen> with Refr
     setState(() => _busy.add(d.id));
     try {
       final res = await action();
+      AdminAlerts.recount();
       if (!mounted) return;
       if (res == 'ok') {
         attSnack(context, done);

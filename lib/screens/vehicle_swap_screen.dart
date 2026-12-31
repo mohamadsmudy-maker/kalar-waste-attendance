@@ -6,6 +6,7 @@
 import '../widgets/att_alert.dart';
 import 'package:flutter/material.dart';
 
+import '../services/admin_tools.dart' show AdminAlerts;
 import '../services/vehicle_swap_service.dart';
 import '../services/workshop_service.dart' show vehicleIdFromQr;
 import '../theme.dart';
@@ -762,6 +763,7 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> with RefreshOn 
     setState(() => _busy.add(s.id));
     try {
       final r = await SwapApi.decide(s.id, ok, note: note);
+      AdminAlerts.recount();
       if (mounted) {
         attSnack(context, r == 'ok' ? (ok ? 'پەسەند کرا ✅' : 'ڕەت کرایەوە') : (r == 'done' ? 'پێشتر بڕیاری لەسەر دراوە' : 'ڕێگەت پێنەدراوە'),
             ok: r == 'ok');
@@ -778,6 +780,7 @@ class _VehicleSwapsScreenState extends State<VehicleSwapsScreen> with RefreshOn 
     setState(() => _busy.add(s.id));
     try {
       final r = await SwapApi.cancel(s.id);
+      AdminAlerts.recount();
       if (mounted) attSnack(context, r == 'ok' ? 'هەڵوەشێنرایەوە' : 'هەڵنەوەشێنرایەوە. دووبارە هەوڵ بدە.', ok: r == 'ok');
     } catch (e) {
       if (mounted) attSnack(context, _swapError(e), ok: false);
