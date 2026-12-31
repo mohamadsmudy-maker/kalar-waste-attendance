@@ -111,6 +111,13 @@ class CreatedAccount {
 class AccountService {
   AccountService._();
 
+  /// بۆ تاقیکردنەوە: لەبری Supabase
+  @visibleForTesting
+  static Future<Object?> Function(String fn, Map<String, dynamic> params)? debugRpc;
+
+  static Future<Object?> _rpc(String fn, Map<String, dynamic> params) async =>
+      debugRpc != null ? await debugRpc!(fn, params) : await _db.rpc(fn, params: params);
+
   /// [team] = null: هەموو تیمەکان
   /// [staff] = true: تەنها ستافی ئیدارە (تیم لەبەرچاو ناگیرێت)
   static Future<List<CreatedAccount>> createAll({String? team, bool staff = false}) async {
@@ -127,13 +134,14 @@ class AccountService {
 
   /// ئەکاونتی کەسێک: {login, role, device_bound} یان null
   static Future<Map<String, dynamic>?> accountOf(int workerId) async {
-    final r = await _db.rpc('admin_worker_account', params: {'p_worker': workerId});
+    final r = await _rpc('admin_worker_account', {'p_worker': workerId});
     return r == null ? null : Map<String, dynamic>.from(r as Map);
   }
 
-  /// پاسۆردی نوێی هەڕەمەکی → پاسۆرد، یان 'no_account' / 'forbidden'
+  /// پاسۆردی نوێی هەڕەمەکی بۆ یەک کەس → پاسۆرد، یان 'no_account' / 'forbidden'.
+  /// تەنها دوای ئەوەی سەرپەرشتیار خۆی «پاسۆردی نوێ» دادەگرێت و دووپاتی دەکاتەوە؛ هیچ شوێنێکی تر نابێت بانگی بکات.
   static Future<String> newPassword(int workerId) async =>
-      '${await _db.rpc('admin_new_password', params: {'p_worker': workerId})}';
+      '${await _rpc('admin_new_password', {'p_worker': workerId})}';
 
   /// QR بۆ ئەکاونتە تازەکان (کرێکار) زیاد دەکات؛ ئەگەر نەکرا، کارتەکە هەر بە پاسۆرد دەمێنێت
   static Future<List<CreatedAccount>> withQr(List<CreatedAccount> accounts) async {
@@ -151,10 +159,10 @@ class AccountService {
     }
   }
 
-  /// کارتی نوێ (پاسۆرد + QR ی نوێ) بۆ کەسێک یان هەموو کرێکارانی تیمێک کە ئەکاونتیان هەیە.
-  /// کارتە کۆنەکان یەکسەر کار ناکەن.
-  static Future<List<CreatedAccount>> newCards({int? workerId, String? team}) async {
-    final r = await _db.rpc('admin_new_cards', params: {'p_worker': workerId, 'p_team': team});
+  /// کارتی QR ـی نوێ بۆ کەسێک یان هەموو کرێکارانی تیمێک کە ئەکاونتیان هەیە.
+  /// QR ـە کۆنەکان یەکسەر کار ناکەن. پاسۆردی کەس ناگۆڕێت.
+  static Future<List<CreatedAccount>> qrCards({int? workerId, String? team}) async {
+    final r = await _rpc('admin_qr_cards', {'p_worker': workerId, 'p_team': team});
     return [
       for (final x in (r as List? ?? const []))
         if (x is Map) CreatedAccount.fromMap(Map<String, dynamic>.from(x)),
@@ -209,10 +217,12 @@ class AccountService {
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
                       pw.Text('ژمارەی مۆبایل:  ${a.phone}', style: pw.TextStyle(fontSize: a.qr == null ? 10.5 : 9)),
-                      pw.Text(
-                        'پاسۆرد:  ${a.password ?? '—'}',
-                        style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: _pdfGreen),
-                      ),
+                      // کارتی QR ـی نوێ پاسۆردی لەسەر نییە: پاسۆردەکەی وەک خۆی ماوە
+                      if (a.password != null)
+                        pw.Text(
+                          'پاسۆرد:  ${a.password}',
+                          style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: _pdfGreen),
+                        ),
                     ],
                   ),
                 ),

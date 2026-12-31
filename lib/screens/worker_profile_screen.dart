@@ -1536,9 +1536,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         if (acc['role'] == 'worker')
           _line('QR', acc['qr_at'] == null ? 'نییە' : 'هەیە (${AttendanceService.dmy(DateTime.parse('${acc['qr_at']}').toLocal())})'),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          _action(acc['role'] == 'worker' ? Icons.qr_code_2_rounded : Icons.password_rounded,
-              acc['role'] == 'worker' ? 'کارتی نوێ (پاسۆرد + QR)' : 'پاسۆردی نوێ', _saving ? null : () => _newPassword(w),
-              color: attOrange),
+          if (acc['role'] == 'worker' && w.active)
+            _action(Icons.qr_code_2_rounded, 'کارتی QR ـی نوێ', _saving ? null : () => _newQrCard(w)),
+          // پاسۆردی سەرپەرشتیار لێرەوە ناگۆڕدرێت (سێرڤەریش ڕەتی دەکاتەوە)
+          if (acc['role'] != 'admin')
+            _action(Icons.password_rounded, 'پاسۆردی نوێ', _saving ? null : () => _newPassword(w), color: attOrange),
           if (acc['qr_at'] != null)
             _action(Icons.qr_code_rounded, 'هەڵوەشاندنەوەی QR', _saving ? null : () => _revokeQr(w), color: attRed),
         ]),
@@ -1566,7 +1568,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
       if (!mounted) return;
       switch (a.status) {
         case 'created':
-          await _showPassword((await AccountService.withQr([a])).first);
+          await _showCard((await AccountService.withQr([a])).first);
         case 'linked':
           attSnack(context, 'ئەکاونتێکی پێشووی هەبوو؛ پێکەوە بەستران ✅');
         case 'exists':
@@ -1615,42 +1617,73 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     }
   }
 
-  Future<void> _newPassword(AttWorker w) async {
-    final worker = _account?['role'] == 'worker';
+  /// 🔳 کارتی QR ـی نوێ: دەست لە پاسۆردەکەی نادات
+  Future<void> _newQrCard(AttWorker w) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AttAlert(
-          title: Text(worker ? 'کارتی نوێ' : 'پاسۆردی نوێ'),
-          content: Text(worker
-              ? 'پاسۆرد و QR ی نوێ بۆ ${w.name} دروست دەکرێت. کارتە کۆنەکەی (پاسۆرد و QR) یەکسەر کار ناکات. بەردەوام بیت؟'
-              : 'پاسۆردێکی نوێ بۆ ${w.name} دروست دەکرێت و پاسۆردە کۆنەکە کار ناکات. بەردەوام بیت؟'),
+          title: const Text('کارتی QR ـی نوێ'),
+          content: Text('QR ـی نوێ بۆ ${w.name} دروست دەکرێت و QR ـی کارتە کۆنەکەی یەکسەر کار ناکات. '
+              'پاسۆردەکەی وەک خۆی دەمێنێت. بەردەوام بیت؟'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(worker ? 'دروستکردنی کارتی نوێ' : 'دانانی پاسۆردی نوێ')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('دروستکردنی کارت')),
           ],
         ),
       ),
     );
     if (ok != true) return;
     try {
-      final cards = await AccountService.newCards(workerId: w.id);
+      final cards = await AccountService.qrCards(workerId: w.id);
       _account = await AccountService.accountOf(w.id);
       if (!mounted) return;
       setState(() {});
-      if (cards.isEmpty || !RegExp(r'^\d{6}$').hasMatch(cards.first.password ?? '')) {
+      if (cards.isEmpty || cards.first.qr == null) {
         attSnack(context, 'نەتوانرا', ok: false);
         return;
       }
-      await _showPassword(cards.first);
+      await _showCard(cards.first);
     } catch (e) {
       if (mounted) attSnack(context, friendlyError(e, 'نەتوانرا'), ok: false);
     }
   }
 
-  /// ژمارە و پاسۆرد بە گەورەیی، لەگەڵ کارتی PDF و کۆپی
-  Future<void> _showPassword(CreatedAccount a) => showDialog<void>(
+  /// 🔑 پاسۆرد تەنها لێرەوە دەگۆڕێت: یەک کەس، و دوای دووپاتکردنەوەی سەرپەرشتیار
+  Future<void> _newPassword(AttWorker w) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AttAlert(
+          title: const Text('گۆڕینی پاسۆرد'),
+          content: Text('پاسۆردێکی نوێ بۆ ${w.name} دروست دەکرێت و پاسۆردە کۆنەکەی کار ناکات. '
+              'تەنها کاتێک ئەمە بکە کە پاسۆردەکەی لەبیر چووە. بەردەوام بیت؟'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نەخێر')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('گۆڕینی پاسۆرد')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final pass = await AccountService.newPassword(w.id);
+      if (!mounted) return;
+      if (!RegExp(r'^\d{6}$').hasMatch(pass)) {
+        attSnack(context, 'نەتوانرا', ok: false);
+        return;
+      }
+      await _showCard(CreatedAccount(
+          workerId: w.id, name: w.name, phone: '${_account?['login'] ?? w.phone}', team: w.team, password: pass, status: 'created'));
+    } catch (e) {
+      if (mounted) attSnack(context, friendlyError(e, 'نەتوانرا'), ok: false);
+    }
+  }
+
+  /// ژمارە (و پاسۆرد، ئەگەر نوێ بێت) بە گەورەیی، لەگەڵ کارتی PDF و کۆپی
+  Future<void> _showCard(CreatedAccount a) => showDialog<void>(
         context: context,
         barrierDismissible: false,
         builder: (ctx) => Directionality(
@@ -1659,9 +1692,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
             title: Text('ئەکاونتی ${a.name}'),
             content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(
-                  a.qr == null
-                      ? 'ئەمانە بدە بە کەسەکە. پاسۆردەکە تەنها ئێستا دەردەکەوێت.'
-                      : 'کارتی PDF چاپ بکە و بیدە بە کەسەکە: QR و پاسۆرد تەنها ئێستا دەردەکەون.',
+                  switch ((a.qr, a.password)) {
+                    (null, _) => 'ئەمانە بدە بە کەسەکە. پاسۆردەکە تەنها ئێستا دەردەکەوێت.',
+                    (_, null) => 'کارتی PDF چاپ بکە و بیدە بە کەسەکە: QR ـەکە تەنها ئێستا دەردەکەوێت. پاسۆردەکەی نەگۆڕاوە.',
+                    _ => 'کارتی PDF چاپ بکە و بیدە بە کەسەکە: QR و پاسۆرد تەنها ئێستا دەردەکەون.',
+                  },
                   style: const TextStyle(fontSize: AppText.sm)),
               const SizedBox(height: 12),
               Container(
@@ -1672,20 +1707,23 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                   SelectableText(a.phone,
                       textDirection: TextDirection.ltr,
                       style: const TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w800, letterSpacing: 1)),
-                  const SizedBox(height: 8),
-                  Text('پاسۆرد', style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
-                  SelectableText(a.password ?? '',
-                      textDirection: TextDirection.ltr,
-                      style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: attGreen, letterSpacing: 4)),
+                  if (a.password != null) ...[
+                    const SizedBox(height: 8),
+                    Text('پاسۆرد', style: TextStyle(color: AppColors.muted, fontSize: AppText.sm)),
+                    SelectableText(a.password!,
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: attGreen, letterSpacing: 4)),
+                  ],
                 ]),
               ),
             ]),
             actions: [
-              TextButton.icon(
-                onPressed: () => Clipboard.setData(ClipboardData(text: 'ژمارە: ${a.phone}\nپاسۆرد: ${a.password}')),
-                icon: const Icon(Icons.copy_rounded),
-                label: const Text('کۆپی'),
-              ),
+              if (a.password != null)
+                TextButton.icon(
+                  onPressed: () => Clipboard.setData(ClipboardData(text: 'ژمارە: ${a.phone}\nپاسۆرد: ${a.password}')),
+                  icon: const Icon(Icons.copy_rounded),
+                  label: const Text('کۆپی'),
+                ),
               TextButton.icon(
                 onPressed: () async {
                   try {

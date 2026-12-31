@@ -111,15 +111,16 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
     );
   }
 
-  /// 🔳 کارتی نوێ (پاسۆرد + QR) بۆ هەموو کرێکارانی تیمێک کە ئەکاونتیان هەیە
+  /// 🔳 کارتی QR ـی نوێ بۆ هەموو کرێکارانی تیمێک کە ئەکاونتیان هەیە (پاسۆرد ناگۆڕێت)
   Future<void> _newTeamCards() async {
     final pick = await _teamSheet(
       icon: Icons.qr_code_2_rounded,
       accent: attBlue,
-      title: 'کارتی نوێ بە QR',
-      subtitle: 'پاسۆرد و QR ی نوێ بۆ کرێکارانی تیمێک',
-      body: 'بۆ هەر کرێکارێکی ئەم تیمە کە ئەکاونتی هەیە، پاسۆرد و QR ی نوێ دروست دەکرێت و کارتەکان (PDF) ئامادە دەکرێن.',
-      warn: 'کارت و پاسۆردە کۆنەکان یەکسەر کار ناکەن. ئەوانەی ئێستا لە ژوورەوەن دەرناکرێن. کارتەکان تەنها ئەم جارە دەردەکەون، PDF ـەکە هەڵبگرە.',
+      title: 'کارتی QR ـی نوێ',
+      subtitle: 'بۆ کرێکارانی تیمێک',
+      body: 'بۆ هەر کرێکارێکی ئەم تیمە کە ئەکاونتی هەیە، QR ـی نوێ دروست دەکرێت و کارتەکان (PDF) ئامادە دەکرێن.',
+      warn: 'QR ـی کارتە کۆنەکان یەکسەر کار ناکات. ئەوانەی ئێستا لە ژوورەوەن دەرناکرێن. کارتەکان تەنها ئەم جارە دەردەکەون، PDF ـەکە هەڵبگرە.',
+      safe: 'پاسۆردی کەس ناگۆڕێت.',
       button: 'دروستکردنی کارتەکان',
     );
     if (pick == null || !mounted) return;
@@ -127,7 +128,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
     if (team == null) return;
     setState(() => _creating = true);
     try {
-      final cards = await AccountService.newCards(team: team);
+      final cards = await AccountService.qrCards(team: team);
       if (cards.isNotEmpty) {
         final pdf = await AccountService.slipsPdf(cards, (k) => _teamName(widget.teams, k));
         final now = DateTime.now();
@@ -355,7 +356,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
               decoration: const InputDecoration(labelText: 'پاسۆرد (لانیکەم 6 پیت)', border: OutlineInputBorder()),
             ),
             const SizedBox(height: 8),
-            const Text('پاسۆردەکە بە کرێکارەکە بڵێ؛ بە ژمارەی مۆبایلەکەی و ئەم پاسۆردە دەچێتە ژوورەوە.',
+            const Text('پاسۆردە کۆنەکەی ئیتر کار ناکات. پاسۆردە نوێیەکەی پێ بڵێ؛ بە ژمارەی مۆبایلەکەی و ئەم پاسۆردە دەچێتە ژوورەوە.',
                 style: TextStyle(fontSize: AppText.sm)),
           ]),
           actions: [
@@ -705,7 +706,7 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
                   'ئەکاونت بۆ هەموو ستافی بێ ئەکاونت + کارت', () => _createAccounts(staff: true),
                   key: const Key('acc-bulk-staff')),
               _actionCard(Icons.qr_code_2_rounded, const Color(0xFF6A5ACD), 'کارتی QR ـی نوێ',
-                  'پاسۆردی نوێ بۆ تیمێک', _newTeamCards),
+                  'بۆ تیمێک، پاسۆرد ناگۆڕێت', _newTeamCards, key: const Key('acc-team-qr')),
               _actionCard(Icons.badge_rounded, AppColors.gold, 'باجی کرێکاران',
                   'باجی ناسنامە بۆ تیمێک (PDF)', _teamBadges),
               _actionCard(Icons.qr_code_scanner_rounded, attRed, 'هەڵوەشاندنەوەی هەموو QR',
