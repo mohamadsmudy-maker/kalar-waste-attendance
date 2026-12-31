@@ -39,17 +39,20 @@ double metersBetween(LatLng a, LatLng b) {
   );
 }
 
-/// کورتترین دووری [p] لە هەموو بەشەکانی هێڵەکە (∞ ئەگەر هێڵ نەبێت)
-double distanceToPath(List<List<LatLng>> path, LatLng p) {
-  var best = double.infinity;
+/// نزیکترین خاڵی هێڵەکە بۆ [p]، و دووری (null ئەگەر هێڵ نەبێت)
+({double meters, LatLng point})? nearestOnPath(List<List<LatLng>> path, LatLng p) {
+  ({double meters, LatLng point})? best;
   for (final line in path) {
     for (var i = 0; i + 1 < line.length; i++) {
-      final d = nearestOnSegment(p, line[i], line[i + 1]).meters;
-      if (d < best) best = d;
+      final n = nearestOnSegment(p, line[i], line[i + 1]);
+      if (best == null || n.meters < best.meters) best = n;
     }
   }
   return best;
 }
+
+/// کورتترین دووری [p] لە هەموو بەشەکانی هێڵەکە (∞ ئەگەر هێڵ نەبێت)
+double distanceToPath(List<List<LatLng>> path, LatLng p) => nearestOnPath(path, p)?.meters ?? double.infinity;
 
 double pathLength(List<List<LatLng>> path) {
   var m = 0.0;

@@ -60,6 +60,7 @@ import '../worker_profile_screen.dart';
 import 'my_fines_screen.dart';
 import 'month_card.dart';
 import 'my_items_screen.dart';
+import 'my_places.dart';
 import 'team_starts.dart';
 import 'my_vehicles_tab.dart';
 import '../../widgets/att_alert.dart';
@@ -863,6 +864,7 @@ class Phase1Panel extends StatelessWidget {
             ]),
           ),
         ],
+        MyPlacesCard(shifts: shifts),
         // ④ ئاگادارییەکان
         const SizedBox(height: 12),
         const NoticesCard(),
@@ -1584,6 +1586,10 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
             if (!on) ..._todayNotes(closed),
             if (on && widget.me.workerJob == 'driver' && f.startByDriver && StartFor.mobile) const TeamStartsCard(),
             _hoursCard(on),
+            MyPlacesCard(shifts: [
+              for (final s in widget.me.workerShifts)
+                if (!on || s.key == _duty.shift) s,
+            ]),
             const SizedBox(height: 10),
             // ئاگاداریی شوێن ناخرێتە بەردەم کرێکار؛ تەنها ئەگەر وێنەکەی هێشتا نەنێردرابێت
             if (_duty.pendingPhotos > 0)

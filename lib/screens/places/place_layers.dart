@@ -25,6 +25,20 @@ extension PlaceKindName on PlaceKind {
         PlaceKind.work => 'شوێنی کارکردن',
       };
 
+  /// بۆ کارمەند: لە ڕۆژەکەیدا کەی دەچێتە ئەوێ
+  String get myTitle => switch (this) {
+        PlaceKind.send => 'دەستپێکردن',
+        PlaceKind.end => 'کۆتایی کار',
+        PlaceKind.work => 'شوێنی کارکردن',
+      };
+
+  /// کە هەر سێ جۆرەکە لەسەر یەک نەخشە بن
+  Color get color => switch (this) {
+        PlaceKind.send => const Color(0xFF16A34A),
+        PlaceKind.end => const Color(0xFFD97706),
+        PlaceKind.work => placeBlue,
+      };
+
   IconData get icon => switch (this) {
         PlaceKind.send => Icons.share_location_rounded,
         PlaceKind.end => Icons.sports_score_rounded,

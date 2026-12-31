@@ -174,6 +174,12 @@ class SendPlaces {
             if (r.shift == shift && r.team == team) ...r.places,
       ];
 
+  /// شوێنی دەستپێکردنی خۆم بۆ زانین: تەنانەت ئەگەر سویچەکە کوژاوە بێت
+  List<AttendancePoint> known(String shift) => [
+        for (final r in rows)
+          if (r.shift == shift && r.team == null) ...r.places,
+      ];
+
   factory SendPlaces.fromMap(Map<String, dynamic> m) => SendPlaces(on: m['on'] == true, rows: [
         for (final r in (m['rows'] as List? ?? const []).whereType<Map>())
           (
@@ -185,6 +191,23 @@ class SendPlaces {
             ],
           ),
       ]);
+}
+
+/// 🧹 شوێنی کارکردنی خۆم، و ئەو شەفتانەی [day] لە تیمێکی ترم (ئەو ڕۆژە شوێنە ئاساییەکە ڕاست نییە)
+class MyWorkPlace {
+  const MyWorkPlace({this.place, this.day = '', this.moved = const {}});
+
+  final AttendancePoint? place;
+
+  /// «2026-12-31»: وەڵامی هەڵگیراوی دوێنێ بۆ ئەمڕۆ بەکارنایەت
+  final String day;
+  final Set<String> moved;
+
+  factory MyWorkPlace.fromMap(Map<String, dynamic> m) => MyWorkPlace(
+        place: m['place'] is Map ? AttendancePoint.fromMap(Map<String, dynamic>.from(m['place'] as Map)) : null,
+        day: '${m['day'] ?? ''}',
+        moved: {for (final s in (m['moved'] as List? ?? const [])) '$s'},
+      );
 }
 
 class AttendancePointService {
@@ -211,6 +234,17 @@ class AttendancePointService {
     if (debugMyEnd != null) return debugMyEnd!();
     final r = await OfflineCache.fetch('my_end_place', () => _db.rpc('my_end_place'));
     return r is Map ? AttendancePoint.fromMap(Map<String, dynamic>.from(r)) : null;
+  }
+
+  /// بۆ تاقیکردنەوە
+  @visibleForTesting
+  static Future<MyWorkPlace> Function()? debugMyWork;
+
+  /// 🧹 شوێنی کارکردنی خۆم (تەنها بۆ زانین؛ ڕێگری لە هیچ ناکات)
+  static Future<MyWorkPlace> myWork() async {
+    if (debugMyWork != null) return debugMyWork!();
+    final r = await OfflineCache.fetch('my_work_place', () => _db.rpc('my_work_place'));
+    return r is Map ? MyWorkPlace.fromMap(Map<String, dynamic>.from(r)) : const MyWorkPlace();
   }
 
   static String _rpc(PlaceKind kind, String send, String end, String work) => switch (kind) {
@@ -306,6 +340,29 @@ class AttendancePointService {
         final last = await Geolocator.getLastKnownPosition();
         if (last != null && DateTime.now().difference(last.timestamp).inMinutes <= 3) return last;
       } catch (_) {}
+      return null;
+    }
+  }
+
+  /// بۆ تاقیکردنەوە
+  @visibleForTesting
+  static Future<Position?> Function()? debugQuiet;
+
+  /// شوێنی ئێستا بەبێ ئەوەی هیچ لە بەکارهێنەر بپرسرێت: تەنها ئەگەر پێشتر ڕێگەی داوە و لۆکەیشن هەڵکراوە
+  static Future<Position?> quietHere() async {
+    if (debugQuiet != null) return debugQuiet!();
+    try {
+      final perm = await Geolocator.checkPermission();
+      if (perm != LocationPermission.whileInUse && perm != LocationPermission.always) return null;
+      if (!await Geolocator.isLocationServiceEnabled()) return null;
+      if (!kIsWeb) {
+        final last = await Geolocator.getLastKnownPosition();
+        if (last != null && DateTime.now().difference(last.timestamp).inMinutes < 2) return last;
+      }
+      return await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 10)));
+    } catch (e) {
+      debugPrint('⚠️ quiet location: $e');
       return null;
     }
   }

@@ -116,6 +116,7 @@ const readOnlyRpcs = <String>{
   'my_teams',
   'my_today',
   'my_unpaid_days',
+  'my_work_place',
   'my_worker_id',
   'name_key',
   'name_skel',
