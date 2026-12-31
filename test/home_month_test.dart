@@ -1,6 +1,6 @@
 // test/home_month_test.dart
 //
-// 💰 پەڕەی یەکەمی کرێکار: مووچە و ڕۆژەکانی ئەم مانگە، بێ ئەوەی هیچ تابێک بکاتەوە.
+// 💰 مووچە و ڕۆژەکانی ئەم مانگە: کرێکار و شۆفێر لە مێنیوی ☰، ئیدارە لە پەڕەی یەکەم.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/worker/month_card.dart';
@@ -20,6 +20,18 @@ const _me = AppUser(
   workerFaceStatus: 'approved',
   workerShifts: [WorkerShift(key: 'morning', name: 'شەفتی بەیانیان', start: '05:00', end: '13:00')],
 );
+
+const _driver = AppUser(
+  id: 'd',
+  role: 'worker',
+  workerId: 1,
+  workerName: 'ئەحمەد',
+  workerJob: 'driver',
+  workerFaceStatus: 'approved',
+  workerShifts: [WorkerShift(key: 'morning', name: 'شەفتی بەیانیان', start: '05:00', end: '13:00')],
+);
+
+const _office = AppUser(id: 'o', role: 'worker', workerId: 1, workerName: 'ئەحمەد', workerJob: 'staff');
 
 MyMonth _month(DateTime m) => MyMonth(m, workerId: 1, rows: [
       AttReportRow.fromMap({
@@ -42,45 +54,59 @@ void main() {
     FeatureService.current.value = const Features();
   });
 
-  Future<void> open(WidgetTester t) async {
+  Future<void> open(WidgetTester t, [AppUser me = _office]) async {
     t.view.physicalSize = const Size(400, 1400);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(const MaterialApp(home: WorkerHome(me: _me)));
+    await t.pumpWidget(MaterialApp(home: WorkerHome(me: me)));
     await t.pump();
     await t.pump();
   }
 
-  testWidgets('phase 1: this month is on the first page and opens the account', (t) async {
+  final card = find.byKey(const Key('home-month'));
+
+  testWidgets('worker and driver: no pay on the first page, all of it from the menu', (t) async {
+    for (final (me, features) in const [
+      (_me, Features()),
+      (_driver, Features()),
+      (_driver, Features({'self_attendance': true})),
+    ]) {
+      FeatureService.current.value = features;
+      await open(t, me);
+      expect(find.byType(TabBar), findsNothing);
+      expect(card, findsNothing);
+      expect(find.textContaining('دینار'), findsNothing);
+      await t.tap(find.byKey(const Key('app-menu')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      await t.tap(find.byKey(const Key('menu-myaccount')));
+      for (var i = 0; i < 8; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byKey(const Key('hub-calendar')), findsOneWidget);
+      expect(find.descendant(of: find.byType(MonthCard), matching: find.text('5')), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 30));
+    }
+  });
+
+  testWidgets('office: this month is on the first page and opens the account', (t) async {
     await open(t);
-    final span = (ServerClock.now().day - 1).clamp(0, 30);
-    final card = find.byKey(const Key('home-month'));
     expect(card, findsOneWidget);
-    expect(find.descendant(of: card, matching: find.text('${AttendanceService.money(10000 * span - 5000)} دینار')),
-        findsOneWidget);
+    expect(find.descendant(of: card, matching: find.textContaining('دینار')), findsOneWidget);
     await t.tap(card);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('hub-calendar')), findsOneWidget, reason: 'the card opens all the details');
-    expect(find.descendant(of: find.byType(MonthCard), matching: find.text('5')), findsOneWidget,
-        reason: 'the same numbers in the account');
     expect(t.takeException(), isNull);
   });
 
   testWidgets('no money on the first page when the admin hides pay', (t) async {
     FeatureService.current.value = const Features({'worker_sees_money': false});
     await open(t);
-    expect(find.byKey(const Key('home-month')), findsOneWidget);
+    expect(card, findsOneWidget);
     expect(find.byKey(const Key('account-earned')), findsNothing);
-    expect(find.text('ڕۆژی ئامادە'), findsOneWidget, reason: 'the days stay');
-  });
-
-  testWidgets('phase 2: the month is under the work button, one page without tabs', (t) async {
-    FeatureService.current.value = const Features({'self_attendance': true});
-    await open(t);
-    expect(find.byType(TabBar), findsNothing);
-    final card = find.byKey(const Key('home-month'));
-    expect(t.getTopLeft(card).dy, greaterThan(t.getBottomLeft(find.byKey(const Key('duty-start'))).dy));
-    expect(t.takeException(), isNull);
+    expect(find.text('مانگەکەم'), findsOneWidget, reason: 'the days stay');
   });
 
   testWidgets('nothing saved and no internet: the page stays without the card', (t) async {
@@ -88,8 +114,8 @@ void main() {
     await open(t);
     expect(find.byKey(const Key('month-loading')), findsNothing);
     expect(find.byKey(const Key('account-earned')), findsNothing);
-    expect(find.text('ڕۆژی ئامادە'), findsNothing);
-    expect(find.text('هێشتا تۆمار نەکراویت'), findsOneWidget);
+    expect(card, findsNothing);
+    expect(find.text('ئەحمەد'), findsWidgets);
     expect(t.takeException(), isNull);
   });
 

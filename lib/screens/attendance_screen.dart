@@ -894,7 +894,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     _modalOpen = true; // لیستەکە لە کاتی وێنەگرتندا ناگۆڕێت
     final r = await startForPerson(
       context,
-      StartPerson(workerId: w.workerId, name: w.name, shift: shift, job: w.job, phoneState: w.phoneState, until: w.startUntil),
+      StartPerson(workerId: w.workerId, name: w.name, shift: shift, until: w.startUntil),
     ).whenComplete(() => _modalOpen = false);
     if (r == null || !mounted) return;
     final started = r.code == 'ok' || r.code == 'queued';

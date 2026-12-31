@@ -1,8 +1,8 @@
 // lib/services/start_for.dart
 //
-// 🤝 دەستپێکردنی کار بۆ کەسێکی تر: مۆبایلی نییە یان ئەمڕۆ کار ناکات. چاودێرەکەی، یان شۆفێرێکی هەمان تیم
-// و شەفت، بە مۆبایلی خۆی وێنەی کەسەکە دەگرێت و لەگەڵ کات و شوێن دەینێرێت
-// (supabase/migrations/20270314000000_phase_two.sql: start_for، start_people).
+// 🤝 دەستپێکردنی کار بۆ کەسێکی تر: مۆبایلی نییە یان ئەمڕۆ کار ناکات. چاودێرەکەی بە مۆبایلی خۆی
+// وێنەی کەسەکە دەگرێت و لەگەڵ کات و شوێن دەینێرێت
+// (supabase/migrations/20270314000000_phase_two.sql: start_for).
 //
 // هەمان یاسای ٣٠ خولەک: دوای کاتی خۆی سێرڤەر وەری ناگرێت و کەسەکە ئامادەنەبووە.
 // بێ ئینتەرنێت لە Outbox هەڵدەگیرێت. هەر دەستپێکردنێک ژمارەی خۆی هەیە، بۆیە ناردنەوە دووبارەی ناکاتەوە.
@@ -11,7 +11,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'device_id.dart';
 import 'duty_service.dart';
-import 'offline_cache.dart';
 import 'outbox.dart';
 import 'server_clock.dart';
 
@@ -21,35 +20,17 @@ class StartPerson {
     required this.workerId,
     required this.name,
     required this.shift,
-    this.shiftName = '',
-    this.job = 'worker',
-    this.phoneState,
     this.until,
   });
 
   final int workerId;
   final String name;
   final String shift;
-  final String shiftName;
-  final String job;
-
-  /// هەمان دۆخەکانی AttRosterEntry.phoneState
-  final String? phoneState;
 
   /// دوا کاتی دەستپێکردن (null = سنووری نییە)
   final DateTime? until;
 
   bool closed(DateTime now) => until != null && now.isAfter(until!);
-
-  factory StartPerson.fromMap(Map<String, dynamic> m) => StartPerson(
-        workerId: (m['worker_id'] as num).toInt(),
-        name: '${m['name'] ?? ''}',
-        shift: '${m['shift'] ?? ''}',
-        shiftName: '${m['shift_name'] ?? ''}',
-        job: '${m['job'] ?? 'worker'}',
-        phoneState: m['phone_state'] as String?,
-        until: DateTime.tryParse('${m['start_until'] ?? ''}')?.toLocal(),
-      );
 }
 
 class StartFor {
@@ -58,8 +39,6 @@ class StartFor {
   static const _rpc = 'start_for', _bucket = 'selfies';
 
   /// بۆ تاقیکردنەوە دەگۆڕدرێن
-  @visibleForTesting
-  static Future<List<StartPerson>> Function()? loader;
   @visibleForTesting
   static Future<void> Function(String path, Uint8List photo)? uploader;
   @visibleForTesting
@@ -71,18 +50,6 @@ class StartFor {
   static bool get mobile =>
       debugMobile ??
       (!kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS));
-
-  /// 🚚 شۆفێر: ئەوانەی تیم و شەفتی خۆی کە هێشتا دەستیان پێ نەکردووە (بێ مۆبایلەکان لە سەرەوە)
-  static Future<List<StartPerson>> people() async {
-    final all = await (loader ?? _people)();
-    final sent = await waiting();
-    return [for (final p in all) if (!sent.containsKey((p.workerId, p.shift))) p];
-  }
-
-  static Future<List<StartPerson>> _people() async {
-    final rows = await OfflineCache.fetch('start_people', () => Supabase.instance.client.rpc('start_people')) as List;
-    return [for (final r in rows) StartPerson.fromMap(Map<String, dynamic>.from(r as Map))];
-  }
 
   /// 📴 ئەوانەی ئەمڕۆ لەم مۆبایلەوە دەستیان پێ کراوە و هێشتا نەگەیشتوونەتە سێرڤەر: (کەس، شەفت) ← کات
   static Future<Map<(int, String), DateTime>> waiting() async {

@@ -5,7 +5,7 @@
 //   • کار: دوگمەی دەستپێکردن/کۆتایی لە ژێر لۆگۆکەیە؛ شوێنەکە هەر ٢٠ خولەک جارێک
 //     دەنێردرێت (بێ ئینتەرنێتیش هەڵدەگیرێت).
 //   • پشکنینی لەناکاو: ئاگادارییەک دێت و دەبێت لە ماوەیەکی دیاریکراودا سێلفی بگرێت.
-//   • کارتەکان: ئۆتۆمبێلەکەم، شوێنەکانی کارم، «مووچە و مانگەکەم» (هەموو وردەکارییەکە دەکاتەوە).
+//   • کارتەکان: ئۆتۆمبێلەکەم، شوێنەکانی کارم؛ مووچە بۆ کرێکار و شۆفێر تەنها لە مێنیوی ☰ ـە.
 // هەموو بەشێک بەپێی سویچەکانی سەرپەرشتیار (FeatureService) پیشان دەدرێت.
 import '../../services/receipt_service.dart';
 import '../../services/payout_service.dart';
@@ -32,7 +32,6 @@ import '../../services/offline_cache.dart';
 import '../../services/precise_location.dart';
 import '../../services/push_service.dart';
 import '../../services/server_clock.dart';
-import '../../services/start_for.dart';
 import '../../services/start_ready.dart';
 import '../../services/start_reminders.dart';
 import '../../services/staff_tools.dart';
@@ -63,7 +62,6 @@ import 'my_fines_screen.dart';
 import 'month_card.dart';
 import 'my_items_screen.dart';
 import 'my_places.dart';
-import 'team_starts.dart';
 import 'driver_card.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/app_sheet.dart';
@@ -311,7 +309,7 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
           ),
       ];
 
-  /// لۆگۆکە بە دۆخی [work]، پاشان کارتەکان: ئەوەی بەپەلەیە، ئۆتۆمبێل، شوێنەکان، مووچە، ئاگادارییەکان
+  /// لۆگۆکە بە دۆخی [work]، پاشان کارتەکان: ئەوەی بەپەلەیە، ئۆتۆمبێل، شوێنەکان، مووچە (تەنها ئیدارە)، ئاگادارییەکان
   Widget _page(BuildContext context, HomeWork work) {
     final me = widget.me, office = me.isOffice, duty = DutyService.instance, on = duty.active;
     final keeper = office && _storeKeeper;
@@ -354,12 +352,13 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
               if (!on || s.key == duty.shift) s,
           ]),
         ...work.mid,
-        HomeMonthCard(
-            key: const ValueKey('k-month'),
-            workerId: me.workerId,
-            onTap: _openAccount,
-            office: office,
-            brief: _drives || keeper || on),
+        if (office)
+          HomeMonthCard(
+              key: const ValueKey('k-month'),
+              workerId: me.workerId,
+              onTap: _openAccount,
+              office: true,
+              brief: _drives || keeper || on),
         const NoticesCard(),
         ...work.bottom,
       ],
@@ -1345,9 +1344,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
       listenable: Listenable.merge([_duty, MyStarts.current]),
       builder: (context, _) {
         final on = _duty.active;
-        final f = FeatureService.current.value;
         final closed = _closedShift;
-        final team = on && widget.me.workerJob == 'driver' && f.startByDriver && StartFor.mobile;
         // ئاگاداریی شوێن ناخرێتە بەردەم کرێکار؛ تەنها ئەگەر وێنەکەی هێشتا نەنێردرابێت
         final photo = _duty.pendingPhotos > 0
             ? _info(Icons.cloud_off_rounded, attOrange, 'وێنەکەت لە مۆبایلەکەت هەڵگیراوە؛ کە ئینتەرنێت هات دەنێردرێت')
@@ -1367,7 +1364,6 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
                 if (photo != null) Padding(padding: _gap, child: photo),
               ],
               mid: widget.onDetails != null ? const [] : [
-                if (team) TeamStartsCard(margin: _gap),
                 if (on) _stayWarning(),
                 // یەک شەفت: کاتەکەی لە ژێر لۆگۆکەیە
                 if (widget.me.workerShifts.length > 1) Padding(padding: _gap, child: _hoursCard(on)),
@@ -1392,7 +1388,6 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
             const SizedBox(height: 20),
             if (closed != null) _closedCard(closed) else if (!on) ?_limitNote(),
             if (!on) ..._todayNotes(closed),
-            if (team) const TeamStartsCard(),
             _hoursCard(on),
             MyPlacesCard(shifts: [
               for (final s in widget.me.workerShifts)
@@ -2344,7 +2339,7 @@ class _BigButton extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════
 // مووچە و لێبڕینەکانم
 // ═══════════════════════════════════════════════════════════════════
-/// «مووچە و لێبڕینەکانم»: لە کارتی «مووچە و مانگەکەم» یان مێنیوی ☰ دەکرێتەوە
+/// «مووچە و لێبڕینەکانم»: لە مێنیوی ☰ دەکرێتەوە (ئیدارە: لە کارتی «مووچە و مانگەکەم»یش)
 class MyAccountScreen extends StatelessWidget {
   const MyAccountScreen({super.key, required this.me, this.duties = const [], this.onQr});
 

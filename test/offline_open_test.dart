@@ -193,9 +193,9 @@ void main() {
       expect(find.byType(WorkerHome), findsOneWidget, reason: '$net: opens as soon as the splash ends');
       expect(OfflineCache.offline.value, isTrue);
       expect(find.text('ئەمڕۆ ئامادەیت'), findsOneWidget, reason: '$net: with its saved content');
-      await t.ensureVisible(find.byKey(const Key('home-month')));
+      await t.tap(find.byKey(const Key('app-menu')));
       await settle(t);
-      await t.tap(find.byKey(const Key('home-month')));
+      await t.tap(find.byKey(const Key('menu-myaccount')));
       await settle(t);
       expect(find.byType(CircularProgressIndicator), findsNothing, reason: '$net: the account page opens too');
       expect(find.textContaining('نەتوانرا'), findsNothing);

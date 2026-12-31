@@ -63,9 +63,8 @@ class Features {
     'auto_end': true,
     // 🔔 بیرخستنەوەی کرێکار پێش سەرەتای کار
     'start_reminders': true,
-    // 🤝 دەستپێکردن بۆ کەسێک کە مۆبایلی نییە، بە مۆبایلی چاودێر یان شۆفێر
+    // 🤝 دەستپێکردن بۆ کەسێک کە مۆبایلی نییە، بە مۆبایلی چاودێر
     'start_by_supervisor': true,
-    'start_by_driver': true,
     'detailed_tracking': true,
     'detailed_seconds': 45,
     'track_keep_days': 30,
@@ -120,9 +119,8 @@ class Features {
   /// 🔔 بیرخستنەوەی کرێکار: 15 خولەک پێش سەرەتای کار، و پێش داخستنی دوگمەکە
   bool get startReminders => on('start_reminders');
 
-  /// 🤝 چاودێر/شۆفێر بە مۆبایلی خۆی بۆ کەسێکی تر دەست پێ دەکات
+  /// 🤝 چاودێر بە مۆبایلی خۆی بۆ کەسێکی تر دەست پێ دەکات
   bool get startBySupervisor => on('start_by_supervisor');
-  bool get startByDriver => on('start_by_driver');
 
   /// 📱 مۆبایلی نوێ: تا پەسەند دەکرێت لە لیستی چاودێردایە
   bool get newPhoneWait => on('new_phone_wait');

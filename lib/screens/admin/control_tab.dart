@@ -726,12 +726,9 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   _switch('start_by_supervisor', 'دەستپێکردن بە مۆبایلی چاودێر',
                       'بۆ کەسێک کە مۆبایلی نییە: چاودێر وێنەی دەگرێت و لەو شوێنەوە دەستی بۆ پێ دەکات. هەمان دوا کاتی هەیە.',
                       Icons.supervisor_account_rounded),
-                  _switch('start_by_driver', 'دەستپێکردن بە مۆبایلی شۆفێر',
-                      'هەمان شت، بەڵام شۆفێر بۆ کرێکارەکانی تیم و شەفتەکەی خۆی', Icons.local_shipping_rounded),
                   _Sub(_hint('ئاگادارکردنەوەی چاودێر لەوانەی هێشتا دەستیان پێ نەکردووە سویچی خۆی هەیە، لە بەشی «ئاگاداری» لە «خۆکار».')),
                 ], keys: const [
                   'late_is_absent', 'outage_guard', 'new_phone_wait', 'auto_end', 'start_reminders', 'start_by_supervisor',
-                  'start_by_driver',
                 ]),
         _G(Icons.face_rounded, 'ناسینەوەی کرێکار', hint: 'سێلفی، ڕووخسار و GPS لە کاتی دەستپێکردنی کار', [
                   _switch('checkin_selfie', 'سێلفی لە کاتی دەستپێکردن', 'کرێکار پێش دەستپێکردنی کار وێنەی خۆی دەگرێت',
@@ -810,7 +807,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   _switch('leave_password', 'پاسۆرد بۆ جێهێشتنی کار',
                       'کاتێک کرێکار پێش کات کار جێدەهێڵێت دەبێت پاسۆردەکەی بنووسێت', Icons.password_rounded),
                   _switch('worker_sees_money', 'کرێکار مووچەی خۆی دەبینێت',
-                      'مووچە، لێبڕینی ئامادەنەبوون و کۆی پارە لە «مووچە و مانگەکەم»', Icons.payments_rounded),
+                      'مووچە، لێبڕینی ئامادەنەبوون و کۆی پارە لە «مووچە و لێبڕینەکانم»', Icons.payments_rounded),
                   _switch('worker_sees_fines', 'کرێکار لێبڕین و ئیزافی دەبینێت', 'لیستی لێبڕین و ئیزافییەکان لەگەڵ هۆکار',
                       Icons.receipt_long_rounded),
                 ], keys: const ['leave_requests', 'leave_via_supervisor', 'leave_password', 'worker_sees_money', 'worker_sees_fines']),

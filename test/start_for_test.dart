@@ -1,6 +1,6 @@
 // test/start_for_test.dart
 //
-// 🤝 دەستپێکردنی کار بە مۆبایلی چاودێر یان شۆفێر، و لیستی چاودێر لەگەڵ کاتی دەستپێکردن:
+// 🤝 دەستپێکردنی کار بە مۆبایلی چاودێر، و لیستی چاودێر لەگەڵ کاتی دەستپێکردن:
 // تا نیو کاتژمێر «چاوەڕێ»، دوای ئەوە لە پێشەوە ئامادەنەبوو نیشانە کراوە.
 import 'dart:io';
 import 'dart:typed_data';
@@ -10,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:kalar_waste_attendance/screens/attendance_screen.dart';
 import 'package:kalar_waste_attendance/screens/start_flow.dart';
-import 'package:kalar_waste_attendance/screens/worker/team_starts.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/features.dart';
 import 'package:kalar_waste_attendance/services/outbox.dart';
@@ -23,8 +22,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 // یەکشەممە 6ی ئەیلوولی 2026
 DateTime at(int h, int m) => DateTime(2026, 9, 6, h, m);
 
-StartPerson person(int id, String name, {String state = 'no_account', DateTime? until}) =>
-    StartPerson(workerId: id, name: name, shift: 'morning', phoneState: state, until: until ?? at(6, 0));
+StartPerson person(int id, String name, {DateTime? until}) =>
+    StartPerson(workerId: id, name: name, shift: 'morning', until: until ?? at(6, 0));
 
 Position place({bool mock = false}) => Position(
       latitude: 34.63,
@@ -71,7 +70,6 @@ void main() {
       return server(p);
     };
     StartFor.uploader = (path, photo) async => photos.add((path, photo));
-    StartFor.loader = () async => const [];
     debugStartPhoto = () async => Uint8List.fromList([7, 7, 7]);
     debugStartPlace = () async => place();
     StartReady.debugPhone =
@@ -81,7 +79,6 @@ void main() {
   tearDownAll(() {
     StartFor.poster = null;
     StartFor.uploader = null;
-    StartFor.loader = null;
     StartFor.debugMobile = null;
     debugStartPhoto = null;
     debugStartPlace = null;
@@ -111,13 +108,11 @@ void main() {
       expect('${p['p_device']}'.length, greaterThan(16));
     });
 
-    test('without internet it is kept, hidden from the list of people, and sent again with the same number', () async {
-      StartFor.loader = () async => [person(4, 'ڕەسوڵ'), person(5, 'حەمە')];
+    test('without internet it is kept and sent again with the same number', () async {
       server = (_) async => throw const SocketException('Failed host lookup');
       final r = await StartFor.send(person: person(4, 'ڕەسوڵ'), at: at(5, 41), trusted: true, photo: Uint8List(3));
       expect(r, 'queued');
       expect(await StartFor.waiting(), {(4, 'morning'): at(5, 41)});
-      expect([for (final p in await StartFor.people()) p.workerId], [5], reason: 'nobody starts him twice');
 
       final op = (await Outbox.list()).single;
       expect(op.call['rpc'], 'start_for');
@@ -424,46 +419,6 @@ void main() {
       expect(says('هەڵگیرا و خۆکار دەنێردرێت'), findsOneWidget);
       expect(says('هات — 5:40'), findsOneWidget);
       expect(find.text('ناردن  •  0 ئامادەنەبوون لە 4'), findsOneWidget);
-    });
-  });
-
-  group('the driver\'s card', () {
-    Future<void> open(WidgetTester tester) async {
-      await tester.pumpWidget(MaterialApp(
-        key: UniqueKey(),
-        home: const Directionality(textDirection: TextDirection.rtl, child: Scaffold(body: TeamStartsCard())),
-      ));
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('nobody left: no card', (tester) async {
-      await open(tester);
-      expect(find.byKey(const Key('team-starts')), findsNothing);
-      // تەنها ئەوانەی کاتیان تەواو بووە
-      ServerClock.set(at(6, 1).toUtc());
-      StartFor.loader = () async => [person(4, 'ڕەسوڵ')];
-      await open(tester);
-      expect(find.byKey(const Key('team-starts')), findsNothing);
-    });
-
-    testWidgets('choose somebody, take the photo, and he leaves the list', (tester) async {
-      var left = [person(4, 'ڕەسوڵ'), person(5, 'حەمە', state: 'no_photo'), person(6, 'کەریم', state: 'ready')];
-      StartFor.loader = () async => left;
-      await open(tester);
-      expect(says('2 کەس ئەپیان ئامادە نییە'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('team-starts')));
-      await tester.pumpAndSettle();
-      expect(says('مۆبایلی هەیە'), findsOneWidget);
-      expect(says('وێنەی سەرەکی نییە'), findsOneWidget);
-      left = [left[1], left[2]];
-      await tester.tap(find.text('ڕەسوڵ'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('وێنەگرتن'));
-      await tester.pumpAndSettle();
-      expect(sent.single['p_worker'], 4);
-      expect(says('1 کەس ئەپیان ئامادە نییە'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
     });
   });
 }

@@ -175,9 +175,11 @@ void main() {
   testWidgets('a worker still has the worker page', (t) async {
     await open(t, _user('worker', team: 'سەر جادە'), store: false);
     expect(find.text('هێشتا تۆمار نەکراویت'), findsOneWidget);
-    expect(find.text('ڕۆژی ئامادە'), findsOneWidget);
+    expect(find.byKey(const Key('home-month')), findsNothing, reason: 'the pay is in the menu');
     expect(find.byIcon(Icons.support_agent_rounded), findsNothing, reason: 'the call is in the menu');
-    await t.tap(find.byKey(const Key('home-month')));
+    await t.tap(find.byKey(const Key('app-menu')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('menu-myaccount')));
     await t.pumpAndSettle();
     expect(find.text('سەر جادە'), findsOneWidget);
     await close(t);
