@@ -810,7 +810,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                   _switch('leave_password', 'پاسۆرد بۆ جێهێشتنی کار',
                       'کاتێک کرێکار پێش کات کار جێدەهێڵێت دەبێت پاسۆردەکەی بنووسێت', Icons.password_rounded),
                   _switch('worker_sees_money', 'کرێکار مووچەی خۆی دەبینێت',
-                      'مووچە، لێبڕینی ئامادەنەبوون و کۆی پارە لە «ئەکاونتەکەم»', Icons.payments_rounded),
+                      'مووچە، لێبڕینی ئامادەنەبوون و کۆی پارە لە «مووچە و مانگەکەم»', Icons.payments_rounded),
                   _switch('worker_sees_fines', 'کرێکار لێبڕین و ئیزافی دەبینێت', 'لیستی لێبڕین و ئیزافییەکان لەگەڵ هۆکار',
                       Icons.receipt_long_rounded),
                 ], keys: const ['leave_requests', 'leave_via_supervisor', 'leave_password', 'worker_sees_money', 'worker_sees_fines']),

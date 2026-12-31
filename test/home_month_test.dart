@@ -33,12 +33,12 @@ void main() {
   setUp(() {
     MyMonth.loader = (m) async => _month(m);
     WorkerHome.itemsLoader = () async => const <Equipment>[];
-    TodayCard.loader = () async => const [];
+    MyToday.loader = () async => const [];
   });
   tearDown(() {
     MyMonth.loader = null;
     WorkerHome.itemsLoader = null;
-    TodayCard.loader = AttendanceService.myToday;
+    MyToday.loader = AttendanceService.myToday;
     FeatureService.current.value = const Features();
   });
 
@@ -60,7 +60,7 @@ void main() {
         findsOneWidget);
     await t.tap(card);
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('hub-calendar')), findsOneWidget, reason: 'the card opens «ئەکاونتەکەم»');
+    expect(find.byKey(const Key('hub-calendar')), findsOneWidget, reason: 'the card opens all the details');
     expect(find.descendant(of: find.byType(MonthCard), matching: find.text('5')), findsOneWidget,
         reason: 'the same numbers in the account');
     expect(t.takeException(), isNull);
@@ -74,10 +74,12 @@ void main() {
     expect(find.text('ڕۆژی ئامادە'), findsOneWidget, reason: 'the days stay');
   });
 
-  testWidgets('phase 2: the work page has the button only, the month is in «ئەکاونتەکەم»', (t) async {
+  testWidgets('phase 2: the month is under the work button, one page without tabs', (t) async {
     FeatureService.current.value = const Features({'self_attendance': true});
     await open(t);
-    expect(find.byKey(const Key('home-month')), findsNothing);
+    expect(find.byType(TabBar), findsNothing);
+    final card = find.byKey(const Key('home-month'));
+    expect(t.getTopLeft(card).dy, greaterThan(t.getBottomLeft(find.byKey(const Key('duty-start'))).dy));
     expect(t.takeException(), isNull);
   });
 
@@ -85,8 +87,9 @@ void main() {
     MyMonth.loader = (_) async => throw Exception('offline');
     await open(t);
     expect(find.byKey(const Key('month-loading')), findsNothing);
-    expect(find.byType(MonthCard), findsNothing);
-    expect(find.text('پەیوەندی بە چاودێرەکەم'), findsOneWidget);
+    expect(find.byKey(const Key('account-earned')), findsNothing);
+    expect(find.text('ڕۆژی ئامادە'), findsNothing);
+    expect(find.text('هێشتا تۆمار نەکراویت'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

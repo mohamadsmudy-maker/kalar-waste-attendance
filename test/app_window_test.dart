@@ -76,15 +76,15 @@ void main() {
   });
 
   testWidgets('supervisor contacts: phone number, and a note when there is none', (t) async {
-    final old = TodayCard.supervisorsLoader;
-    addTearDown(() => TodayCard.supervisorsLoader = old);
-    TodayCard.supervisorsLoader = () async => [('کاروان', '0770 000 0000')];
+    final old = MyToday.supervisorsLoader;
+    addTearDown(() => MyToday.supervisorsLoader = old);
+    MyToday.supervisorsLoader = () async => [('کاروان', '0770 000 0000')];
     await _open(t, const Size(380, 700), showSupervisorContacts);
     expect(find.text('0770 000 0000'), findsOneWidget);
     expect(find.text('پەیوەندی بکە'), findsOneWidget);
     await t.tap(find.byTooltip('داخستن'));
     await t.pumpAndSettle();
-    TodayCard.supervisorsLoader = () async => [];
+    MyToday.supervisorsLoader = () async => [];
     await t.tap(find.text('go'));
     await t.pumpAndSettle();
     expect(find.textContaining('تۆمار نەکراوە'), findsOneWidget);

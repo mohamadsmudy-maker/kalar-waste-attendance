@@ -195,6 +195,12 @@ void main() {
     }
   }
 
+  /// لە پەڕەی سەرەکییەوە بۆ لیستەکە
+  Future<void> openList(WidgetTester t) async {
+    await t.tap(find.byKey(const Key('open-list')));
+    await settle(t, 2);
+  }
+
   /// چاودێر چووەتە ژوورەوە و لیستی تیمەکەی لەبەردەمدایە
   Future<void> openApp(WidgetTester t) async {
     t.view.physicalSize = const Size(420, 1500);
@@ -222,6 +228,7 @@ void main() {
     await t.pumpWidget(const WasteAttendanceApp());
     await t.pump(const Duration(milliseconds: 4200)); // پەڕەی کردنەوە
     await settle(t, 16);
+    await openList(t);
     expect(find.text('ئەحمەد'), findsOneWidget);
   }
 
@@ -232,6 +239,7 @@ void main() {
     await t.pumpWidget(const WasteAttendanceApp());
     await t.pump(const Duration(milliseconds: 4200));
     await settle(t, 16);
+    await openList(t);
   }
 
   Future<void> close(WidgetTester t) async {

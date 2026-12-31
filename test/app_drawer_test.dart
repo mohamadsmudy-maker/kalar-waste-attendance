@@ -160,7 +160,7 @@ void main() {
     await t.pump(const Duration(seconds: 30));
   });
 
-  testWidgets('worker: the identity QR from the menu and from the header, salary, profile and leave', (t) async {
+  testWidgets('worker: the identity QR from the menu and from the code under the name, salary, profile and leave', (t) async {
     addTearDown(() => FeatureService.current.value = const Features());
     FeatureService.current.value = const Features({'leave_requests': true});
     await show(
@@ -178,7 +178,7 @@ void main() {
     await t.tap(find.byKey(const Key('menu-myqr')));
     await settle(t);
     expect(menu, findsNothing);
-    expect((qr().evaluate().length, find.text('KW-00104').evaluate().length), (1, 1));
+    expect((qr().evaluate().length, find.text('KW-00104').evaluate().length), (1, 2), reason: 'the card, and the code under the name');
     await back(t);
     expect(qr(), findsNothing);
 
@@ -190,10 +190,9 @@ void main() {
     await open(t);
     await t.tap(find.byKey(const Key('menu-myaccount')));
     await settle(t);
-    expect(menu, findsNothing);
-    expect(DefaultTabController.of(t.element(find.byType(TabBar))).index, 1);
-
-    await open(t);
+    expect(find.byType(MyAccountScreen), findsOneWidget);
+    await back(t);
+    expect(menu, findsOneWidget, reason: 'back from a page: the menu is still where it was');
     await t.tap(find.byKey(const Key('menu-leave')));
     await settle(t);
     expect(find.text('داوای مۆڵەت'), findsWidgets);

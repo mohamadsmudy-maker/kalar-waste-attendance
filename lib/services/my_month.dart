@@ -1,7 +1,7 @@
 // lib/services/my_month.dart
 //
 // 🧮 مانگێکی کارمەند: ڕۆژەکان و پارەکەی.
-// کارتی پەڕەی یەکەم و «ئەکاونتەکەم» هەردووکیان لێرەوە دەخوێننەوە،
+// کارتی پەڕەی یەکەم و «مووچە و لێبڕینەکانم» هەردووکیان لێرەوە دەخوێننەوە،
 // بۆیە هەرگیز دوو ژمارەی جیاواز پیشان نادەن.
 import 'package:flutter/foundation.dart';
 
@@ -42,7 +42,7 @@ class MyMonth {
   /// بۆ تاقیکردنەوە: لەبری Supabase
   static Future<MyMonth> Function(DateTime month)? loader;
 
-  /// دوایین مانگی ئێستا کە بار کرا: «ئەکاونتەکەم» یەکسەر پیشانی دەدات و پاشان نوێی دەکاتەوە
+  /// دوایین مانگی ئێستا کە بار کرا: «مووچە و لێبڕینەکانم» یەکسەر پیشانی دەدات و پاشان نوێی دەکاتەوە
   static MyMonth? _latest;
   static MyMonth? latestOf(int? workerId, DateTime month) {
     final m = _latest;

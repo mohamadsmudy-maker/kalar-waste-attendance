@@ -54,7 +54,7 @@ void main() {
   late List<Map<String, dynamic>> sent;
   late List<List<PlannedReminder>> reminders;
   late DutyPosted Function(List<Map<String, dynamic>> events) server;
-  final old = (DutyService.poster, DutyService.batteryReader, DutyService.awayNotifier, DutyService.refusedNotifier, TodayCard.loader, MyStarts.loader);
+  final old = (DutyService.poster, DutyService.batteryReader, DutyService.awayNotifier, DutyService.refusedNotifier, MyToday.loader, MyStarts.loader);
 
   void features([Map<String, dynamic> more = const {}]) => FeatureService.current.value = Features({
         'self_attendance': true,
@@ -71,7 +71,7 @@ void main() {
     ServerClock.set(at(5, 0).toUtc());
     MyStarts.current.value = null;
     MyStarts.loader = () async => week([m6()]);
-    TodayCard.loader = () async => const [];
+    MyToday.loader = () async => const [];
     sent = [];
     reminders = [];
     StartReminders.resetForTest();
@@ -113,7 +113,7 @@ void main() {
     DutyService.batteryReader = old.$2;
     DutyService.awayNotifier = old.$3;
     DutyService.refusedNotifier = old.$4;
-    TodayCard.loader = old.$5;
+    MyToday.loader = old.$5;
     MyStarts.loader = old.$6;
     StartReminders.resetForTest();
     MyStarts.current.value = null;
@@ -406,26 +406,26 @@ void main() {
   });
 
   testWidgets('what the supervisor recorded today is shown', (t) async {
-    TodayCard.loader = () async => [TodayStatus(shift: 'morning', shiftName: 'بەیانیان', status: 'present')];
+    MyToday.loader = () async => [TodayStatus(shift: 'morning', shiftName: 'بەیانیان', status: 'present')];
     await open(t, const [morning], at(8, 0), starts: [m6()]);
     expect(find.text('کاتی دەستپێکردن تەواو بوو'), findsWidgets);
     expect(find.textContaining('وەک ئامادە تۆماری کردوویت'), findsOneWidget);
     expect(find.text('ئەمڕۆ بە ئامادەنەبوو دەژمێردرێیت'), findsNothing);
     await close(t);
 
-    TodayCard.loader = () async => [TodayStatus(shift: 'morning', shiftName: 'بەیانیان', status: 'present', startedAt: at(5, 40), startedBy: 'چاودێری یەک')];
+    MyToday.loader = () async => [TodayStatus(shift: 'morning', shiftName: 'بەیانیان', status: 'present', startedAt: at(5, 40), startedBy: 'چاودێری یەک')];
     await open(t, const [morning], at(8, 0), starts: [m6(started: true)]);
     expect(find.text('بەیانیان: چاودێری یەک کاتژمێر 5:40 ب.ن دەستپێکردنی کاری بۆ تۆ تۆمار کرد.'), findsOneWidget);
     expect(button, findsOneWidget, reason: 'his own phone may still record');
     await close(t);
 
-    TodayCard.loader = () async => [TodayStatus(shift: 'morning', shiftName: 'بەیانیان', status: 'leave')];
+    MyToday.loader = () async => [TodayStatus(shift: 'morning', shiftName: 'بەیانیان', status: 'leave')];
     await open(t, const [morning], at(8, 0), starts: []);
     expect(find.text('بەیانیان: ئەمڕۆ مۆڵەتت هەیە.'), findsOneWidget);
     expect(closedCard, findsNothing);
     await close(t);
 
-    TodayCard.loader = () async => [TodayStatus(shift: 'morning', shiftName: 'بەیانیان', status: 'absent')];
+    MyToday.loader = () async => [TodayStatus(shift: 'morning', shiftName: 'بەیانیان', status: 'absent')];
     await open(t, const [morning], at(5, 40), starts: [m6()]);
     expect(find.textContaining('ئەمڕۆ بە ئامادەنەبوو تۆمار کراویت'), findsOneWidget);
     await close(t);

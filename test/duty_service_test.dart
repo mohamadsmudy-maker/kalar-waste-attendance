@@ -233,7 +233,7 @@ void main() {
     expect(DutyService.newId(), isNot(id));
   });
 
-  testWidgets('worker sees the big red button', (tester) async {
+  testWidgets('worker sees the big start button with the hours and the month on one page', (tester) async {
     FeatureService.current.value = const Features({'self_attendance': true}); // قۆناغی ٢
     addTearDown(() => FeatureService.current.value = const Features());
     const me = AppUser(
@@ -247,10 +247,10 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
     await tester.pump();
     expect(find.text('دەستپێکردنی کار'), findsOneWidget);
-    expect(find.text('کاتی کارکردنت'), findsOneWidget);
     expect(find.text('5:00 ب.ن'), findsOneWidget);
     expect(find.text('1:00 د.ن'), findsOneWidget);
-    expect(find.text('ئەکاونتەکەم'), findsOneWidget);
+    expect(find.text('KW-00001'), findsOneWidget, reason: 'the code opens the QR');
+    expect(find.byKey(const Key('home-medal')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -326,16 +326,10 @@ void main() {
     );
     await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
     await tester.pump();
-    expect(find.textContaining('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت'), findsOneWidget);
-    // دوگمەکە خۆڵەمێشییە: «بەم زووانە»
-    expect(find.text('بەم زووانە'), findsOneWidget);
-    await tester.tap(find.text('بەم زووانە'));
-    await tester.pumpAndSettle();
-    expect(find.text('بەم زووانە بەکار دەکەوێت'), findsOneWidget);
-    await tester.tap(find.text('باشە'));
-    await tester.pumpAndSettle();
+    expect(find.text('هێشتا تۆمار نەکراویت'), findsOneWidget);
+    expect(find.text('چاودێرەکەت تۆماری دەکات'), findsOneWidget);
+    expect(find.byKey(const Key('duty-start')), findsNothing);
     expect(find.text('وێنە بگرە'), findsNothing, reason: 'no reference photo needed in phase 1');
-    expect(find.text('ئەکاونتەکەم'), findsOneWidget);
 
     FeatureService.current.value = const Features({'self_attendance': true});
     addTearDown(() => FeatureService.current.value = const Features());
@@ -455,24 +449,23 @@ void main() {
   });
 
   testWidgets('phase 1: the worker sees today big — absent with the reason — and can call the supervisor', (tester) async {
-    final oldT = TodayCard.loader, oldS = TodayCard.supervisorsLoader;
-    TodayCard.loader = () async => const [
+    final oldT = MyToday.loader, oldS = MyToday.supervisorsLoader;
+    MyToday.loader = () async => const [
           TodayStatus(shift: 'morning', shiftName: 'شەفتی بەیانیان', status: 'absent', note: 'زوو ڕۆیشتەوە'),
         ];
-    TodayCard.supervisorsLoader = () async => const [('کاوە ئەحمەد', '07709990000')];
+    MyToday.supervisorsLoader = () async => const [('کاوە ئەحمەد', '07709990000')];
     addTearDown(() {
-      TodayCard.loader = oldT;
-      TodayCard.supervisorsLoader = oldS;
+      MyToday.loader = oldT;
+      MyToday.supervisorsLoader = oldS;
     });
     const me = AppUser(id: 'u', role: 'worker', workerId: 1, workerName: 'ئەحمەد');
     await tester.pumpWidget(const MaterialApp(home: WorkerHome(me: me)));
     await tester.pump();
     await tester.pump();
-    expect(find.text('ئەمڕۆ — شەفتی بەیانیان'), findsOneWidget);
-    expect(find.text('ئامادەنەبوون'), findsOneWidget);
+    expect(find.text('ئەمڕۆ ئامادەنەبوویت'), findsOneWidget);
     expect(find.text('زوو ڕۆیشتەوە'), findsOneWidget);
     expect(find.text('ئەگەر هەڵەیە، پەیوەندی بە چاودێرەکەت بکە'), findsOneWidget);
-    await tester.tap(find.byTooltip('پەیوەندی بە چاودێرەکەم'));
+    await tester.tap(find.text('پەیوەندی بە چاودێرەکەم'));
     await tester.pumpAndSettle();
     expect(find.text('کاوە ئەحمەد'), findsOneWidget);
     expect(find.text('07709990000'), findsOneWidget);

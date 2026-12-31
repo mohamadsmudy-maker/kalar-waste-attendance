@@ -1,11 +1,11 @@
 // lib/screens/worker/worker_home.dart
 //
-// 👷 شاشەی کرێکار:
-//   • کار: دوگمەیەکی گەورەی سوور ← دادەگرێت ← سەوز دەبێت و شوێنەکەی
-//     دەنێردرێت؛ هەر ٢٠ خولەک جارێک دووبارە (بێ ئینتەرنێتیش هەڵدەگیرێت).
+// 👷 پەڕەی سەرەکی کارمەند (کرێکار، شۆفێر و ستافی ئیدارە): یەک پەڕەیە، بێ تاب.
+//   • لۆگۆکە: ناو، پیشە، کۆدی QR، و دۆخی ئەمڕۆ بە ڕەنگی ئەڵقەکەی (home_kit.dart)
+//   • کار: دوگمەی دەستپێکردن/کۆتایی لە ژێر لۆگۆکەیە؛ شوێنەکە هەر ٢٠ خولەک جارێک
+//     دەنێردرێت (بێ ئینتەرنێتیش هەڵدەگیرێت).
 //   • پشکنینی لەناکاو: ئاگادارییەک دێت و دەبێت لە ماوەیەکی دیاریکراودا سێلفی بگرێت.
-//   • ئەم مانگە: مووچە و ڕۆژەکان لەسەر پەڕەی یەکەم (month_card.dart).
-//   • ئەکاونتەکەم: مووچە، ڕۆژانی ئامادەنەبوون، لێبڕین و ئیزافی هەر مانگێک.
+//   • کارتەکان: ئۆتۆمبێلەکەم، شوێنەکانی کارم، «مووچە و مانگەکەم» (هەموو وردەکارییەکە دەکاتەوە).
 // هەموو بەشێک بەپێی سویچەکانی سەرپەرشتیار (FeatureService) پیشان دەدرێت.
 import '../../services/receipt_service.dart';
 import '../../services/payout_service.dart';
@@ -39,6 +39,7 @@ import '../../services/staff_tools.dart';
 import '../../services/worker_notices.dart';
 import '../../widgets/announcement_bar.dart';
 import '../../widgets/app_drawer.dart';
+import '../../widgets/home_kit.dart';
 import '../action_sheet.dart' show SheetAction, SheetSection;
 import '../../widgets/push_off_hint.dart';
 import '../../widgets/refresh_bus.dart';
@@ -52,6 +53,7 @@ import '../../theme.dart';
 import '../../widgets/identity_qr.dart';
 import '../face_capture_screen.dart';
 import '../start_flow.dart';
+import '../store/store_home.dart';
 import '../store/store_screen.dart';
 import '../workshop/workshop_screen.dart';
 import '../../services/workshop_service.dart';
@@ -62,7 +64,7 @@ import 'month_card.dart';
 import 'my_items_screen.dart';
 import 'my_places.dart';
 import 'team_starts.dart';
-import 'my_vehicles_tab.dart';
+import 'driver_card.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/app_sheet.dart';
 import '../../widgets/app_window.dart';
@@ -80,7 +82,7 @@ class WorkerHome extends StatefulWidget {
   /// هەمان شت بەبێ سپلاش: کاتی کار و سویچەکان لە شوێنی خۆیان نوێ دەبنەوە
   final Future<void> Function()? onRenew;
 
-  /// بۆ تاقیکردنەوە: کەرەستەکانی «ئەکاونتەکەم»
+  /// بۆ تاقیکردنەوە: کەرەستەکانی «مووچە و لێبڕینەکانم»
   @visibleForTesting
   static Future<List<Equipment>> Function()? itemsLoader;
 
@@ -102,14 +104,10 @@ class WorkerHome extends StatefulWidget {
 }
 
 class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
-  /// شۆفێر: ئەو ئۆتۆمبێلانەی سەرپەرشتیار پێی داون (تابی «ئۆتۆمبێلەکەم»)، و ئەوەی لەوێ هەڵبژێردراوە
-  List<Vehicle> _vehicles = const [];
-  int? _vehicleId;
+  /// شۆفێر: ئەو ئۆتۆمبێلانەی سەرپەرشتیار پێی داون، و ئەوەی ئەمڕۆ لەجیاتی هی خۆی بەکاریدەهێنێت
+  final _cars = ValueNotifier(const MyCars());
 
-  /// ئەوەی ئەمڕۆ لەجیاتی هی خۆی بەکاریدەهێنێت (ئاڵوگۆڕی پەسەندکراو): گازی ئەمڕۆ لەسەر ئەوە تۆمار دەکرێت
-  Vehicle? _todayVehicle;
-
-  bool get _drives => _vehicles.isNotEmpty || _todayVehicle != null;
+  bool get _drives => _cars.value.any;
   late final AppLifecycleListener _life;
 
   /// ستافی ئیدارە کە سەرپەرشتیار کردوویەتی بە بەرپرسی مەخزەن
@@ -180,6 +178,7 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
     DutyService.instance.removeListener(_onDuty);
     FeatureService.current.removeListener(_remind);
     _life.dispose();
+    _cars.dispose();
     WorkerNotices.stop();
     super.dispose();
   }
@@ -231,15 +230,18 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
   Future<void> _loadVehicle() async {
     try {
       final v = await (WorkerHome.vehicleLoader ?? () => VehicleService.vehicles(activeOnly: true))();
-      if (mounted) setState(() => _vehicles = v);
+      if (mounted) setState(() => _cars.value = MyCars(v, _cars.value.today));
     } catch (_) {
       // بێ ئینتەرنێت: ئەوەی پێشوو دەمێنێتەوە
     }
-    if (_vehicles.isEmpty && widget.me.workerJob != 'driver') return;
+    if (!mounted || (_cars.value.mine.isEmpty && widget.me.workerJob != 'driver')) return;
     try {
       final day = SwapApi.today();
       final s = (await SwapApi.list()).where((s) => s.mine && s.approved && s.workDate == day).firstOrNull;
-      if (mounted) setState(() => _todayVehicle = s == null ? null : Vehicle(id: s.toVehicle, name: s.toName));
+      if (mounted) {
+        setState(() => _cars.value =
+            MyCars(_cars.value.mine, s == null ? null : Vehicle(id: s.toVehicle, name: s.toName)));
+      }
     } catch (_) {
       // بێ ئینتەرنێت: ئەوەی پێشوو دەمێنێتەوە
     }
@@ -247,8 +249,8 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
 
   /// ⛽ QR ـی ئۆتۆمبێل بۆ گاز و وەرشە؛ ئەگەر زیاتر لە یەک هەبێت دەپرسێت کامیان
   Future<void> _showVehicleQr(BuildContext context) async {
-    final day = _todayVehicle;
-    final all = [?day, ..._vehicles.where((v) => v.id != day?.id)];
+    final day = _cars.value.today;
+    final all = _cars.value.all;
     final v = all.length == 1
         ? all.first
         : await attPickSheet<Vehicle>(context,
@@ -276,185 +278,190 @@ class _WorkerHomeState extends State<WorkerHome> with RefreshOn {
         if (_workshop) 'بەرپرسی وەرشە',
       ];
 
+  Future<void> _openAccount() => openMyAccount(context, widget.me, duties: _duties, onQr: () => _showQr(context));
+
+  /// بەشەکانی تری کە بەرپرسیانە. بەرپرسی مەخزەنی ئیدارە لەجیاتی ئەمە هەموو کارتەکانی مەخزەنی هەیە
+  List<Widget> _parts({required bool store}) => [
+        if (store && _storeKeeper)
+          HomeTile(
+            key: const Key('office-store'),
+            icon: Icons.inventory_2_rounded,
+            color: AppColors.warn,
+            title: 'مەخزەن',
+            sub: 'وەرگرتن، دان و گەڕاندنەوەی کەرەستە',
+            onTap: () => _open(const StoreScreen()),
+          ),
+        if (_workshop)
+          HomeTile(
+            key: const Key('office-workshop'),
+            icon: Icons.car_repair_rounded,
+            color: attBlue,
+            title: 'وەرشە',
+            sub: 'چاککردنەوەی ئۆتۆمبێلەکان',
+            onTap: () => _open(const WorkshopScreen()),
+          ),
+        if (_payer)
+          HomeTile(
+            key: const Key('office-pay'),
+            icon: Icons.payments_rounded,
+            color: attGreen,
+            title: 'دانی مووچە',
+            sub: 'سکانی باج و دانی مووچەی کارمەندان',
+            onTap: () => _open(const PayoutScreen()),
+          ),
+      ];
+
+  /// لۆگۆکە بە دۆخی [work]، پاشان کارتەکان: ئەوەی بەپەلەیە، ئۆتۆمبێل، شوێنەکان، مووچە، ئاگادارییەکان
+  Widget _page(BuildContext context, HomeWork work) {
+    final me = widget.me, office = me.isOffice, duty = DutyService.instance, on = duty.active;
+    final keeper = office && _storeKeeper;
+    return HomeBody(
+      onRefresh: () async {
+        RefreshBus.fire();
+        await widget.onRenew?.call();
+      },
+      hero: HomeHero(
+        name: _name,
+        chips: {
+          me.workerRole,
+          if (office && _duties.isNotEmpty) ..._duties else me.workerTeamName,
+        }.where((c) => c.trim().isNotEmpty).toList(),
+        code: me.workerId == null ? null : identityNumber(me.workerId!),
+        onCode: () => _showQr(context),
+        small: office,
+        work: work,
+      ),
+      children: [
+        const AnnouncementBar(margin: EdgeInsets.only(top: 12)),
+        const PushOffHint(margin: EdgeInsets.only(top: 12)),
+        const ReceiptsBanner(card: true),
+        const DutyRefusalNote(),
+        ...work.top,
+        // کلیلەکان: کارتەکە دووبارە بار نابێتەوە کە کارتی دەوروبەری دەگۆڕێت
+        if (keeper) StoreHomeCards(key: const ValueKey('k-store'), onOpen: _open),
+        HomePairs(_parts(store: !keeper)),
+        if (_drives)
+          DriverCard(
+            key: const ValueKey('k-car'),
+            cars: _cars.value,
+            shift: on ? duty.shift : null,
+            onQr: () => _showVehicleQr(context),
+            onMore: () => _open(MyVehiclesScreen(cars: _cars, onRefresh: _loadVehicle)),
+          ),
+        if (!office)
+          MyPlacesCard(key: const ValueKey('k-places'), shifts: [
+            for (final s in me.workerShifts)
+              if (!on || s.key == duty.shift) s,
+          ]),
+        ...work.mid,
+        HomeMonthCard(
+            key: const ValueKey('k-month'),
+            workerId: me.workerId,
+            onTap: _openAccount,
+            office: office,
+            brief: _drives || keeper || on),
+        const NoticesCard(),
+        ...work.bottom,
+      ],
+    );
+  }
+
+  String get _name => widget.me.workerName.isNotEmpty ? widget.me.workerName : widget.me.label;
+
   @override
   Widget build(BuildContext context) {
     final me = widget.me;
     final office = me.isOffice;
-    final name = me.workerName.isNotEmpty ? me.workerName : me.label;
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: DefaultTabController(
-        length: _drives ? 3 : 2,
-        child: Scaffold(
-          appBar: AppBar(
-            leading: const AppMenuButton(),
-            title: Text(name, style: const TextStyle(fontWeight: FontWeight.w900)),
-            actions: [
-              // ستافی ئیدارە: ئەم بەشانە لە پەڕەی یەکەم و لە مێنیودان
-              if (_payer && !office)
-                IconButton(
-                  key: const Key('worker-pay'),
-                  tooltip: 'دانی مووچە',
-                  icon: const Icon(Icons.payments_rounded),
-                  onPressed: () => _open(const PayoutScreen()),
-                ),
-              if (_workshop && !office)
-                IconButton(
-                  key: const Key('worker-workshop'),
-                  tooltip: 'وەرشە',
-                  icon: const Icon(Icons.car_repair_rounded),
-                  onPressed: () => _open(const WorkshopScreen()),
-                ),
-              if (_storeKeeper && !office)
-                IconButton(
-                  key: const Key('worker-store'),
-                  tooltip: 'مەخزەن',
-                  icon: const Icon(Icons.inventory_2_rounded),
-                  onPressed: () => _open(const StoreScreen()),
-                ),
-              if (me.workerId != null)
-                IconButton(
-                  key: const Key('worker-qr'),
-                  tooltip: 'QR ـی ناسنامەکەم',
-                  icon: const Icon(Icons.qr_code_2_rounded),
-                  onPressed: () => _showQr(context),
-                ),
-              // ستافی ئیدارە چاودێری نییە
-              if (!office)
-                IconButton(
-                  tooltip: 'پەیوەندی بە چاودێرەکەم',
-                  icon: const Icon(Icons.support_agent_rounded),
-                  onPressed: () => showSupervisorContacts(context),
-                ),
-            ],
-            bottom: TabBar(
-              labelColor: Colors.white,
-              unselectedLabelColor: Colors.white70,
-              indicatorColor: AppColors.gold,
-              tabs: [
-                Tab(icon: Icon(office ? Icons.business_center_rounded : Icons.touch_app_rounded), text: 'کار'),
-                if (_drives)
-                  Tab(
-                      icon: const Icon(Icons.local_shipping_rounded),
-                      text: _vehicles.length > 1 ? 'ئۆتۆمبێلەکانم' : 'ئۆتۆمبێلەکەم'),
-                const Tab(icon: Icon(Icons.account_balance_wallet_rounded), text: 'ئەکاونتەکەم'),
+      child: Scaffold(
+        extendBodyBehindAppBar: true,
+        appBar: HomeBar(name: _name),
+        drawer: AppDrawer(
+          name: _name,
+          role: me.workerRole,
+          place: office && _duties.isNotEmpty ? _duties.join('، ') : me.workerTeamName,
+          sections: [
+            SheetSection('هەژمارەکەم', [
+              if (me.workerId != null) ...[
+                SheetAction('myqr', Icons.qr_code_2_rounded, 'QR ـی ناسنامەکەم', color: AppColors.fuel),
+                const SheetAction('profile', Icons.account_circle_rounded, 'پرۆفایلەکەم'),
               ],
-            ),
-          ),
-          // Builder: «مووچە و لێبڕینەکانم» تابی ئەکاونت دەکاتەوە
-          drawer: Builder(builder: (ctx) => AppDrawer(
-            name: name,
-            role: me.workerRole,
-            place: office && _duties.isNotEmpty ? _duties.join('، ') : me.workerTeamName,
-            sections: [
-              SheetSection('هەژمارەکەم', [
-                if (me.workerId != null) ...[
-                  SheetAction('myqr', Icons.qr_code_2_rounded, 'QR ـی ناسنامەکەم', color: AppColors.fuel),
-                  const SheetAction('profile', Icons.account_circle_rounded, 'پرۆفایلەکەم'),
-                ],
-                const SheetAction('myaccount', Icons.receipt_long_rounded, 'مووچە و لێبڕینەکانم', color: Color(0xFF2B6CB0)),
-                if (FeatureService.current.value.leaveRequests)
-                  const SheetAction('leave', Icons.beach_access_rounded, 'داوای مۆڵەت', color: Color(0xFF0E7C86)),
-              ]),
-              SheetSection('بەشەکانم', [
-                if (_storeKeeper) SheetAction('store', Icons.warehouse_rounded, 'مەخزەن', color: AppColors.fuel),
-                if (_workshop)
-                  const SheetAction('workshop', Icons.car_repair_rounded, 'وەرشە', color: Color(0xFF2F4A5C)),
-                if (_payer) const SheetAction('pay', Icons.payments_rounded, 'دانی مووچە', color: Color(0xFF0F6A44)),
-              ]),
-              SheetSection('کارەکەم', [
-                if (!office)
-                  const SheetAction('boss', Icons.support_agent_rounded, 'پەیوەندی بە چاودێرەکەم', color: Color(0xFFB84A0E)),
-                const SheetAction('receipts', Icons.move_to_inbox_rounded, 'وەرگرتنەکانم', color: Color(0xFFB7791F)),
-                if (FeatureService.current.value.staffComplaints)
-                  const SheetAction('complain', Icons.record_voice_over_rounded, 'سکاڵا بۆ سەرپەرشتیار', color: Color(0xFFB3261E)),
-              ]),
-            ],
-            counts: () => {'receipts': ReceiptService.pending.value},
-            stayOpen: const {'receipts', 'profile', 'store', 'workshop', 'pay', 'complain'},
-            onSelect: (v) async {
-              switch (v) {
-                case 'myqr':
-                  await _showQr(context);
-                case 'profile':
-                  await openMyProfile(context, me);
-                case 'myaccount':
-                  openMyAccount(ctx);
-                case 'leave':
-                  if (await requestMyLeave(context)) RefreshBus.fire();
-                case 'store':
-                  await _open(const StoreScreen());
-                case 'workshop':
-                  await _open(const WorkshopScreen());
-                case 'pay':
-                  await _open(const PayoutScreen());
-                case 'complain':
-                  await openStaffComplaint(context);
-                case 'boss':
-                  await showSupervisorContacts(context);
-                case 'receipts':
-                  await _open(const ReceiptsScreen());
-                  ReceiptService.refresh();
-              }
-            },
-            settings: SettingsRole.worker,
-            help: [
-              if (!office) ...[HelpRole.worker, HelpRole.driver],
-              if (_storeKeeper) HelpRole.store,
-              if (_workshop) HelpRole.workshop,
-              if (office && _duties.isEmpty) HelpRole.worker,
-            ],
-          )),
-          body: WideBody(maxWidth: 760, child: Column(children: [
-            const AnnouncementBar(),
-            const PushOffHint(),
-            const ReceiptsBanner(),
-            Expanded(child: TabBarView(children: [
-            // قۆناغی ١: تەنها چاودێر ئامادەنەبوون دەنێرێت — کرێکار دوگمەی کاری نییە
-            // (ئەگەر دەوامێکی کراوەی پێشووی هەبێت، هێشتا دەتوانێت کۆتایی پێبهێنێت)
-            ListenableBuilder(
-              listenable: Listenable.merge([FeatureService.current, DutyService.instance]),
-              builder: (context, _) => DutyRefusalNote(child: () {
-                final f = FeatureService.current.value;
-                if (!f.selfAttendance && !widget.me.selfAttendance && !DutyService.instance.active) {
-                  if (office) {
-                    return OfficePanel(
-                      me: me,
-                      duties: _duties,
-                      onStore: _storeKeeper ? () => _open(const StoreScreen()) : null,
-                      onWorkshop: _workshop ? () => _open(const WorkshopScreen()) : null,
-                      onPay: _payer ? () => _open(const PayoutScreen()) : null,
-                    );
-                  }
-                  return Phase1Panel(shifts: widget.me.workerShifts, workerId: widget.me.workerId);
-                }
-                return f.faceReference && widget.me.workerFaceStatus != 'approved'
-                    ? FaceRefGate(me: widget.me, onRefresh: widget.onRefresh)
-                    : DutyPanel(me: widget.me);
-              }()),
-            ),
-            if (_drives)
-              MyVehiclesTab(
-                vehicles: _vehicles,
-                selected: _vehicleId,
-                today: _todayVehicle,
-                onPick: (id) => setState(() => _vehicleId = id),
-                onRefresh: _loadVehicle,
-              ),
-            _AccountTab(me: me, duties: _duties, onQr: () => _showQr(context)),
-          ])),
-          ])),
+              const SheetAction('myaccount', Icons.receipt_long_rounded, 'مووچە و لێبڕینەکانم', color: Color(0xFF2B6CB0)),
+              if (FeatureService.current.value.leaveRequests)
+                const SheetAction('leave', Icons.beach_access_rounded, 'داوای مۆڵەت', color: Color(0xFF0E7C86)),
+            ]),
+            SheetSection('بەشەکانم', [
+              if (_storeKeeper) SheetAction('store', Icons.warehouse_rounded, 'مەخزەن', color: AppColors.fuel),
+              if (_workshop) const SheetAction('workshop', Icons.car_repair_rounded, 'وەرشە', color: Color(0xFF2F4A5C)),
+              if (_payer) const SheetAction('pay', Icons.payments_rounded, 'دانی مووچە', color: Color(0xFF0F6A44)),
+            ]),
+            SheetSection('کارەکەم', [
+              if (!office)
+                const SheetAction('boss', Icons.support_agent_rounded, 'پەیوەندی بە چاودێرەکەم', color: Color(0xFFB84A0E)),
+              const SheetAction('receipts', Icons.move_to_inbox_rounded, 'وەرگرتنەکانم', color: Color(0xFFB7791F)),
+              if (FeatureService.current.value.staffComplaints)
+                const SheetAction('complain', Icons.record_voice_over_rounded, 'سکاڵا بۆ سەرپەرشتیار', color: Color(0xFFB3261E)),
+            ]),
+          ],
+          counts: () => {'receipts': ReceiptService.pending.value},
+          stayOpen: const {'receipts', 'profile', 'myaccount', 'store', 'workshop', 'pay', 'complain'},
+          onSelect: (v) async {
+            switch (v) {
+              case 'myqr':
+                await _showQr(context);
+              case 'profile':
+                await openMyProfile(context, me);
+              case 'myaccount':
+                await _openAccount();
+              case 'leave':
+                if (await requestMyLeave(context)) RefreshBus.fire();
+              case 'store':
+                await _open(const StoreScreen());
+              case 'workshop':
+                await _open(const WorkshopScreen());
+              case 'pay':
+                await _open(const PayoutScreen());
+              case 'complain':
+                await openStaffComplaint(context);
+              case 'boss':
+                await showSupervisorContacts(context);
+              case 'receipts':
+                await _open(const ReceiptsScreen());
+                ReceiptService.refresh();
+            }
+          },
+          settings: SettingsRole.worker,
+          help: [
+            if (!office) ...[HelpRole.worker, HelpRole.driver],
+            if (_storeKeeper) HelpRole.store,
+            if (_workshop) HelpRole.workshop,
+            if (office && _duties.isEmpty) HelpRole.worker,
+          ],
+        ),
+        // قۆناغی ١: تەنها چاودێر ئامادەنەبوون دەنێرێت — کرێکار دوگمەی کاری نییە
+        // (ئەگەر دەوامێکی کراوەی پێشووی هەبێت، هێشتا دەتوانێت کۆتایی پێبهێنێت)
+        body: ListenableBuilder(
+          listenable: Listenable.merge([FeatureService.current, DutyService.instance]),
+          builder: (context, _) {
+            final f = FeatureService.current.value;
+            if (!f.selfAttendance && !me.selfAttendance && !DutyService.instance.active) {
+              return office ? _page(context, const HomeWork()) : Phase1Panel(shifts: me.workerShifts, builder: _page);
+            }
+            return f.faceReference && me.workerFaceStatus != 'approved'
+                ? FaceRefGate(me: me, onRefresh: widget.onRefresh, builder: _page)
+                : DutyPanel(me: me, builder: _page);
+          },
         ),
       ),
     );
   }
 }
 
-/// تابی «ئەکاونتەکەم» (هەمیشە دوایینە)
-void openMyAccount(BuildContext context) {
-  final tabs = DefaultTabController.maybeOf(context);
-  tabs?.animateTo(tabs.length - 1);
-}
+/// 💰 «مووچە و لێبڕینەکانم»: هەموو وردەکارییەکانی مانگ
+Future<void> openMyAccount(BuildContext context, AppUser me, {List<String> duties = const [], VoidCallback? onQr}) =>
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => MyAccountScreen(me: me, duties: duties, onQr: onQr)));
 
 /// 👤 پرۆفایلی خۆم: زانیاری، بەڵگەنامەکان و QR
 Future<void> openMyProfile(BuildContext context, AppUser me) => Navigator.of(context).push(MaterialPageRoute(
@@ -498,7 +505,7 @@ Future<void> showSupervisorContacts(BuildContext context) => showAppWindow<void>
         accent: attGreen,
         children: [
           FutureBuilder<List<(String, String)>>(
-            future: TodayCard.supervisorsLoader(),
+            future: MyToday.supervisorsLoader(),
             builder: (ctx, snap) {
               if (snap.connectionState != ConnectionState.done) {
                 return const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
@@ -568,20 +575,89 @@ Future<void> showSupervisorContacts(BuildContext context) => showAppWindow<void>
       ),
     );
 
-/// 📋 ئەمڕۆ چاودێر چی بۆ نووسیوم: ئامادە / ئامادەنەبوون / مۆڵەت / هێشتا نەینێردووە
-class TodayCard extends StatefulWidget {
-  const TodayCard({super.key});
-
-  /// بۆ تاقیکردنەوە
+/// 📋 ئەمڕۆ چی بۆ من تۆمار کراوە، و چاودێرەکانم کێن (بۆ تاقیکردنەوە دەگۆڕدرێن)
+abstract final class MyToday {
   static Future<List<TodayStatus>> Function() loader = AttendanceService.myToday;
   static Future<List<(String, String)>> Function() supervisorsLoader = AttendanceService.mySupervisors;
-
-  @override
-  State<TodayCard> createState() => _TodayCardState();
 }
 
-class _TodayCardState extends State<TodayCard> with RefreshOn {
-  List<TodayStatus>? _items;
+/// 🔔 ئەو ڕۆژانەی ئامادەنەبوون دراوە یان لێبڕین کراوە (دوایین ٣٠ ڕۆژ)
+class NoticesCard extends StatelessWidget {
+  const NoticesCard({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<List<WorkerNotice>?>(
+        valueListenable: WorkerNotices.current,
+        builder: (context, list, _) {
+          list = list?.where((n) => !n.isItem).toList();
+          if (list == null || list.isEmpty) return const SizedBox.shrink();
+          return HomeCard(children: [
+            const HomeHead(Icons.notifications_active_rounded, 'ئامادەنەبوون و لێبڕینەکانت (30 ڕۆژی ڕابردوو)'),
+            const SizedBox(height: 6),
+            for (final n in list.take(10))
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(n.isFine ? Icons.receipt_long_rounded : Icons.event_busy_rounded,
+                    color: n.isFine ? attOrange : attRed, size: 28),
+                title: Text(n.isFine ? 'لێبڕین: ${n.title}' : (n.title == 'ئامادەنەبوون' ? 'ئامادەنەبوون' : 'ئامادەنەبوون: ${n.title}'),
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg, color: AppColors.ink)),
+                subtitle: Text(
+                  [
+                    AttendanceService.dmy(n.date),
+                    if (n.shiftName != null) n.shiftName!,
+                  ].join(' — '),
+                  style: TextStyle(fontSize: AppText.md, color: AppColors.ink),
+                ),
+                trailing: n.amount == null
+                    ? null
+                    : Text('${AttendanceService.money(n.amount!)}\u00A0د.',
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: AppColors.fg(attRed))),
+              ),
+          ]);
+        },
+      );
+}
+
+/// خولەکی ناو ڕۆژ لە «05:00» ـەوە
+int? _mins(String hhmm) {
+  final p = hhmm.split(':');
+  if (p.length != 2) return null;
+  final h = int.tryParse(p[0]), m = int.tryParse(p[1]);
+  return h == null || m == null ? null : h * 60 + m;
+}
+
+/// چەندی شەفتەکە تێپەڕیوە (0..1)، یان null ئەگەر ئێستا لە ناو شەفتەکەدا نییە
+double? _shiftProgress(WorkerShift s, DateTime now) {
+  final a = _mins(s.start), b = _mins(s.end);
+  if (a == null || b == null) return null;
+  final len = b > a ? b - a : b + 1440 - a;
+  var pos = now.hour * 60 + now.minute - a;
+  if (pos < 0) pos += 1440;
+  if (len <= 0 || pos > len) return null;
+  return pos / len;
+}
+
+/// هێڵی کاتی شەفتێک لە ژێر لۆگۆکە: پێش کار بەتاڵ، دوای کۆتایی پڕ
+Widget? _shiftTrack(WorkerShift? s, DateTime now) {
+  if (s == null || (s.start.isEmpty && s.end.isEmpty)) return null;
+  final a = _mins(s.start), b = _mins(s.end), at = now.hour * 60 + now.minute;
+  final over = a != null && b != null && a <= b && at > b;
+  return HomeTrack(start: attPretty(s.start), end: attPretty(s.end), progress: _shiftProgress(s, now) ?? (over ? 1 : 0));
+}
+
+/// قۆناغی ١: ئامادەبوون تەنها لەلایەن چاودێرەوە تۆمار دەکرێت. دۆخی ئەمڕۆ لە ژێر لۆگۆکە دەردەکەوێت.
+class Phase1Panel extends StatefulWidget {
+  const Phase1Panel({super.key, this.shifts = const [], required this.builder});
+
+  final List<WorkerShift> shifts;
+  final HomeBuilder builder;
+
+  @override
+  State<Phase1Panel> createState() => _Phase1PanelState();
+}
+
+class _Phase1PanelState extends State<Phase1Panel> with RefreshOn {
+  List<TodayStatus> _items = const [];
   Timer? _timer;
 
   @override
@@ -603,313 +679,68 @@ class _TodayCardState extends State<TodayCard> with RefreshOn {
 
   Future<void> _load() async {
     try {
-      final r = await TodayCard.loader();
+      final r = await MyToday.loader();
       if (mounted) setState(() => _items = r);
     } catch (e) {
       debugPrint('⚠️ my today: $e');
-      if (mounted) setState(() => _items ??= const []);
+      if (mounted) setState(() {}); // کاتەکە هەر دەڕوات
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final items = _items;
-    if (items == null || items.isEmpty) return const SizedBox.shrink();
-    return Column(children: [
-      for (final t in items)
-        Builder(builder: (context) {
-          final (color, icon, text) = switch (t.status) {
-            'present' => (attGreen, Icons.check_circle_rounded, 'ئامادە'),
-            'absent' => (attRed, Icons.cancel_rounded, 'ئامادەنەبوون'),
-            'leave' => (attBlue, Icons.event_available_rounded, 'مۆڵەت'),
-            _ => (AppColors.muted, Icons.hourglass_top_rounded, 'هێشتا نەنێردراوە'),
-          };
-          return Card(
-            elevation: 0,
-            color: Color.alphaBlend(color.withValues(alpha: 0.10), AppColors.surface),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.xl),
-              side: BorderSide(color: color.withValues(alpha: 0.6), width: 1.5),
+    final now = ServerClock.now();
+    // هێشتا وەڵام نەهاتووە یان بێ ئینتەرنێت: تەنها کاتی کارەکەی
+    final rows = _items.isNotEmpty
+        ? [for (final t in _items) (t.shiftName, widget.shifts.where((s) => s.key == t.shift).firstOrNull, t)]
+        : [for (final s in widget.shifts) (s.name, s, null as TodayStatus?)];
+    bool any(String status) => _items.any((t) => t.status == status);
+    final absent = any('absent'), present = any('present');
+
+    List<Widget> row(String shift, WorkerShift? s, TodayStatus? t) {
+      final (color, one, word, note) = switch (t?.status) {
+        'present' => (HomeTone.ok, 'ئەمڕۆ ئامادەیت', 'ئامادە', 'چاودێرەکەت تۆماری کرد'),
+        'absent' => (HomeTone.bad, 'ئەمڕۆ ئامادەنەبوویت', 'ئامادەنەبوو', null),
+        'leave' => (HomeTone.leave, 'ئەمڕۆ مۆڵەتت هەیە', 'مۆڵەت', null),
+        _ => (HomeTone.go, 'هێشتا تۆمار نەکراویت', 'هێشتا تۆمار نەکراوە', 'چاودێرەکەت تۆماری دەکات'),
+      };
+      return [
+        HomeStatus(rows.length > 1 ? '$shift: $word' : one, color: color, note: note),
+        if (t?.note case final n? when n.isNotEmpty) HomeText(n),
+        ?_shiftTrack(s, now),
+      ];
+    }
+
+    return widget.builder(
+      context,
+      HomeWork(
+        ring: absent
+            ? HomeTone.bad
+            : present
+            ? HomeTone.ok
+            : any('leave')
+            ? HomeTone.leave
+            : HomeTone.go,
+        done: present && !absent,
+        panel: HomePanel(children: [
+          if (rows.isEmpty)
+            const HomeStatus('چاودێرەکەت ئامادەبوونت تۆمار دەکات', color: HomeTone.go)
+          else
+            for (final (i, (shift, s, t)) in rows.indexed) ...[
+              if (i > 0) const Divider(height: 24, color: Color(0x33FFFFFF)),
+              ...row(shift, s, t),
+            ],
+          if (absent) ...[
+            const HomeText('ئەگەر هەڵەیە، پەیوەندی بە چاودێرەکەت بکە'),
+            HomeButton(
+              label: 'پەیوەندی بە چاودێرەکەم',
+              icon: Icons.support_agent_rounded,
+              line: true,
+              onTap: () => showSupervisorContacts(context),
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(children: [
-                Icon(icon, color: AppColors.fg(color), size: 46),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('ئەمڕۆ — ${t.shiftName}', style: TextStyle(fontSize: AppText.md, color: AppColors.ink)),
-                    Text(text, style: TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900, color: AppColors.fg(color))),
-                    if (t.note != null && t.note!.isNotEmpty)
-                      Text(t.note!, style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w700, color: AppColors.fg(color))),
-                    if (t.status == 'absent')
-                      Text('ئەگەر هەڵەیە، پەیوەندی بە چاودێرەکەت بکە',
-                          style: TextStyle(fontSize: AppText.md, color: AppColors.ink)),
-                  ]),
-                ),
-              ]),
-            ),
-          );
-        }),
-      const SizedBox(height: 6),
-    ]);
-  }
-}
-
-/// 🔔 ئەو ڕۆژانەی ئامادەنەبوون دراوە یان لێبڕین کراوە (دوایین ٣٠ ڕۆژ)
-class NoticesCard extends StatelessWidget {
-  const NoticesCard({super.key});
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<List<WorkerNotice>?>(
-        valueListenable: WorkerNotices.current,
-        builder: (context, list, _) {
-          list = list?.where((n) => !n.isItem).toList();
-          if (list == null || list.isEmpty) return const SizedBox.shrink();
-          return Card(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [
-                  Icon(Icons.notifications_active_rounded, color: attOrange),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text('ئامادەنەبوون و لێبڕینەکانت (30 ڕۆژی ڕابردوو)',
-                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-                  ),
-                ]),
-                const SizedBox(height: 6),
-                for (final n in list.take(10))
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(n.isFine ? Icons.receipt_long_rounded : Icons.event_busy_rounded,
-                        color: n.isFine ? attOrange : attRed, size: 28),
-                    title: Text(n.isFine ? 'لێبڕین: ${n.title}' : (n.title == 'ئامادەنەبوون' ? 'ئامادەنەبوون' : 'ئامادەنەبوون: ${n.title}'),
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg, color: AppColors.ink)),
-                    subtitle: Text(
-                      [
-                        AttendanceService.dmy(n.date),
-                        if (n.shiftName != null) n.shiftName!,
-                      ].join(' — '),
-                      style: TextStyle(fontSize: AppText.md, color: AppColors.ink),
-                    ),
-                    trailing: n.amount == null
-                        ? null
-                        : Text('${AttendanceService.money(n.amount!)}\u00A0د.',
-                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg, color: AppColors.fg(attRed))),
-                  ),
-              ]),
-            ),
-          );
-        },
-      );
-}
-
-/// 👔 پەڕەی یەکەمی ستافی ئیدارە: پیشەی خۆی، ئەو بەشانەی بەرپرسیانە، و مانگەکەی.
-/// هیچ شتێکی کرێکاری تێدا نییە (چاودێر، لیستی ئامادەبوون، دوگمەی کار).
-class OfficePanel extends StatelessWidget {
-  const OfficePanel({super.key, required this.me, this.duties = const [], this.onStore, this.onWorkshop, this.onPay});
-
-  final AppUser me;
-  final List<String> duties;
-  final VoidCallback? onStore, onWorkshop, onPay;
-
-  Widget _part(Key key, IconData icon, Color color, String title, String sub, VoidCallback onTap) => Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: Material(
-          color: AppColors.surface,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.xl), side: BorderSide(color: AppColors.line)),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: key,
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                      color: AppColors.fg(color).withValues(alpha: .12), borderRadius: BorderRadius.circular(AppRadius.lg)),
-                  child: Icon(icon, color: AppColors.fg(color), size: 28),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.xl)),
-                    Text(sub, style: TextStyle(fontSize: AppText.md, color: AppColors.muted)),
-                  ]),
-                ),
-                Icon(Icons.chevron_right_rounded, color: AppColors.muted),
-              ]),
-            ),
-          ),
-        ),
-      );
-
-  @override
-  Widget build(BuildContext context) => ListView(
-        key: const Key('office-panel'),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.lg)),
-            child: Row(children: [
-              Icon(Icons.business_center_rounded, color: AppColors.brand, size: 26),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(me.workerRole,
-                      style: TextStyle(fontSize: AppText.lg, fontWeight: FontWeight.w900, color: AppColors.deepText)),
-                  Text(duties.isEmpty ? me.workerTeamName : duties.join('، '),
-                      style: TextStyle(fontSize: AppText.md, fontWeight: FontWeight.w700, color: AppColors.deepText)),
-                ]),
-              ),
-            ]),
-          ),
-          if (onStore case final f?)
-            _part(const Key('office-store'), Icons.inventory_2_rounded, AppColors.warn, 'مەخزەن',
-                'وەرگرتن، دان و گەڕاندنەوەی کەرەستە', f),
-          if (onWorkshop case final f?)
-            _part(const Key('office-workshop'), Icons.car_repair_rounded, attBlue, 'وەرشە',
-                'چاککردنەوەی ئۆتۆمبێلەکان', f),
-          if (onPay case final f?)
-            _part(const Key('office-pay'), Icons.payments_rounded, attGreen, 'دانی مووچە',
-                'سکانی باج و دانی مووچەی کارمەندان', f),
-          HomeMonthCard(workerId: me.workerId, onTap: () => openMyAccount(context), office: true),
-          const SizedBox(height: 12),
-          const NoticesCard(),
-        ],
-      );
-}
-
-/// قۆناغی ١: ئامادەبوون تەنها لەلایەن چاودێرەوە تۆمار دەکرێت
-/// ڕیزبەندی: ① ئەمڕۆ ② ئەم مانگە (مووچە و ڕۆژەکان) ③ کاتی کار ④ ئاگادارییەکان ⑤ پەیوەندی ⑥ دوگمەی کار (بەم زووانە)
-class Phase1Panel extends StatelessWidget {
-  const Phase1Panel({super.key, this.shifts = const [], this.workerId});
-
-  final List<WorkerShift> shifts;
-  final int? workerId;
-
-  void _soon(BuildContext context) => showDialog<void>(
-        context: context,
-        builder: (ctx) => Directionality(
-          textDirection: TextDirection.rtl,
-          child: AttAlert(
-            icon: Icon(Icons.hourglass_top_rounded, color: AppColors.hiVisText, size: 40),
-            title: const Text('بەم زووانە بەکار دەکەوێت'),
-            content: const Text(
-              'ئەم دوگمەیە بەم زووانە چالاک دەکرێت. ئەو کاتە لە سەرەتای کار دایدەگریت و پرتەقاڵی دەبێت، '
-              'لە کاتی کارکردنیش سەوز دەبێت.\n\nئێستا پێویست ناکات هیچ بکەیت — چاودێرەکەت ئامادەبوونت تۆمار دەکات.',
-              style: TextStyle(fontSize: AppText.lg, height: 1.6),
-            ),
-            actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('باشە'))],
-          ),
-        ),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    final timed = [for (final s in shifts) if (s.start.isNotEmpty || s.end.isNotEmpty) s];
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-      children: [
-        // ① ئەمڕۆ: چاودێر چی تۆمار کردووە
-        const TodayCard(),
-        Container(
-          padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
-          decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(AppRadius.lg)),
-          child: Row(children: [
-            Icon(Icons.verified_user_rounded, color: AppColors.brand, size: 22),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text('ئامادەبوونت لەلایەن چاودێرەکەتەوە تۆمار دەکرێت. پێویست ناکات هیچ دوگمەیەک دابگریت.',
-                  style: TextStyle(fontSize: AppText.md, height: 1.5, fontWeight: FontWeight.w700, color: AppColors.deepText)),
-            ),
-          ]),
-        ),
-        // ② ئەم مانگە
-        HomeMonthCard(workerId: workerId, onTap: () => openMyAccount(context)),
-        // ③ کاتی کار
-        if (timed.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.xl),
-              border: Border.all(color: AppColors.line),
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Icon(Icons.schedule_rounded, color: AppColors.brand, size: 20),
-                SizedBox(width: 8),
-                Expanded(child: Text('کاتی کارکردنت', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),
-              ]),
-              for (final s in timed) ...[
-                const SizedBox(height: 10),
-                Row(children: [
-                  Expanded(child: Text(s.name, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.muted))),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    flex: 3,
-                    child: Text('${attPretty(s.start)}  تا  ${attPretty(s.end)}',
-                        textAlign: TextAlign.end,
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-                  ),
-                ]),
-              ],
-            ]),
-          ),
-        ],
-        MyPlacesCard(shifts: shifts),
-        // ④ ئاگادارییەکان
-        const SizedBox(height: 12),
-        const NoticesCard(),
-        // ⑤ پەیوەندی و ئەکاونت
-        const SizedBox(height: 4),
-        FilledButton.tonalIcon(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          onPressed: () => showSupervisorContacts(context),
-          icon: const Icon(Icons.support_agent_rounded),
-          label: const Text('پەیوەندی بە چاودێرەکەم', style: TextStyle(fontSize: AppText.lg)),
-        ),
-        // ⑥ دوگمەی کار: بچووک و ئارام لە خوارەوە (هێشتا ناچالاکە)
-        const SizedBox(height: 18),
-        Semantics(
-          button: true,
-          label: 'دەستپێکردنی کار — بەم زووانە',
-          excludeSemantics: true,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            onTap: () => _soon(context),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              decoration: BoxDecoration(
-                color: AppColors.wash,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(color: AppColors.line),
-              ),
-              child: Row(children: [
-                const Icon(Icons.power_settings_new_rounded, color: Color(0xFF9AA5A0), size: 26),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text('دەستپێکردنی کار',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.lg, color: AppColors.muted)),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                  decoration: BoxDecoration(color: AppColors.soft(Color(0xFFFFE9DA)), borderRadius: BorderRadius.circular(AppRadius.xl)),
-                  child: Text('بەم زووانە',
-                      style: TextStyle(color: AppColors.hiVisText, fontSize: AppText.sm, fontWeight: FontWeight.w800)),
-                ),
-              ]),
-            ),
-          ),
-        ),
-      ],
+          ],
+        ]),
+      ),
     );
   }
 }
@@ -918,10 +749,13 @@ class Phase1Panel extends StatelessWidget {
 // وێنەی سەرەکی: پێش یەکەم دەستپێکردنی کار
 // ═══════════════════════════════════════════════════════════════════
 class FaceRefGate extends StatefulWidget {
-  const FaceRefGate({super.key, required this.me, this.onRefresh});
+  const FaceRefGate({super.key, required this.me, this.onRefresh, this.builder});
 
   final AppUser me;
   final Future<void> Function()? onRefresh;
+
+  /// لە پەڕەی سەرەکی: وەک کارتێکی بەپەلە لە ژێر لۆگۆکە
+  final HomeBuilder? builder;
 
   @override
   State<FaceRefGate> createState() => FaceRefGateState();
@@ -981,13 +815,8 @@ class FaceRefGateState extends State<FaceRefGate> {
               '• لە شوێنێکی ڕووناک بە\n• عەینەکی ڕەش و کڵاو لابە\n• ڕاستەوخۆ سەیری کامێرا بکە',
         ),
     };
-    return RefreshIndicator(
-      onRefresh: () async => widget.onRefresh?.call(),
-      child: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          const SizedBox(height: 20),
-          Icon(icon, size: 80, color: AppColors.fg(color)),
+    final parts = [
+          Icon(icon, size: widget.builder == null ? 80 : 56, color: AppColors.fg(color)),
           const SizedBox(height: 12),
           Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: AppText.h2, fontWeight: FontWeight.w900)),
           const SizedBox(height: 10),
@@ -1011,8 +840,20 @@ class FaceRefGateState extends State<FaceRefGate> {
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('نوێکردنەوە'),
             ),
-        ],
-      ),
+    ];
+    if (widget.builder case final page?) {
+      return page(
+        context,
+        HomeWork(
+          ring: status == 'rejected' ? HomeTone.bad : HomeTone.go,
+          urgent: true,
+          top: [HomeCard(border: color.withValues(alpha: .45), children: parts)],
+        ),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: () async => widget.onRefresh?.call(),
+      child: ListView(padding: const EdgeInsets.fromLTRB(24, 44, 24, 24), children: parts),
     );
   }
 }
@@ -1044,23 +885,20 @@ String blockedText(int code) => switch (code) {
       _ => 'ئەم ئەکاونتە هی کارمەند نییە، بۆیە کارەکەت تۆمار نابێت. پەیوەندی بە بەڕێوەبەرەوە بکە.',
     };
 
-/// پەیامەکە لەسەر هەر شاشەیەکی «کار» دەمێنێتەوە تا کرێکار دەیخوێنێتەوە
+/// پەیامەکە لە پەڕەی سەرەکی دەمێنێتەوە تا کرێکار دەیخوێنێتەوە
 /// (لەوانەیە وەڵامی سێرڤەر کاتژمێرێک دواتر بێت، کە ئینتەرنێت گەڕایەوە)
 class DutyRefusalNote extends StatelessWidget {
-  const DutyRefusalNote({super.key, required this.child});
-
-  final Widget child;
+  const DutyRefusalNote({super.key});
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: DutyService.instance,
         builder: (context, _) {
           final r = DutyService.instance.refusal;
-          return Column(children: [
-            if (r != null && !DutyService.instance.active)
-              Container(
+          if (r == null || DutyService.instance.active) return const SizedBox.shrink();
+          return Container(
                 key: const Key('duty-refused'),
-                margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                margin: const EdgeInsets.only(top: 12),
                 padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
                 decoration: BoxDecoration(
                   color: attRed.withValues(alpha: 0.1),
@@ -1083,9 +921,7 @@ class DutyRefusalNote extends StatelessWidget {
                     child: const Text('باشە'),
                   ),
                 ]),
-              ),
-            Expanded(child: child),
-          ]);
+              );
         },
       );
 }
@@ -1095,9 +931,16 @@ class DutyRefusalNote extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════
 /// دوگمەی کار و زانیارییەکانی (بۆ کرێکار و چاودێر)
 class DutyPanel extends StatefulWidget {
-  const DutyPanel({super.key, required this.me});
+  const DutyPanel({super.key, required this.me, this.builder, this.onDetails});
 
   final AppUser me;
+
+  /// لە پەڕەی سەرەکی: دوگمەکە لە ژێر لۆگۆکەیە و کارتەکان لە ناو کارتەکانی تر.
+  /// null = پەڕەیەکی سەربەخۆ («دەوامی من»ی چاودێر).
+  final HomeBuilder? builder;
+
+  /// چاودێر: لە کاتی دەوامدا تەنها دۆخەکە دیارە، و بە دەستلێدان «دەوامی من» دەکرێتەوە (کۆتایی کار لەوێیە)
+  final VoidCallback? onDetails;
 
   @override
   State<DutyPanel> createState() => DutyPanelState();
@@ -1118,7 +961,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
 
   Future<void> _loadToday() async {
     try {
-      final r = await TodayCard.loader();
+      final r = await MyToday.loader();
       if (mounted) setState(() => _today = r);
     } catch (e) {
       debugPrint('⚠️ duty today: $e');
@@ -1162,6 +1005,9 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
   }
 
   DutyService get _duty => DutyService.instance;
+
+  /// بۆشایی کارتە ئاگادارییەکان: لە پەڕەی سەرەکیدا هەر کارتێک بۆشایی سەرەوەی خۆی هەیە
+  EdgeInsets get _gap => widget.builder == null ? const EdgeInsets.only(bottom: 12) : const EdgeInsets.only(top: 12);
 
   /// ئەو شەفتانەی خۆی دەستیان پێ دەکات (تیمی شەفتێکی لەوانەیە هێشتا لە قۆناغی ١ ـدا بێت)
   List<WorkerShift> get _mine {
@@ -1366,7 +1212,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
     final left = deadline.difference(ServerClock.now());
     return Card(
       color: attRed,
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: _gap,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(children: [
@@ -1402,7 +1248,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
         key: const Key('approximate-card'),
         elevation: 0,
         color: attOrange.withValues(alpha: 0.12),
-        margin: const EdgeInsets.only(bottom: 12),
+        margin: _gap,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1501,77 +1347,39 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
         final on = _duty.active;
         final f = FeatureService.current.value;
         final closed = _closedShift;
+        final team = on && widget.me.workerJob == 'driver' && f.startByDriver && StartFor.mobile;
+        // ئاگاداریی شوێن ناخرێتە بەردەم کرێکار؛ تەنها ئەگەر وێنەکەی هێشتا نەنێردرابێت
+        final photo = _duty.pendingPhotos > 0
+            ? _info(Icons.cloud_off_rounded, attOrange, 'وێنەکەت لە مۆبایلەکەت هەڵگیراوە؛ کە ئینتەرنێت هات دەنێردرێت')
+            : null;
+        if (widget.builder case final page?) {
+          return page(
+            context,
+            HomeWork(
+              ring: _ring(on, closed),
+              done: _ring(on, closed) == HomeTone.ok,
+              urgent: closed != null || (on && (_duty.gpsOffSince != null || _duty.activeCheckDeadline != null)),
+              panel: _panel(on, closed),
+              top: [
+                ..._alerts(on),
+                if (closed != null) _closedCard(closed),
+                if (!on) ..._todayNotes(closed),
+                if (photo != null) Padding(padding: _gap, child: photo),
+              ],
+              mid: widget.onDetails != null ? const [] : [
+                if (team) TeamStartsCard(margin: _gap),
+                if (on) _stayWarning(),
+                // یەک شەفت: کاتەکەی لە ژێر لۆگۆکەیە
+                if (widget.me.workerShifts.length > 1) Padding(padding: _gap, child: _hoursCard(on)),
+              ],
+              bottom: widget.onDetails != null ? const [] : [Padding(padding: _gap, child: _hints(on, closed))],
+            ),
+          );
+        }
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            if (ServerClock.phoneClockWrong)
-              Card(
-                color: attOrange.withValues(alpha: 0.15),
-                margin: const EdgeInsets.only(bottom: 12),
-                child: Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Row(children: [
-                    Icon(Icons.schedule_rounded, color: attOrange),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'کاتی مۆبایلەکەت ڕاست نییە. ئەپەکە کاتی سێرڤەر بەکاردێنێت و جیاوازییەکە بۆ بەڕێوەبەر دیارە.\n'
-                        'Settings ← Date & time ← Automatic هەڵبکە.',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ]),
-                ),
-              ),
-            if (on && _duty.blocked != 0)
-              Card(
-                key: const Key('duty-blocked'),
-                elevation: 0,
-                color: attRed.withValues(alpha: 0.1),
-                margin: const EdgeInsets.only(bottom: 12),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(children: [
-                    Icon(Icons.phonelink_lock_rounded, color: AppColors.fg(attRed)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(blockedText(_duty.blocked),
-                          style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.fg(attRed))),
-                    ),
-                  ]),
-                ),
-              ),
-            if (on && _duty.gpsOffSince != null)
-              Card(
-                elevation: 0,
-                color: attRed.withValues(alpha: 0.1),
-                margin: const EdgeInsets.only(bottom: 12),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Row(children: [
-                      Icon(Icons.location_off_rounded, color: AppColors.fg(attRed)),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Text('لۆکەیشن کوژاوەیە — تۆ لە کاتی کاردایت',
-                            style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.fg(attRed))),
-                      ),
-                    ]),
-                    const SizedBox(height: 4),
-                    Text('لە ${attClock(_duty.gpsOffSince!)} ـەوە کوژاوەیە و بۆ بەڕێوەبەر دەردەکەوێت. هەڵیبکەرەوە.',
-                        style: const TextStyle(fontSize: AppText.sm)),
-                    const SizedBox(height: 8),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attRed)),
-                      onPressed: () => Geolocator.openLocationSettings(),
-                      icon: const Icon(Icons.my_location_rounded),
-                      label: const Text('هەڵکردنی لۆکەیشن'),
-                    ),
-                  ]),
-                ),
-              ),
-            if (on && _duty.gpsOffSince == null && _duty.approximate) _approximateCard(),
-            if (on) _checkBanner(),
+            ..._alerts(on),
             const SizedBox(height: 12),
             Center(
               child: _BigButton(
@@ -1584,45 +1392,207 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
             const SizedBox(height: 20),
             if (closed != null) _closedCard(closed) else if (!on) ?_limitNote(),
             if (!on) ..._todayNotes(closed),
-            if (on && widget.me.workerJob == 'driver' && f.startByDriver && StartFor.mobile) const TeamStartsCard(),
+            if (team) const TeamStartsCard(),
             _hoursCard(on),
             MyPlacesCard(shifts: [
               for (final s in widget.me.workerShifts)
                 if (!on || s.key == _duty.shift) s,
             ]),
             const SizedBox(height: 10),
-            // ئاگاداریی شوێن ناخرێتە بەردەم کرێکار؛ تەنها ئەگەر وێنەکەی هێشتا نەنێردرابێت
-            if (_duty.pendingPhotos > 0)
-              _info(Icons.cloud_off_rounded, attOrange,
-                  'وێنەکەت لە مۆبایلەکەت هەڵگیراوە؛ کە ئینتەرنێت هات دەنێردرێت'),
+            ?photo,
             const SizedBox(height: 16),
             if (on) ...[_stayWarning(), const SizedBox(height: 10)],
-            Container(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              decoration: BoxDecoration(
-                color: AppColors.brand.withValues(alpha: .06),
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: Column(children: [
-                if (on) ...[
-                  _info(Icons.lock_outline_rounded, AppColors.brand, 'دەتوانیت مۆبایلەکە قفڵ بکەیت، ئەمە کێشە نییە.'),
-                ] else if (closed != null)
-                  _info(Icons.alarm_rounded, AppColors.brand,
-                      'جاری داهاتوو لە کاتی خۆیدا دەست پێ بکە: تا ${f.lateMinutes} خولەک دوای سەرەتای کار.')
-                else ...[
-                  _info(Icons.place_outlined, AppColors.brand, 'کە گەیشتیتە شوێنی ئامادەبوون، دوگمە پرتەقاڵییەکە دابگرە.'),
-                  if (f.checkinSelfie) _info(Icons.photo_camera_outlined, AppColors.brand, 'پاشان وێنەیەکی ڕووخسارت بگرە.'),
-                ],
-              ]),
-            ),
+            _hints(on, closed),
           ],
         );
       },
     );
   }
 
+  /// گیروگرفتەکانی ئێستا: کاتی مۆبایل، مۆبایلی داخراو، GPS و پشکنینی لەناکاو
+  List<Widget> _alerts(bool on) => [
+        if (ServerClock.phoneClockWrong)
+          Card(
+            elevation: 0,
+            color: attOrange.withValues(alpha: 0.15),
+            margin: _gap,
+            child: Padding(
+              padding: EdgeInsets.all(12),
+              child: Row(children: [
+                Icon(Icons.schedule_rounded, color: attOrange),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'کاتی مۆبایلەکەت ڕاست نییە. ئەپەکە کاتی سێرڤەر بەکاردێنێت و جیاوازییەکە بۆ بەڕێوەبەر دیارە.\n'
+                    'Settings ← Date & time ← Automatic هەڵبکە.',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        if (on && _duty.blocked != 0)
+          Card(
+            key: const Key('duty-blocked'),
+            elevation: 0,
+            color: attRed.withValues(alpha: 0.1),
+            margin: _gap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(children: [
+                Icon(Icons.phonelink_lock_rounded, color: AppColors.fg(attRed)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(blockedText(_duty.blocked),
+                      style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.fg(attRed))),
+                ),
+              ]),
+            ),
+          ),
+        if (on && _duty.gpsOffSince != null)
+          Card(
+            elevation: 0,
+            color: attRed.withValues(alpha: 0.1),
+            margin: _gap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  Icon(Icons.location_off_rounded, color: AppColors.fg(attRed)),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text('لۆکەیشن کوژاوەیە — تۆ لە کاتی کاردایت',
+                        style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.fg(attRed))),
+                  ),
+                ]),
+                const SizedBox(height: 4),
+                Text('لە ${attClock(_duty.gpsOffSince!)} ـەوە کوژاوەیە و بۆ بەڕێوەبەر دەردەکەوێت. هەڵیبکەرەوە.',
+                    style: const TextStyle(fontSize: AppText.sm)),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.fill(attRed)),
+                  onPressed: () => Geolocator.openLocationSettings(),
+                  icon: const Icon(Icons.my_location_rounded),
+                  label: const Text('هەڵکردنی لۆکەیشن'),
+                ),
+              ]),
+            ),
+          ),
+        if (on && _duty.gpsOffSince == null && _duty.approximate) _approximateCard(),
+        if (on) _checkBanner(),
+      ];
+
+  /// چی بکات، لە خوارەوەی پەڕەکە
+  Widget _hints(bool on, WorkerShift? closed) {
+    final f = FeatureService.current.value;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: AppColors.brand.withValues(alpha: .06),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Column(children: [
+        if (on)
+          _info(Icons.lock_outline_rounded, AppColors.brand, 'دەتوانیت مۆبایلەکە قفڵ بکەیت، ئەمە کێشە نییە.')
+        else if (closed != null)
+          _info(Icons.alarm_rounded, AppColors.brand,
+              'جاری داهاتوو لە کاتی خۆیدا دەست پێ بکە: تا ${f.lateMinutes} خولەک دوای سەرەتای کار.')
+        else ...[
+          _info(Icons.place_outlined, AppColors.brand, 'کە گەیشتیتە شوێنی ئامادەبوون، دوگمە پرتەقاڵییەکە دابگرە.'),
+          if (f.checkinSelfie) _info(Icons.photo_camera_outlined, AppColors.brand, 'پاشان وێنەیەکی ڕووخسارت بگرە.'),
+        ],
+      ]),
+    );
+  }
+
+  /// ئەو شەفتەی لە ژێر لۆگۆکە دەردەکەوێت: ئەوەی ئێستا، ئەگەرنا نزیکترین شەفتی داهاتوو
+  WorkerShift? _shown(bool on, WorkerShift? closed) {
+    if (on) return widget.me.workerShifts.where((s) => s.key == _duty.shift).firstOrNull;
+    if (closed != null) return closed;
+    final open = _shiftsNow();
+    if (open.isNotEmpty) return open.first;
+    final now = ServerClock.now(), at = now.hour * 60 + now.minute;
+    int wait(WorkerShift s) => ((_mins(s.start) ?? 0) - at) % 1440;
+    return ([..._mine]..sort((a, b) => wait(a).compareTo(wait(b)))).firstOrNull;
+  }
+
+  Color _ring(bool on, WorkerShift? closed) {
+    if (on) return HomeTone.ok;
+    final s = _shown(on, closed), t = s == null ? null : _statusOf(s.key);
+    if (t?.status == 'present' || (s != null && _duty.doneToday(s.key))) return HomeTone.ok;
+    if (t?.status == 'leave') return HomeTone.leave;
+    return closed != null || t?.status == 'absent' ? HomeTone.bad : HomeTone.go;
+  }
+
+  /// دۆخ، کاتی شەفتەکە و دوگمەی کار، لە ژێر لۆگۆکە
+  Widget _panel(bool on, WorkerShift? closed) {
+    final now = ServerClock.now();
+    final s = _shown(on, closed);
+    final open = on || closed != null ? const <WorkerShift>[] : _shiftsNow();
+    final w = on || closed != null || s == null ? null : _window(s);
+    final a = s == null ? null : _mins(s.start);
+    final wait = a == null || _shiftProgress(s!, now) != null ? null : (a - now.hour * 60 - now.minute) % 1440;
+    final ended = !on && s != null && _duty.doneToday(s.key);
+    final left = on ? _duty.autoEndAt?.difference(now) : null;
+    final more = widget.onDetails;
+    return HomePanel(onTap: more, children: [
+      HomeStatus(
+        on
+            ? (more == null ? 'لە کاردام' : (_duty.quiet ? 'ئەمڕۆ ئامادەیت' : 'لە دەوامدام'))
+            // دوو شەفت پێکەوە کراوەن: دوگمەکە دەپرسێت کامیان
+            : open.length > 1
+            ? open.map((s) => s.name).join('، ')
+            : s?.name ?? 'کار',
+        color: _ring(on, closed),
+        more: more != null,
+        note: on
+            ? (left == null ? null : (left.isNegative ? 'کاتی کار تەواو بوو' : 'ماوە: ${attDuration(left)}'))
+            : closed != null
+            ? 'کاتەکە تەواو بوو'
+            : ended
+            ? 'ئەمڕۆ تەواو بوو'
+            : w != null
+            ? 'تا ${attClock(w.until)} دەست پێ بکە'
+            : wait == null
+            ? 'ئێستا کاتی کارە'
+            : 'دەست پێدەکات دوای ${attDuration(Duration(minutes: wait))}',
+      ),
+      if (open.length <= 1) ?_shiftTrack(s, now),
+      if (closed == null && !(on && more != null)) ...[
+        on
+            ? HomeButton(key: const Key('duty-stop'), label: 'کۆتایی کار', icon: Icons.stop_circle_outlined, line: true, busy: _busy, onTap: _stop)
+            : HomeButton(key: const Key('duty-start'), label: 'دەستپێکردنی کار', icon: Icons.power_settings_new_rounded, busy: _busy, onTap: _start),
+        if (w != null)
+          HomeText(
+            key: const Key('duty-limit'),
+            [
+              if (!now.isBefore(w.at))
+                // خولەکێکی ناتەواو بە تەواو دەژمێردرێت: «0 خولەک ماوە» نانووسرێت
+                '${attDuration(Duration(minutes: (w.until.difference(now).inSeconds / 60).ceil()))} ماوە.'
+              else if (wait != null)
+                'کار دوای ${attDuration(Duration(minutes: wait))} دەست پێدەکات.',
+              'دوای ${attClock(w.until)} بە ئامادەنەبوو دەژمێردرێیت.',
+            ].join(' '),
+          ),
+      ],
+    ]);
+  }
+
   /// ⚠️ لە کاتی دەوامدا: داخستنی ئەپ، کوژاندنەوەی GPS یان دەرچوون = نەهاتوو بۆ ئەو ڕۆژە
-  Widget _stayWarning() => Container(
+  Widget _stayWarning() => widget.builder != null
+      ? HomeCard(key: const Key('duty-stay-warning'), border: attRed.withValues(alpha: .4), children: [
+          Row(children: [
+            Icon(Icons.warning_amber_rounded, color: AppColors.fg(attRed)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                  'تا کۆتایی دەوام: ئەپەکە دامەخە، GPS مەکوژێنەوە و لە ئەپەکە دەرمەچۆ. '
+                  'ئەگەر نا، بۆ ئەو ڕۆژە بە نەهاتوو هەژمار دەکرێیت.',
+                  style: TextStyle(fontSize: AppText.md, fontWeight: FontWeight.w700, height: 1.5, color: AppColors.fg(attRed))),
+            ),
+          ]),
+        ])
+      : Container(
     key: const Key('duty-stay-warning'),
     padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
     decoration: BoxDecoration(
@@ -1659,7 +1629,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
     final present = _statusOf(s.key)?.status == 'present';
     return Container(
       key: const Key('duty-closed'),
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: _gap,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: attRed.withValues(alpha: 0.08),
@@ -1734,7 +1704,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
       ];
 
   Widget _todayNote(IconData icon, Color color, String text) => Container(
-        margin: const EdgeInsets.only(bottom: 12),
+        margin: _gap,
         padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
         decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(AppRadius.lg)),
         child: Row(children: [
@@ -1744,13 +1714,6 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
               child: Text(text, style: TextStyle(fontWeight: FontWeight.w700, height: 1.5, color: AppColors.fg(color)))),
         ]),
       );
-
-  static int? _mins(String hhmm) {
-    final p = hhmm.split(':');
-    if (p.length != 2) return null;
-    final h = int.tryParse(p[0]), m = int.tryParse(p[1]);
-    return h == null || m == null ? null : h * 60 + m;
-  }
 
   /// کارتی کاتی کار: دەستپێک و کۆتایی هەر شەفتێک، شەفتی ئێستا دیارە،
   /// و چەند ماوە بۆ دەستپێک یان کۆتایی.
@@ -1775,17 +1738,6 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
       if (a <= b && nowMin > b) return 'ئەمڕۆ تەواو بوو';
       if (current.contains(s.key)) return 'ئێستا کاتی کارە';
       return null;
-    }
-
-    /// چەندی شەفتەکە تێپەڕیوە (0..1)، یان null ئەگەر ئێستا لە ناو شەفتەکەدا نییە
-    double? progress(WorkerShift s) {
-      final a = _mins(s.start), b = _mins(s.end);
-      if (a == null || b == null) return null;
-      final len = b > a ? b - a : b + 1440 - a;
-      var pos = nowMin - a;
-      if (pos < 0) pos += 1440;
-      if (len <= 0 || pos > len) return null;
-      return pos / len;
     }
 
     return Card(
@@ -1836,7 +1788,7 @@ class DutyPanelState extends State<DutyPanel> with RefreshOn {
               Row(children: [
                 Flexible(child: _timeBox('دەستپێکردن', shifts[i].start)),
                 const SizedBox(width: 12),
-                Expanded(child: _ShiftTrack(progress: progress(shifts[i]), active: current.contains(shifts[i].key))),
+                Expanded(child: _ShiftTrack(progress: _shiftProgress(shifts[i], now), active: current.contains(shifts[i].key))),
                 const SizedBox(width: 12),
                 Flexible(child: _timeBox('تەواوبوون', shifts[i].end)),
               ]),
@@ -2376,13 +2328,19 @@ class _BigButton extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// ئەکاونتەکەم
+// مووچە و لێبڕینەکانم
 // ═══════════════════════════════════════════════════════════════════
-/// «مووچە و لێبڕینەکانم» بۆ چاودێر (هەمان بەشی ئەکاونتی کرێکار، لە پەڕەیەکی جیادا)
+/// «مووچە و لێبڕینەکانم»: لە کارتی «مووچە و مانگەکەم» یان مێنیوی ☰ دەکرێتەوە
 class MyAccountScreen extends StatelessWidget {
-  const MyAccountScreen({super.key, required this.me});
+  const MyAccountScreen({super.key, required this.me, this.duties = const [], this.onQr});
 
   final AppUser me;
+
+  /// ئەرکەکانی جگە لە پیشەکەی (بەرپرسی مەخزەن، وەرشە)
+  final List<String> duties;
+
+  /// QR ـی ناسنامە؛ هی شۆفێر ڕێگای QR ـی ئۆتۆمبێلیشی تێدایە
+  final VoidCallback? onQr;
 
   @override
   Widget build(BuildContext context) => Directionality(
@@ -2390,13 +2348,13 @@ class MyAccountScreen extends StatelessWidget {
         child: Scaffold(
           backgroundColor: AppColors.wash,
           appBar: AppBar(title: const Text('مووچە و لێبڕینەکانم')),
-          body: WideBody(maxWidth: 760, child: _AccountTab(me: me)),
+          body: WideBody(maxWidth: 760, child: _Account(me: me, duties: duties, onQr: onQr)),
         ),
       );
 }
 
-class _AccountTab extends StatefulWidget {
-  const _AccountTab({required this.me, this.duties = const [], this.onQr});
+class _Account extends StatefulWidget {
+  const _Account({required this.me, this.duties = const [], this.onQr});
 
   final AppUser me;
 
@@ -2407,10 +2365,10 @@ class _AccountTab extends StatefulWidget {
   final List<String> duties;
 
   @override
-  State<_AccountTab> createState() => _AccountTabState();
+  State<_Account> createState() => _AccountState();
 }
 
-class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientMixin, RefreshOn {
+class _AccountState extends State<_Account> with RefreshOn {
   static const _weekDays = ['دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە', 'یەکشەممە'];
   static const _months = [
     'کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران', //
@@ -2436,9 +2394,6 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
     super.setState(fn);
     _tick.value++;
   }
-
-  @override
-  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -2543,7 +2498,6 @@ class _AccountTabState extends State<_AccountTab> with AutomaticKeepAliveClientM
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
     final data = _data;
     final isCurrent = _isCurrent;
     final money = FeatureService.current.value.workerSeesMoney;

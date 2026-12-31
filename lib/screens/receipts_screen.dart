@@ -16,7 +16,10 @@ Color get _warnFg => AppColors.fg(const Color(0xFF8A4B00));
 
 /// شریتی سەرەوەی شاشە: تەنها کاتێک شتێک چاوەڕێی پشتڕاستکردنەوەیە دەردەکەوێت
 class ReceiptsBanner extends StatefulWidget {
-  const ReceiptsBanner({super.key});
+  const ReceiptsBanner({super.key, this.card = false});
+
+  /// لە پەڕەی سەرەکی: کارتێکی گۆشەخڕە لە ناو کارتەکانی تر
+  final bool card;
 
   @override
   State<ReceiptsBanner> createState() => _ReceiptsBannerState();
@@ -42,8 +45,10 @@ class _ReceiptsBannerState extends State<ReceiptsBanner> with RefreshOn {
     valueListenable: ReceiptService.pending,
     builder: (context, n, _) {
       if (n == 0) return const SizedBox.shrink();
-      return Material(
+      final bar = Material(
         color: _warnBg,
+        borderRadius: widget.card ? BorderRadius.circular(AppRadius.xl) : null,
+        clipBehavior: widget.card ? Clip.antiAlias : Clip.none,
         child: InkWell(
           key: const Key('receipts-banner'),
           onTap: _open,
@@ -66,6 +71,7 @@ class _ReceiptsBannerState extends State<ReceiptsBanner> with RefreshOn {
           ),
         ),
       );
+      return widget.card ? Padding(padding: const EdgeInsets.only(top: 12), child: bar) : bar;
     },
   );
 }

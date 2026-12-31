@@ -132,6 +132,8 @@ void main() {
   testWidgets('supervisor: three days without closing the app', (t) async {
     await openApp(t);
     await settle(t, 16);
+    await t.tap(find.byKey(const Key('open-list')));
+    await settle(t, 2);
     lists[today()] = [2];
     RefreshBus.fire();
     await settle(t);

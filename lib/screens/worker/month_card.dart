@@ -1,7 +1,7 @@
 // lib/screens/worker/month_card.dart
 //
-// 💰 مانگی کارمەند لە یەک کارتدا: پارە تا ئەمڕۆ، هێڵی ڕۆژەکان و سێ ژمارە.
-// لە پەڕەی یەکەم و لە «ئەکاونتەکەم» هەمان کارتە.
+// 💰 مانگی کارمەند لە یەک کارتدا: پارە تا ئەمڕۆ، هێڵی ڕۆژەکان و سێ ژمارە ([MonthCard]).
+// لە پەڕەی سەرەکی کورتەکەیەتی ([HomeMonthCard]): بە دەستلێدان هەمووی دەکرێتەوە.
 import 'package:flutter/material.dart';
 
 import '../../services/attendance_service.dart';
@@ -9,21 +9,33 @@ import '../../services/features.dart';
 import '../../services/my_month.dart';
 import '../../services/server_clock.dart';
 import '../../theme.dart';
+import '../../widgets/home_kit.dart';
 import '../../widgets/refresh_bus.dart';
 
 /// سەوزی تۆخی کارتەکانی کارمەند
 const workerDeep = [Color(0xFF06221A), AppColors.brandDeep, Color(0xFF1A6046)];
 
+/// ژمارەکانی مانگ: هەمان ژمارە لە کورتە و لە کارتە گەورەکە. (ناو، ژمارە، ڕەنگی سەر سەوز)
+List<(String, num, Color)> monthCounts(MyMonth data, {bool office = false}) => [
+      office
+          ? (
+              'ڕۆژی بە پارە',
+              data.days.values.where(const {MonthDay.paid, MonthDay.friday, MonthDay.leave}.contains).length,
+              const Color(0xFF6FD3A0)
+            )
+          : ('ڕۆژی ئامادە', data.sum((r) => r.daysPresent), const Color(0xFF6FD3A0)),
+      ('ئامادەنەبوون', data.absentCount, const Color(0xFFF08A7E)),
+      if (data.missingCount > 0) ('تۆمار نەکراو', data.missingCount, const Color(0xFFF2B35E)),
+      ('مۆڵەت', data.sum((r) => r.daysLeave), const Color(0xFF8DB4F2)),
+    ];
+
 class MonthCard extends StatelessWidget {
-  const MonthCard({super.key, required this.data, required this.money, this.onTap, this.office = false});
+  const MonthCard({super.key, required this.data, required this.money, this.office = false});
 
   final MyMonth data;
 
   /// سەرپەرشتیار ڕێگەی داوە مووچە ببینرێت؟
   final bool money;
-
-  /// لە پەڕەی یەکەم: «ئەکاونتەکەم» دەکاتەوە
-  final VoidCallback? onTap;
 
   /// ستافی ئیدارە: لیستی ئامادەبوونی نییە، بۆیە ڕۆژە بە پارەکان دەژمێردرێن نەک «ئامادە 0»
   final bool office;
@@ -41,84 +53,55 @@ class MonthCard extends StatelessWidget {
     ];
     final current = data.isCurrent;
     final span = data.span;
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          gradient: const LinearGradient(
-              begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd, colors: workerDeep),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(18, onTap == null ? 18 : 12, 18, 16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (onTap != null) ...[
-                const Row(children: [
-                  Icon(Icons.calendar_month_rounded, color: AppColors.goldSoft, size: 20),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text('ئەم مانگە',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: AppText.lg)),
-                  ),
-                  Text('وردەکاری', style: TextStyle(color: AppColors.goldSoft, fontWeight: FontWeight.w700, fontSize: AppText.md)),
-                  Icon(Icons.chevron_right_rounded, color: AppColors.goldSoft, size: 20),
-                ]),
-                const SizedBox(height: 12),
-              ],
-              if (money) ...[
-                Text(current ? 'مووچەکەت تا ئەمڕۆ' : 'کۆی پارەی ئەم مانگە',
-                    textAlign: TextAlign.center, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.md)),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text('${AttendanceService.money(data.total)} دینار',
-                      key: const Key('account-earned'),
-                      style: const TextStyle(
-                          fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -.5)),
-                ),
-                if (current)
-                  Text(
-                    span == 0
-                        ? 'یەکەم ڕۆژی مانگە، ئەمڕۆ دوای تەواوبوون دەژمێردرێت'
-                        : 'بۆ $span ڕۆژی تێپەڕیوی ئەم مانگە (ئەمڕۆ ناژمێردرێت)',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: AppText.sm),
-                  ),
-                const SizedBox(height: 14),
-              ],
-              // هێڵی مانگ: هەر بەشێک ژمارەی ڕۆژەکانی ئەو دۆخەیە
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: SizedBox(
-                  height: 10,
-                  child: Row(children: [
-                    for (final (n, c) in strip)
-                      if (n > 0)
-                        Expanded(flex: n, child: Container(color: c, margin: const EdgeInsetsDirectional.only(end: 2))),
-                  ]),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(children: [
-                for (final (i, (label, value, dot)) in [
-                  office
-                      ? ('ڕۆژی بە پارە', count({MonthDay.paid, MonthDay.friday, MonthDay.leave}), const Color(0xFF6FD3A0))
-                      : ('ڕۆژی ئامادە', data.sum((r) => r.daysPresent), const Color(0xFF6FD3A0)),
-                  ('ئامادەنەبوون', data.absentCount, const Color(0xFFF08A7E)),
-                  if (data.missingCount > 0) ('تۆمار نەکراو', data.missingCount, const Color(0xFFF2B35E)),
-                  ('مۆڵەت', data.sum((r) => r.daysLeave), const Color(0xFF8DB4F2)),
-                ].indexed) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(child: _count(label, value, dot)),
-                ],
-              ]),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        gradient: const LinearGradient(
+            begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd, colors: workerDeep),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (money) ...[
+          Text(current ? 'مووچەکەت تا ئەمڕۆ' : 'کۆی پارەی ئەم مانگە',
+              textAlign: TextAlign.center, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.md)),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('${AttendanceService.money(data.total)} دینار',
+                key: const Key('account-earned'),
+                style: const TextStyle(
+                    fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -.5)),
+          ),
+          if (current)
+            Text(
+              span == 0
+                  ? 'یەکەم ڕۆژی مانگە، ئەمڕۆ دوای تەواوبوون دەژمێردرێت'
+                  : 'بۆ $span ڕۆژی تێپەڕیوی ئەم مانگە (ئەمڕۆ ناژمێردرێت)',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: AppText.sm),
+            ),
+          const SizedBox(height: 14),
+        ],
+        // هێڵی مانگ: هەر بەشێک ژمارەی ڕۆژەکانی ئەو دۆخەیە
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: SizedBox(
+            height: 10,
+            child: Row(children: [
+              for (final (n, c) in strip)
+                if (n > 0)
+                  Expanded(flex: n, child: Container(color: c, margin: const EdgeInsetsDirectional.only(end: 2))),
             ]),
           ),
         ),
-      ),
+        const SizedBox(height: 12),
+        Row(children: [
+          for (final (i, (label, value, dot)) in monthCounts(data, office: office).indexed) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(child: _count(label, value, dot)),
+          ],
+        ]),
+      ]),
     );
   }
 
@@ -143,14 +126,17 @@ class MonthCard extends StatelessWidget {
       );
 }
 
-/// کارتی مانگ لەسەر پەڕەی یەکەم: خۆی بار دەبێت، بێ ئینتەرنێتیش لە کۆپیی هەڵگیراوەوە.
-/// ئەگەر هیچی دەست نەکەوت، پەڕەکە بەبێ ئەو کارتە دەمێنێتەوە (هەڵە لەسەر پەڕەی یەکەم پیشان نادرێت).
+/// کورتەی مانگ لە پەڕەی سەرەکی: خۆی بار دەبێت، بێ ئینتەرنێتیش لە کۆپیی هەڵگیراوەوە.
+/// ئەگەر هیچی دەست نەکەوت، پەڕەکە بەبێ ئەو کارتە دەمێنێتەوە (هەڵە لەسەر پەڕەی سەرەکی پیشان نادرێت).
 class HomeMonthCard extends StatefulWidget {
-  const HomeMonthCard({super.key, required this.workerId, this.onTap, this.office = false});
+  const HomeMonthCard({super.key, required this.workerId, this.onTap, this.office = false, this.brief = false});
 
   final int? workerId;
   final VoidCallback? onTap;
   final bool office;
+
+  /// تەنها پارەکە (پەڕەکە کارتی گرنگتری هەیە). ئەگەر پارە شاردراوەتەوە، ژمارەی ڕۆژەکان هەر دەمێننەوە.
+  final bool brief;
 
   @override
   State<HomeMonthCard> createState() => _HomeMonthCardState();
@@ -191,30 +177,59 @@ class _HomeMonthCardState extends State<HomeMonthCard> with RefreshOn {
   Widget build(BuildContext context) {
     final m = _data;
     if (widget.workerId == null || (m == null && _failed)) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: m == null
-          // جێگەکەی دەگیرێت، بۆ ئەوەی پەڕەکە دوای بارکردن نەجوڵێت
-          ? Container(
-              key: const Key('month-loading'),
-              height: 200,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppRadius.xl),
-                gradient: const LinearGradient(
-                    begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd, colors: workerDeep),
-              ),
-              child: const Center(child: CircularProgressIndicator(color: AppColors.goldSoft)),
-            )
-          : ValueListenableBuilder(
-              valueListenable: FeatureService.current,
-              builder: (_, f, _) =>
-                  MonthCard(
-                      key: const Key('home-month'),
-                      data: m,
-                      money: f.workerSeesMoney,
-                      onTap: widget.onTap,
-                      office: widget.office),
-            ),
+    return ValueListenableBuilder(
+      valueListenable: FeatureService.current,
+      builder: (_, f, _) {
+        final money = f.workerSeesMoney;
+        return HomeCard(
+          key: const Key('home-month'),
+          onTap: widget.onTap,
+          children: [
+            HomeHead(Icons.account_balance_wallet_rounded, money ? 'مووچە و مانگەکەم' : 'مانگەکەم', more: 'وردەکاری'),
+            // جێگەکەی دەگیرێت، بۆ ئەوەی پەڕەکە دوای بارکردن نەجوڵێت
+            if (m == null)
+              SizedBox(
+                key: const Key('month-loading'),
+                height: widget.brief && money ? 40 : 110,
+                child: const Center(child: CircularProgressIndicator()),
+              )
+            else ...[
+              if (money)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Wrap(crossAxisAlignment: WrapCrossAlignment.end, spacing: 8, children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('${AttendanceService.money(m.total)} دینار',
+                          key: const Key('account-earned'),
+                          style: TextStyle(
+                              fontSize: 26, fontWeight: FontWeight.w900, height: 1.3, color: AppColors.deepText)),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text('تا ئەمڕۆ',
+                          style: TextStyle(fontSize: AppText.md, fontWeight: FontWeight.w700, color: AppColors.muted)),
+                    ),
+                  ]),
+                ),
+              if (!widget.brief || !money)
+                HomeCounts([
+                  for (final (label, n, _) in monthCounts(m, office: widget.office))
+                    (
+                      '$n',
+                      label,
+                      switch (label) {
+                        'ئامادەنەبوون' => AppColors.absent,
+                        'تۆمار نەکراو' => AppColors.warn,
+                        'مۆڵەت' => AppColors.leave,
+                        _ => AppColors.present,
+                      }
+                    ),
+                ]),
+            ],
+          ],
+        );
+      },
     );
   }
 }

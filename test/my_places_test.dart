@@ -200,7 +200,8 @@ void main() {
       await t.pumpWidget(const SizedBox());
       await t.runAsync(DutyService.instance.resetForTest);
 
-      await show(t, const Scaffold(body: Phase1Panel(shifts: [morning])), size: const Size(400, 2000));
+      SharedPreferences.setMockInitialValues({}); // کارەکەی پێشوو ناگەڕێتەوە
+      await show(t, const WorkerHome(me: me), size: const Size(400, 2000));
       expect(card, findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });

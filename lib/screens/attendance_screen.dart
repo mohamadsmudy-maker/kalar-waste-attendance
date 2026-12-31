@@ -47,6 +47,8 @@ import '../services/worker_notices.dart';
 import '../services/workshop_service.dart';
 import 'attendance_points_screen.dart' show ensureInsideAttendancePoint;
 import 'attendance_widgets.dart';
+import 'supervisor_home.dart';
+import 'worker/month_card.dart' show HomeMonthCard;
 import 'worker/worker_home.dart' show DutyPanel, FaceRefGate, MyAccountScreen;
 import 'worker_month_screen.dart';
 import 'worker_profile_screen.dart';
@@ -64,7 +66,9 @@ import '../widgets/app_window.dart';
 import '../widgets/min_box.dart';
 import '../widgets/announcement_bar.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/home_kit.dart';
 import '../widgets/push_off_hint.dart';
+import '../widgets/pro_ui.dart' show ProTag;
 import '../widgets/refresh_bus.dart';
 import 'staff_complaint_screen.dart';
 
@@ -81,7 +85,11 @@ class AttendanceScreen extends StatefulWidget {
     this.availableLoader,
     this.testRestDay,
     this.testStatus,
+    this.home = false,
   });
+
+  /// پەڕەی سەرەکیی چاودێر: لۆگۆ و کورتەکان؛ لیستەکە بە «لیستەکە بکەرەوە» دەکرێتەوە
+  final bool home;
 
   /// بۆ تاقیکردنەوە: ئەمڕۆ پشووە؟
   final String? testRestDay;
@@ -117,6 +125,10 @@ class AttendanceScreen extends StatefulWidget {
 class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   /// بۆ نوێکردنەوەی ئاگاداریی «گۆڕینی ئۆتۆمبێل»
   int _swapTick = 0;
+
+  /// لە پەڕەی سەرەکییەوە لیستەکە کراوەتەوە. هەمان شاشەیە: نیشانە نەنێردراوەکان و نوێکردنەوەی خۆکار دەمێننەوە
+  bool _listOpen = false;
+  bool get _atHome => widget.home && !_listOpen;
   List<AttTeam>? _teams;
   List<AttShift> _shifts = const [];
   AttTeam? _team;
@@ -1450,9 +1462,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
       (widget.me?.workerShifts.isNotEmpty ?? false) &&
       !DutyService.instance.active;
 
-  bool _wasGated = false;
+  bool _wasGated = false, _wasOn = false;
   void _onDuty() {
-    if (mounted && _dutyFirst != _wasGated) setState(() {});
+    if (!mounted) return;
+    if (_dutyFirst != _wasGated || (_atHome && DutyService.instance.active != _wasOn)) setState(() {});
   }
 
   /// پەڕەی دەوام لە جیاتی لیست
@@ -1913,9 +1926,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
   Widget build(BuildContext context) {
     final teams = _teams;
     return PopScope(
-      canPop: !_dirty,
+      canPop: !_dirty && !(widget.home && _listOpen),
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop || closeAppMenu(_shell)) return;
+        if (widget.home && _listOpen) return _closeList();
         if (await _confirmLeave() && context.mounted) {
           _dirty = false;
           final nav = Navigator.of(context);
@@ -1928,10 +1942,22 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
         child: Scaffold(
           key: _shell,
           backgroundColor: AppColors.paper,
-          appBar: ProBar(
-            leading: widget.adminMode ? null : const AppMenuButton(),
+          extendBodyBehindAppBar: _atHome,
+          appBar: _atHome ? HomeBar(name: _myName) : ProBar(
+            leading: widget.adminMode
+                ? null
+                : widget.home
+                ? IconButton(
+                    key: const Key('list-back'),
+                    tooltip: 'پەڕەی سەرەکی',
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    onPressed: _closeList,
+                  )
+                : const AppMenuButton(),
             title: ProBarTitle(widget.adminMode && _team != null
                       ? _team!.name
+                      : widget.home
+                      ? 'لیستی ئەمڕۆ'
                       : 'ژینگەپارێزی کەلار', subtitle: _pastDay
                       ? 'ئامادەبوونی ${AttendanceService.dmy(widget.date!)}'
                       : 'ئامادەبوونی ئەمڕۆ'),
@@ -1968,23 +1994,20 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                     HelpRole.workshop,
                   ],
                 ),
-          body: WideBody(maxWidth: 980, child: teams == null
+          body: _atHome ? _homeBody() : WideBody(maxWidth: 980, child: teams == null
               ? (_error != null
                     ? attErrorView(_error!, _init)
                     : const Center(child: CircularProgressIndicator()))
               : teams.isEmpty
-              ? attEmptyView(
-                  Icons.lock_outline_rounded,
-                  'تۆ وەک چاودێری هیچ تیمێک دانەنراویت.\nبا بەڕێوەبەر لە بەشی «بەکارهێنەران» تیمەکەت دیاری بکات.',
-                )
+              ? _noTeam()
               : widget.adminMode
               ? _body(teams)
               : Column(children: [
-                  if (!widget.adminMode) ...const [AnnouncementBar(), PushOffHint()],
-                  const ReceiptsBanner(),
+                  // لە پەڕەی سەرەکیدا هەن
+                  if (!widget.home) ...const [AnnouncementBar(), PushOffHint(), ReceiptsBanner()],
                   Expanded(child: (_wasGated = _dutyFirst) ? _dutyGate() : _body(teams)),
                 ])),
-          bottomNavigationBar: _dutyFirst ? null : _bottomBar(),
+          bottomNavigationBar: _atHome || _dutyFirst ? null : _bottomBar(),
         ),
       ),
     );
@@ -2209,6 +2232,222 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
     }
   }
 
+  Widget _noTeam() => attEmptyView(
+    Icons.lock_outline_rounded,
+    'تۆ وەک چاودێری هیچ تیمێک دانەنراویت.\nبا بەڕێوەبەر لە بەشی «بەکارهێنەران» تیمەکەت دیاری بکات.',
+  );
+
+  Widget _teamPills(List<AttTeam> teams) => SizedBox(
+    height: 42,
+    child: ListView(
+      scrollDirection: Axis.horizontal,
+      children: [
+        for (final t in teams)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: _Pill(label: t.name, selected: _team?.key == t.key, onTap: () => _openList(team: t)),
+          ),
+      ],
+    ),
+  );
+
+  Widget _shiftTabs(Color color) => Container(
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.lg)),
+    child: Row(
+      children: [
+        for (final sh in _shifts)
+          Expanded(
+            child: _ShiftTab(
+              label: sh.name,
+              evening: sh.key == 'evening',
+              selected: _shift == sh.key,
+              onTap: () => _openList(shift: sh.key),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  // ── پەڕەی سەرەکی ─────────────────────────────────────────────────
+
+  String get _myName => (widget.me?.workerName.isNotEmpty ?? false) ? widget.me!.workerName : (widget.me?.label ?? '');
+
+  void _closeList() {
+    _searchFocus.unfocus();
+    _search.clear();
+    setState(() {
+      _query = '';
+      _listOpen = false;
+    });
+  }
+
+  /// دەوامی خۆی لە ژێر لۆگۆکەیە: هەمان دوگمە و پشکنینی «دەوامی من»
+  Widget _homeBody() {
+    _wasGated = _dutyFirst;
+    _wasOn = DutyService.instance.active;
+    final me = widget.me;
+    final mine = _features.selfAttendance || (me?.selfAttendance ?? false) || _features.supervisorDutyFirst;
+    if (me?.workerId == null || me!.workerShifts.isEmpty || !(mine || _wasOn)) {
+      return _homePage(context, const HomeWork());
+    }
+    return _features.faceReference && me.workerFaceStatus != 'approved'
+        ? FaceRefGate(me: me, builder: _homePage)
+        : DutyPanel(me: me, builder: _homePage, onDetails: _openMyDuty);
+  }
+
+  Widget _homePage(BuildContext context, HomeWork work) {
+    final teams = _teams ?? const <AttTeam>[];
+    return HomeBody(
+      hero: HomeHero(
+        name: _myName,
+        small: true,
+        chips: ['چاودێر', if (teams.length > 2) '${teams.length} تیم' else for (final t in teams) t.name],
+        code: widget.staffId == null ? null : identityNumber(widget.staffId!),
+        onCode: () => _menu('myqr'),
+        work: work,
+      ),
+      children: [
+        const AnnouncementBar(margin: EdgeInsets.only(top: 12)),
+        const PushOffHint(margin: EdgeInsets.only(top: 12)),
+        const ReceiptsBanner(card: true),
+        ...work.top,
+        KeyedSubtree(key: const ValueKey('k-list'), child: _listCard()),
+        SupervisorTiles(
+          key: const ValueKey('k-tiles'),
+          parts: {
+            if (teams.isNotEmpty) 'leaves',
+            if (_team != null && _features.supervisorRequests) 'requests',
+            'lots',
+            'swaps',
+            if (_storeKeeper) 'store',
+            if (_workshop) 'workshop',
+          },
+          onOpen: _menu,
+        ),
+        ...work.mid,
+        if (widget.staffId != null && widget.me != null)
+          HomeMonthCard(
+            key: const ValueKey('k-month'),
+            workerId: widget.staffId,
+            brief: true,
+            onTap: () => _menu('myaccount'),
+          ),
+        ...work.bottom,
+      ],
+    );
+  }
+
+  /// 📋 «لیستی ئەمڕۆ»: دۆخی ناردن، ژمارەکان و دوگمەی کردنەوە
+  Widget _listCard() {
+    final teams = _teams, roster = _roster, status = _status;
+    if (teams == null || teams.isEmpty) {
+      return HomeCard(children: [
+        if (teams != null)
+          _noTeam()
+        else if (_error != null)
+          attErrorView(_error!, _init)
+        else
+          const SizedBox(height: 180, child: Center(child: CircularProgressIndicator())),
+      ]);
+    }
+    final (tag, color, icon) = _queued != null
+        ? ('چاوەڕێی ئینتەرنێت', AppColors.warn, Icons.cloud_off_rounded)
+        : _sent
+        ? ('نێردراوە', AppColors.present, Icons.check_circle_rounded)
+        : _missed
+        ? ('نەنێردرا', AppColors.absent, Icons.error_outline_rounded)
+        : _restDay != null && !_fridayWork
+        ? ('ئەمڕۆ پشووە', AppColors.leave, Icons.beach_access_rounded)
+        : ('هێشتا نەنێردراوە', AppColors.warn, Icons.schedule_rounded);
+    final sentAt = status?.submittedAt;
+    return HomeCard(
+      border: AppColors.brand.withValues(alpha: .5),
+      children: [
+        HomeHead(
+          Icons.fact_check_rounded,
+          'لیستی ئەمڕۆ',
+          tag: roster == null || roster.isEmpty ? null : ProTag(tag, color: color, icon: icon),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          [
+            _team?.name ?? '',
+            if (_shifts.length == 1) _shifts.first.name,
+            if (_sent && sentAt != null)
+              'نێردرا ${attClock(sentAt)}'
+            else if (!_closed && status != null && status.deadline.isNotEmpty)
+              'تا ${attPretty(status.deadline)} بینێرە',
+          ].where((t) => t.isNotEmpty).join(' • '),
+          style: TextStyle(fontSize: AppText.md, fontWeight: FontWeight.w700, color: AppColors.muted),
+        ),
+        if (teams.length > 1) ...[const SizedBox(height: 10), _teamPills(teams)],
+        if (_shifts.length > 1) ...[const SizedBox(height: 10), _shiftTabs(AppColors.wash)],
+        if (roster == null)
+          _error != null
+              ? attErrorView(_error!, _load)
+              : const SizedBox(height: 84, child: Center(child: CircularProgressIndicator()))
+        else if (roster.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              'هیچ کرێکارێک لەم شەفتەدا نییە',
+              style: TextStyle(fontSize: AppText.md, fontWeight: FontWeight.w700, color: AppColors.muted),
+            ),
+          )
+        else
+          HomeCounts(_homeCounts(roster)),
+        if (_dirty)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: _hint(Icons.edit_note_rounded, 'نیشانەکانت هێشتا نەنێردراون.', color: attOrange),
+          ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          key: const Key('open-list'),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(56),
+            backgroundColor: AppColors.fill(AppColors.brand),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+          ),
+          onPressed: () => setState(() => _listOpen = true),
+          icon: const Icon(Icons.checklist_rtl_rounded, size: 26),
+          label: const Text('لیستەکە بکەرەوە', style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w900)),
+        ),
+      ],
+    );
+  }
+
+  /// هەمان ژمارەکانی سەرەوەی لیستەکە
+  List<(String, String, Color)> _homeCounts(List<AttRosterEntry> all) {
+    final roster = _active(all);
+    final leave = roster.where((r) => r.onLeave).length;
+    final total = ('${roster.length}', 'کارمەند', AppColors.brand);
+    final off = [if (leave > 0) ('$leave', 'مۆڵەت', AppColors.leave)];
+    if (_missed && !_dirty) return [total, ...off]; // هیچ شتێک تۆمار نەکراوە
+    if (_autoMode) {
+      int n(AppPresence p) => roster.where((r) => _dayPresence(r) == p).length;
+      final waiting = n(AppPresence.waiting);
+      return [
+        total,
+        ('${n(AppPresence.came)}', 'هاتوون', AppColors.present),
+        if (waiting > 0) ('$waiting', 'چاوەڕێ', AppColors.warn),
+        ('${n(AppPresence.notCame)}', 'نەهاتوون', AppColors.absent),
+        ...off,
+      ];
+    }
+    final absent = roster.where((r) => !r.onLeave && _absent.contains(r.workerId)).length;
+    final here = roster.length - leave - absent;
+    // پشوو: نەهاتن ئامادەنەبوون نییە
+    if (_invert) return [total, ('$here', 'هاتوون', AppColors.present), ...off];
+    return [
+      total,
+      ('$here', 'ئامادە', AppColors.present),
+      ('$absent', 'ئامادەنەبوون', AppColors.absent),
+      ...off,
+    ];
+  }
+
   Widget _body(List<AttTeam> teams) {
     final roster = _roster;
     final q = _query.trim();
@@ -2237,28 +2476,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
             padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
             sliver: SliverList.list(
               children: [
-                if (!widget.adminMode)
+                // لە پەڕەی سەرەکیدا دوگمەی خۆیان بە ژمارەوە هەیە
+                if (!widget.adminMode && !widget.home) ...[
                   SwapPendingBanner(key: ValueKey('swapb-$_swapTick')),
-                if (!widget.adminMode)
                   MyLotsBanner(key: ValueKey('lotsb-$_swapTick')),
+                ],
                 if (teams.length > 1)
-                  SizedBox(
-                    height: 42,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        for (final t in teams)
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 8),
-                            child: _Pill(
-                              label: t.name,
-                              selected: _team?.key == t.key,
-                              onTap: () => _openList(team: t),
-                            ),
-                          ),
-                      ],
-                    ),
-                  )
+                  _teamPills(teams)
                 else if (!widget.adminMode)
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2287,26 +2511,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                   ),
                 const SizedBox(height: 10),
                 if (_shifts.length > 1)
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                    ),
-                    child: Row(
-                      children: [
-                        for (final sh in _shifts)
-                          Expanded(
-                            child: _ShiftTab(
-                              label: sh.name,
-                              evening: sh.key == 'evening',
-                              selected: _shift == sh.key,
-                              onTap: () => _openList(shift: sh.key),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
+                  _shiftTabs(AppColors.surface),
                 const SizedBox(height: 12),
                 // چاودێر خۆی: ناردنی لیستی غیابات = ئامادەبوونی خۆی (لەگەڵ شوێنی ناردن) — کارتی جیا نییە
                 if (widget.me?.workerId != null && !widget.adminMode)
@@ -3833,12 +4038,17 @@ class _ShiftTab extends StatelessWidget {
                 color: selected ? Colors.white : c,
               ),
               const SizedBox(width: 8),
-              Text(
-                label,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: AppText.lg,
-                  color: selected ? Colors.white : AppColors.ink,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: AppText.lg,
+                      color: selected ? Colors.white : AppColors.ink,
+                    ),
+                  ),
                 ),
               ),
             ],

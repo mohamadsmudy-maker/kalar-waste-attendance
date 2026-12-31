@@ -1,6 +1,6 @@
 // lib/screens/worker/my_places.dart
 //
-// 🗺️ کارتی «شوێنەکانی کارم» (لە ژێر کاتی کارکردن) و نەخشەکەی.
+// 🗺️ کارتی «شوێنەکانی کارم» لە پەڕەی سەرەکی، و نەخشەکەی.
 // کارتەکە تەنها ناو و دووری پیشان دەدات؛ نەخشەکە بە دەستلێدان دەکرێتەوە، با پەڕەی کار سووک بمێنێتەوە.
 // هیچ شوێنێک دانەنراوە = کارتەکە دیار نییە.
 import 'dart:async';
@@ -18,6 +18,7 @@ import '../../services/neighborhood_service.dart';
 import '../../services/place_geometry.dart';
 import '../../services/server_clock.dart';
 import '../../theme.dart';
+import '../../widgets/home_kit.dart';
 import '../../widgets/map_pin.dart';
 import '../../widgets/pro_frame.dart';
 import '../../widgets/pro_ui.dart';
@@ -102,47 +103,27 @@ class _MyPlacesCardState extends State<MyPlacesCard> with RefreshOn {
     final rows = _rows;
     if (rows.isEmpty) return const SizedBox.shrink();
     final map = rows.any((r) => r.places.isNotEmpty);
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Card(
-        key: const Key('my-places'),
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: !map
-              ? null
-              : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MyPlacesScreen(rows: rows, me: _me))),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                Icon(Icons.map_rounded, color: AppColors.brand, size: 20),
-                const SizedBox(width: 8),
-                const Expanded(
-                    child: Text('شوێنەکانی کارم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: AppText.lg))),
-                if (map) ...[
-                  Text('نەخشە',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.md, color: AppColors.fg(AppColors.brand))),
-                  Icon(Icons.chevron_right_rounded, color: AppColors.fg(AppColors.brand), size: 20),
-                ],
-              ]),
-              for (final r in rows)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: _PlaceLine(
-                    kind: r.kind,
-                    shift: r.shift,
-                    name: r.moved ? _askSupervisor : {for (final p in r.places) myPlaceName(p, r.kind)}.join('، '),
-                    trailing: switch (_away(r.places, _me)) {
-                      null => null,
-                      (final text, final here) => ProTag(text, color: here ? AppColors.present : AppColors.muted),
-                    },
-                  ),
-                ),
-            ]),
+    return HomeCard(
+      key: const Key('my-places'),
+      onTap: !map
+          ? null
+          : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MyPlacesScreen(rows: rows, me: _me))),
+      children: [
+        HomeHead(Icons.map_rounded, 'شوێنەکانی کارم', more: map ? 'نەخشە' : null),
+        for (final r in rows)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: _PlaceLine(
+              kind: r.kind,
+              shift: r.shift,
+              name: r.moved ? _askSupervisor : {for (final p in r.places) myPlaceName(p, r.kind)}.join('، '),
+              trailing: switch (_away(r.places, _me)) {
+                null => null,
+                (final text, final here) => ProTag(text, color: here ? AppColors.present : AppColors.muted),
+              },
+            ),
           ),
-        ),
-      ),
+      ],
     );
   }
 }

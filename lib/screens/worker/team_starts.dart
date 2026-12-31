@@ -17,7 +17,9 @@ import '../attendance_widgets.dart';
 import '../start_flow.dart';
 
 class TeamStartsCard extends StatefulWidget {
-  const TeamStartsCard({super.key});
+  const TeamStartsCard({super.key, this.margin = const EdgeInsets.only(bottom: 14)});
+
+  final EdgeInsetsGeometry margin;
 
   @override
   State<TeamStartsCard> createState() => _TeamStartsCardState();
@@ -73,7 +75,7 @@ class _TeamStartsCardState extends State<TeamStartsCard> with RefreshOn {
     final noPhone = people.where((p) => p.phoneState != 'ready').length;
     final until = [for (final p in people) ?p.until]..sort();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: widget.margin,
       child: ProCard(
         key: const Key('team-starts'),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),

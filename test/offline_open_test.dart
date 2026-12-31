@@ -181,8 +181,8 @@ void main() {
     });
     await open(t);
     expect(find.byType(WorkerHome), findsOneWidget);
-    expect(find.text('ئامادە'), findsWidgets);
-    // «ئەکاونتەکەم» نەکراوەتەوە، بەڵام پێشوەختە هێنراوە
+    expect(find.text('ئەمڕۆ ئامادەیت'), findsOneWidget);
+    // وردەکاریی مووچە نەکراوەتەوە، بەڵام پێشوەختە هێنراوە
     await t.pump(const Duration(seconds: 6));
     expect(server.asked, containsAll(['rpc/my_month', 'rpc/my_unpaid_days', 'rpc/my_send_places']));
     await close(t);
@@ -192,8 +192,10 @@ void main() {
       await open(t);
       expect(find.byType(WorkerHome), findsOneWidget, reason: '$net: opens as soon as the splash ends');
       expect(OfflineCache.offline.value, isTrue);
-      expect(find.text('ئامادە'), findsWidgets, reason: '$net: with its saved content');
-      await t.tap(find.text('ئەکاونتەکەم'));
+      expect(find.text('ئەمڕۆ ئامادەیت'), findsOneWidget, reason: '$net: with its saved content');
+      await t.ensureVisible(find.byKey(const Key('home-month')));
+      await settle(t);
+      await t.tap(find.byKey(const Key('home-month')));
       await settle(t);
       expect(find.byType(CircularProgressIndicator), findsNothing, reason: '$net: the account page opens too');
       expect(find.textContaining('نەتوانرا'), findsNothing);
@@ -256,6 +258,9 @@ void main() {
       'teams': ['street'],
     });
     await open(t);
+    expect(find.text('ئەحمەد'), findsNothing, reason: 'the home page first; the list is behind its button');
+    await t.tap(find.byKey(const Key('open-list')));
+    await settle(t);
     expect(find.text('ئەحمەد'), findsOneWidget);
     await t.pump(const Duration(seconds: 6)); // شەفتی ئێواران پێشوەختە دێت، بێ ئەوەی کرابێتەوە
     await close(t);
@@ -272,6 +277,8 @@ void main() {
     await open(t);
     expect(find.byType(AttendanceScreen), findsOneWidget);
     await t.tap(find.text('ئێواران'));
+    await settle(t);
+    await t.tap(find.byKey(const Key('open-list')));
     await settle(t);
     expect(find.text('هێرش'), findsOneWidget, reason: 'a list that was never opened before');
     await t.tap(find.text('هێرش'));

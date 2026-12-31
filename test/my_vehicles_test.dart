@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalar_waste_attendance/screens/vehicle_swap_screen.dart';
+import 'package:kalar_waste_attendance/screens/worker/driver_card.dart';
 import 'package:kalar_waste_attendance/screens/worker/worker_home.dart';
 import 'package:kalar_waste_attendance/services/attendance_service.dart';
 import 'package:kalar_waste_attendance/services/my_month.dart';
@@ -32,10 +33,12 @@ VehicleSwap _swap({String status = 'approved', DateTime? day, bool mine = true})
 void main() {
   final list = SwapApi.list;
   final day = SwapApi.today;
+  final streets = DriverCard.loader;
   setUp(() {
+    DriverCard.loader = (_, _) async => null;
     MyMonth.loader = (m) async => MyMonth(m, workerId: 1, rows: const []);
     WorkerHome.itemsLoader = () async => const <Equipment>[];
-    TodayCard.loader = () async => const <TodayStatus>[];
+    MyToday.loader = () async => const <TodayStatus>[];
     WorkerHome.storeKeeperCheck = () async => false;
     WorkerHome.workshopCheck = () async => false;
     WorkerHome.payerCheck = () async => false;
@@ -50,9 +53,10 @@ void main() {
     WorkerHome.workshopCheck = null;
     WorkerHome.payerCheck = null;
     WorkerHome.vehicleLoader = null;
-    TodayCard.loader = AttendanceService.myToday;
+    MyToday.loader = AttendanceService.myToday;
     SwapApi.list = list;
     SwapApi.today = day;
+    DriverCard.loader = streets;
   });
 
   Future<void> open(WidgetTester t, {String job = 'driver', Size size = const Size(400, 1400)}) async {
@@ -70,6 +74,12 @@ void main() {
     await t.pump(const Duration(seconds: 30));
   }
 
+  /// «وردەکاری ›»ی کارتەکە: پەڕەی ئۆتۆمبێلەکان
+  Future<void> openPage(WidgetTester t) async {
+    await t.tap(find.byKey(const Key('driver-more')));
+    await t.pumpAndSettle();
+  }
+
   /// پەنجەرەی QR ـی ئۆتۆمبێل: کۆدەکەی، پاشان دادەخرێت
   Future<void> expectQr(WidgetTester t, String code) async {
     await t.pumpAndSettle();
@@ -79,22 +89,14 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('two vehicles: both are in the tab, each with its own QR', (t) async {
+  testWidgets('two vehicles: both are on the page, each with its own QR', (t) async {
     WorkerHome.vehicleLoader = () async => const [_a, _b];
     await open(t);
-    await t.tap(find.text('ئۆتۆمبێلەکانم'));
-    await t.pumpAndSettle();
+    expect(find.text('ئۆتۆمبێلەکانم'), findsOneWidget);
+    await openPage(t);
     await t.tap(find.byKey(const Key('vcmd-qr')));
     await expectQr(t, 'KV-0011');
     await t.tap(find.byKey(const Key('my-vehicle-pick-12')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('vcmd-qr')));
-    await expectQr(t, 'KV-0012');
-
-    // هەڵبژاردنەکە لە گۆڕینی تابدا ون نابێت
-    await t.tap(find.text('ئەکاونتەکەم'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('ئۆتۆمبێلەکانم'));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('vcmd-qr')));
     await expectQr(t, 'KV-0012');
@@ -104,10 +106,15 @@ void main() {
   testWidgets('one vehicle: no picker; the QR button of the worker leads to the vehicle QR', (t) async {
     await open(t);
     expect(find.text('ئۆتۆمبێلەکەم'), findsOneWidget);
+    await t.tap(find.byKey(const Key('driver-qr')));
+    await expectQr(t, 'KV-0011');
+    await openPage(t);
     expect(find.byKey(const Key('my-vehicle-pick-11')), findsNothing);
+    await t.pageBack();
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('worker-qr')));
     await t.pumpAndSettle();
-    expect(find.text('KW-00001'), findsOneWidget);
+    expect(find.text('KW-00001'), findsNWidgets(2), reason: 'under the name and on the card');
     expect(find.textContaining('بۆ گاز، وەرشە و چوونەژوورەوە بەکار نایەت'), findsOneWidget);
     await t.tap(find.byKey(const Key('qr-to-vehicle')));
     await expectQr(t, 'KV-0011');
@@ -117,12 +124,14 @@ void main() {
   testWidgets("a vehicle for today: its QR is on top, and the button asks which vehicle", (t) async {
     SwapApi.list = ({DateTime? date, int days = 1}) async => [_swap()];
     await open(t);
-    await t.tap(find.text('ئۆتۆمبێلەکەم'));
-    await t.pumpAndSettle();
+    expect(find.text('930'), findsOneWidget, reason: 'the card shows what he drives today');
+    await openPage(t);
     expect(find.text('ئەمڕۆ ئۆتۆمبێلی 930 بەکاردێنیت'), findsOneWidget);
     await t.tap(find.byKey(const Key('my-vehicle-today')));
     await expectQr(t, 'KV-0030');
     expect(find.byKey(const Key('vcmd-qr')), findsOneWidget, reason: 'his own vehicle is still there for the workshop');
+    await t.pageBack();
+    await t.pumpAndSettle();
 
     await t.tap(find.byKey(const Key('worker-qr')));
     await t.pumpAndSettle();
@@ -137,9 +146,9 @@ void main() {
   testWidgets('a driver without a vehicle of his own gets the QR of the one given for today', (t) async {
     WorkerHome.vehicleLoader = () async => const [];
     SwapApi.list = ({DateTime? date, int days = 1}) async => [_swap()];
-    await open(t, size: const Size(320, 640));
-    await t.tap(find.text('ئۆتۆمبێلەکەم'));
-    await t.pumpAndSettle();
+    await open(t, size: const Size(320, 900));
+    expect(t.takeException(), isNull);
+    await openPage(t);
     expect(t.takeException(), isNull);
     await t.tap(find.byKey(const Key('my-vehicle-today')));
     await expectQr(t, 'KV-0030');
@@ -160,8 +169,7 @@ void main() {
 
   testWidgets('approved while the app was in the background: there when he comes back', (t) async {
     await open(t);
-    await t.tap(find.text('ئۆتۆمبێلەکەم'));
-    await t.pumpAndSettle();
+    await openPage(t);
     expect(find.byKey(const Key('my-vehicle-today')), findsNothing);
     SwapApi.list = ({DateTime? date, int days = 1}) async => [_swap()];
     for (final s in const [
@@ -186,8 +194,23 @@ void main() {
     expect(asked, 0, reason: 'one question less for every worker');
     await t.tap(find.byKey(const Key('worker-qr')));
     await t.pumpAndSettle();
-    expect(find.text('KW-00001'), findsOneWidget);
+    expect(find.text('KW-00001'), findsNWidgets(2), reason: 'under the name and on the card');
     expect(find.byKey(const Key('qr-to-vehicle')), findsNothing);
+    await close(t);
+  });
+
+  testWidgets('streets: shown only when neighbourhoods are set for the vehicle', (t) async {
+    await open(t);
+    expect(find.byKey(const Key('driver-streets')), findsNothing);
+    expect(find.byKey(const Key('driver-left')), findsNothing);
+    await close(t);
+
+    DriverCard.loader = (v, _) async => const DriverStreets(shift: 'morning', hoods: ['شێروانە'], total: 52, left: 18);
+    await open(t);
+    expect(find.text('34 لە 52'), findsOneWidget);
+    expect(find.textContaining('شێروانە'), findsOneWidget);
+    expect(find.byKey(const Key('driver-left')), findsOneWidget);
+    expect(t.takeException(), isNull);
     await close(t);
   });
 }

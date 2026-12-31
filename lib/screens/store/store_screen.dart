@@ -49,6 +49,37 @@ String _ago(DateTime? t) {
   return '${t.day}/${t.month}/${t.year}';
 }
 
+/// پەڕەی «دان» بە QR. → true: دەبێت مەخزەن نوێ بکرێتەوە
+Future<bool> openStoreIssue(BuildContext context, List<StoreItem> items, List<StoreVehicle> vehicles,
+    {StoreTarget? to, StoreItem? item}) async {
+  final changed = await Navigator.of(context).push<bool>(
+    MaterialPageRoute(builder: (_) => StoreIssueScreen(items: items, target: to, item: item, vehicles: vehicles)),
+  );
+  return changed != false; // null: گەڕانەوە یان چوون بۆ «بە کۆمەڵ»
+}
+
+/// هاتنی کەرەستە، یان گاز ئەگەر [fuel]. → true ئەگەر تۆمار کرا
+Future<bool> openStoreReceive(BuildContext context, List<StoreItem> all, {required bool fuel, StoreItem? item}) async {
+  final items = all.where((i) => i.active && i.fuel == fuel).toList();
+  if (items.isEmpty) return false;
+  final ok = await showAppSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    constraints: BoxConstraints(maxWidth: items.length > 1 ? 1080 : 620),
+    builder: (_) => StoreReceiveSheet(items: items, initial: items.where((i) => i.id == item?.id).firstOrNull),
+  );
+  if (ok == true && context.mounted) attSnack(context, fuel ? 'هاتنی گاز تۆمار کرا' : 'هاتنی کەرەستە تۆمار کرا');
+  return ok == true;
+}
+
+/// چەندی ماوە (0..1): بەراورد بە کەمترین بڕ، ئەگەر نەبوو بە هەموو ئەوەی هاتووە
+double storeLevel(StoreItem i) {
+  final ref = !i.fuel && i.minQty > 0 ? i.minQty * 3 : i.inQty;
+  return ref <= 0 ? 0 : (i.onHand / ref).clamp(0, 1).toDouble();
+}
+
 class StoreScreen extends StatefulWidget {
   const StoreScreen({
     super.key,
@@ -143,12 +174,7 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
   Future<void> _issue({StoreTarget? to, StoreItem? item}) async {
     final items = _items;
     if (items == null) return;
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => StoreIssueScreen(items: items, target: to, item: item, vehicles: _vehicles ?? const []),
-      ),
-    );
-    if (changed != false) _load(); // null: گەڕانەوە یان چوون بۆ «بە کۆمەڵ»
+    if (await openStoreIssue(context, items, _vehicles ?? const [], to: to, item: item) && mounted) _load();
   }
 
   void _reports([ReportSpan span = ReportSpan.month]) {
@@ -156,22 +182,7 @@ class _StoreScreenState extends State<StoreScreen> with RefreshOn {
   }
 
   Future<void> _receive([StoreItem? item]) async {
-    // مەخزەن: تەنها کەرەستە؛ پەڕەی گاز: تەنها گاز
-    final items = (_items ?? const <StoreItem>[]).where((i) => i.active && i.fuel == widget.fuelOnly).toList();
-    if (items.isEmpty) return;
-    final initial = items.where((i) => i.id == item?.id).firstOrNull;
-    final ok = await showAppSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      constraints: BoxConstraints(maxWidth: items.length > 1 ? 1080 : 620),
-      builder: (_) => StoreReceiveSheet(items: items, initial: initial),
-    );
-    if (ok == true && mounted) {
-      attSnack(context, widget.fuelOnly ? 'هاتنی گاز تۆمار کرا' : 'هاتنی کەرەستە تۆمار کرا');
-      _load();
-    }
+    if (await openStoreReceive(context, _items ?? const [], fuel: widget.fuelOnly, item: item) && mounted) _load();
   }
 
   Future<void> _odometer(StoreVehicle v) async {
@@ -1447,7 +1458,7 @@ class _FuelHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final never = item.inQty <= 0 && item.onHand <= 0;
-    final cap = item.inQty <= 0 ? 0.0 : (item.onHand / item.inQty).clamp(0, 1).toDouble();
+    final cap = storeLevel(item);
     final pct = (cap * 100).round();
     final barColor = item.low ? attRed : _gold;
 
@@ -1689,8 +1700,7 @@ class _ItemTile extends StatelessWidget {
       _Stock.off => (_muted, 'ناچالاک'),
       _Stock.ok => (AppColors.present, null),
     };
-    final ref = item.minQty > 0 ? (item.minQty * 3).toDouble() : item.inQty.toDouble();
-    final level = ref <= 0 ? 0.0 : (item.onHand / ref).clamp(0, 1).toDouble();
+    final level = storeLevel(item);
     final quiet = state == _Stock.never || state == _Stock.off;
     return ProCard(
       onTap: onTap,

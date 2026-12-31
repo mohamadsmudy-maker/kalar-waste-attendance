@@ -245,7 +245,7 @@ class _HomeGateState extends State<HomeGate> {
       if (mounted) UpdateService.checkAndPrompt(context);
     });
     if (me.isAdmin) return IdleSignOut(child: AdminAttendanceScreen(me: me));
-    if (me.isSupervisor && me.teams.isNotEmpty) return AttendanceScreen(staffId: me.staffId, me: me);
+    if (me.isSupervisor && me.teams.isNotEmpty) return AttendanceScreen(staffId: me.staffId, me: me, home: true);
     if (me.isWorker) return WorkerHome(me: me, onRefresh: _load, onRenew: _renew);
     return _Waiting(
       icon: Icons.hourglass_top_rounded,
