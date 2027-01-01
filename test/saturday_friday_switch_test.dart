@@ -44,6 +44,7 @@ void main() {
     expect(t.widget<SwitchListTile>(sw()).value, isTrue);
     expect(find.textContaining('پارەی هەینی پێشووی نادرێت (جگە'), findsOneWidget);
     expect(find.textContaining('ئەگەر شەممە لەوێ بوو، هەینییەکەی پێشووشی'), findsOneWidget, reason: 'sent elsewhere on Saturday');
+    expect(find.textContaining('28، 29، 30 یان 31 ڕۆژ بێت'), findsOneWidget, reason: 'a full month is a full salary');
 
     await t.tap(sw());
     await t.pumpAndSettle();
