@@ -155,6 +155,16 @@ Uint8List buildAttendanceSheetXlsx({
       0,
       lastCol,
     );
+    s.merge(
+      s.add([
+        const XCell(
+          'ئەوەی شەممە نەهات، هەینی پێشووشی بە ئامادەنەبوون دەژمێردرێت (جگە لەو تیمانەی هەینی کار دەکەن)',
+          XStyle.plain,
+        ),
+      ]),
+      0,
+      lastCol,
+    );
     if (list.any((r) => r.borrowedFrom != null)) {
       s.merge(
         s.add([

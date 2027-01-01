@@ -279,6 +279,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
                       Expanded(
                         child: Text(
                           '${dayStatusNames[d.status]}'
+                          '${d.bySaturday ? '، چونکە شەممەی دوای نەهات' : ''}'
                           '${d.endedEarly ? '، زوو ڕۆیشت${d.endReason == null ? '' : ' (${endReasons[d.endReason]})'}' : ''}',
                           style: TextStyle(
                               fontSize: AppText.sm,
@@ -300,6 +301,7 @@ class _WorkerMonthScreenState extends State<WorkerMonthScreen> {
     final color = dayStatusColor(d.status);
     return Tooltip(
       message: '${AttendanceService.dmy(d.day)} — ${dayStatusNames[d.status]}'
+          '${d.bySaturday ? ' (شەممەی دوای نەهات)' : ''}'
           '${d.startedAt == null ? '' : ' — دەستپێک ${attClock(d.startedAt!)}'}',
       child: Container(
         decoration: BoxDecoration(

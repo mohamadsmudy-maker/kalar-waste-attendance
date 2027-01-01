@@ -56,4 +56,31 @@ void main() {
     expect(find.text('31'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a Friday lost to an absent Saturday says why', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    final fri = DayStatus.fromMap(const {
+      'day': '2026-11-20', 'shift': 'morning', 'status': 'absent', 'ended_early': false, 'end_reason': 'saturday', //
+    });
+    expect(fri.bySaturday, isTrue);
+    await tester.pumpWidget(MaterialApp(
+      home: WorkerMonthScreen(
+        workerId: 1,
+        name: 'کرێکاری یەک',
+        teamName: 'سەر جادە',
+        shifts: const [AttShift(key: 'morning', name: 'شەفتی بەیانیان')],
+        initialMonth: DateTime(2026, 11),
+        loader: (id, m) async => [
+          for (var d = 1; d <= 30; d++)
+            if (d == 20) fri else DayStatus(day: DateTime(2026, 11, d), shift: 'morning', status: d == 21 ? 'absent' : 'present'),
+        ],
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('ئامادەنەبوون 2'), findsOneWidget);
+    expect(find.text('ئامادەنەبوون، چونکە شەممەی دوای نەهات'), findsOneWidget, reason: 'only the Friday');
+    expect(find.textContaining('زوو ڕۆیشت 1'), findsNothing);
+  });
 }

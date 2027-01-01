@@ -145,6 +145,9 @@ class DayStatus {
   final bool endedEarly;
   final String? endReason;
 
+  /// هەینییەک کە غیابە چونکە شەممەی دوای نەهاتووە
+  bool get bySaturday => status == 'absent' && endReason == 'saturday';
+
   factory DayStatus.fromMap(Map<String, dynamic> m) => DayStatus(
     day: DateTime.parse('${m['day']}'),
     shift: '${m['shift']}',

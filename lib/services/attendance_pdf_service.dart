@@ -163,6 +163,9 @@ class AttendancePdfService {
         for (final s in shifts) {
           final d = at(day, s);
           final st = d?.status ?? 'none';
+          if (d != null && d.bySaturday) {
+            notes.add('${shifts.length > 1 ? '${shiftName(s)}: ' : ''}شەممەی دوای نەهات');
+          }
           if (d != null && d.endedEarly) {
             notes.add('${shifts.length > 1 ? '${shiftName(s)}: ' : ''}زوو ڕۆیشت'
                 '${d.endReason == null ? '' : ' (${_endReasons[d.endReason] ?? ''})'}');
@@ -328,6 +331,7 @@ class AttendancePdfService {
         item(_mark('T', 10)!, 'لە تیمی تر'),
         item(txt('ز', b: true, size: 9, color: _markAbsent), 'زوو ڕۆیشت'),
         item(pw.SizedBox(), 'بەتاڵ = تۆمار نییە'),
+        txt('هەینی بە ئامادەنەبوون: شەممەی دوای نەهاتووە', size: 8.5),
       ]);
     }
 
