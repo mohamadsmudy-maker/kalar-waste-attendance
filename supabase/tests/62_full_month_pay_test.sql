@@ -13,17 +13,20 @@ select v.id, v.team, v.name, 'worker', v.title, false, v.hired::date, coalesce(v
   from (values (6201, 'fmpa', 'هەمووی هات', 'ژینگەپارێز', null), (6202, 'fmpa', 'یەک ڕۆژ نەهات', 'ژینگەپارێز', null),
                (6203, 'fmpa', 'سێ ڕۆژ مۆڵەت', 'ژینگەپارێز', null), (6204, 'fmpa', 'دە ڕۆژ کابیسە', 'ژینگەپارێز', null),
                (6205, 'fmpa', 'لە نیوەی مانگەوە', 'ژینگەپارێز', '2025-02-15'), (6206, 'fmpa', 'هیچ نەهات', 'ژینگەپارێز', null),
+               (6207, 'fmpa', 'لە ١١ی ئازارەوە', 'ژینگەپارێز', '2025-03-11'), (6208, 'fmpa', 'نیوەی هات', 'ژینگەپارێز', null),
+               (6209, 'fmpa', 'دوو ڕۆژ نەهات', 'ژینگەپارێز', null), (6210, 'fmpa', 'ڕۆیشت', 'ژینگەپارێز', null),
                (6211, 'fmpb', 'کابیسەی یەک', 'سەر کابیسە', null)) v(id, team, name, title, hired);
 insert into worker_shifts (worker_id, shift, monthly_salary, since)
 select id, 'morning', case team when 'fmpb' then 360000 else 300000 end, coalesce(hire_date, '2022-01-01') from workers where id between 6201 and 6211;
 -- ٢/٢٠٢٤ = ٢٩ ڕۆژ، ٢/٢٠٢٥ = ٢٨، ٣/٢٠٢٥ = ٣١، ٤/٢٠٢٥ = ٣٠
 insert into attendance (worker_id, team, shift, work_date, present)
 select w.id, w.team, 'morning', d::date,
-       not (w.id = 6206 or (w.id = 6202 and d::date in ('2024-02-06', '2025-02-04', '2025-03-04', '2025-04-08')))
+       not (w.id = 6206 or (w.id = 6208 and d >= '2025-03-16') or (w.id = 6209 and d::date in ('2025-03-04', '2025-03-05')) or (w.id = 6202 and d::date in ('2024-02-06', '2025-02-04', '2025-03-04', '2025-04-08')))
   from workers w, generate_series('2024-02-01'::date, '2025-05-10'::date, interval '1 day') d
  where w.id between 6201 and 6211 and rest_day(d::date) is null
    and (d < '2024-03-10' or d >= '2025-02-01') and (w.hire_date is null or d >= w.hire_date)
-   and not (w.id = 6203 and d::date between '2025-02-10' and '2025-02-12');
+   and not (w.id = 6210 and d > '2025-03-20') and not (w.id = 6203 and d::date between '2025-02-10' and '2025-02-12');
+update workers set active = false, removed_at = '2025-03-20 12:00+03' where id = 6210;
 insert into leaves (worker_id, from_date, to_date, status) values (6203, '2025-02-10', '2025-02-12', 'approved');
 insert into assignments (worker_id, from_team, to_team, work_date, shift)
 select 6204, 'fmpa', 'fmpb', d::date, 'morning' from generate_series('2025-02-08'::date, '2025-02-16'::date, interval '1 day') d where rest_day(d::date) is null;
@@ -37,8 +40,12 @@ select t.check(t.pay62(6201, '2025-02-01') = '30 0 300000', '28 days, came every
 select t.check(t.pay62(6201, '2024-02-01') = '30 0 300000', '29 days: the same');
 select t.check(t.pay62(6201, '2025-04-01') = '30 0 300000', '30 days: the same');
 select t.check(t.pay62(6201, '2025-03-01') = '30 0 300000', '31 days: the same, nothing more');
-select t.check(t.pay62(6202, '2025-02-01') = '29 1 290000' and t.pay62(6202, '2024-02-01') = '29 1 290000' and t.pay62(6202, '2025-04-01') = '29 1 290000',
-               'one day absent costs one day, in February too');
+select t.check(t.pay62(6202, '2025-02-01') = '29 1 290000' and t.pay62(6202, '2024-02-01') = '29 1 290000' and t.pay62(6202, '2025-04-01') = '29 1 290000'
+           and t.pay62(6202, '2025-03-01') = '29 1 290000', 'one day absent: 29 days, in a month of 28, 29, 30 or 31');
+select t.check(t.pay62(6209, '2025-03-01') = '28 2 280000', '31 days, two absent: 28');
+-- ١ – ١٥ی ئازار هات (هەینی ٧ و ١٤)؛ هەینی ٢١ و ٢٨ دەکەونە دوای، بەڵام شەممەکانیان نەهات
+select t.check(t.pay62(6208, '2025-03-01') = '15 15 150000', '31 days, came for half: half the salary');
+select t.check(t.pay62(6207, '2025-03-01') = '21 9 210000' and t.pay62(6210, '2025-03-01') like '20 %', 'joined on the 11th or left on the 20th: the days worked, as before');
 select t.check(t.pay62(6203, '2025-02-01') = '30 0 300000', 'leave is paid: still the full salary');
 -- ٨ – ١٦ی شوبات لە کابیسە (٨ ڕۆژ کار + هەینی ٧ و ١٤) = ١٠؛ جادە ٢٠
 select t.check(t.pay62(6204, '2025-02-01') = '20 0 200000'

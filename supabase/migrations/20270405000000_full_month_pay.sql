@@ -1,7 +1,7 @@
 -- 💵 هەموو ڕۆژەکانی مانگ هات ← مووچەی تەواو، مانگەکە ٢٨، ٢٩، ٣٠ یان ٣١ ڕۆژ بێت
 --   پێشتر لە شوباتدا ئەوەی هەموو ڕۆژێک هاتبوو تەنها ٢٨ ڕۆژ لە ٣٠ی بۆ دەژمێردرا.
---   ئەوەی چەند ڕۆژێک نەهاتووە: هەر ڕۆژێک یەک ڕۆژی لێ دەبڕدرێت (٢٩، ٢٨، ...)؛ ئەوەی نیوەی مانگ کاری کردووە، نیوەی مووچە.
---   مانگەکانی ٣٠ و ٣١ ڕۆژ وەک خۆیانن.
+--   یەک ڕۆژ نەهات ← ٢٩ ڕۆژ، دوو ڕۆژ ← ٢٨، ... لە هەموو مانگێکدا. پێشتر لە مانگی ٣١ ڕۆژیدا یەکەم ڕۆژی نەهاتن هیچی نەدەبڕی.
+--   ئەوەی لە ناوەڕاستی مانگی ٣١ ڕۆژیدا دەستی پێ کردووە یان ڕۆیشتووە، وەک پێشوو: چەند ڕۆژ کاری کردووە، ئەوەندە.
 create or replace function public.report_rows(p_month date, p_worker bigint DEFAULT NULL::bigint)
  RETURNS SETOF report_type
  LANGUAGE sql
@@ -54,6 +54,8 @@ AS $$
            coalesce(ws.gone_on < m.d1, false) as gone,
            -- دوای ئەم مانگە دەستی پێکردووە: لەم لیستەدا نییە
            w.pay_mode = 'attendance' and ws.started_on >= m.d1 and public.feature_on('pay_by_days') as later,
+           -- سەرەتای ئەم مانگە هێشتا دەستی پێ نەکردبوو
+           coalesce(ws.started_on > m.d0, false) as joined,
            ws.ord as rn
       from ms ws
       join public.workers w on w.id = ws.worker_id
@@ -216,8 +218,13 @@ AS $$
         -- ڕۆژە بەپارەکانی مانگێکی تەواو: ئامادە + هەینی/پشوو + مۆڵەت + گۆڕدراو − هەینییە بڕدراوەکان
         select greatest(0, coalesce(rec.pw, 0) + rd.n - coalesce(ro.n, 0) + coalesce(lv.nw, 0) + coalesce(mv.n, 0) - fs.n) as d) k
       cross join lateral (
-        -- 📅 شوبات (٢٨ یان ٢٩ ڕۆژ): هەموو ڕۆژەکان هات ← ٣٠ ڕۆژ. ئەوانی تر بە ڕێژە (نیوەی مانگ ← نیوەی مووچە)
-        select k.d + greatest(0, ceil(k.d * greatest(0, 30 - rd.mdays) / rd.mdays::numeric - 0.5))::int as d) kk
+        -- 📅 هەموو ڕۆژەکانی مانگ هات ← ٣٠ ڕۆژ؛ هەر ڕۆژێک نەهاتن ← یەک ڕۆژ کەمتر، مانگەکە چەند ڕۆژ بێت.
+        --   شوبات: ١ یان ٢ ڕۆژ زیاد دەکرێت؛ مانگی ٣١ ڕۆژ: یەک ڕۆژ کەم دەکرێتەوە (تەنها ئەوەی هەموو مانگەکە کارمەندە).
+        --   بە ڕێژە: ئەوەی نیوەی مانگ یان کەمتر هاتووە، ئەو جیاوازییەی بۆ نییە
+        select case when rd.mdays < 30 then k.d + greatest(0, ceil(k.d * (30 - rd.mdays) / rd.mdays::numeric - 0.5))::int
+                    when rd.mdays > 30 and not (b.ended or b.gone or b.joined)
+                      then k.d - greatest(0, ceil(k.d * (rd.mdays - 30) / rd.mdays::numeric - 0.5))::int
+                    else k.d end as d) kk
       -- شێوەی مووچە: جێگیر ← ئامادەنەبوون لێی نابڕدرێت؛ جێگیری تەواو ← لێبڕین و ئیزافیش نا
       -- ڕۆژی کار لە لیستی ئامادەبوونەوە (pay_by_days): ڕۆژی بێ پارە = ٣٠ − (ئامادە + هەینی/پشوو + مۆڵەت + گۆڕدراو)
       cross join lateral (

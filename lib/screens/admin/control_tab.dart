@@ -616,7 +616,7 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         const SizedBox(height: 12),
         Text(
           [
-            'مانگەکە 28، 29، 30 یان 31 ڕۆژ بێت، ئەوەی هەموو ڕۆژێک بێت مووچەی تەواو وەردەگرێت',
+            'مانگەکە 28، 29، 30 یان 31 ڕۆژ بێت، ئەوەی هەموو ڕۆژێک بێت مووچەی تەواو وەردەگرێت؛ یەک ڕۆژ نەیەت: 29 ڕۆژ',
             if (byDays) 'ڕۆژێک کە هیچ تۆمارێکی نییە پارەی بۆ نادرێت',
             (v['saturday_takes_friday'] ?? Features.defaults['saturday_takes_friday']) == true
                 ? 'ئەوەی شەممە نەیەت، پارەی هەینی پێشووی نادرێت (جگە لەو تیمانەی هەینی کار دەکەن)؛ هەینی کۆتا ڕۆژی مانگیش لە مانگی خۆیدا'

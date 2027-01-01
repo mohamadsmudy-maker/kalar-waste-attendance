@@ -35,7 +35,7 @@ create or replace function t.pay61(p_worker bigint, p_month date, p_shift text d
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000001');
 select t.check(t.pay61(6101, '2023-06-01') = '29 1 1 290000', 'absent on the 1st (Saturday): the last Friday is cut in its own month');
-select t.check(t.pay61(6101, '2023-07-01') = '29 1 0 290000', '…and not again in the next month');
+select t.check(t.pay61(6101, '2023-07-01') = '28 2 0 280000', '…and not again in the next month: only the 1st and the 3rd');
 select t.check(t.pay61(6102, '2023-06-01') = '30 0 0 300000', 'came on that Saturday: nothing is cut');
 select t.check(t.pay61(6103, '2023-06-01') = '30 0 0 300000', 'on leave that Saturday: nothing is cut');
 select t.check(t.pay61(6104, '2023-06-01') = '30 0 0 300000', 'worked that Friday: nothing is cut');
@@ -61,8 +61,8 @@ select w.id, w.team, 'morning', d::date, not (w.id = 6101 and d::date in ('2025-
 set role authenticated;
 select t.check((select a.paid_days = b.paid_days - 1 and a.saturday_penalty = 1 from month_report('2025-02-01') a, month_report('2025-02-01') b
                  where a.worker_id = 6101 and b.worker_id = 6102), 'February: one day less than the one who came');
-select t.check((select saturday_penalty = 1 and paid_days = 30 from month_report('2025-10-01') where worker_id = 6101),
-               'a month of 31 days: 30 other days are left, which is the full salary');
+select t.check((select saturday_penalty = 1 and paid_days = 29 from month_report('2025-10-01') where worker_id = 6101),
+               'a month of 31 days: that Friday costs a day there too');
 
 -- سویچ
 select t.check(set_features('{"saturday_takes_friday": false}') = 'ok', 'switch off');
