@@ -2558,7 +2558,9 @@ class _AccountState extends State<_Account> with RefreshOn {
       MonthDay.absent => un.map((u) => u.note.isNotEmpty ? 'هۆکار: ${u.note}' : 'چاودێر وەک ئامادەنەبوو تۆماری کردوویت').join('\n'),
       MonthDay.missing => 'لیستی ئەو ڕۆژە نەنێردراوە یان ناوت تێدا نەبوو',
       MonthDay.paid => 'ئەم ڕۆژە پارەی پێدەدرێت',
-      MonthDay.friday => 'هەینی: پارەی پێدەدرێت (ئەگەر شەممەی دوای نەهاتیت، ئەمیش دەبڕدرێت)',
+      MonthDay.friday => FeatureService.current.value.saturdayTakesFriday
+          ? 'هەینی: پارەی پێدەدرێت (ئەگەر شەممەی دوای نەهاتیت، ئەمیش دەبڕدرێت)'
+          : 'هەینی: پارەی پێدەدرێت',
       MonthDay.leave => 'مۆڵەتی پەسەندکراو: نابڕدرێت',
       MonthDay.today => 'ئەمڕۆ دوای تەواوبوون دەژمێردرێت',
       MonthDay.future => 'ئەم ڕۆژە هێشتا نەهاتووە',
@@ -3209,11 +3211,8 @@ class _AccountState extends State<_Account> with RefreshOn {
       title: 'ڕۆژانی بێ پارە (${_m.unpaid.length})',
       children: [
         Text(
-          isCurrent
-              ? 'تەنها ڕۆژە تێپەڕیوەکان. پشووی فەرمی و مۆڵەتی پەسەندکراو تێیدا نین؛ '
-                  'هەینی تەنها ئەگەر شەممەی دوای نەهاتبیت یان هێشتا دەستت پێ نەکردبوو.'
-              : 'پشووی فەرمی و مۆڵەتی پەسەندکراو تێیدا نین؛ '
-                  'هەینی تەنها ئەگەر شەممەی دوای نەهاتبیت یان هێشتا دەستت پێ نەکردبوو.',
+          '${isCurrent ? 'تەنها ڕۆژە تێپەڕیوەکان. ' : ''}پشووی فەرمی و مۆڵەتی پەسەندکراو تێیدا نین؛ '
+          'هەینی تەنها ئەگەر ${FeatureService.current.value.saturdayTakesFriday ? 'شەممەی دوای نەهاتبیت یان ' : ''}هێشتا دەستت پێ نەکردبوو.',
           style: TextStyle(fontSize: AppText.sm, color: AppColors.muted),
         ),
         const SizedBox(height: 8),

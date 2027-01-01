@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme.dart';
 import '../../services/attendance_service.dart';
+import '../../services/features.dart';
 import '../attendance_widgets.dart';
 import '../../widgets/att_alert.dart';
 import '../../widgets/pro_ui.dart';
@@ -155,11 +156,12 @@ class _HolidaysCardState extends State<HolidaysCard> {
   Widget build(BuildContext context) {
     final items = _items;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const ProHint(
+      ProHint(
         'هەینی خۆکارانە پشووە و پارەی پێدەدرێت؛ نەهاتن تیایدا ئامادەنەبوون نییە. '
         'تیمێک کە هەینیش کار دەکات لە «تیم و شەفتەکان» دیاری دەکرێت: هەر کەسێک ئامادە بێت یەک ئیزافی وەردەگرێت. '
-        'ئەوەی ڕۆژی شەممە بێت، هەینی پێشووتریشی بە هاتوو دەژمێردرێت؛ ئەوەی نەیەت، بە ئامادەنەبوون، '
-        'جگە لەو تیمانەی هەینی کار دەکەن (وەک ناوبازاڕ) و چاودێرەکانیان.',
+        'ئەوەی ڕۆژی شەممە بێت، هەینی پێشووتریشی بە هاتوو دەژمێردرێت'
+        '${FeatureService.current.value.saturdayTakesFriday ? '؛ ئەوەی نەیەت، بە ئامادەنەبوون، جگە لەو تیمانەی هەینی کار دەکەن '
+            '(وەک ناوبازاڕ) و چاودێرەکانیان. دەتوانیت لە «ژماردنی مووچە» ئەمە بکوژێنیتەوە.' : '. نەهاتنی شەممە دەست لە هەینی نادات.'}',
       ),
       const SizedBox(height: 14),
       ProPanel(

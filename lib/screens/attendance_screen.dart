@@ -2599,7 +2599,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> with RefreshOn {
                             ? 'ئەمڕۆ پشووە ($_restDay). تەنها لەسەر ناوی ئەوانە بدە کە هاتوون — هەر کەسێک بێت ڕۆژێکی ئیزافی بۆ هەژمار دەکرێت. '
                                   'ئەوانەی نەهاتوون ئامادەنەبوون نین.'
                             : 'ئەمڕۆ پشووە ($_restDay). وەک ڕۆژانی تر لەسەر ناوی ئەوانە بدە کە نەهاتوون. '
-                                  'نەهاتنی ئەمڕۆ لە مووچە کەم ناکرێتەوە — مەگەر سبەی (شەممە) ئامادەنەبوون بێت.',
+                                  'نەهاتنی ئەمڕۆ لە مووچە کەم ناکرێتەوە'
+                                  '${FeatureService.current.value.saturdayTakesFriday ? ' — مەگەر سبەی (شەممە) ئامادەنەبوون بێت' : ''}.',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           color: AppColors.fg(Color(0xFF9A3F0B)),

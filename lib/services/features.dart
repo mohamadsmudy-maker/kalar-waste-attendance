@@ -20,8 +20,9 @@ class Features {
     // قۆناغی ١ (false): تەنها چاودێر ئامادەنەبوون دەنێرێت. قۆناغی ٢ (true): کرێکار خۆی دوگمەی کار دادەگرێت.
     'self_attendance': false,
     // ڕۆژی کار لە لیستی ئامادەبوونەوە (ئامادە + هەینی/پشوو + مۆڵەت)، نەک هەمیشە ٣٠؛
-    // شەممە نەهات ← هەینی پێشووی بێ پارە
     'pay_by_days': true,
+    // 📅 شەممە نەهات ← هەینی پێشووی غیابە و بێ پارەیە (جگە لە ناوبازاڕ)
+    'saturday_takes_friday': true,
     'location_tracking': true,
     'location_interval': 20,
     'checkin_selfie': true,
@@ -180,6 +181,9 @@ class Features {
   /// 🏖 مۆڵەت بە ڕێگەی چاودێر
   bool get leaveViaSupervisor => on('leave_via_supervisor');
   int get leaveMonthly => number('leave_monthly').clamp(1, 10);
+
+  /// 📅 شەممە هەینی دەبات: ئەوەی شەممە نەیەت، هەینی پێشووشی غیابە
+  bool get saturdayTakesFriday => on('saturday_takes_friday');
 
   /// 💸 غەرامەی غیاب
   bool get absenceFine => on('absence_fine');

@@ -617,7 +617,9 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
         Text(
           [
             if (byDays) 'ڕۆژێک کە هیچ تۆمارێکی نییە پارەی بۆ نادرێت',
-            'ئەوەی شەممە نەیەت، پارەی هەینی پێشووی نادرێت (جگە لەو تیمانەی هەینی کار دەکەن)',
+            (v['saturday_takes_friday'] ?? Features.defaults['saturday_takes_friday']) == true
+                ? 'ئەوەی شەممە نەیەت، پارەی هەینی پێشووی نادرێت (جگە لەو تیمانەی هەینی کار دەکەن)'
+                : 'ئەوەی شەممە نەیەت، تەنها شەممەکەی لێ دەبڕدرێت؛ هەینییەکەی بە پارەیە',
             extra
                 ? 'کارکردن لە هەینی یان پشوو = ڕۆژێکی ئیزافی، بۆ هەموو تیمەکان'
                 : 'کارکردن لە هەینی = یەک ئیزافی، تەنها بۆ ئەو تیمانەی «هەینیش کار دەکات»یان بۆ هەڵکراوە',
@@ -854,14 +856,18 @@ class _ControlTabState extends State<ControlTab> with AutomaticKeepAliveClientMi
                       'هەڵکراو: هەر کەسێک لە هەینی یان پشوو کار بکات ڕۆژێکی ئیزافی وەردەگرێت. '
                           'کوژاوە (بنەڕەت): تەنها ئەو تیمانەی لە «تیم و شەفتەکان» «هەینیش کار دەکات»یان بۆ هەڵکراوە.',
                       Icons.weekend_rounded),
+                  _switch('saturday_takes_friday', 'شەممە هەینی دەبات',
+                      'هەڵکراو: ئەوەی شەممە نەیەت، هەینی پێشووشی غیابە و پارەی نادرێت (جگە لەو تیمانەی هەینی کار دەکەن، وەک ناوبازاڕ). '
+                          'کوژاوە: تەنها شەممەکەی لێ دەبڕدرێت. لە هەموو ئەو مانگانە کار دەکات کە دانەخراون.',
+                      Icons.event_repeat_rounded),
                   _switch('absence_fine', 'غەرامەی غیاب',
                       'کەسێک لە مانگێکدا زیاتر لە ${v['absence_fine_days'] ?? 3} ڕۆژ نەهات، بۆ هەر ڕۆژێکی تر جگە لە ڕۆژانەکە غەرامە دەکرێت. '
-                          'سیستەم خۆی دەینووسێت. ڕۆژی مۆڵەت ناژمێردرێت.',
+                          'سیستەم خۆی دەینووسێت. ڕۆژی مۆڵەت و هەینی ناژمێردرێن.',
                       Icons.money_off_rounded),
                   _Sub(_number('absence_fine_days', 'دوای چەند ڕۆژ نەهاتن', 'ڕۆژ', 1, 15, enabled: v['absence_fine'] == true)),
                   _Sub(_number('absence_fine_amount', 'غەرامەی هەر ڕۆژێک', 'دینار', 250, 100000,
                       enabled: v['absence_fine'] == true, step: 250)),
-                ], keys: const ['pay_by_days', 'rest_day_overtime', 'absence_fine']),
+                ], keys: const ['pay_by_days', 'rest_day_overtime', 'saturday_takes_friday', 'absence_fine']),
         _G(Icons.campaign_rounded, 'ئاگادارییەکان', [
                   _switch('together_alerts', 'دوو مۆبایل پێکەوە', 'کاتێک دوو مۆبایل هەموو ڕۆژەکە پێکەوە بوون',
                       Icons.phonelink_ring_rounded),

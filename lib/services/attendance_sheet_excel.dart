@@ -10,6 +10,7 @@ import 'dart:typed_data';
 
 
 import 'attendance_service.dart';
+import 'features.dart';
 import 'file_export.dart';
 import 'xlsx_writer.dart';
 
@@ -157,8 +158,10 @@ Uint8List buildAttendanceSheetXlsx({
     );
     s.merge(
       s.add([
-        const XCell(
-          'هەینی: ئەوەی شەممەی دواتر هات ✓، ئەوەی نەهات ✗ (جگە لەو تیمانەی هەینی کار دەکەن)',
+        XCell(
+          FeatureService.current.value.saturdayTakesFriday
+              ? 'هەینی: ئەوەی شەممەی دواتر هات ✓، ئەوەی نەهات ✗ (جگە لەو تیمانەی هەینی کار دەکەن)'
+              : 'هەینی: ئەوەی شەممەی دواتر هات ✓، ئەوەی نەهات بەتاڵ (پشووی ئاسایی، بە پارە)',
           XStyle.plain,
         ),
       ]),

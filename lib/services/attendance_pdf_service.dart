@@ -8,6 +8,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'attendance_service.dart';
+import 'features.dart';
 import 'file_export.dart';
 
 class AttendancePdfService {
@@ -331,7 +332,11 @@ class AttendancePdfService {
         item(_mark('T', 10)!, 'لە تیمی تر'),
         item(txt('ز', b: true, size: 9, color: _markAbsent), 'زوو ڕۆیشت'),
         item(pw.SizedBox(), 'بەتاڵ = تۆمار نییە'),
-        txt('هەینی: بەپێی هاتن و نەهاتنی شەممەی دوای', size: 8.5),
+        txt(
+            FeatureService.current.value.saturdayTakesFriday
+                ? 'هەینی: بەپێی هاتن و نەهاتنی شەممەی دوای'
+                : 'هەینی: ئامادە ئەگەر شەممەی دوای هاتبێت',
+            size: 8.5),
       ]);
     }
 
