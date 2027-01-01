@@ -56,3 +56,4 @@ run -f supabase/tests/57_no_auto_password_test.sql
 run -f supabase/tests/58_friday_with_saturday_test.sql
 run -f supabase/tests/59_saturday_friday_switch_test.sql
 run -f supabase/tests/60_friday_same_place_test.sql
+run -f supabase/tests/61_month_end_friday_test.sql

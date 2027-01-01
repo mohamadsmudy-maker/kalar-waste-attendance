@@ -57,7 +57,8 @@ void main() {
   final last = DateTime(now.year, now.month - 1);
   late List<DateTime> closed;
 
-  Future<void> open(WidgetTester t, Future<MonthLists> Function(DateTime) lists, {Size size = const Size(1280, 900)}) async {
+  Future<void> open(WidgetTester t, Future<MonthLists> Function(DateTime) lists,
+      {Size size = const Size(1280, 900), String answer = 'ok'}) async {
     closed = [];
     await t.binding.setSurfaceSize(size);
     debugReportLoader = (m) async =>
@@ -65,7 +66,7 @@ void main() {
     debugMonthLists = lists;
     debugCloseMonth = (m) async {
       closed.add(m);
-      return 'ok';
+      return answer;
     };
     addTearDown(() {
       debugReportLoader = null;
@@ -103,6 +104,16 @@ void main() {
     await t.pump(const Duration(seconds: 6));
     await t.binding.setSurfaceSize(null);
   }
+
+  testWidgets('a month that ends on a Friday waits for its Saturday', (t) async {
+    await open(t, (m) async => const MonthLists([]), answer: 'not_ended');
+    await t.tap(find.byKey(const Key('month-lock-yes')));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(closed, [last]);
+    expect(find.textContaining('دوای تەواوبوونی ڕۆژی شەممە دایبخە'), findsOneWidget);
+    await done(t);
+  });
 
   testWidgets('missing lists are named before the month is closed', (t) async {
     await open(t, (m) async {

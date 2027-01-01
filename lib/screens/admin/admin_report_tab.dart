@@ -154,6 +154,9 @@ class _ReportTabState extends State<_ReportTab> with AutomaticKeepAliveClientMix
           switch (r) {
             'ok' => closing ? 'مانگی $ym داخرا 🔒' : 'مانگی $ym کرایەوە',
             'future' => 'مانگی داهاتوو داناخرێت',
+            // مانگەکە تەواو بووە، بەڵام کۆتا ڕۆژی هەینییە: پارەی ئەو هەینییە بەندە بە شەممەی دوای
+            'not_ended' when month.isBefore(DateTime(DateTime.now().year, DateTime.now().month)) =>
+              'کۆتا ڕۆژی مانگەکە هەینییە و بەندە بە شەممە. دوای تەواوبوونی ڕۆژی شەممە دایبخە',
             'not_ended' => 'مانگ هێشتا تەواو نەبووە، دوای کۆتایی دادەخرێت',
             'already' => 'پێشتر داخراوە',
             _ => 'تەنها سەرپەرشتیار دەتوانێت',

@@ -51,14 +51,15 @@ select t.check(t.came(5805) = '17,24,31', 'never before his first day');
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000001');
 -- مووچە
-select t.check((select days_absent = 2 and saturday_penalty = 1 and net = 280000 from month_report('2025-11-01') where worker_id = 5801)
+-- شەممە ١ی ١١: خۆی لە مانگی ١١ دەبڕدرێت، هەینییەکەی (٣١ی ١٠) لە مانگی ١٠ (20270404)
+select t.check((select days_absent = 1 and saturday_penalty = 0 and net = 290000 from month_report('2025-11-01') where worker_id = 5801)
            and (select days_absent = 1 and saturday_penalty = 0 and net = 290000 from month_report('2025-11-01') where worker_id = 5802),
-               'pay: Saturday and Friday are cut, for the market only the Saturday');
-select t.check((select bool_and(saturday_penalty = case when worker_id in (5802, 5803, 5806) then 0 else 1 end)
+               'pay: in the Saturday''s own month only the Saturday is cut');
+select t.check((select bool_and(saturday_penalty = case when worker_id in (5802, 5803, 5806) then 0 when worker_id = 5801 then 2 else 1 end)
                   from month_report('2025-10-01') where worker_id in (5801, 5802, 5803, 5806, 5807) or (worker_id = 5808 and shift = 'morning')),
                'the same people as in the lists');
 select t.check((select days_absent = 0 and saturday_penalty = 0 from month_report('2025-10-01') where worker_id = 5804), 'on leave: nothing is cut');
-select t.check((select notes like '%1 هەینی بە هۆی ئامادەنەبوونی شەممە%' from payroll('2025-10-01') where worker_id = 5801)
+select t.check((select notes like '%2 هەینی بە هۆی ئامادەنەبوونی شەممە%' from payroll('2025-10-01') where worker_id = 5801)
            and (select coalesce(notes, '') not like '%هەینی بە هۆی%' from payroll('2025-10-01') where worker_id = 5802), 'the payroll list says why');
 -- لیستی مانگ و ڕۆژژمێر
 select t.check((select codes = 'PPPPPPPPPAAPPPPPPPPPPPPPPPPPPPA' from month_grid('2025-10-01', 'fsa') where worker_id = 5801),
