@@ -43,6 +43,7 @@ void main() {
     await openPay(t, const {});
     expect(t.widget<SwitchListTile>(sw()).value, isTrue);
     expect(find.textContaining('پارەی هەینی پێشووی نادرێت (جگە'), findsOneWidget);
+    expect(find.textContaining('ئەگەر شەممە لەوێ بوو، هەینییەکەی پێشووشی'), findsOneWidget, reason: 'sent elsewhere on Saturday');
 
     await t.tap(sw());
     await t.pumpAndSettle();

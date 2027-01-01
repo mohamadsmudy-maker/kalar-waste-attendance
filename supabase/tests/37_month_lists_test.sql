@@ -82,15 +82,15 @@ select t.check(not exists (select 1 from payroll('2026-10-01') where worker_id =
 select t.check((select work_days = 3 and days_leave = 0 from payroll('2026-09-01') where worker_id = 3716),
                'leave approved for days after quitting is not paid');
 
--- ── ٢. جێگرەوە: ٢ ڕۆژ کابیسە، ئەوانی تر جادە ← دوو ڕیز، هەرگیز زیاتر لە ٣٠ ڕۆژ ──
-select t.check((select count(*) = 2 and sum(work_days) = 30 and sum(net) = 308000 + 25250 from payroll('2026-09-01') where worker_id = 3711),
+-- ── ٢. جێگرەوە: ٢ ڕۆژ کابیسە (شەممە ٥ و ٦) و هەینی ٤ لەگەڵیان، ئەوانی تر جادە ← دوو ڕیز، هەرگیز زیاتر لە ٣٠ ڕۆژ ──
+select t.check((select count(*) = 2 and sum(work_days) = 30 and sum(net) = 297000 + 38000 from payroll('2026-09-01') where worker_id = 3711),
                'a borrowed worker has two rows, 30 days together');
-select t.check((select team = 'mlst' and monthly_salary = 330000 and notes = '2 ڕۆژ لە شوێنی تر'
-                  from payroll('2026-09-01') where worker_id = 3711 and work_days = 28), 'his own team''s row: 28 days');
-select t.check((select team = 'mlco' and title = 'ژینگەپارێز سەر کابیسە' and monthly_salary = 380000 and notes = 'ڕۆژانی 5، 6'
-                  from payroll('2026-09-01') where worker_id = 3711 and work_days = 2),
+select t.check((select team = 'mlst' and monthly_salary = 330000 and notes = '3 ڕۆژ لە شوێنی تر'
+                  from payroll('2026-09-01') where worker_id = 3711 and work_days = 27), 'his own team''s row: 27 days');
+select t.check((select team = 'mlco' and title = 'ژینگەپارێز سەر کابیسە' and monthly_salary = 380000 and notes = 'ڕۆژانی 4، 5، 6'
+                  from payroll('2026-09-01') where worker_id = 3711 and work_days = 3),
                'the other team''s row: usual rate of that job, not the personal rate of the one he replaced');
-select t.check((select count(*) = 2 and count(*) filter (where team = 'mlco' and work_title is not null and paid_days = 2) = 1
+select t.check((select count(*) = 2 and count(*) filter (where team = 'mlco' and work_title is not null and paid_days = 3 and days_present = 2) = 1
                   from month_report('2026-09-01') where worker_id = 3711), 'the report shows him in both teams');
 select t.check((select work_days = 27 and net = 405000 from payroll('2026-09-01') where worker_id = 3703),
                'the absent regular: two days and the Friday before the Saturday');
@@ -103,10 +103,10 @@ select t.check((select count(*) from payroll('2026-09-01') where worker_id = 371
 select t.check(exists (select 1 from roster('mlco', 'morning', '2026-09-05') where worker_id = 3711 and borrowed_from = 'جادەی تاقی')
                and not exists (select 1 from roster('mlco', 'morning', '2026-09-07') where worker_id = 3711),
                'on the compactor list only on the days he was taken');
-select t.check((select codes = '----PP' || repeat('-', 24) and borrowed_from = 'جادەی تاقی'
+select t.check((select codes = '---PPP' || repeat('-', 24) and borrowed_from = 'جادەی تاقی'
                   from month_grid('2026-09-01', 'mlco') where worker_id = 3711), 'the compactor''s month list keeps him to the end');
-select t.check((select codes like 'PPPPTTPPPPP%' and borrowed_from is null from month_grid('2026-09-01', 'mlst') where worker_id = 3711),
-               'his own list marks those days as elsewhere; he came on the Saturdays, so the Fridays are ✓');
+select t.check((select codes like 'PPPTTTPPPPP%' and borrowed_from is null from month_grid('2026-09-01', 'mlst') where worker_id = 3711),
+               'his own list marks those days as elsewhere, with the Friday before that Saturday');
 select t.check((select count(*) = 5 and max(ord) filter (where borrowed_from is null) < min(ord) filter (where borrowed_from is not null)
                   from month_grid('2026-09-01', 'mlco') with ordinality g(worker_id, name, team, shift, codes, early, job, title, borrowed_from, ord)),
                'borrowed people come after the team''s own');
@@ -132,7 +132,7 @@ select t.check((select work_days = 16 and net = 176000 from payroll('2026-09-01'
                'left and came back: no Fridays for the weeks away');
 
 -- ── ٥. تۆماری دەستیی ئەدمین لە پێشترە؛ ڕیزە خۆکارەکان تەنها بۆ بینینن ──
-select t.check((select count(*) = 2 and bool_and((x->>'id')::bigint < 0 and (x->>'auto')::boolean and x->>'note' = 'جێگرەوەی کابیسەی کۆن')
+select t.check((select count(*) = 3 and bool_and((x->>'id')::bigint < 0 and (x->>'auto')::boolean and x->>'note' in ('جێگرەوەی کابیسەی کۆن', 'هەینی: شەممەی دوای لەوێ بوو'))
                   from jsonb_array_elements(shift_work_list('2026-09-01')->'rows') x where (x->>'worker_id')::bigint = 3711),
                'the control screen shows the borrowed days');
 select t.check((select shift_work_delete(array_agg((x->>'id')::bigint))->>'deleted' = '0'
@@ -211,7 +211,7 @@ select t.check((select count(*) = 0 from (select * from before_close
                                           except all
                                           select worker_id, shift, team, active, paid_days, net from month_report('2026-09-01')) x),
                'every row is the same after closing');
-select t.check((select count(*) = 1 from month_report('2026-09-01') where worker_id = 3711 and work_title = 'ژینگەپارێز سەر کابیسە' and paid_days = 2),
+select t.check((select count(*) = 1 from month_report('2026-09-01') where worker_id = 3711 and work_title = 'ژینگەپارێز سەر کابیسە' and paid_days = 3),
                'the borrowed days stay their own row');
 select t.as_user('00000000-0000-0000-0000-000000003712');
 select t.check((select count(*) from my_unpaid_days('2026-09-01')) = 19, 'and the worker still sees why');

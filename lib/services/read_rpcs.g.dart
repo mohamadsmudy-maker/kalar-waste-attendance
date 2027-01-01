@@ -240,6 +240,7 @@ const readOnlyRpcs = <String>{
   'weekly_report_data',
   'work_day',
   'work_days',
+  'work_days_raw',
   'work_kinds_list',
   'worker_item_pushes',
   'worker_month',
