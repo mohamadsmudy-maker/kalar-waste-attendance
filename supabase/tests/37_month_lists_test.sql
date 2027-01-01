@@ -105,8 +105,8 @@ select t.check(exists (select 1 from roster('mlco', 'morning', '2026-09-05') whe
                'on the compactor list only on the days he was taken');
 select t.check((select codes = '----PP' || repeat('-', 24) and borrowed_from = 'جادەی تاقی'
                   from month_grid('2026-09-01', 'mlco') where worker_id = 3711), 'the compactor''s month list keeps him to the end');
-select t.check((select codes like 'PPP-TTPPPP-%' and borrowed_from is null from month_grid('2026-09-01', 'mlst') where worker_id = 3711),
-               'his own list marks those days as elsewhere');
+select t.check((select codes like 'PPPPTTPPPPP%' and borrowed_from is null from month_grid('2026-09-01', 'mlst') where worker_id = 3711),
+               'his own list marks those days as elsewhere; he came on the Saturdays, so the Fridays are ✓');
 select t.check((select count(*) = 5 and max(ord) filter (where borrowed_from is null) < min(ord) filter (where borrowed_from is not null)
                   from month_grid('2026-09-01', 'mlco') with ordinality g(worker_id, name, team, shift, codes, early, job, title, borrowed_from, ord)),
                'borrowed people come after the team''s own');
@@ -164,7 +164,7 @@ select t.check((select work_days = 30 and net = 330000 + 50000 + 7000 from payro
                'the main job keeps the food allowance and general bonus');
 select t.check((select active = false and paid_days = 7 from month_report('2026-09-01') where worker_id = 3714 and shift = 'evening'),
                'marked as ended in the report');
-select t.check((select codes = '------PPPP-PP' || repeat('-', 17) and borrowed_from is null
+select t.check((select codes = '------PPPPPPP' || repeat('-', 17) and borrowed_from is null
                   from month_grid('2026-09-01', 'mlst') where worker_id = 3714 and shift = 'evening'), 'still in the evening list of that month');
 select t.check(not exists (select 1 from payroll('2026-10-01') where worker_id = 3714 and shift = 'evening'), 'not in the next month');
 reset role;

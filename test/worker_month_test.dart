@@ -83,4 +83,14 @@ void main() {
     expect(find.text('ئامادەنەبوون، چونکە شەممەی دوای نەهات'), findsOneWidget, reason: 'only the Friday');
     expect(find.textContaining('زوو ڕۆیشت 1'), findsNothing);
   });
+
+  test('a Friday follows the Saturday after it: came or not', () {
+    DayStatus day(String status, String? why) =>
+        DayStatus.fromMap({'day': '2026-11-20', 'shift': 'morning', 'status': status, 'end_reason': why});
+    expect(day('present', 'saturday').bySaturday, isTrue);
+    expect(day('present', 'saturday').saturdayNote, 'شەممەی دوای هات');
+    expect(day('absent', 'saturday').saturdayNote, 'شەممەی دوای نەهات');
+    expect(day('present', null).bySaturday, isFalse);
+    expect(day('absent', 'sick').bySaturday, isFalse);
+  });
 }

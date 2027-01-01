@@ -164,7 +164,7 @@ class AttendancePdfService {
           final d = at(day, s);
           final st = d?.status ?? 'none';
           if (d != null && d.bySaturday) {
-            notes.add('${shifts.length > 1 ? '${shiftName(s)}: ' : ''}شەممەی دوای نەهات');
+            notes.add('${shifts.length > 1 ? '${shiftName(s)}: ' : ''}${d.saturdayNote}');
           }
           if (d != null && d.endedEarly) {
             notes.add('${shifts.length > 1 ? '${shiftName(s)}: ' : ''}زوو ڕۆیشت'
@@ -305,7 +305,7 @@ class AttendancePdfService {
           decoration: const pw.BoxDecoration(color: _green),
           children: [
             txt('مۆڵەت', b: true, color: PdfColors.white, size: 7),
-            txt('ئامادەنەبوون', b: true, color: PdfColors.white, size: 7),
+            txt('نەهاتوو', b: true, color: PdfColors.white, size: 7),
             txt('ئامادە', b: true, color: PdfColors.white, size: 7),
             for (final d in dayList.reversed)
               pw.Column(children: [
@@ -331,7 +331,7 @@ class AttendancePdfService {
         item(_mark('T', 10)!, 'لە تیمی تر'),
         item(txt('ز', b: true, size: 9, color: _markAbsent), 'زوو ڕۆیشت'),
         item(pw.SizedBox(), 'بەتاڵ = تۆمار نییە'),
-        txt('هەینی بە ئامادەنەبوون: شەممەی دوای نەهاتووە', size: 8.5),
+        txt('هەینی: بەپێی هاتن و نەهاتنی شەممەی دوای', size: 8.5),
       ]);
     }
 

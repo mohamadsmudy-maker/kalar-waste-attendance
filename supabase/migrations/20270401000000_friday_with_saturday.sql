@@ -1,8 +1,9 @@
--- 📅 شەممە نەهات ← هەینییەکەی پێشووشی غیابە، جگە لەو تیمانەی هەینی کار دەکەن (ناوبازاڕ).
+-- 📅 هەینی بەپێی شەممەی دواتر: شەممە هات ← هەینییەکەشی هاتووە؛ نەهات ← هەینییەکەشی غیابە.
+-- جگە لەو تیمانەی هەینی کار دەکەن (ناوبازاڕ).
 --
--- یاساکە پێشتریش لە مووچەدا هەبوو (20270225). ئەمانە نوێن:
+-- لە مووچەدا پێشتریش وا بوو (20270225: هەینی بە پارەیە، مەگەر شەممەی دوای نەهاتبێت). ئەمانە نوێن:
 --   ١. ناوبازاڕ (هەر تیمێک friday_work) و چاودێرەکانی: هەینییان بەم هۆیەوە لێ نابڕدرێت، تەنانەت ئەگەر ئەو هەینییەش نەهاتبن
---   ٢. هەینییەکە لە لیستی مانگ (Excel، PDF) و ڕۆژژمێری کارمەندیش وەک ئامادەنەبوون دەردەکەوێت، نەک تەنها لە مووچە
+--   ٢. هەینییەکە لە لیستی مانگ (Excel، PDF) و ڕۆژژمێری کارمەندیش وەک هاتوو یان نەهاتوو دەردەکەوێت، نەک تەنها لە مووچە
 -- هەینییەک کە کاری تێدا کردبێت، یان پێش دەستپێکردنی بێت، ناگرێتەوە. مۆڵەتی شەممە غیاب نییە.
 -- هیچ ڕیزێک لە attendance زیاد ناکرێت: ئەگەر شەممەکە ڕاست بکرێتەوە، هەینییەکەش خۆی دەگەڕێتەوە.
 -- غەرامەی غیاب (دوای 3 ڕۆژ) هەینی ناژمێرێت. مانگە داخراوەکان ناگۆڕێن: نە مووچەیان و نە لیستەکەیان
@@ -10,42 +11,53 @@
 
 -- لیست و ڕۆژژمێر: لە یەکەم مانگی دوای دوا مانگی داخراوەوە (لە کاتی دامەزراندنی ئەم گۆڕانکارییە)
 insert into public.app_settings (key, value)
-select 'friday_absent_since', to_jsonb((coalesce((select max(c.month) + interval '1 month' from public.closed_months c), timestamp '2000-01-01')::date)::text)
+select 'friday_marks_since', to_jsonb((coalesce((select max(c.month) + interval '1 month' from public.closed_months c), timestamp '2000-01-01')::date)::text)
 on conflict (key) do nothing;
 
--- ئەم کەسە هەینی کار دەکات؟ تیمی لیستەکە، یان چاودێری تیمێک کە هەینی کار دەکات
-create or replace function public.friday_person(p_worker bigint, p_team text, p_day date)
+-- ئەم کەسە هەینی کار دەکات؟ تیمی خۆی لەم شەفتەدا (نەک ئەو تیمەی ڕۆژێک بۆی نێردراوە)، یان چاودێری تیمێک کە هەینی کار دەکات
+create or replace function public.friday_person(p_worker bigint, p_shift text, p_day date)
 returns boolean language sql stable security definer set search_path = public as $$
-  select public.friday_work(p_team, p_day)
-      or (p_team = 'supervisors' and extract(isodow from p_day) = 5
-          and exists (select 1 from public.profiles p
-                        join public.supervisor_teams st on st.user_id = p.id
-                       where p.worker_id = p_worker and public.friday_work(st.team, p_day)));
+  select extract(isodow from p_day) = 5
+     and exists (select 1 from public.workers w
+                   left join public.worker_shifts ws on ws.worker_id = w.id and ws.shift = p_shift
+                  where w.id = p_worker
+                    and (public.friday_work(coalesce(ws.team, w.team), p_day)
+                         or (w.job = 'supervisor'
+                             and exists (select 1 from public.profiles p
+                                           join public.supervisor_teams st on st.user_id = p.id
+                                          where p.worker_id = w.id and public.friday_work(st.team, p_day)))));
 $$;
 revoke all on function public.friday_person(bigint, text, date) from public, anon, authenticated;
 
--- ئەو هەینییانەی نێوان p_from و p_to کە غیابن چونکە شەممەی دواتر نەهاتووە (هەمان مەرجەکانی saturday_penalty)
-create or replace function public.friday_absent(p_from date, p_to date, p_worker bigint default null)
-returns table (worker_id bigint, shift text, day date)
+-- هەینییەکانی نێوان p_from و p_to بەپێی شەممەی دواتر: هات ← present، نەهات (بێ مۆڵەت) ← غیاب (هەمان مەرجەکانی saturday_penalty).
+-- شەممەیەک کە هێشتا تۆمار نەکراوە، یان مۆڵەتی هەبووە: هیچ ڕیزێک نییە (هەینییەکە بەتاڵ دەمێنێتەوە)
+create or replace function public.friday_marks(p_from date, p_to date, p_worker bigint default null)
+returns table (worker_id bigint, shift text, day date, present boolean)
 language sql stable security definer set search_path = public as $$
-  select a.worker_id, a.shift, a.work_date - 1
-    from public.attendance a
+  with o as materialized (
+    select * from public.rest_days_out(p_from, p_to + 1, p_worker)
+  ),
+  since as materialized (
+    select coalesce(max(s.value #>> '{}'), '2000-01-01')::date as d from public.app_settings s where s.key = 'friday_marks_since'
+  )
+  select a.worker_id, a.shift, a.work_date - 1, a.present
+    from public.attendance a, since
    where a.work_date between p_from + 1 and p_to + 1
-     and a.work_date > (select coalesce(max(s.value #>> '{}'), '2000-01-01')::date from public.app_settings s where s.key = 'friday_absent_since')
-     and extract(isodow from a.work_date) = 6 and not a.present
+     and a.work_date > since.d
+     and extract(isodow from a.work_date) = 6
      and (p_worker is null or a.worker_id = p_worker)
-     and public.rest_day(a.work_date) is null
+     and (a.present or public.rest_day(a.work_date) is null)
      and not public.on_leave(a.worker_id, a.shift, a.work_date)
-     and not public.friday_person(a.worker_id, a.team, a.work_date - 1)
+     and not public.friday_person(a.worker_id, a.shift, a.work_date - 1)
      and not exists (select 1 from public.attendance f
                       where f.worker_id = a.worker_id and f.shift = a.shift and f.work_date = a.work_date - 1 and f.present)
      and not exists (select 1 from public.shift_work f
                       where f.worker_id = a.worker_id
                         and (f.work_date = a.work_date - 1 or (f.work_date = a.work_date and f.shift = a.shift)))
-     and not exists (select 1 from public.rest_days_out(p_from, p_to + 1, a.worker_id) o
-                      where o.shift = a.shift and o.day = a.work_date - 1);
+     and not exists (select 1 from o
+                      where o.worker_id = a.worker_id and o.shift = a.shift and o.day = a.work_date - 1);
 $$;
-revoke all on function public.friday_absent(date, date, bigint) from public, anon, authenticated;
+revoke all on function public.friday_marks(date, date, bigint) from public, anon, authenticated;
 
 -- ═══════════════════════════════════════════════════════════════════
 -- 💵 مووچە: وەک پێشوو، تەنها ناوبازاڕ لە یاساکە دەردەچێت
@@ -112,7 +124,7 @@ AS $$
            -- 🕌 تیمێک کە هەینی کار دەکات (friday_work)، یان سویچی گشتیی «ئیزافی هەینی»
            (public.friday_work(a.team, a.work_date) or (select public.feature_on('rest_day_overtime'))) as extra,
            -- 🕌 شەممەیەک کە هەینییەکەی ڕۆژی کاری خۆیەتی: هەینی لێ نابڕدرێت
-           extract(isodow from a.work_date) = 6 and public.friday_person(a.worker_id, a.team, a.work_date - 1) as fri_own
+           extract(isodow from a.work_date) = 6 and public.friday_person(a.worker_id, a.shift, a.work_date - 1) as fri_own
       from public.attendance a, m2
      where a.work_date >= m2.d0 and a.work_date < m2.d1
        -- ڕۆژێک کە لە شوێنێکی تر حساب دەکرێت، لە ڕیزە بنەڕەتییەکە ناژمێردرێت
@@ -365,7 +377,7 @@ AS $$
            m
      where a.work_date >= m.d0 and a.work_date < m.d1 and a.work_date <= m.today
        and extract(isodow from a.work_date) = 6 and public.rest_day(a.work_date) is null
-       and not public.friday_person(a.worker_id, a.team, a.work_date - 1)
+       and not public.friday_person(a.worker_id, a.shift, a.work_date - 1)
        and not exists (select 1 from unnest(w.ids) i where public.on_leave(i, w.shift, a.work_date))
        and not exists (select 1 from public.shift_work s
                         where s.worker_id = any (w.ids) and s.shift = w.shift and s.work_date = a.work_date)
@@ -405,7 +417,7 @@ AS $$
    order by u.day desc, u.shift;
 $$;
 
--- لیستی مانگ (Excel و PDF): هەینییەکە بە «A»
+-- لیستی مانگ (Excel و PDF): هەینییەکە بە «P» یان «A»
 create or replace function public.month_grid(p_month date, p_team text DEFAULT NULL::text, p_supervisors boolean DEFAULT false)
  RETURNS TABLE(worker_id bigint, name text, team text, shift text, codes text, early integer[], job text, title text, borrowed_from text)
  LANGUAGE sql
@@ -435,7 +447,7 @@ AS $$
                           order by g.created_at desc, g.id desc limit 1) g on true
   ),
   fa as materialized (
-    select f.* from m, lateral public.friday_absent(m.d0, m.d1) f
+    select f.* from m, lateral public.friday_marks(m.d0, m.d1) f
   ),
   ws as (
     select w.id, w.name, x.team, x.shift, s.sort, w.job, w.title, null::text as home
@@ -475,9 +487,10 @@ AS $$
          string_agg(case -- لە لیستی تیمێکی تردا: تەنها ئەو ڕۆژانەی لەوێ بووە
                          when ws.home is not null
                            then case when a.team = ws.team then case when a.present then 'P' else 'A' end else '-' end
-                         -- 📅 هەینییەک کە شەممەی دوای نەهاتووە
-                         when fa.day is not null then 'A'
+                         -- 📅 هەینی بەپێی شەممەی دوای: نەهات ← A، هات ← P
+                         when not fa.present then 'A'
                          when public.on_leave(ws.id, ws.shift, g.d::date) then 'L'
+                         when fa.present then 'P'
                          -- ئەو ڕۆژە لە تیمێکی تر کاری کردووە (جێگرەوە / گواستنەوە)؛ چاودێر لە سەرەوەی لیستی هەر تیمێکدایە
                          when a.present and ws.job <> 'supervisor' and a.team is distinct from ws.team then 'T'
                          when a.worker_id is null and exists (
@@ -506,7 +519,7 @@ AS $$
    order by ws.team, ws.home is not null, ws.name, ws.sort;
 $$;
 
--- ڕۆژژمێری یەک کارمەند: end_reason = 'saturday' واتە غیابەکە بە هۆی شەممەوەیە (ئەپی کۆن پشتگوێی دەخات)
+-- ڕۆژژمێری یەک کارمەند: end_reason = 'saturday' واتە دۆخی هەینییەکە لە شەممەوە هاتووە (ئەپی کۆن پشتگوێی دەخات)
 create or replace function public.worker_month(p_worker bigint, p_month date)
  RETURNS TABLE(day date, shift text, status text, started_at timestamp with time zone, ended_early boolean, end_reason text)
  LANGUAGE sql
@@ -522,8 +535,9 @@ AS $$
      where x.id = p_worker and (public.can_team(x.team) or x.id = public.my_staff_id())
   )
   select g.d::date, ws.shift,
-         case when fa.day is not null then 'absent'
+         case when not fa.present then 'absent'
               when public.on_leave(w.id, ws.shift, g.d::date) then 'leave'
+              when fa.present then 'present'
               when a.present then 'present'
               when a.present = false then 'absent'
               else 'none' end,
@@ -534,7 +548,7 @@ AS $$
     cross join generate_series(m.d0, m.d1, interval '1 day') g(d)
     left join public.attendance a
            on a.worker_id = w.id and a.shift = ws.shift and a.work_date = g.d::date
-    left join public.friday_absent(date_trunc('month', p_month)::date,
+    left join public.friday_marks(date_trunc('month', p_month)::date,
                                    (date_trunc('month', p_month) + interval '1 month' - interval '1 day')::date, p_worker) fa
            on fa.worker_id = w.id and fa.shift = ws.shift and fa.day = g.d::date
     left join lateral (
